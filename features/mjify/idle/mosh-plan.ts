@@ -9,6 +9,8 @@
 export const MOSH_SKIP = 0;
 export const MOSH_MOVE = 1;
 export const MOSH_INTRA = 2;
+/** Carried along the scroll with no change drawn: the page under the block is beyond what the encoder has seen. */
+export const MOSH_DRAG = 3;
 
 /** A luma picture of the capture, one sample every `step` CSS pixels, `side` samples a side. */
 export interface LumaGrid {
@@ -27,7 +29,7 @@ export interface MoshBlocks {
   alive: Uint8Array;
   /** 1 where the block lies wholly inside a layer that stays put when the page scrolls. */
   still: Uint8Array;
-  /** Per block, the multiplier of the reset threshold (0.6 to 1.4). */
+  /** Per block, the multiplier of the reset threshold (jitter.min to jitter.min + jitter.span). */
   jitter: Float32Array;
   /** The last step's modes, reused every step so a scroll allocates nothing. */
   modes: Uint8Array;
@@ -36,8 +38,13 @@ export interface MoshBlocks {
 }
 
 export interface MoshThresholds {
+  /** Mean luma change under which a block keeps what it shows, for a step of `skipFull` CSS pixels or more. */
   skip: number;
+  /** Below `skipFull` CSS pixels the skip threshold scales with the step, so a fast screen's small steps count. */
+  skipFull: number;
   reset: number;
+  /** Damage per CSS pixel of the step for a block dragged beyond what the encoder has seen. */
+  drag: number;
 }
 
 /** Rec. 601 luma of an RGBA buffer. */
@@ -66,6 +73,7 @@ export function createMoshBlocks(
   blockCss: number,
   sampleCss: number,
   stillRects: readonly { left: number; top: number; width: number; height: number }[],
+  jitter: { min: number; span: number } = { min: 0.6, span: 0.8 },
 ): MoshBlocks {
   const side = Math.ceil(sizeCss / blockCss);
   const blocks: MoshBlocks = {
@@ -78,7 +86,7 @@ export function createMoshBlocks(
     modes: new Uint8Array(side * side),
     nextAlive: new Uint8Array(side * side),
   };
-  for (let i = 0; i < side * side; i++) blocks.jitter[i] = 0.6 + 0.8 * hash01(i);
+  for (let i = 0; i < side * side; i++) blocks.jitter[i] = jitter.min + jitter.span * hash01(i);
   setStill(blocks, blockCss, stillRects);
   return blocks;
 }
@@ -103,9 +111,10 @@ export function setStill(
 
 /**
  * One step of the encoder. `before` seen at sample offset `beforeOff` is what each block showed of the page; `after`
- * at `afterOff` is what it shows now. `move` is the scroll of this step in whole blocks (only used to carry `alive`).
- * Returns the mode of every block, row by row (`blocks.modes`, overwritten by the next step). A block that reads outside either picture is new to the encoder and
- * resets: nothing is known of the page there but that it is the page.
+ * at `afterOff` is what it shows now. `move` is the scroll of this step in whole blocks (only used to carry `alive`),
+ * `distance` its length in CSS pixels (0 for a recapture, which moves nothing). Returns the mode of every block, row by
+ * row (`blocks.modes`, overwritten by the next step). A block that reads outside either picture is beyond what the
+ * encoder has seen: it is dragged along, wearing `thresholds.drag` of damage per CSS pixel, until it resets.
  */
 export function classifyBlocks(
   blocks: MoshBlocks,
@@ -114,12 +123,21 @@ export function classifyBlocks(
   after: LumaGrid,
   afterOff: { x: number; y: number },
   move: { x: number; y: number },
+  distance: number,
   thresholds: MoshThresholds,
   useStill: boolean,
 ): Uint8Array {
   const { side, samples, damage, alive, still, jitter, modes, nextAlive } = blocks;
   nextAlive.fill(0);
   const count = samples * samples;
+  const skip = distance > 0 ? thresholds.skip * Math.min(1, distance / thresholds.skipFull) : thresholds.skip;
+  const carried = (b: number, bx: number, by: number) => {
+    const fx = bx + move.x;
+    const fy = by + move.y;
+    // A carried block may bring the picture in from its neighbor, or keep its own while the step is under a block.
+    const from = fx >= 0 && fy >= 0 && fx < side && fy < side ? alive[fy * side + fx]! : 0;
+    return alive[b]! | from;
+  };
   for (let by = 0; by < side; by++) {
     for (let bx = 0; bx < side; bx++) {
       const b = by * side + bx;
@@ -134,8 +152,14 @@ export function classifyBlocks(
         inside(sx + beforeOff.x, sy + beforeOff.y, samples, before.side) &&
         inside(sx + afterOff.x, sy + afterOff.y, samples, after.side);
       if (!known) {
-        modes[b] = MOSH_INTRA;
-        damage[b] = 0;
+        damage[b]! += distance * thresholds.drag;
+        if (damage[b]! >= thresholds.reset * jitter[b]!) {
+          modes[b] = MOSH_INTRA;
+          damage[b] = 0;
+          continue;
+        }
+        modes[b] = MOSH_DRAG;
+        nextAlive[b] = carried(b, bx, by);
         continue;
       }
       let sum = 0;
@@ -145,7 +169,7 @@ export function classifyBlocks(
         for (let x = 0; x < samples; x++) sum += Math.abs(after.data[ra + x]! - before.data[rb + x]!);
       }
       const change = sum / count;
-      if (change < thresholds.skip) {
+      if (change < skip) {
         modes[b] = MOSH_SKIP;
         nextAlive[b] = alive[b]!;
         continue;
@@ -157,11 +181,7 @@ export function classifyBlocks(
         continue;
       }
       modes[b] = MOSH_MOVE;
-      const fx = bx + move.x;
-      const fy = by + move.y;
-      // A carried block may bring the picture in from its neighbor, or keep its own while the step is under a block.
-      const from = fx >= 0 && fy >= 0 && fx < side && fy < side ? alive[fy * side + fx]! : 0;
-      nextAlive[b] = alive[b]! | from;
+      nextAlive[b] = carried(b, bx, by);
     }
   }
   alive.set(nextAlive);
