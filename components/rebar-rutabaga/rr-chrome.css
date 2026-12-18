@@ -395,14 +395,18 @@ canvas.rrx-strip-front {
 }
 
 /* Each control on its own lump, a paint layer behind the words: the focus ring stays on the control itself. */
-.rrx-patch {
+.rrx-patch,
+.rrx-pbox {
   position: absolute;
   inset: -9px -14px;
   z-index: -1;
   display: block;
+  pointer-events: none;
+}
+
+.rrx-patch {
   clip-path: var(--a);
   background: var(--f);
-  pointer-events: none;
 }
 
 .rrx-patch-1 {
@@ -508,7 +512,8 @@ canvas.rrx-strip-front {
     padding-inline: 8px;
     font-size: 15px;
   }
-  .rrx-patch {
+  .rrx-patch,
+  .rrx-pbox {
     inset: -8px -9px;
   }
   .rrx-patch-1 {
@@ -1569,7 +1574,7 @@ html[data-jelly-motion='still'] .rrx-wipe {
 /* ── motion: at rest ─────────────────────────────────────────────────── */
 
 /* Compositor drifts on every moving tier (lite and full). */
-html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rrx-patch {
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) :is(.rrx-patch, .rrx-pbox) {
   animation: rrx-wob 2.6s ease-in-out infinite alternate;
 }
 
@@ -1625,6 +1630,11 @@ html:not([data-jelly-motion='still']) .rr-root[data-rr-tier='full'] .rrx-patch {
   animation:
     rrx-wob 2.6s ease-in-out infinite alternate,
     rrx-morph 3.4s ease-in-out infinite alternate;
+}
+
+/* Where the boil worker draws the morph (BoilPatch), its canvas box takes the wobble the patch had on this tier. */
+html:not([data-jelly-motion='still']) .rr-root[data-rr-tier='full'] .rrx-pbox {
+  animation: rrx-wob 2.6s ease-in-out infinite alternate;
 }
 
 /* The overlay's slabs drift (composited: their outline stays put; a clip-path morph on a slab this size repainted

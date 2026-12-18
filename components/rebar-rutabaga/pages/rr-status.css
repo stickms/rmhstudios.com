@@ -384,6 +384,12 @@
   --b: var(--rps-lump-1b);
 }
 
+.rps-btn-box {
+  position: absolute;
+  inset: -4px -8px;
+  z-index: -1;
+}
+
 .rps .rrx-btn-line .rps-btn-field {
   background: var(--rps-pink);
   --a: var(--rps-lump-2a);
