@@ -292,20 +292,10 @@
   pointer-events: none;
   transform-origin: 50% 0;
 }
-.rp-p-private .rpd-garland-sway {
-  --gy: 0.92px;
-  transform-box: view-box;
-  transform-origin: 50% 0;
-}
-@media (max-width: 1333px) {
-  .rp-p-private .rpd-garland-sway {
-    --gy: 1.15px;
-  }
-}
-@media (max-width: 711px) {
-  .rp-p-private .rpd-garland-sway {
-    --gy: 1.72px;
-  }
+.rp-p-private .rpd-garland-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
 }
 .rp-p-private .rpd-cord {
   fill: none;
@@ -493,6 +483,15 @@
   view-timeline-name: --rpd-scape;
   view-timeline-axis: block;
 }
+/* The boil worker's canvas (motion/useBoil.ts) lies on the tablescape's box, under the SVG and over the napkin, and
+   draws the floor, the boiling tops and the runner; the SVG then hides those three and keeps the rest above them. */
+.rp-p-private .rpd-scape-stack {
+  position: relative;
+}
+.rp-p-private .rpd-scape-boil {
+  z-index: -1;
+}
+.rp-p-private .rp-scape[data-boil='off'] :is(.rpd-floor, .rpd-top, .rpd-runner) { display: none; }
 .rp-p-private .rpd-floor { fill: var(--pd-forest); opacity: 0.9; }
 .rp-p-private .rpd-top { fill: var(--pd-peacock); stroke: var(--pd-ink); stroke-width: 2.5; }
 .rp-p-private .rpd-runner { fill: var(--pd-saffron); opacity: 0.85; }
@@ -1597,11 +1596,9 @@
   60% { transform: translateX(22px) rotate(-2deg); }
   100% { transform: translateX(0) rotate(0); }
 }
-/* On the garland's inner group, in its 1000 x 110 view box: --gy turns the CSS px of the sway into user units at the
-   garland's height (64px on a phone, 9vw, at most 120px), so it still swings by 3 to 4px. */
 @keyframes rpd-garland {
-  from { transform: rotate(-0.6deg) translateY(calc(-3 * var(--gy))); }
-  to { transform: rotate(0.6deg) translateY(calc(4 * var(--gy))); }
+  from { transform: rotate(-0.6deg) translateY(-3px); }
+  to { transform: rotate(0.6deg) translateY(4px); }
 }
 @keyframes rpd-flicker {
   0% { transform: scale(1, 1) rotate(0); }
@@ -1655,8 +1652,8 @@ html:not([data-jelly-motion='still']) .rp-p-private .rpd-pic:nth-child(3n) .rpd-
 html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-sway {
   animation: rpd-garland 4.6s ease-in-out infinite alternate;
 }
-html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-b .rpd-garland-sway,
-html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-d .rpd-garland-sway {
+html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-b.rpd-garland-sway,
+html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-d.rpd-garland-sway {
   animation-duration: 5.8s;
   animation-direction: alternate-reverse;
 }

@@ -38,6 +38,25 @@ export function useOffscreenPause(root: RefObject<HTMLElement | null>, tier: Mot
     const watched: Element[] = [];
     // after the page has painted, so the bands exist and the first answer is about where they really are
     const id = window.setTimeout(() => {
+      const watch = (node: Element) => {
+        io.observe(node);
+        watched.push(node);
+      };
+      // A band much taller than the screen is watched in pieces too, down to pieces no taller than two screens: while
+      // any of it is in view the band runs, and Rooms' first room card, 4,000px above the viewport in the same
+      // section as the card on screen, kept its twinkling stars running (SVG shapes, restyled in every main frame,
+      // whose layout change asked for the next: 20 main frames a second at rest).
+      const tall = (node: Element) => node.getBoundingClientRect().height > window.innerHeight * 2;
+      const pieces = (node: Element) => {
+        for (const child of node.children) {
+          if (getComputedStyle(child).display === 'contents') {
+            pieces(child);
+            continue;
+          }
+          watch(child);
+          if (tall(child)) pieces(child);
+        }
+      };
       // Cover the shell: a band is watched whole, and so is every piece between bands that holds none (a ticker, a
       // tear, a divider). Only a wrapper of bands is looked inside.
       const cover = (node: Element) => {
@@ -45,8 +64,8 @@ export function useOffscreenPause(root: RefObject<HTMLElement | null>, tier: Mot
           // a box-less wrapper never intersects anything, so it would hold its children forever: look inside it
           if (getComputedStyle(child).display === 'contents') cover(child);
           else if (child.matches(BAND) || !child.querySelector(BAND)) {
-            io.observe(child);
-            watched.push(child);
+            watch(child);
+            if (tall(child)) pieces(child);
           } else cover(child);
         }
       };

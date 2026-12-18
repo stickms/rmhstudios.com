@@ -339,9 +339,10 @@ canvas.rrx-strip-front {
 }
 
 /* Boiling blobs drawn by a worker (motion/useBoil.ts): the box takes the SVG's class, so its place and motion; the
-   canvas reaches past it by the blob's margin. The SVG hides once the worker has drawn. (House's colour field keeps
-   its box, which holds the canvas, and hides only the `::before` the canvas replaces: rr-house.css.) */
-[data-boil='off']:not(.rph-blob) {
+   canvas reaches past it by the blob's margin. The SVG hides once the worker has drawn. A `.rr-boil-host` stays and
+   hides only the parts the canvas replaces: House's colour field its `::before` (rr-house.css), Private Dining's
+   tablescape its floor, tops and runner (rr-private.css). */
+[data-boil='off']:not(.rr-boil-host) {
   display: none !important;
 }
 

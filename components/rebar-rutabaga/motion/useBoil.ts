@@ -23,9 +23,11 @@ export interface BoilHandle {
   release(): void;
   /** Pass the shape's live parameter (a line's bend) to the worker. */
   bend(v: number): void;
+  /** Read the spec again and send it, when the page has changed what the shape is. */
+  respec(): void;
 }
 
-const NO_HANDLE: BoilHandle = { release() {}, bend() {} };
+const NO_HANDLE: BoilHandle = { release() {}, bend() {}, respec() {} };
 
 export const BoilContext = createContext<Boil | null>(null);
 
@@ -167,16 +169,22 @@ function createBoil(): Boil & { destroy(): void } {
         return NO_HANDLE;
       }
       const id = next++;
-      const [vw, vh] = spec.view ?? [100, 100];
-      byBox.set(box, { id, kx: (vw + 2 * spec.margin) / vw, ky: (vh + 2 * spec.margin) / vh, key: '' });
+      const rec = { id, kx: 1, ky: 1, key: '' };
+      byBox.set(box, rec);
       byId.set(id, { box, svg, read: read as (src: Element) => BoilSpec | null, paint: `${spec.fill}|${spec.stroke?.color ?? ''}` });
-      const pc = (n: number) => `${(n * 100).toFixed(4)}%`;
-      Object.assign(canvas.style, {
-        left: pc(-spec.margin / vw),
-        top: pc(-spec.margin / vh),
-        width: pc((vw + 2 * spec.margin) / vw),
-        height: pc((vh + 2 * spec.margin) / vh),
-      });
+      const place = (sp: BoilSpec) => {
+        const [vw, vh] = sp.view ?? [100, 100];
+        rec.kx = (vw + 2 * sp.margin) / vw;
+        rec.ky = (vh + 2 * sp.margin) / vh;
+        const pc = (n: number) => `${(n * 100).toFixed(4)}%`;
+        Object.assign(canvas.style, {
+          left: pc(-sp.margin / vw),
+          top: pc(-sp.margin / vh),
+          width: pc(rec.kx),
+          height: pc(rec.ky),
+        });
+      };
+      place(spec);
       post({ type: 'add', id, canvas: off, spec }, [off]);
       ro.observe(box);
       io.observe(box);
@@ -190,6 +198,15 @@ function createBoil(): Boil & { destroy(): void } {
           byId.delete(id);
           svg.removeAttribute('data-boil');
           post({ type: 'remove', id });
+        },
+        respec() {
+          const sp = read(svg);
+          if (!sp || !byId.has(id)) return;
+          place(sp);
+          byId.get(id)!.paint = `${sp.fill}|${sp.stroke?.color ?? ''}`;
+          post({ type: 'spec', id, spec: sp });
+          rec.key = '';
+          size(box, box.clientWidth, box.clientHeight);
         },
         bend(v) {
           if (Math.abs(v - lastBend) < 0.01) return;

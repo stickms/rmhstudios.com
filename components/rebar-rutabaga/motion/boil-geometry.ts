@@ -3,7 +3,7 @@
  * Shapes are drawn in the user box of the SVG they replace (`view`, 100 by 100 unless given), with a margin round it
  * for an outline that bites outward.
  */
-import { blobPath, wobbleLine } from '@/lib/rebar-rutabaga/organic';
+import { blobPath, tornPoints, wobbleLine } from '@/lib/rebar-rutabaga/organic';
 
 export interface BoilShape {
   kind?: 'blob';
@@ -13,6 +13,8 @@ export interface BoilShape {
   spikes: number;
   /** Boil speed: the shape at clock `s` is the blob at `t = s * speed`. */
   speed: number;
+  /** Points round the outline (the blob's default when left out). */
+  points?: number;
 }
 
 /** A wobbling line, whose amplitude the page can raise (`bend`, from the scroll). */
@@ -41,10 +43,24 @@ export interface MorphShape {
   start: number;
 }
 
+/**
+ * Torn sheets laid in one user box (Private Dining's table tops seen from above): each is `tornPoints` at
+ * `t = clock * speed + phase`, moved to `x`, `y`. Each table is its own subpath, so each gets its own stroke.
+ */
+export interface TablesShape {
+  kind: 'tables';
+  speed: number;
+  tables: { seed: number; x: number; y: number; w: number; h: number; tear: number; perSide: number; phase: number }[];
+}
+
+export type AnyShape = BoilShape | LineShape | MorphShape | TablesShape;
+
 export interface BoilSpec {
-  shape: BoilShape | LineShape | MorphShape;
+  shape: AnyShape;
   /** The user box, as the SVG's viewBox width and height (default 100 by 100). */
   view?: [number, number];
+  /** The user box's top left corner, as the SVG's viewBox min-x and min-y (default 0, 0). */
+  origin?: [number, number];
   /** User units of margin round the user box, inside the canvas. */
   margin: number;
   /** The colour inside the outline, or 'none'. */
@@ -53,18 +69,32 @@ export interface BoilSpec {
   fps?: number;
   /** A paper scan laid over the colour inside the outline, blended as the SVG blends it. */
   paper?: { url: string; op: 'screen' | 'multiply' | 'source-over'; fit?: 'cover' };
-  /** An outline stroke in CSS pixels (the SVG's `vector-effect: non-scaling-stroke`). */
-  stroke?: { color: string; px: number; cap?: CanvasLineCap };
+  /** An outline stroke in CSS pixels (the SVG's `vector-effect: non-scaling-stroke`), or in user units with `user`. */
+  stroke?: { color: string; px: number; cap?: CanvasLineCap; user?: boolean };
+  /** Still shapes drawn under the outline, as earlier siblings in the SVG are. */
+  under?: { d: string; fill: string; alpha: number }[];
   /** Still shapes drawn over the blob, as later siblings in the SVG are. */
   extras?: { d: string; fill: string; alpha: number }[];
 }
 
-export const boilPath = (s: BoilShape | LineShape | MorphShape, clock: number, bend = 0) =>
-  s.kind === 'line'
+export const boilPath = (s: AnyShape, clock: number, bend = 0) =>
+  s.kind === 'tables'
+    ? tablesPath(s, clock)
+    : s.kind === 'line'
     ? wobbleLine({ seed: s.seed, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, amp: s.amp + bend, step: s.step, t: clock * s.speed })
     : s.kind === 'morph'
       ? morphPath(s, clock)
-      : blobPath({ seed: s.seed, cx: 50, cy: 50, r: s.r, roughness: s.rough, spikes: s.spikes, t: clock * s.speed });
+      : blobPath({ seed: s.seed, cx: 50, cy: 50, r: s.r, roughness: s.rough, spikes: s.spikes, points: s.points, t: clock * s.speed });
+
+function tablesPath(s: TablesShape, clock: number): string {
+  let d = '';
+  for (const tb of s.tables) {
+    const pts = tornPoints({ seed: tb.seed, w: tb.w, h: tb.h, tear: tb.tear, perSide: tb.perSide, t: clock * s.speed + tb.phase });
+    pts.forEach(([x, y], i) => (d += `${i ? 'L' : 'M'}${(x + tb.x).toFixed(2)} ${(y + tb.y).toFixed(2)}`));
+    d += 'Z';
+  }
+  return d;
+}
 
 /** CSS `ease-in-out`, cubic-bezier(0.42, 0, 0.58, 1), at progress `x`. */
 export function easeInOut(x: number): number {
@@ -136,6 +166,8 @@ export type ToBoil =
   | { type: 'param'; id: number; bend: number }
   /** New colours, when a state such as focus recolours the SVG. */
   | { type: 'paint'; id: number; fill: string; stroke?: string }
+  /** A new spec for the same canvas, when the page changes what the shape is (Private Dining's seating mode). */
+  | { type: 'spec'; id: number; spec: BoilSpec }
   | { type: 'run' }
   | { type: 'stop' };
 
