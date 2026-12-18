@@ -25,6 +25,8 @@ import { useTranslation } from 'react-i18next';
 import { RrLink } from './shared';
 import { prefersReducedMotion } from './motion/prefers';
 import { useLiveLoop } from './motion/useLiveLoop';
+import { BoilContext, useBoil, useBoilItem, useBoilWorker } from './motion/useBoil';
+import { polygonPoints, type BoilSpec } from './motion/boil-geometry';
 import { motionStill } from '@/lib/appearance/prefs';
 import {
   arrowPath,
@@ -146,7 +148,7 @@ function seamCss(seed: number): string {
   const pts: string[] = [];
   for (let x = 0; x < 100; x += 0.8 + r() * 2.6) {
     const y = r() < 0.18 ? SEAM_DEPTH * (0.75 + r() * 0.25) : SEAM_DEPTH * r() * 0.6;
-    pts.push(`${x.toFixed(2)}% ${y.toFixed(1)}px`);
+    pts.push(`${x.toFixed(1)}% ${y.toFixed(1)}px`);
   }
   pts.push(`100% ${(SEAM_DEPTH * r() * 0.5).toFixed(1)}px`, '100% 100%', '0% 100%');
   return `polygon(${pts.join(', ')})`;
@@ -238,11 +240,42 @@ function Trolley({ k }: { k: number }) {
   );
 }
 
+/**
+ * The morphing field's shape, colour and paper as its `::before` has them: the two outlines it eases between, how long
+ * one way takes, and how far into its run it is (so the worker carries on from the same outline).
+ */
+function morphSpec(host: HTMLElement): BoilSpec | null {
+  const own = getComputedStyle(host);
+  const a = polygonPoints(own.getPropertyValue('--la'));
+  const b = polygonPoints(own.getPropertyValue('--lb'));
+  const before = getComputedStyle(host, '::before');
+  const period = parseFloat(before.animationDuration);
+  if (!a || !b || a.length !== b.length || !(period > 0) || before.animationName !== 'rph-morph') return null;
+  const url = /url\(["']?([^"')]+)["']?\)/.exec(before.backgroundImage)?.[1];
+  const run = host.getAnimations({ subtree: true }).find((x) => (x.effect as KeyframeEffect | null)?.pseudoElement === '::before');
+  return {
+    shape: { kind: 'morph', a, b, period, start: Number(run?.currentTime ?? 0) / 1000 },
+    margin: 0,
+    fill: before.backgroundColor,
+    fps: 30,
+    paper: url ? { url, op: 'multiply', fit: 'cover' } : undefined,
+  };
+}
+
 /** A colour field behind a bay: one of the shared lumps, stretched, turned and drifting. */
 function Blob({ n, ink, at }: { n: number; ink: 1 | 2 | 3; at: readonly [number, number, number, number, number] }) {
   const [x, y, w, h, rot] = at;
+  // The first field of each bay morphs between two outlines (full tier). As a CSS clip-path animation that redrew its
+  // paper scan every frame, on the main thread in this page; the page's boil worker draws it instead, 30 times a second.
+  const boil = useBoil();
+  const host = useRef<HTMLSpanElement>(null);
+  const box = useRef<HTMLSpanElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const morphs = ink === 1 && boil !== null;
+  useBoilItem(morphs ? boil : null, box, canvas, host, morphSpec);
   return (
     <span
+      ref={host}
       className={`rph-blob rph-ink${ink}`}
       aria-hidden="true"
       style={
@@ -257,7 +290,13 @@ function Blob({ n, ink, at }: { n: number; ink: 1 | 2 | 3; at: readonly [number,
           '--dur': `${9 + (n % 5) * 2.3}s`,
         } as CSSProperties
       }
-    />
+    >
+      {morphs && (
+        <span ref={box} className="rr-boil rr-boil-fill rr-skip">
+          <canvas ref={canvas} />
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -807,6 +846,8 @@ export function HousePage() {
       scroll: true,
     },
   );
+  // the first colour field of each bay morphs in a worker on the full tier (see Blob)
+  const boil = useBoilWorker(tier);
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.target !== track.current || !pinned()) return;
@@ -840,6 +881,7 @@ export function HousePage() {
   const worldLabel = (year: string) => t('house.max.worldLabel', { defaultValue: 'Meanwhile, {{year}}', year });
 
   return (
+    <BoilContext.Provider value={boil}>
     <div className="rp-page rph rp-p-house" data-tier={tier} style={SHAPES}>
       <div className="rp-tall" ref={tall}>
         <div className="rp-stage" ref={stage}>
@@ -1143,6 +1185,7 @@ export function HousePage() {
         </div>
       </div>
     </div>
+    </BoilContext.Provider>
   );
 }
 

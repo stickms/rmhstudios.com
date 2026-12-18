@@ -43,7 +43,8 @@ import { courseText, techniqueText } from './copy';
 import { kitchenCaptions, stationTools, supplierStory, type KitchenPic, type ToolId } from './kitchen-copy';
 import { RrLink } from './shared';
 import { prefersReducedMotion } from './motion/prefers';
-import { useLiveLoop } from './motion/useLiveLoop';
+import { useLiveLoop, useMotionTier } from './motion/useLiveLoop';
+import { BoilContext, useBoil, useBoilItem, useBoilWorker } from './motion/useBoil';
 
 export { LEAVES_PASS_MIN, SEATING_MIN };
 
@@ -477,23 +478,49 @@ function railD(seed: number, t: number, bend: number) {
 
 function RailBar({ seed }: { seed: number }) {
   const ref = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const full = useRef(false);
+  // Where the browser can, the page's boil worker draws the rail (motion/useBoil.ts) and the page only passes it the
+  // scroll's bend; elsewhere the page redraws the SVG path.
+  const boil = useBoil();
+  const handle = useBoilItem(boil, boxRef, canvasRef, ref, (svg) => {
+    const cs = getComputedStyle(svg);
+    const px = parseFloat(cs.strokeWidth) || 0;
+    const cap = cs.strokeLinecap;
+    return {
+      shape: { kind: 'line', seed, x1: 0, y1: 20, x2: 1000, y2: 20, amp: 5, step: 20, speed: 0.08 },
+      view: [1000, 40],
+      margin: 30,
+      fill: 'none',
+      fps: 24,
+      stroke: { color: cs.stroke, px, cap: cap === 'round' || cap === 'square' ? cap : 'butt' },
+    };
+  });
   const tier = useLiveLoop(
-    ref,
+    boil ? boxRef : ref,
     (sec) => {
       if (!full.current) return;
       const bend = Math.min(14, Math.abs(scrollFeel.v) / 160);
-      ref.current?.firstElementChild?.setAttribute('d', railD(seed, sec * 0.08, bend));
+      if (handle.current) handle.current.bend(bend);
+      else ref.current?.firstElementChild?.setAttribute('d', railD(seed, sec * 0.08, bend));
       // still bent by the scroll: every frame until it straightens; at rest the rail boils 24 times a second
       return bend > 0.05;
     },
-    { onStill: () => ref.current?.firstElementChild?.setAttribute('d', railD(seed, 0, 0)), fps: 24, scroll: true },
+    { onStill: () => ref.current?.firstElementChild?.setAttribute('d', railD(seed, 0, 0)), fps: boil ? undefined : 24, scroll: true },
   );
   full.current = tier === 'full';
   return (
-    <svg ref={ref} className="rk-bar" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d={railD(seed, 0, 0)} />
-    </svg>
+    <>
+      <svg ref={ref} className="rk-bar" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d={railD(seed, 0, 0)} />
+      </svg>
+      {boil ? (
+        <span ref={boxRef} className="rk-bar rr-boil" aria-hidden="true">
+          <canvas ref={canvasRef} />
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -1325,8 +1352,10 @@ export function KitchenPage() {
   const board = useMemo(() => passBoard(now), [now]);
   useStepPrint(root);
   useScrollFeel();
+  const boil = useBoilWorker(useMotionTier());
 
   return (
+    <BoilContext.Provider value={boil}>
     <div className="rp-page rp-p-kitchen" ref={root}>
       <Head board={board} />
 
@@ -1425,5 +1454,6 @@ export function KitchenPage() {
         </RrLink>
       </footer>
     </div>
+    </BoilContext.Provider>
   );
 }

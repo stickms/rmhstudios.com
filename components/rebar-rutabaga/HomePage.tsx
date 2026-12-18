@@ -42,7 +42,9 @@ import { BODY_KM, COUSINS, daylightAt, moonAt, seasonAt, tonightAt, type Body } 
 import { arrowPath, blobPath, boltPath, jitterPolygonCss, polygonCss, ribbonPath, rng, scribblePath, splatCss, starburstCss, tapeCss, wobbleLine } from '@/lib/rebar-rutabaga/organic';
 import { courseText } from './copy';
 import { RrLink, useKronor } from './shared';
-import { useLiveLoop } from './motion/useLiveLoop';
+import { useLiveLoop, useMotionTier } from './motion/useLiveLoop';
+import { BoilContext, useBoil, useBoilItem, useBoilWorker } from './motion/useBoil';
+import { boilMargin } from './motion/boil-geometry';
 
 const Panorama = lazy(() => import('./Panorama').then((m) => ({ default: m.Panorama })));
 
@@ -321,7 +323,7 @@ function wander(r: () => number, from: [number, number], to: [number, number], n
     const f = k / n;
     const x = from[0] + (to[0] - from[0]) * f + (k ? (r() - 0.5) * amp : 0);
     const y = from[1] + (to[1] - from[1]) * f + (k ? (r() - 0.5) * amp : 0);
-    out.push(`${x.toFixed(2)}% ${y.toFixed(2)}%`);
+    out.push(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
   }
   return out;
 }
@@ -461,7 +463,7 @@ function lipPolygon(seed: number): string {
     const x = 100 - (k * 100) / (n - 1) + (k && k < n - 1 ? (r() - 0.5) * 1.6 : 0);
     const tongue = r() < 0.14 ? 22 + r() * 18 : 0;
     const y = Math.min(100, 30 + r() * 34 + tongue);
-    pts.push(`${x.toFixed(2)}% ${y.toFixed(1)}%`);
+    pts.push(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
   }
   return `polygon(${pts.join(', ')})`;
 }
@@ -475,7 +477,7 @@ function tornTop(seed: number): string {
   for (let k = 0; k < n; k++) {
     const x = (k * 100) / (n - 1) + (k && k < n - 1 ? (r() - 0.5) * 1.2 : 0);
     const tongue = r() < 0.12 ? 10 + r() * 14 : 0;
-    pts.push(`${x.toFixed(2)}% ${Math.round(2 + r() * 26 + tongue)}px`);
+    pts.push(`${x.toFixed(1)}% ${Math.round(2 + r() * 26 + tongue)}px`);
   }
   pts.push('100% 100%', '0% 100%');
   return `polygon(${pts.join(', ')})`;
@@ -508,7 +510,7 @@ interface Morph {
  * Lite: the loop runs but returns at once (the CSS drifts carry the page). Still: the loop never starts and the
  * paths keep their server shape.
  */
-function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>) {
+function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>, offThread: boolean) {
   const morphs = useRef(new Map<string, Morph>());
   const visible = useRef(new Set<Element>());
   const stretchy = useRef(new Set<HTMLElement | SVGElement>());
@@ -563,7 +565,8 @@ function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>) {
           el.style.removeProperty('--ix-va');
         }
       },
-      fps: 20,
+      // With the boil in a worker (motion/useBoil.ts) the loop has only the scroll stretch to carry, and sleeps at rest.
+      fps: offThread ? undefined : 20,
       scroll: true,
     },
   );
@@ -646,8 +649,30 @@ function Blob({
   const m = { seed, r, rough, spikes, speed };
   const d = blobPath({ seed, cx: 50, cy: 50, r, roughness: rough, spikes });
   const clip = `ix-clip-${id}`;
+  const boil = useBoil();
+  const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useBoilItem(boil, boxRef, canvasRef, svgRef, (svg) => {
+    const fill = svg.querySelector('.ix-blob-fill');
+    const img = svg.querySelector('image');
+    const edge = svg.querySelector('.ix-blob-edge');
+    if (!fill || !img) return null;
+    const blend = getComputedStyle(img).mixBlendMode;
+    const ecs = edge ? getComputedStyle(edge) : null;
+    const px = ecs && ecs.stroke !== 'none' ? parseFloat(ecs.strokeWidth) || 0 : 0;
+    return {
+      shape: m,
+      // the colour fills a box 5 units past the outline's own; only a stroked outline reaches further
+      margin: px ? boilMargin(m, px) : 6,
+      fill: getComputedStyle(fill).fill,
+      paper: { url: new URL(img.getAttribute('href') ?? '', location.href).href, op: blend === 'screen' || blend === 'multiply' ? blend : 'source-over' },
+      stroke: px && ecs ? { color: ecs.stroke, px } : undefined,
+    };
+  });
   return (
-    <svg className={className} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <>
+    <svg ref={svgRef} className={className} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <defs>
         <clipPath id={clip}>
           <path ref={register(id, m)} d={d} />
@@ -659,6 +684,50 @@ function Blob({
       </g>
       {edge ? <path className="ix-blob-edge" ref={register(`${id}-edge`, m)} d={d} /> : null}
     </svg>
+    {boil ? (
+      <span ref={boxRef} className={`${className} rr-boil`} aria-hidden="true">
+        <canvas ref={canvasRef} />
+      </span>
+    ) : null}
+    </>
+  );
+}
+
+/** A hanging course's sphere: a boiling body with a still shine, handed to the boil worker where it can be. */
+function SphereSkin({ i, register }: { i: number; register: Register }) {
+  const m = { seed: 900 + i, r: 50, rough: 0.16, spikes: 0.04, speed: 0.12 };
+  const boil = useBoil();
+  const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const shine = blobPath({ seed: 950 + i, cx: 34, cy: 30, r: 11, roughness: 0.3, spikes: 0.05 });
+  useBoilItem(boil, boxRef, canvasRef, svgRef, (svg) => {
+    const body = svg.querySelector('.ix-sphere-body');
+    const sh = svg.querySelector('.ix-sphere-shine');
+    if (!body || !sh) return null;
+    const bcs = getComputedStyle(body);
+    const scs = getComputedStyle(sh);
+    const px = bcs.stroke !== 'none' ? parseFloat(bcs.strokeWidth) || 0 : 0;
+    return {
+      shape: m,
+      margin: boilMargin(m, px),
+      fill: bcs.fill,
+      stroke: px ? { color: bcs.stroke, px } : undefined,
+      extras: [{ d: shine, fill: scs.fill, alpha: parseFloat(scs.opacity) || 1 }],
+    };
+  });
+  return (
+    <>
+      <svg ref={svgRef} viewBox="0 0 100 100" focusable="false">
+        <path className="ix-sphere-body" ref={register(`sphere-${i}`, m)} d={blobPath({ seed: m.seed, cx: 50, cy: 50, r: m.r, roughness: m.rough, spikes: m.spikes })} />
+        <path className="ix-sphere-shine" d={shine} />
+      </svg>
+      {boil ? (
+        <span ref={boxRef} className="rr-boil rr-boil-fill" aria-hidden="true">
+          <canvas ref={canvasRef} />
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -1320,14 +1389,7 @@ function Rail({ register }: { register: Register }) {
                       </svg>
                     </span>
                     <span className={`rp-sphere ix-sphere ix-t-${SPHERE_TONES[i]}`} aria-hidden="true" style={{ inlineSize: size, blockSize: size }}>
-                      <svg viewBox="0 0 100 100" focusable="false">
-                        <path
-                          className="ix-sphere-body"
-                          ref={register(`sphere-${i}`, { seed: 900 + i, r: 50, rough: 0.16, spikes: 0.04, speed: 0.12 })}
-                          d={blobPath({ seed: 900 + i, cx: 50, cy: 50, r: 50, roughness: 0.16, spikes: 0.04 })}
-                        />
-                        <path className="ix-sphere-shine" d={blobPath({ seed: 950 + i, cx: 34, cy: 30, r: 11, roughness: 0.3, spikes: 0.05 })} />
-                      </svg>
+                      <SphereSkin i={i} register={register} />
                     </span>
                     <span className="ix-hang-label">
                       <span className="ix-hang-label-bg ix-tag-bg" aria-hidden="true" style={{ clipPath: tagCss(840 + i) }} />
@@ -1814,8 +1876,10 @@ function Close({ register }: { register: Register }) {
 
 export function HomePage() {
   const root = useRef<HTMLDivElement>(null);
-  const { register } = useCabinetMotion(root);
+  const boil = useBoilWorker(useMotionTier());
+  const { register } = useCabinetMotion(root, boil !== null);
   return (
+    <BoilContext.Provider value={boil}>
     <div ref={root} className="rp-page rp-p-index ix">
       <Scene register={register} />
       <Ticker />
@@ -1830,5 +1894,6 @@ export function HomePage() {
       <Close register={register} />
       <Footnotes register={register} />
     </div>
+    </BoilContext.Provider>
   );
 }

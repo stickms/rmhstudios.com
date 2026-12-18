@@ -13,7 +13,7 @@
  * - A property something else already drives is left to it: a CSS animation or transition on the element, or a value
  *   the stylesheet builds from a custom property a page's script writes as it runs (a gauge, a swing). That part of
  *   the walk goes onto `transform` after the element's own transform instead, or is left out when both are taken.
- * - Each link of the chain is a fresh random walk of six to twelve waypoints with uneven timings and easings, and now
+ * - Each link of the chain is a fresh random walk of sixty to 120 waypoints with uneven timings and easings, and now
  *   and then a twitch (a jump in a fifth of a second, then a hold), so no two elements share a rhythm and none repeats.
  * - The reach follows the element's size: a small cut-out wanders and spins, a section's ground breathes by a few
  *   pixels and a fraction of a degree so its torn edges never open a gap, and the paper behind a block of text moves
@@ -201,6 +201,11 @@ class Drift {
   start() {
     if (this.on) return;
     this.on = true;
+    // Declares the walk ahead of its first link (rebar-rutabaga.css gives it will-change), so the element already has
+    // its transform node when the link starts. Without one, Chrome judged the walk to have no visible effect, kept that
+    // verdict for the link's one to three minutes and ran it on the main thread (measured on Visit at rest: one
+    // poster's walk, 48 main frames a second; on any page a fifth of the walks, at random).
+    this.el.setAttribute('data-rr-walk', '');
     this.stale = true;
     this.pose = { x: 0, y: 0, r: 0, s: 0 };
     this.queue(this);
@@ -211,6 +216,7 @@ class Drift {
     this.held = false;
     this.anim?.cancel();
     this.anim = null;
+    this.el.removeAttribute('data-rr-walk');
   }
 
   /** Let go during a scroll on the lite tier (frees the layer), then set off again from home. */
@@ -250,13 +256,19 @@ class Drift {
     return this.pose;
   }
 
-  /** Build and start the next link: six to twelve waypoints, so a link lasts several seconds and restarts are rare. */
+  /**
+   * Build and start the next link: sixty to a hundred and twenty waypoints, so a link lasts one to three minutes.
+   * Each link's start is main-thread work (a new animation, and a main frame in which the browser restyles every running
+   * animation on the page); at six to twelve waypoints a page's walks restarted several times a second between them,
+   * which was most of what was left of House's and Cellar's main thread at rest. The walk itself is unchanged: every
+   * waypoint is fresh, with its own timing and easing.
+   */
   link() {
     if (!this.on || !this.el.isConnected || !this.plan) return;
     const reach = this.reach;
     const legs: { pose: Pose; ms: number; easing: string }[] = [];
     let at = this.pose;
-    const count = 6 + Math.floor(Math.random() * 7);
+    const count = 60 + Math.floor(Math.random() * 61);
     for (let i = 0; i < count; i++) {
       if (Math.random() < reach.twitch) {
         // a twitch: a sudden jump, then a hold
@@ -280,19 +292,22 @@ class Drift {
     });
     // Replace, not add: an additive effect cannot run on the compositor, and it drags every other animation on the
     // element onto the main thread with it. The frames carry the element's own values, so nothing is lost.
+    // The old link goes first. Chrome decides once, as an animation starts, whether it can run on the compositor; a new
+    // link started while the old one still held the same properties was refused (an incompatible animation on the
+    // element) and spent its whole one to three minutes on the main thread. Both happen in this task, before any style
+    // update, so nothing snaps between them.
     const start = this.pose;
-    const prev = this.anim;
+    this.anim?.cancel();
     const anim = this.el.animate(frames, { duration: total, fill: 'forwards' });
-    prev?.cancel();
     this.anim = anim;
+    anim.onfinish = () => {
+      if (this.anim === anim) this.queue(this);
+    };
     const times: number[] = [0];
     let sum = 0;
     for (const leg of legs) times.push((sum += leg.ms));
     this.track = { at: times, poses: [start, ...legs.map((l) => l.pose)] };
     this.pose = at;
-    anim.onfinish = () => {
-      if (this.anim === anim) this.queue(this);
-    };
   }
 }
 
@@ -311,10 +326,15 @@ function ownSig(el: HTMLElement): string {
   return out;
 }
 
-/** Is there anything to see on this element itself? */
+/**
+ * Is there anything to see on this element itself? A filter counts: the box is then walked whole with its filter,
+ * never the pieces inside it, because Chrome cannot run a walk on the compositor under an ancestor's pixel-moving
+ * filter (a drop-shadow) and ticks the main thread every frame instead.
+ */
 function visible(el: Element, cs: CSSStyleDeclaration): boolean {
   if (MEDIA.has(el.tagName.toUpperCase())) return true;
   return (
+    cs.filter !== 'none' ||
     cs.backgroundImage !== 'none' ||
     !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ||
     cs.clipPath !== 'none' ||
@@ -595,8 +615,9 @@ export function useRestless(root: RefObject<HTMLElement | null>, tier: MotionTie
         drifts.set(el, d);
         io.observe(el);
       }
-      // A ground or a sheet of paper only breathes, so the pieces laid on it get walks of their own on top.
-      if (reach.px <= 7 && !sheet && !MEDIA.has(tag)) for (const c of el.children) visit(c, vw);
+      // A ground or a sheet of paper only breathes, so the pieces laid on it get walks of their own on top; not under
+      // its own filter, though (see `visible`): those pieces move with it.
+      if (reach.px <= 7 && !sheet && !MEDIA.has(tag) && cs.filter === 'none') for (const c of el.children) visit(c, vw);
     };
 
     const scan = (from: Element) => {

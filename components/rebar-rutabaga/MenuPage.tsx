@@ -273,7 +273,7 @@ function Field({ seed, tear = 2.4, clip }: { seed: number; tear?: number; clip?:
   return <span aria-hidden="true" className="rm-field" data-p={seed % 3} style={{ clipPath: clip ?? jitterPolygonCss({ seed, tear, perSide: 20 }) }} />;
 }
 
-const pct = (pts: readonly Pt[]) => `polygon(${pts.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(', ')})`;
+const pct = (pts: readonly Pt[]) => `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(', ')})`;
 
 /** An organic speech balloon: a lumpy blob with a tail pulled out of it toward (tx, ty), as a clip-path polygon. */
 function balloonCss(seed: number, tx: number, ty: number): string {

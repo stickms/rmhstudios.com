@@ -173,6 +173,14 @@ html:has(.rr-root) body {
   animation-play-state: paused !important;
 }
 
+/* An element about to take a walk (motion/useRestless.ts sets the attribute 100ms before the walk's first link and
+   clears it when the walk stops). Chrome only runs an animation on the compositor if the element already has a
+   transform node when it starts, and it keeps that verdict for the animation's life; a walk started on an element with
+   no transform of its own ran on the main thread for minutes. */
+.rr-root [data-rr-walk] {
+  will-change: transform, translate, rotate, scale;
+}
+
 /* Text set along an SVG path follows the path from its start. The paths are all drawn left to right, so in an rtl page
    the words would start at the path's far end and run off it (the curved text vanished in Arabic). Arabic set on the
    path still reads right to left within its own run. */

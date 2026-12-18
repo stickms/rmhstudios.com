@@ -305,6 +305,65 @@
   fill: var(--rr-c-hot);
 }
 
+/* The worker-drawn strip (motion/useStripWorker.ts): a frame in the SVG's user units (viewBox 0 -24 1200 104), scaled
+   to the box like preserveAspectRatio="none", holding each torn edge in a canvas with a 24-unit margin round it. */
+.rrx-strip-hid {
+  visibility: hidden;
+}
+
+svg.rrx-strip-hid {
+  display: none;
+}
+
+.rrx-strip-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  inline-size: 1200px;
+  block-size: 104px;
+  transform-origin: 0 0;
+}
+
+.rrx-strip-frame > canvas {
+  position: absolute;
+  display: block;
+  width: 1248px;
+}
+
+canvas.rrx-strip-back {
+  height: 160px;
+}
+
+canvas.rrx-strip-front {
+  height: 144px;
+}
+
+/* Boiling blobs drawn by a worker (motion/useBoil.ts): the box takes the SVG's class, so its place and motion; the
+   canvas reaches past it by the blob's margin. The SVG hides once the worker has drawn. (House's colour field keeps
+   its box, which holds the canvas, and hides only the `::before` the canvas replaces: rr-house.css.) */
+[data-boil='off']:not(.rph-blob) {
+  display: none !important;
+}
+
+.rr-boil {
+  display: block;
+  pointer-events: none;
+}
+
+.rr-boil:not([data-boil='live']) {
+  visibility: hidden;
+}
+
+.rr-boil > canvas {
+  position: absolute;
+  display: block;
+}
+
+.rr-boil-fill {
+  position: absolute;
+  inset: 0;
+}
+
 .rrx-nav-beetle {
   position: absolute;
   inset-inline-start: 22%;
@@ -1584,14 +1643,16 @@ html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rrx-
   animation-delay: calc(var(--i) * 32ms);
 }
 
+/* The wobble is a `transform`, not the `rotate` and `scale` properties: the same matrix (rotate, then scale) and the same
+   interpolation, but beside the clip-path morph the individual properties kept the patch off the compositor's own
+   clip-path animation, and the three patches then asked the main thread for a frame about 50 times a second at rest
+   on every page (measured in Chromium 158: Menu at rest, 85 main frames a second with them, 33 with this). */
 @keyframes rrx-wob {
   from {
-    rotate: -2.5deg;
-    scale: 0.97 1.03;
+    transform: rotate(-2.5deg) scale(0.97, 1.03);
   }
   to {
-    rotate: 2deg;
-    scale: 1.04 0.97;
+    transform: rotate(2deg) scale(1.04, 0.97);
   }
 }
 

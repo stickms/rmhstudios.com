@@ -7,6 +7,9 @@
  * stays for: reduced motion, a weak device (`lib/low-end.ts`), no WebGL2, a lost context.
  *
  * Cost: one context, one draw call per frame, a texture fetch and a `pow` per pixel at a device ratio of 1.5 at most.
+ * Where the browser can (OffscreenCanvas and module workers), all of it runs in motion/panorama.worker.ts: the fetch,
+ * the decode, the upload and every frame, so the hall costs the page's main thread nothing but forwarding input.
+ * Elsewhere the texture is uploaded in eight strips, one task each, so no single task on the page's load is long.
  * The loop runs only while something moves (the first 20 s after load or after the last input), only while the
  * scene is on screen and the tab is visible, and then stops for good until the next input.
  */
@@ -15,68 +18,8 @@ import { useTranslation } from 'react-i18next';
 import { isLowEndCapability } from '@/lib/low-end';
 import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 import { prefersReducedMotion } from './motion/prefers';
-
-const TEX_4K = '/images/rebar-rutabaga/hall-4096.webp';
-const TEX_2K = '/images/rebar-rutabaga/hall-2048.webp';
-
-/** Base exposure of the hall: the nine per cent of the copy, lifted by the grade baked into the texture. */
-const EXPOSURE = 0.62;
-/** How long a burst of movement lasts before the loop rests, in ms. */
-const ACTIVE_MS = 20_000;
-const DRIFT_RAD_PER_S = (0.6 * Math.PI) / 180;
-const PITCH_LIMIT = (35 * Math.PI) / 180;
-const FOV = (78 * Math.PI) / 180;
-/** Start looking toward the crane. */
-const START_YAW = -0.4;
-const START_PITCH = 0.26;
-/** Where the candle sits before any input, in clip space. */
-const CANDLE_REST: [number, number] = [0.34, -0.08];
-
-const VERT = `#version 300 es
-void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
-
-const FRAG = `#version 300 es
-precision highp float;
-uniform sampler2D uTex;
-uniform vec2 uRes;
-uniform vec2 uCandle;
-uniform float uYaw, uPitch, uFov, uTime, uExposure;
-out vec4 o;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float noise(float x){ float i = floor(x); float f = fract(x); return mix(hash(vec2(i, 1.0)), hash(vec2(i + 1.0, 1.0)), f * f * (3.0 - 2.0 * f)); }
-vec3 rayAt(vec2 ndc){
-  float t = tan(uFov * 0.5);
-  vec3 d = normalize(vec3(ndc.x * t * uRes.x / uRes.y, ndc.y * t, -1.0));
-  float cp = cos(uPitch), sp = sin(uPitch);
-  d = vec3(d.x, d.y * cp - d.z * sp, d.y * sp + d.z * cp);
-  float cy = cos(uYaw), sy = sin(uYaw);
-  return vec3(d.x * cy + d.z * sy, d.y, -d.x * sy + d.z * cy);
-}
-void main(){
-  vec2 ndc = gl_FragCoord.xy / uRes * 2.0 - 1.0;
-  vec3 ray = rayAt(ndc);
-  vec2 uv = vec2(atan(ray.x, -ray.z) / 6.2831853 + 0.5, 0.5 - asin(clamp(ray.y, -1.0, 1.0)) / 3.14159265);
-  vec3 tex = texture(uTex, uv).rgb;
-  float flick = 1.0 + 0.04 * (noise(uTime * 8.0) - 0.5) * 2.0;
-  // a portrait frame sees a narrow slice of the hall, so the same pool would fill it: tighten it by 1/aspect so the candle stays a point of light
-  float tight = 18.0 * max(1.0, 2.2 * uRes.y / uRes.x);
-  float pool = pow(max(dot(ray, rayAt(uCandle)), 0.0), tight) * 0.9 * flick;
-  vec3 light = vec3(uExposure) + pool * vec3(1.0, 0.66, 0.35) * 1.5;
-  vec3 col = tex * light;
-  col = col / (1.0 + col * 0.35);
-  vec2 v = ndc * vec2(0.8, 1.0);
-  col *= 1.0 - 0.38 * dot(v, v);
-  col += (hash(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * 0.03;
-  o = vec4(col, 1.0);
-}`;
-
-function compile(gl: WebGL2RenderingContext, type: number, src: string) {
-  const s = gl.createShader(type)!;
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
-  return s;
-}
+import { ACTIVE_MS, CANDLE_REST, DRIFT_RAD_PER_S, FOV, PITCH_LIMIT, START_PITCH, START_YAW, TEX_2K, TEX_4K, makeHall, type FromHall, type ToHall } from './motion/panorama-gl';
+import { stripWorkerSupported } from './motion/useStripWorker';
 
 /**
  * The still and the candle pool are the page's own markup; this mounts the live canvas beside them. `host` is the
@@ -96,36 +39,15 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
     const canvas = document.createElement('canvas');
     canvas.className = 'rp-hall-canvas';
     canvas.setAttribute('aria-hidden', 'true');
+    const small = isLowEndCapability() || (window.devicePixelRatio || 1) >= 3;
+    const src = small ? TEX_2K : TEX_4K;
+    if (stripWorkerSupported()) return inWorker(canvas, el, host, src, setLive);
+
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
     if (!gl) return;
-
-    let program: WebGLProgram;
-    try {
-      program = gl.createProgram()!;
-      gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERT));
-      gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAG));
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-    } catch {
-      return;
-    }
-    gl.useProgram(program);
-    const u = (n: string) => gl.getUniformLocation(program, n);
-    const uRes = u('uRes'),
-      uCandle = u('uCandle'),
-      uYaw = u('uYaw'),
-      uPitch = u('uPitch'),
-      uFov = u('uFov'),
-      uTime = u('uTime'),
-      uExp = u('uExposure');
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const hall = makeHall(gl);
+    if (!hall) return;
+    const tex = hall.tex;
 
     let dead = false;
     let ready = false;
@@ -148,20 +70,12 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
-        gl.viewport(0, 0, w, h);
       }
     };
 
     const draw = (now: number) => {
       if (!ready || dead) return;
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform2f(uCandle, candle[0], candle[1]);
-      gl.uniform1f(uYaw, yaw);
-      gl.uniform1f(uPitch, pitch);
-      gl.uniform1f(uFov, FOV);
-      gl.uniform1f(uTime, (now - t0) / 1000);
-      gl.uniform1f(uExp, EXPOSURE);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      hall.draw(canvas.width, canvas.height, yaw, pitch, candle, (now - t0) / 1000);
     };
 
     const running = () => !dead && ready && onScreen && !document.hidden;
@@ -257,15 +171,52 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
     el.appendChild(canvas);
     size();
 
-    const img = new Image();
-    img.decoding = 'async';
-    const small = isLowEndCapability() || (window.devicePixelRatio || 1) >= 3;
-    img.src = small ? TEX_2K : TEX_4K;
-    img
-      .decode()
+    // The texture is decoded off the main thread and goes up in strips, one per task. In one `texImage2D` from an
+    // <img> the 4096 x 2048 picture (32 MB once unpacked) was converted and uploaded in a single main-thread task of
+    // about 170 ms on the home page's load (measured on the production build), which held up everything else on the
+    // page. `createImageBitmap` on the fetched file decodes it on a worker thread; the strips cut from that bitmap are
+    // the same pixels, and each upload is a plain copy of about 4 MB. (Strips cut from an <img> instead were decoded
+    // again on the main thread, one whole picture per strip.) The canvas shows only once the last strip is in.
+    const STRIPS = 8;
+    const nextTask = () => new Promise<void>((done) => window.setTimeout(done, 0));
+    const whole = async (): Promise<void> => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      await img.decode();
+      if (dead) return;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    };
+    const upload = async (): Promise<void> => {
+      if (typeof createImageBitmap !== 'function' || typeof gl.texStorage2D !== 'function') return whole();
+      const blob = await (await fetch(src)).blob();
+      const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', imageOrientation: 'none' });
+      try {
+        if (dead) return;
+        const w = bmp.width;
+        const h = bmp.height;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+        const rows = Math.ceil(h / STRIPS);
+        for (let y = 0; y < h; y += rows) {
+          const sh = Math.min(rows, h - y);
+          const strip = await createImageBitmap(bmp, 0, y, w, sh, { premultiplyAlpha: 'none' });
+          if (dead) {
+            strip.close();
+            return;
+          }
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, sh, gl.RGBA, gl.UNSIGNED_BYTE, strip);
+          strip.close();
+          await nextTask();
+        }
+      } finally {
+        bmp.close();
+      }
+    };
+    upload()
       .then(() => {
         if (dead) return;
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
         ready = true;
         draw(performance.now());
         setLive(true);
@@ -304,4 +255,127 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
       aria-label={t('home.hallLabel', { defaultValue: 'The hall, lit by one candle. Arrow keys turn the view.' })}
     />
   );
+}
+
+/**
+ * The worker path: the canvas goes to panorama.worker.ts, which draws and moves the hall on its own thread. The page
+ * keeps the input: pointer and key events become look deltas, and visibility and size are passed on. Returns the
+ * effect's cleanup.
+ */
+function inWorker(
+  canvas: HTMLCanvasElement,
+  el: HTMLDivElement,
+  host: HTMLElement,
+  src: string,
+  setLive: (v: boolean) => void,
+): () => void {
+  let worker: Worker;
+  const sizeOf = (): [number, number] => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const r = el.getBoundingClientRect();
+    return [Math.max(2, Math.round(r.width * dpr)), Math.max(2, Math.round(r.height * dpr))];
+  };
+  el.appendChild(canvas);
+  try {
+    const off = canvas.transferControlToOffscreen();
+    worker = new Worker(new URL('./motion/panorama.worker.ts', import.meta.url), { type: 'module', name: 'rr-hall' });
+    const [w, h] = sizeOf();
+    const init: ToHall = { type: 'init', canvas: off, src: new URL(src, location.href).href, w, h };
+    worker.postMessage(init, [off]);
+  } catch {
+    canvas.remove();
+    return () => {};
+  }
+  const post = (m: ToHall) => worker.postMessage(m);
+  let dead = false;
+  const stop = () => {
+    dead = true;
+    canvas.remove();
+    setLive(false);
+  };
+  worker.onmessage = (e: MessageEvent<FromHall>) => {
+    if (e.data.type === 'ready') setLive(true);
+    else stop();
+  };
+  worker.onerror = stop;
+
+  let drag: { x: number; y: number; id: number } | null = null;
+  const toClip = (e: PointerEvent): [number, number] => {
+    const r = el.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2];
+  };
+  const interactive = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('a, button, input, select, textarea');
+  const onMove = (e: PointerEvent) => {
+    if (dead || (e.pointerType === 'touch' && !drag)) return;
+    const candle = toClip(e);
+    if (drag && drag.id === e.pointerId) {
+      const r = el.getBoundingClientRect();
+      const dyaw = -((e.clientX - drag.x) / r.height) * FOV;
+      const dpitch = ((e.clientY - drag.y) / r.height) * FOV;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      post({ type: 'look', dyaw, dpitch, candle, touched: true });
+      return;
+    }
+    post({ type: 'look', dyaw: 0, dpitch: 0, candle });
+  };
+  const onDown = (e: PointerEvent) => {
+    if (dead || e.button !== 0 || interactive(e.target)) return;
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    el.dataset.dragging = 'true';
+    post({ type: 'look', dyaw: 0, dpitch: 0, candle: toClip(e), touched: true });
+  };
+  const onUp = () => {
+    drag = null;
+    delete el.dataset.dragging;
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const step = (5 * Math.PI) / 180;
+    let dyaw = 0;
+    let dpitch = 0;
+    let reset = false;
+    if (e.key === 'ArrowLeft') dyaw = -step;
+    else if (e.key === 'ArrowRight') dyaw = step;
+    else if (e.key === 'ArrowUp') dpitch = step;
+    else if (e.key === 'ArrowDown') dpitch = -step;
+    else if (e.key === 'Home') reset = true;
+    else return;
+    e.preventDefault();
+    post({ type: 'look', dyaw, dpitch, candle: [0, 0], touched: true, reset });
+  };
+  let onScreen = true;
+  const sync = () => post({ type: 'run', on: onScreen && !document.hidden });
+  const io = new IntersectionObserver((entries) => {
+    onScreen = entries.some((en) => en.isIntersecting);
+    sync();
+  });
+  let lastSize = '';
+  const ro = new ResizeObserver(() => {
+    const [w, h] = sizeOf();
+    const k = `${w}x${h}`;
+    if (k === lastSize) return;
+    lastSize = k;
+    post({ type: 'size', w, h });
+  });
+  host.addEventListener('pointermove', onMove);
+  host.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  el.addEventListener('keydown', onKey);
+  document.addEventListener('visibilitychange', sync);
+  io.observe(el);
+  ro.observe(el);
+  return () => {
+    dead = true;
+    worker.terminate();
+    io.disconnect();
+    ro.disconnect();
+    host.removeEventListener('pointermove', onMove);
+    host.removeEventListener('pointerdown', onDown);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    el.removeEventListener('keydown', onKey);
+    document.removeEventListener('visibilitychange', sync);
+    canvas.remove();
+  };
 }

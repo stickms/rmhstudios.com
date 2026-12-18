@@ -292,6 +292,21 @@
   pointer-events: none;
   transform-origin: 50% 0;
 }
+.rp-p-private .rpd-garland-sway {
+  --gy: 0.92px;
+  transform-box: view-box;
+  transform-origin: 50% 0;
+}
+@media (max-width: 1333px) {
+  .rp-p-private .rpd-garland-sway {
+    --gy: 1.15px;
+  }
+}
+@media (max-width: 711px) {
+  .rp-p-private .rpd-garland-sway {
+    --gy: 1.72px;
+  }
+}
 .rp-p-private .rpd-cord {
   fill: none;
   stroke: var(--pd-forest);
@@ -1582,9 +1597,11 @@
   60% { transform: translateX(22px) rotate(-2deg); }
   100% { transform: translateX(0) rotate(0); }
 }
+/* On the garland's inner group, in its 1000 x 110 view box: --gy turns the CSS px of the sway into user units at the
+   garland's height (64px on a phone, 9vw, at most 120px), so it still swings by 3 to 4px. */
 @keyframes rpd-garland {
-  from { transform: rotate(-0.6deg) translateY(-3px); }
-  to { transform: rotate(0.6deg) translateY(4px); }
+  from { transform: rotate(-0.6deg) translateY(calc(-3 * var(--gy))); }
+  to { transform: rotate(0.6deg) translateY(calc(4 * var(--gy))); }
 }
 @keyframes rpd-flicker {
   0% { transform: scale(1, 1) rotate(0); }
@@ -1635,11 +1652,11 @@ html:not([data-jelly-motion='still']) .rp-p-private .rpd-pic:nth-child(3n) .rpd-
   animation-duration: 8.2s;
   animation-delay: -3.5s;
 }
-html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland {
+html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-sway {
   animation: rpd-garland 4.6s ease-in-out infinite alternate;
 }
-html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-b,
-html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-d {
+html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-b .rpd-garland-sway,
+html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-d .rpd-garland-sway {
   animation-duration: 5.8s;
   animation-direction: alternate-reverse;
 }
