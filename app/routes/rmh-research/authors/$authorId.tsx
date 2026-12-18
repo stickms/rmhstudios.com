@@ -2,6 +2,7 @@ import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import ResearcherPage from '@/components/rmh-research/ResearcherPage';
+import { ResearchNotFoundPage } from '@/components/rmh-research/StatusPage';
 import researcherCss from '@/components/rmh-research/pages/researcher.css?url';
 import { authorMeta } from '@/lib/rmh-research/meta.server';
 import { researchCardPath } from '@/lib/rmh-research/og';
@@ -39,4 +40,7 @@ export const Route = createFileRoute('/rmh-research/authors/$authorId')({
     };
   },
   component: ResearcherPage,
+  // An address the indexes do not have: the not-found page is a sheet in the same room. Without
+  // this the router hands the answer to the layout route, which replaces the layout and the room with it.
+  notFoundComponent: ResearchNotFoundPage,
 });

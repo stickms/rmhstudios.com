@@ -34,6 +34,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useRouterState, type ParsedLocation } from '@tanstack/react-router';
 import { motionStill } from '@/lib/appearance/prefs';
+import { orFallback } from '@/lib/errors/settle';
 import { parseResearchSearch } from '@/lib/rmh-research/params';
 import type { PageKey } from '../page-keys';
 import { paperLink } from '../paper-link';
@@ -159,7 +160,7 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
   const follow = (target: SiloTarget, how: How): string | null => {
     const run = (href: string, go: () => unknown, preload: () => Promise<unknown>): string => {
       if (how === 'go') void go();
-      else if (how === 'preload') void preload().catch(() => {});
+      else if (how === 'preload') void orFallback(preload(), undefined, { source: 'rmh-research:room-preload' });
       return href;
     };
     switch (target.kind) {

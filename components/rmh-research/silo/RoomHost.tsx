@@ -15,9 +15,11 @@
  *  - `level`: the level of the room at the eye, 0 to 6, for the home document.
  *  - `echo`: the list pages the wall repeats (silo-content.ts).
  *
- * Cost: no frame loop. One capability read at mount (a throwaway WebGL context, lib/low-end.ts), one timer.
+ * Cost: no frame loop. One capability read at mount (a throwaway WebGL context, lib/low-end.ts), one timer, and one
+ * router subscription that moves focus to the page after a navigation while the room is not running.
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useRouter } from '@tanstack/react-router';
 import { detectSoftRender, isLowEndCapability } from '@/lib/low-end';
 import type { ResearchSearch } from '@/lib/rmh-research/params';
 import type { SiloFacing, SiloSearch } from './silo-types';
@@ -158,6 +160,22 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(late);
     };
   }, [els.canvas, setMode]);
+
+  // Without the room nothing else moves focus: after a navigation to another page of the microsite it goes to the
+  // page, as it does when a sheet lands (Room.tsx), and never on first load. With the room running, Room.tsx does it
+  // when the sheet is held.
+  const router = useRouter();
+  useEffect(
+    () =>
+      router.subscribe('onResolved', ({ fromLocation, toLocation }) => {
+        if (modeRef.current === 'scene' || !fromLocation || fromLocation.pathname === toLocation.pathname) return;
+        const main = document.getElementById('main');
+        // home with the room still on its way keeps its own focus (the room takes keys there)
+        if (!main || (modeRef.current === 'pending' && onHome(main))) return;
+        main.focus({ preventScroll: true });
+      }),
+    [router],
+  );
 
   const bridge = useMemo<RoomBridge | null>(
     () =>
