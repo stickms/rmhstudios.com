@@ -23,6 +23,8 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => () => {},
   // No static document is matched here: the shell draws its normal, app-running form (lib/static-document.ts).
   useMatches: ({ select }: { select?: (matches: unknown[]) => unknown } = {}) => (select ? select([]) : []),
+  // The root loader sent no saved layout: the sidebar draws its default arrangement (components/shell/use-layout-prefs.ts).
+  useLoaderData: ({ select }: { select?: (data: Record<string, unknown>) => unknown } = {}) => (select ? select({}) : {}),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({
       location: { pathname: state.pathname, href: state.pathname },

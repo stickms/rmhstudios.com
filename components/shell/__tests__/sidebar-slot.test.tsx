@@ -22,6 +22,8 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => () => {},
   useRouter: () => ({ preloadRoute: () => Promise.resolve() }),
   useMatches: ({ select }: { select?: (matches: unknown[]) => unknown } = {}) => (select ? select([]) : []),
+  // The root loader sent no saved layout: the sidebar draws its default arrangement (components/shell/use-layout-prefs.ts).
+  useLoaderData: ({ select }: { select?: (data: Record<string, unknown>) => unknown } = {}) => (select ? select({}) : {}),
   // The URL and the page on screen differ while a navigation is pending.
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({
