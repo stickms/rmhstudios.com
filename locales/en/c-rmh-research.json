@@ -429,6 +429,8 @@
   "pp-pf-span-label": "Publishing",
   "pp-pf-spread": "Spread across {{n}} fields, evenness {{e}}. 0 is all in one field and 1 an even split across them.",
   "pp-pf-unit": "Topic assignments",
+  "pp-pl-way": "Neighbouring places",
+  "pp-pl-works": "Papers",
   "pp-place_one": "{{index}} of {{count}}",
   "pp-place_other": "{{index}} of {{count}}",
   "pp-previous": "Previous",

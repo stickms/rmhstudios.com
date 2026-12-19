@@ -46,8 +46,9 @@ describe('RMH Research safe areas', () => {
 
   it('removes every fixed layer inside the sheet unless the sheet is held', () => {
     // Outside <main>, so never under the sheet's transform: the skip link, the room's own slot, and home's canvas and
-    // strip (home has no sheet).
-    const outside = new Set(['.rr .rr-skip', '.rr .room-host', '.rr .silo-canvas', ".rr .silo[data-mode='scene'] .silo-page"]);
+    // strip (home has no sheet), and the sheet of a place with the room running: the scene never takes that element, so
+    // it is never under a transform (room-routes.ts, `PLACES_LIVE`).
+    const outside = new Set(['.rr .rr-skip', '.rr .room-host', '.rr .silo-canvas', ".rr .silo[data-mode='scene'] .silo-page", ".rr[data-rr-place][data-room='scene'] .rr-paper"]);
     const room = read('room.css');
     const rule = blocks(room).filter(({ sel, body }) => sel.startsWith(".rr:not([data-room-phase='held']) .rr-paper ") && /display:\s*none\s*!important/.test(body));
     const covered = rule.map(({ sel }) => sel).join('\n');

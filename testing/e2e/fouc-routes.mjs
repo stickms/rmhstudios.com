@@ -72,6 +72,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'A real OpenAlex author id (Jennifer Doudna). The profile comes from OpenAlex, which the audit does not reach, so it paints the bench shell and the source-error state.',
   },
+  '/rmh-research/authors/$authorId/works': {
+    path: '/rmh-research/authors/A5067184382/works',
+    fidelity: 'shell',
+    why: 'The same real OpenAlex author id. The list of papers comes from OpenAlex, which the audit does not reach, so it paints the place sheet and the source-error state.',
+  },
   '/rmh-research/paper/$paperId': {
     path: '/rmh-research/paper/W2919115771',
     fidelity: 'shell',

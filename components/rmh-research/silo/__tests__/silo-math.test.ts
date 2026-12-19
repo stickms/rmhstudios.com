@@ -1,6 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fontSpecs } from '../silo-draw';
 import {
+  PLACE_BACK_SLOTS,
+  PLACE_CHOICES_MAX,
+  PLACE_REST_S,
+  PLACE_ROWS,
+  PLACE_ROWS_LITE,
+  backSlot,
+  placeCapacity,
+  placeDrop,
+  placeRestAt,
+  placeSlot,
+  rowAt,
+  rowHeight,
+  rowOfIndex,
+  titleSlot,
   BACK,
   BACK_MAX,
   BELOW_Y,
@@ -15,7 +29,6 @@ import {
   FLOOR_Y,
   HOLD_EDGE,
   HOLD_LIFT,
-  LEVELS,
   NAME_COPIES,
   NAME_FILL,
   NAME_H,
@@ -25,8 +38,6 @@ import {
   RADIUS,
   RING_Y,
   ROW_H,
-  SECTIONS,
-  SECTION_SLOTS,
   SHEET_H,
   dwell,
   SHEET_MATRIX_SCALE,
@@ -35,8 +46,6 @@ import {
   TAU,
   approach,
   backFor,
-  arrivalDrop,
-  belowSlot,
   colAngle,
   cubicBezier,
   decalTheta,
@@ -46,8 +55,6 @@ import {
   holdDistance,
   holdPhase,
   holdPose,
-  levelHeight,
-  levelOf,
   lookRange,
   lowestWallY,
   mat4Multiply,
@@ -55,9 +62,6 @@ import {
   mod,
   nearAngle,
   pixelRatioFor,
-  ringSlot,
-  sectionBaseY,
-  sectionSlot,
   sheetMatrix,
   sheetMatrix3d,
   springStep,
@@ -67,18 +71,20 @@ import {
   type Slot,
 } from '../silo-math';
 
+/** Every cell a place can hang a sheet in: the title sheet, the content of a full place, and the way back. */
 const allSlots = (): Slot[] => {
-  const out: Slot[] = [];
-  for (let k = 0; k < SECTIONS; k++) out.push(ringSlot(k));
-  for (let k = 0; k < SECTIONS; k++) for (let i = 0; i < SECTION_SLOTS; i++) out.push(sectionSlot(k, i));
-  for (let i = 0; i < SECTIONS; i++) out.push(belowSlot(i));
+  const out: Slot[] = [titleSlot()];
+  for (let i = 0; i < placeCapacity(PLACE_ROWS); i++) out.push(placeSlot(i)!);
+  for (let i = 0; i < PLACE_BACK_SLOTS; i++) out.push(backSlot(i)!);
   return out;
 };
+/** The heights the view comes to: row 0 is the eye. */
+const LEVELS = Array.from({ length: PLACE_ROWS }, (_, r) => rowHeight(r));
 
 describe('where the sheets hang', () => {
   it('gives every sheet its own cell', () => {
     const slots = allSlots();
-    expect(slots).toHaveLength(6 + 72 + 6);
+    expect(slots).toHaveLength(1 + placeCapacity(PLACE_ROWS) + PLACE_BACK_SLOTS);
     const cells = new Set(slots.map((s) => `${s.col}:${s.y.toFixed(3)}`));
     expect(cells.size).toBe(slots.length);
     for (const s of slots) {
@@ -97,9 +103,7 @@ describe('where the sheets hang', () => {
         const p = slots[a];
         const q = slots[b];
         if (!p || !q) throw new Error('missing slot');
-        const sameCol = p.col === q.col;
-        const dy = Math.abs(p.y - q.y);
-        if (sameCol) expect(dy).toBeGreaterThanOrEqual(SHEET_H);
+        if (p.col === q.col) expect(Math.abs(p.y - q.y)).toBeGreaterThanOrEqual(SHEET_H);
       }
     }
   });
@@ -113,38 +117,32 @@ describe('where the sheets hang', () => {
       byRow.set(key, set);
     }
     const heights = [...byRow.keys()].map(Number).sort((a, b) => a - b);
-    expect(heights).toHaveLength(1 + 1 + 12);
+    // the way back, the eye row and the rows above it
+    expect(heights).toHaveLength(1 + PLACE_ROWS);
     for (let i = 1; i < heights.length; i++) {
       const lower = byRow.get((heights[i - 1] ?? 0).toFixed(3));
       const upper = byRow.get((heights[i] ?? 0).toFixed(3));
       if (!lower || !upper) throw new Error('missing row');
-      expect(upper.size).toBe(6);
       for (const col of upper) expect(lower.has(col)).toBe(false);
       expect((heights[i] ?? 0) - (heights[i - 1] ?? 0)).toBeCloseTo(ROW_H, 6);
     }
   });
 
-  it('puts the ring on the even columns and the row under it on the odd ones', () => {
-    for (let k = 0; k < SECTIONS; k++) {
-      expect(ringSlot(k).col % 2).toBe(0);
-      expect(ringSlot(k).y).toBe(RING_Y);
-      expect(belowSlot(k).col % 2).toBe(1);
-      expect(belowSlot(k).y).toBe(BELOW_Y);
+  it('puts the eye row on the even columns and the row under it on the odd ones', () => {
+    expect(titleSlot().y).toBe(RING_Y);
+    expect(titleSlot().col).toBe(0);
+    for (let i = 0; i < 5; i++) {
+      expect(placeSlot(i)!.col % 2).toBe(0);
+      expect(placeSlot(i)!.y).toBe(RING_Y);
+    }
+    for (let i = 0; i < PLACE_BACK_SLOTS; i++) {
+      expect(backSlot(i)!.col % 2).toBe(1);
+      expect(backSlot(i)!.y).toBe(BELOW_Y);
     }
   });
 
-  it('keeps the row under the ring clear of the floor', () => {
+  it('keeps the row under the eye clear of the floor', () => {
     expect(BELOW_Y - SHEET_H / 2).toBeGreaterThan(FLOOR_Y + FLOOR_CLEAR);
-  });
-
-  it('drops later rows later on arrival, and from above', () => {
-    const low = arrivalDrop(ringSlot(0));
-    const high = arrivalDrop(sectionSlot(5, 6));
-    expect(high.delay).toBeGreaterThan(low.delay);
-    for (const s of allSlots()) {
-      expect(arrivalDrop(s).y).toBeGreaterThan(s.y + 40);
-      expect(arrivalDrop(s).delay).toBeGreaterThanOrEqual(1);
-    }
   });
 });
 
@@ -191,38 +189,33 @@ describe('the name on the wall', () => {
   });
 
   it('stands over a ring sheet each time it is painted', () => {
-    const ringCols = Array.from({ length: SECTIONS }, (_, k) => ringSlot(k).col);
+    const ringCols = [titleSlot(), ...Array.from({ length: 5 }, (_, i) => placeSlot(i)!)].map((s) => s.col);
     for (let k = 0; k < NAME_COPIES; k++) expect(ringCols).toContain((k * COLS) / NAME_COPIES);
   });
 });
 
-describe('levels', () => {
-  it('has the ring and one level per section, rising', () => {
-    expect(LEVELS).toHaveLength(SECTIONS + 1);
-    expect(LEVELS[0]).toBe(EYE);
-    for (let k = 1; k < LEVELS.length; k++) expect((LEVELS[k] ?? 0) - (LEVELS[k - 1] ?? 0)).toBeGreaterThan(0);
+describe('rows', () => {
+  it('has the eye row and a row of the place above it per step, rising', () => {
+    expect(rowHeight(0)).toBe(EYE);
+    for (let r = 1; r < 8; r++) expect(rowHeight(r) - rowHeight(r - 1)).toBeCloseTo(ROW_H, 9);
+    expect(rowHeight(-3)).toBe(EYE);
   });
 
-  it("brings a section's first row down to where the ring hangs", () => {
-    for (let k = 0; k < SECTIONS; k++) {
-      const shift = levelHeight(k + 1) - EYE;
-      expect(sectionSlot(k, 0).y - shift).toBeCloseTo(RING_Y, 6);
+  it('brings row r of a place down to where the eye row hangs', () => {
+    for (let r = 0; r < PLACE_ROWS; r++) expect(RING_Y + r * ROW_H - (rowHeight(r) - EYE)).toBeCloseTo(RING_Y, 9);
+  });
+
+  it('snaps to the nearest row, clamped to the rows there are', () => {
+    for (let r = 0; r < PLACE_ROWS; r++) {
+      expect(rowAt(rowHeight(r), PLACE_ROWS - 1)).toBe(r);
+      expect(rowAt(rowHeight(r) + 0.4, PLACE_ROWS - 1)).toBe(r);
     }
+    expect(rowAt(-50, 7)).toBe(0);
+    expect(rowAt(500, 7)).toBe(7);
   });
 
-  it('snaps to the nearest level', () => {
-    LEVELS.forEach((h, k) => {
-      expect(levelOf(h)).toBe(k);
-      expect(levelOf(h + 0.4)).toBe(k);
-      expect(levelOf(h - 0.4)).toBe(k);
-    });
-    expect(levelOf(-50)).toBe(0);
-    expect(levelOf(500)).toBe(SECTIONS);
-  });
-
-  it('clamps a level that is out of range', () => {
-    expect(levelHeight(-3)).toBe(LEVELS[0]);
-    expect(levelHeight(99)).toBe(LEVELS[SECTIONS]);
+  it('knows the row of a sheet by its index', () => {
+    for (let i = 0; i < placeCapacity(PLACE_ROWS); i++) expect(rowOfIndex(i)).toBe(placeSlot(i)!.row);
   });
 });
 
@@ -379,9 +372,9 @@ describe('the words beside the name', () => {
       }
     }
     // a guest sheet hangs in a row too
-    for (const k of [null, 0, 1, 2, 3, 4, 5]) {
+    for (const [row, below] of [[0, false], [1, false], [3, false], [0, true]] as const) {
       for (const level of LEVELS) {
-        const y = guestSlot(k, 0).y - (level - EYE);
+        const y = guestSlot(row, below, 0).y - (level - EYE);
         expect(y - SHEET_H / 2 - lean > top || y + SHEET_H / 2 + lean < foot).toBe(true);
       }
     }
@@ -458,29 +451,25 @@ describe('the words beside the name', () => {
 });
 
 describe('a guest sheet', () => {
-  it('hangs in a cell no record ever has', () => {
+  it('hangs in a cell no sheet of a place ever has', () => {
     const taken = new Set(allSlots().map((s) => `${s.col}:${s.row}`));
-    for (const k of [null, 0, 1, 2, 3, 4, 5]) {
+    for (const [row, below] of [[0, false], [1, false], [2, false], [5, false], [0, true]] as const) {
       for (let facing = -7; facing < 7; facing += 0.137) {
-        const g = guestSlot(k, facing);
-        expect(taken.has(`${g.col}:${g.row}`), `section ${k}, facing ${facing}`).toBe(false);
+        const g = guestSlot(row, below, facing);
+        expect(taken.has(`${g.col}:${g.row}`), `row ${row}, below ${below}, facing ${facing}`).toBe(false);
         expect(g.col).toBeGreaterThanOrEqual(0);
         expect(g.col).toBeLessThan(COLS);
       }
     }
   });
 
-  it('hangs in the first row of its section, or the row under the ring, within a column of straight ahead', () => {
-    expect(guestSlot(null, 0).y).toBe(BELOW_Y);
-    for (let k = 0; k < SECTIONS; k++) {
-      expect(guestSlot(k, 0).y).toBe(sectionBaseY(k));
-      // the level that brings that section to the eye brings the guest to where the ring hangs
-      expect(guestSlot(k, 0).y - (LEVELS[k + 1]! - EYE)).toBeCloseTo(RING_Y, 9);
-    }
+  it('hangs in its row, or the row under the eye, within two columns of straight ahead', () => {
+    expect(guestSlot(0, true, 0).y).toBe(BELOW_Y);
+    for (let r = 0; r < PLACE_ROWS; r++) expect(guestSlot(r, false, 0).y).toBe(RING_Y + r * ROW_H);
     for (let facing = -7; facing < 7; facing += 0.137) {
-      const g = guestSlot(2, facing);
+      const g = guestSlot(2, false, facing);
       // facing a column means a turn of `col * COL_ANGLE`
-      expect(Math.abs(wrapAngle(g.col * COL_ANGLE - facing))).toBeLessThanOrEqual(COL_ANGLE + 1e-9);
+      expect(Math.abs(wrapAngle(g.col * COL_ANGLE - facing))).toBeLessThanOrEqual(2 * COL_ANGLE + 1e-9);
     }
   });
 });
@@ -669,5 +658,93 @@ describe('resting on a sheet before its page is loaded ahead', () => {
     vi.advanceTimersByTime(500);
     expect(fired).toEqual([]);
     vi.useRealTimers();
+  });
+});
+
+describe('places', () => {
+  const rows = [PLACE_ROWS, PLACE_ROWS_LITE, 1, 2, 3];
+  const cell = (s: { col: number; row: number }) => `${s.col}:${s.row}`;
+  const everything = (rows: number, rtl: boolean) => {
+    const cells = [titleSlot(), ...Array.from({ length: placeCapacity(rows) }, (_, i) => placeSlot(i, { rows, rtl })!), ...Array.from({ length: PLACE_BACK_SLOTS }, (_, i) => backSlot(i, rtl)!)];
+    return cells;
+  };
+
+  it('has the plan’s sizes', () => {
+    expect(PLACE_ROWS).toBe(8);
+    expect(PLACE_ROWS_LITE).toBe(4);
+    expect(PLACE_CHOICES_MAX).toBe(4);
+    expect(placeCapacity(PLACE_ROWS)).toBe(47);
+    expect(placeCapacity(PLACE_ROWS_LITE)).toBe(23);
+    for (const r of rows) expect(placeCapacity(r)).toBe(5 + 6 * (r - 1));
+  });
+
+  it('gives sheets in reading order: the eye row, then the checkerboard', () => {
+    expect(Array.from({ length: 5 }, (_, i) => placeSlot(i)!.col)).toEqual([2, 4, 6, 8, 10]);
+    expect(Array.from({ length: 6 }, (_, i) => placeSlot(5 + i)!.col)).toEqual([1, 3, 5, 7, 9, 11]);
+    expect(Array.from({ length: 6 }, (_, i) => placeSlot(11 + i)!.col)).toEqual([0, 2, 4, 6, 8, 10]);
+    expect(placeSlot(0)).toEqual({ col: 2, row: 0, y: RING_Y });
+    expect(placeSlot(5)).toEqual({ col: 1, row: 1, y: RING_Y + ROW_H });
+  });
+
+  it('has no slot past the capacity, or at a bad index', () => {
+    expect(placeSlot(47)).toBeNull();
+    expect(placeSlot(46)).not.toBeNull();
+    expect(placeSlot(23, { rows: PLACE_ROWS_LITE })).toBeNull();
+    expect(placeSlot(-1)).toBeNull();
+    expect(placeSlot(1.5)).toBeNull();
+    expect(backSlot(6)).toBeNull();
+  });
+
+  for (const rtl of [false, true]) {
+    for (const r of rows) {
+      it(`shares no cell between the title, ${placeCapacity(r)} sheets and the way back (rtl ${rtl}, ${r} rows)`, () => {
+        const cells = everything(r, rtl).map(cell);
+        expect(new Set(cells).size).toBe(cells.length);
+      });
+    }
+  }
+
+  it('keeps every sheet clear of the painted name at every row the view rests at', () => {
+    const top = NAME_Y + (NAME_H * NAME_FILL) / 2;
+    const foot = NAME_Y - (NAME_H * NAME_FILL) / 2;
+    const lean = (SHEET_W / 2) * 0.03;
+    for (const rtl of [false, true]) {
+      for (let row = 0; row < PLACE_ROWS; row++) {
+        const shift = row * ROW_H;
+        for (const s of everything(PLACE_ROWS, rtl)) {
+          const y = s.y - shift;
+          expect(y - SHEET_H / 2 - lean > top || y + SHEET_H / 2 + lean < foot, `view row ${row}, column ${s.col}, row ${s.row}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('mirrors every column under RTL, keeps the title ahead, and keeps rows and heights', () => {
+    expect(titleSlot().col).toBe(0);
+    for (let i = 0; i < placeCapacity(); i++) {
+      const a = placeSlot(i)!;
+      const b = placeSlot(i, { rtl: true })!;
+      expect(b.col).toBe((COLS - a.col) % COLS);
+      expect(b.row).toBe(a.row);
+      expect(b.y).toBe(a.y);
+    }
+    expect(placeSlot(0, { rtl: true })!.col).toBe(10);
+    expect(backSlot(0)!.col).toBe(1);
+    expect(backSlot(1)!.col).toBe(11);
+    expect(backSlot(2)!.col).toBe(3);
+    expect(backSlot(0, true)!.col).toBe(11);
+    expect(backSlot(0)!.y).toBe(BELOW_Y);
+  });
+
+  it('lands every sheet within 1.4 s, from above and with a staggered start', () => {
+    for (let i = 0; i < placeCapacity(); i++) {
+      const slot = placeSlot(i)!;
+      const drop = placeDrop(slot, i);
+      expect(drop.y, String(i)).toBeGreaterThan(slot.y + 10);
+      expect(drop.delay).toBeGreaterThanOrEqual(0);
+      expect(drop.rate).toBeGreaterThan(0);
+      expect(placeRestAt(drop, slot), String(i)).toBeLessThanOrEqual(PLACE_REST_S);
+    }
+    expect(PLACE_REST_S).toBe(1.4);
   });
 });

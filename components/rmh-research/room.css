@@ -127,7 +127,8 @@ html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
 .rr[data-rr-page='search'] .rr-paper,
 .rr[data-rr-page='reader'] .rr-paper { inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet-wide)); }
 /* The room is running: the page is in the document, laid out and measured, and not seen until it is the live sheet. */
-.rr[data-room='scene'] .rr-paper:not([data-silo-live]) { visibility: hidden; }
+/* A place's sheet is not carried by the scene: it is the list the wall shows, kept in the tree and the tab order (silo.css). */
+.rr[data-room='scene']:not([data-rr-place]) .rr-paper:not([data-silo-live]) { visibility: hidden; }
 /* In flight: the scene owns `transform` and `will-change`. The resting shadow would be drawn turned with the paper. */
 .rr .rr-paper--flying { pointer-events: none; box-shadow: 0 0 0 1px var(--pp-hair); }
 .rr .rr-paper-veil {

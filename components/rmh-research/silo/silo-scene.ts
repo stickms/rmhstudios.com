@@ -1,8 +1,8 @@
 /**
  * The silo (RMH Research, 2026-12-17): the reader stands at the bottom of a very tall concrete silo, with white
- * light coming down from the opening far above. Sheets of paper fall and settle on the curved wall in a ring at eye
- * level, and they are the navigation. Every page of the site is one of those sheets, brought to the reader and
- * turned over. The page around this file is Room.tsx (and SiloHome.tsx, the room as a document), and the two meet at silo-types.ts. Everything here is
+ * light coming down from the opening far above. Sheets of paper hang on the curved wall, and they are the navigation.
+ * Every list of the site is a place on that wall (place.ts), and every page that is read is one of those sheets,
+ * brought to the reader and turned over. The page around this file is Room.tsx (and SiloHome.tsx, the room as a document), and the two meet at silo-types.ts. Everything here is
  * drawn by the studio's own code (silo-draw.ts): no model, no picture file, no texture pack.
  *
  * The site's name is painted on the concrete, in the gap between the ring and the row above it (`NAME_Y` in
@@ -12,22 +12,27 @@
  * They are the only paint that answers a click (`onDecal`), a little above and below the strip so the target is 44
  * pixels tall, and the pointer becomes a hand over them.
  *
- * How it answers the reader in the room. A vertical wheel brings the next section's stack of sheets down to the
- * eye: the camera never rises, every sheet is lowered by the level's height instead. A horizontal wheel or a drag
- * turns the room on a spring. Dragging up or down tilts the view inside a clamp worked out from the window's shape
- * (`minPitch` in silo-math.ts), so the floor never comes into the frame and the row of six sheets under the ring is
- * seen by looking down. A click on a record tells the page (`onGo`), and the page answers with `hold`. The first
- * sheet of the ring is blank: while the page says the search is active it is held at the reader and shows what the
- * page says was typed. On a phone a quick vertical flick changes level, and two fingers are left to the browser's
- * pinch zoom, as Ctrl or Cmd with the wheel is. In a tall window a change of level also turns the room to the
- * nearest sheet of the row that comes to the eye. `face` turns the room to a sheet or a painted word the keyboard
- * has reached.
+ * A place (`setPlace`, `fillPlace`, `setBack`). One list hangs at a time: the title sheet straight ahead in the eye row
+ * (blank in the lobby, where it is the search sheet; elsewhere it prints the place's title and line), the content in
+ * `placeSlot` order (the eye row's five cells, then rows of six up the wall), and the way back in the row under the eye,
+ * seen by looking down. The camera never rises: a row is brought to the eye by lowering every sheet by its height
+ * (`rowHeight`). Going to another place (`setPlace`, `dir` from `tripDir`) sinks the present sheets and drops the new
+ * ones from above, or lifts the present ones out and raises the new from below, in `TRAVEL_S` seconds; at most
+ * `LEAVING_MAX` of the near sheets are carried out with shadows off, and the rest are put away at once. Every sheet
+ * is at rest within `PLACE_REST_S`, and a sheet can be clicked while it falls. A place whose data has not come hangs
+ * blank sheets, and `fillPlace` prints them where they hang, with no second fall. Under Still every change is one
+ * frame. A vertical wheel moves the view by rows; pulling past the end leans the wall (`DETENT_LEAN`) and, at
+ * `DETENT` metres in one gesture, asks the page to go to the neighbour (`onLeave`: `prev`, `next` or `back`). A quick
+ * flick on a phone is one row, and past the end leaves the same way. A horizontal wheel or a drag turns the room on a
+ * spring. Dragging up or down tilts the view inside a clamp worked out from the window's shape (`minPitch` in
+ * silo-math.ts), so the floor never comes into the frame. A click on a sheet tells the page (`onGo`), and the page
+ * answers with a travel or with `hold`. `face` turns the room to a sheet or a painted word the keyboard has reached.
  *
  * A page (`hold`, `release`). The sheet named by `from` lifts off the wall, travels to the reader and turns over
  * about its upright axis, and its back lands on `rect`, the box of the page's own element, to the pixel. The held
  * place is fixed in front of the camera (`holdPose` in silo-math.ts), so it does not depend on where the room is.
- * Meanwhile the room turns to the sheet's section and comes to its level, and dims by about a third. A page with no
- * sheet on the wall gets one for the trip, in a bare place of its section (`guestSlot`). The paper is rigid: its
+ * Meanwhile the room turns to the sheet and comes to its row, and dims by about a third. A page with no
+ * sheet on the wall gets one for the trip, in a bare cell of its row (`guestSlot`). The paper is rigid: its
  * top edge makes the trip and its length grows to the page's length under the wall face before it is edge-on, so
  * nothing is ever squeezed. The front is the wall sheet's own drawing; the back is plain paper with a ruled edge
  * until the page's element takes over. `onPhase` reports `leaving`, `turning`, `arriving`, `held`, and `room` after
@@ -55,36 +60,26 @@
  *
  * Cost, per frame (stated per design.md section 1). The loop draws only while something moves or changed, and
  * never while `setVisible(false)` or the tab is hidden. With motion on, the room drifts and dust falls at rest,
- * which the owner asked for; while that is all that moves, drawing is held to about 30 frames a second (measured:
- * a frame every 33 ms on a 60 Hz display), and a turn, a scroll, a fall, a hover or a trip takes it to the
- * display's rate until it settles. Under Still at rest, and with a page held under any setting, it draws nothing
- * (measured: 0 frames and 0 animation-frame callbacks in 3 s with a page held). Measured 2026-12-17 from
- * `renderer.info` and from the sizes handed to the graphics card, on a development bundle (headless Chromium,
- * software GL, 1280 x 800 at pixel ratio 1, six sections of twelve records and six sheets below, four painted
- * words): the ring at rest is 28 to 29 draw calls and about 12,450 triangles; the upper levels are 13 to 25 calls; the
- * arrival's peak is 97 calls and 22,138 triangles (the sheet's two faces, its added length, its shadow and the
- * dimming are five calls of it). A held page draws 0 frames under Still. A trip takes 77 frames from `hold` to the
- * last frame drawn, 101 from one page to another (two calls a sheet, the sheet and its shadow). Each painted word is one call and 10 triangles while it is in the frame. The
- * element's part costs the page one composited layer for about 28 frames (`will-change: transform`, set at
- * takeover and cleared at `held`), and no layout, because only `transform` is written.
- *
- * Texture memory, as allocated with mipmaps. The room is 15 MB (two 1024 concrete tiles, the weathering, glow, haze
- * and shadow, and 0.9 MB for the painted name, one 1024 x 178 drawing shared by its three places; its relief is the
- * wall's own, not a second copy), and each painted word adds 0.4 MB (445 x 178, shared by its three places). A
- * sheet's drawing follows its place: 2.2 MB for the blank sheet, 1.2 MB for a sheet in the three rows from the eye
- * up or below the eye, 0.3 MB for one farther up the shaft, and nothing for one that hangs under the floor or whose
- * slot has no record. Measured with the records above: 62 MB in the room at the ring, at most 74 MB during a trip
- * from one page to another (the level changes under it), and 28 MB with a page held, when only what the camera
- * still sees is kept (22 drawings of 87). The rest are drawn again, six a frame, when the reader comes back. It
- * falls with the number of records the page sends. On a weak device (`lite`) every drawing is half the size each
- * way and the dust is left out: 24 MB in the room, 29 MB at most and 8 MB with a page held. In main memory the page keeps three sheet-sized canvases, one for
- * each size; every sheet is drawn on one of them and sent to the graphics card at once, six sheets a frame. One
- * hemisphere light and one directional light, no shadow maps (each sheet's shadow is a soft box drawn once and
- * shared), no post-processing, no environment map. The pixel ratio is capped at 2 and again so the drawing buffer
- * stays near 2.5 megapixels (a 2560 x 1440 window draws 2108 x 1185); under `lite` it is 1. Building the scene took
- * 0.7 to 0.8 s on that machine (0.26 s under `lite`), most of it the concrete tile, once.
- * Frame time was not measured on a real graphics card: the software renderer used here manages about 3 frames a
- * second at this size and says nothing about one.
+ * which the owner asked for; while that is all that moves, drawing is held to about 30 frames a second, and a turn, a
+ * scroll, a fall, a hover or a travel takes it to the display's rate until it settles. Under Still at rest, and with a
+ * leaf held under any setting, it draws nothing. Measured 2026-12-19 by counting the calls the scene makes to the
+ * graphics context (draw calls and the triangles they carry, and the size of every texture image handed over, with
+ * mipmaps), on a development bundle in headless Chromium with software GL, 1280 x 800 at pixel ratio 1, with the Fields
+ * place (26 field sheets and Topics) and the lobby (five places, twelve papers):
+ *  - the lobby at rest: at most 15 draw calls and about 12,000 triangles in a frame; the Fields place at rest: at most
+ *    42 calls and about 12,800 triangles;
+ *  - the travel from the lobby to Fields: at most 43 calls and 12,830 triangles in any frame (budget 94), and from
+ *    Fields back: 38; a leaf's trip from the lobby: 41;
+ *  - a leaf held: 0 frames drawn in 4 s (budget 0).
+ * Texture memory (the sum of the images handed over, with mipmaps): 54 MB in the lobby, at most 67 MB during a travel
+ * to Fields, 47 MB with a leaf held (budget 80). It falls with the number of sheets a place hangs, and a place hangs at
+ * most 47 (`PLACE_ROWS`) or, on a weak device (`lite`: half-size drawings, no dust), 23 (`PLACE_ROWS_LITE`). The
+ * software renderer used here manages only a few frames a second, so the frame counts of a travel (about 60 frames
+ * drawn in 25 s) say nothing about a real graphics card; frame time was not measured on one. In main memory the page
+ * keeps three sheet-sized canvases, one for each size; every sheet is drawn on one of them and sent to the graphics
+ * card at once, six sheets a frame. One hemisphere light and one directional light, no shadow maps (each sheet's
+ * shadow is a soft box drawn once and shared), no post-processing, no environment map. The pixel ratio is capped at 2
+ * and again so the drawing buffer stays near 2.5 megapixels; under `lite` it is 1.
  */
 import {
   ACESFilmicToneMapping,
@@ -130,10 +125,12 @@ import {
 } from 'three';
 import type {
   CreateSiloScene,
+  Place,
+  PlaceSheet,
+  PlaceState,
   SiloDecal,
   SiloFacing,
   SiloHold,
-  SiloLabel,
   SiloOptions,
   SiloPalette,
   SiloPhase,
@@ -166,18 +163,18 @@ import {
   PITCH,
   RADIUS as R,
   READ_FORWARD,
-  SCROLL_MAX,
-  SECTIONS,
-  SECTION_SLOTS,
   SHEET_H,
   SHEET_OFF,
   SHEET_PX_H,
   SHEET_PX_W,
   SHEET_W,
+  DETENT,
+  DETENT_LEAN,
+  LEAVING_MAX,
   TAU,
+  TRAVEL_S,
   approach,
-  arrivalDrop,
-  belowSlot,
+  backSlot,
   colAngle,
   cubicBezier,
   decalTheta,
@@ -186,27 +183,32 @@ import {
   guestSlot,
   holdPhase,
   holdPose,
-  levelHeight,
-  levelOf,
   lookRange,
   pixelRatioFor,
-  refillDrop,
-  ringSlot,
-  sectionSlot,
+  placeCapacity,
+  placeDrop,
+  PLACE_ROWS,
+  PLACE_ROWS_LITE,
+  rowAt,
+  rowHeight,
+  rowOfIndex,
+  placeSlot,
   sheetMatrix3d,
   springStep,
+  titleSlot,
   turnByColumns,
   viewHeightAt,
   wrapAngle,
   type Slot,
+  RING_Y,
 } from './silo-math';
 import {
   concreteMaps,
   cssColour,
   cssLuminance,
   drawSearchSheet,
-  drawSectionSheet,
   drawSheet,
+  drawTitleSheet,
   drawWallName,
   fontSpecs,
   glowCanvas,
@@ -220,6 +222,10 @@ import {
 } from './silo-draw';
 
 const UP = Math.PI / 2;
+/** The address of the lobby, whose title sheet is the blank one. */
+const LOBBY = '/rmh-research';
+/** How far the leaving place's sheets travel, in metres, while the travel's own curve runs. */
+const LEAVE_DISTANCE = 16;
 /** The room's own colours: the haze the shaft fades into, the steel of the hoops, the lights. */
 const HAZE = 0xe9edf0;
 const STEEL = 0x6a7077;
@@ -283,33 +289,36 @@ type SheetGfx = {
 };
 
 type Sheet = {
-  /** `guest` is a sheet hung for a page that has none of its own on the wall; it is gone when it returns. */
-  kind: 'ring' | 'record' | 'below' | 'guest';
-  /** The section it belongs to (its own index for a ring sheet), or -1 for the row below. */
-  sec: number;
+  /**
+   * `title` is the blank sheet straight ahead. `content` hangs in a place by `placeSlot`, `back` on the way back, and
+   * `guest` is a sheet hung for a page that has none of its own on the wall; it is gone when it returns.
+   */
+  kind: 'title' | 'content' | 'back' | 'guest';
+  /** The place's slot number (content), or the cell of the way back. */
   index: number;
   slot: Slot;
   record: SiloRecord | null;
+  current: boolean;
   gfx: SheetGfx | null;
   y: number;
   delay: number;
+  /** How fast it closes the gap to its slot, per second. */
+  rate: number;
   lift: number;
   /** A small fixed lean, so the sheets do not hang like tiles. */
   lean: number;
   theta: number;
+  /** A sheet of the place that left, on its way out: how far through the travel it is, and which way it goes. */
+  out: { t: number; sink: 1 | -1; y0: number } | null;
 };
 
 const inert = (): SiloScene => ({
-  setRecords() {},
-  setBelow() {},
-  setLabels() {},
   setSearch() {},
   setName() {},
   setPalette() {},
   setDir() {},
   setStill() {},
   setVisible() {},
-  setLevel() {},
   face() {},
   turnBy() {},
   hold() {},
@@ -320,6 +329,10 @@ const inert = (): SiloScene => ({
   setDecals() {},
   resize() {},
   dispose() {},
+  setPlace() {},
+  fillPlace() {},
+  setBack() {},
+  rowBy() {},
 });
 
 export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, options: SiloOptions): SiloScene => {
@@ -404,9 +417,14 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   let hTo = EYE;
   let hv = 0;
   let hFree = false;
-  /** The level the room rests at when no sheet is held. */
+  /** The row of the place the room rests at when no sheet is held (0 is the eye row). */
   let home = 0;
-  let level = 0;
+  let rowReported = 0;
+  /** The deepest row that holds a sheet, and the unclamped height while the wheel pulls past either end. */
+  let rowMax = 0;
+  let hRaw = EYE;
+  let overFired = false;
+  let pushed = 0;
   let pitch = PITCH;
   let pitchTo = PITCH;
   let pitchRate = 3.2;
@@ -422,11 +440,11 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   let mx = 0;
   let my = 0;
   let wheelT = 0;
-  let arriving = !still && !options.hold;
+  // The white-out and the long first fall belong to the lobby: a deep link to another place, or to a page, is settled.
+  let arriving = !still && !options.hold && (!options.place || options.place.id === LOBBY);
   let arrivalT0 = -1;
   let firstFrame = false;
 
-  const labels: SiloLabel[] = options.sections.map((sec) => ({ name: sec.name, line: sec.line }));
   const rnd = mulberry32(12);
 
   /* ---------- the room ---------- */
@@ -824,45 +842,68 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   const scaleAt = (s: Sheet, wy: number, now: number): number => {
     if (flight?.sheet === s) return fullScale;
     if (wy + SHEET_H / 2 < FLOOR_Y - (now === 0 ? 1 : 1.5)) return 0;
-    if (s.kind === 'ring' && s.index === 0) return fullScale;
+    if (s.kind === 'title') return fullScale;
     return wy < NEAR_Y + (now === farScale ? -0.5 : 0.5) ? nearScale : farScale;
   };
 
   const sheets: Sheet[] = [];
-  const settled = still || !!options.hold;
-  const hang = (kind: Sheet['kind'], sec: number, index: number, slot: Slot, record: SiloRecord | null): Sheet => {
-    const drop = arrivalDrop(slot);
+  const settled = still || !!options.hold || !arriving;
+  const rows = lite ? PLACE_ROWS_LITE : PLACE_ROWS;
+  const capacity = placeCapacity(rows);
+  /** The first arrival's fall: from far above, one row after another, as it has always been. */
+  const arrivalDrop = (slot: Slot): { y: number; delay: number; rate: number } => ({
+    y: slot.y + 42 + ((slot.col * 5) % 7) * 3,
+    delay: 1 + Math.max(0, slot.row) * 0.55 + ((slot.col * 7) % 12) * 0.09,
+    rate: 0.75,
+  });
+  const hang = (
+    kind: Sheet['kind'],
+    index: number,
+    slot: Slot,
+    record: SiloRecord | null,
+    drop?: { y: number; delay: number; rate: number } | null,
+  ): Sheet => {
     const s: Sheet = {
       kind,
-      sec,
       index,
       slot,
       record,
+      current: false,
       gfx: null,
-      y: settled || kind === 'guest' ? slot.y : drop.y,
-      delay: settled || kind === 'guest' ? 0 : drop.delay,
+      y: drop ? drop.y : slot.y,
+      delay: drop ? drop.delay : 0,
+      rate: drop ? drop.rate : 0.75,
       lift: 0,
       lean: kind === 'guest' ? 0 : Math.sin(rnd() * 9) * 0.03,
       theta: colAngle(slot.col),
+      out: null,
     };
     sheets.push(s);
     return s;
   };
-  const ring: Sheet[] = [];
-  const stacks: Sheet[][] = [];
-  const below: Sheet[] = [];
-  for (let k = 0; k < SECTIONS; k++) ring.push(hang('ring', k, k, ringSlot(k), null));
-  for (let k = 0; k < SECTIONS; k++) {
-    const list: Sheet[] = [];
-    for (let i = 0; i < SECTION_SLOTS; i++) {
-      list.push(hang('record', k, i, sectionSlot(k, i), options.sections[k]?.records[i] ?? null));
-    }
-    stacks.push(list);
-  }
-  for (let i = 0; i < SECTIONS; i++) below.push(hang('below', -1, i, belowSlot(i), options.below[i] ?? null));
+  const unhang = (s: Sheet): void => {
+    release(s, true);
+    const i = sheets.indexOf(s);
+    if (i >= 0) sheets.splice(i, 1);
+  };
+  const titleSheet = hang('title', 0, titleSlot(), null);
+  /** The place on the wall, its sheets by slot number, the way back by cell, and the sheets of the last place on their way out. */
+  let place: Place | null = null;
+  const content: (Sheet | null)[] = [];
+  const backs: (Sheet | null)[] = [];
+  let leaving: Sheet[] = [];
+  /** Seconds until the title sheet is drawn again with the new place's words (the middle of a travel). */
+  let titleDue = 0;
 
-  /** Whether a sheet has anything to show. A ring sheet shows its section; the others show a record. */
-  const shown = (s: Sheet): boolean => (s.kind === 'ring' ? !!labels[s.sec] : !!s.record);
+  /** Whether a sheet has anything to show. The title sheet always has: it is blank or it prints the place. */
+  const shown = (s: Sheet): boolean => s.kind === 'title' || !!s.record;
+  /** The title sheet is the blank sheet in the lobby, while it is typed on, and while it travels as the question. */
+  const titleIsSearch = (): boolean => !place || place.id === LOBBY || searching || search.active || flight?.sheet === titleSheet;
+  const slotFor = (kind: 'content' | 'back', i: number): Slot | null =>
+    kind === 'content' ? placeSlot(i, { rtl: style.rtl, rows }) : backSlot(i, style.rtl);
+  /** The sheet that shows a record id, in the place or on the way back. */
+  const findRecord = (id: string): Sheet | undefined =>
+    content.find((s) => s?.record?.id === id) ?? backs.find((s) => s?.record?.id === id) ?? undefined;
 
   const gfxOf = (s: Sheet): SheetGfx => {
     if (s.gfx) return s.gfx;
@@ -896,7 +937,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     return s.gfx;
   };
   /** Take a sheet's drawing off the graphics card. With `all` its mesh and materials go too: the slot is empty. */
-  const release = (s: Sheet, all: boolean): void => {
+  function release(s: Sheet, all: boolean): void {
     const g = s.gfx;
     if (!g) return;
     g.tex.dispose();
@@ -910,7 +951,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     g.shadow.material.dispose();
     s.gfx = null;
     if (hover === s) setHover(null);
-  };
+  }
   undo.push(() => {
     for (const s of sheets) release(s, true);
   });
@@ -928,10 +969,10 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       return;
     }
     const { canvas: c, ctx } = scratchFor(scale);
-    const label = labels[s.sec];
-    if (s.kind === 'ring' && s.index === 0) drawSearchSheet(ctx, scale, style, search, searching ? caret : true);
-    else if (s.kind === 'ring' && label) drawSectionSheet(ctx, scale, style, label.name, label.line);
-    else if (s.record) drawSheet(ctx, scale, style, s.record);
+    if (s.kind === 'title') {
+      if (titleIsSearch() || !place) drawSearchSheet(ctx, scale, style, search, searching ? caret : true);
+      else drawTitleSheet(ctx, scale, style, place.title, place.line);
+    } else if (s.record) drawSheet(ctx, scale, style, s.record, s.current);
     if (g.scale !== scale) {
       // a texture keeps the size it was first sent at, so a new size is a new texture
       g.tex.dispose();
@@ -953,9 +994,9 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
 
   const paintAll = (): void => {
     // the rows the reader sees first are drawn first
-    for (const s of ring) paint(s);
-    for (const s of below) paint(s);
-    for (const list of stacks) for (const s of list) paint(s);
+    paint(titleSheet);
+    for (const s of content) if (s) paint(s);
+    for (const s of backs) if (s) paint(s);
     if (flight?.sheet.kind === 'guest') paint(flight.sheet);
     if (pending?.sheet.kind === 'guest') paint(pending.sheet);
     paintName();
@@ -1028,28 +1069,30 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   };
 
   const report = (): void => {
-    const l = searching ? 0 : flight ? home : levelOf(h);
-    if (l !== level) {
-      level = l;
-      options.onLevel(l);
+    const r = searching ? 0 : flight ? home : rowAt(h, rowMax);
+    if (r !== rowReported) {
+      rowReported = r;
+      options.onRow(r);
     }
   };
 
-  function setLevel(l: number): void {
-    home = clamp(Math.round(l), 0, SECTIONS);
+  /** Bring row `r` of the place to the eye. */
+  function setRow(r: number): void {
+    home = clamp(Math.round(r), 0, rowMax);
     look = 0;
     hFree = false;
+    over = 0;
     if (!searching) {
-      hTo = levelHeight(home);
+      hTo = rowHeight(home);
       pitchTo = PITCH;
     }
     // A tall window shows one column whole. The rows alternate columns, so the room turns to the nearest sheet of
     // the row that comes to the eye, and the reader does not land facing the gap between two.
     if (camera.aspect < 0.8 && !searching) {
-      const row = home > 0 ? (stacks[home - 1] ?? []).slice(0, SECTIONS) : ring;
       let best = Infinity;
-      for (const s of row) {
-        if (!shown(s)) continue;
+      for (const s of sheets) {
+        const sameRow = s.kind === 'content' ? rowOfIndex(s.index) === home : s.kind === 'title' && home === 0;
+        if (!sameRow || s.out || !shown(s)) continue;
         const to = facingTurn(s.theta + orb, target);
         if (Math.abs(to - target) < Math.abs(best - target)) best = to;
       }
@@ -1060,6 +1103,28 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     }
     touch();
   }
+
+  /** A pull past either end of the place: tell the page, when there is a place to go to. True when it did. */
+  const leave = (side: 'next' | 'below'): boolean => {
+    if (!place) return false;
+    const to = side === 'next' ? (place.next ? 'next' : null) : place.prev ? 'prev' : place.back.length ? 'back' : null;
+    if (!to) return false;
+    options.onLeave(to);
+    return true;
+  };
+  /** One row by a flick or a wheel tick under Still: past either end, the second push leaves. */
+  const stepRow = (n: number, deliberate: boolean): void => {
+    const to = home + n;
+    if (to < 0 || to > rowMax) {
+      pushed += 1;
+      if ((deliberate || pushed >= 2) && leave(to < 0 ? 'below' : 'next')) pushed = 0;
+      return;
+    }
+    pushed = 0;
+    setRow(to);
+  };
+  /** The camera's overshoot, in metres, while the wheel pulls past either end of the place. */
+  let over = 0;
 
   /** The reader moved on while the blank sheet was held: ask the page to close it. True when it did. */
   const leaveSearch = (): boolean => {
@@ -1074,19 +1139,20 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
 
   const act = (s: Sheet): void => {
     setHover(null);
-    if (s.kind === 'ring' && s.index === 0) {
+    // a sheet of the place that left is on its way out
+    if (s.out) return;
+    if (s.kind === 'title') {
       options.onSearchRequest();
       return;
     }
     if (!leaveSearch()) return;
-    if (s.kind === 'ring') setLevel(s.index + 1);
-    else if (s.record) options.onGo(s.record);
+    if (s.record && !s.record.blank) options.onGo(s.record);
   };
 
   function setHover(s: Sheet | null): void {
     if (hover === s) return;
     hover = s;
-    const record = s && (s.kind === 'record' || s.kind === 'below') ? s.record : null;
+    const record = s && !s.out && (s.kind === 'content' || s.kind === 'back') && !s.record?.blank ? s.record : null;
     if (record !== hoverRecord) {
       hoverRecord = record;
       options.onHover(record);
@@ -1105,7 +1171,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
 
   const applySearch = (next: SiloSearch): void => {
     const was = searching;
-    const blank = ring[0];
+    const blank = titleSheet;
     const changed =
       next.active !== search.active || next.text !== search.text || next.label !== search.label || next.busy !== search.busy;
     if (next.text !== search.text) {
@@ -1114,8 +1180,8 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     }
     search = { ...next };
     // a sheet that is out has the reader: the blank sheet stays on the wall until it is back
-    searching = next.active && !flight && !!blank && shown(blank);
-    if (searching && !was && blank) {
+    searching = next.active && !flight;
+    if (searching && !was) {
       caret = true;
       caretT0 = performance.now();
       home = 0;
@@ -1125,10 +1191,10 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       pitchTo = 0;
       pitchRate = 3.2;
     } else if (!searching && was && !flight) {
-      hTo = levelHeight(home);
+      hTo = rowHeight(home);
       pitchTo = PITCH + look;
     }
-    if (changed && blank) paint(blank);
+    if (changed || searching !== was) paint(blank);
     touch();
   };
 
@@ -1205,18 +1271,17 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
 
   const sheetFor = (to: SiloFacing | null): Sheet | undefined => {
     if (!to || to.kind === 'decal') return undefined;
-    const s =
-      to.kind === 'section' ? ring[to.index] : to.kind === 'below' ? below.find((b) => b.record?.id === to.id) : findRecord(to.id);
-    return s && shown(s) ? s : undefined;
+    const s = to.kind === 'title' ? titleSheet : to.kind === 'back' ? (backs[to.index] ?? undefined) : findRecord(to.id);
+    return s && !s.out && shown(s) ? s : undefined;
   };
   const sameGuest = (a: SiloHold, b: SiloHold): boolean =>
-    a.sectionIndex === b.sectionIndex && a.face.kind === b.face.kind && a.face.title === b.face.title && a.face.meta === b.face.meta;
+    a.row === b.row && a.below === b.below && a.face.kind === b.face.kind && a.face.title === b.face.title && a.face.meta === b.face.meta;
   /** The sheet a hold travels on: the one it names, or a guest hung in a bare cell of its section. */
   const travellerFor = (t: SiloHold): Sheet => {
     const named = sheetFor(t.from);
     if (named) return named;
     if (flight && flight.sheet.kind === 'guest' && sameGuest(flight.target, t)) return flight.sheet;
-    const s = hang('guest', t.sectionIndex ?? -1, 0, guestSlot(t.sectionIndex, turn + orb), {
+    const s = hang('guest', 0, guestSlot(Math.min(t.row, rowMax), t.below, turn + orb), {
       id: `guest:${t.face.title}`,
       kind: t.face.kind,
       title: t.face.title,
@@ -1227,19 +1292,17 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     return s;
   };
   const dropGuest = (s: Sheet): void => {
-    if (s.kind !== 'guest') return;
-    release(s, true);
-    const i = sheets.indexOf(s);
-    if (i >= 0) sheets.splice(i, 1);
+    if (s.kind === 'guest') unhang(s);
   };
 
-  /** Turn the room to a hold's sheet and bring its level to the eye. The row under the ring is seen by looking down. */
+  /** Turn the room to a hold's sheet and bring its row to the eye. The way back is seen by looking down. */
   const aim = (t: SiloHold, s: Sheet): void => {
-    home = clamp(Math.round(t.level), 0, SECTIONS);
-    look = t.sectionIndex === null ? lookMin : 0;
+    home = clamp(Math.round(t.row), 0, rowMax);
+    look = t.below ? lookMin : 0;
     hFree = false;
+    over = 0;
     hv = 0;
-    hTo = levelHeight(home);
+    hTo = rowHeight(home);
     pitchRate = 3.2;
     pitchTo = PITCH + look;
     face(s);
@@ -1273,6 +1336,8 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     ghost.visible = false;
     dropGuest(f.sheet);
     flight = null;
+    // the title sheet that carried a question is the place's title again
+    if (f.sheet === titleSheet) paint(titleSheet);
   };
 
   function hold(t: SiloHold, instant: boolean): void {
@@ -1321,6 +1386,153 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     resting = false;
     touch();
   }
+
+  // ── places ──
+  /** A sheet that goes out of its slot: it stays if a trip is using it (it becomes a guest), else it is let go. */
+  const retire = (s: Sheet): void => {
+    if (s === flight?.sheet || s === pending?.sheet) {
+      s.kind = 'guest';
+      s.index = 0;
+    } else unhang(s);
+  };
+  const deepest = (count: number): number => (count > 0 ? rowOfIndex(Math.min(count, capacity) - 1) : 0);
+  const hangContent = (i: number, ps: PlaceSheet, drop: { y: number; delay: number; rate: number } | null): Sheet | null => {
+    const slot = slotFor('content', i);
+    if (!slot) return null;
+    const s = hang('content', i, slot, ps.record, drop);
+    s.current = !!ps.current;
+    paint(s);
+    return s;
+  };
+  /** Where a new sheet starts and how it closes: `dir` +1 falls from above, -1 comes up from below. */
+  const dropIn = (i: number, slot: Slot, dir: 1 | -1, first: boolean): { y: number; delay: number; rate: number } => {
+    if (first) return arrivalDrop(slot);
+    const d = placeDrop(slot, i);
+    return { ...d, y: dir > 0 ? d.y : 2 * slot.y - d.y };
+  };
+
+  /**
+   * Hang a place. The sheets of the present place that are near the eye (`LEAVING_MAX`) sink, or rise, for `TRAVEL_S`
+   * and are let go; the new place's sheets fall in by `placeDrop`. The camera does not move. A sheet held at the
+   * reader goes back to the wall in the same motion. Under Still, or `instant`, the end is drawn in one frame.
+   */
+  function hangPlace(next: Place, o: { dir: -1 | 0 | 1; instant?: boolean; first?: boolean }): void {
+    if (flight && flight.dir > 0) letReturn(!!o.instant);
+    const quick = still || !!o.instant;
+    const dir: 1 | -1 = o.dir < 0 ? -1 : 1;
+    for (const l of leaving) unhang(l);
+    leaving = [];
+    const old = content.splice(0, content.length).filter((x): x is Sheet => !!x);
+    const shift = h - EYE;
+    const near = new Set(
+      [...old]
+        .sort((a, b) => Math.abs(a.slot.y - shift - RING_Y) - Math.abs(b.slot.y - shift - RING_Y))
+        .slice(0, LEAVING_MAX),
+    );
+    for (const s of old) {
+      if (!quick && near.has(s) && s.gfx?.painted && s !== flight?.sheet && s !== pending?.sheet) {
+        s.out = { t: 0, sink: dir, y0: s.y };
+        s.delay = 0;
+        if (s.gfx) s.gfx.shadow.visible = false;
+        leaving.push(s);
+      } else retire(s);
+    }
+    place = next;
+    rowMax = deepest(next.sheets.length);
+    next.sheets.slice(0, capacity).forEach((ps, i) => {
+      const slot = slotFor('content', i);
+      content[i] = slot ? hangContent(i, ps, quick ? null : dropIn(i, slot, dir, !!o.first && arriving)) : null;
+    });
+    // the view comes back to the eye row, facing the title sheet
+    home = 0;
+    look = 0;
+    over = 0;
+    hFree = false;
+    hv = 0;
+    if (!searching) {
+      hTo = rowHeight(0);
+      pitchTo = PITCH;
+    }
+    target = facingTurn(titleSheet.theta + orb, turn);
+    free = false;
+    if (quick || o.first) {
+      titleDue = 0;
+      paint(titleSheet);
+    } else titleDue = TRAVEL_S / 2;
+    if (o.instant) snap = true;
+    loadFaces();
+    touch();
+  }
+
+  function fillPlace(id: string, list: PlaceSheet[], state: PlaceState, head?: Partial<Pick<Place, 'title' | 'line' | 'back' | 'prev' | 'next'>>): void {
+    if (!place || place.id !== id) return;
+    const titled = !!head && ((head.title ?? place.title) !== place.title || (head.line ?? place.line) !== place.line);
+    place = { ...place, ...head, sheets: list, state };
+    const n = Math.min(list.length, capacity);
+    for (let i = 0; i < n; i++) {
+      const ps = list[i]!;
+      const had = content[i];
+      if (had) {
+        const same = !!had.record && had.current === !!ps.current && JSON.stringify(had.record) === JSON.stringify(ps.record);
+        had.record = ps.record;
+        had.current = !!ps.current;
+        if (!same) paint(had);
+        continue;
+      }
+      const slot = slotFor('content', i);
+      content[i] = slot ? hangContent(i, ps, still ? null : dropIn(i, slot, 1, false)) : null;
+    }
+    for (let i = n; i < content.length; i++) {
+      const gone = content[i];
+      if (gone) retire(gone);
+    }
+    content.length = n;
+    rowMax = deepest(n);
+    if (home > rowMax) {
+      home = rowMax;
+      if (!searching && !hFree) hTo = rowHeight(home);
+    }
+    if (titled) paint(titleSheet);
+    loadFaces();
+    touch();
+  }
+
+  function setWayBack(records: SiloRecord[]): void {
+    for (let i = 0; i < 6; i++) {
+      const rec = records[i];
+      const had = backs[i];
+      if (!rec) {
+        if (had) retire(had);
+        backs[i] = null;
+        continue;
+      }
+      if (had) {
+        const same = JSON.stringify(had.record) === JSON.stringify(rec);
+        had.record = rec;
+        if (!same) paint(had);
+        continue;
+      }
+      const slot = slotFor('back', i);
+      if (!slot) continue;
+      const s = hang('back', i, slot, rec);
+      backs[i] = s;
+      paint(s);
+    }
+    loadFaces();
+    touch();
+  }
+
+  /** The reading direction changed: every sheet hangs in the mirrored cell. */
+  const relayout = (): void => {
+    for (const s of sheets) {
+      if (s.kind !== 'content' && s.kind !== 'back') continue;
+      const slot = slotFor(s.kind, s.index);
+      if (!slot) continue;
+      s.slot = slot;
+      s.theta = colAngle(slot.col);
+      if (!s.out && s !== flight?.sheet) s.y = slot.y;
+    }
+  };
 
   /**
    * One frame of the travelling sheet's progress, and of whatever follows it. Returns true while it has further to
@@ -1377,7 +1589,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
         const next = pending;
         pending = null;
         if (!next) {
-          hTo = levelHeight(home);
+          hTo = rowHeight(home);
           setPhase('room', false);
           syncInput();
           return false;
@@ -1552,9 +1764,11 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     // the height
     if (hFree && (jump || now - wheelT > 180)) {
       hFree = false;
-      home = levelOf(h + hv * 0.3);
-      hTo = levelHeight(home);
+      home = rowAt(h + hv * 0.3, rowMax);
+      hTo = rowHeight(home);
       hv = 0;
+      over = 0;
+      overFired = false;
     }
     if (hFree) busy = true;
     else if (Math.abs(hTo - h) > 0.002) {
@@ -1594,7 +1808,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     if (resting) frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const s of sheets) {
       const g = s.gfx;
-      if (!g || !shown(s)) continue;
+      if (!g || !shown(s) || s.out) continue;
       const unseen = resting && (s === flight?.sheet || !inFrame(s, s.slot.y - shift));
       if (waiting.has(s)) {
         if (unseen) waiting.delete(s);
@@ -1617,11 +1831,18 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     // the caret blinks while the blank sheet is held
     if (searching && moving) {
       const on = Math.floor((now - caretT0) / 530) % 2 === 0;
-      const blank = ring[0];
-      if (on !== caret && blank) {
+      if (on !== caret) {
         caret = on;
-        paint(blank);
+        paint(titleSheet);
       }
+    }
+    // the title sheet prints the new place's words once the old place has half left
+    if (titleDue > 0) {
+      titleDue -= dt;
+      if (titleDue <= 0 || jump) {
+        titleDue = 0;
+        paint(titleSheet);
+      } else busy = true;
     }
 
     const par = moving ? (1 - rd) * (1 - calm) : 0;
@@ -1651,16 +1872,24 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
         g.group.visible = false;
         continue;
       }
-      const held = searching && s === ring[0];
+      if (s.out) {
+        // a sheet of the place that left: it sinks (or rises) on the travel's own curve and is let go at the end
+        s.out.t = jump ? 1 : Math.min(1, s.out.t + dt / TRAVEL_S);
+        s.y = s.out.y0 - s.out.sink * LEAVE_DISTANCE * easeTrip(s.out.t);
+        busy = true;
+      }
+      const held = searching && s === titleSheet;
       const hot = hover === s ? 1 : 0;
-      if (jump || landed) {
+      if (s.out) {
+        // already placed above
+      } else if (jump || landed) {
         s.y = s.slot.y;
         s.delay = 0;
       } else if (s.delay > 0) {
         s.delay -= dt;
         busy = true;
       } else if (Math.abs(s.slot.y - s.y) > 0.004) {
-        s.y += (s.slot.y - s.y) * ex(0.75);
+        s.y += (s.slot.y - s.y) * ex(s.rate);
         busy = true;
       }
       const liftTo = hot * 0.42;
@@ -1685,6 +1914,14 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       g.shadow.position.set(0, -0.07 - s.lift * 0.5, -0.02 - s.lift);
       g.shadow.scale.setScalar(1 + s.lift * 0.35);
       g.shadow.material.opacity = 0.62 / (1 + s.lift * 2.4);
+    }
+    // the sheets that have left are let go
+    if (leaving.length) {
+      const done = leaving.filter((s) => s.out && s.out.t >= 1);
+      if (done.length) {
+        for (const s of done) unhang(s);
+        leaving = leaving.filter((s) => !done.includes(s));
+      }
     }
     if (flight) placeFlight(flight, shift, now);
     if (moving && dust) {
@@ -1746,7 +1983,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const list: Mesh[] = [];
-    for (const s of sheets) if (s.gfx && s.gfx.group.visible) list.push(s.gfx.mesh);
+    for (const s of sheets) if (s.gfx && s.gfx.group.visible && !s.out) list.push(s.gfx.mesh);
     const hit = ray.intersectObjects(list, false)[0];
     // a sheet has the click wherever it hangs; the paint has the wall between them
     if (hit) return { sheet: sheets.find((s) => s.gfx?.mesh === hit.object) ?? null, decal: -1 };
@@ -1769,13 +2006,28 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   const cursor = (c: string): void => {
     if (canvas.style.cursor !== c) canvas.style.cursor = c;
   };
-  /** Move the stacks by `k` metres, as the wheel does, and let them settle on the nearest level afterwards. */
-  const scrollLevels = (k: number, now: number): void => {
-    h = clamp(h + k, levelHeight(0), SCROLL_MAX);
+  /**
+   * Move the place by `k` metres, as the wheel does, and let it settle on the nearest row afterwards. Past either end
+   * the wall leans a little with the pull (the detent); a pull of `DETENT` metres in one gesture goes to the next
+   * place, the previous one or the way back. Anything less springs back.
+   */
+  const scrollRows = (k: number, now: number): void => {
+    const lo = rowHeight(0);
+    const hi = rowHeight(rowMax);
+    if (!hFree) {
+      hRaw = h;
+      over = 0;
+      overFired = false;
+    }
+    hRaw = clamp(hRaw + k, lo - 2 * DETENT, hi + 2 * DETENT);
+    const c = clamp(hRaw, lo, hi);
+    over = hRaw - c;
+    h = c + clamp(over, -DETENT, DETENT) * DETENT_LEAN;
     hv = hv * 0.6 + (k / 0.016) * 0.4;
     hTo = h;
     hFree = true;
     wheelT = now;
+    if (!overFired && Math.abs(over) >= DETENT && leave(over > 0 ? 'next' : 'below')) overFired = true;
     touch();
   };
   const onDown = (e: PointerEvent): void => {
@@ -1916,7 +2168,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       vel = 0;
       target = turn;
       free = false;
-      setLevel(home + (dy > 0 ? 1 : -1));
+      stepRow(dy > 0 ? 1 : -1, true);
       return;
     }
     if (!still) {
@@ -1943,7 +2195,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     if (!leaveSearch()) return;
     if (still) {
       if (now - wheelT > 380 && Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
-        setLevel(home + (dy < 0 ? 1 : -1));
+        stepRow(dy < 0 ? 1 : -1, false);
         wheelT = now;
       } else if (now - wheelT > 380 && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
         target = turnByColumns(target, dx > 0 ? 1 : -1);
@@ -1952,7 +2204,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       }
       return;
     }
-    if (Math.abs(dy) >= Math.abs(dx)) scrollLevels(-clamp(dy, -160, 160) * 0.014, now);
+    if (Math.abs(dy) >= Math.abs(dx)) scrollRows(-clamp(dy, -160, 160) * 0.014, now);
     else {
       const k = clamp(dx, -140, 140) * 0.0019;
       turn += k;
@@ -2036,7 +2288,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     lookMax = range.max;
     const was = look;
     look = clamp(look, lookMin, lookMax);
-    if (flight?.target.sectionIndex === null) look = lookMin;
+    if (flight?.target.below) look = lookMin;
     if (look !== was && !searching && !arriving) pitchTo = PITCH + look;
     // the flat layers sit one metre ahead and cover the frame
     const qh = viewHeightAt(1, camera.fov) * 1.02;
@@ -2055,7 +2307,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     const sample = sheets
       .map((s) => (s.record ? `${s.record.kind} ${s.record.title}` : ''))
       .concat(
-        labels.map((l) => `${l.name} ${l.line}`),
+        place ? [`${place.title} ${place.line}`] : [],
         decals.map((d) => d.text),
         [search.label, name],
       )
@@ -2095,6 +2347,8 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   }
   setPalette(palette);
   resize();
+  setWayBack(options.back);
+  if (options.place) hangPlace(options.place, { dir: 0, instant: settled, first: true });
   if (options.hold) {
     // a deep link: the page is already the document, and the room is drawn once behind it
     const f = begin(options.hold, travellerFor(options.hold), false);
@@ -2107,62 +2361,21 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   }
   touch();
 
-  function findRecord(id: string): Sheet | undefined {
-    return sheets.find((s) => (s.kind === 'record' || s.kind === 'below') && s.record?.id === id);
-  }
-
   return {
-    setRecords(sectionIndex, records, fall) {
-      const list = stacks[sectionIndex];
-      if (disposed || !list) return;
-      list.forEach((s, i) => {
-        const had = !!s.record;
-        s.record = records[i] ?? null;
-        if (!s.record) {
-          release(s, true);
-          return;
-        }
-        if (fall && !still && !flight) {
-          const drop = refillDrop(s.slot, i);
-          s.y = drop.y;
-          s.delay = drop.delay;
-        } else if (!had || still || flight) {
-          s.y = s.slot.y;
-          s.delay = 0;
-        }
-        paint(s);
-      });
-      loadFaces();
-      touch();
-    },
-    setBelow(records) {
+    setPlace(next, opts) {
       if (disposed) return;
-      below.forEach((s, i) => {
-        const had = !!s.record;
-        s.record = records[i] ?? null;
-        if (!s.record) {
-          release(s, true);
-          return;
-        }
-        if (!had) {
-          s.y = s.slot.y;
-          s.delay = 0;
-        }
-        paint(s);
-      });
-      loadFaces();
-      touch();
+      if (place && place.id === next.id && opts.dir === 0) fillPlace(next.id, next.sheets, next.state, next);
+      else hangPlace(next, opts);
     },
-    setLabels(next) {
-      if (disposed) return;
-      ring.forEach((s, k) => {
-        const to = next[k];
-        const was = labels[k];
-        if (!to || (was && was.name === to.name && was.line === to.line)) return;
-        labels[k] = { name: to.name, line: to.line };
-        paint(s);
-      });
-      loadFaces();
+    fillPlace(id, list, state, head) {
+      if (!disposed) fillPlace(id, list, state, head);
+    },
+    setBack(records) {
+      if (!disposed) setWayBack(records);
+    },
+    rowBy(n) {
+      // a sheet that is out keeps the room where its page wants it
+      if (!disposed && !flight && !searching) setRow(home + n);
     },
     setSearch(next) {
       if (!disposed) applySearch(next);
@@ -2187,6 +2400,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       const rtl = dir === 'rtl';
       if (disposed || style.rtl === rtl) return;
       style = { ...style, rtl };
+      relayout();
       placeDecals();
       paintAll();
     },
@@ -2201,13 +2415,13 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
         }
         if (hFree) {
           hFree = false;
-          home = levelOf(h);
-          hTo = levelHeight(home);
+          home = rowAt(h, rowMax);
+          hTo = rowHeight(home);
+          over = 0;
         }
         // the frame that follows draws everything where it was going
         caret = true;
-        const blank = ring[0];
-        if (blank && searching) paint(blank);
+        if (searching) paint(titleSheet);
       } else {
         last = 0;
         caretT0 = performance.now();
@@ -2221,10 +2435,6 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
         last = 0;
         touch();
       } else stop();
-    },
-    setLevel(l) {
-      // a sheet that is out keeps the room where its page wants it
-      if (!disposed && !flight) setLevel(l);
     },
     face(to) {
       if (disposed || flight) return;
@@ -2241,8 +2451,9 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
         look = 0;
         hFree = false;
         hv = 0;
+        over = 0;
         if (!searching) {
-          hTo = levelHeight(0);
+          hTo = rowHeight(0);
           pitchRate = 3.2;
           pitchTo = PITCH;
         }
@@ -2253,12 +2464,13 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       }
       const s = sheetFor(to);
       if (!s) return;
-      home = s.kind === 'record' ? s.sec + 1 : 0;
-      look = to.kind === 'below' ? lookMin : 0;
+      home = s.kind === 'content' ? rowOfIndex(s.index) : 0;
+      look = s.kind === 'back' ? lookMin : 0;
       hFree = false;
       hv = 0;
+      over = 0;
       if (!searching) {
-        hTo = levelHeight(home);
+        hTo = rowHeight(home);
         pitchRate = 3.2;
         pitchTo = PITCH + look;
       }

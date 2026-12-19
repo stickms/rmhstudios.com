@@ -1,5 +1,5 @@
 /**
- * Where each RMH Research page hangs in the room (Room.tsx reads this; it imports nothing but the page keys, so a
+ * Where each RMH Research page hangs in the room (Room.tsx reads this; it imports nothing but the page keys and place.ts, so a
  * test can read it too). One row for every route under /rmh-research.
  *
  * A level is a section's index plus one; 0 is the ring at eye level. Every page hangs in a section's stack and the
@@ -16,12 +16,18 @@
  * of the question, `papers` the field's papers, `works` the researcher's works; `same` leaves the wall as it was.
  */
 import { SECTIONS, type PageKey, type SectionId } from '../page-keys';
+import { addressOf, classifyAddress, type PlaceQuery } from './place';
 
 export type RoomFrom = 'none' | 'door' | 'record' | 'below' | 'ring' | 'guest';
 export type RoomWall = 'same' | 'results' | 'papers' | 'works';
 
+/** What the route is in the scene: `place` a list on the wall, `leaf` a sheet held, `varies` by its address (`classifyAddress`). */
+export type PlaceKind = 'place' | 'leaf' | 'varies';
+
 export interface RoomRoute {
   key: PageKey;
+  /** Place or leaf. S0b makes the other fields of the old wall model go. */
+  placeKind: PlaceKind;
   /** The section the page falls in (`SECTION_OF`), or null. */
   section: SectionId | null;
   /** The stack the sheet hangs in. null: the row under the ring, or wherever the room is (`guest`, home). */
@@ -34,13 +40,14 @@ export interface RoomRoute {
   redirect?: true;
 }
 
-const inSection = (key: PageKey, section: SectionId, from: RoomFrom, wall: RoomWall = 'same'): RoomRoute => {
+const inSection = (key: PageKey, section: SectionId, from: RoomFrom, wall: RoomWall = 'same', placeKind: PlaceKind = 'leaf'): RoomRoute => {
   const sectionIndex = SECTIONS.indexOf(section);
-  return { key, section, sectionIndex, level: sectionIndex + 1, from, wall };
+  return { key, placeKind, section, sectionIndex, level: sectionIndex + 1, from, wall };
 };
 /** A page that hangs in the row of sheets held lately and in no stack. Kept for the lately row (Room.tsx). */
 export const under = (key: PageKey, section: SectionId | null = null): RoomRoute => ({
   key,
+  placeKind: 'leaf',
   section,
   sectionIndex: null,
   level: 0,
@@ -50,32 +57,46 @@ export const under = (key: PageKey, section: SectionId | null = null): RoomRoute
 
 /** Keyed by router route id. */
 export const ROOM_ROUTES: Readonly<Record<string, RoomRoute>> = {
-  '/rmh-research/': { key: 'home', section: null, sectionIndex: null, level: null, from: 'none', wall: 'same' },
-  '/rmh-research/search': inSection('search', 'search', 'ring', 'results'),
+  '/rmh-research/': { key: 'home', placeKind: 'place', section: null, sectionIndex: null, level: null, from: 'none', wall: 'same' },
+  '/rmh-research/search': inSection('search', 'search', 'ring', 'results', 'place'),
   '/rmh-research/paper/$paperId': inSection('paper', 'search', 'record'),
   '/rmh-research/paper/doi/$': inSection('paper', 'search', 'record'),
-  '/rmh-research/fields/': inSection('fields', 'fields', 'door'),
-  '/rmh-research/fields/$fieldId': inSection('field', 'fields', 'record', 'papers'),
+  '/rmh-research/fields/': inSection('fields', 'fields', 'door', 'same', 'place'),
+  '/rmh-research/fields/$fieldId': inSection('field', 'fields', 'record', 'papers', 'place'),
   // Topics is a sheet in the Fields stack.
-  '/rmh-research/topics': inSection('topic', 'fields', 'record'),
-  '/rmh-research/authors/': inSection('authors', 'register', 'door'),
+  '/rmh-research/topics': inSection('topic', 'fields', 'record', 'same', 'varies'),
+  '/rmh-research/authors/': inSection('authors', 'register', 'door', 'same', 'place'),
   '/rmh-research/authors/$authorId': inSection('author', 'register', 'record', 'works'),
+  // The two places the plan adds. The router id of a `$authorId_.works.tsx` file is `$authorId_/works`.
+  '/rmh-research/authors/$authorId_/works': inSection('works', 'register', 'record', 'works', 'place'),
+  '/rmh-research/reports/': inSection('reports', 'reports', 'door', 'same', 'place'),
   // The r-index is the method sheet of the Researchers stack. `?id=` redirects to the researcher (routes/r-index.tsx).
   '/rmh-research/r-index': inSection('rindex', 'register', 'record'),
-  '/rmh-research/read/': inSection('reader', 'reader', 'door'),
+  '/rmh-research/read/': inSection('reader', 'reader', 'door', 'same', 'varies'),
   '/rmh-research/read/$paperId': inSection('reader', 'reader', 'record'),
-  '/rmh-research/library': inSection('library', 'library', 'door'),
+  '/rmh-research/library': inSection('library', 'library', 'door', 'same', 'varies'),
   '/rmh-research/sources': inSection('sources', 'reports', 'record'),
   '/rmh-research/psychology': inSection('psychology', 'reports', 'record'),
   '/rmh-research/reports/feature-leak': inSection('leak', 'reports', 'record'),
   '/rmh-research/reports/optimization': inSection('optimization', 'reports', 'record'),
   // Redirects: each only sends the reader on and never draws a sheet. `/credits` is part of `/sources`.
-  '/rmh-research/credits': { key: 'other', section: null, sectionIndex: null, level: null, from: 'none', wall: 'same', redirect: true },
-  '/rmh-research/archive': { key: 'other', section: null, sectionIndex: null, level: null, from: 'none', wall: 'same', redirect: true },
+  '/rmh-research/credits': { key: 'other', placeKind: 'leaf', section: null, sectionIndex: null, level: null, from: 'none', wall: 'same', redirect: true },
+  '/rmh-research/archive': { key: 'other', placeKind: 'leaf', section: null, sectionIndex: null, level: null, from: 'none', wall: 'same', redirect: true },
 };
 
+/**
+ * The routes whose page publishes its place (`usePublishPlace`, RoomHost.tsx). A navigation to one is a travel of the
+ * wall; a place route not listed here is still drawn as a held sheet (a leaf for the room) until its sprint adds it.
+ */
+export const PLACES_LIVE: ReadonlySet<string> = new Set([
+  '/rmh-research/',
+  '/rmh-research/fields/',
+  '/rmh-research/reports/',
+  '/rmh-research/authors/$authorId_/works',
+]);
+
 /** A not-found or failed page, and any route the table does not know: a guest sheet where the room is. */
-export const ROOM_STATUS: RoomRoute = { key: 'status', section: null, sectionIndex: null, level: null, from: 'guest', wall: 'same' };
+export const ROOM_STATUS: RoomRoute = { key: 'status', placeKind: 'leaf', section: null, sectionIndex: null, level: null, from: 'guest', wall: 'same' };
 
 export function roomRouteFor(routeId: string | undefined): RoomRoute {
   return (routeId && ROOM_ROUTES[routeId]) || ROOM_STATUS;
@@ -93,34 +114,15 @@ export type TripPhase = 'room' | 'leaving' | 'turning' | 'arriving' | 'held';
 
 /**
  * What the scene does for a navigation.
- *  - `none`: the same sheet (a filter, a page number, an anchor), a redirect, or the sheet the scene already holds.
- *  - `level`: the room is already where it should be; only the level the history entry had is restored.
+ *  - `none`: the same sheet (a filter, a page number, an anchor), a redirect, or the place or sheet the scene already holds.
  *  - `hold`: take the destination's sheet to the reader.
- *  - `release`: send the held sheet back to the wall.
- * `storeLevel` says the navigation leaves home, so the level at the eye is kept for that history entry.
+ *  - `release`: send the held sheet back to the wall, over the place it hangs in.
+ *  - `travel`: go to another place (a held leaf returns to the wall in the same motion).
+ * `storeLevel` says a place is being left, so the row at the eye is kept for that history entry.
  */
 export interface Trip {
-  act: 'none' | 'level' | 'hold' | 'release';
+  act: 'none' | 'hold' | 'release' | 'travel';
   storeLevel: boolean;
-}
-
-/**
- * The decision Room.tsx makes before every navigation, kept pure so the cases that went wrong can be tested.
- *
- * `targetHref` is the address (pathname) the scene was last told to hold, or null when it was last told to go to the
- * room. `paths` are the pathnames being left and entered. At rest a navigation to the sheet already held is no trip.
- * While a trip is under way (`leaving`, `turning`, `arriving`) nothing is skipped: Back to the address that is being
- * left, or a second click on another sheet, always tells the scene where the sheet is to go, even when the pathname
- * equals the one being left, because the scene is not at either place yet.
- */
-export function tripFor(fromKey: PageKey, toRow: RoomRoute, phase: TripPhase, targetHref: string | null, paths: { from: string; to: string }): Trip {
-  const storeLevel = fromKey === 'home';
-  if (toRow.redirect) return { act: 'none', storeLevel: false };
-  const moving = phase !== 'room' && phase !== 'held';
-  if (!moving && paths.from === paths.to) return { act: 'none', storeLevel: false };
-  if (toRow.key === 'home') return { act: targetHref === null ? 'level' : 'release', storeLevel };
-  if (!moving && targetHref === paths.to) return { act: 'none', storeLevel };
-  return { act: 'hold', storeLevel };
 }
 
 /**
@@ -128,7 +130,63 @@ export function tripFor(fromKey: PageKey, toRow: RoomRoute, phase: TripPhase, ta
  * elsewhere, a Back arrived while a trip was under way), a sheet where home resolved, or no sheet where a page did.
  * Room.tsx then puts the scene right at once, without a trip, before the sheet is shown.
  */
-export function staleTarget(targetHref: string | null, resolvedPath: string, resolvedKey: PageKey): boolean {
+export function staleTarget(
+  targetHref: string | null,
+  resolvedPath: string,
+  resolvedKey: PageKey,
+  places?: { targetPlaceId: string | null; resolvedPlaceId: string | null },
+): boolean {
+  // With places: a place resolved is stale when the scene shows another place or holds a leaf; a leaf resolved only
+  // when the scene holds another leaf (the place under it is not the scene's to correct).
+  if (places) return places.resolvedPlaceId === null ? targetHref !== resolvedPath : places.targetPlaceId !== places.resolvedPlaceId || targetHref !== null;
   if (resolvedKey === 'home') return targetHref !== null;
   return targetHref !== resolvedPath;
+}
+
+// ── trips between places and leaves ─────────────────────────────────────────
+
+/** One end of a navigation: the page key, its `placeIdOf` (null for a leaf) and its canonical address (`addressOf`). */
+export interface TripSide {
+  key: PageKey;
+  placeId: string | null;
+  address: string;
+}
+
+/** What the scene was last told: the leaf it holds (its address, or null) and the place it shows (or null before the first). */
+export interface TripTarget {
+  leaf: string | null;
+  placeId: string | null;
+}
+
+/** The side of a location: `sideOf(key, pathname, search)`. An address outside the microsite is a leaf at its pathname. */
+export function sideOf(key: PageKey, pathname: string, search?: PlaceQuery): TripSide {
+  const c = classifyAddress(pathname, search);
+  return { key, placeId: c?.kind === 'place' ? c.address : null, address: addressOf(pathname, search) ?? pathname };
+}
+
+/**
+ * The decision for a navigation, with places. Pure.
+ *  - a redirect: `none`.
+ *  - to a leaf: `hold`, except at rest when it is the leaf already held or the page already there (`none`).
+ *  - to a place: `none` when the scene already shows it (or is on its way to it) with no leaf out; `release` when a
+ *    leaf is out over that same place (the sheet goes back to the wall); otherwise `travel`. A leaf held over another
+ *    place returns in the same motion as the travel.
+ * While a trip is under way (`leaving`, `turning`, `arriving`) a leaf is never skipped (the scene is not at either
+ * address yet), and a place is judged against `target`, which is what the scene was last told: Back during a travel
+ * to the place being left is a travel, a second click on the place being reached is nothing.
+ * `storeLevel` says a place is being left, so the row at the eye is kept for that history entry.
+ */
+export function tripBetween(from: TripSide, toRow: RoomRoute, to: TripSide, phase: TripPhase, target: TripTarget): Trip {
+  if (toRow.redirect) return { act: 'none', storeLevel: false };
+  const moving = phase !== 'room' && phase !== 'held';
+  const storeLevel = from.placeId !== null && from.address !== to.address;
+  if (to.placeId === null) {
+    if (!moving && (from.address === to.address || target.leaf === to.address)) return { act: 'none', storeLevel: false };
+    return { act: 'hold', storeLevel };
+  }
+  if (target.placeId === to.placeId) {
+    if (target.leaf !== null) return { act: 'release', storeLevel };
+    return { act: 'none', storeLevel: false };
+  }
+  return { act: 'travel', storeLevel };
 }

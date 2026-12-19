@@ -198,8 +198,21 @@ function begin(g: Ctx, scale: number): void {
   g.setTransform(scale, 0, 0, scale, 0, 0);
 }
 
-/** A record's small sheet: kind, title, the note under it when there is room, and the meta line at the foot. */
-export function drawSheet(g: Ctx, scale: number, style: SheetStyle, record: SiloRecord): void {
+/** Paper and nothing else: a sheet of a place that is on its way. */
+export function drawBlank(g: Ctx, scale: number, style: SheetStyle): void {
+  begin(g, scale);
+  g.fillStyle = style.paper;
+  g.fillRect(0, 0, SHEET_PX_W, SHEET_PX_H);
+}
+
+/**
+ * A record's small sheet: kind, title, the note under it when there is room, and the meta line at the foot. `current`
+ * rules a box round the title (a shape, not a colour: the choice in force). A `blank` record is paper only and a
+ * `large` one is the name large with its line under it.
+ */
+export function drawSheet(g: Ctx, scale: number, style: SheetStyle, record: SiloRecord, current = false): void {
+  if (record.blank) return drawBlank(g, scale, style);
+  if (record.large) return drawSectionSheet(g, scale, style, record.title, record.note || record.meta);
   begin(g, scale);
   const p = pen(g, style, SHEET_PX_W);
   sheetHead(p, record.kind);
@@ -233,6 +246,16 @@ export function drawSheet(g: Ctx, scale: number, style: SheetStyle, record: Silo
     p.text(l, 44, y);
     y += pick[1];
   }
+  if (current) {
+    const top = pick[2] - pick[0] * 0.92 - 12;
+    const bottom = y - pick[1] + pick[0] * 0.3 + 10;
+    for (const [x, yy, w, hh] of [
+      [34, top, 492, 3],
+      [34, bottom - 3, 492, 3],
+      [34, top, 3, bottom - top],
+      [523, top, 3, bottom - top],
+    ] as const) p.rect(x, yy, w, hh);
+  }
   if (record.note) {
     const top = y - pick[1] + 50;
     const room = Math.floor((floor - top) / 34) + 1;
@@ -249,7 +272,11 @@ export function drawSheet(g: Ctx, scale: number, style: SheetStyle, record: Silo
   }
 }
 
-/** A section's sheet in the ring: its name large, one line under it, and an arrow up at the foot. */
+/** The title sheet of a place: its title large and the line under it. The same hand as a place's sheet in the lobby. */
+export const drawTitleSheet = (g: Ctx, scale: number, style: SheetStyle, title: string, line: string): void =>
+  drawSectionSheet(g, scale, style, title, line);
+
+/** A sheet that names a place: its name large, one line under it. */
 export function drawSectionSheet(g: Ctx, scale: number, style: SheetStyle, name: string, line: string): void {
   begin(g, scale);
   const p = pen(g, style, SHEET_PX_W);

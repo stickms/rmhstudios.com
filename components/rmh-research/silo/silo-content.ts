@@ -1,16 +1,15 @@
 /**
- * What hangs in the room, as data and words: the six sections with their record sheets, the row of sheets held lately
- * under the ring and the words painted on the wall. One hook, read by the room (Room.tsx) for the picture and by the home document
- * (SiloHome.tsx) for the same sheets as links, so the two never disagree.
+ * What the room's words and the lobby are, as data: the lobby as a place (five places and the pulse's papers), the
+ * sheets held lately, the words of every list and the words painted on the wall. One hook, read by the room (Room.tsx)
+ * for the picture and by the home document (SiloHome.tsx) for the same sheets as links, so the two never disagree. The
+ * place of every other list is published by its own page (`usePublishPlace`, RoomHost.tsx).
  *
- * The wall repeats the list pages (room-routes.ts, `wall`): the Search stack shows the first results of the last
- * question, Fields the papers of the last field opened, Researchers the works of the last researcher. Those lists
- * are read from the query cache the pages themselves fill (`enabled: false`): this hook never asks for them.
+ * `entries` and `below` are the earlier six lists, read from the query cache the pages fill (`enabled: false`); the
+ * stack navigation (paper/StackNav.tsx) still reads them until it reads the place instead.
  *
- * Cost: the pulse comes with the home route's loader; the researchers' list and the library are asked for once, on idle. The
- * sheets held lately are read from this browser's storage and cost no request.
+ * Cost: the pulse comes with the home route's loader and is the only request this hook may make. The sheets held lately
+ * are read from this browser's storage and cost no request.
  */
-import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
@@ -33,6 +32,7 @@ import { useRoom } from './RoomHost';
 import {
   fieldEntries,
   latelyEntries,
+  lobbyPlace,
   libraryEntries,
   listEntries,
   readerEntries,
@@ -45,7 +45,7 @@ import {
   type SiloEntry,
   type SiloWords,
 } from './silo-data';
-import type { SiloDecal, SiloSection } from './silo-types';
+import type { Place, SiloDecal } from './silo-types';
 
 /** A painted word and where it leads: the places the bar's Light, Motion and account links led. */
 export type SiloDecalLink = SiloDecal & { href: string };
@@ -57,14 +57,15 @@ export interface SiloContent {
   words: SiloWords;
   /** One list per section, in `SILO_SECTIONS` order. */
   entries: SiloEntry[][];
-  /** The sheets held lately, newest first: the row under the ring and the document's "Lately". */
+  /** The sheets held lately, newest first: the way back under the eye and the document's "Lately". */
   below: SiloEntry[];
-  sections: SiloSection[];
+  /** The lobby as a place: five places and the pulse's papers. */
+  lobby: Place;
   decals: SiloDecalLink[];
   /** The question the Search stack is answering, or null while it shows the pulse. */
   asked: string | null;
   fig(n: number): string;
-  /** Ask for the researchers' list and the library now (the reader went looking). */
+  /** Kept for callers of the earlier room: nothing is asked for any more. */
   wake(): void;
 }
 
@@ -79,12 +80,11 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
   const signedIn = !!session;
   const names = useFieldNames();
   const { echo } = useRoom();
-  const [lazy, setLazy] = useState(false);
 
   // ── data ──
   const pulse = useQuery({ ...pulseQueryOptions(), ...(quiet ? { enabled: false } : {}) });
-  const register = useQuery({ ...registerQueryOptions(undefined, 1), enabled: lazy });
-  const library = useQuery({ ...libraryPageQueryOptions({ limit: SILO_LIST }), enabled: lazy && signedIn });
+  const register = useQuery({ ...registerQueryOptions(undefined, 1), enabled: false });
+  const library = useQuery({ ...libraryPageQueryOptions({ limit: SILO_LIST }), enabled: false });
   const keeps = useBrowserKeeps();
   const lately = useLately();
   // What the list pages have already loaded, read where they left it. Nothing here sends a request.
@@ -93,16 +93,6 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
   const searched = useQuery({ ...searchQueryOptions(asked), enabled: false });
   const fieldFeed = useQuery({ ...fieldFeedQueryOptions(echo.field ?? ''), enabled: false });
   const authorWorks = useQuery({ ...researcherWorksQueryOptions(echo.author ?? '', 1, 'cited'), enabled: false });
-
-  useEffect(() => {
-    if (quiet) return;
-    const ric = typeof window.requestIdleCallback === 'function';
-    const id = ric ? window.requestIdleCallback(() => setLazy(true), { timeout: 3000 }) : window.setTimeout(() => setLazy(true), 1200);
-    return () => {
-      if (ric) window.cancelIdleCallback(id);
-      else window.clearTimeout(id);
-    };
-  }, [quiet]);
 
   // ── words ──
   const fig = (n: number) => formatFigure(n, i18n.language);
@@ -142,6 +132,7 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
     keep: t('rr-keep', { defaultValue: 'Keep' }),
     kept: t('rr-keep-kept-word', { defaultValue: 'Kept' }),
     pageName: {
+      reports: sectionName.reports,
       search: t('rr-sr-title', { defaultValue: 'Search the index' }),
       fields: sectionLine.fields,
       register: sectionName.register,
@@ -180,13 +171,6 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
   };
   const entries = SILO_SECTIONS.map((id) => lists[id]);
   const below = latelyEntries(lately);
-  const sections: SiloSection[] = SILO_SECTIONS.map((id, i) => ({
-    id,
-    name: sectionName[id],
-    line: sectionLine[id],
-    records: (entries[i] ?? []).map((e) => e.record),
-  }));
-
   const appearance = '/settings/appearance';
   const decals: SiloDecalLink[] = [
     { id: 'light', text: t('rr-head-light', { defaultValue: 'Light' }), href: appearance },
@@ -197,5 +181,11 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
     { id: 'studio', text: t('rr-silo-studio', { defaultValue: 'RMH Studios' }), href: '/' },
   ];
 
-  return { siteName, sectionName, sectionLine, words, entries, below, sections, decals, asked: answer?.q ?? null, fig, wake: () => setLazy(true) };
+  const lobby = lobbyPlace(
+    pulse.data,
+    words,
+    (['fields', 'register', 'reports', 'reader', 'library'] as const).map((page) => ({ page, name: sectionName[page], line: sectionLine[page] })),
+    { title: siteName, next: { href: '/rmh-research/fields', title: sectionName.fields } },
+  );
+  return { siteName, sectionName, sectionLine, words, entries, below, lobby, decals, asked: answer?.q ?? null, fig, wake: () => {} };
 }

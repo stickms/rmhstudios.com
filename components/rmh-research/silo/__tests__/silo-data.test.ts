@@ -10,11 +10,13 @@ import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import type { PulseResponse, SearchResponse } from '@/lib/rmh-research/scholar.contract';
 import type { RegisterEntry, ResearcherSummary, WorkSummary } from '@/lib/rmh-research/scholar/types';
 import {
+  backEntries,
   byline,
   fieldEntries,
   isReaderAddress,
   latelyEntries,
   libraryEntries,
+  lobbyPlace,
   listEntries,
   paperEntry,
   readerEntries,
@@ -47,6 +49,7 @@ const words: SiloWords = {
   keep: 'Keep',
   kept: 'Kept',
   pageName: {
+    reports: 'Reports',
     search: 'Search the index',
     fields: '26 fields',
     register: 'Researchers',
@@ -401,5 +404,38 @@ describe('a list page echoed on the wall', () => {
 
   it('is the section page alone while the page has not answered', () => {
     expect(listEntries('register', [], words).map((e) => e.target)).toEqual([{ kind: 'page', page: 'register' }]);
+  });
+});
+
+describe('the lobby place', () => {
+  const doors = (['fields', 'register', 'reports', 'reader', 'library'] as const).map((page) => ({ page, name: page, line: `${page} line` }));
+  const head = { title: 'RMH Research', next: { href: '/rmh-research/fields', title: 'Fields' } };
+
+  it('is five places before the pulse answers, and the papers fall in after them', () => {
+    const lobby = lobbyPlace(null, words, doors, head);
+    expect(lobby.id).toBe('/rmh-research');
+    expect(lobby.sheets).toHaveLength(5);
+    expect(lobby.sheets.every((s) => s.role === 'place' && s.record.large)).toBe(true);
+    expect(lobby.state).toBe('ready');
+    expect(lobby.back).toEqual([]);
+  });
+
+  it('keeps unique ids and leaves the title sheet to the scene', () => {
+    const lobby = lobbyPlace(null, words, doors, head);
+    expect(new Set(lobby.sheets.map((s) => s.record.id)).size).toBe(lobby.sheets.length);
+  });
+});
+
+describe('the way back', () => {
+  it('hangs the parents first, then what was held lately, once each, six at most', () => {
+    const lately = Array.from({ length: 8 }, (_, i) => ({
+      record: { id: `lately:${i}`, kind: '', title: `L${i}`, meta: '', open: 'go' as const },
+      target: { kind: 'href' as const, href: `/rmh-research/paper/W${i}` },
+    }));
+    lately[0] = { ...lately[0]!, target: { kind: 'href', href: '/rmh-research/fields' } };
+    const back = backEntries([{ href: '/rmh-research/fields', title: 'Fields' }, { href: '/rmh-research', title: 'RMH Research' }], lately);
+    expect(back).toHaveLength(6);
+    expect(back.slice(0, 2).map((e) => e.record.title)).toEqual(['Fields', 'RMH Research']);
+    expect(back.filter((e) => e.target.kind === 'href' && e.target.href === '/rmh-research/fields')).toHaveLength(1);
   });
 });

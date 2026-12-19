@@ -50,6 +50,28 @@ measurements only. The concrete, the light, the sheets and every word are drawn 
   takes a collection you stand inside, where the wall is the index and daylight from one opening is the only lamp. Not
   taken: its wood slats, plinths, trees, the country picker or the walk-through camera.
 
+### Places in the silo, every list a place on the wall (2026-12-19)
+
+Every list of the site is a place on the silo wall: the present sheets sink, the next place's fall from above, and the
+camera never moves. Three references for "places in a 3D room as navigation" were found with the Awwwards MCP
+(`search_sites`, `get_site_details`) and each slug was confirmed on the day. Ideas and measurements only: no code, model,
+texture, photograph or word of theirs is used.
+
+- [Virtual 3D Office Tour, Snowflake Productions](https://visit.snowflake.ch/) (`virtual-3d-office-tour`, Honorable
+  Mention, 2026): takes the idea that the places of a site are the rooms of one building and a move between them is a
+  move in that space, not a page change. Not taken: its walk-through camera, hidden objects and office models.
+- [KT 360 Tele Museum](http://kt360.doesbook.kr/) (`kt-360-tele-museum`, Honorable Mention, 2021): takes a collection
+  hung round the viewer in a ring at one height, entered by turning the view and by picking one object. Not taken: its
+  hotspot rings, the captions beside each object or its 360 photography.
+- [GARUDA 2026: The Locker Room](https://garuda2026.offwg.com/) (`garuda-2026-the-locker-room`, Honorable Mention,
+  2026): takes one set of posters hung as a numbered series, that the viewer travels through by one gesture, with the
+  scene changing between sets and not the viewer's place. Not taken: its trophy, posters, scroll-pinned timeline or
+  sound.
+
+What our own code adds: a travel is 0.9 s, the leaving place's near sheets sink and the arriving place's fall, every
+sheet at rest within 1.4 s, a pull past the end of a place needs 1.5 m of travel in one gesture to count, and the
+place left hangs on the row under the eye as the way back. All of it is measured in `silo-scene.ts`.
+
 ## Type and colour
 
 Type and colour are our own choices on top of these. Words are set in Literata, the typed hand (identifiers, counts,

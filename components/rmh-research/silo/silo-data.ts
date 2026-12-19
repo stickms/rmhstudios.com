@@ -20,7 +20,7 @@ import type { FieldRef, RegisterEntry, WorkSummary } from '@/lib/rmh-research/sc
 import { paperLink } from '../paper-link';
 import { SECTIONS, type SectionId } from '../page-keys';
 import type { LatelyEntry } from '../paper/lately';
-import type { SiloRecord } from './silo-types';
+import type { Place, PlaceLink, PlaceSheet, SiloRecord } from './silo-types';
 
 /** The six sections, in the order the wall and the running head name them. */
 export const SILO_SECTIONS: readonly SectionId[] = SECTIONS;
@@ -37,7 +37,7 @@ export const REPORT_PAGES = ['psychology', 'feature-leak', 'optimization', 'sour
 
 /** Pages that have a sheet of their own: the five stacks' doors (Reports has none) and the pages inside the stacks. */
 export type SiloPageId =
-  | Exclude<SectionId, 'reports'>
+  | SectionId
   | 'topics'
   | 'rindex-method'
   | 'sources'
@@ -48,6 +48,7 @@ export type SiloPageId =
 /** Where each page's sheet leads. */
 export const PAGE_TO = {
   search: '/rmh-research/search',
+  reports: '/rmh-research/reports',
   fields: '/rmh-research/fields',
   register: '/rmh-research/authors',
   reader: '/rmh-research/read',
@@ -70,6 +71,8 @@ export type SiloTarget =
   | { kind: 'field'; slug: string }
   | { kind: 'page'; page: SiloPageId }
   | { kind: 'search'; q: string }
+  /** A failed place's one sheet: asking again (the page that published the place says how). */
+  | { kind: 'retry' }
   /** An address of the site the reader held lately (`rr-lately`). */
   | { kind: 'href'; href: string }
   | { kind: 'external'; href: string };
@@ -146,7 +149,7 @@ function researcherEntry(
  * A paper as a sheet. With an address the site can open it goes to its own page; with only a landing page it
  * leaves for that page; with neither there is nowhere to go and it is left out.
  */
-export function paperEntry(section: SectionId, w: WorkSummary, words: SiloWords): SiloEntry | null {
+export function paperEntry(section: SectionId | 'lobby', w: WorkSummary, words: SiloWords): SiloEntry | null {
   const title = w.title.trim() || words.untitled;
   const meta = byline(
     w.authors.map((a) => a.name),
@@ -328,4 +331,66 @@ export function latelyEntries(list: readonly LatelyEntry[]): SiloEntry[] {
     if (out.length >= SILO_LATELY) break;
   }
   return out;
+}
+
+/** A place's sheets from entries: leaves (papers, pages that are read) and places (lists). */
+export const asSheets = (entries: readonly SiloEntry[], role: PlaceSheet['role']): PlaceSheet[] => entries.map((e) => ({ record: e.record, target: e.target, role }));
+
+/** The lobby's door to one list: its name large, its line under it. */
+export type LobbyDoor = { page: Exclude<SectionId, 'search'>; name: string; line: string };
+
+/** How many of the pulse's papers hang in the lobby, in the two rows over the eye row. */
+export const LOBBY_PAPERS = 12;
+
+/**
+ * The lobby: the blank sheet straight ahead (the scene's title sheet), five sheets that are places in the ring's order,
+ * and the twelve papers of the pulse as leaves. Before the pulse has answered only the five places hang, and the papers
+ * fall in when it does. Nothing is made up here.
+ */
+export function lobbyPlace(
+  pulse: PulseResponse | null | undefined,
+  words: SiloWords,
+  doors: readonly LobbyDoor[],
+  head: { title: string; next: { href: string; title: string } },
+): Place {
+  const places: PlaceSheet[] = doors.map((d) => ({
+    record: { id: `lobby:place:${d.page}`, kind: '', title: d.name, meta: '', note: d.line, open: 'go', large: true },
+    target: { kind: 'page', page: d.page },
+    role: 'place',
+  }));
+  const papers = cap(
+    pulseRows(pulse).map((w) => paperEntry('lobby', w, words)),
+    LOBBY_PAPERS,
+  );
+  return {
+    id: '/rmh-research',
+    title: head.title,
+    line: '',
+    back: [],
+    next: head.next,
+    sheets: [...places, ...asSheets(papers, 'leaf')],
+    state: 'ready',
+    rank: [0, 0],
+  };
+}
+
+/**
+ * The row under the eye: the place's parents first (`back[0]` at column 1, `[1]` at 11, `[2]` at 3), then the sheets
+ * held lately in the cells that are left, six in all. A parent that is also held lately is hung once.
+ */
+export function backEntries(back: readonly PlaceLink[], lately: readonly SiloEntry[], max = 6): SiloEntry[] {
+  const seen = new Set<string>();
+  const out: SiloEntry[] = [];
+  for (const b of back.slice(0, 3)) {
+    if (seen.has(b.href)) continue;
+    seen.add(b.href);
+    out.push({ record: { id: `back:${b.href}`, kind: '', title: b.title, meta: '', open: 'go' }, target: { kind: 'href', href: b.href } });
+  }
+  for (const l of lately) {
+    const href = l.target.kind === 'href' ? l.target.href : null;
+    if (href !== null && seen.has(href)) continue;
+    if (href !== null) seen.add(href);
+    out.push(l);
+  }
+  return out.slice(0, max);
 }

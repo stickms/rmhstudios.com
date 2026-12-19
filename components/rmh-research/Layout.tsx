@@ -25,6 +25,7 @@ import { BrowserKeepsSync } from './SaveControl';
 import { SheetCorner, SheetFoot, SheetHead } from './sheet-chrome';
 import { ResearchErrorPage } from './StatusPage';
 import { RoomHost, RoomProvider, useRoom } from './silo/RoomHost';
+import { PLACES_LIVE } from './silo/room-routes';
 
 /** True inside a layout, so a status page wrapped in a second layout does not draw a second sheet around itself. */
 const InsideLayout = createContext(false);
@@ -51,6 +52,8 @@ function Chrome({ children }: { children?: ReactNode }) {
         : pageKeyFor(s.matches.at(-1)?.routeId),
   });
   const key = children ? 'status' : leaf;
+  // The page is a place the room draws as a list on its wall (silo/room-routes.ts), and not a held sheet.
+  const placeRoute = useRouterState({ select: (s) => PLACES_LIVE.has(s.matches.at(-1)?.routeId ?? '') });
   const href = useRouterState({ select: (s) => s.location.href });
   // A page that fails is caught here, on its sheet, and not by the route above: that one would take this layout down
   // and the room with it. The next address starts clean.
@@ -68,6 +71,7 @@ function Chrome({ children }: { children?: ReactNode }) {
     <div
       className="rr"
       data-rr-page={key}
+      data-rr-place={!children && key !== 'home' && key !== 'status' && placeRoute ? '' : undefined}
       // Home is the room. Once the room runs, the phase is the scene's own on every page, home included.
       data-room-phase={bare && room.mode !== 'scene' ? 'room' : room.phase}
       // Absent until it is known whether the room runs here: then `scene` or `flat` (silo/RoomHost.tsx).
