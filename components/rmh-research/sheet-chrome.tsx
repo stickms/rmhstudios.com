@@ -13,11 +13,10 @@
  *  - The foot: the first act again with the next and previous sheets, the sheets held lately, the six places with
  *    Light, Motion and the account, and the sources and the notices their terms ask for.
  */
-import { lazy, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
-import { ArrivalSuspense } from '@/components/ui/arrive';
 import { AskField } from './paper/AskField';
 import { CORNER_START, cornerStep } from './paper/corner';
 import { useLately } from './paper/lately';
@@ -32,9 +31,9 @@ function Stack({ part, fallback }: { part: 'head' | 'foot' | 'from'; fallback?: 
   const [on, setOn] = useState(false);
   useEffect(() => setOn(true), []);
   return on ? (
-    <ArrivalSuspense fallback={fallback}>
+    <Suspense fallback={fallback}>
       <StackNav part={part} fallback={fallback} />
-    </ArrivalSuspense>
+    </Suspense>
   ) : (
     <>{fallback}</>
   );
