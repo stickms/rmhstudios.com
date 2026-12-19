@@ -2,27 +2,35 @@ import { readJson, writeJson } from '@/lib/core/persist';
 import { create } from 'zustand';
 import {
   parseLayoutPref,
+  parseToolPinIds,
   type HomeStackItem,
   type SidebarPref,
   type SidebarSegment,
   type WidgetKind,
   LAYOUT_SIDEBAR_KEY,
   LAYOUT_HOMESTACK_KEY,
+  LAYOUT_TOOLPINS_KEY,
 } from '@/lib/home-widgets';
 import type { LayoutPrefsInput } from '@/lib/home-widgets-schema';
 import { getLayoutPrefsApi, setLayoutPrefsApi } from '@/lib/preferences/preferences.contract';
 import { api } from '@/lib/contract/client';
 
 /**
- * Layout customization store (§15) — the applied sidebar pin/hide + home widget
- * stack. Same lifecycle as the theme/nav stores: a localStorage mirror is read
- * synchronously on `hydrate()` (flash-free first paint) and the account row is
- * fetched right after (cross-device source of truth). Mutations persist to both
- * the mirror and `/api/preferences/layout`. Signed-out users keep the mirror
- * only; it syncs up on their next save while signed in.
+ * Layout customization store (§15) — the applied sidebar arrangement, home widget
+ * stack and the Toolbox's pinned tools. Same lifecycle as the theme/nav stores: a
+ * localStorage mirror is read synchronously on `hydrate()` and the account row is
+ * fetched right after (cross-device source of truth). For a member the root loader
+ * also sends the account's sidebar and pins with the page (`seed`), which the shell
+ * draws before this store hydrates, so a reload never moves the sidebar. Mutations
+ * persist to both the mirror and `/api/preferences/layout`. Signed-out visitors keep
+ * the mirror only; it syncs up on their next save while signed in.
  */
 
-async function persist(body: { sidebar?: SidebarPref; homeStack?: HomeStackItem[] }) {
+/** Whether saves go to the account: false once `hydrate` learned the viewer is signed out. */
+let remoteSync = true;
+
+async function persist(body: { sidebar?: SidebarPref; homeStack?: HomeStackItem[]; toolPins?: string[] }) {
+  if (!remoteSync) return;
   try {
     // The store holds plain string ids; the server validates them against the known set.
     await api(setLayoutPrefsApi, {
@@ -36,18 +44,25 @@ async function persist(body: { sidebar?: SidebarPref; homeStack?: HomeStackItem[
 interface LayoutStore {
   sidebar: SidebarPref;
   homeStack: HomeStackItem[];
+  /** The Toolbox's pinned tools by slug, shape-checked only (`lib/toolbox/pins.ts` drops unknown tools). */
+  toolPins: string[];
   hydrated: boolean;
   /**
    * Read the mirror synchronously, then reconcile with the account row. Pass
-   * `remote: false` for a signed-out viewer, who has no account row to fetch.
+   * `remote: false` for a signed-out viewer, who has no account row to fetch, and
+   * the root loader's `seed` for a member, which wins over this device's mirror.
    */
-  hydrate: (opts?: { remote?: boolean }) => void;
+  hydrate: (opts?: { remote?: boolean; seed?: { sidebar: SidebarPref; toolPins: string[] } | null }) => void;
+  /** Persist the Toolbox's pinned tools, in order. */
+  setToolPins: (pins: string[]) => void;
   togglePin: (id: string) => void;
   toggleHidden: (id: string) => void;
   /** Persist a new full top-level sidebar tab order. */
   setSidebarOrder: (order: string[]) => void;
   /** Persist the viewer's own groups of places (Settings → Layout). */
   setSidebarSegments: (segments: SidebarSegment[]) => void;
+  /** Persist a whole new arrangement at once: groups, and which places are pinned (lib/sidebar-arrange.ts). */
+  setSidebar: (sidebar: SidebarPref) => void;
   /** Clear sidebar order, groups and hidden back to the default rail. */
   resetSidebar: () => void;
   setHomeStack: (stack: HomeStackItem[]) => void;
@@ -71,33 +86,47 @@ const DEFAULT_SIDEBAR: SidebarPref = {
 const editedSinceHydrate = {
   sidebar: false,
   homeStack: false,
+  toolPins: false,
 };
 
 export const useLayoutStore = create<LayoutStore>((set, get) => ({
   sidebar: DEFAULT_SIDEBAR,
   homeStack: [],
+  toolPins: [],
   hydrated: false,
 
   hydrate: (opts) => {
-    if (get().hydrated) return;
+    const remote = opts?.remote !== false;
+    // Once per page, unless the viewer signed in or out since: then the account (or this device) is the source now.
+    if (get().hydrated && remote === remoteSync) return;
+    remoteSync = remote;
     editedSinceHydrate.sidebar = false;
     editedSinceHydrate.homeStack = false;
+    editedSinceHydrate.toolPins = false;
     // Synchronous mirror read first (no flash), normalized through the parser.
     const applied = parseLayoutPref({
       sidebar: readJson<unknown>(LAYOUT_SIDEBAR_KEY, {}),
       homeStack: readJson<unknown>(LAYOUT_HOMESTACK_KEY, []),
+      toolPins: readJson<unknown>(LAYOUT_TOOLPINS_KEY, []),
     });
+    // The account's copy, sent with the page, is newer than this device's mirror: the page was drawn from it.
+    const seed = remoteSync ? opts?.seed : null;
+    if (seed) {
+      writeJson(LAYOUT_SIDEBAR_KEY, seed.sidebar);
+      writeJson(LAYOUT_TOOLPINS_KEY, seed.toolPins);
+    }
     set({
-      sidebar: applied.sidebar,
+      sidebar: seed?.sidebar ?? applied.sidebar,
       homeStack: applied.homeStack,
+      toolPins: seed?.toolPins ?? applied.toolPins,
       hydrated: true,
     });
     // Then reconcile with the account (cross-device). 401 for signed-out is fine.
-    if (opts?.remote === false) return;
+    if (!remoteSync) return;
     api(getLayoutPrefsApi)
       .then((d) => {
         const server = parseLayoutPref(d);
-        const patch: Partial<Pick<LayoutStore, 'sidebar' | 'homeStack'>> = {};
+        const patch: Partial<Pick<LayoutStore, 'sidebar' | 'homeStack' | 'toolPins'>> = {};
         if (!editedSinceHydrate.sidebar) {
           writeJson(LAYOUT_SIDEBAR_KEY, server.sidebar);
           patch.sidebar = server.sidebar;
@@ -105,6 +134,10 @@ export const useLayoutStore = create<LayoutStore>((set, get) => ({
         if (!editedSinceHydrate.homeStack) {
           writeJson(LAYOUT_HOMESTACK_KEY, server.homeStack);
           patch.homeStack = server.homeStack;
+        }
+        if (!editedSinceHydrate.toolPins) {
+          writeJson(LAYOUT_TOOLPINS_KEY, server.toolPins);
+          patch.toolPins = server.toolPins;
         }
         set(patch);
       })
@@ -188,6 +221,17 @@ export const useLayoutStore = create<LayoutStore>((set, get) => ({
     });
   },
 
+  setSidebar: (next) => {
+    editedSinceHydrate.sidebar = true;
+    writeJson(LAYOUT_SIDEBAR_KEY, next);
+    set({
+      sidebar: next,
+    });
+    void persist({
+      sidebar: next,
+    });
+  },
+
   resetSidebar: () => {
     const next: SidebarPref = {
       pinned: [],
@@ -201,6 +245,18 @@ export const useLayoutStore = create<LayoutStore>((set, get) => ({
     });
     void persist({
       sidebar: next,
+    });
+  },
+
+  setToolPins: (pins) => {
+    const next = parseToolPinIds(pins);
+    editedSinceHydrate.toolPins = true;
+    writeJson(LAYOUT_TOOLPINS_KEY, next);
+    set({
+      toolPins: next,
+    });
+    void persist({
+      toolPins: next,
     });
   },
 

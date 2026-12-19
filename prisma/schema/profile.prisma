@@ -108,6 +108,8 @@ model LayoutPreference {
   userId    String   @id
   sidebar   Json     @default("{}")
   homeStack Json     @default("[]")
+  /// The Toolbox tools pinned to the top of its hub, in order (slugs from lib/toolbox/catalog).
+  toolPins  Json     @default("[]")
   updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

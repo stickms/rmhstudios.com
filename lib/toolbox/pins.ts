@@ -1,11 +1,13 @@
 /**
  * The tools a visitor pinned to the top of the Toolbox hub (owner, 2026-12-18: "allow users to pin tools they use a lot
- * at the top"). Kept on the device in localStorage, like everything else the Toolbox touches; the hook that reads and
- * writes it is `components/toolbox/use-pinned-tools.ts`. Client-safe and pure, so the toolbox suite tests it.
+ * at the top"). Saved to the account with the rest of the layout (owner, 2026-12-18: "toolbox pins … should be saved to
+ * the db per profile (or locally if not signed in)"), with this device's copy under `TOOLBOX_PINS_KEY`; the hook that
+ * reads and writes them is `components/toolbox/use-pinned-tools.ts`. Client-safe and pure, so the toolbox suite tests it.
  */
+import { LAYOUT_TOOLPINS_KEY } from '@/lib/home-widgets';
 import { TOOLS } from './catalog';
 
-export const TOOLBOX_PINS_KEY = 'rmh-toolbox-pins';
+export const TOOLBOX_PINS_KEY = LAYOUT_TOOLPINS_KEY;
 
 const KNOWN = new Set(TOOLS.map((tool) => tool.slug));
 

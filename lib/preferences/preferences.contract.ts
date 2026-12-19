@@ -60,6 +60,7 @@ type LayoutInput = z.infer<typeof layoutPrefsSchema>;
 export interface LayoutPrefs {
   sidebar: unknown;
   homeStack: unknown;
+  toolPins: string[];
 }
 
 export const getLayoutPrefsApi = endpoint<{

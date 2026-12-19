@@ -104,15 +104,16 @@ describe('parseSidebarPref', () => {
   });
 
   // Every place may be hidden now, the section words and the hub pages too (owner, 2026-12-18: "entirely
-  // customizable"); each stays on the globe and in search. A pinnable place is unpinned, never hidden.
-  it('hides any arrangeable place, but never Admin, an unknown id or a pinnable place', () => {
+  // customizable"); each stays on the globe and in search. A pinnable place is unpinned, never hidden, and Feed is
+  // always in the sidebar.
+  it('hides any arrangeable place, but never Feed, Admin, an unknown id or a pinnable place', () => {
     expect(
       parseSidebarPref({
         hidden: ['/', '/services', '/predictions', '/admin', '/not-real', '/tools'],
       }),
     ).toEqual({
       pinned: [],
-      hidden: ['/', '/services', '/predictions'],
+      hidden: ['/services', '/predictions'],
       order: [],
     });
   });
@@ -169,6 +170,12 @@ describe('parseLayoutPref', () => {
       order: [],
     });
     expect(p.homeStack).toEqual(DEFAULT_HOME_STACK);
+    expect(p.toolPins).toEqual([]);
+  });
+
+  it('keeps the Toolbox pins in order, once each, and drops values that are not slugs', () => {
+    expect(parseLayoutPref({ toolPins: ['crop', 'qr', 'crop', 42, 'Not A Slug', ''] }).toolPins).toEqual(['crop', 'qr']);
+    expect(parseLayoutPref({ toolPins: 'crop' }).toolPins).toEqual([]);
   });
 });
 

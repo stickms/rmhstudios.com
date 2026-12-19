@@ -19,6 +19,7 @@ import {
   type ResolvedSegment,
 } from '@/lib/sidebar-nav';
 import { useLayoutStore } from '@/stores/layoutStore';
+import { useLayoutPrefs } from '@/components/shell/use-layout-prefs';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 
@@ -41,7 +42,7 @@ import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 export function Sidebar() {
   const { t } = useTranslation('feed');
   const pathname = usePathname();
-  const { data: session, isPending: sessionUnknown } = useSession();
+  const { data: session } = useSession();
   const current = currentSection(pathname);
   const labels = useSectionLabels();
   const inbox = useInboxCount(Boolean(session));
@@ -64,19 +65,20 @@ export function Sidebar() {
   const signedIn = Boolean(session);
   // A self-excluded member does not see the coin games listed (W8).
   const riskHidden = useRiskSurfacesHidden();
-  // The places, in the viewer's saved arrangement (Settings → Layout). The store reads its local mirror on mount and
-  // the account row after it; the server render and the first client paint use the default order, so nothing
-  // mismatches at hydration.
-  const placesOrder = useLayoutStore((s) => s.sidebar.order);
-  const placesHidden = useLayoutStore((s) => s.sidebar.hidden);
+  // The places, in the viewer's saved arrangement (Settings → Layout). For a member the root loader sends it with the
+  // page, so the server render and the first paint already draw it (owner, 2026-12-18: the sidebar shifted on reload);
+  // the store takes over once it has read this device and the account. Signed out, the store reads this device's copy
+  // after load.
+  const seed = useLayoutPrefs();
+  const hydrated = useLayoutStore((s) => s.hydrated);
+  const stored = useLayoutStore((s) => s.sidebar);
+  const arrangement = hydrated || !seed ? stored : seed.sidebar;
+  const placesOrder = arrangement.order;
+  const placesHidden = arrangement.hidden;
   // The optional places the viewer added (the Toolbox; lib/sidebar-nav.ts SIDEBAR_PINNABLE).
-  const placesPinned = useLayoutStore((s) => s.sidebar.pinned);
+  const placesPinned = arrangement.pinned;
   // The viewer's own groups (owner, 2026-12-18: the sidebar is entirely customizable), absent for the default ones.
-  const placesSegments = useLayoutStore((s) => s.sidebar.segments);
-  useEffect(() => {
-    if (sessionUnknown) return;
-    useLayoutStore.getState().hydrate({ remote: signedIn });
-  }, [sessionUnknown, signedIn]);
+  const placesSegments = arrangement.segments;
   const groups = useMemo(() => {
     // A section word is always shown (signed out, Inbox leads to sign-in); a place that needs an account is not.
     const shown = (leaf: NavLeaf) =>
