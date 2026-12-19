@@ -10,7 +10,8 @@
  * order in both, so Back undoes any of them.
  *
  * What only the document has (the room never shows it, and PlaceSheet does not render it while the room runs): the
- * find box and the order, the notices on kept papers, more papers than the wall holds, and the sign-in line. A paper's
+ * find box and the order, the notices on kept papers, and the sign-in line. More papers than a page of the wall holds
+ * go on in the next place (`?page=2`, in the document the Next link). A paper's
  * tags, note, citation and removal are on the paper's own page.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -23,14 +24,13 @@ import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import { libraryInfiniteQueryOptions } from '@/lib/rmh-research/library.queries';
 import type { LibrarySearch } from '@/lib/rmh-research/params';
 import { useFig } from '../fig';
-import { leadNotice, NoticesBasis, NoticesList, PaperName, useLibraryNotices } from '../LibraryNotices';
+import { leadNotice, NoticesBasis, NoticesList, useLibraryNotices } from '../LibraryNotices';
 import { Act, Choice, Field } from '../paper/controls';
-import { Rows } from '../paper/lists';
 import PlaceSheet from '../paper/PlaceSheet';
 import { Part } from '../paper/Sheet';
 import { useKindWord } from '../RecordChecks';
 import { useBrowserKeeps, useSignInHref, useStatusNames } from '../SaveControl';
-import { filtered, libraryPlace, LIBRARY, type LibraryItem, type LibraryLoad } from './library-place';
+import { filtered, libraryPlace, LIBRARY, LIBRARY_PAGE, type LibraryItem, type LibraryLoad } from './library-place';
 
 const NS = 'c-rmh-research';
 const route = getRouteApi('/rmh-research/library');
@@ -145,20 +145,27 @@ export default function LibraryPlace() {
   const keeps = useBrowserKeeps();
   const signIn = useSignInHref();
 
-  const list = useInfiniteQuery({ ...libraryInfiniteQueryOptions({ ...s, limit: PAGE }), enabled: signedIn });
+  const listSearch = { q: s.q, tag: s.tag, status: s.status, sort: s.sort };
+  const page = s.page ?? 1;
+  const list = useInfiniteQuery({ ...libraryInfiniteQueryOptions({ ...listSearch, limit: PAGE }), enabled: signedIn });
   const first = list.data?.pages[0];
   const account = list.data?.pages.flatMap((p) => p.items) ?? [];
+  // The page asked for is the papers from (page - 1) * LIBRARY_PAGE on: the list is read on until it holds them.
+  const reading = signedIn && account.length < page * LIBRARY_PAGE && !!list.hasNextPage;
+  useEffect(() => {
+    if (reading && !list.isFetchingNextPage) void list.fetchNextPage();
+  }, [reading, list]);
   const notices = useLibraryNotices(signedIn && !!first && first.total > 0);
   const flags = useMemo(() => new Map((notices.data?.items ?? []).map((n) => [n.workId, kindWord(leadNotice(n))])), [notices.data, kindWord]);
   const shown = useMemo(() => filterKeeps(keeps, s), [keeps, s]);
   const keptTags = useMemo(() => tagCounts(keeps), [keeps]);
 
   const load: LibraryLoad = signedIn
-    ? list.isPending
+    ? list.isPending || reading
       ? { status: 'loading' }
       : list.isError || !first
         ? { status: 'failed' }
-        : { status: 'ready', items: account.map((item) => fromAccount(item, flags.get(item.workId))), total: first.total, tags: first.tags }
+        : { status: 'ready', items: account.map((item) => fromAccount(item, flags.get(item.workId))), total: first.total, tags: first.tags, more: !!list.hasNextPage }
     : isPending
       ? { status: 'loading' }
       : { status: 'ready', items: shown.map(fromBrowser), total: shown.length, tags: keptTags };
@@ -174,6 +181,7 @@ export default function LibraryPlace() {
     status: (st) => names[st],
     kept: (n) => t('pp-lib-count', { defaultValue: '{{n}} kept', n: fig(n) }),
     keptHere: (n) => t('pp-lib-count-here', { defaultValue: '{{n}} kept in this browser', n: fig(n) }),
+    range: (from, to) => t('pp-pl-lib-range', { defaultValue: 'Papers {{from}} to {{to}}', from: fig(from), to: fig(to) }),
     view: {
       connections: t('pp-lib-view-connections', { defaultValue: 'Connections' }),
       map: t('pp-lib-view-map', { defaultValue: 'Map' }),
@@ -184,10 +192,6 @@ export default function LibraryPlace() {
     failed: t('rr-lbk-error', { defaultValue: 'Your library did not load. Try again.' }),
   });
 
-  const hasMore = signedIn && list.hasNextPage;
-  // The wall holds what fits it; the document lists the rest of what has been read, and asks for more.
-  const hung = new Set(place.sheets.map((sheet) => sheet.record.id));
-  const rest = load.status === 'ready' ? load.items.filter((item) => !hung.has(`library:paper:${item.id}`)) : [];
   return (
     <PlaceSheet
       place={place}
@@ -201,33 +205,6 @@ export default function LibraryPlace() {
               <FlatTools s={s} here={!signedIn} />
               {filtered(s) ? <Act to={LIBRARY}>{t('pp-lib-clear-filters', { defaultValue: 'Clear filters' })}</Act> : null}
             </Part>
-          ) : null}
-          {rest.length > 0 ? (
-            <Part label={t('pp-lib-papers', { defaultValue: 'Papers' })}>
-              <Rows>
-                {rest.map((item) => (
-                  <li key={item.id}>
-                    <p className="pp-paper-title">
-                      <PaperName id={item.id}>
-                        <bdi dir="auto">{item.title}</bdi>
-                      </PaperName>
-                    </p>
-                    {item.byline ? (
-                      <p className="pp-paper-authors">
-                        <bdi dir="auto">{item.byline}</bdi>
-                      </p>
-                    ) : null}
-                  </li>
-                ))}
-              </Rows>
-            </Part>
-          ) : null}
-          {hasMore ? (
-            <div>
-              <Act onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-                {t('rr-lib-more', { defaultValue: 'Show more' })}
-              </Act>
-            </div>
           ) : null}
           {signedIn && (notices.data?.items.length ?? 0) > 0 ? (
             <Part label={t('pp-lib-notices', { defaultValue: 'Notices' })}>

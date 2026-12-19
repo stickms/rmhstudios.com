@@ -136,8 +136,10 @@ export interface LibrarySearch {
   status?: LibraryStatus;
   /** Absent means the library's own order, most recently touched first. */
   sort?: LibraryOrder;
-  /** How the saved papers connect (F7), in place of the list: as lists (`connections`) or as a map (`map`). */
-  view?: 'connections' | 'map';
+  /** Absent means the first page of the list; at most the fiftieth. */
+  page?: number;
+  /** The page opened in place of the list: how the saved papers connect, as lists (`connections`) or a map (`map`), or the export and watches (`export`). */
+  view?: 'connections' | 'map' | 'export';
 }
 
 /** `/rmh-research/library`: the reader's words, tag, how far along, and order. */
@@ -151,7 +153,9 @@ export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch 
   if (status) out.status = status;
   const sort = oneOf(raw.sort, ['added', 'year', 'title'] as const);
   if (sort) out.sort = sort;
-  const view = oneOf(raw.view, ['connections', 'map'] as const);
+  const page = int(raw.page, 2, 50);
+  if (page) out.page = page;
+  const view = oneOf(raw.view, ['connections', 'map', 'export'] as const);
   if (view) out.view = view;
   return out;
 }

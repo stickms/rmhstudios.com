@@ -1,4 +1,5 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { lazyPlace } from '@/components/rmh-research/places/lazy-place';
 import topicsCss from '@/components/rmh-research/pages/topics.css?url';
 import { parseTopicSearch, type TopicSearch } from '@/lib/rmh-research/params';
 import { buildMeta, buildCanonical } from '@/lib/seo';
@@ -21,5 +22,5 @@ export const Route = createFileRoute('/rmh-research/topics')({
     ],
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: topicsCss }],
   }),
-  component: lazyRouteComponent(() => import('@/components/rmh-research/TopicsPage')),
+  component: lazyPlace(() => import('@/components/rmh-research/TopicsPage')),
 });

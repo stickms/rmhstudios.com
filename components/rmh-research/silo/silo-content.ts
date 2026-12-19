@@ -1,11 +1,9 @@
 /**
  * What the room's words and the lobby are, as data: the lobby as a place (five places and the pulse's papers), the
- * sheets held lately, the words of every list and the words painted on the wall. One hook, read by the room (Room.tsx)
+ * sheets held lately, the words of every sheet and the words painted on the wall. One hook, read by the room (Room.tsx)
  * for the picture and by the home document (SiloHome.tsx) for the same sheets as links, so the two never disagree. The
- * place of every other list is published by its own page (`usePublishPlace`, RoomHost.tsx).
- *
- * `entries` and `below` are the earlier six lists, read from the query cache the pages fill (`enabled: false`); the
- * stack navigation (paper/StackNav.tsx) still reads them until it reads the place instead.
+ * place of every other list is published by its own page (`usePublishPlace`, RoomHost.tsx), which reads the words here
+ * with `quiet` (no request).
  *
  * Cost: the pulse comes with the home route's loader and is the only request this hook may make. The sheets held lately
  * are read from this browser's storage and cost no request.
@@ -13,38 +11,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
-import { FIELDS } from '@/lib/rmh-research/scholar/fields';
-import { findQueryOptions } from '@/lib/rmh-research/find.queries';
-import { libraryPageQueryOptions } from '@/lib/rmh-research/library.queries';
-import {
-  fieldFeedQueryOptions,
-  pulseQueryOptions,
-  registerQueryOptions,
-  researcherWorksQueryOptions,
-  searchQueryOptions,
-} from '@/lib/rmh-research/scholar.queries';
+import { pulseQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { useFieldNames } from '../labels';
 import { formatFigure } from '../paper/figures';
 import { useLately } from '../paper/lately';
 import type { SectionId } from '../page-keys';
-import { useBrowserKeeps } from '../SaveControl';
-import { useRoom } from './RoomHost';
-import {
-  fieldEntries,
-  latelyEntries,
-  lobbyPlace,
-  libraryEntries,
-  listEntries,
-  readerEntries,
-  registerEntries,
-  reportEntries,
-  searchEntries,
-  SILO_LIST,
-  SILO_SECTIONS,
-  type SearchAnswer,
-  type SiloEntry,
-  type SiloWords,
-} from './silo-data';
+import { latelyEntries, lobbyPlace, type SiloEntry, type SiloWords } from './silo-data';
 import type { Place, SiloDecal } from './silo-types';
 
 /** A painted word and where it leads: the places the bar's Light, Motion and account links led. */
@@ -55,23 +27,16 @@ export interface SiloContent {
   sectionName: Record<SectionId, string>;
   sectionLine: Record<SectionId, string>;
   words: SiloWords;
-  /** One list per section, in `SILO_SECTIONS` order. */
-  entries: SiloEntry[][];
-  /** The sheets held lately, newest first: the way back under the eye and the document's "Lately". */
+  /** The sheets held lately, newest first: they fill the way back under the eye, and the document's "Lately". */
   below: SiloEntry[];
   /** The lobby as a place: five places and the pulse's papers. */
   lobby: Place;
   decals: SiloDecalLink[];
-  /** The question the Search stack is answering, or null while it shows the pulse. */
-  asked: string | null;
   fig(n: number): string;
-  /** Kept for callers of the earlier room: nothing is asked for any more. */
-  wake(): void;
 }
 
 /**
- * `quiet`: send no request, only read what the room and the pages have already put in the cache (the sheet's head and
- * foot read the stack this way on every held page, where the room is not running).
+ * `quiet`: send no request, only read what the pages have already put in the cache (the places that need only the words).
  */
 export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
   const quiet = !!opts?.quiet;
@@ -79,20 +44,10 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
   const { data: session } = useSession();
   const signedIn = !!session;
   const names = useFieldNames();
-  const { echo } = useRoom();
 
   // ── data ──
   const pulse = useQuery({ ...pulseQueryOptions(), ...(quiet ? { enabled: false } : {}) });
-  const register = useQuery({ ...registerQueryOptions(undefined, 1), enabled: false });
-  const library = useQuery({ ...libraryPageQueryOptions({ limit: SILO_LIST }), enabled: false });
-  const keeps = useBrowserKeeps();
   const lately = useLately();
-  // What the list pages have already loaded, read where they left it. Nothing here sends a request.
-  const asked = echo.search ?? { q: '' };
-  const found = useQuery({ ...findQueryOptions(asked), enabled: false });
-  const searched = useQuery({ ...searchQueryOptions(asked), enabled: false });
-  const fieldFeed = useQuery({ ...fieldFeedQueryOptions(echo.field ?? ''), enabled: false });
-  const authorWorks = useQuery({ ...researcherWorksQueryOptions(echo.author ?? '', 1, 'cited'), enabled: false });
 
   // ── words ──
   const fig = (n: number) => formatFigure(n, i18n.language);
@@ -121,16 +76,6 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
     search: sectionName.search,
     untitled: t('rr-untitled', { defaultValue: 'Untitled' }),
     etAl: t('rr-et-al', { defaultValue: 'et al.' }),
-    nothing: t('rr-sr-none', { defaultValue: 'Nothing matched.' }),
-    failed: t('rr-sx-error', { defaultValue: 'The index did not answer. Nothing is cached for this question.' }),
-    summary: t('rr-silo-summary', { defaultValue: 'Summary' }),
-    noSummary: t('rr-wk-no-abstract', { defaultValue: 'The sources hold no abstract for this paper.' }),
-    authors: t('rr-pi-authors', { defaultValue: 'Authors' }),
-    topics: t('rr-wk-topics', { defaultValue: 'Topics' }),
-    openPaper: t('rr-silo-open-paper', { defaultValue: 'Open paper' }),
-    readHere: t('rr-xrow-read', { defaultValue: 'Read here' }),
-    keep: t('rr-keep', { defaultValue: 'Keep' }),
-    kept: t('rr-keep-kept-word', { defaultValue: 'Kept' }),
     pageName: {
       reports: sectionName.reports,
       search: t('rr-sr-title', { defaultValue: 'Search the index' }),
@@ -146,30 +91,11 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
       optimization: t('rr-foot-speed', { defaultValue: 'Speed and optimization' }),
     },
     fieldName: (id) => names.field(id),
-    articles: (count) =>
-      t('rr-silo-articles', { defaultValue_one: '{{n}} article', defaultValue: '{{n}} articles', count, n: fig(count) }),
-    rValue: (r) => t('pp-silo-r-value', { defaultValue: 'r {{r}}', r: fig(r) }),
-    allResults: (q) => t('rr-silo-all-results', { defaultValue: 'All results for {{q}}', q }),
-    allFields: t('pp-silo-all-fields', { defaultValue: 'All {{n}} fields', n: fig(FIELDS.length) }),
-    allPeople: t('pp-silo-all-people', { defaultValue: 'All researchers' }),
   };
   // The name: the document's h1, and the paint on the room's wall.
   const siteName = t('lk-crumb-home', { defaultValue: 'RMH Research' });
 
   // ── the room's contents ──
-  const answerData = echo.search ? (found.data?.search ?? searched.data ?? null) : null;
-  const answer: SearchAnswer | null = echo.search && answerData ? { q: echo.search.q, data: answerData, failed: false } : null;
-  const fieldPapers = echo.field ? fieldFeed.data?.results : undefined;
-  const works = echo.author ? authorWorks.data?.results : undefined;
-  const lists: Record<SectionId, SiloEntry[]> = {
-    search: searchEntries(pulse.data, answer, words),
-    fields: fieldPapers?.length ? listEntries('fields', fieldPapers, words) : fieldEntries(pulse.data, words),
-    register: works?.length ? listEntries('register', works, words) : registerEntries(register.data?.entries, words),
-    reports: reportEntries(words),
-    reader: readerEntries(pulse.data, words),
-    library: libraryEntries(signedIn ? (library.data ? { saved: library.data.items } : null) : { keeps }, words),
-  };
-  const entries = SILO_SECTIONS.map((id) => lists[id]);
   const below = latelyEntries(lately);
   const appearance = '/settings/appearance';
   const decals: SiloDecalLink[] = [
@@ -187,5 +113,5 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
     (['fields', 'register', 'reports', 'reader', 'library'] as const).map((page) => ({ page, name: sectionName[page], line: sectionLine[page] })),
     { title: siteName, next: { href: '/rmh-research/fields', title: sectionName.fields } },
   );
-  return { siteName, sectionName, sectionLine, words, entries, below, lobby, decals, asked: answer?.q ?? null, fig, wake: () => {} };
+  return { siteName, sectionName, sectionLine, words, below, lobby, decals, fig };
 }

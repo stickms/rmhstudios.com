@@ -140,6 +140,7 @@ export function classifyAddress(pathname: string, search?: PlaceQuery): Address 
           sort: oneOf(p.get('sort'), ['added', 'updated', 'year', 'title']),
           status: oneOf(p.get('status'), ['to_read', 'reading', 'done']),
           tag: text(p.get('tag'), 40),
+          page: whole(p.get('page'), 2, 50),
         }),
       );
     }
@@ -209,7 +210,8 @@ export function rankOf(address: string): PlaceRank {
     case 'read':
       return [RANK_SECTION.read, 0];
     case 'library':
-      return [RANK_SECTION.library, p.get('tag') ? 1 : 0];
+      // a tag is deeper than the library, and a later page of either deeper than the one before it
+      return [RANK_SECTION.library, (p.get('tag') ? 1 : 0) + ((Number(p.get('page')) || 1) - 1) / 100];
     default:
       return [0, 0];
   }

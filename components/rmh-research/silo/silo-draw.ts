@@ -306,7 +306,16 @@ export function drawSectionSheet(g: Ctx, scale: number, style: SheetStyle, name:
     size -= 4;
     p.font(W_TITLE, size);
   }
-  const lines = wrapLines(g, name, width, 3);
+  // The whole name is printed: the size goes down until it wraps into the room above the line, and only a name that
+  // does not fit even at the smallest size is cut (and then by an ellipsis, as everywhere).
+  const room = 330;
+  let lines = wrapLines(g, name, width);
+  while (size > 36 && lines.length * Math.round(size * 1.06) > room) {
+    size -= 4;
+    p.font(W_TITLE, size);
+    lines = wrapLines(g, name, width);
+  }
+  lines = wrapLines(g, name, width, Math.max(3, Math.floor(room / Math.round(size * 1.06))));
   const lh = Math.round(size * 1.06);
   g.fillStyle = style.ink;
   let y = 250;

@@ -28,6 +28,8 @@ export default function FieldsPlace() {
   const [asTable, setAsTable] = useState(false);
   const tableId = useId();
   const counts = pulse.data ? new Map(pulse.data.fields.map((f) => [f.id, f.count])) : null;
+  // A date or a name in the reader's script, set inside a line written in another, keeps its own order (the Unicode isolates).
+  const isolate = (v: string) => `\u2068${v}\u2069`;
   const since = pulse.data
     ? new Intl.DateTimeFormat(figureLocale(i18n.language), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(pulse.data.since))
     : '';
@@ -35,7 +37,7 @@ export default function FieldsPlace() {
     title: t('pp-fields-title', { defaultValue: 'Fields' }),
     line:
       pulse.data && pulse.data.total > 0
-        ? t('pp-fields-typed', { defaultValue: '{{n}} articles since {{date}} in 26 fields', n: fig(pulse.data.total), date: since })
+        ? t('pp-fields-typed', { defaultValue: '{{n}} articles since {{date}} in 26 fields', n: fig(pulse.data.total), date: isolate(since) })
         : t('pp-fields-typed-none', { defaultValue: '26 fields in four domains' }),
     lobby: t('lk-crumb-home', { defaultValue: 'RMH Research' }),
     researchers: t('pp-nav-register', { defaultValue: 'Researchers' }),

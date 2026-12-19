@@ -47,7 +47,6 @@ import { useRouter, useRouterState, type ParsedLocation } from '@tanstack/react-
 import { motionStill } from '@/lib/appearance/prefs';
 import { orFallback } from '@/lib/errors/settle';
 import { prefersLessData } from '@/lib/network-quality';
-import { parseResearchSearch } from '@/lib/rmh-research/params';
 import { type PageKey } from '../page-keys';
 import { paperLink } from '../paper-link';
 import { pushLately } from '../paper/lately';
@@ -174,6 +173,8 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     left: null as string | null,
     /** The last place address a leaf was opened from, where Escape on a leaf returns. */
     placeHref: null as string | null,
+    /** The history position of the place that address was left at, so closing the leaf steps back to it. */
+    placeAt: null as number | null,
     /** The page that published the place says how to ask again. */
     retry: null as (() => void) | null,
     /** Places the room has seen in full, so a trip back hangs them at once. */
@@ -220,13 +221,17 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     const [, raw, found] = router.getMatchedRoutes(loc.pathname);
     return found && !(found.path !== '/' && raw['**']) ? found.id : undefined;
   };
+  /** The page in the document is a status page: an unknown address, or a route that failed (Layout.tsx draws it on a sheet). */
+  const failed = (): boolean => router.state.matches.some((m) => m._notFound || m.status === 'notFound' || m.status === 'error');
   const keyOf = (loc: ParsedLocation): string => loc.state.__TSR_key ?? loc.href;
   /** An address as the room sees it: its route, and its side of a trip. A place route that does not publish is a leaf. */
   const sideFor = (loc: ParsedLocation): { id: string | undefined; row: RoomRoute; side: TripSide } => {
     const id = idOf(loc);
     const row = roomRouteFor(id);
     const side = sideOf(row.key, loc.pathname, loc.search as Record<string, unknown>);
-    return { id, row, side: id && PLACES_LIVE.has(id) ? side : { ...side, placeId: null } };
+    // A place route whose page is the not-found or error sheet (an unknown field) is a leaf: a sheet to hold, not a place.
+    const place = id && PLACES_LIVE.has(id) && !(loc.href === router.state.location.href && failed());
+    return { id, row, side: place ? side : { ...side, placeId: null } };
   };
   /** The page in the document is a place the scene draws; its sheet is not a held page. */
   const onPlace = (): boolean => sideFor(router.state.location).side.placeId !== null;
@@ -522,8 +527,16 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     document.getElementById('main')?.focus({ preventScroll: true });
   };
 
-  /** Close a leaf: the place it was opened from, else the lobby. */
-  const goPlace = (): void => void router.navigate({ href: st.placeHref ?? ROOT });
+  /**
+   * Close a leaf: the place it was opened from, else the lobby. When the history entries since that place are only
+   * leaves, closing steps back through them, so Back never reopens the sheet that was just closed. Otherwise (a deep
+   * link, a reload) the leaf's entry is replaced by the place.
+   */
+  const goPlace = (): void => {
+    const here = router.state.location.state.__TSR_index;
+    if (st.placeHref !== null && st.placeAt !== null && typeof here === 'number' && here > st.placeAt) return router.history.go(st.placeAt - here);
+    void router.navigate({ href: st.placeHref ?? ROOT, replace: true });
+  };
 
   /**
    * A sheet that reached `held` is one the reader held lately. Never a result list or a status page (a question is
@@ -798,7 +811,13 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
       // a filter, a page number, an anchor: the same sheet
       if (trip.act === 'none' && to.pathname === from.pathname) return;
       // a leaf opened from a place returns to that place
-      if (b.side.placeId === null && classifyAddress(from.pathname, from.search as Record<string, unknown>)?.kind === 'place') st.placeHref = from.pathname + from.searchStr;
+      if (b.side.placeId === null && classifyAddress(from.pathname, from.search as Record<string, unknown>)?.kind === 'place') {
+        st.placeHref = from.pathname + from.searchStr;
+        st.placeAt = from.state.__TSR_index ?? null;
+      } else if (b.side.placeId !== null) {
+        // a place was reached again, by Back or by a sheet of the wall: no leaf is open over a place the history can step back to
+        st.placeAt = null;
+      }
       if (trip.storeLevel) st.rows.set(now.keyOf(from), st.row);
       st.navigated = true;
       st.resolved = false;
@@ -860,23 +879,7 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
       st.resolved = true;
       st.left = null;
       const now = liveRef.current;
-      // what the wall repeats: the question, the field or the researcher of the page that is open
-      const match = router.state.matches.at(-1);
-      const row = roomRouteFor(match?.routeId);
-      if (row.wall !== 'same' && match) {
-        const params: Record<string, unknown> = { ...match.params };
-        const search = parseResearchSearch({ ...match.search });
-        bridge.setEcho((was) => {
-          if (row.wall === 'results') {
-            const q = search.q?.trim();
-            return q && JSON.stringify(was.search) !== JSON.stringify({ ...search, q }) ? { ...was, search: { ...search, q } } : was;
-          }
-          const id = row.wall === 'papers' ? params.fieldId : params.authorId;
-          if (typeof id !== 'string') return was;
-          if (row.wall === 'papers') return was.field === id ? was : { ...was, field: id };
-          return was.author === id ? was : { ...was, author: id };
-        });
-      }
+      const row = roomRouteFor(router.state.matches.at(-1)?.routeId);
       if (!scene) return;
       now.attach();
       const seq = st.seq;

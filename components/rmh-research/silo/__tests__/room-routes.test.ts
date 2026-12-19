@@ -2,13 +2,13 @@
 /**
  * The room's route table covers the microsite: every route file under app/routes/rmh-research has a row, every row
  * names a real route, and each row agrees with the page keys (page-keys.ts) on the page's key and its section. A
- * route without a row would open as a guest sheet at the wrong level.
+ * route without a row would open as a guest sheet.
  */
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pageKeyFor, SECTION_OF, SECTIONS } from '../../page-keys';
-import { inRoom, ROOM_ROUTES, ROOM_STATUS, roomRouteFor, sideOf, staleTarget, tripBetween, under, type TripTarget } from '../room-routes';
+import { inRoom, ROOM_ROUTES, ROOM_STATUS, roomRouteFor, sideOf, staleTarget, tripBetween, type TripTarget } from '../room-routes';
 
 const ROUTES = join(__dirname, '..', '..', '..', '..', 'app', 'routes', 'rmh-research');
 
@@ -48,31 +48,14 @@ describe('the room’s route table', () => {
     }
   });
 
-  it('hangs a section’s pages in that section’s stack, one level above its index', () => {
-    for (const [id, row] of Object.entries(ROOM_ROUTES)) {
-      if (row.sectionIndex === null) continue;
-      expect(row.section, id).not.toBeNull();
-      expect(SECTIONS[row.sectionIndex], id).toBe(row.section);
-      expect(row.level, id).toBe(row.sectionIndex + 1);
-    }
-  });
-
-  it('hangs every page that draws a sheet in a stack: nothing hangs under the ring any more', () => {
-    for (const [id, row] of Object.entries(ROOM_ROUTES)) {
-      if (row.key === 'home' || row.redirect) continue;
-      expect(row.sectionIndex, id).not.toBeNull();
-      expect(row.from, id).not.toBe('below');
-    }
-  });
-
-  it('puts the six stacks in ring order and hangs the secondary pages where the plan says', () => {
+  it('puts the six stacks in ring order and hangs the secondary pages in their sections', () => {
     expect(SECTIONS).toEqual(['search', 'fields', 'register', 'reports', 'reader', 'library']);
     const section = (id: string) => ROOM_ROUTES[id]?.section;
     expect(section('/rmh-research/topics')).toBe('fields');
     expect(section('/rmh-research/r-index')).toBe('register');
     for (const id of ['/rmh-research/sources', '/rmh-research/psychology', '/rmh-research/reports/feature-leak', '/rmh-research/reports/optimization'])
       expect(section(id), id).toBe('reports');
-    expect(ROOM_ROUTES['/rmh-research/reports/feature-leak']).toMatchObject({ key: 'leak', level: 4, from: 'record' });
+    expect(ROOM_ROUTES['/rmh-research/reports/feature-leak']).toMatchObject({ key: 'leak' });
   });
 
   it('marks the credits address and the archive as redirects, and keeps the page keys free of credits', () => {
@@ -81,15 +64,11 @@ describe('the room’s route table', () => {
     expect(pageKeyFor('/rmh-research/credits')).toBe('other');
   });
 
-  it('keeps `under` for the lately row', () => {
-    expect(under('paper')).toMatchObject({ sectionIndex: null, level: 0, from: 'below' });
-  });
-
-  it('keeps the room’s level on home, and gives an unknown address a guest sheet where the room is', () => {
-    expect(roomRouteFor('/rmh-research/')).toMatchObject({ key: 'home', level: null, from: 'none' });
+  it('knows home, and gives an unknown address a guest sheet', () => {
+    expect(roomRouteFor('/rmh-research/')).toMatchObject({ key: 'home', placeKind: 'place' });
     expect(roomRouteFor('/rmh-research/nowhere')).toBe(ROOM_STATUS);
     expect(roomRouteFor(undefined)).toBe(ROOM_STATUS);
-    expect(ROOM_STATUS).toMatchObject({ key: 'status', level: null, from: 'guest' });
+    expect(ROOM_STATUS).toMatchObject({ key: 'status', placeKind: 'leaf' });
   });
 
   it('knows an address inside the microsite from one outside it', () => {

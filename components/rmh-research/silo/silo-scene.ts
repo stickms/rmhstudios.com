@@ -62,17 +62,18 @@
  * never while `setVisible(false)` or the tab is hidden. With motion on, the room drifts and dust falls at rest,
  * which the owner asked for; while that is all that moves, drawing is held to about 30 frames a second, and a turn, a
  * scroll, a fall, a hover or a travel takes it to the display's rate until it settles. Under Still at rest, and with a
- * leaf held under any setting, it draws nothing. Measured 2026-12-19 by counting the calls the scene makes to the
+ * leaf held under any setting, it draws nothing. Remeasured 2026-12-19 (sprint S6, the places model) by counting the calls the scene makes to the
  * graphics context (draw calls and the triangles they carry, and the size of every texture image handed over, with
  * mipmaps), on a development bundle in headless Chromium with software GL, 1280 x 800 at pixel ratio 1, with the Fields
  * place (26 field sheets and Topics) and the lobby (five places, twelve papers):
  *  - the lobby at rest: at most 15 draw calls and about 12,000 triangles in a frame; the Fields place at rest: at most
  *    42 calls and about 12,800 triangles;
- *  - the travel from the lobby to Fields: at most 43 calls and 12,830 triangles in any frame (budget 94), and from
- *    Fields back: 38; a leaf's trip from the lobby: 41;
+ *  - the travel from the lobby to Fields under Still, one cut of 2 frames: at most 33 calls and 12,550 triangles in
+ *    a frame (budget 94), and from Fields back 41 calls and 12,774 triangles in its one frame; a field (Biochemistry,
+ *    eight papers and the way back) 41 calls, 12,774 triangles;
  *  - a leaf held: 0 frames drawn in 4 s (budget 0).
- * Texture memory (the sum of the images handed over, with mipmaps): 54 MB in the lobby, at most 67 MB during a travel
- * to Fields, 47 MB with a leaf held (budget 80). A place hangs at most 47 sheets (`PLACE_ROWS`) on every device, so a
+ * Texture memory (the sum of the images handed over, with mipmaps): 61 MB in the lobby, 59 MB at Fields (30 sheets
+ * hang there), at most 68 MB at the cut to Fields, 47 MB with a leaf held (budget 80). A place hangs at most 47 sheets (`PLACE_ROWS`) on every device, so a
  * phone reaches every sheet the flat document lists, by scrolling height. On a weak device (`lite`: half-size drawings
  * near the eye, quarter-size far up the wall, no dust) the same Fields place, 27 sheets, measured 2026-12-19 in a 390 x
  * 844 touch window: the lobby at rest 20 calls, 12,286 triangles, 19 MB; the travel from the lobby to Fields at most 25
@@ -1138,15 +1139,19 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     return true;
   };
   /** One row by a flick or a wheel tick under Still: past either end, the second push leaves. */
-  const stepRow = (n: number, deliberate: boolean): void => {
+  const stepRow = (n: number, deliberate: boolean): boolean => {
     const to = home + n;
     if (to < 0 || to > rowMax) {
       pushed += 1;
-      if ((deliberate || pushed >= 2) && leave(to < 0 ? 'below' : 'next')) pushed = 0;
-      return;
+      if ((deliberate || pushed >= 2) && leave(to < 0 ? 'below' : 'next')) {
+        pushed = 0;
+        return true;
+      }
+      return false;
     }
     pushed = 0;
     setRow(to);
+    return false;
   };
   /** The camera's overshoot, in metres, while the wheel pulls past either end of the place. */
   let over = 0;
@@ -2037,6 +2042,9 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
    * the wall leans a little with the pull (the detent); a pull of `DETENT` metres in one gesture goes to the next
    * place, the previous one or the way back. Anything less springs back.
    */
+  /** The same, under Still, where a wheel tick is a row. */
+  let stillSpent = false;
+  let stillAt = 0;
   /** The pull that went to a neighbouring place is still going (a trackpad's tail): it moves nothing in the new place. */
   let spent = false;
   /** When the last wheel event of that pull was made, by the event's own clock, so a busy frame does not read as a pause. */
@@ -2238,8 +2246,19 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     const now = performance.now();
     if (!leaveSearch()) return;
     if (still) {
+      // A pull that went to another place has a tail (a trackpad's momentum): it moves nothing in the new place, and
+      // the gesture ends at the first quiet moment, as it does with motion on.
+      if (stillSpent) {
+        const quiet = e.timeStamp - stillAt > 250;
+        stillAt = e.timeStamp;
+        if (!quiet) return;
+        stillSpent = false;
+      }
       if (now - wheelT > 380 && Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
-        stepRow(dy < 0 ? 1 : -1, false);
+        if (stepRow(dy < 0 ? 1 : -1, false)) {
+          stillSpent = true;
+          stillAt = e.timeStamp;
+        }
         wheelT = now;
       } else if (now - wheelT > 380 && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
         target = turnByColumns(target, dx > 0 ? 1 : -1);

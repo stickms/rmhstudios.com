@@ -16,6 +16,7 @@ const search = { q: 'zebrafish heart regeneration' };
 vi.mock('@tanstack/react-router', () => ({
   getRouteApi: () => ({ useSearch: () => search }),
   useNavigate: () => () => Promise.resolve(),
+  useRouter: () => ({ navigate: () => Promise.resolve(), buildLocation: () => ({ href: '/' }) }),
   Link: ({ children, className, to }: { children?: unknown; className?: string; to?: string }) =>
     createElement('a', { className, 'data-to': to }, children as never),
 }));
@@ -54,6 +55,16 @@ vi.mock('@tanstack/react-query', () => ({
     o.queryKey[1] === 'find'
       ? { ...answer, data: answer.data ? understood(answer.data) : undefined, isError: false, isFetching: false, refetch: () => undefined }
       : { data: undefined, isPending: true, isPlaceholderData: false, isError: false, isFetching: false, refetch: () => undefined },
+}));
+// The room's words are translated by the real hook, which reads the session and the pulse; the place needs only the words.
+vi.mock('@/components/rmh-research/silo/silo-content', () => ({
+  useSiloContent: () => ({
+    words: {
+      paper: 'Paper', researcher: 'Researcher', field: 'Field', page: 'Page', report: 'Report', search: 'Search', untitled: 'Untitled', etAl: 'et al.',
+      nothing: 'Nothing', failed: 'Failed', summary: 'Summary', noSummary: 'No summary', authors: 'Authors', topics: 'Topics', openPaper: 'Open paper',
+      readHere: 'Read here', keep: 'Keep', kept: 'Kept', pageName: {}, fieldName: () => '', articles: (n: number) => `${n}`, rValue: (r: number) => `r ${r}`,
+    },
+  }),
 }));
 vi.mock('@/components/rmh-research/paper/AskField', () => ({ AskField: () => null }));
 vi.mock('@/components/rmh-research/SaveControl', () => ({ KeepButton: () => null }));
@@ -126,7 +137,8 @@ describe('the results while indexes are still answering', () => {
     expect(stillComing(result({}))).toBe(true);
     answer = { data: result({}), isPending: false, isPlaceholderData: false };
     const out = renderToString(createElement(SearchPage));
-    expect(out).toContain('Reading the indexes');
+    // the place is loading: its blanks hang on the wall and the document says so
+    expect(out).toContain('Loading');
     expect(out).toContain('aria-busy="true"');
     expect(out).not.toContain('Nothing matched.');
   });
@@ -172,7 +184,8 @@ describe('the results while indexes are still answering', () => {
     const out = renderToString(createElement(SearchPage)).replace(/<!-- -->/g, '');
     expect(out).toContain('1 best match · by relevance');
     expect(out).toContain('arXiv is still answering.');
-    expect(out).toContain('Found in Crossref');
+    // the row is a sheet of the place: its title is the link's face
+    expect(out).toContain('Heart regeneration in zebrafish');
     // The row's DOI address goes to the splat route, never into `$paperId`.
     expect(out).toContain('data-to="/rmh-research/paper/doi/$"');
   });

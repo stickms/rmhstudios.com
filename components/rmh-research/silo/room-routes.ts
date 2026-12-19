@@ -1,87 +1,55 @@
 /**
- * Where each RMH Research page hangs in the room (Room.tsx reads this; it imports nothing but the page keys and place.ts, so a
- * test can read it too). One row for every route under /rmh-research.
+ * What each RMH Research page is in the room (Room.tsx reads this; it imports nothing but the page keys and place.ts, so
+ * a test can read it too). One row for every route under /rmh-research.
  *
- * A level is a section's index plus one; 0 is the ring at eye level. Every page hangs in a section's stack and the
- * room comes to its level (the reports, the r-index method and topics are sheets in Reports, Researchers and Fields).
- * The row under the ring holds the sheets held lately (`under`). Home is the room itself and keeps the level its
- * history entry had.
- *
- * `from` says which sheet makes the trip. `door`: the sheet at the end of a section's stack that opens the section's
- * own page (the ring sheets bring a stack down; they do not travel). `record`: the page's own sheet when one is hung,
- * otherwise a guest sheet hung for the trip. `below`: its sheet in the row under the ring. `ring`: the blank sheet,
- * which is where a typed question leaves from. `guest`: always a guest, at the level the room is at.
- *
- * `wall` says what the page's section shows while the page is open and after it: `results` the first eleven results
- * of the question, `papers` the field's papers, `works` the researcher's works; `same` leaves the wall as it was.
+ * A route is a `place` (a list the wall hangs), a `leaf` (a sheet taken to the reader and read), or `varies` by its
+ * address (`classifyAddress`: the library with a view is a leaf, without one a place). `section` is the ring section the
+ * page falls in (`SECTION_OF`), for the head's name of it. A redirect only sends the reader on and never draws a sheet.
  */
-import { SECTIONS, type PageKey, type SectionId } from '../page-keys';
+import { SECTION_OF, type PageKey, type SectionId } from '../page-keys';
 import { addressOf, classifyAddress, type PlaceQuery } from './place';
-
-export type RoomFrom = 'none' | 'door' | 'record' | 'below' | 'ring' | 'guest';
-export type RoomWall = 'same' | 'results' | 'papers' | 'works';
 
 /** What the route is in the scene: `place` a list on the wall, `leaf` a sheet held, `varies` by its address (`classifyAddress`). */
 export type PlaceKind = 'place' | 'leaf' | 'varies';
 
 export interface RoomRoute {
   key: PageKey;
-  /** Place or leaf. S0b makes the other fields of the old wall model go. */
   placeKind: PlaceKind;
   /** The section the page falls in (`SECTION_OF`), or null. */
   section: SectionId | null;
-  /** The stack the sheet hangs in. null: the row under the ring, or wherever the room is (`guest`, home). */
-  sectionIndex: number | null;
-  /** The level the room rests at. null keeps the level it has. */
-  level: number | null;
-  from: RoomFrom;
-  wall: RoomWall;
   /** The route only redirects and never draws a sheet. */
   redirect?: true;
 }
 
-const inSection = (key: PageKey, section: SectionId, from: RoomFrom, wall: RoomWall = 'same', placeKind: PlaceKind = 'leaf'): RoomRoute => {
-  const sectionIndex = SECTIONS.indexOf(section);
-  return { key, placeKind, section, sectionIndex, level: sectionIndex + 1, from, wall };
-};
-/** A page that hangs in the row of sheets held lately and in no stack. Kept for the lately row (Room.tsx). */
-export const under = (key: PageKey, section: SectionId | null = null): RoomRoute => ({
-  key,
-  placeKind: 'leaf',
-  section,
-  sectionIndex: null,
-  level: 0,
-  from: 'below',
-  wall: 'same',
-});
+const row = (key: PageKey, placeKind: PlaceKind = 'leaf'): RoomRoute => ({ key, placeKind, section: SECTION_OF[key] ?? null });
+const redirect = (): RoomRoute => ({ key: 'other', placeKind: 'leaf', section: null, redirect: true });
 
 /** Keyed by router route id. */
 export const ROOM_ROUTES: Readonly<Record<string, RoomRoute>> = {
-  '/rmh-research/': { key: 'home', placeKind: 'place', section: null, sectionIndex: null, level: null, from: 'none', wall: 'same' },
-  '/rmh-research/search': inSection('search', 'search', 'ring', 'results', 'place'),
-  '/rmh-research/paper/$paperId': inSection('paper', 'search', 'record'),
-  '/rmh-research/paper/doi/$': inSection('paper', 'search', 'record'),
-  '/rmh-research/fields/': inSection('fields', 'fields', 'door', 'same', 'place'),
-  '/rmh-research/fields/$fieldId': inSection('field', 'fields', 'record', 'papers', 'place'),
-  // Topics is a sheet in the Fields stack.
-  '/rmh-research/topics': inSection('topic', 'fields', 'record', 'same', 'varies'),
-  '/rmh-research/authors/': inSection('authors', 'register', 'door', 'same', 'place'),
-  '/rmh-research/authors/$authorId': inSection('author', 'register', 'record', 'works'),
-  // The two places the plan adds. The router id of a `$authorId_.works.tsx` file is `$authorId_/works`.
-  '/rmh-research/authors/$authorId_/works': inSection('works', 'register', 'record', 'works', 'place'),
-  '/rmh-research/reports/': inSection('reports', 'reports', 'door', 'same', 'place'),
-  // The r-index is the method sheet of the Researchers stack. `?id=` redirects to the researcher (routes/r-index.tsx).
-  '/rmh-research/r-index': inSection('rindex', 'register', 'record'),
-  '/rmh-research/read/': inSection('reader', 'reader', 'door', 'same', 'varies'),
-  '/rmh-research/read/$paperId': inSection('reader', 'reader', 'record'),
-  '/rmh-research/library': inSection('library', 'library', 'door', 'same', 'varies'),
-  '/rmh-research/sources': inSection('sources', 'reports', 'record'),
-  '/rmh-research/psychology': inSection('psychology', 'reports', 'record'),
-  '/rmh-research/reports/feature-leak': inSection('leak', 'reports', 'record'),
-  '/rmh-research/reports/optimization': inSection('optimization', 'reports', 'record'),
+  '/rmh-research/': row('home', 'place'),
+  '/rmh-research/search': row('search', 'place'),
+  '/rmh-research/paper/$paperId': row('paper'),
+  '/rmh-research/paper/doi/$': row('paper'),
+  '/rmh-research/fields/': row('fields', 'place'),
+  '/rmh-research/fields/$fieldId': row('field', 'place'),
+  '/rmh-research/topics': row('topic', 'varies'),
+  '/rmh-research/authors/': row('authors', 'place'),
+  '/rmh-research/authors/$authorId': row('author'),
+  // The router id of a `$authorId_.works.tsx` file is `$authorId_/works`.
+  '/rmh-research/authors/$authorId_/works': row('works', 'place'),
+  '/rmh-research/reports/': row('reports', 'place'),
+  // The r-index is the method sheet of the Researchers section. `?id=` redirects to the researcher (routes/r-index.tsx).
+  '/rmh-research/r-index': row('rindex'),
+  '/rmh-research/read/': row('reader', 'varies'),
+  '/rmh-research/read/$paperId': row('reader'),
+  '/rmh-research/library': row('library', 'varies'),
+  '/rmh-research/sources': row('sources'),
+  '/rmh-research/psychology': row('psychology'),
+  '/rmh-research/reports/feature-leak': row('leak'),
+  '/rmh-research/reports/optimization': row('optimization'),
   // Redirects: each only sends the reader on and never draws a sheet. `/credits` is part of `/sources`.
-  '/rmh-research/credits': { key: 'other', placeKind: 'leaf', section: null, sectionIndex: null, level: null, from: 'none', wall: 'same', redirect: true },
-  '/rmh-research/archive': { key: 'other', placeKind: 'leaf', section: null, sectionIndex: null, level: null, from: 'none', wall: 'same', redirect: true },
+  '/rmh-research/credits': redirect(),
+  '/rmh-research/archive': redirect(),
 };
 
 /**
@@ -101,8 +69,8 @@ export const PLACES_LIVE: ReadonlySet<string> = new Set([
   '/rmh-research/library',
 ]);
 
-/** A not-found or failed page, and any route the table does not know: a guest sheet where the room is. */
-export const ROOM_STATUS: RoomRoute = { key: 'status', placeKind: 'leaf', section: null, sectionIndex: null, level: null, from: 'guest', wall: 'same' };
+/** A not-found or failed page, and any route the table does not know: a leaf with a guest sheet. */
+export const ROOM_STATUS: RoomRoute = { key: 'status', placeKind: 'leaf', section: null };
 
 export function roomRouteFor(routeId: string | undefined): RoomRoute {
   return (routeId && ROOM_ROUTES[routeId]) || ROOM_STATUS;

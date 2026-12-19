@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { placeIdOf, rankOf } from '../silo/place';
 import { PLACE_CHOICES_MAX, PLACE_ROWS, placeCapacity } from '../silo/silo-math';
-import { libraryHref, libraryPlace, LIBRARY_TAGS_MAX, type LibraryItem, type LibraryLoad, type LibraryPlaceWords } from './library-place';
+import { libraryHref, libraryPlace, LIBRARY_PAGE, LIBRARY_TAGS_MAX, type LibraryItem, type LibraryLoad, type LibraryPlaceWords } from './library-place';
 
 const words: LibraryPlaceWords = {
   title: 'Your library',
@@ -14,6 +14,7 @@ const words: LibraryPlaceWords = {
   status: (s) => ({ to_read: 'To read', reading: 'Reading', done: 'Done' })[s],
   kept: (n) => `${n} kept`,
   keptHere: (n) => `${n} kept in this browser`,
+  range: (from, to) => `Papers ${from} to ${to}`,
   view: { connections: 'Connections', map: 'Map', export: 'Export and watches' },
   none: 'Nothing here matches.',
   empty: 'Nothing kept yet.',
@@ -84,11 +85,43 @@ describe('the library place', () => {
     expect(place.sheets.filter((s) => s.target.kind === 'href' && s.target.href.includes('view='))).toHaveLength(1);
   });
 
-  it('keeps the wall within what it holds and never repeats a paper', () => {
+  it('keeps a page within what the wall holds and never repeats a paper', () => {
     const many = Array.from({ length: 80 }, (_, i) => item(i));
-    const place = libraryPlace({}, false, ready([...many, item(3)], [], 81), words);
-    expect(place.sheets.length).toBe(placeCapacity(PLACE_ROWS));
+    const tags = Array.from({ length: 9 }, (_, i) => ({ tag: `tag${i}`, count: 9 - i }));
+    const place = libraryPlace({}, false, ready([...many, item(3)], tags, 81), words);
+    expect(place.sheets.length).toBeLessThanOrEqual(placeCapacity(PLACE_ROWS));
+    expect(place.sheets.filter((s) => s.target.kind === 'paper')).toHaveLength(LIBRARY_PAGE);
     expect(new Set(place.sheets.map((s) => s.record.id)).size).toBe(place.sheets.length);
+  });
+
+  it('goes on in the next place, so no kept paper is out of reach on the wall', () => {
+    const many = Array.from({ length: 70 }, (_, i) => item(i));
+    const hung = (page: number) => libraryPlace(page > 1 ? { page } : {}, false, ready(many, [], 70), words);
+    const first = hung(1);
+    expect(first.next).toEqual({ href: '/rmh-research/library?page=2', title: 'Papers 31 to 60' });
+    const second = hung(2);
+    expect(second.id).toBe('/rmh-research/library?page=2');
+    expect(second.sheets.filter((s) => s.role === 'choice')).toHaveLength(3);
+    expect(second.sheets.filter((s) => s.role === 'place' || s.record.id.includes(':view:'))).toHaveLength(0);
+    expect(second.prev).toEqual({ href: '/rmh-research/library', title: 'Papers 1 to 30' });
+    expect(second.next?.href).toBe('/rmh-research/library?page=3');
+    expect(second.back[0]).toEqual({ href: '/rmh-research/library', title: 'Your library' });
+    const third = hung(3);
+    expect(third.sheets.filter((s) => s.target.kind === 'paper')).toHaveLength(10);
+    expect(third.next).toBeUndefined();
+    const every = [first, second, third].flatMap((p) => p.sheets.filter((s) => s.target.kind === 'paper').map((s) => s.record.id));
+    expect(new Set(every).size).toBe(70);
+    expect(first.rank[0]).toBe(second.rank[0]);
+    expect(second.rank[1]).toBeGreaterThan(first.rank[1]);
+  });
+
+  it('is on a next page while the account has more to read, and keeps a tag and an order through the pages', () => {
+    const some = Array.from({ length: 30 }, (_, i) => item(i));
+    const place = libraryPlace({ tag: 'methods', sort: 'year' }, false, { status: 'ready', items: some, total: 90, tags: [], more: true }, words);
+    expect(place.next?.href).toBe('/rmh-research/library?page=2&sort=year&tag=methods');
+    const later = libraryPlace({ tag: 'methods', sort: 'year', page: 2 }, false, { status: 'ready', items: some, total: 90, tags: [], more: true }, words);
+    expect(later.state).toBe('empty');
+    expect(later.back.map((b) => b.title)).toEqual(['methods', 'Your library', 'RMH Research']);
   });
 
   it('is one sheet when it failed, has nothing, or nothing matches, and blanks while it loads', () => {

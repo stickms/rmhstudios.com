@@ -103,7 +103,7 @@ function Gone({ work, reason, hostUrl, onRetry }: { work: Work | null; reason: G
           {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
         </Act>
       ) : null}
-      <Act to="/rmh-research/read">{t('rr-rd-open-own', { defaultValue: 'Open a PDF you have' })}</Act>
+      <Act to="/rmh-research/read" search={{ own: 1 }}>{t('rr-rd-open-own', { defaultValue: 'Open a PDF you have' })}</Act>
     </ActLine>
   );
   // No copy known or allowed is an answer, not a fault; the rest did not load.

@@ -7,7 +7,6 @@
 .rr .pp-rs-list { display: grid; row-gap: 4px; }
 .rr .pp-rs-sub { font: var(--pp-t-data); color: var(--pp-ink2); }
 .rr .pp-rs-fact { display: grid; row-gap: 2px; }
-.rr .pp-rs-sort { margin-block-end: 4px; }
 .rr .pp-rs-sep { margin-block-start: 16px; }
 
 /* the r-index part */

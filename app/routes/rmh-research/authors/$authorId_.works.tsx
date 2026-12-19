@@ -1,4 +1,5 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { lazyPlace } from '@/components/rmh-research/places/lazy-place';
 import registerCss from '@/components/rmh-research/pages/register.css?url';
 import { researcherQueryOptions, researcherWorksQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
@@ -31,5 +32,5 @@ export const Route = createFileRoute('/rmh-research/authors/$authorId_/works')({
     ]);
     return undefined;
   },
-  component: lazyRouteComponent(() => import('@/components/rmh-research/places/WorksPlace')),
+  component: lazyPlace(() => import('@/components/rmh-research/places/WorksPlace')),
 });

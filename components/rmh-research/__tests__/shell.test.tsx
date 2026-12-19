@@ -137,9 +137,9 @@ describe('the sheet head and foot', () => {
     expect(out).toContain(`href="/login?callbackURL=${encodeURIComponent('/rmh-research/authors/A123')}"`);
   });
 
-  it('leads back to the room from the head by a real link that names the section', () => {
+  it('leads from the head to the section\'s own place by a real link that names it', () => {
     const out = renderToString(createElement(SheetHead, { page: 'author' }));
-    expect(out).toMatch(/<a[^>]*href="\/rmh-research"[^>]*aria-label="Home, Researchers"/);
+    expect(out).toMatch(/<a[^>]*href="\/rmh-research\/authors"[^>]*class="pp-head-section">Researchers</);
     expect(out).toContain('role="search"');
   });
 

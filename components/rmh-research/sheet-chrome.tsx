@@ -1,14 +1,15 @@
 /**
  * The head, the corner and the foot of a held sheet (Layout.tsx, room.css, paper/paper.css). Every Research page but
  * home is a sheet of paper in the room; the room has no bar and no footer, so what those carried is printed on the
- * sheet. This file is in the layout's entry, so it stays small: the sheet's place in its stack is loaded lazily
- * (paper/StackNav.tsx).
+ * sheet. This file is in the layout's entry, so it stays small: the sheet's place among its neighbours is loaded
+ * lazily (paper/StackNav.tsx).
  *
- *  - The head, one printed line: the section (back to the room at its level), the place in the stack with Previous
- *    and Next, and the search field. No field on the search sheet, whose title is the question.
- *  - The corner: the folded corner stays with the reader down the page, leads back to the room, and steps aside
+ *  - The head, one printed line: the section (a link to its place on the wall), the sheet's place among the leaves of
+ *    the place it was opened from with Previous and Next, and the search field. No field on a results or researchers
+ *    place, whose own sheet takes typing.
+ *  - The corner: the folded corner stays with the reader down the page, leads back to the lobby, and steps aside
  *    while the page moves down (paper/corner.ts).
- *  - The foot: the first act again with the next and previous sheets, the sheets held lately, the six sections with
+ *  - The foot: the first act again with the next and previous sheets, the sheets held lately, the six places with
  *    Light, Motion and the account, and the sources and the notices their terms ask for.
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -24,7 +25,7 @@ import { RequiredCredits } from './SourceCredits';
 const NS = 'c-rmh-research';
 const StackNav = lazy(() => import('./paper/StackNav'));
 
-/** Rendered once the page is in the browser: the stack needs the room's content, which nothing on the server asks for. */
+/** Rendered once the page is in the browser: the stack is the place the room last hung, which the server never had. */
 function Stack({ part }: { part: 'head' | 'foot' }) {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(true), []);
@@ -35,7 +36,17 @@ function Stack({ part }: { part: 'head' | 'foot' }) {
   ) : null;
 }
 
-/** The six sections in the order the room's ring names them, each with its word. */
+/** Where each section's place hangs: the lobby holds the search sheet, the other five are places of their own. */
+const SECTION_TO: Record<SectionId, string> = {
+  search: '/rmh-research',
+  fields: '/rmh-research/fields',
+  register: '/rmh-research/authors',
+  reports: '/rmh-research/reports',
+  reader: '/rmh-research/read',
+  library: '/rmh-research/library',
+};
+
+/** The six sections in the order the lobby names them, each with its word and its place. */
 export function useSections() {
   const { t } = useTranslation(NS);
   const label: Record<SectionId, string> = {
@@ -46,7 +57,7 @@ export function useSections() {
     reader: t('pp-nav-reader', { defaultValue: 'Free to read' }),
     library: t('rr-nav-library', { defaultValue: 'Library' }),
   };
-  return SECTIONS.map((id) => ({ id, label: label[id] }));
+  return SECTIONS.map((id) => ({ id, label: label[id], to: SECTION_TO[id] }));
 }
 
 /** The sheet's head. `page` is the page key; the head names the section it falls in. */
@@ -62,16 +73,11 @@ export function SheetHead({ page }: { page: PageKey }) {
   return (
     <header className="pp-head" data-rr-noprint="" data-asking={asking ? '' : undefined}>
       {current && !index ? (
-        <Link
-          to="/rmh-research"
-          hash={current.id}
-          className="pp-head-section"
-          aria-label={t('pp-head-home', { defaultValue: 'Home, {{section}}', section: current.label })}
-        >
+        <Link to={current.to} activeOptions={{ exact: true }} className="pp-head-section">
           {current.label}
         </Link>
       ) : (
-        <Link to="/rmh-research" className="pp-head-section">
+        <Link to="/rmh-research" activeOptions={{ exact: true }} className="pp-head-section">
           {index ? t('pp-sheet-home', { defaultValue: 'Home' }) : t('lk-crumb-home', { defaultValue: 'RMH Research' })}
         </Link>
       )}
@@ -99,7 +105,7 @@ export function SheetCorner() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   return (
-    <Link ref={ref} to="/rmh-research" className="rr-paper-tab" data-rr-noprint="">
+    <Link ref={ref} to="/rmh-research" activeOptions={{ exact: true }} className="rr-paper-tab" data-rr-noprint="">
       <span className="pp-vh">{t('pp-sheet-home', { defaultValue: 'Home' })}</span>
     </Link>
   );
@@ -204,7 +210,7 @@ export function SheetFoot({ page, first, slotRef }: { page?: PageKey; first?: Re
             <ul className="pp-foot-list pp-foot-sections">
               {sections.map((s) => (
                 <li key={s.id}>
-                  <Link to="/rmh-research" hash={s.id} aria-current={current === s.id ? 'page' : undefined}>
+                  <Link to={s.to} activeOptions={{ exact: true }} aria-current={current === s.id ? 'page' : undefined}>
                     {s.label}
                   </Link>
                 </li>

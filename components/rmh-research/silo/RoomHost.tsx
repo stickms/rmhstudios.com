@@ -13,7 +13,8 @@
  *    while the attribute is absent, and room.css keeps a sheet out of sight in `scene` until the scene says it is
  *    the live one (`[data-silo-live]`).
  *  - `place`: the list the wall shows, as the page that draws it published it (`usePublishPlace`, below).
- *  - `echo`: the list pages the wall repeated in the earlier room; kept for the stack navigation until it reads `place`.
+ *  - `stack`: the last place a list page published in full, kept after that page has gone, so a leaf opened from it
+ *    knows the sheets it hangs among (paper/StackNav.tsx). A ref: reading it never renders.
  *
  * Publishing a place (the contract of every list page, `usePublishPlace(place, retry?)`). A list page builds a `Place`
  * (silo/place.ts, silo-types.ts) from its data, whether the data has come yet or not, and gives it to the hook on every
@@ -32,7 +33,6 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { detectSoftRender, isLowEndCapability } from '@/lib/low-end';
-import type { ResearchSearch } from '@/lib/rmh-research/params';
 import type { Place, SiloFacing, SiloSearch } from './silo-types';
 
 const TypeAnywhere = lazy(() => import('./TypeAnywhere'));
@@ -40,13 +40,6 @@ const TypeAnywhere = lazy(() => import('./TypeAnywhere'));
 /** Where the sheet is: on the wall (`room`), on its way, or held in front of the reader. */
 export type RoomPhase = 'room' | 'leaving' | 'turning' | 'arriving' | 'held';
 export type RoomMode = 'pending' | 'flat' | 'scene';
-
-/** The list pages the wall repeats: the last question, the last field and the last researcher opened. */
-export interface RoomEcho {
-  search: (ResearchSearch & { q: string }) | null;
-  field: string | null;
-  author: string | null;
-}
 
 /** What the room does for the home document. null until the room runs. */
 export interface RoomApi {
@@ -75,7 +68,8 @@ export interface RoomState {
   place: Place | null;
   /** Publish a place (`usePublishPlace`); null when the list page goes. */
   publish(place: Place | null, retry?: (() => void) | null): void;
-  echo: RoomEcho;
+  /** The last place published with its sheets in hand (`ready`); a leaf's stack is read from it. */
+  stack: { current: Place | null };
   api: RoomApi | null;
   /** The search input registers itself here while it is mounted. */
   home: { current: RoomHome | null };
@@ -100,14 +94,13 @@ export interface RoomBridge {
   mode(): RoomMode;
   setPhase(phase: RoomPhase): void;
   setMode(mode: RoomMode): void;
-  setEcho(next: (was: RoomEcho) => RoomEcho): void;
   setApi(api: RoomApi | null): void;
 }
 
-const NO_ECHO: RoomEcho = { search: null, field: null, author: null };
+const NO_STACK: { current: Place | null } = { current: null };
 const NO_HOME: { current: RoomHome | null } = { current: null };
 
-export const RoomContext = createContext<RoomState>({ phase: 'held', mode: 'pending', place: null, publish: () => {}, echo: NO_ECHO, api: null, home: NO_HOME });
+export const RoomContext = createContext<RoomState>({ phase: 'held', mode: 'pending', place: null, publish: () => {}, stack: NO_STACK, api: null, home: NO_HOME });
 
 export function useRoom(): RoomState {
   return useContext(RoomContext);
@@ -151,7 +144,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<RoomPhase>('held');
   const [mode, setModeState] = useState<RoomMode>('pending');
   const [place, setPlaceState] = useState<Place | null>(null);
-  const [echo, setEcho] = useState<RoomEcho>(NO_ECHO);
+  const stack = useRef<Place | null>(null);
   const [api, setApi] = useState<RoomApi | null>(null);
   const [els, setEls] = useState<{ canvas: HTMLCanvasElement | null; probe: HTMLElement | null }>({ canvas: null, probe: null });
   const [Room, setRoom] = useState<ComponentType<{ bridge: RoomBridge }> | null>(null);
@@ -161,6 +154,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const sink = useRef<((published: Published) => void) | null>(null);
   const publish = useCallback((next: Place | null, retry?: (() => void) | null) => {
     published.current = next ? { place: next, retry: retry ?? null } : null;
+    if (next && next.state === 'ready') stack.current = next;
     setPlaceState((was) => (was === next ? was : next));
     if (published.current) sink.current?.(published.current);
   }, []);
@@ -232,11 +226,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const bridge = useMemo<RoomBridge | null>(
     () =>
       els.canvas && els.probe
-        ? { canvas: els.canvas, probe: els.probe, home, published, sink, mode: () => modeRef.current, setPhase, setMode, setEcho, setApi }
+        ? { canvas: els.canvas, probe: els.probe, home, published, sink, mode: () => modeRef.current, setPhase, setMode, setApi }
         : null,
     [els.canvas, els.probe, setMode],
   );
-  const state = useMemo<RoomState>(() => ({ phase, mode, place, publish, echo, api, home }), [phase, mode, place, publish, echo, api]);
+  const state = useMemo<RoomState>(() => ({ phase, mode, place, publish, stack, api, home }), [phase, mode, place, publish, api]);
   // The slots keep the element they were last given. React takes a ref away (null) when a boundary above hides this
   // subtree for a moment (a page's chunk on its way, the not-found page), and the same elements come back: letting
   // go of them there would end the room and start a second one on a canvas whose context is already spent.

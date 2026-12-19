@@ -37,6 +37,8 @@ export default function FieldPlace() {
   if (!field) return null;
   const name = names.field(field.id);
   const domain = names.domain(field.domain);
+  // A date or a name in the reader's script, set inside a line written in another, keeps its own order (the Unicode isolates).
+  const isolate = (v: string) => `\u2068${v}\u2069`;
   const since = feed.data
     ? new Intl.DateTimeFormat(figureLocale(i18n.language), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
         new Date(feed.data.since),
@@ -44,7 +46,7 @@ export default function FieldPlace() {
     : '';
   const typed =
     feed.data && feed.data.mode !== 'top'
-      ? t('pp-field-typed', { defaultValue: '{{domain}} · {{n}} works since {{since}}', domain, n: fig(feed.data.total), since })
+      ? t('pp-field-typed', { defaultValue: '{{domain}} · {{n}} works since {{since}}', domain: isolate(domain), n: fig(feed.data.total), since: isolate(since) })
       : domain;
   const state: FieldFeedState = feed.data
     ? {

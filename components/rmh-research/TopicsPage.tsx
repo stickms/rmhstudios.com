@@ -11,7 +11,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 import type { TopicSearch } from '@/lib/rmh-research/params';
@@ -214,8 +214,8 @@ function SignedOut() {
   );
 }
 
-export default function TopicsPage() {
-  const s = route.useSearch();
+export default function TopicsPage(): ReactElement {
+  const s: TopicSearch = route.useSearch();
   // A pick makes the list of papers a place on the wall; without one this is the form, a sheet to read and fill in.
   return s.pick ? <TopicPlace s={{ ...s, pick: s.pick }} /> : <TopicsForm s={s} />;
 }

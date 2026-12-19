@@ -9,14 +9,17 @@
  * watches; leaves, as the `?view=` address says), then the papers. A tag place has the statuses and the papers only.
  * The find box and the order are not on the wall; the document keeps them (the address does hold `q` and `sort`).
  * A library with nothing in it, or nothing that matches, is one sheet with the sentence the page always had, and
- * one that did not load asks again. Longer than the wall is cut to what the wall holds; the document lists them all.
+ * one that did not load asks again. A library longer than a page of the wall (`LIBRARY_PAGE` papers) goes on in the
+ * next place (`?page=2`), reached by scrolling past the last row, as the pages of a search are; the tags and the pages
+ * the library opens hang on the first page only, and the three choices on every page.
  */
 import { placeIdOf, rankOf } from '../silo/place';
-import { PLACE_ROWS, placeCapacity } from '../silo/silo-math';
 import type { Place, PlaceSheet } from '../silo/silo-types';
 
 export const LIBRARY = '/rmh-research/library';
 export const LIBRARY_TAGS_MAX = 6;
+/** The papers one place of the library hangs. With the choices, six tags and three pages it stays within a place. */
+export const LIBRARY_PAGE = 30;
 export const LIBRARY_STATUSES = ['to_read', 'reading', 'done'] as const;
 export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 export type LibraryViewName = 'connections' | 'map' | 'export';
@@ -27,6 +30,8 @@ export interface LibraryQuery {
   sort?: 'added' | 'updated' | 'year' | 'title' | undefined;
   status?: LibraryStatus | undefined;
   tag?: string | undefined;
+  /** 2 and up; absent is the first page. */
+  page?: number | undefined;
 }
 
 /** One kept paper as a sheet shows it, wherever it is kept. */
@@ -49,6 +54,8 @@ export type LibraryLoad =
       items: readonly LibraryItem[];
       /** How many match, across every page. */
       total: number;
+      /** More than `items` hold are still to be fetched (the account's list is read a page at a time). */
+      more?: boolean;
       /** The tags in use, most used first. */
       tags: readonly { tag: string; count: number }[];
     };
@@ -70,6 +77,8 @@ export interface LibraryPlaceWords {
   kept(count: number): string;
   /** "12 kept in this browser". */
   keptHere(count: number): string;
+  /** "Papers 31 to 60": the neighbouring page of the library. */
+  range(from: number, to: number): string;
   view: Record<LibraryViewName, string>;
   none: string;
   empty: string;
@@ -91,16 +100,20 @@ export const filtered = (query: LibraryQuery): boolean => !!(query.q || query.ta
  */
 export function libraryPlace(query: LibraryQuery, here: boolean, load: LibraryLoad, words: LibraryPlaceWords): Place {
   const id = libraryHref(query);
+  const page = query.page ?? 1;
+  const head = libraryHref({ ...query, page: undefined });
   const tagged = !!query.tag;
+  const title = tagged ? (query.tag ?? words.title) : words.title;
   const back = [
-    ...(id === LIBRARY ? [] : [{ href: LIBRARY, title: words.title }]),
+    ...(page > 1 ? [{ href: head, title }] : []),
+    ...(head !== LIBRARY ? [{ href: LIBRARY, title: words.title }] : []),
     { href: '/rmh-research', title: words.lobby },
   ];
   const base = {
     id,
-    title: tagged ? (query.tag ?? words.title) : words.title,
+    title,
     back,
-    ...(tagged ? {} : { prev: { href: '/rmh-research/read', title: words.reader } }),
+    ...(page === 1 && !tagged ? { prev: { href: '/rmh-research/read', title: words.reader } } : {}),
     rank: rankOf(id),
   };
   const one = (suffix: string, title: string): PlaceSheet[] => [
@@ -141,7 +154,7 @@ export function libraryPlace(query: LibraryQuery, here: boolean, load: LibraryLo
           record: { id: `library:view:${view}`, kind: words.page, title: words.view[view], meta: '', open: 'go' },
         }),
       );
-  const fixed = [...statuses, ...tags, ...views];
+  const fixed = page > 1 ? statuses : [...statuses, ...tags, ...views];
   const seen = new Set<string>();
   const papers: PlaceSheet[] = [];
   for (const item of load.items) {
@@ -160,6 +173,19 @@ export function libraryPlace(query: LibraryQuery, here: boolean, load: LibraryLo
       },
     });
   }
-  const room = Math.max(0, placeCapacity(PLACE_ROWS) - fixed.length);
-  return { ...base, line, sheets: [...fixed, ...papers.slice(0, room)], state: 'ready' };
+  const from = (page - 1) * LIBRARY_PAGE;
+  const hung = papers.slice(from, from + LIBRARY_PAGE);
+  if (hung.length === 0) return { ...base, line, sheets: [...statuses, ...one('none', words.none)], state: 'empty' };
+  const nextFrom = from + LIBRARY_PAGE;
+  const more = papers.length > nextFrom || !!load.more;
+  const last = Math.min(load.total, nextFrom + LIBRARY_PAGE);
+  const near = (n: number) => ({ href: libraryHref({ ...query, page: n > 1 ? n : undefined }), title: words.range((n - 1) * LIBRARY_PAGE + 1, Math.min(load.total, n * LIBRARY_PAGE)) });
+  return {
+    ...base,
+    ...(page > 1 ? { prev: near(page - 1) } : {}),
+    ...(more && last > nextFrom ? { next: near(page + 1) } : {}),
+    line,
+    sheets: [...fixed, ...hung],
+    state: 'ready',
+  };
 }
