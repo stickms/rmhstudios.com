@@ -175,6 +175,13 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
         defaultValue: 'The page you reached in each paper, your citation style, how you read a paper and whether pages are dimmed',
       }),
     },
+    'research-silo-from': {
+      label: t('store-research-silo-from', { ns: 'device-data', defaultValue: 'RMH Research room history' }),
+      hint: t('store-research-silo-from-hint', {
+        ns: 'device-data',
+        defaultValue: 'Where each RMH Research sheet was opened from, for this browser session',
+      }),
+    },
     'research-kept': {
       label: t('store-research-kept', { ns: 'device-data', defaultValue: 'Papers kept in this browser' }),
       hint: t('store-research-kept-hint', {

@@ -48,6 +48,7 @@ import { useTranslation } from 'react-i18next';
 import { useThemeStore } from '@/stores/themeStore';
 import { motionStill } from '@/lib/appearance/prefs';
 import { orFallback } from '@/lib/errors/settle';
+import { readJson, writeJson } from '@/lib/core/persist';
 import { prefersLessData } from '@/lib/network-quality';
 import { type PageKey } from '../page-keys';
 import { paperLink } from '../paper-link';
@@ -581,23 +582,23 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
   };
 
   /** A leaf's place is kept for its history entry, so a reload or a Forward does not lose where Escape goes. */
+  // storage is off: the lobby is the way back (writeJson never throws)
+  const siloFromKey = (loc: ParsedLocation): string => `silo-from:${keyOf(loc)}`;
   const remember = (loc: ParsedLocation): void => {
     if (st.placeHref === null) return;
-    try {
-      sessionStorage.setItem(`silo-from:${keyOf(loc)}`, JSON.stringify([st.placeHref, st.placeAt]));
-    } catch {
-      // storage is off: the lobby is the way back
-    }
+    writeJson(siloFromKey(loc), [st.placeHref, st.placeAt], { storage: 'session' });
   };
   const recall = (loc: ParsedLocation): void => {
-    try {
-      const raw = JSON.parse(sessionStorage.getItem(`silo-from:${keyOf(loc)}`) ?? 'null') as [unknown, unknown] | null;
-      if (raw && typeof raw[0] === 'string' && raw[0].startsWith(ROOT)) {
-        st.placeHref = raw[0];
-        st.placeAt = typeof raw[1] === 'number' ? raw[1] : null;
-      }
-    } catch {
-      // nothing kept
+    const raw = readJson<[string, number | null] | null>(siloFromKey(loc), null, {
+      storage: 'session',
+      validate: (v) => {
+        if (!Array.isArray(v) || typeof v[0] !== 'string' || !v[0].startsWith(ROOT)) return undefined;
+        return [v[0], typeof v[1] === 'number' ? v[1] : null];
+      },
+    });
+    if (raw) {
+      st.placeHref = raw[0];
+      st.placeAt = raw[1];
     }
   };
 
