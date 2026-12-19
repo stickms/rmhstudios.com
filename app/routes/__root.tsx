@@ -39,6 +39,7 @@ import { prisma } from '@/lib/prisma.server';
 import { RouteAnnouncer } from '@/components/shell/RouteAnnouncer';
 import { cachedNullable } from '@/lib/cached.server';
 import { appearanceSeedKey } from '@/lib/appearance/seed-cache.server';
+import { loadLayoutSeed, type LayoutSeed } from '@/lib/preferences/layout-seed.server';
 import { accountAppearanceSeed, type AppearanceSeed } from '@/lib/appearance/account-seed';
 // Two entry sheets over the one `globals.css` body — app/site-tier.css explains
 // the split, lib/style-tier.ts picks per route.
@@ -121,7 +122,7 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
     const session = await getRequestSession();
     const u = session?.user;
     // `resolved: true` = we asked and got an answer, whatever it was.
-    if (!u) return { user: null, resolved: true, appearanceSeed: null, accountFonts: null };
+    if (!u) return { user: null, resolved: true, appearanceSeed: null, accountFonts: null, layoutSeed: null };
     // Appearance sync is per device (owner, 2026-11-23): with it off, this device neither takes the account's theme
     // nor its fonts, so neither the seed nor the account's font columns reach the page.
     const syncOff = appearanceSyncOff(getRequest().headers.get('cookie'));
@@ -136,6 +137,14 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
     // give it its OWN short timeout: a slow query drops only the seed, never the
     // user (the loader keeps running and still warms the cache). The loader
     // throws on DB failure so an error is not cached as "no row".
+    // The member's sidebar arrangement and Toolbox pins, so the sidebar is drawn as they left it on the first paint
+    // (lib/preferences/layout-seed.server.ts). Same rules as the appearance row: cached, invalidated by its PUT, and
+    // a slow lookup only drops the seed (the client then applies the saved layout after load, as before).
+    const layoutSeedLookup = withTimeout(
+      orFallback(loadLayoutSeed(u.id), null, { source: 'root:layout-seed' }),
+      APPEARANCE_SEED_TIMEOUT_MS,
+      null as LayoutSeed | null,
+    );
     const appearanceRow = await withTimeout(
       orFallback(
         cachedNullable(appearanceSeedKey(u.id), 300_000, () =>
@@ -160,7 +169,9 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
       APPEARANCE_SEED_TIMEOUT_MS,
       null,
     );
+    const layoutSeed = await layoutSeedLookup;
     return {
+      layoutSeed,
       appearanceSeed: appearanceRow && !syncOff ? accountAppearanceSeed(appearanceRow) : null,
       accountFonts: (appearanceRow && !syncOff
         ? { fontMain: appearanceRow.fontMain, fontReading: appearanceRow.fontReading, fontMono: appearanceRow.fontMono }
@@ -192,7 +203,7 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
     // post RMHarks" — under load, which invites a duplicate login and reads as
     // having been logged out. The shell renders a neutral pending state for
     // `resolved: false` instead, and the client session backfills the truth.
-    return { user: null, resolved: false, appearanceSeed: null, accountFonts: null };
+    return { user: null, resolved: false, appearanceSeed: null, accountFonts: null, layoutSeed: null };
   }
 });
 
@@ -399,6 +410,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         resolved: false,
         appearanceSeed: null,
         accountFonts: null,
+        layoutSeed: null,
       }),
       getInitialI18n().catch(i18nFallback),
     ]);
@@ -408,6 +420,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       locale: i18n.locale,
       i18nResources: i18n.resources,
       appearanceSeed: user.appearanceSeed,
+      // The account's sidebar and Toolbox pins (null signed out, or before the member saved any).
+      layoutSeed: user.layoutSeed,
       saveData: i18n.saveData,
       // The faces this page is set in: the account's (sync on) over the device's cookie over the defaults.
       fonts: resolveRequestFonts({ row: user.accountFonts, cookieHeader: i18n.fontsCookie }).choice,

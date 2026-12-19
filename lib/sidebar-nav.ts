@@ -360,7 +360,7 @@ export function navIconFor(href: string): LucideIcon | undefined {
 }
 
 /** The leaf a nav id names, among the places a viewer may arrange: every nav leaf but Admin, and the pinned optional places. */
-function arrangeableLeaves(pinned: readonly string[]): Map<string, NavLeaf> {
+export function arrangeableLeaves(pinned: readonly string[]): Map<string, NavLeaf> {
   const leaves = new Map<string, NavLeaf>();
   for (const item of SIDEBAR_NAV) if (!isNavGroup(item) && item.id !== '/admin') leaves.set(item.id, item);
   for (const place of SIDEBAR_PINNABLE) if (pinned.includes(place.id)) leaves.set(place.id, place);

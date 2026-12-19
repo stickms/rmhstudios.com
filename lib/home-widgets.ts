@@ -209,9 +209,10 @@ const SIDEBAR_ID_SET = new Set<string>(SIDEBAR_ARRANGEABLE_IDS);
  * sections be customized fully so the sidebar is entirely customizable"). The four words at the top (Feed, Inbox,
  * Explore, Create) and the two hub pages were once fixed; they are places like any other now. Nothing is stranded by
  * hiding it: every place stays on the globe (which the desktop sidebar carries in its bulb), on `/sections`, in search
- * and at its URL (§2.6). Pinnable places are not here: unpinning, not hiding, takes one out.
+ * and at its URL (§2.6). Pinnable places are not here: unpinning, not hiding, takes one out. Feed is never hidden: it
+ * is always in the sidebar (owner, 2026-12-18), so a stored `/` is dropped here.
  */
-export const SIDEBAR_HIDEABLE_IDS = SIDEBAR_NAV_IDS;
+export const SIDEBAR_HIDEABLE_IDS = SIDEBAR_NAV_IDS.filter((id) => id !== '/');
 
 const SIDEBAR_HIDEABLE_SET = new Set<string>(SIDEBAR_HIDEABLE_IDS);
 
@@ -314,9 +315,29 @@ export function parseSidebarPref(raw: unknown): SidebarPref {
   };
 }
 
+/** At most this many tools pinned to the Toolbox hub; the catalog is smaller, so this only bounds a bad payload. */
+export const MAX_TOOL_PINS = 64;
+
+/**
+ * A stored list of pinned Toolbox tools, by shape only: short slugs, in order, without repeats. Which slugs are real
+ * tools is `lib/toolbox/pins.ts parseToolPins`, which needs the tool catalog; this file stays catalog-free because the
+ * shell's layout store imports it on every page.
+ */
+export function parseToolPinIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const value of raw) {
+    if (typeof value === 'string' && /^[a-z0-9-]{1,40}$/.test(value) && !out.includes(value)) out.push(value);
+    if (out.length >= MAX_TOOL_PINS) break;
+  }
+  return out;
+}
+
 export interface LayoutPref {
   sidebar: SidebarPref;
   homeStack: HomeStackItem[];
+  /** The Toolbox's pinned tools (shape only; see `parseToolPinIds`). */
+  toolPins: string[];
 }
 
 /** Parse a raw LayoutPreference row (or nothing) into applied, safe values. */
@@ -325,6 +346,7 @@ export function parseLayoutPref(
     | {
         sidebar?: unknown;
         homeStack?: unknown;
+        toolPins?: unknown;
       }
     | null
     | undefined,
@@ -332,9 +354,12 @@ export function parseLayoutPref(
   return {
     sidebar: parseSidebarPref(input?.sidebar),
     homeStack: parseHomeStack(input?.homeStack),
+    toolPins: parseToolPinIds(input?.toolPins),
   };
 }
 
 /** localStorage mirror keys (flash-free first paint, appearance pattern). */
 export const LAYOUT_SIDEBAR_KEY = 'rmh-layout-sidebar';
 export const LAYOUT_HOMESTACK_KEY = 'rmh-layout-homestack';
+/** The Toolbox's pins on this device (the key they always had, so pins made before the account sync carry over). */
+export const LAYOUT_TOOLPINS_KEY = 'rmh-toolbox-pins';

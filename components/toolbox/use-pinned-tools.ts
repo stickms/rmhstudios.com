@@ -1,39 +1,36 @@
-import { useCallback, useSyncExternalStore } from 'react';
-import { readJson, readString, writeJson } from '@/lib/core/persist';
+import { useCallback, useEffect, useMemo } from 'react';
+import { readJson } from '@/lib/core/persist';
+import { useLayoutPrefs } from '@/components/shell/use-layout-prefs';
 import { TOOLBOX_PINS_KEY, parseToolPins, toggleToolPin } from '@/lib/toolbox/pins';
+import { useLayoutStore } from '@/stores/layoutStore';
 
-/**
- * The tools pinned to the top of the hub, from localStorage. The server render and the first client paint see no pins
- * (the server snapshot), so hydration matches, and the pinned group arrives after it. A change in another tab arrives
- * through the `storage` event.
- */
-const listeners = new Set<() => void>();
-let cache: { raw: string | null; pins: string[] } = { raw: null, pins: [] };
 const EMPTY: string[] = [];
 
-function read(): string[] {
-  const raw = readString(TOOLBOX_PINS_KEY);
-  if (raw !== cache.raw) cache = { raw, pins: parseToolPins(readJson<unknown>(TOOLBOX_PINS_KEY, [])) };
-  return cache.pins;
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === TOOLBOX_PINS_KEY) listener();
-  };
-  window.addEventListener('storage', onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener('storage', onStorage);
-  };
-}
-
+/**
+ * The tools pinned to the top of the hub. A member's pins are saved to their account with the rest of the layout
+ * (stores/layoutStore.ts) and come with the page, so the server render already draws them; signed out they stay on
+ * this device, and the pinned group arrives after load. A change made in another tab arrives through the `storage`
+ * event.
+ */
 export function usePinnedTools(): { pins: string[]; toggle: (slug: string) => void } {
-  const pins = useSyncExternalStore(subscribe, read, () => EMPTY);
+  const seed = useLayoutPrefs();
+  const hydrated = useLayoutStore((s) => s.hydrated);
+  const stored = useLayoutStore((s) => s.toolPins);
+  const raw = hydrated ? stored : (seed?.toolPins ?? EMPTY);
+  const pins = useMemo(() => (raw.length ? parseToolPins(raw) : EMPTY), [raw]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== TOOLBOX_PINS_KEY) return;
+      useLayoutStore.setState({ toolPins: parseToolPins(readJson<unknown>(TOOLBOX_PINS_KEY, [])) });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const toggle = useCallback((slug: string) => {
-    writeJson(TOOLBOX_PINS_KEY, toggleToolPin(read(), slug));
-    for (const listener of listeners) listener();
+    const state = useLayoutStore.getState();
+    state.setToolPins(toggleToolPin(parseToolPins(state.toolPins), slug));
   }, []);
   return { pins, toggle };
 }

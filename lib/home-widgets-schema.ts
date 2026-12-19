@@ -9,6 +9,7 @@ import {
   MAX_SIDEBAR_SEGMENT_NAME,
   MAX_SIDEBAR_SEGMENTS,
   MAX_STACK,
+  MAX_TOOL_PINS,
   SIDEBAR_ARRANGEABLE_IDS,
   SIDEBAR_HIDEABLE_IDS,
   WIDGET_KINDS,
@@ -39,6 +40,11 @@ export const layoutPrefsSchema = z.object({
     })
     .optional(),
   homeStack: z.array(homeStackItemSchema).max(MAX_STACK).optional(),
+  // The Toolbox's pinned tools, in order. The handler drops slugs that are not tools (lib/toolbox/pins.ts).
+  toolPins: z
+    .array(z.string().regex(/^[a-z0-9-]{1,40}$/))
+    .max(MAX_TOOL_PINS)
+    .optional(),
 });
 
 export type LayoutPrefsInput = z.infer<typeof layoutPrefsSchema>;
