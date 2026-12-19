@@ -3,7 +3,7 @@ import { lazyPlace } from '@/components/rmh-research/places/lazy-place';
 import registerCss from '@/components/rmh-research/pages/register.css?url';
 import { researcherQueryOptions, researcherWorksQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
-import { buildMeta } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 export interface WorksSearch {
   sort?: 'newest';
@@ -21,10 +21,13 @@ export const Route = createFileRoute('/rmh-research/authors/$authorId_/works')({
     return out;
   },
   loaderDeps: ({ search }) => search,
-  head: () => ({
-    meta: [...buildMeta({ title: "A researcher's papers | RMH Research", description: 'The papers of one researcher, most cited first.', path: '/rmh-research/authors' }), { name: 'robots', content: 'noindex' }],
-    links: [{ rel: 'stylesheet', href: registerCss }],
-  }),
+  head: ({ params }) => {
+    const path = `/rmh-research/authors/${params.authorId}/works`;
+    return {
+      meta: [...buildMeta({ title: "A researcher's papers | RMH Research", description: 'The papers of one researcher, most cited first.', path }), { name: 'robots', content: 'noindex' }],
+      links: [buildCanonical(path), { rel: 'stylesheet', href: registerCss }],
+    };
+  },
   loader: async ({ context, params, deps }) => {
     await Promise.all([
       prefetchRouteQuery(context.queryClient, researcherQueryOptions(params.authorId)),

@@ -10,6 +10,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useThemeStore } from '@/stores/themeStore';
 import { useSession } from '@/components/Providers';
 import { pulseQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { useFieldNames } from '../labels';
@@ -44,6 +45,8 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
   const { data: session } = useSession();
   const signedIn = !!session;
   const names = useFieldNames();
+  const style = useThemeStore((s) => s.style);
+  const motion = useThemeStore((s) => s.jellyMotion);
 
   // ── data ──
   const pulse = useQuery({ ...pulseQueryOptions(), ...(quiet ? { enabled: false } : {}) });
@@ -63,7 +66,7 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
     search: t('rr-silo-line-search', { defaultValue: 'Papers and researchers in every field' }),
     fields: t('rr-fl-h1', { defaultValue: '26 fields in four domains' }),
     register: t('pp-silo-line-register', { defaultValue: 'People and how far their work travelled' }),
-    reports: t('pp-silo-line-reports', { defaultValue: 'Written here' }),
+    reports: t('pp-pl-reports-line', { defaultValue: 'Three reports, and the sources they stand on' }),
     reader: t('pp-silo-line-reader', { defaultValue: 'Papers you can read here' }),
     library: t('rr-silo-line-library', { defaultValue: 'The papers you keep' }),
   };
@@ -78,7 +81,7 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
     etAl: t('rr-et-al', { defaultValue: 'et al.' }),
     pageName: {
       reports: sectionName.reports,
-      search: t('rr-sr-title', { defaultValue: 'Search the index' }),
+      search: t('pp-pl-search-title', { defaultValue: 'Search' }),
       fields: sectionLine.fields,
       register: sectionName.register,
       reader: t('rr-rd-local-title', { defaultValue: 'Read a PDF you have' }),
@@ -99,8 +102,17 @@ export function useSiloContent(opts?: { quiet?: boolean }): SiloContent {
   const below = latelyEntries(lately);
   const appearance = '/settings/appearance';
   const decals: SiloDecalLink[] = [
-    { id: 'light', text: t('rr-head-light', { defaultValue: 'Light' }), href: appearance },
-    { id: 'motion', text: t('rr-head-motion', { defaultValue: 'Motion' }), href: appearance },
+    // Light and Motion are switches: the paint says the setting in force, and a click turns it (Room.tsx `onDecal`)
+    {
+      id: 'light',
+      text: `${t('rr-head-light', { defaultValue: 'Light' })} ${style === 'graphite' ? t('rr-head-night', { defaultValue: 'Night' }) : t('rr-head-day', { defaultValue: 'Day' })}`,
+      href: appearance,
+    },
+    {
+      id: 'motion',
+      text: `${t('rr-head-motion', { defaultValue: 'Motion' })} ${motion === 'still' ? t('rr-head-still', { defaultValue: 'Still' }) : t('rr-head-moving', { defaultValue: 'Moving' })}`,
+      href: appearance,
+    },
     signedIn
       ? { id: 'account', text: t('rr-silo-account', { defaultValue: 'Account' }), href: '/settings' }
       : { id: 'account', text: t('rr-sign-in', { defaultValue: 'Sign in' }), href: `/login?callbackURL=${encodeURIComponent('/rmh-research')}` },

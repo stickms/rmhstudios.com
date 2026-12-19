@@ -5,16 +5,16 @@ import { REPORTS_PLACE_ID, reportsPlace, type ReportsPlaceWords } from './report
 
 const words: ReportsPlaceWords = {
   title: 'Reports',
-  line: 'Written here',
+  line: 'Three reports, and the sources they stand on',
   lobby: 'RMH Research',
   researchers: 'Researchers',
   reader: 'Free to read',
   report: 'Report',
-  page: 'Page',
+  sources: 'Sources',
   psychology: 'Psychology',
   featureLeak: 'The feature leak',
   optimization: 'Speed and optimization',
-  sources: 'Sources and credits',
+  sourcesTitle: 'Sources and credits',
 };
 
 describe('the reports place', () => {
@@ -35,7 +35,7 @@ describe('the reports place', () => {
       { kind: 'page', page: 'sources' },
     ]);
     expect(place.sheets.every((s) => s.role === 'leaf')).toBe(true);
-    expect(place.sheets.map((s) => s.record.kind)).toEqual(['Report', 'Report', 'Report', 'Page']);
+    expect(place.sheets.map((s) => s.record.kind)).toEqual(['Report', 'Report', 'Report', 'Sources']);
     expect(place.sheets.length).toBeLessThanOrEqual(placeCapacity(PLACE_ROWS));
     expect(new Set(place.sheets.map((s) => s.record.id)).size).toBe(place.sheets.length);
   });

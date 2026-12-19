@@ -5,6 +5,7 @@ import { placeIdOf, rankOf } from '../silo/place';
 import type { SiloEntry } from '../silo/silo-data';
 import { PLACE_CHOICES_MAX, PLACE_ROWS, placeCapacity } from '../silo/silo-math';
 import {
+  plausiblePerson,
   resultsChoices,
   resultsPlace,
   researcherEntry,
@@ -73,19 +74,36 @@ describe('the results place', () => {
     expect(twice.sheets.filter((x) => x.role === 'leaf')).toHaveLength(2);
   });
 
-  it('offers the two other orders, free to read and the researchers, and marks the one in force', () => {
-    const on = resultsChoices({ q: 'retina', sort: 'cited', oa: '1' }, null, choiceWords);
-    expect(on.map((c) => c.title)).toEqual(['Relevance', 'Newest', 'Free to read only', 'Researchers named retina']);
+  it('hangs every order with the one in force marked, and free to read', () => {
+    const on = resultsChoices({ q: 'retina', sort: 'cited', oa: 1 }, null, choiceWords);
+    expect(on.map((c) => c.title)).toEqual(['Relevance', 'Most cited', 'Newest', 'Free to read only']);
+    expect(on.filter((c) => c.current).map((c) => c.title)).toEqual(['Most cited', 'Free to read only']);
     expect(on.length).toBeLessThanOrEqual(PLACE_CHOICES_MAX);
-    expect(on.find((c) => c.id === 'free')?.current).toBe(true);
     expect(on.find((c) => c.id === 'free')?.search).toEqual({ q: 'retina', sort: 'cited' });
     const off = resultsChoices(s, null, choiceWords);
-    expect(off.find((c) => c.id === 'free')?.current).toBeFalsy();
-    expect(off.find((c) => c.id === 'free')?.search).toEqual({ q: 'retina', oa: '1' });
-    expect(off.find((c) => c.id === 'researchers')?.search).toEqual({ q: 'retina', kind: 'authors' });
+    expect(off.filter((c) => c.current).map((c) => c.title)).toEqual(['Relevance']);
+    expect(off.find((c) => c.id === 'free')?.search).toEqual({ q: 'retina', oa: 1 });
     const place = resultsPlace(input({ choices: on }), words);
-    expect(place.sheets.filter((x) => x.current).map((x) => x.record.title)).toEqual(['Free to read only']);
-    expect(place.sheets[0]?.target).toEqual({ kind: 'href', href: '/rmh-research/search?q=retina&oa=1' });
+    expect(place.sheets.filter((x) => x.current).map((x) => x.record.title)).toEqual(['Most cited', 'Free to read only']);
+    expect(resultsPlace(input({ choices: off }), words).sheets.find((x) => x.record.title === 'Free to read only')?.target).toEqual({
+      kind: 'href',
+      href: '/rmh-research/search?q=retina&oa=1',
+    });
+  });
+
+  it('hangs the researchers choice only when the words could name someone', () => {
+    const named = (q: string, people?: boolean) => resultsChoices({ q }, null, choiceWords, people).some((c) => c.id === 'researchers');
+    expect(named('graphene')).toBe(false);
+    expect(named('graphene oxide')).toBe(false);
+    expect(named('Geoffrey Hinton')).toBe(true);
+    expect(named('graphene', true)).toBe(true);
+    // free to read stays beside it as long as the wall has room for a fifth choice
+    const withBoth = resultsChoices({ q: 'Geoffrey Hinton' }, null, choiceWords).map((c) => c.id);
+    expect(withBoth.includes('free')).toBe(PLACE_CHOICES_MAX >= 5);
+    expect(named('Geoffrey Hinton', false)).toBe(false);
+    expect(plausiblePerson('J. R. R. Tolkien')).toBe(true);
+    expect(plausiblePerson('Hinton')).toBe(false);
+    expect(resultsChoices({ q: 'Geoffrey Hinton' }, null, choiceWords).find((c) => c.id === 'researchers')?.search).toEqual({ q: 'Geoffrey Hinton', kind: 'authors' });
   });
 
   it('has one choice back to the papers for a list of researchers, and researchers as leaves', () => {
@@ -133,7 +151,7 @@ describe('the results place', () => {
   });
 
   it('writes an address the router reads back as the same place', () => {
-    const search: ResearchSearch = { q: 'a b', kind: 'authors', sort: 'cited', oa: '1', from: 2020, page: 3 };
+    const search: ResearchSearch = { q: 'a b', kind: 'authors', sort: 'cited', oa: 1, from: 2020, page: 3 };
     const href = searchHref(search);
     const [path, query] = href.split('?');
     expect(path).toBe('/rmh-research/search');

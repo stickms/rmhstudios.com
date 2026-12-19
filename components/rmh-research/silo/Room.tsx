@@ -24,9 +24,9 @@
  * phone behind a page it is made at the first leave.
  * Still: the scene draws each state in place, and nothing waits.
  *
- * Keys. Escape in a place goes to `place.back[0]`; on a leaf, to the last place. Past the end of a place through
- * height (the detent, a flick) goes to `prev`, `next` or `back[0]` (`onLeave`). The row at the eye is kept for each
- * history entry, so Back returns to it.
+ * Keys. Escape in a place goes to `place.back[0]`; on a leaf, to the last place. Scrolling never travels: Next and
+ * Previous are sheets on the wall, followed by a push. The row at the eye is kept for each history entry, so Back
+ * returns to it.
  *
  * What it writes on the page: `data-room-phase` and `data-room` on `.rr` (with RoomHost's state), and on the sheet
  * `inert` until it is held, `data-silo-live` where the scene does not write it itself (a trip made by the scene's own
@@ -44,6 +44,8 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useRouterState, type ParsedLocation } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { useThemeStore } from '@/stores/themeStore';
 import { motionStill } from '@/lib/appearance/prefs';
 import { orFallback } from '@/lib/errors/settle';
 import { prefersLessData } from '@/lib/network-quality';
@@ -52,11 +54,12 @@ import { paperLink } from '../paper-link';
 import { pushLately } from '../paper/lately';
 import { holdGate } from './room-gate';
 import { classifyAddress, rankOf, tripDir } from './place';
-import { dwell, rowOfIndex } from './silo-math';
+import { dwell, PLACE_ROWS, PLACE_ROWS_LITE, placeCapacity, rowOfIndex } from './silo-math';
 import { inRoom, PLACES_LIVE, roomRouteFor, sideOf, staleTarget, tripBetween, type RoomRoute, type TripSide } from './room-routes';
 import { FIRST_FRAME_MS, type Published, type RoomApi, type RoomBridge } from './RoomHost';
 import { useSiloContent } from './silo-content';
-import { backEntries, PAGE_TO, type SiloTarget } from './silo-data';
+import { backEntries, type SiloTarget } from './silo-data';
+import { navOf, neverPreload } from './follow';
 import type {
   CreateSiloScene,
   Place,
@@ -123,7 +126,7 @@ const rectOf = (el: Element): SiloRect => {
 const MESH_ONLY: ReadonlySet<string> = new Set<PageKey>(['reader']);
 
 /** Keys the room does not take while the reader is in one of these. */
-const BUSY = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"], [role="alertdialog"], dialog, [role="menu"], [role="listbox"]';
+const BUSY = 'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="file"]), textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"], [role="alertdialog"], dialog, [role="menu"], [role="listbox"]';
 
 
 const ROOT = '/rmh-research';
@@ -131,8 +134,43 @@ const ROOT = '/rmh-research';
 const BLANKS = 6;
 const blankSheets = (): PlaceSheet[] =>
   Array.from({ length: BLANKS }, (_, i) => ({ record: { id: `blank:${i}`, kind: '', title: '', meta: '', open: 'go' as const, blank: true as const }, target: { kind: 'retry' as const }, role: 'leaf' as const }));
-/** The place as the scene is given it: a place with no sheets yet hangs blanks. */
-const prep = (place: Place): Place => (place.state === 'loading' && place.sheets.length === 0 ? { ...place, sheets: blankSheets() } : place);
+/**
+ * The place as the scene is given it: a place with no sheets yet hangs blanks; Previous and Next are sheets of the place
+ * like any other, Previous after the choices (the start of the list) and Next after the last record (the end), and
+ * each travels by a push (owner's critique, 2026-12-19). A list that would overflow the wall loses its last records,
+ * never the pager.
+ */
+export const withPager = (place: Place, words: { prev: string; next: string }, capacity: number): Place => {
+  if (place.state === 'loading' && place.sheets.length === 0) return { ...place, sheets: blankSheets() };
+  const prev = place.prev;
+  const next = place.next;
+  // (the lobby's `next` is the first of its own five places)
+  if (place.state !== 'ready' || place.id === ROOT || (!prev && !next)) return place;
+  // The pages of one list (Results 21 to 40) are its start and its end: Previous after the choices, Next after the last
+  // record. A neighbour in the ring of places (Fields to Researchers) is another place, and hangs last, so the first
+  // sheets nearest the title are the list's own.
+  const path = (href: string): string => href.split(/[?#]/)[0] ?? '';
+  const paged = (l: { href: string } | undefined): boolean => !!l && path(l.href) === path(place.id);
+  const pager = (id: 'prev' | 'next', kind: string, link: { href: string; title: string }): PlaceSheet => ({
+    record: { id: `pager:${id}`, kind, title: link.title, meta: '', open: 'go' },
+    target: { kind: 'href', href: link.href },
+    role: 'place',
+  });
+  const room = capacity - (prev ? 1 : 0) - (next ? 1 : 0);
+  const choices = place.sheets.filter((s) => s.role === 'choice');
+  const records = place.sheets.filter((s) => s.role !== 'choice').slice(0, Math.max(0, room - choices.length));
+  return {
+    ...place,
+    sheets: [
+      ...choices,
+      ...(prev && paged(prev) ? [pager('prev', words.prev, prev)] : []),
+      ...records,
+      ...(next && paged(next) ? [pager('next', words.next, next)] : []),
+      ...(prev && !paged(prev) ? [pager('prev', words.prev, prev)] : []),
+      ...(next && !paged(next) ? [pager('next', words.next, next)] : []),
+    ],
+  };
+};
 const headOf = (p: Place) => ({ title: p.title, line: p.line, back: p.back, prev: p.prev, next: p.next });
 
 type How = 'go' | 'preload' | 'href';
@@ -149,7 +187,10 @@ interface Hit {
 export default function Room({ bridge }: { bridge: RoomBridge }) {
   const router = useRouter();
   const content = useSiloContent();
+  const { t } = useTranslation('c-rmh-research');
   const { canvas, probe } = bridge;
+  const pagerWords = { prev: t('pp-previous', { defaultValue: 'Previous' }), next: t('pp-next', { defaultValue: 'Next' }) };
+  const prep = (place: Place): Place => withPager(place, pagerWords, placeCapacity(isPhone() ? PLACE_ROWS_LITE : PLACE_ROWS));
 
   const sceneRef = useRef<SiloScene | null>(null);
   /** True once the scene exists, so the effects that keep it in step can run. */
@@ -175,6 +216,8 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     placeHref: null as string | null,
     /** The history position of the place that address was left at, so closing the leaf steps back to it. */
     placeAt: null as number | null,
+    /** The place the reader came to the present place from, by a push, and its history position: where a replaced place falls back to. */
+    before: null as { href: string; at: number } | null,
     /** The page that published the place says how to ask again. */
     retry: null as (() => void) | null,
     /** Places the room has seen in full, so a trip back hangs them at once. */
@@ -196,6 +239,8 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     seq: 0,
     /** A navigation happened since load, so focus may move. */
     navigated: false,
+    /** A travel to a place was made and the place has not been announced yet. */
+    announce: false,
     resolved: true,
     /** The address already written to Lately for this visit, so a sheet is kept once however it settles. */
     kept: null as string | null,
@@ -224,17 +269,19 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
   /** The page in the document is a status page: an unknown address, or a route that failed (Layout.tsx draws it on a sheet). */
   const failed = (): boolean => router.state.matches.some((m) => m._notFound || m.status === 'notFound' || m.status === 'error');
   const keyOf = (loc: ParsedLocation): string => loc.state.__TSR_key ?? loc.href;
+  /** The address the document shows: the router's location moves when a navigation starts, this when it commits. */
+  const committed = (): ParsedLocation => router.state.resolvedLocation ?? router.state.location;
   /** An address as the room sees it: its route, and its side of a trip. A place route that does not publish is a leaf. */
   const sideFor = (loc: ParsedLocation): { id: string | undefined; row: RoomRoute; side: TripSide } => {
     const id = idOf(loc);
     const row = roomRouteFor(id);
     const side = sideOf(row.key, loc.pathname, loc.search as Record<string, unknown>);
     // A place route whose page is the not-found or error sheet (an unknown field) is a leaf: a sheet to hold, not a place.
-    const place = id && PLACES_LIVE.has(id) && !(loc.href === router.state.location.href && failed());
+    const place = id && PLACES_LIVE.has(id) && !(loc.href === committed().href && failed());
     return { id, row, side: place ? side : { ...side, placeId: null } };
   };
   /** The page in the document is a place the scene draws; its sheet is not a held page. */
-  const onPlace = (): boolean => sideFor(router.state.location).side.placeId !== null;
+  const onPlace = (): boolean => sideFor(committed()).side.placeId !== null;
   const findPaper = (): HTMLElement | null => (pageKey() === 'home' || onPlace() ? null : (root()?.querySelector<HTMLElement>(':scope > main > .rr-paper') ?? null));
 
   // ── where a sheet leads ──
@@ -245,49 +292,22 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
       else if (how === 'preload') void orFallback(preload(), undefined, { source: 'rmh-research:room-preload' });
       return href;
     };
-    switch (target.kind) {
-      case 'paper': {
-        const link = paperLink(target.workId);
-        if (!link) return null;
-        if (link.kind === 'external') {
-          if (how === 'go') window.location.assign(link.href);
-          return null;
-        }
-        const o = { to: link.to, params: link.params } as const;
-        return run(router.buildLocation(o).href, () => router.navigate(o), () => router.preloadRoute(o));
-      }
-      case 'reader': {
-        const o = { to: '/rmh-research/read/$paperId', params: { paperId: target.workId } } as const;
-        return run(router.buildLocation(o).href, () => router.navigate(o), () => router.preloadRoute(o));
-      }
-      case 'researcher': {
-        const o = { to: '/rmh-research/authors/$authorId', params: { authorId: target.id } } as const;
-        return run(router.buildLocation(o).href, () => router.navigate(o), () => router.preloadRoute(o));
-      }
-      case 'field': {
-        const o = { to: '/rmh-research/fields/$fieldId', params: { fieldId: target.slug } } as const;
-        return run(router.buildLocation(o).href, () => router.navigate(o), () => router.preloadRoute(o));
-      }
-      case 'search': {
-        const o = { to: '/rmh-research/search', search: { q: target.q } } as const;
-        // A search spends the indexes' allowances: it is never loaded ahead (the route's loader skips a preload too).
-        return run(router.buildLocation(o).href, () => router.navigate(o), () => Promise.resolve());
-      }
-      case 'page': {
-        const o = { to: PAGE_TO[target.page] } as const;
-        return run(router.buildLocation(o).href, () => router.navigate(o), () => router.preloadRoute(o));
-      }
-      case 'href': {
-        const o = { href: target.href } as const;
-        // `href` is a navigation option; the router's location builder reads it too, but its type does not say so
-        return run(router.buildLocation(o as never).href, () => router.navigate(o as never), () => router.preloadRoute(o as never));
-      }
-      case 'external':
-        if (how === 'go') window.location.assign(target.href);
-        return null;
-      case 'retry':
-        return null;
+    if (target.kind === 'external') {
+      if (how === 'go') window.location.assign(target.href);
+      return null;
     }
+    if (target.kind === 'paper') {
+      const link = paperLink(target.workId);
+      if (link?.kind === 'external') {
+        if (how === 'go') window.location.assign(link.href);
+        return null;
+      }
+    }
+    const o = navOf(target);
+    if (!o) return null;
+    // A results address spends the indexes' allowances: never loaded ahead. Going is always a push, never a replace.
+    const ahead = neverPreload(target) ? () => Promise.resolve() : () => router.preloadRoute(o as never);
+    return run(router.buildLocation(o as never).href, () => router.navigate(o as never), ahead);
   };
 
   /** The sheets under the eye: the place's parents, then the sheets held lately. */
@@ -341,7 +361,14 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
   };
   const kindFor = (key: PageKey): string => {
     const w = content.words;
-    return key === 'paper' || key === 'reader' ? w.paper : key === 'author' ? w.researcher : key === 'field' ? w.field : key === 'leak' || key === 'optimization' ? w.report : w.page;
+    if (key === 'paper' || key === 'reader') return w.paper;
+    if (key === 'author') return w.researcher;
+    if (key === 'field') return w.field;
+    if (key === 'leak' || key === 'optimization' || key === 'psychology' || key === 'rindex') return w.report;
+    if (key === 'topic') return t('pp-pl-kind-topic', { defaultValue: 'Topic', ns: 'c-rmh-research' });
+    if (key === 'library') return t('pp-pl-kind-library', { defaultValue: 'Library', ns: 'c-rmh-research' });
+    if (key === 'sources') return t('pp-pl-kind-sources', { defaultValue: 'Sources', ns: 'c-rmh-research' });
+    return '';
   };
 
   /** What the scene is asked to hold for an address. `title`: the page's own name when it is already drawn. */
@@ -451,6 +478,31 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
   };
 
   /**
+   * A travel to a place has landed: focus goes to the page's main (the next Tab starts there) and a polite live region
+   * names the place, so a reader who cannot see the wall knows where they are.
+   */
+  const arrived = (place: Place): void => {
+    st.announce = false;
+    const host = root();
+    if (!host) return;
+    document.getElementById('main')?.focus({ preventScroll: true });
+    let region = host.querySelector<HTMLElement>(':scope > [data-room-announce]');
+    if (!region) {
+      region = document.createElement('div');
+      region.className = 'pp-vh';
+      region.setAttribute('data-room-announce', '');
+      region.setAttribute('role', 'status');
+      region.setAttribute('aria-live', 'polite');
+      host.appendChild(region);
+    }
+    region.textContent = '';
+    // a change of text is what a screen reader reads: the region is cleared first and filled in the next task
+    window.setTimeout(() => {
+      if (region) region.textContent = place.title;
+    }, 50);
+  };
+
+  /**
    * A place was published (`usePublishPlace`). The one the scene shows is filled where it hangs; any other, with no
    * trip under way to it, is hung settled (a deep link, a redirect, a page the room was not told about).
    */
@@ -463,6 +515,7 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     if (place.id === st.placeId) {
       const shown = prep(place);
       st.current = shown;
+      if (st.announce && place.state !== 'loading') arrived(place);
       scene.fillPlace(place.id, shown.sheets, shown.state, headOf(shown));
       scene.setBack(backList().map((e) => e.record));
       if (st.restore !== null && place.state !== 'loading') {
@@ -492,7 +545,7 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
         st.targetHref = null;
         scene.release({ instant: true });
       }
-      const here = sideFor(router.state.location).side.placeId;
+      const here = sideFor(committed()).side.placeId;
       if (here && st.placeId !== here) {
         const known = [st.current, bridge.published.current?.place, st.known.get(here)].find((p) => p?.id === here) ?? null;
         if (known) hang(known, 0, true);
@@ -527,15 +580,40 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     document.getElementById('main')?.focus({ preventScroll: true });
   };
 
+  /** A leaf's place is kept for its history entry, so a reload or a Forward does not lose where Escape goes. */
+  const remember = (loc: ParsedLocation): void => {
+    if (st.placeHref === null) return;
+    try {
+      sessionStorage.setItem(`silo-from:${keyOf(loc)}`, JSON.stringify([st.placeHref, st.placeAt]));
+    } catch {
+      // storage is off: the lobby is the way back
+    }
+  };
+  const recall = (loc: ParsedLocation): void => {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(`silo-from:${keyOf(loc)}`) ?? 'null') as [unknown, unknown] | null;
+      if (raw && typeof raw[0] === 'string' && raw[0].startsWith(ROOT)) {
+        st.placeHref = raw[0];
+        st.placeAt = typeof raw[1] === 'number' ? raw[1] : null;
+      }
+    } catch {
+      // nothing kept
+    }
+  };
+
   /**
    * Close a leaf: the place it was opened from, else the lobby. When the history entries since that place are only
    * leaves, closing steps back through them, so Back never reopens the sheet that was just closed. Otherwise (a deep
    * link, a reload) the leaf's entry is replaced by the place.
    */
   const goPlace = (): void => {
+    st.announce = true;
     const here = router.state.location.state.__TSR_index;
     if (st.placeHref !== null && st.placeAt !== null && typeof here === 'number' && here > st.placeAt) return router.history.go(st.placeAt - here);
-    void router.navigate({ href: st.placeHref ?? ROOT, replace: true });
+    // a library view (the map, the export) belongs to the Library; any other leaf with no place on record to the lobby
+    const lib = '/rmh-research/library';
+    const parent = router.state.location.pathname === lib ? lib : ROOT;
+    void router.navigate({ href: st.placeHref ?? parent, replace: true });
   };
 
   /**
@@ -558,7 +636,7 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
   };
 
   // The scene and the listeners are set up once and call whatever these are now.
-  const live = { content, find, follow, targetFor, attach, reconcile, settle, keep, openGate, goPlace, idOf, keyOf, sideFor, accept, hang, titleFor };
+  const live = { remember, recall, content, find, follow, targetFor, attach, reconcile, settle, keep, openGate, goPlace, idOf, keyOf, sideFor, accept, hang, titleFor, prep };
   const liveRef = useRef(live);
   liveRef.current = live;
 
@@ -662,15 +740,6 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
       }
     };
 
-    /** Go to the neighbour of the place (through height) or to its parent. */
-    const leave = (to: 'prev' | 'next' | 'back'): void => {
-      const place = st.current;
-      const link = to === 'back' ? place?.back[0] : place?.[to];
-      if (!link) return;
-      st.intent = null;
-      void router.navigate({ href: link.href, replace: to !== 'back' });
-    };
-
     const start = async () => {
       if (st.started || st.dropped) return;
       st.started = true;
@@ -689,11 +758,12 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
           : null;
         const here = now.sideFor(loc).side.placeId;
         const published = bridge.published.current;
-        const first = !hold && here && published && published.place.id === here ? prep(published.place) : null;
+        const first = !hold && here && published && published.place.id === here ? now.prep(published.place) : null;
         st.placeId = first?.id ?? null;
         if (first && first.state !== 'loading') st.known.set(first.id, first);
         st.current = first;
         st.retry = published?.retry ?? null;
+        if (hold && st.placeHref === null) now.recall(loc);
         let still = motionStill();
         const options: SiloOptions = {
           name: now.content.siteName,
@@ -719,10 +789,13 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
           // second sends nothing, and a reader who asked to save data is never preloaded for.
           onHover: (record) => st.dwell.to(record && !record.blank && !prefersLessData() ? record : null),
           onDecal: (id) => {
+            // Light and Motion are switches: the site's own setters, and the paint says the value now in force
+            const theme = useThemeStore.getState();
+            if (id === 'light') return theme.setStyle(theme.style === 'graphite' ? 'default' : 'graphite');
+            if (id === 'motion') return theme.setJellyMotion(theme.jellyMotion === 'still' ? 'lively' : 'still');
             const decal = liveRef.current.content.decals.find((d) => d.id === id);
             if (decal) window.location.assign(decal.href);
           },
-          onLeave: leave,
           onRow: (n) => {
             st.row = n;
           },
@@ -740,7 +813,9 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
             if (cancelled) return;
             // A room that comes after the document was given to the reader takes over only if they have not begun on it.
             const page = root()?.querySelector('.silo-page, .pp-place');
-            if (bridge.mode() === 'flat' && page && (window.scrollY > 0 || page.contains(document.activeElement))) return drop();
+            // (a place's document waits out of sight while the room starts, so only a reader who has reached into it counts)
+            const mode = bridge.mode();
+            if ((mode === 'flat' || (mode === 'pending' && pageKey() !== 'home')) && page && (window.scrollY > 0 || page.contains(document.activeElement))) return drop();
             window.clearTimeout(firstFrame);
             root()?.setAttribute('data-room', 'scene');
             bridge.setMode('scene');
@@ -810,13 +885,27 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
       const trip = tripBetween(a.side, row, b.side, st.phase, { leaf: st.targetHref, placeId: st.placeId });
       // a filter, a page number, an anchor: the same sheet
       if (trip.act === 'none' && to.pathname === from.pathname) return;
-      // a leaf opened from a place returns to that place
-      if (b.side.placeId === null && classifyAddress(from.pathname, from.search as Record<string, unknown>)?.kind === 'place') {
+      const fromIndex = from.state.__TSR_index;
+      const pushed = typeof fromIndex === 'number' && typeof to.state.__TSR_index === 'number' && to.state.__TSR_index > fromIndex;
+      // the same history entry, written over (a DOI typed in a search goes to the paper by `replace`): that place is gone
+      // from the history, so it is not one to return to
+      const replaced = typeof fromIndex === 'number' && to.state.__TSR_index === fromIndex;
+      const fromPlace = classifyAddress(from.pathname, from.search as Record<string, unknown>)?.kind === 'place';
+      if (b.side.placeId === null && fromPlace && replaced) {
+        // fall back to the place that was before it, else the lobby
+        st.placeHref = st.before?.href ?? null;
+        st.placeAt = st.before?.at ?? null;
+      } else if (b.side.placeId === null && fromPlace) {
+        // a leaf opened from a place returns to that place
         st.placeHref = from.pathname + from.searchStr;
-        st.placeAt = from.state.__TSR_index ?? null;
+        st.placeAt = typeof fromIndex === 'number' ? fromIndex : null;
+      } else if (b.side.placeId === null && st.placeHref === null) {
+        recall(to);
       } else if (b.side.placeId !== null) {
         // a place was reached again, by Back or by a sheet of the wall: no leaf is open over a place the history can step back to
         st.placeAt = null;
+        st.placeHref = null;
+        st.before = fromPlace && pushed && typeof fromIndex === 'number' ? { href: from.pathname + from.searchStr, at: fromIndex } : replaced ? st.before : null;
       }
       if (trip.storeLevel) st.rows.set(now.keyOf(from), st.row);
       st.navigated = true;
@@ -846,6 +935,7 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
         // a place the page still holds published (a Back that cancelled the trip out of it) is as known as one seen before
         const live = bridge.published.current?.place;
         const known = st.known.get(id) ?? (live?.id === id && live.state !== 'loading' ? live : undefined);
+        st.announce = true;
         const place: Place = known ?? { id, title: hit?.record.title || said || now.titleFor(row.key), line: '', back: [], sheets: [], state: 'loading', rank: rankOf(id) };
         st.intent = null;
         st.left = st.placeId;
@@ -888,10 +978,12 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
       // redirect that landed elsewhere): it is put right at once, before the sheet is shown.
       if (staleTarget(st.targetHref, at.address, row.key, { targetPlaceId: st.placeId, resolvedPlaceId: at.placeId })) return now.reconcile(true);
       if (!st.paper) {
-        // a place: whatever was out is on its way back, or is put back now
-        if (st.target) now.reconcile();
+        // a place: whatever was out is on its way back, or is put back now. A sheet still out or on its way (a leaf
+        // queued behind the one returning) is not the page, whether or not the room remembers asking for it.
+        if (st.target || st.phase !== 'room') now.reconcile();
         return;
       }
+      now.remember(e.toLocation);
       // a page reached without a trip being asked for (a redirect, a route that failed into its error page)
       if (!st.target) return now.reconcile();
       const t0 = performance.now();
@@ -922,16 +1014,29 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
       const target = e.target instanceof Element ? e.target : null;
       const modal = document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open], [aria-modal="true"]');
       if (!st.paper) {
+        if (searchRef.current.active || modal || target?.closest(BUSY)) return;
+        // a leaf on its way (its route has not come, so its page is not in the document yet): Escape calls it off
+        if (st.target) {
+          e.preventDefault();
+          liveRef.current.goPlace();
+          return;
+        }
         // in a place with nothing out: to its parent. The title sheet's search takes the key first (TypeAnywhere).
         const parent = st.current?.back[0];
-        if (st.phase !== 'room' || !parent || searchRef.current.active || modal || target?.closest(BUSY)) return;
+        if (st.phase !== 'room' || !parent) return;
         e.preventDefault();
         void router.navigate({ href: parent.href });
         return;
       }
-      // long work is not left by a stray key: never from the reader, a field, a dialog or a menu
-      // the reader with a PDF open is long work; its picker (no file yet) leaves like any other sheet
-      if (st.phase !== 'held' || (pageKey() === 'reader' && !st.paper.querySelector('.rd-drop'))) return;
+      // long work is not left by a stray key: never from a field, a dialog or a menu. The reader leaves unless one of its
+      // tools is open (`data-rd-tool-open`, set by the reader while a panel, a search or a picker is up).
+      // a leaf still turning in (the page may already be in the document, the sheet not yet held): Escape calls it off
+      if (st.target && st.phase !== 'held' && st.phase !== 'room' && !modal) {
+        e.preventDefault();
+        liveRef.current.goPlace();
+        return;
+      }
+      if (st.phase !== 'held' || (pageKey() === 'reader' && st.paper.querySelector('[data-rd-tool-open]'))) return;
       // an open disclosure (Cite) takes the key to close itself
       if (target?.closest('[aria-expanded="true"]')) return;
       if (target?.closest(BUSY) || modal) return;

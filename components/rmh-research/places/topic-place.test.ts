@@ -9,9 +9,9 @@ const words: TopicPlaceWords = {
   topics: 'Topics',
   lobby: 'RMH Research',
   fields: 'Fields',
-  page: 'Page',
+  page: 'Topic',
   paper: 'Paper',
-  order: 'Order',
+  order: 'Sort',
   orderCited: 'Most cited',
   orderNewest: 'Newest',
   untitled: 'Untitled',
@@ -75,21 +75,23 @@ describe('the topic place', () => {
     expect(place.state).toBe('ready');
   });
 
-  it('hangs the order choice first, then each paper as a leaf, then the Topics page, within the wall', () => {
-    expect(place.sheets[0]?.role).toBe('choice');
-    expect(place.sheets[0]?.record.title).toBe('Newest');
-    expect(place.sheets.slice(1, -1)).toHaveLength(TOPIC_PAGE_SIZE);
-    expect(place.sheets.slice(1, -1).every((s) => s.role === 'leaf' && s.target.kind === 'paper')).toBe(true);
+  it('hangs both orders first, then each paper as a leaf, then the Topics page, within the wall', () => {
+    expect(place.sheets.slice(0, 2).map((s) => [s.role, s.record.title, s.current])).toEqual([
+      ['choice', 'Most cited', true],
+      ['choice', 'Newest', false],
+    ]);
+    expect(place.sheets.slice(2, -1)).toHaveLength(TOPIC_PAGE_SIZE);
+    expect(place.sheets.slice(2, -1).every((s) => s.role === 'leaf' && s.target.kind === 'paper')).toBe(true);
     expect(place.sheets.at(-1)?.target).toEqual({ kind: 'page', page: 'topics' });
     expect(place.sheets.length).toBeLessThanOrEqual(placeCapacity(PLACE_ROWS));
     expect(new Set(place.sheets.map((s) => s.record.id)).size).toBe(place.sheets.length);
-    expect(place.sheets[1]?.record).toMatchObject({ kind: 'Paper', title: 'Paper 0', meta: 'Ada Lovelace, 2020, Nature', note: 'cited by 0' });
+    expect(place.sheets[2]?.record).toMatchObject({ kind: 'Paper', title: 'Paper 0', meta: 'Ada Lovelace, 2020, Nature', note: 'cited by 0' });
   });
 
-  it('prints the other order, and the current page order keeps the picks', () => {
-    expect(place.sheets[0]?.target).toEqual({ kind: 'href', href: topicAddress({ pick: request.pick, order: 'newest' }) });
+  it('marks the order in force, and each order keeps the picks', () => {
+    expect(place.sheets[1]?.target).toEqual({ kind: 'href', href: topicAddress({ pick: request.pick, order: 'newest' }) });
     const newest = topicPlace({ ...request, order: 'newest' }, ready(list(rows, { total: 61, order: 'newest' })), words);
-    expect(newest.sheets[0]?.record.title).toBe('Most cited');
+    expect(newest.sheets.slice(0, 2).map((s) => [s.record.title, s.current])).toEqual([['Most cited', false], ['Newest', true]]);
     expect(newest.sheets[0]?.target).toEqual({ kind: 'href', href: topicAddress(request) });
   });
 

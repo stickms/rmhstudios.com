@@ -12,16 +12,16 @@ export default function ReportsPlace() {
   const title = t('pp-nav-reports', { defaultValue: 'Reports' });
   const place = reportsPlace({
     title,
-    line: t('pp-silo-line-reports', { defaultValue: 'Written here' }),
+    line: t('pp-pl-reports-line', { defaultValue: 'Three reports, and the sources they stand on' }),
     lobby: t('lk-crumb-home', { defaultValue: 'RMH Research' }),
     researchers: t('pp-nav-register', { defaultValue: 'Researchers' }),
     reader: t('pp-nav-reader', { defaultValue: 'Free to read' }),
     report: t('rr-silo-kind-report', { defaultValue: 'Report' }),
-    page: t('rr-silo-kind-page', { defaultValue: 'Page' }),
+    sources: t('rr-foot-sources', { defaultValue: 'Sources' }),
     psychology: t('rr-nav-psychology', { defaultValue: 'Psychology' }),
     featureLeak: t('rr-foot-leak', { defaultValue: 'The feature leak' }),
     optimization: t('rr-foot-speed', { defaultValue: 'Speed and optimization' }),
-    sources: t('pp-foot-sources-credits', { defaultValue: 'Sources and credits' }),
+    sourcesTitle: t('pp-foot-sources-credits', { defaultValue: 'Sources and credits' }),
   });
   return <PlaceSheet place={place} listLabel={title} />;
 }

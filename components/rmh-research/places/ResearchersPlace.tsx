@@ -36,6 +36,7 @@ export default function ResearchersPlace() {
       fields: t('pp-fields-title', { defaultValue: 'Fields' }),
       reports: t('pp-nav-reports', { defaultValue: 'Reports' }),
       fieldKind: t('pp-rg-field', { defaultValue: 'Field' }),
+      researcher: t('pp-rs-kind', { defaultValue: 'Researcher' }),
       r: (r) => t('pp-silo-r-value', { defaultValue: 'r {{r}}', r: fig(r) }),
       counts: (h, works) =>
         [
@@ -46,7 +47,7 @@ export default function ResearchersPlace() {
           .join(' · '),
       field: (id) => names.field(id),
       range: (from, to) => t('pp-pl-rs-range', { defaultValue: 'Researchers {{from}} to {{to}}', from: fig(from), to: fig(to) }),
-      failed: t('pp-rg-failed', { defaultValue: 'The list of researchers did not load.' }),
+      failed: t('pp-pl-rg-failed', { defaultValue: 'The list of researchers did not load. Try again.' }),
       empty: (fieldName) =>
         fieldName
           ? t('pp-rg-empty-field', { defaultValue: 'Nobody measured in {{field}} yet.', field: fieldName })
@@ -57,7 +58,7 @@ export default function ResearchersPlace() {
   return (
     <PlaceSheet
       place={place}
-      listLabel={t('pp-rg-measured', { defaultValue: 'Measured' })}
+      listLabel={title}
       retry={() => void reg.refetch()}
       extra={<RegisterExtras field={s.field} />}
     />

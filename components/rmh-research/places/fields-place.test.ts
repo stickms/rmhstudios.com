@@ -9,7 +9,8 @@ const words: FieldsPlaceWords = {
   line: '26 fields in four domains',
   lobby: 'RMH Research',
   researchers: 'Researchers',
-  page: 'Page',
+  kind: 'Field',
+  topic: 'Topic',
   topics: 'Topics',
   domain: (id) => `domain ${id}`,
   field: (id) => `field ${id}`,
@@ -31,24 +32,31 @@ describe('the fields place', () => {
     expect(new Set(place.sheets.map((s) => s.record.id)).size).toBe(place.sheets.length);
     const fields = place.sheets.slice(0, FIELDS.length);
     expect(fields.every((s) => s.role === 'place' && s.target.kind === 'field')).toBe(true);
-    // domain order: the kind line changes only at a domain's end
-    const kinds = fields.map((s) => s.record.kind);
-    expect(kinds.filter((k, i) => i === 0 || k !== kinds[i - 1])).toHaveLength(4);
+    // every field says what it is; the domain, which changes only at a domain's end, is on its typed line
+    expect(fields.every((s) => s.record.kind === 'Field')).toBe(true);
+    const domains = fields.map((s) => s.record.meta);
+    expect(domains.filter((k, i) => i === 0 || k !== domains[i - 1])).toHaveLength(4);
     expect(place.sheets.at(-1)?.target).toEqual({ kind: 'page', page: 'topics' });
     expect(place.sheets.at(-1)?.role).toBe('leaf');
   });
 
   it('is ready before any count arrives and prints counts only for fields that have one', () => {
     expect(place.state).toBe('ready');
-    expect(place.sheets.every((s) => s.record.meta === '')).toBe(true);
+    expect(place.sheets.every((s) => !s.record.note)).toBe(true);
     const counted = fieldsPlace(new Map([[26, 1200]]), words);
-    expect(counted.sheets.find((s) => s.record.id === 'fields:field:26')?.record.meta).toBe('1200 articles');
-    expect(counted.sheets.filter((s) => s.record.meta).length).toBe(1);
+    expect(counted.sheets.find((s) => s.record.id === 'fields:field:26')?.record.note).toBe('1200 articles');
+    expect(counted.sheets.filter((s) => s.record.note).length).toBe(1);
   });
 
   it('knows its neighbours and its way back', () => {
     expect(place.back).toEqual([{ href: '/rmh-research', title: 'RMH Research' }]);
     expect(place.prev?.href).toBe('/rmh-research');
     expect(place.next?.href).toBe('/rmh-research/authors');
+  });
+
+  it('hangs no Topics sheet for a reader who is signed out, so no sheet leads to a lone sign-in sentence', () => {
+    const out = fieldsPlace(null, { ...words, topics: null });
+    expect(out.sheets.every((x) => x.target.kind === 'field')).toBe(true);
+    expect(out.sheets).toHaveLength(fieldsPlace(null, words).sheets.length - 1);
   });
 });

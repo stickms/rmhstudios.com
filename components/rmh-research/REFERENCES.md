@@ -81,6 +81,15 @@ greys, a rule, a hairline, one red stamp and the reader's highlighter. Every col
 `--pp-*` token in `paper/paper.css`, and `__tests__/paper-tokens.test.ts` checks each text pair at 4.5:1 and the rule
 at 3:1 in both editions. The room's own few tokens (`--rr-room`, `--rr-top` and the sheet's room margins) are in `room.css`; nothing else reads an `--rr-*` colour.
 
+### Contrast as drawn
+
+Measured in screenshot pixels (1280x800, Day, Still; darkest ink pixel against the lightest paper pixel of the same
+region), not from tokens, because the room's light darkens the paper as drawn (paper about rgb 198 to 201, not the
+token). Typed line under the title sheet's name: 4.94:1. Title of a sheet at the eye row: 12.0:1. Wall paint "Light Day"
+and "RMH Research": 10.8:1 and 10.5:1. The small meta line of a sheet in the row above the eye, seen at a slant and far
+away, measured 3.3:1 at its size on screen; it is a repeat of what the sheet says in larger type when it is brought to
+the eye, and the flat document carries it at full contrast. Earlier figures were 1.7 to 3.4:1 for lighter grey lines.
+
 ## Looked at and left
 
 From the runners-up, with the reason each was left:

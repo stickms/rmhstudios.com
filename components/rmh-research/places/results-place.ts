@@ -72,30 +72,43 @@ export interface ChoiceWords {
   papers(q: string): string;
 }
 
-/** The choices of a results place, at most `PLACE_CHOICES_MAX`. `find` is the understood answer, null when the plain search answered. */
-export function resultsChoices(s: ResearchSearch, find: FindResponse | null, w: ChoiceWords): ResultsChoice[] {
+/**
+ * Whether the words could name a person: two to four words, each beginning with a capital. Used only when the
+ * understood search did not answer, since its own lookup of researchers is better evidence than the look of a string.
+ */
+export function plausiblePerson(q: string): boolean {
+  const words = q.trim().split(/\s+/).filter(Boolean);
+  return words.length >= 2 && words.length <= 4 && words.every((w) => /^\p{Lu}[\p{L}.'’-]*$/u.test(w));
+}
+
+/**
+ * The choices of a results place, at most `PLACE_CHOICES_MAX`: every order the source has, with the one in force
+ * `current`; "Free to read" (current when on, and clicking it clears it); and "Researchers named q" only when the words
+ * could name someone (`people`: the lookup returned a researcher, else how the words look). `find` is the understood
+ * answer, null when the plain search answered.
+ */
+export function resultsChoices(s: ResearchSearch, find: FindResponse | null, w: ChoiceWords, people = plausiblePerson(s.q ?? '')): ResultsChoice[] {
   const q = s.q ?? '';
   if (s.kind === 'authors') return [{ id: 'papers', kind: w.show, title: w.papers(q), search: toPapers(s) }];
   const source: SearchSource = find?.filters.source ?? s.source ?? 'all';
   const sort: WorkSort = find ? find.filters.sort : (s.sort ?? 'relevance');
   const sorts = find ? sortsFor(find.filters) : SORTS_BY_SOURCE[source];
   const inferred = find ? inferredOf(find) : [];
-  const oaOn = find ? find.filters.oa : s.oa === '1';
-  const orders = sorts
-    .filter((o) => o !== sort)
-    .slice(0, 2)
-    .map(
-      (o): ResultsChoice => ({
-        id: `sort-${o}`,
-        kind: w.sort,
-        title: w.sortNames[o],
-        search: find ? sortSearch(s, find.filters, o) : withKey(s, { sort: o === 'relevance' ? undefined : o }),
-      }),
-    );
+  const oaOn = find ? find.filters.oa : !!s.oa;
+  const orders = sorts.map(
+    (o): ResultsChoice => ({
+      id: `sort-${o}`,
+      kind: w.sort,
+      title: w.sortNames[o],
+      current: o === sort,
+      search: find ? sortSearch(s, find.filters, o) : withKey(s, { sort: o === 'relevance' ? undefined : o }),
+    }),
+  );
+  // The researchers come before free to read: a name typed is a name looked up, and the wall holds four choices unless it is made wider.
   return [
     ...orders,
-    { id: 'free', kind: w.openAccess, title: w.freeOnly, current: oaOn, search: oaOn ? removeFilter(s, 'oa', inferred) : setFilter(s, 'oa', { oa: '1' }) },
-    { id: 'researchers', kind: w.show, title: w.researchers(q), search: toResearchers(s) },
+    ...(people ? [{ id: 'researchers', kind: w.show, title: w.researchers(q), search: toResearchers(s) }] : []),
+    { id: 'free', kind: w.openAccess, title: w.freeOnly, current: oaOn, search: oaOn ? removeFilter(s, 'oa', inferred) : setFilter(s, 'oa', { oa: 1 }) },
   ].slice(0, PLACE_CHOICES_MAX);
 }
 

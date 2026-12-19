@@ -62,7 +62,7 @@
 .rr .rd-pager { display: inline-flex; align-items: center; column-gap: 8px; font: var(--pp-t-data); color: var(--pp-ink2); }
 .rr .rd-pager-k { color: var(--pp-ink3); }
 .rr .rd-pager-input {
-  min-inline-size: 4ch; min-block-size: 44px; padding: 0 4px; border: 0; border-radius: 0;
+  min-inline-size: max(4ch, 44px); min-block-size: 44px; padding: 0 4px; border: 0; border-radius: 0;
   border-block-end: 1.5px solid var(--pp-rule); background: transparent; color: var(--pp-ink);
   font: 400 16px/24px var(--pp-mono); text-align: center; font-variant-numeric: lining-nums tabular-nums;
   -webkit-appearance: none; appearance: none;

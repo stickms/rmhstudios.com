@@ -1,6 +1,6 @@
 /**
  * The place at /rmh-research/fields/$fieldId, as data: what the field has cited most (leaves), its busiest topics (each
- * a place, the results of a search inside the field) and the way to its researchers (a place). Pure: the page hands in
+ * a place, the results of a search inside the field, open to anyone) and the way to its researchers (a place). Pure: the page hands in
  * the field, the feed's state, the papers already made into sheets and the words.
  *
  * The order is the order the sheets hang in (`placeSlot`): the papers first, because they are what the field has to
@@ -32,7 +32,7 @@ export interface FieldPlaceWords {
   lobby: string;
   /** The kind line of a topic sheet, and of the researchers sheet. */
   topic: string;
-  page: string;
+  researcher: string;
   /** "Researchers in Chemistry". */
   researchers: string;
   /** "1,204 works". */
@@ -90,7 +90,7 @@ export function fieldPlace(field: { id: number; slug: string }, feed: FieldFeedS
   const people: PlaceSheet = {
     role: 'place',
     target: { kind: 'href', href: `/rmh-research/authors?field=${field.id}` },
-    record: { id: `field:${field.id}:researchers`, kind: words.page, title: words.researchers, meta: '', open: 'go' },
+    record: { id: `field:${field.id}:researchers`, kind: words.researcher, title: words.researchers, meta: '', open: 'go' },
   };
   return { ...base, sheets: [...papers, ...topics, people], state: 'ready' };
 }

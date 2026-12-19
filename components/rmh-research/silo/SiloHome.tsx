@@ -18,6 +18,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { useThemeStore } from '@/stores/themeStore';
 import { AskField } from '../paper/AskField';
 import { Rows } from '../paper/lists';
 import { RequiredCredits } from '../SourceCredits';
@@ -36,7 +37,7 @@ export default function SiloHome() {
   const router = useRouter();
   const room = useRoom();
   const content = useSiloContent();
-  const { lobby, below, sectionName, sectionLine, siteName, decals } = content;
+  const { lobby, below, siteName, decals } = content;
   const hash = useRouterState({ select: (s) => s.location.hash });
   usePublishPlace(lobby);
 
@@ -82,6 +83,11 @@ export default function SiloHome() {
       </SheetLink>
     </li>
   );
+  const toggle = (id: 'light' | 'motion') => {
+    const theme = useThemeStore.getState();
+    if (id === 'light') theme.setStyle(theme.style === 'graphite' ? 'default' : 'graphite');
+    else theme.setJellyMotion(theme.jellyMotion === 'still' ? 'lively' : 'still');
+  };
   const places = lobby.sheets.filter((s) => s.role === 'place');
   const papers = lobby.sheets.filter((s) => s.role !== 'place');
 
@@ -117,9 +123,8 @@ export default function SiloHome() {
           <section className="pp-part pp-home-sec" aria-labelledby="search-h">
             <div className="pp-home-sechead">
               <h2 id="search-h" className="pp-home-secname">
-                {sectionName.search}
+                {t('pp-pl-lobby-cited', { defaultValue: 'Most cited lately' })}
               </h2>
-              <p className="pp-home-line">{sectionLine.search}</p>
             </div>
             <div className="pp-part-body">
               <Rows className="pp-home-list">{papers.map((s) => row(s, { kind: 'sheet', id: s.record.id }))}</Rows>
@@ -145,9 +150,17 @@ export default function SiloHome() {
           <ul>
             {decals.map((d) => (
               <li key={d.id}>
-                <a className="pp-act pp-home-word" href={d.href} onFocus={faceOn({ kind: 'decal', id: d.id })} onBlur={blur}>
-                  {d.text}
-                </a>
+                {d.id === 'light' || d.id === 'motion' ? (
+                  // Light and Motion are switches, here and on the wall: they never leave the page (the site's own setters)
+                  // ui-handrolled-ok: the microsite's own paper kit draws this control, it takes no site-tier primitive
+                  <button type="button" className="pp-act pp-home-word" onClick={() => toggle(d.id === 'light' ? 'light' : 'motion')} onFocus={faceOn({ kind: 'decal', id: d.id })} onBlur={blur}>
+                    {d.text}
+                  </button>
+                ) : (
+                  <a className="pp-act pp-home-word" href={d.href} onFocus={faceOn({ kind: 'decal', id: d.id })} onBlur={blur}>
+                    {d.text}
+                  </a>
+                )}
               </li>
             ))}
           </ul>

@@ -120,14 +120,21 @@ function Profile({ person }: { person: Researcher }) {
       {measured != null ? t('pp-rs-r-act', { defaultValue: 'r-index {{r}}', r: fig(measured) }) : t('pp-rs-measure-act', { defaultValue: 'Measure the r-index' })}
     </Act>
   );
-  const where = person.institutions.length ? person.institutions.map((i) => i.name).join(' · ') : null;
+  const where = person.institutions.length
+    ? person.institutions.map((inst, i) => (
+        <Fragment key={inst.name}>
+          {i ? ' · ' : null}
+          <bdi dir="auto">{inst.name}</bdi>
+        </Fragment>
+      ))
+    : null;
 
   return (
     <SheetBody>
       <SheetRecord
         kind={t('pp-rs-kind', { defaultValue: 'Researcher' })}
         title={<bdi dir="auto">{person.name}</bdi>}
-        lines={where ? [<bdi key="where" dir="auto">{where}</bdi>] : undefined}
+        lines={where ? [<Fragment key="where">{where}</Fragment>] : undefined}
         typed={typed}
         first={first}
         actions={

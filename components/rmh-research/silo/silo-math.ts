@@ -81,6 +81,8 @@ export const NAME_PX_H = 178;
 export const DECAL_W = 1;
 export const DECAL_FILL = 0.44;
 export const DECAL_OFFSETS: readonly number[] = [-3.05, -1.95, 1.95, 3.05];
+/** The nearest an inner word may stand to the middle of the name on a tall window (the wide window's own). */
+export const DECAL_INNER_MIN = 1.95;
 export const DECAL_HIT_H = NAME_H + 0.08;
 export const DECAL_PX_W = Math.round((NAME_PX_W * DECAL_W) / NAME_W);
 
@@ -88,8 +90,8 @@ export const DECAL_PX_W = Math.round((NAME_PX_W * DECAL_W) / NAME_W);
  * The angle round the wall of decal `index` (0 to 3) beside name copy `copy`. Screen right is a falling angle. Under
  * 'rtl' the order mirrors, so the first word is on the right.
  */
-export const decalTheta = (index: number, copy: number, rtl: boolean): number => {
-  const off = DECAL_OFFSETS[index] ?? 0;
+export const decalTheta = (index: number, copy: number, rtl: boolean, offsets: readonly number[] = DECAL_OFFSETS): number => {
+  const off = offsets[index] ?? 0;
   return Math.PI + (copy * TAU) / NAME_COPIES - (rtl ? -off : off) / RADIUS;
 };
 
@@ -136,8 +138,9 @@ export type Slot = {
  * sheet of a place ever rests in the cell it returns: the eye row uses the even columns, row r of a place the columns
  * of parity r, and the way back the odd ones.
  */
-export const guestSlot = (row: number, below: boolean, facing: number): Slot => {
-  const used = below ? 1 : row <= 0 ? 0 : row % 2;
+export const guestSlot = (row: number, below: boolean, facing: number, tall = false): Slot => {
+  // a tall window hangs every row on the even columns (`placeSlot`), so a guest takes an odd one
+  const used = below ? 1 : row <= 0 || tall ? 0 : row % 2;
   const bare = 1 - used;
   let col = mod(Math.round(facing / COL_ANGLE), COLS);
   if (col % 2 !== bare) col = mod(col + 1, COLS);
@@ -154,7 +157,7 @@ export const guestSlot = (row: number, below: boolean, facing: number): Slot => 
 export const PLACE_ROWS = 8;
 export const PLACE_ROWS_LITE = PLACE_ROWS;
 /** Choice sheets (sorts, filters) a place hangs, first in its order. */
-export const PLACE_CHOICES_MAX = 4;
+export const PLACE_CHOICES_MAX = 5;
 /** Places on the way back from a place (`Place.back`), and the cells of the row under the eye. */
 export const PLACE_BACK_MAX = 3;
 export const PLACE_BACK_SLOTS = 6;
@@ -168,19 +171,53 @@ export const mirrorCol = (col: number): number => mod(-col, COLS);
 /** The title sheet: the eye row, straight ahead. It is the blank sheet and never mirrors. */
 export const titleSlot = (): Slot => ({ col: 0, row: 0, y: RING_Y });
 
+/** A cell of a place's lattice: a column round the wall and a row of the place (0 is the eye row). */
+type Cell = { col: number; row: number };
+
+const orders = new Map<string, readonly Cell[]>();
+
 /**
- * Content sheet `i` of a place, in reading order, or null past `placeCapacity(rows)`. The eye row takes the even
- * columns 2 to 10; row 1 takes the odd columns 1 to 11, row 2 the even ones 0 to 10, and so on: the checkerboard of
- * the old stacks, so no sheet sits right over another and the strip of wall between rows stays bare for the name.
- * Under `rtl` every column mirrors (`mirrorCol`), so the first sheet is the first one at the reader's right.
+ * Every cell a place of `rows` rows can hang a sheet in, nearest the title sheet first (owner's critique, 2026-12-19:
+ * a list of up to five is in one view, and the choices, which come first, hang together beside the title).
+ *
+ * Wide window. The eye row takes the even columns 2 to 10 and row r the columns of parity r (the checkerboard, so no
+ * sheet sits right over another and the strip of wall between rows stays bare for the name). The order is by distance
+ * from the title sheet, a row counting `ROW_WEIGHT` of a 60 degree step: the eye row's two neighbours, the two sheets
+ * above them at 30 degrees, the sheet above the title, then outward. Sides alternate, the reader's right first.
+ *
+ * Tall window (a phone). A frame about 40 degrees wide shows one column, so the place stacks upward from the title:
+ * column 0 in rows 1 to 7, then the columns 60 degrees either side, row by row. Every row takes all six even columns
+ * there, so a column has a sheet in every row.
  */
-export const placeSlot = (i: number, opts: { rtl?: boolean; rows?: number } = {}): Slot | null => {
+const ROW_WEIGHT = 0.95;
+const cellsOf = (rows: number, tall: boolean): readonly Cell[] => {
+  const key = `${rows}:${tall ? 1 : 0}`;
+  let cells = orders.get(key);
+  if (cells) return cells;
+  const all: Cell[] = [];
+  for (let c = 2; c <= COLS - 2; c += 2) all.push({ col: c, row: 0 });
+  for (let r = 1; r < rows; r++) for (let c = tall ? 0 : r % 2; c < COLS; c += 2) all.push({ col: c, row: r });
+  const away = (c: number): number => Math.min(c, COLS - c);
+  const dist = (k: Cell): number =>
+    tall ? away(k.col) * 10 + k.row : Math.hypot(away(k.col) / 2, ROW_WEIGHT * k.row) - (k.col === 0 ? 0.3 : 0);
+  // the reader's right is the rising columns (a sheet's angle falls as its column rises)
+  const side = (c: number): number => (c > 0 && c < COLS / 2 ? 0 : c === 0 || c === COLS / 2 ? 0.5 : 1);
+  cells = all.sort((a, b) => dist(a) - dist(b) || side(a.col) - side(b.col) || a.row - b.row || a.col - b.col);
+  orders.set(key, cells);
+  return cells;
+};
+
+/**
+ * Content sheet `i` of a place, in reading order (nearest the title first, `cellsOf`), or null past
+ * `placeCapacity(rows)`. Under `rtl` every column mirrors (`mirrorCol`), so the first sheet is the first one at the
+ * reader's right.
+ */
+export const placeSlot = (i: number, opts: { rtl?: boolean; rows?: number; tall?: boolean } = {}): Slot | null => {
   const rows = opts.rows ?? PLACE_ROWS;
   if (!Number.isInteger(i) || i < 0 || i >= placeCapacity(rows)) return null;
-  const eye = SECTIONS - 1;
-  const row = i < eye ? 0 : 1 + Math.floor((i - eye) / SECTIONS);
-  const col = row === 0 ? (i + 1) * 2 : ((i - eye) % SECTIONS) * 2 + (row % 2);
-  return { col: opts.rtl ? mirrorCol(col) : col, row, y: RING_Y + row * ROW_H };
+  const cell = cellsOf(rows, !!opts.tall)[i];
+  if (!cell) return null;
+  return { col: opts.rtl ? mirrorCol(cell.col) : cell.col, row: cell.row, y: RING_Y + cell.row * ROW_H };
 };
 
 /**
@@ -228,7 +265,7 @@ export const rowHeight = (row: number): number => EYE + Math.max(0, Math.round(r
 export const rowAt = (h: number, maxRow: number): number => clamp(Math.round((h - EYE) / ROW_H), 0, Math.max(0, maxRow));
 
 /** The row of content sheet `i` (0 is the eye row). */
-export const rowOfIndex = (i: number): number => (i < SECTIONS - 1 ? 0 : 1 + Math.floor((i - (SECTIONS - 1)) / SECTIONS));
+export const rowOfIndex = (i: number, opts: { rows?: number; tall?: boolean } = {}): number => placeSlot(i, opts)?.row ?? 0;
 
 /** A travel between places, in seconds. */
 export const TRAVEL_S = 0.9;
@@ -261,6 +298,24 @@ export const backFor = (aspect: number, fov: number = fovFor(aspect)): number =>
   const need = Math.min(BACK_MAX, Math.max(BACK, x / (0.94 * th) - z));
   const t = clamp((aspect - 0.8) / (1.25 - 0.8), 0, 1);
   return BACK + (need - BACK) * t * t * (3 - 2 * t);
+};
+
+/**
+ * Where the four decals stand for a window's shape. On a wide window they stand at `DECAL_OFFSETS`. A tall window sees
+ * only so much wall along the strip (about two metres each way at 390 x 844), which cuts the inner words through
+ * their middle: on a window that tall every word stands outside the frame altogether, never half in it. Pure; `aspect` is width over height, `fov` vertical degrees, `back` how far behind the axis the reader stands.
+ */
+export const decalOffsetsFor = (aspect: number, fov: number = fovFor(aspect), back: number = backFor(aspect, fov)): readonly number[] => {
+  if (aspect >= 0.8) return DECAL_OFFSETS;
+  const th = Math.tan(rad(fov) / 2) * aspect;
+  // the wall angle whose point sits on the frame's side edge: R sin(p) = th (R cos(p) + back)
+  const p = Math.atan(th) + Math.asin(clamp((th * back) / (RADIUS * Math.hypot(1, th)), -1, 1));
+  const edge = p * RADIUS;
+  // The name's own letters run out to 1.15 m each way and the patch is 1 m wide, so between the name and the frame's side
+  // (2 m at 390 x 844) there is no room for a word: all four stand just outside the frame, whole when the room turns.
+  const inner = Math.max(DECAL_INNER_MIN, edge + DECAL_W / 2 + 0.15);
+  const outer = inner + DECAL_W + 0.1;
+  return [-outer, -inner, inner, outer];
 };
 
 /**
@@ -311,7 +366,8 @@ export const minPitch = (fov: number, aspect: number, back = BACK): number => {
 /** Both ends of the tilt the reader may set by dragging, as an offset from the resting tilt. */
 export const lookRange = (fov: number, aspect: number, back = BACK): { min: number; max: number } => ({
   min: Math.min(0, minPitch(fov, aspect, back) - PITCH),
-  max: PITCH_MAX - PITCH,
+  // the top edge of the frame stops short of the opening, whatever the field of view
+  max: Math.min(PITCH_MAX, Math.PI / 2 - rad(fov) / 2 - 0.04) - PITCH,
 });
 
 /** One step of a damped spring. Returns the new place and speed. */

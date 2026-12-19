@@ -1,15 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router';
-import LibraryPage from '@/components/rmh-research/LibraryPage';
+import { lazyPlace } from '@/components/rmh-research/places/lazy-place';
 import libraryCss from '@/components/rmh-research/pages/library.css?url';
-import { parseLibrarySearch } from '@/lib/rmh-research/params';
+import { parseLibrarySearch, type LibrarySearch } from '@/lib/rmh-research/params';
 
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-research/library';
 
 // The library is one member's own list, so nothing is prefetched on the server and the page is kept out of search.
+// The page and its place load on demand, so neither adds to the router's client entry.
 export const Route = createFileRoute('/rmh-research/library')({
-  validateSearch: (search: Record<string, unknown>) => parseLibrarySearch(search),
+  validateSearch: (search: Record<string, unknown>): LibrarySearch => parseLibrarySearch(search),
   head: () => ({
     meta: [
       ...buildMeta({
@@ -22,5 +23,5 @@ export const Route = createFileRoute('/rmh-research/library')({
     ],
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: libraryCss }],
   }),
-  component: LibraryPage,
+  component: lazyPlace(() => import('@/components/rmh-research/LibraryPage')),
 });

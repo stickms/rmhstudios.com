@@ -24,6 +24,8 @@ export interface ResearchersPlaceWords {
   reports: string;
   /** The kind line of the field choice. */
   fieldKind: string;
+  /** The kind line of a researcher's sheet: "Researcher". */
+  researcher: string;
   /** "r 42". */
   r(r: number): string;
   /** "h 30 · 120 works", the second line of a sheet. */
@@ -80,7 +82,7 @@ export function researchersPlace(input: ResearchersPlaceInput, words: Researcher
 
   if (input.status === 'pending') return { ...head, line: words.line(null), sheets: [], state: 'loading' };
   const one = (sheetId: string, title: string, target: PlaceSheet['target']): PlaceSheet[] => [
-    { role: 'leaf', target, record: { id: sheetId, kind: words.title, title, meta: '', open: 'go' } },
+    { role: 'leaf', target, record: { id: sheetId, kind: words.researcher, title, meta: '', open: 'go' } },
   ];
   if (input.status === 'error' || !data) {
     return { ...head, line: words.line(null), sheets: one('register:failed', words.failed, { kind: 'retry' }), state: 'failed' };
@@ -89,7 +91,7 @@ export function researchersPlace(input: ResearchersPlaceInput, words: Researcher
     return {
       ...head,
       line: words.line(0),
-      sheets: one('register:empty', words.empty(field ? words.field(field) : null), { kind: 'href', href: RESEARCHERS_PATH }),
+      sheets: one('register:empty', words.empty(field ? words.field(field) : null), { kind: 'retry' }),
       state: 'empty',
     };
   }
@@ -110,10 +112,10 @@ export function researchersPlace(input: ResearchersPlaceInput, words: Researcher
       target: { kind: 'researcher', id: e.id },
       record: {
         id: `register:researcher:${e.id}`,
-        kind: words.r(e.r),
+        kind: words.researcher,
         title: e.name,
         meta: e.institution ?? '',
-        note: [words.counts(e.h, e.works), note].filter(Boolean).join(' · '),
+        note: [words.r(e.r), words.counts(e.h, e.works), note].filter(Boolean).join(' · '),
         open: 'go',
       },
     });

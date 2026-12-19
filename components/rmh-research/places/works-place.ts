@@ -1,6 +1,6 @@
 /**
  * The place at /rmh-research/authors/$authorId/works: one researcher's papers, as sheets, most cited first or newest
- * first. The order is one choice sheet that prints the other order and goes there. Each paper is a leaf that opens
+ * first. Both orders hang as choices, the one in force marked `current`. Each paper is a leaf that opens
  * the paper (or, for one the site has no address for, its landing page). A longer list is paged through `next` and
  * `prev` and never cut. The way back is the researcher's record, then the researchers, then the lobby. Pure: the
  * page hands in the answer and the words.
@@ -17,11 +17,11 @@ export type WorksOrder = 'cited' | 'newest';
 export const WORKS_MAX_PAGES = 50;
 
 export interface WorksPlaceWords {
-  /** "Papers". */
+  /** "Papers by Ada Lovelace", or "Papers" before the name is known. */
   title: string;
   /** The researcher's name once known, else ''. */
   name: string;
-  /** The line under the title: the name, and the count or the note that only the top ten are listed. */
+  /** The line under the title: the count, or the note that only the top ten are listed. */
   line(total: number | null, top: boolean): string;
   /** The kind word of the record and of the way back to it. */
   researcher: string;
@@ -107,14 +107,14 @@ export function worksPlace(input: WorksPlaceInput, words: WorksPlaceWords): Plac
   }
   const papers = data.results.map((w) => paperSheet(w, words)).filter((s): s is PlaceSheet => s !== null);
   if (papers.length === 0) {
-    return { ...head, line: words.line(0, false), sheets: one('works:empty', words.none, { kind: 'href', href: recordHref }), state: 'empty' };
+    return { ...head, line: words.line(0, false), sheets: one('works:empty', words.none, { kind: 'retry' }), state: 'empty' };
   }
-  // A two-way choice prints the other state and goes there.
-  const other: WorksOrder = order === 'cited' ? 'newest' : 'cited';
-  const choice: PlaceSheet = {
+  // Both orders hang, the one in force marked.
+  const choices: PlaceSheet[] = (['cited', 'newest'] as const).map((o) => ({
     role: 'choice',
-    target: { kind: 'href', href: worksAddress(authorId, other, 1) },
-    record: { id: `works:order:${other}`, kind: words.order, title: other === 'cited' ? words.cited : words.newest, meta: '', open: 'go' },
-  };
-  return { ...head, line: words.line(data.total, top), sheets: [choice, ...papers], state: 'ready' };
+    current: o === order,
+    target: { kind: 'href', href: worksAddress(authorId, o, 1) },
+    record: { id: `works:order:${o}`, kind: words.order, title: o === 'cited' ? words.cited : words.newest, meta: '', open: 'go' },
+  }));
+  return { ...head, line: words.line(data.total, top), sheets: [...choices, ...papers], state: 'ready' };
 }

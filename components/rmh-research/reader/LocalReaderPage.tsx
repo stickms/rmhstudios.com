@@ -69,7 +69,7 @@ export default function LocalReaderPage() {
             lead={<span className="rd-lead">{<bdi dir="auto">{file.name}</bdi>}</span>}
             trail={another}
             folds={(api) => (
-              <details className="rd-fold" id="rd-fold-passages" open={passages} onToggle={(e) => setPassages(e.currentTarget.open)}>
+              <details className="rd-fold" id="rd-fold-passages" open={passages} data-rd-tool-open={passages ? "" : undefined} onToggle={(e) => setPassages(e.currentTarget.open)}>
                 <summary className="rd-fold-summary">{t('rr-ps-title', { defaultValue: 'Key passages' })}</summary>
                 <div className="rd-fold-body">
                   <PassagesPanel
@@ -108,7 +108,6 @@ export default function LocalReaderPage() {
         <SheetRecord
           kind={t('pp-rd-kind-reader', { defaultValue: 'Reader' })}
           title={t('rr-rd-local-title', { defaultValue: 'Read a PDF you have' })}
-          lines={[t('pp-rd-local-line', { defaultValue: 'The file stays on this device.' })]}
         />
         <div
           className="rd-drop"

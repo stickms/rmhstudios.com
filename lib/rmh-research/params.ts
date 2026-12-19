@@ -32,7 +32,8 @@ export interface ResearchSearch {
   page?: number;
   from?: number;
   to?: number;
-  oa?: '1';
+  /** A plain 1, so the address reads `oa=1` (a string "1" would be written `oa=%221%22`). */
+  oa?: 1;
   sort?: ResearchSort;
   /** An OpenAlex field id, 11 to 36. */
   field?: number;
@@ -94,7 +95,7 @@ export function parseResearchSearch(raw: Record<string, unknown>): ResearchSearc
   if (from) out.from = from;
   const to = int(raw.to, 1500, 2100);
   if (to) out.to = to;
-  if (raw.oa === '1' || raw.oa === 1 || raw.oa === true) out.oa = '1';
+  if (raw.oa === '1' || raw.oa === 1 || raw.oa === true) out.oa = 1;
   const sort = oneOf(raw.sort, ['relevance', 'cited', 'newest'] as const);
   if (sort && sort !== 'relevance') out.sort = sort;
   const field = int(raw.field, 11, 36);

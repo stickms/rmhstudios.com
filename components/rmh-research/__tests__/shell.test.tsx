@@ -47,6 +47,8 @@ vi.mock('@/components/rmh-research/paper/AskField', () => ({
 const { SECTION_OF, SECTIONS, pageKeyFor } = await import('@/components/rmh-research/page-keys');
 const { SheetHead, SheetFoot } = await import('@/components/rmh-research/sheet-chrome');
 const Layout = (await import('@/components/rmh-research/Layout')).default;
+const { RoomContext } = await import('@/components/rmh-research/silo/RoomHost');
+const { default: StackNav } = await import('@/components/rmh-research/paper/StackNav');
 
 /** Route ids the router gives each file under app/routes/rmh-research (index files end in a slash). */
 function routeIds(): string[] {
@@ -137,20 +139,38 @@ describe('the sheet head and foot', () => {
     expect(out).toContain(`href="/login?callbackURL=${encodeURIComponent('/rmh-research/authors/A123')}"`);
   });
 
-  it('leads from the head to the section\'s own place by a real link that names it', () => {
+  it('names the lobby by its own name in the head of a sheet opened by its address, with one search field', () => {
     const out = renderToString(createElement(SheetHead, { page: 'author' }));
-    expect(out).toMatch(/<a[^>]*href="\/rmh-research\/authors"[^>]*class="pp-head-section">Researchers</);
+    expect(out).toMatch(/<a[^>]*href="\/rmh-research"[^>]*class="pp-head-section">RMH Research</);
+    expect(out).not.toContain('Researchers');
     expect(out).toContain('role="search"');
   });
 
-  it('says Home, not the section, on a section index whose title is the section, and keeps one search field there', () => {
+  it('names the place a sheet was taken from, and links there', () => {
+    router.pathname = '/rmh-research/paper/W2741809807';
+    const from = (place: unknown) =>
+      renderToString(
+        createElement(RoomContext.Provider, { value: { stack: { current: place } } as never }, createElement(StackNav, { part: 'from', fallback: createElement('i', null, 'lobby') })),
+      );
+    const taken = {
+      id: '/rmh-research/fields/mathematics',
+      title: 'Mathematics',
+      sheets: [{ role: 'leaf', target: { kind: 'paper', workId: 'W2741809807' }, record: { id: 'p1', kind: 'Paper', title: 'A paper', meta: '' } }],
+    };
+    expect(from(taken)).toMatch(/<a class="pp-head-section" href="\/rmh-research\/fields\/mathematics"[^>]*><bdi dir="auto">Mathematics<\/bdi><\/a>/);
+    // a place that does not hold this sheet is not where it was taken from
+    expect(from({ ...taken, sheets: [] })).toBe('<i>lobby</i>');
+    expect(from(null)).toBe('<i>lobby</i>');
+  });
+
+  it('says the lobby, not Home or the section, on a section index, and keeps one search field there', () => {
     const out = renderToString(createElement(SheetHead, { page: 'authors' }));
-    expect(out).toMatch(/class="pp-head-section">Home</);
+    expect(out).toMatch(/class="pp-head-section">RMH Research</);
     expect(out).not.toContain('Researchers');
     // the sheet's own "Find a researcher" is the one field; the search sheet likewise
     expect(out).not.toContain('role="search"');
     expect(renderToString(createElement(SheetHead, { page: 'search' }))).not.toContain('role="search"');
-    expect(renderToString(createElement(SheetHead, { page: 'fields' }))).toMatch(/class="pp-head-section">Home</);
+    expect(renderToString(createElement(SheetHead, { page: 'fields' }))).toMatch(/class="pp-head-section">RMH Research</);
   });
 
   it('writes the home word where a page is in no section', () => {

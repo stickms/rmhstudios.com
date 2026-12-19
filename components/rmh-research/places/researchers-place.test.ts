@@ -11,6 +11,7 @@ const words: ResearchersPlaceWords = {
   fields: 'Fields',
   reports: 'Reports',
   fieldKind: 'Field',
+  researcher: 'Researcher',
   r: (r) => `r ${r}`,
   counts: (h, works) => `${h != null ? `h ${h} · ` : ''}${works} works`,
   field: (id) => `field ${id}`,
@@ -49,8 +50,8 @@ describe('the researchers place', () => {
     expect(place.sheets.length).toBeLessThanOrEqual(placeCapacity(PLACE_ROWS));
     expect(new Set(place.sheets.map((s) => s.record.id)).size).toBe(25);
     expect(place.sheets.every((s) => s.role === 'leaf' && s.target.kind === 'researcher')).toBe(true);
-    expect(place.sheets[0]?.record).toMatchObject({ kind: 'r 90', title: 'Person 0', meta: '' });
-    expect(place.sheets[1]?.record).toMatchObject({ meta: 'Somewhere University', note: 'h 40 · 201 works · field 17' });
+    expect(place.sheets[0]?.record).toMatchObject({ kind: 'Researcher', title: 'Person 0', meta: '', note: 'r 90 · 200 works' });
+    expect(place.sheets[1]?.record).toMatchObject({ meta: 'Somewhere University', note: 'r 89 · h 40 · 201 works · field 17' });
     expect(place.line).toBe('25 measured');
   });
 

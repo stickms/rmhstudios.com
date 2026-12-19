@@ -10,7 +10,7 @@ const words: FieldPlaceWords = {
   fields: 'Fields',
   lobby: 'RMH Research',
   topic: 'Topic',
-  page: 'Page',
+  researcher: 'Researcher',
   researchers: 'Researchers in Chemistry',
   works: (n) => `${n} works`,
   failed: 'The feed did not answer.',

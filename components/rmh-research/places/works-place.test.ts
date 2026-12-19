@@ -6,16 +6,16 @@ import { placeCapacity, PLACE_CHOICES_MAX, PLACE_ROWS } from '../silo/silo-math'
 import { worksAddress, worksPlace, type WorksPlaceInput, type WorksPlaceWords } from './works-place';
 
 const words: WorksPlaceWords = {
-  title: 'Papers',
+  title: 'Papers by Ada Lovelace',
   name: 'Ada Lovelace',
-  line: (n, top) => ['Ada Lovelace', top ? 'The ten most cited papers' : n ? `${n} papers` : null].filter(Boolean).join(' · '),
+  line: (n, top) => (top ? 'The ten most cited papers' : n ? `${n} papers` : ''),
   researcher: 'Researcher',
   researchers: 'Researchers',
   lobby: 'RMH Research',
   paper: 'Paper',
   untitled: 'Untitled',
   etAl: 'et al.',
-  order: 'Order',
+  order: 'Sort',
   cited: 'Most cited',
   newest: 'Newest',
   range: (a, b) => `Papers ${a} to ${b}`,
@@ -62,24 +62,30 @@ describe("a researcher's papers place", () => {
     expect(worksAddress('A5', 'newest', 2)).toBe(placeIdOf('/rmh-research/authors/A5/works', { sort: 'newest', page: 2 }));
   });
 
-  it('hangs the order choice first, then one leaf per paper in order, within the wall', () => {
-    expect(place.state).toBe('ready');
-    expect(place.sheets).toHaveLength(21);
-    expect(place.sheets.length).toBeLessThanOrEqual(placeCapacity(PLACE_ROWS));
-    expect(new Set(place.sheets.map((s) => s.record.id)).size).toBe(21);
-    const choices = place.sheets.filter((s) => s.role === 'choice');
-    expect(choices).toHaveLength(1);
-    expect(choices.length).toBeLessThanOrEqual(PLACE_CHOICES_MAX);
-    expect(place.sheets[0]?.role).toBe('choice');
-    expect(place.sheets.slice(1).every((s) => s.role === 'leaf' && s.target.kind === 'paper')).toBe(true);
-    expect(place.sheets[1]?.record).toMatchObject({ kind: 'Paper', title: 'Paper 0', meta: 'Ada Lovelace, 2020, Nature', note: 'Computer Science' });
+  it('is titled with the researcher, and its line is the count', () => {
+    expect(place.title).toBe('Papers by Ada Lovelace');
+    expect(place.line).toBe('20 papers');
   });
 
-  it('prints the other order and goes there', () => {
-    expect(place.sheets[0]).toMatchObject({ record: { title: 'Newest', kind: 'Order' }, target: { kind: 'href', href: '/rmh-research/authors/A5/works?sort=newest' } });
+  it('hangs both orders first, then one leaf per paper in order, within the wall', () => {
+    expect(place.state).toBe('ready');
+    expect(place.sheets).toHaveLength(22);
+    expect(place.sheets.length).toBeLessThanOrEqual(placeCapacity(PLACE_ROWS));
+    expect(new Set(place.sheets.map((s) => s.record.id)).size).toBe(22);
+    const choices = place.sheets.filter((s) => s.role === 'choice');
+    expect(choices).toHaveLength(2);
+    expect(choices.length).toBeLessThanOrEqual(PLACE_CHOICES_MAX);
+    expect(place.sheets.slice(0, 2).every((s) => s.role === 'choice')).toBe(true);
+    expect(place.sheets.slice(2).every((s) => s.role === 'leaf' && s.target.kind === 'paper')).toBe(true);
+    expect(place.sheets[2]?.record).toMatchObject({ kind: 'Paper', title: 'Paper 0', meta: 'Ada Lovelace, 2020, Nature', note: 'Computer Science' });
+  });
+
+  it('marks the order in force and goes to the other', () => {
+    expect(place.sheets[0]).toMatchObject({ current: true, record: { title: 'Most cited', kind: 'Sort' }, target: { kind: 'href', href: '/rmh-research/authors/A5/works' } });
+    expect(place.sheets[1]).toMatchObject({ current: false, record: { title: 'Newest' }, target: { kind: 'href', href: '/rmh-research/authors/A5/works?sort=newest' } });
     const newest = worksPlace(input({ order: 'newest' }), words);
     expect(newest.id).toBe('/rmh-research/authors/A5/works?sort=newest');
-    expect(newest.sheets[0]).toMatchObject({ record: { title: 'Most cited' }, target: { kind: 'href', href: '/rmh-research/authors/A5/works' } });
+    expect(newest.sheets.filter((s) => s.current).map((s) => s.record.title)).toEqual(['Newest']);
   });
 
   it('hangs the record, the researchers and the lobby behind it', () => {
@@ -102,7 +108,7 @@ describe("a researcher's papers place", () => {
 
   it('lists the ten most cited alone when the index holds only the top, with no next', () => {
     const top = worksPlace(input({ data: list(10, { mode: 'top', total: 10 }) }), words);
-    expect(top.line).toBe('Ada Lovelace · The ten most cited papers');
+    expect(top.line).toBe('The ten most cited papers');
     expect(top.next).toBeUndefined();
   });
 
@@ -114,8 +120,8 @@ describe("a researcher's papers place", () => {
       ],
     });
     const p = worksPlace(input({ data }), words);
-    expect(p.sheets).toHaveLength(2);
-    expect(p.sheets[1]?.target).toEqual({ kind: 'external', href: 'https://example.org/p' });
+    expect(p.sheets).toHaveLength(3);
+    expect(p.sheets[2]?.target).toEqual({ kind: 'external', href: 'https://example.org/p' });
   });
 
   it('is one sheet when failed or empty, and no sheets while loading', () => {

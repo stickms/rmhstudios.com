@@ -129,8 +129,6 @@ export type SiloOptions = {
   onFirstFrame(): void;
   /** The WebGL context was lost and will not come back; show the flat page. */
   onLost(): void;
-  /** The reader pulled past the end of the place (the detent) or flicked past it: the page navigates to prev, next or back[0]. */
-  onLeave(to: 'prev' | 'next' | 'back'): void;
   /** The row at the eye changed (0 is the eye row of the place). The page keeps it for the history entry. */
   onRow(n: number): void;
 };

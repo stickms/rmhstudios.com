@@ -130,6 +130,41 @@ const Slot = createContext<{ canvas: (el: HTMLCanvasElement | null) => void; pro
 export const FIRST_FRAME_MS = 4500;
 
 const onHome = (el: Element | null): boolean => el?.closest('.rr')?.getAttribute('data-rr-page') === 'home';
+/** The page is the room's own (home, or a list the wall draws): the room starts at once and the document waits for it. */
+const onWall = (el: Element | null): boolean => {
+  const rr = el?.closest('.rr');
+  return !!rr && (rr.getAttribute('data-rr-page') === 'home' || rr.hasAttribute('data-rr-place'));
+};
+
+/**
+ * Printable keys typed before TypeAnywhere (loaded on demand) is listening, kept from the first paint so none is lost,
+ * and replayed by it once it is (a few words a second is a fast typist; the chunk comes in well under that, but the
+ * dev server and a slow phone do not). `live` is set by TypeAnywhere when its own listener is up; `text` is what was
+ * typed and `enter` whether Enter followed.
+ */
+export const earlyKeys = { text: '', enter: false, live: false, at: 0 };
+const EARLY_MAX = 200;
+const takeEarly = (e: KeyboardEvent, mode: RoomMode): void => {
+  if (earlyKeys.live || mode === 'flat' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  // only where the room takes keys: the lobby and the places, never a paper or another leaf
+  const rr = document.querySelector('.rr');
+  if (!rr || !(rr.getAttribute('data-rr-page') === 'home' || rr.hasAttribute('data-rr-place'))) return;
+  const target = e.target instanceof Element ? e.target : null;
+  if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"], [role="alertdialog"], dialog, [role="menu"], [role="listbox"]')) return;
+  const now = Date.now();
+  // keys from a long while ago belong to nobody
+  if (now - earlyKeys.at > 8000) {
+    earlyKeys.text = '';
+    earlyKeys.enter = false;
+  }
+  if (e.key.length === 1 && e.key !== ' ' && e.key !== '/' && !earlyKeys.enter && earlyKeys.text.length < EARLY_MAX) {
+    earlyKeys.text += e.key;
+    earlyKeys.at = now;
+  } else if (e.key === 'Enter' && earlyKeys.text) {
+    earlyKeys.enter = true;
+    earlyKeys.at = now;
+  }
+};
 
 /** Keeps the room for as long as the layout is mounted: every page of the microsite, and no other. */
 const canvasIds = new WeakMap<HTMLCanvasElement, number>();
@@ -190,12 +225,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     // On home the room is the page, so it starts now. Behind a page it waits for the browser to be idle.
     let idle = 0;
     const ric = typeof window.requestIdleCallback === 'function';
-    if (onHome(canvas)) start();
+    if (onWall(canvas)) start();
     else idle = ric ? window.requestIdleCallback(start, { timeout: 2000 }) : window.setTimeout(start, 800);
     // Home with no first frame in time: the document is the page. A room that arrives later may still take over
     // (Room.tsx). Behind a page nothing waits on the room, so there is nothing to give up.
     const late = window.setTimeout(() => {
-      if (modeRef.current === 'pending' && onHome(canvas)) setMode('flat');
+      if (modeRef.current === 'pending' && onWall(canvas)) setMode('flat');
     }, FIRST_FRAME_MS);
     return () => {
       gone = true;
@@ -206,6 +241,14 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(late);
     };
   }, [els.canvas, setMode]);
+
+  // Keys typed before the room's search input is up are kept for it (`earlyKeys`).
+  useEffect(() => {
+    earlyKeys.live = false;
+    const onKey = (e: KeyboardEvent) => takeEarly(e, modeRef.current);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Without the room nothing else moves focus: after a navigation to another page of the microsite it goes to the
   // page, as it does when a sheet lands (Room.tsx), and never on first load. With the room running, Room.tsx does it

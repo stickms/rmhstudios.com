@@ -131,10 +131,10 @@ describe('where the sheets hang', () => {
   it('puts the eye row on the even columns and the row under it on the odd ones', () => {
     expect(titleSlot().y).toBe(RING_Y);
     expect(titleSlot().col).toBe(0);
-    for (let i = 0; i < 5; i++) {
-      expect(placeSlot(i)!.col % 2).toBe(0);
-      expect(placeSlot(i)!.y).toBe(RING_Y);
-    }
+    // the order no longer runs along the eye row (it runs outward from the title sheet), so the row is read by its cells
+    const eye = Array.from({ length: placeCapacity() }, (_, i) => placeSlot(i)!).filter((s) => s.row === 0);
+    expect(eye.map((s) => s.col).sort((a, b) => a - b)).toEqual([2, 4, 6, 8, 10]);
+    for (const s of eye) expect(s.y).toBe(RING_Y);
     for (let i = 0; i < PLACE_BACK_SLOTS; i++) {
       expect(backSlot(i)!.col % 2).toBe(1);
       expect(backSlot(i)!.y).toBe(BELOW_Y);
@@ -189,7 +189,7 @@ describe('the name on the wall', () => {
   });
 
   it('stands over a ring sheet each time it is painted', () => {
-    const ringCols = [titleSlot(), ...Array.from({ length: 5 }, (_, i) => placeSlot(i)!)].map((s) => s.col);
+    const ringCols = [titleSlot(), ...Array.from({ length: placeCapacity() }, (_, i) => placeSlot(i)!).filter((s) => s.row === 0)].map((s) => s.col);
     for (let k = 0; k < NAME_COPIES; k++) expect(ringCols).toContain((k * COLS) / NAME_COPIES);
   });
 });
@@ -672,18 +672,54 @@ describe('places', () => {
   it('has the plan’s sizes', () => {
     expect(PLACE_ROWS).toBe(8);
     expect(PLACE_ROWS_LITE).toBe(PLACE_ROWS);
-    expect(PLACE_CHOICES_MAX).toBe(4);
+    expect(PLACE_CHOICES_MAX).toBe(5);
     expect(placeCapacity(PLACE_ROWS)).toBe(47);
     expect(placeCapacity(PLACE_ROWS_LITE)).toBe(47);
     for (const r of rows) expect(placeCapacity(r)).toBe(5 + 6 * (r - 1));
   });
 
-  it('gives sheets in reading order: the eye row, then the checkerboard', () => {
-    expect(Array.from({ length: 5 }, (_, i) => placeSlot(i)!.col)).toEqual([2, 4, 6, 8, 10]);
-    expect(Array.from({ length: 6 }, (_, i) => placeSlot(5 + i)!.col)).toEqual([1, 3, 5, 7, 9, 11]);
-    expect(Array.from({ length: 6 }, (_, i) => placeSlot(11 + i)!.col)).toEqual([0, 2, 4, 6, 8, 10]);
+  it('gives sheets in reading order: outward from the title sheet, the reader’s right first, sides alternating', () => {
+    // the neighbours at 60 degrees, the two above them at 30, the sheet over the title, then the two above those
+    expect(Array.from({ length: 8 }, (_, i) => placeSlot(i)!).map((s) => [s.col, s.row])).toEqual([
+      [2, 0],
+      [10, 0],
+      [1, 1],
+      [11, 1],
+      [0, 2],
+      [3, 1],
+      [9, 1],
+      [4, 0],
+    ]);
     expect(placeSlot(0)).toEqual({ col: 2, row: 0, y: RING_Y });
-    expect(placeSlot(5)).toEqual({ col: 1, row: 1, y: RING_Y + ROW_H });
+    expect(placeSlot(2)).toEqual({ col: 1, row: 1, y: RING_Y + ROW_H });
+    // every cell of the checkerboard is used once
+    const all = Array.from({ length: placeCapacity() }, (_, i) => placeSlot(i)!);
+    for (const s of all) expect(s.col % 2).toBe(s.row === 0 ? 0 : s.row % 2);
+  });
+
+  it('stacks a tall window’s place over the title sheet: column 0 in every row first, then the columns beside it', () => {
+    const tall = Array.from({ length: placeCapacity() }, (_, i) => placeSlot(i, { tall: true })!);
+    expect(tall.slice(0, 7).map((s) => [s.col, s.row])).toEqual([1, 2, 3, 4, 5, 6, 7].map((r) => [0, r]));
+    expect(tall.slice(7, 11).map((s) => [s.col, s.row])).toEqual([
+      [2, 0],
+      [10, 0],
+      [2, 1],
+      [10, 1],
+    ]);
+    // the first sheet is the one right over the title sheet, a whole row up
+    expect(tall[0]!.y - titleSlot().y).toBeCloseTo(ROW_H, 9);
+    expect(new Set(tall.map((s) => `${s.col}/${s.row}`)).size).toBe(placeCapacity());
+    // the name's strip stays bare under the tall lattice as well
+    const top = NAME_Y + (NAME_H * NAME_FILL) / 2;
+    const foot = NAME_Y - (NAME_H * NAME_FILL) / 2;
+    for (let row = 0; row < PLACE_ROWS; row++) {
+      for (const s of tall) {
+        const y = s.y - row * ROW_H;
+        expect(y - SHEET_H / 2 > top || y + SHEET_H / 2 < foot).toBe(true);
+      }
+    }
+    // a guest in a tall window takes a column no sheet uses
+    for (let row = 0; row < 4; row++) expect(guestSlot(row, false, 0, true).col % 2).toBe(1);
   });
 
   it('has no slot past the capacity, or at a bad index', () => {

@@ -1,7 +1,8 @@
 /**
  * The sheet's place among its neighbours, and the way to them (loaded lazily by sheet-chrome.tsx, so the room's content
  * stays out of the layout's entry). `part="head"` is "Previous", "3 of 11" and "Next" in the head; `part="foot"` is the
- * next and previous sheets named by their titles, in the foot. Both are plain links, so the turn to a neighbour is never
+ * next and previous sheets named by their titles, in the foot; `part="from"` is the head's first word, the place the
+ * sheet was taken from, which falls back to `fallback` (the lobby) when there is none. All are plain links, so the turn to a neighbour is never
  * the only way, and both work with or without the scene.
  *
  * The stack is the leaves of the place the sheet was opened from, as the wall hung them: the last place a list page
@@ -14,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useRoom } from '../silo/RoomHost';
 import { herePath, stackOf, type StackItem, type StackPlace } from './stack';
 
-export type StackPart = 'head' | 'foot';
+export type StackPart = 'head' | 'foot' | 'from';
 
 /** The sheet's place among the leaves of the place it came from, or null (an address opened directly, or a sheet alone). */
 export function useStack(): StackPlace | null {
@@ -22,6 +23,14 @@ export function useStack(): StackPlace | null {
   const here = useRouterState({ select: (s) => ({ path: s.location.pathname, search: s.location.searchStr }) });
   const place = room.stack.current;
   return place ? stackOf(place.sheets, herePath(here.path, here.search)) : null;
+}
+
+/** The place the sheet was opened from, when that place holds it: where the head's first word leads, named as it is. */
+export function useFrom(): { href: string; title: string } | null {
+  const room = useRoom();
+  const here = useRouterState({ select: (s) => ({ path: s.location.pathname, search: s.location.searchStr }) });
+  const place = room.stack.current;
+  return place && stackOf(place.sheets, herePath(here.path, here.search)) ? { href: place.id, title: place.title } : null;
 }
 
 function Neighbour({ item, children, className, label }: { item: StackItem; children: ReactNode; className?: string; label?: string }) {
@@ -43,9 +52,19 @@ function Neighbour({ item, children, className, label }: { item: StackItem; chil
   );
 }
 
-export default function StackNav({ part }: { part: StackPart }) {
+export default function StackNav({ part, fallback }: { part: StackPart; fallback?: ReactNode }) {
   const { t, i18n } = useTranslation('c-rmh-research');
   const place = useStack();
+  const from = useFrom();
+  if (part === 'from') {
+    return from ? (
+      <Neighbour item={{ href: from.href, path: from.href, title: from.title, kind: '' }} className="pp-head-section">
+        <bdi dir="auto">{from.title}</bdi>
+      </Neighbour>
+    ) : (
+      <>{fallback}</>
+    );
+  }
   if (!place || place.count < 2) return null;
   if (part === 'head') {
     const num = new Intl.NumberFormat(i18n.language);

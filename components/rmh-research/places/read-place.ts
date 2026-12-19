@@ -30,13 +30,11 @@ export interface ReadPlaceWords {
   lobby: string;
   reports: string;
   library: string;
-  /** The kind line of the PDF sheet and of a paper's sheet. */
-  page: string;
+  /** The kind line of the PDF sheet ("Reader") and of a paper's sheet. */
+  reader: string;
   paper: string;
   /** "Read a PDF you have". */
   own: string;
-  /** What the PDF sheet says about the file. */
-  ownNote: string;
   untitled: string;
   etAl: string;
   field(id: number): string;
@@ -59,7 +57,7 @@ export function readPlace(feed: ReadFeed, words: ReadPlaceWords): Place {
   const own: PlaceSheet = {
     role: 'leaf',
     target: { kind: 'href', href: READ_OWN },
-    record: { id: 'read:own', kind: words.page, title: words.own, meta: '', note: words.ownNote, open: 'go' },
+    record: { id: 'read:own', kind: words.reader, title: words.own, meta: '', open: 'go' },
   };
   const seen = new Set<string>();
   const papers: PlaceSheet[] = [];

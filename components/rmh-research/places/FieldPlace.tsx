@@ -10,7 +10,7 @@
 import { getRouteApi } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { fieldFeedQueryOptions } from '@/lib/rmh-research/scholar.queries';
+import { fieldFeedQueryOptions, pulseQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { fieldBySlug } from '@/lib/rmh-research/scholar/fields';
 import { Act } from '../paper/controls';
 import { figureLocale } from '../paper/figures';
@@ -34,20 +34,27 @@ export default function FieldPlace() {
   const { words } = useSiloContent({ quiet: true });
   const field = fieldBySlug(fieldId);
   const feed = useQuery(fieldFeedQueryOptions(fieldId));
+  // The count is the pulse's, the one Fields hangs, so the same field shows the same figure in both places.
+  const pulse = useQuery(pulseQueryOptions());
   if (!field) return null;
   const name = names.field(field.id);
   const domain = names.domain(field.domain);
   // A date or a name in the reader's script, set inside a line written in another, keeps its own order (the Unicode isolates).
   const isolate = (v: string) => `\u2068${v}\u2069`;
-  const since = feed.data
-    ? new Intl.DateTimeFormat(figureLocale(i18n.language), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-        new Date(feed.data.since),
-      )
+  const articles = pulse.data?.fields.find((f) => f.id === field.id)?.count;
+  const since = pulse.data
+    ? new Intl.DateTimeFormat(figureLocale(i18n.language), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(pulse.data.since))
     : '';
-  const typed =
-    feed.data && feed.data.mode !== 'top'
-      ? t('pp-field-typed', { defaultValue: '{{domain}} · {{n}} works since {{since}}', domain: isolate(domain), n: fig(feed.data.total), since: isolate(since) })
-      : domain;
+  const typed = articles
+    ? t('pp-pl-field-typed', {
+        defaultValue_one: '{{domain}} · {{n}} article since {{since}}',
+        defaultValue: '{{domain}} · {{n}} articles since {{since}}',
+        count: articles,
+        domain: isolate(domain),
+        n: fig(articles),
+        since: isolate(since),
+      })
+    : domain;
   const state: FieldFeedState = feed.data
     ? {
         status: 'ready',
@@ -63,7 +70,7 @@ export default function FieldPlace() {
     fields: t('rr-nav-fields', { defaultValue: 'Fields' }),
     lobby: t('lk-crumb-home', { defaultValue: 'RMH Research' }),
     topic: t('rr-tp-topic', { defaultValue: 'Topic' }),
-    page: t('rr-silo-kind-page', { defaultValue: 'Page' }),
+    researcher: t('pp-rs-kind', { defaultValue: 'Researcher' }),
     researchers: t('pp-field-people-act', { defaultValue: 'Researchers in {{field}}', field: name }),
     works: (n) => t('pp-works-count', { defaultValue: '{{n}} works', n: fig(n) }),
     failed: t('pp-field-failed', { defaultValue: 'OpenAlex did not answer, so the field’s papers are missing.' }),

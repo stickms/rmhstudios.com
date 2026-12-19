@@ -6,7 +6,7 @@
  * related papers for members, the reader's own copy once kept, and the sources. OpenAlex first; Crossref, DataCite,
  * arXiv and PubMed hold the papers OpenAlex does not, and the Sources part names which index gave each part.
  */
-import { useMemo, useState, type ReactNode, type Ref } from 'react';
+import { Fragment, useMemo, useState, type ReactNode, type Ref } from 'react';
 import { Link, useParams } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -484,16 +484,29 @@ function WorkBody({ work }: { work: Work }) {
       {t('rr-wk-cite', { defaultValue: 'Cite' })}
     </Act>
   );
+  // A kept paper opens where the reader left it, and the act says so.
+  const resumeAt = readable ? (saved.signedIn ? saved.item?.lastPage : local?.page) : null;
   const readAct = readable ? (
     <Act primary to="/rmh-research/read/$paperId" params={{ paperId: work.id }}>
-      {t('rr-xrow-read', { defaultValue: 'Read here' })}
+      {resumeAt && resumeAt > 1
+        ? t('pp-pl-resume', { defaultValue: 'Resume on page {{n}}', n: new Intl.NumberFormat(i18n.language).format(resumeAt) })
+        : t('rr-xrow-read', { defaultValue: 'Read here' })}
     </Act>
   ) : host ? (
     <Act primary href={host} external>
       {hostLabel(host)}
     </Act>
   ) : null;
-  const typed = [work.type ? upper(work.type.replace(/-/g, ' ')) : null, work.venue, date, work.publisher].filter(Boolean).join(' · ');
+  // Each item keeps its own direction: an Arabic date beside a Latin venue is two runs, not one scrambled line.
+  const typedParts = [work.type ? upper(work.type.replace(/-/g, ' ')) : null, work.venue, date, work.publisher].filter(Boolean);
+  const typed = typedParts.length
+    ? typedParts.map((part, i) => (
+        <Fragment key={i}>
+          {i ? ' · ' : null}
+          <bdi dir="auto">{part}</bdi>
+        </Fragment>
+      ))
+    : null;
   const kept = saved.signedIn ? !!saved.item : !!local;
 
   return (
@@ -502,7 +515,7 @@ function WorkBody({ work }: { work: Work }) {
         kind={t('pp-wk-kind', { defaultValue: 'Paper' })}
         title={<bdi dir="auto">{work.title || t('rr-untitled', { defaultValue: 'Untitled' })}</bdi>}
         lines={work.authors.length ? [<Authors key="by" work={work} />] : []}
-        typed={typed || undefined}
+        typed={typed ?? undefined}
         stamps={
           work.locations.isOpenAccess || stamp ? (
             <>

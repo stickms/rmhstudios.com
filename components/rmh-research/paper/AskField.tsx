@@ -225,7 +225,7 @@ export function AskField({ initial = '', keep, autoFocus, variant = 'head', labe
                 }}
                 onMouseEnter={() => setActive(i)}
               >
-                <span className="pp-ask-kind">{o.kind === 'author' ? t('rr-kind-person', { defaultValue: 'Person' }) : t('rr-kind-paper', { defaultValue: 'Paper' })}</span>
+                <span className="pp-ask-kind">{o.kind === 'author' ? t('rr-find-k-person', { defaultValue: 'Researcher' }) : t('rr-kind-paper', { defaultValue: 'Paper' })}</span>
                 <span>
                   <bdi dir="auto">{o.label}</bdi>
                   {o.hint ? <bdi dir="auto" className="pp-ask-hint">{o.hint}</bdi> : null}
@@ -235,7 +235,8 @@ export function AskField({ initial = '', keep, autoFocus, variant = 'head', labe
           </ul>
         </span>
         {/* A page's own field has its word to press; the head's is the label before it, and Enter does the rest. */}
-        <button type="submit" className={head ? 'pp-vh' : 'pp-act pp-ask-go'} data-primary={head ? undefined : ''}>
+        {/* The room's field (onText) is drawn by the title sheet; its submit button is never drawn, so Enter in the field sends and Tab skips it. */}
+        <button type="submit" tabIndex={onText ? -1 : undefined} className={head ? 'pp-vh' : 'pp-act pp-ask-go'} data-primary={head ? undefined : ''}>
           {word}
         </button>
       </form>

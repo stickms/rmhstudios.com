@@ -55,8 +55,12 @@ function Chrome({ children }: { children?: ReactNode }) {
   const key = children ? 'status' : leaf;
   // The page is a place the room draws as a list on its wall (silo/room-routes.ts), and not a held sheet.
   // An address on such a route can still be a leaf (a library view, a PDF of your own): placeIdOf says which.
+  // Read from the committed address (`resolvedLocation`): `location` moves when a navigation starts, the matches when it ends.
   const placeRoute = useRouterState({
-    select: (s) => PLACES_LIVE.has(s.matches.at(-1)?.routeId ?? '') && placeIdOf(s.location.pathname, s.location.search) !== null,
+    select: (s) => {
+      const at = s.resolvedLocation ?? s.location;
+      return PLACES_LIVE.has(s.matches.at(-1)?.routeId ?? '') && placeIdOf(at.pathname, at.search) !== null;
+    },
   });
   // The boundary below starts clean when the address changes, and again when the matches it holds are replaced: going
   // back from a page that failed changes the address first, while the failed match is still mounted, so the address
@@ -72,6 +76,9 @@ function Chrome({ children }: { children?: ReactNode }) {
   // Home is the room itself; every other page is a sheet held in it.
   const bare = key === 'home';
   const room = useRoom();
+  // With the room running, a place's head, corner and foot are not drawn at all: they are the paper's chrome, which the
+  // wall has no use for, and rendered they would take focus with nothing to show it.
+  const wall = !children && key !== 'status' && placeRoute && room.mode === 'scene';
   // Where the page's first act is drawn again, in the sheet's foot (paper/FirstAct.tsx).
   const [firstSlot, setFirstSlot] = useState<HTMLElement | null>(null);
   return (
@@ -95,10 +102,10 @@ function Chrome({ children }: { children?: ReactNode }) {
             ) : (
               <SheetFirstSlot.Provider value={firstSlot}>
                 <div className="rr-paper">
-                  <SheetHead page={key} />
-                  <SheetCorner />
+                  {wall ? null : <SheetHead page={key} />}
+                  {wall ? null : <SheetCorner />}
                   <div className="rr-paper-page">{page}</div>
-                  <SheetFoot page={key} slotRef={setFirstSlot} />
+                  {wall ? null : <SheetFoot page={key} slotRef={setFirstSlot} />}
                   <span className="rr-paper-veil" aria-hidden="true" />
                 </div>
               </SheetFirstSlot.Provider>

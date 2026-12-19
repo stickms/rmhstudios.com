@@ -28,11 +28,11 @@ import { useSortNames, useReadLine } from '../find-read';
 import { filterView, labView, namedPeople, readView, withKey } from '../find-view';
 import { paperLink } from '../paper-link';
 import PlaceSheet from '../paper/PlaceSheet';
-import { paperEntry } from '../silo/silo-data';
+import { paperEntry, type SiloEntry } from '../silo/silo-data';
 import { useSiloContent } from '../silo/silo-content';
 import { nextPass, sameSearch, stillComing as rowsStillComing } from '../search-passes';
 import { useListFormat, useNumber } from '../shared';
-import { researcherEntry, resultsChoices, resultsPlace } from './results-place';
+import { plausiblePerson, researcherEntry, resultsChoices, resultsPlace } from './results-place';
 
 const route = getRouteApi('/rmh-research/search');
 
@@ -120,27 +120,37 @@ export default function ResultsPlace() {
       : sort === 'newest'
         ? t('pp-sr-by-newest', { defaultValue: 'newest first' })
         : t('pp-sr-by-relevance', { defaultValue: 'by relevance' });
-  const count = (() => {
-    // Nothing matched: the empty sheet says so, and a count above it would only repeat it.
+  // The position on the list and the order, never a figure that is not a total: only an exact total is printed.
+  const range = (() => {
     if (!settled || !data || data.results.length === 0) return '';
-    const n = num(data.total);
-    if (data.kind === 'authors') return t('pp-sr-count-people', { defaultValue_one: '{{n}} researcher', defaultValue: '{{n}} researchers', count: data.total, n });
-    const head = works?.exactTotal
-      ? t('pp-sr-count', { defaultValue_one: '{{n}} paper', defaultValue: '{{n}} papers', count: data.total, n })
-      : t('pp-sr-count-best', { defaultValue_one: '{{n}} best match', defaultValue: '{{n}} best matches', count: data.total, n });
+    const from = (page - 1) * data.perPage + 1;
+    const to = from + data.results.length - 1;
+    const [a, b] = [num(from), num(to)];
+    if (data.kind === 'authors') return t('pp-pl-rs-range', { defaultValue: 'Researchers {{from}} to {{to}}', from: a, to: b });
+    const exact = !!works?.exactTotal;
+    const total = num(data.total);
+    const head =
+      from === to
+        ? exact
+          ? t('pp-pl-range-one-of', { defaultValue: 'Result {{from}} of {{total}}', from: a, total })
+          : t('pp-pl-range-one', { defaultValue: 'Result {{from}}', from: a })
+        : exact
+          ? t('pp-pl-range-of', { defaultValue: 'Results {{from}} to {{to}} of {{total}}', from: a, to: b, total })
+          : t('pp-pl-range', { defaultValue: 'Results {{from}} to {{to}}', from: a, to: b });
     const where = data.source === 'all' ? null : t('pp-sr-in-source', { defaultValue: 'in {{source}}', source: SOURCES[data.source].name });
     return [head, where, sortWords(works?.sortApplied)].filter(Boolean).join(' · ');
   })();
   const pending = works && works.pending.length > 0 && works.results.length > 0 ? works.pending.map((p) => SOURCES[p].name) : [];
-  const typed = count
+  const typed = range
     ? pending.length
-      ? `${count} · ${t('pp-sr-pending', { defaultValue_one: '{{list}} is still answering.', defaultValue: '{{list}} are still answering.', count: pending.length, list: list(pending) })}`
-      : count
+      ? `${range} · ${t('pp-sr-pending', { defaultValue_one: '{{list}} is still answering.', defaultValue: '{{list}} are still answering.', count: pending.length, list: list(pending) })}`
+      : range
     : '';
-  // The allowance: with only the ten closest titles shown today, the sheet says so in place of the count.
+  // The allowance: with only the ten closest titles shown today, the sheet says so in place of the position.
   const line = top && settled ? t('pp-pl-top', { defaultValue: 'Only the ten closest titles are shown today.' }) : typed;
 
   const keep = withKey(s, { q: undefined, institution: undefined, author: undefined, venue: undefined, drop: undefined });
+  const hasPeople = find ? find.people.length > 0 || !!find.lab : plausiblePerson(q);
   const choices = settled && !failed ? resultsChoices({ ...s, q }, find, {
     sort: t('pp-sr-sort', { defaultValue: 'Sort' }),
     sortNames,
@@ -149,15 +159,23 @@ export default function ResultsPlace() {
     show: t('pp-sr-show', { defaultValue: 'Show' }),
     researchers: (name) => t('pp-pl-researchers-named', { defaultValue: 'Researchers named {{q}}', q: name }),
     papers: (name) => t('pp-pl-papers-matching', { defaultValue: 'Papers matching {{q}}', q: name }),
-  }) : [];
-  const rows = !settled || !data ? [] : data.kind === 'works' ? data.results.map((w) => paperEntry('search', w, words)) : data.results.map((r) => researcherEntry(r, { researcher: words.researcher, field: (id) => names.field(id) }));
+  }, hasPeople) : [];
+  // A paper found by another index than OpenAlex alone says which, on the line under its byline.
+  const withFound = (e: SiloEntry | null, found: readonly { source: string }[] | undefined): SiloEntry | null => {
+    // OpenAlex alone is the index every search starts from, so it is not worth a line on every sheet.
+    if (!e || !found?.length || (found.length === 1 && found[0]?.source === 'openalex')) return e;
+    const where = t('rr-row-found', { defaultValue: 'Found in {{list}}', list: list(found.map((f) => (f.source in SOURCES ? SOURCES[f.source as keyof typeof SOURCES].name : f.source))) });
+    return { ...e, record: { ...e.record, note: [e.record.note, where].filter(Boolean).join(' · ') } };
+  };
+  const rows = !settled || !data ? [] : data.kind === 'works' ? data.results.map((w) => withFound(paperEntry('search', w, words), w.found)) : data.results.map((r) => researcherEntry(r, { researcher: words.researcher, field: (id) => names.field(id) }));
   const place = resultsPlace(
     {
       s: { ...s, q } as ResearchSearch,
       state: resolved || asking ? 'loading' : failed ? 'failed' : 'ready',
       rows,
       choices,
-      paging: { page, perPage: data?.perPage ?? 20, total: data?.total ?? 0, hasNext: page < pages },
+      // Only a real total clips the range a neighbour is titled with.
+      paging: { page, perPage: data?.perPage ?? 20, total: works?.exactTotal ? data?.total ?? 0 : 0, hasNext: page < pages },
     },
     {
       title: `${t('rr-sr-for', { defaultValue: 'Results for' })} ${q}`,

@@ -103,6 +103,22 @@ async function savedIds(userId: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.workId));
 }
 
+/**
+ * What a signed-out reader is told about picks: their names and counts (free single records, kept a week) and the ones
+ * OpenAlex does not hold. No list: the papers are the member's (they cost a credit), and the page sends the reader to
+ * the ordinary search for the name.
+ */
+export async function topicNames(picks: readonly TopicPickRef[]): Promise<TopicResponse> {
+  const named = await Promise.all(picks.map(async (p) => ({ ref: p, info: await pickInfo(p) })));
+  return {
+    query: null,
+    matches: null,
+    picks: named.flatMap((n) => (n.info ? [n.info] : [])),
+    missing: named.filter((n) => !n.info).map((n) => n.ref.id),
+    list: null,
+  };
+}
+
 export async function topic(
   who: { userId: string },
   input: { q?: string | undefined; picks: readonly TopicPickRef[]; order: 'cited' | 'newest'; page: number },

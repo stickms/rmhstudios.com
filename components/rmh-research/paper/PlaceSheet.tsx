@@ -7,7 +7,7 @@
  *
  *  - one link per sheet, in the order the sheets hang (`placeSlot`): the choices (sorts, filters) first, as the links
  *    they are, with `aria-current` on the one in force, then the content; after them the way back and the neighbours
- *    (`prev`, `next`);
+ *    (`prev`, `next`, which the wall hangs as sheets of the place and the ring finds there);
  *  - a place that is loading shows its blanks as a loading line; a failed or empty place is its one sentence, and the
  *    failed one asks again;
  *  - `extra` is what only the document has (a census table, a pager, a picker). It is not rendered while the room runs
@@ -50,6 +50,11 @@ export default function PlaceSheet({ place, kind, listLabel, extra, retry }: Pla
     if (scene && e.currentTarget.matches(':focus-visible')) room.api?.face({ kind: 'sheet', id: sheet.record.id });
   };
   const blur = () => room.api?.blur?.();
+  // Previous and Next hang as sheets of the place (silo/Room.tsx `withPager`): the ring goes on theirs
+  const pagerOn = (id: 'prev' | 'next') => (e: FocusEvent<HTMLElement>) => {
+    // (a neighbour in the ring of places is not a sheet of this list: the room finds no sheet and turns nowhere)
+    if (scene && e.currentTarget.matches(':focus-visible')) room.api?.face({ kind: 'sheet', id: `pager:${id}` });
+  };
   const intend = (sheet: Sheet) => () => room.api?.intend({ kind: 'sheet', id: sheet.record.id });
   const label = listLabel ?? place.title;
   const settled = place.state === 'ready';
@@ -106,7 +111,7 @@ export default function PlaceSheet({ place, kind, listLabel, extra, retry }: Pla
               ))}
               {place.prev ? (
                 <li className="pp-home-sheet">
-                  <SheetLink target={{ kind: 'href', href: place.prev.href }} className="pp-home-face">
+                  <SheetLink target={{ kind: 'href', href: place.prev.href }} className="pp-home-face" onFocus={pagerOn('prev')} onBlur={blur} onClick={() => room.api?.intend({ kind: 'sheet', id: 'pager:prev' })}>
                     <span className="pp-home-typed">
                       <span className="pp-home-kind">{t('pp-previous', { defaultValue: 'Previous' })}</span>
                     </span>
@@ -118,7 +123,7 @@ export default function PlaceSheet({ place, kind, listLabel, extra, retry }: Pla
               ) : null}
               {place.next ? (
                 <li className="pp-home-sheet">
-                  <SheetLink target={{ kind: 'href', href: place.next.href }} className="pp-home-face">
+                  <SheetLink target={{ kind: 'href', href: place.next.href }} className="pp-home-face" onFocus={pagerOn('next')} onBlur={blur} onClick={() => room.api?.intend({ kind: 'sheet', id: 'pager:next' })}>
                     <span className="pp-home-typed">
                       <span className="pp-home-kind">{t('pp-next', { defaultValue: 'Next' })}</span>
                     </span>

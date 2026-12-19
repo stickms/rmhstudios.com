@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AskField } from '../paper/AskField';
-import { useRoom } from './RoomHost';
+import { earlyKeys, useRoom } from './RoomHost';
 import { typeInto } from './type-into';
 import type { SiloSearch } from './silo-types';
 
@@ -37,6 +37,7 @@ export default function TypeAnywhere() {
   const asked = questionOf(room.place?.id);
   const label = t('rr-nav-search', { defaultValue: 'Search' });
 
+  const replaying = useRef<{ enter: boolean } | null>(null);
   const input = (): HTMLInputElement | null => rootRef.current?.querySelector<HTMLInputElement>('[data-ask-input]') ?? null;
   const openSearch = (first?: string): void => {
     const field = input();
@@ -50,6 +51,25 @@ export default function TypeAnywhere() {
       typeInto(field, first);
     }
   };
+  /** The keys typed before this chunk was listening (RoomHost.tsx `earlyKeys`), put into the field, and sent if Enter followed. */
+  const replay = (): void => {
+    const typed = earlyKeys.text;
+    earlyKeys.text = '';
+    const enter = earlyKeys.enter;
+    earlyKeys.enter = false;
+    if (!typed || Date.now() - earlyKeys.at > 8000) return;
+    // Not inside the effect that calls this: the field's focus report is then handled after the text is written and
+    // writes the old (empty) words back. From a timer it is handled where a key press's is. An Enter that comes
+    // before the timer runs is the reader's too (`replaying`).
+    replaying.current = { enter };
+    window.setTimeout(() => {
+      const pending = replaying.current;
+      replaying.current = null;
+      // keys that came between the effect and this timer are already in the field: they follow the early ones
+      openSearch(typed + (input()?.value ?? ''));
+      if (pending?.enter) window.setTimeout(() => input()?.form?.requestSubmit(), 0);
+    }, 0);
+  };
   /** `byKey`: Escape in the field. The focus goes to the page's own main, so the next Tab starts there. */
   const cancelSearch = (byKey = false): void => {
     setActive(false);
@@ -57,7 +77,7 @@ export default function TypeAnywhere() {
     else document.getElementById('main')?.focus({ preventScroll: true });
   };
   // The key handler is set up once and calls whatever these are now.
-  const live = { openSearch, cancelSearch, room, active };
+  const live = { openSearch, cancelSearch, room, active, replay, replaying };
   const liveRef = useRef(live);
   liveRef.current = live;
 
@@ -72,6 +92,19 @@ export default function TypeAnywhere() {
 
   // ── the title sheet shows what the field holds ──
   const api = room.api;
+  // The keys are the room's from the moment the room is at rest (api up, scene mode, no sheet out). Until then (the
+  // room's first fall, which is later than this chunk's mount) they are kept (`earlyKeys`) and replayed here, once.
+  const ready = !!api && room.mode === 'scene' && room.phase === 'room';
+  useEffect(() => {
+    earlyKeys.live = ready;
+    if (ready && earlyKeys.text) liveRef.current.replay();
+  }, [ready]);
+  useEffect(
+    () => () => {
+      earlyKeys.live = false;
+    },
+    [],
+  );
   const search: SiloSearch = { active, text: active || text ? text : asked, label };
   const searchKey = JSON.stringify(search);
   useEffect(() => {
@@ -91,6 +124,11 @@ export default function TypeAnywhere() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       const now = liveRef.current;
+      if (e.key === 'Enter' && now.replaying.current) {
+        now.replaying.current.enter = true;
+        e.preventDefault();
+        return;
+      }
       const target = e.target instanceof Element ? e.target : null;
       const field = target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') ?? null;
       if (field && field === input()) {
@@ -101,7 +139,7 @@ export default function TypeAnywhere() {
         return;
       }
       // Keys typed into another field, or anywhere in a dialog, are not the room's.
-      if (field || target?.closest('[role="dialog"], [role="alertdialog"], dialog')) return;
+      if (field || target?.closest('[role="dialog"], [role="alertdialog"], dialog, [role="menu"], [role="listbox"]')) return;
       // Nor are keys pressed while a sheet is out, or before the room is up.
       const api = now.room.api;
       if (now.room.mode !== 'scene' || !api || now.room.phase !== 'room') return;
@@ -123,6 +161,7 @@ export default function TypeAnywhere() {
           api.rowBy(1);
           break;
         case 'ArrowDown':
+          // down reads the list on as well (from the eye row there is nothing below it); the scene steps back otherwise
           api.rowBy(-1);
           break;
         case 'PageUp':

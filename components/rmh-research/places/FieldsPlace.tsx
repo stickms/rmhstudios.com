@@ -18,6 +18,7 @@ import { figureLocale } from '../paper/figures';
 import { Failed, Table } from '../paper/lists';
 import PlaceSheet from '../paper/PlaceSheet';
 import { Part } from '../paper/Sheet';
+import { useSession } from '@/components/Providers';
 import { fieldsPlace } from './fields-place';
 
 export default function FieldsPlace() {
@@ -25,6 +26,7 @@ export default function FieldsPlace() {
   const fig = useFig();
   const names = useFieldNames();
   const pulse = useQuery(pulseQueryOptions());
+  const { data: session } = useSession();
   const [asTable, setAsTable] = useState(false);
   const tableId = useId();
   const counts = pulse.data ? new Map(pulse.data.fields.map((f) => [f.id, f.count])) : null;
@@ -41,8 +43,9 @@ export default function FieldsPlace() {
         : t('pp-fields-typed-none', { defaultValue: '26 fields in four domains' }),
     lobby: t('lk-crumb-home', { defaultValue: 'RMH Research' }),
     researchers: t('pp-nav-register', { defaultValue: 'Researchers' }),
-    page: t('rr-silo-kind-page', { defaultValue: 'Page' }),
-    topics: t('rr-wk-topics', { defaultValue: 'Topics' }),
+    kind: t('pp-field-kind', { defaultValue: 'Field' }),
+    topic: t('rr-tp-topic', { defaultValue: 'Topic' }),
+    topics: session ? t('rr-wk-topics', { defaultValue: 'Topics' }) : null,
     domain: (id) => names.domain(id),
     field: (id) => names.field(id),
     articles: (count) => t('rr-silo-articles', { defaultValue_one: '{{n}} article', defaultValue: '{{n}} articles', count, n: fig(count) }),

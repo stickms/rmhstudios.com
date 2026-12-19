@@ -5,9 +5,11 @@
  * two, so the route's loader and the place keep the search's allowance exactly where they had it.
  */
 import { getRouteApi } from '@tanstack/react-router';
-import ResultsPlace from './places/ResultsPlace';
+import { lazyPlace } from './places/lazy-place';
 import SiloHome from './silo/SiloHome';
 
+// The results place and its document-only extras load when a search is asked, so they stay out of the entry.
+const ResultsPlace = lazyPlace(() => import('./places/ResultsPlace'));
 const route = getRouteApi('/rmh-research/search');
 
 export default function SearchPage() {

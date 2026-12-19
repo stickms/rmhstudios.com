@@ -57,7 +57,7 @@ export const searchQueryOptions = (s: ResearchSearch & { q: string }, pass = 0) 
         ...(s.page ? { page: s.page } : {}),
         ...(s.from ? { from: s.from } : {}),
         ...(s.to ? { to: s.to } : {}),
-        ...(s.oa ? { oa: s.oa } : {}),
+        ...(s.oa ? { oa: '1' as const } : {}),
         ...(s.sort ? { sort: s.sort } : {}),
         ...(s.field ? { field: s.field } : {}),
       },
@@ -90,8 +90,9 @@ export const registerQueryOptions = (field: number | undefined, page: number) =>
   contractQuery(
     ['rr', 'register', field ?? 0, page],
     registerApi,
-    { query: { ...(field ? { field } : {}), page } },
-    { staleTime: 30_000 },
+    { query: { ...(field ? { field } : {}), page }, retries: 0 },
+    // A failed load is shown at once as the failed sheet, whose click asks again; it is not retried behind the reader's back.
+    { staleTime: 30_000, retry: false },
   );
 
 /** Each source's state today and the OpenAlex level (Redis only on the server, so cheap to poll). */

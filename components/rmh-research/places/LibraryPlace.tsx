@@ -37,9 +37,9 @@ const route = getRouteApi('/rmh-research/library');
 /** What one request for the account's library asks for: a little more than the wall holds. */
 const PAGE = 40;
 
-function bylineOf(names: readonly string[], more: boolean): string {
+function bylineOf(names: readonly string[], more: boolean, etAl: string): string {
   const shown = names.slice(0, 3).join(', ');
-  return names.length > 3 || more ? `${shown} et al.` : shown;
+  return names.length > 3 || more ? `${shown} ${etAl}` : shown;
 }
 
 const meta = (parts: readonly (string | number | null | undefined)[]) => parts.filter((p) => p !== null && p !== undefined && p !== '').join(', ');
@@ -48,11 +48,11 @@ function fromAccount(item: SavedWorkView, flag?: string): LibraryItem {
   return { id: item.workId, title: item.title, byline: meta([item.authors, item.year, item.venue]), status: item.status, tags: item.tags, flag };
 }
 
-function fromBrowser(k: BrowserKeep): LibraryItem {
+function fromBrowser(k: BrowserKeep, etAl: string): LibraryItem {
   return {
     id: k.id,
     title: k.rec.title,
-    byline: meta([bylineOf(k.rec.authors, k.rec.moreAuthors), k.rec.year, k.rec.venue]),
+    byline: meta([bylineOf(k.rec.authors, k.rec.moreAuthors, etAl), k.rec.year, k.rec.venue]),
     status: k.status,
     tags: k.tags,
   };
@@ -94,7 +94,7 @@ function FlatTools({ s, here }: { s: ListSearch; here: boolean }) {
   const navigate = useNavigate({ from: LIBRARY });
   const [draft, setDraft] = useState(s.q ?? '');
   useEffect(() => setDraft(s.q ?? ''), [s.q]);
-  const setSearch = (patch: Partial<ListSearch>) => void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
+  const setSearch = (patch: Partial<ListSearch>) => void navigate({ search: (prev: LibrarySearch) => ({ ...prev, ...patch }), replace: true });
   // Kept papers in this browser are in the order they were kept unless asked; the account's own is the order changed.
   const sortNow: SortWord = s.sort === 'year' ? 'year' : s.sort === 'title' ? 'title' : s.sort === 'added' || (here && !s.sort) ? 'kept' : 'changed';
   const sortWords: readonly SortWord[] = here ? ['kept', 'year', 'title'] : ['kept', 'year', 'title', 'changed'];
@@ -137,7 +137,7 @@ function FlatTools({ s, here }: { s: ListSearch; here: boolean }) {
 export default function LibraryPlace() {
   const { t } = useTranslation(NS);
   const fig = useFig();
-  const s = route.useSearch();
+  const s: LibrarySearch = route.useSearch();
   const { data: session, isPending } = useSession();
   const signedIn = !!session;
   const names = useStatusNames();
@@ -151,32 +151,37 @@ export default function LibraryPlace() {
   const first = list.data?.pages[0];
   const account = list.data?.pages.flatMap((p) => p.items) ?? [];
   // The page asked for is the papers from (page - 1) * LIBRARY_PAGE on: the list is read on until it holds them.
-  const reading = signedIn && account.length < page * LIBRARY_PAGE && !!list.hasNextPage;
+  // A read that failed is not asked again on its own: the failed sheet carries the retry.
+  const readFailed = list.isFetchNextPageError;
+  const reading = signedIn && !readFailed && account.length < page * LIBRARY_PAGE && !!list.hasNextPage;
+  const { isFetchingNextPage, fetchNextPage } = list;
   useEffect(() => {
-    if (reading && !list.isFetchingNextPage) void list.fetchNextPage();
-  }, [reading, list]);
+    if (reading && !isFetchingNextPage) void fetchNextPage();
+  }, [reading, isFetchingNextPage, fetchNextPage]);
   const notices = useLibraryNotices(signedIn && !!first && first.total > 0);
   const flags = useMemo(() => new Map((notices.data?.items ?? []).map((n) => [n.workId, kindWord(leadNotice(n))])), [notices.data, kindWord]);
   const shown = useMemo(() => filterKeeps(keeps, s), [keeps, s]);
   const keptTags = useMemo(() => tagCounts(keeps), [keeps]);
 
   const load: LibraryLoad = signedIn
-    ? list.isPending || reading
+    ? list.isPending
       ? { status: 'loading' }
-      : list.isError || !first
+      : list.isError || readFailed || !first
         ? { status: 'failed' }
-        : { status: 'ready', items: account.map((item) => fromAccount(item, flags.get(item.workId))), total: first.total, tags: first.tags, more: !!list.hasNextPage }
+        : reading
+          ? { status: 'loading' }
+          : { status: 'ready', items: account.map((item) => fromAccount(item, flags.get(item.workId))), total: first.total, tags: first.tags, more: !!list.hasNextPage }
     : isPending
       ? { status: 'loading' }
-      : { status: 'ready', items: shown.map(fromBrowser), total: shown.length, tags: keptTags };
+      : { status: 'ready', items: shown.map((k) => fromBrowser(k, t('rr-et-al', { defaultValue: 'et al.' }))), total: shown.length, tags: keptTags };
 
   const place = libraryPlace(s, !signedIn, load, {
-    title: t('pp-lib-title', { defaultValue: 'Your library' }),
+    title: t('pp-pl-lib-title', { defaultValue: 'Library' }),
     lobby: t('lk-crumb-home', { defaultValue: 'RMH Research' }),
     reader: t('pp-nav-reader', { defaultValue: 'Free to read' }),
     statusKind: t('rr-lib-status-filter', { defaultValue: 'How far along' }),
     tagKind: t('rr-lib-tags', { defaultValue: 'Your tags' }),
-    page: t('rr-silo-kind-page', { defaultValue: 'Page' }),
+    page: t('pp-lib-kind', { defaultValue: 'Library' }),
     untitled: t('rr-untitled', { defaultValue: 'Untitled' }),
     status: (st) => names[st],
     kept: (n) => t('pp-lib-count', { defaultValue: '{{n}} kept', n: fig(n) }),
@@ -195,7 +200,6 @@ export default function LibraryPlace() {
   return (
     <PlaceSheet
       place={place}
-      kind={t('pp-lib-kind', { defaultValue: 'Library' })}
       listLabel={t('pp-lib-papers', { defaultValue: 'Papers' })}
       retry={() => void list.refetch()}
       extra={

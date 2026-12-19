@@ -1,7 +1,7 @@
 /**
  * The place at /rmh-research/topics?pick=…, as data: the papers OpenAlex files under the member's picks (up to three,
  * a paper carries every one), most cited or newest, 25 to a page and four pages at most. Each paper is a leaf sheet.
- * One choice sheet comes first and prints the other order. The next and previous pages are the neighbours through
+ * Two choice sheets come first, one for each order, the one in force marked. The next and previous pages are the neighbours through
  * height, titled with the range they hold. The last sheet is the Topics page, the form where words become picks.
  * Pure: the page hands in the data and the words.
  *
@@ -25,7 +25,7 @@ export interface TopicPlaceWords {
   topics: string;
   lobby: string;
   fields: string;
-  /** "Page". */
+  /** The kind line of the sheet that opens the form: "Topic". */
   page: string;
   paper: string;
   order: string;
@@ -97,7 +97,7 @@ export function topicPlace(request: TopicRequest, input: TopicPlaceInput, words:
   const { data } = input;
   const title = namesOf(data.picks) || words.topics;
   const list = data.list;
-  const empty = (text: string): Place => ({ ...base, title, sheets: one('topic:none', words.topics, text, { kind: 'page', page: 'topics' }), state: 'empty' });
+  const empty = (text: string): Place => ({ ...base, title, sheets: one('topic:none', words.topics, text, { kind: 'retry' }), state: 'empty' });
   if (!list) return empty(data.missing.length ? words.missing(data.missing) : words.none);
   if (list.status !== 'ok') return empty(words.resting(list.status, list.until));
   if (list.rows.length === 0) return empty(words.none);
@@ -128,11 +128,15 @@ export function topicPlace(request: TopicRequest, input: TopicPlaceInput, words:
 
   const sheets: PlaceSheet[] = [];
   const newest = request.order === 'newest';
-  sheets.push({
-    role: 'choice',
-    target: { kind: 'href', href: topicAddress({ pick: request.pick, ...(newest ? {} : { order: 'newest' as const }) }) },
-    record: { id: 'topic:order', kind: words.order, title: newest ? words.orderCited : words.orderNewest, meta: '', open: 'go' },
-  });
+  // Both orders hang, the one in force marked.
+  for (const o of ['cited', 'newest'] as const) {
+    sheets.push({
+      role: 'choice',
+      current: (o === 'newest') === newest,
+      target: { kind: 'href', href: topicAddress({ pick: request.pick, ...(o === 'newest' ? { order: 'newest' as const } : {}) }) },
+      record: { id: `topic:order:${o}`, kind: words.order, title: o === 'cited' ? words.orderCited : words.orderNewest, meta: '', open: 'go' },
+    });
+  }
   sheets.push(...papers);
   sheets.push({ role: 'leaf', target: { kind: 'page', page: 'topics' }, record: { id: 'topic:page:topics', kind: words.page, title: words.topics, meta: '', open: 'go' } });
 

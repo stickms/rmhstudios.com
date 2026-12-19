@@ -1,7 +1,7 @@
 /**
  * The place at /rmh-research/reports, as data: the three reports written here and the page of sources and credits
  * they stand on, each a leaf sheet that opens as a readable paper. Fixed: nothing is asked of a server, so the place
- * is always ready. The sheets carry a name and a kind and nothing more. Pure: the page hands in the words.
+ * is always ready. The sheets carry a name and a kind and nothing more. The line says what the place holds. Pure: the page hands in the words.
  */
 import { rankOf } from '../silo/place';
 import type { Place, PlaceSheet } from '../silo/silo-types';
@@ -15,13 +15,13 @@ export interface ReportsPlaceWords {
   /** The ring's neighbours. */
   researchers: string;
   reader: string;
-  /** "Report" and "Page". */
+  /** The kind lines: "Report", and "Sources" for the sheet of sources and credits. */
   report: string;
-  page: string;
+  sources: string;
   psychology: string;
   featureLeak: string;
   optimization: string;
-  sources: string;
+  sourcesTitle: string;
 }
 
 export function reportsPlace(words: ReportsPlaceWords): Place {
@@ -41,7 +41,7 @@ export function reportsPlace(words: ReportsPlaceWords): Place {
       leaf('psychology', words.report, words.psychology),
       leaf('feature-leak', words.report, words.featureLeak),
       leaf('optimization', words.report, words.optimization),
-      leaf('sources', words.page, words.sources),
+      leaf('sources', words.sources, words.sourcesTitle),
     ],
     state: 'ready',
     rank: rankOf(REPORTS_PLACE_ID),

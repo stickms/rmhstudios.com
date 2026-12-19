@@ -29,7 +29,7 @@ export default function WorksPlace() {
   const who = useQuery(researcherQueryOptions(authorId));
   const list = useQuery({ ...researcherWorksQueryOptions(authorId, page, order), placeholderData: keepPreviousData });
   const name = who.data?.researcher.name ?? '';
-  const title = t('pp-pl-works', { defaultValue: 'Papers' });
+  const title = name ? t('pp-pl-works-by', { defaultValue: 'Papers by {{name}}', name }) : t('pp-pl-works', { defaultValue: 'Papers' });
 
   const place = worksPlace(
     { authorId, order, page, data: list.data ?? null, status: list.status },
@@ -37,23 +37,18 @@ export default function WorksPlace() {
       title,
       name,
       line: (total, top) =>
-        [
-          name,
-          top
-            ? t('pp-pl-works-top', { defaultValue: 'The ten most cited papers' })
-            : total
-              ? t('pp-pl-works-count', { defaultValue: '{{n}} papers', n: fig(total) })
-              : null,
-        ]
-          .filter(Boolean)
-          .join(' · '),
+        top
+          ? t('pp-pl-works-top', { defaultValue: 'The ten most cited papers' })
+          : total
+            ? t('pp-pl-works-count', { defaultValue: '{{n}} papers', n: fig(total) })
+            : '',
       researcher: t('pp-rs-kind', { defaultValue: 'Researcher' }),
       researchers: t('pp-rg-title', { defaultValue: 'Researchers' }),
       lobby: t('lk-crumb-home', { defaultValue: 'RMH Research' }),
       paper: t('rr-kind-paper', { defaultValue: 'Paper' }),
       untitled: t('rr-untitled', { defaultValue: 'Untitled' }),
       etAl: t('rr-et-al', { defaultValue: 'et al.' }),
-      order: t('rr-sr-sort', { defaultValue: 'Order' }),
+      order: t('pp-sr-sort', { defaultValue: 'Sort' }),
       cited: t('rr-sr-cited', { defaultValue: 'Most cited' }),
       newest: t('rr-sr-newest', { defaultValue: 'Newest' }),
       range: (from, to) => t('pp-pl-works-range', { defaultValue: 'Papers {{from}} to {{to}}', from: fig(from), to: fig(to) }),

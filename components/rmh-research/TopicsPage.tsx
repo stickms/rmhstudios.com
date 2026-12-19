@@ -203,14 +203,22 @@ function SignedOut() {
   const { t } = useTranslation(NS);
   const signIn = useSignInHref();
   return (
-    <Part label={t('pp-tp-members', { defaultValue: 'Members' })}>
-      <Notice>
-        <p dir="auto">{t('pp-tp-signed-out', { defaultValue: 'Sign in to list the papers OpenAlex files under a topic.' })}</p>
-        <Act primary href={signIn}>
-          {t('rr-sign-in', { defaultValue: 'Sign in' })}
-        </Act>
-      </Notice>
-    </Part>
+    <>
+      <Part label={t('rr-nav-fields', { defaultValue: 'Fields' })}>
+        <Notice>
+          <p dir="auto">{t('pp-pl-topics-by-field', { defaultValue: 'Every field lists its busiest topics. Pick a field, then a topic, to read its papers.' })}</p>
+          <Act primary to="/rmh-research/fields">
+            {t('rr-nav-fields', { defaultValue: 'Fields' })}
+          </Act>
+        </Notice>
+      </Part>
+      <Part label={t('pp-tp-members', { defaultValue: 'Members' })}>
+        <Notice>
+          <p dir="auto">{t('pp-tp-signed-out', { defaultValue: 'Sign in to list the papers OpenAlex files under a topic.' })}</p>
+          <Act href={signIn}>{t('rr-sign-in', { defaultValue: 'Sign in' })}</Act>
+        </Notice>
+      </Part>
+    </>
   );
 }
 

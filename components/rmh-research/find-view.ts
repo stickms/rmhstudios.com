@@ -408,7 +408,7 @@ export function filterView(s: ResearchSearch, find: FindResponse): FilterView {
         name: null,
         count: fc.openAccess ? fc.openAccess.open : null,
         on: f.oa,
-        search: f.oa ? removeFilter(s, 'oa', inferred) : setFilter(s, 'oa', { oa: '1' }),
+        search: f.oa ? removeFilter(s, 'oa', inferred) : setFilter(s, 'oa', { oa: 1 }),
       },
     ],
   });

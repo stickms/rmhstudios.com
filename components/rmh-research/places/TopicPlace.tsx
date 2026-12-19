@@ -7,6 +7,8 @@
  * What only the document has (the room never shows it): the weekly watch on these picks, the sentence that offers the
  * list without a pick that leaves too few papers, and the picks OpenAlex does not hold.
  */
+import { useEffect } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
@@ -28,12 +30,22 @@ export default function TopicPlace({ s }: { s: TopicSearch & { pick: string } })
   const local = useLocalTime();
   const signIn = useSignInHref();
   const { data: session, isPending } = useSession();
+  const navigate = useNavigate();
   const q = useQuery(topicQueryOptions(s, !!session));
+  // Signed out, the papers are the ordinary search for the topic's name (the same results the field's topic sheets
+  // open); only the name is asked of the picks, and the sign-in sheet stays for a pick OpenAlex does not name.
+  const names = useQuery(topicQueryOptions({ pick: s.pick }, !isPending && !session, true));
+  const named = names.data?.picks.map((p) => p.name).join(' ') ?? '';
+  useEffect(() => {
+    if (!isPending && !session && named) void navigate({ to: '/rmh-research/search', search: { q: named, sort: 'cited' }, replace: true });
+  }, [isPending, session, named, navigate]);
   const data = q.data;
   const input: TopicPlaceInput = isPending
     ? { state: 'loading' }
     : !session
-      ? { state: 'signed-out', signInHref: signIn }
+      ? names.isError || (names.data && !named)
+        ? { state: 'signed-out', signInHref: signIn }
+        : { state: 'loading' }
       : q.isError
         ? { state: 'failed' }
         : data
@@ -43,9 +55,9 @@ export default function TopicPlace({ s }: { s: TopicSearch & { pick: string } })
     topics: t('rr-wk-topics', { defaultValue: 'Topics' }),
     lobby: t('lk-crumb-home', { defaultValue: 'RMH Research' }),
     fields: t('rr-nav-fields', { defaultValue: 'Fields' }),
-    page: t('rr-silo-kind-page', { defaultValue: 'Page' }),
+    page: t('rr-tp-topic', { defaultValue: 'Topic' }),
     paper: t('rr-kind-paper', { defaultValue: 'Paper' }),
-    order: t('rr-tp-order', { defaultValue: 'Order' }),
+    order: t('pp-sr-sort', { defaultValue: 'Sort' }),
     orderCited: t('rr-tp-order-cited', { defaultValue: 'Most cited' }),
     orderNewest: t('rr-tp-order-newest', { defaultValue: 'Newest' }),
     untitled: t('rr-untitled', { defaultValue: 'Untitled' }),

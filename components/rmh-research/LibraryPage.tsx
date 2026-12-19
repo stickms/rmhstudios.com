@@ -7,7 +7,8 @@
  * the papers are the ones kept in this browser, which have no connections, map or watches: those two views say so, and
  * the export is made in the browser with the same formatters (`cite.ts`).
  */
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
+import type { LibrarySearch } from '@/lib/rmh-research/params';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -107,7 +108,7 @@ function TagChecks({ tag, tags }: { tag: string | undefined; tags: readonly { ta
           label={<bdi dir="auto">{x.tag}</bdi>}
           count={formatFigure(x.count, i18n.language)}
           checked={tag === x.tag}
-          onChange={() => void navigate({ search: (prev) => ({ ...prev, tag: prev.tag === x.tag ? undefined : x.tag }), replace: true })}
+          onChange={() => void navigate({ search: (prev: LibrarySearch) => ({ ...prev, tag: prev.tag === x.tag ? undefined : x.tag }), replace: true })}
         />
       ))}
     </div>
@@ -119,7 +120,7 @@ type View = 'connections' | 'map' | 'export';
 /** One of the library's three own pages, a leaf. */
 function LibraryView({ view }: { view: View }) {
   const { t, i18n } = useTranslation(NS);
-  const s = route.useSearch();
+  const s: LibrarySearch = route.useSearch();
   const { data: session, isPending } = useSession();
   const signedIn = !!session;
   const keeps = useBrowserKeeps();
@@ -246,7 +247,8 @@ function LibraryView({ view }: { view: View }) {
   );
 }
 
-export default function LibraryPage() {
-  const { view } = route.useSearch();
+export default function LibraryPage(): ReactElement {
+  const s: LibrarySearch = route.useSearch();
+  const view = s.view;
   return view ? <LibraryView view={view} /> : <LibraryPlace />;
 }

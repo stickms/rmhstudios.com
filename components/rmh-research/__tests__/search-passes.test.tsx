@@ -70,7 +70,8 @@ vi.mock('@/components/rmh-research/paper/AskField', () => ({ AskField: () => nul
 vi.mock('@/components/rmh-research/SaveControl', () => ({ KeepButton: () => null }));
 
 const { LAST_PASS, nextPass, sameSearch, stillComing } = await import('@/components/rmh-research/search-passes');
-const { default: SearchPage } = await import('@/components/rmh-research/SearchPage');
+// The page loads the place on demand (SearchPage.tsx); the place itself is what is rendered here.
+const { default: SearchPage } = await import('@/components/rmh-research/places/ResultsPlace');
 
 function result(over: Partial<WorkSearchResult>): WorkSearchResult & { resolved: null } {
   return {
@@ -152,7 +153,7 @@ describe('the results while indexes are still answering', () => {
     expect(out).toContain('Fewer words, another spelling or fewer filters usually finds it.');
   });
 
-  it('says the count is of best matches and names the index still answering, while indexes are answering', () => {
+  it('says where the rows are, never a count that is not a total, and names the index still answering', () => {
     const rows = result({
       total: 1,
       pending: ['arxiv'],
@@ -182,10 +183,13 @@ describe('the results while indexes are still answering', () => {
     });
     answer = { data: rows, isPending: false, isPlaceholderData: false };
     const out = renderToString(createElement(SearchPage)).replace(/<!-- -->/g, '');
-    expect(out).toContain('1 best match · by relevance');
+    expect(out).toContain('Result 1 · by relevance');
+    expect(out).not.toMatch(/best match/);
     expect(out).toContain('arXiv is still answering.');
     // the row is a sheet of the place: its title is the link's face
     expect(out).toContain('Heart regeneration in zebrafish');
+    // a paper found by a later pass says which index it came from
+    expect(out).toContain('Found in Crossref');
     // The row's DOI address goes to the splat route, never into `$paperId`.
     expect(out).toContain('data-to="/rmh-research/paper/doi/$"');
   });

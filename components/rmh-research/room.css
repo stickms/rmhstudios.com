@@ -96,6 +96,11 @@ html.style-graphite:has(> body .rr) { background: #060907; }
   pointer-events: none;
 }
 
+/* The site's route progress bar (components/ui/NavigationProgress.tsx) and the router's pending view are not shown in
+   the microsite: the room's own sheets are the progress, and a travel is seen. Both are chrome outside the paper. */
+html:has(.rr) div:has(> [data-nav-progress]) { display: none !important; }
+.rr [data-route-pending] { display: none !important; }
+
 /* A sheet's box with no sheet in it: where the first trip from the room lands, measured before the page exists, and
    the colours of the paper's back. Never painted. */
 .rr .room-probe {
@@ -108,7 +113,8 @@ html.style-graphite:has(> body .rr) { background: #060907; }
 /* iOS: a fixed layer the size of the screen tints Safari's bars as one flat band over the page scrolling under it.
    Behind a held page the room is at rest and the sheet is the document, so the layer is taken away until the next
    trip (the phase is written in the frame the trip starts). */
-html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
+/* Only once the page is the live sheet: a leaf whose route has not come yet is still the room's to draw. */
+html.ios-webkit .rr[data-room-phase='held']:has(.rr-paper[data-silo-live]):not([data-rr-place]) .room-host { display: none; }
 
 /* ════ THE SHEET ════ */
 .rr .rr-main:has(> .rr-paper) { display: flex; flex-direction: column; }
