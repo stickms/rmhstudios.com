@@ -103,6 +103,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/archive` | redirects to `/rmh-research/search` | public | `app/routes/rmh-research/archive.tsx` |
 | `/rmh-research/authors` | Researchers \| RMH Research | public | `app/routes/rmh-research/authors/index.tsx` |
 | `/rmh-research/authors/:authorId` | redirects to `/rmh-research/search?kind=authors` | public | `app/routes/rmh-research/authors/$authorId.tsx` |
+| `/rmh-research/authors/:authorId/works` | A researcher | public | `app/routes/rmh-research/authors/$authorId_.works.tsx` |
 | `/rmh-research/credits` | redirects to `/rmh-research/sources` | public | `app/routes/rmh-research/credits.tsx` |
 | `/rmh-research/fields` | Fields \| RMH Research | public | `app/routes/rmh-research/fields/index.tsx` |
 | `/rmh-research/fields/:fieldId` | redirects to `/rmh-research/fields/$fieldId` | public | `app/routes/rmh-research/fields/$fieldId.tsx` |
@@ -113,6 +114,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/r-index` | redirects to `/rmh-research/authors/$authorId` | public | `app/routes/rmh-research/r-index.tsx` |
 | `/rmh-research/read` | Read a PDF \| RMH Research | public | `app/routes/rmh-research/read/index.tsx` |
 | `/rmh-research/read/:paperId` | redirects to `/rmh-research/read` | public | `app/routes/rmh-research/read/$paperId.tsx` |
+| `/rmh-research/reports` | Reports \| RMH Research | public | `app/routes/rmh-research/reports/index.tsx` |
 | `/rmh-research/reports/feature-leak` | — | public | `app/routes/rmh-research/reports/feature-leak.tsx` |
 | `/rmh-research/reports/optimization` | Speed & Optimization \| RMH Research | public | `app/routes/rmh-research/reports/optimization.tsx` |
 | `/rmh-research/search` | Search \| RMH Research | public | `app/routes/rmh-research/search.tsx` |

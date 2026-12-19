@@ -1,32 +1,30 @@
 /**
- * Papers on a topic (PR3, F8), for members, in any field, on paper. Words go to OpenAlex's free keyword and topic
- * autocompletes; the ones named with every word are offered as the member's ("exact"), the rest only as near, and a
- * match that came by another name says so ("also called"). Up to three picks list the papers OpenAlex tags with all of
- * them (one list call, kept a day), most cited or newest, each row saying whether it is in the member's library and
- * how many of their saved papers it cites.
+ * Topics (PR3, F8), for members, in any field, on paper. This page is the form: words go to OpenAlex's free keyword
+ * and topic autocompletes; the ones named with every word are offered as the member's ("exact"), the rest only as near,
+ * and a match that came by another name says so ("also called"). Up to three ticked make the picks, and "List the
+ * papers" goes to the place that hangs their papers (`places/TopicPlace.tsx`, a list on the silo wall, most cited or
+ * newest, each row saying whether it is in the member's library and how many of their saved papers it cites).
  *
  * The picks live in the address, so a list can be shared and the paper page can link to one; the boxes ticked before
  * "List the papers" are only this page's state, so ticking costs nothing. A list's picks can be watched weekly
- * (`Watches.tsx`), and the page before any words lists what the member watches. Signed out, the sheet offers sign-in.
+ * (`Watches.tsx`), and the form before any words lists what the member watches. Signed out, the sheet offers sign-in.
  */
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
-import { COSCI_MEMBER_CREDITS_PER_DAY } from '@/lib/rmh-research/cosci.contract';
 import type { TopicSearch } from '@/lib/rmh-research/params';
-import type { TopicList, TopicMatch, TopicResponse } from '@/lib/rmh-research/topics.contract';
+import type { TopicMatch, TopicResponse } from '@/lib/rmh-research/topics.contract';
 import { topicQueryOptions } from '@/lib/rmh-research/topics.queries';
-import { Act, Check, Choice, Field, Notice } from './paper/controls';
-import { Empty, Failed, Loading, Pager, PaperRow, Rows } from './paper/lists';
+import { Act, Check, Field, Notice } from './paper/controls';
+import { Failed, Loading } from './paper/lists';
 import { Part, SheetBody, SheetRecord } from './paper/Sheet';
 import { useFig } from './fig';
-import { paperTarget, readTarget, useWorkLine } from './labels';
-import { KeepButton, useSignInHref } from './SaveControl';
-import { nextUtcMidnight, useLocalTime } from './shared';
-import { PickNames, useKindName } from './topic-names';
-import { WatchControl, WatchList } from './Watches';
+import TopicPlace from './places/TopicPlace';
+import { useSignInHref } from './SaveControl';
+import { useKindName } from './topic-names';
+import { WatchList } from './Watches';
 
 const NS = 'c-rmh-research';
 const route = getRouteApi('/rmh-research/topics');
@@ -100,16 +98,13 @@ function MatchRow({ m, checked, disabled, onToggle }: { m: TopicMatch; checked: 
   );
 }
 
-function Matches({ data, s }: { data: TopicResponse; s: TopicSearch }) {
+function Matches({ data }: { data: TopicResponse }) {
   const { t } = useTranslation(NS);
   const navigate = useNavigate({ from: '/rmh-research/topics' });
-  const current = (s.pick ?? '').split(',').filter(Boolean);
-  const [chosen, setChosen] = useState<string[]>(current);
-  useEffect(() => setChosen((s.pick ?? '').split(',').filter(Boolean)), [s.pick]);
+  const [chosen, setChosen] = useState<string[]>([]);
   const m = data.matches!;
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < MAX_PICKS ? [...c, id] : c));
   const full = chosen.length >= MAX_PICKS;
-  const same = chosen.length === current.length && chosen.every((c) => current.includes(c));
   const rows = (list: TopicMatch[]) => (
     <ul className="pp-tp-matches">
       {list.map((x) => (
@@ -122,7 +117,7 @@ function Matches({ data, s }: { data: TopicResponse; s: TopicSearch }) {
       className="pp-tp-choose"
       onSubmit={(e) => {
         e.preventDefault();
-        if (chosen.length) void navigate({ search: (prev: TopicSearch) => ({ ...prev, pick: chosen.join(','), page: undefined }) });
+        if (chosen.length) void navigate({ search: (prev: TopicSearch) => ({ ...prev, pick: chosen.join(','), page: undefined, order: undefined }) });
       }}
     >
       {m.exact.length ? (
@@ -146,7 +141,7 @@ function Matches({ data, s }: { data: TopicResponse; s: TopicSearch }) {
       ) : null}
       {m.exact.length || m.nearest.length ? (
         <div className="pp-tp-acts">
-          <button type="submit" className="pp-act" data-primary="" disabled={!chosen.length || same} aria-disabled={!chosen.length || same}>
+          <button type="submit" className="pp-act" data-primary="" disabled={!chosen.length} aria-disabled={!chosen.length}>
             {t('pp-tp-list', { defaultValue: 'List the papers' })}
           </button>
           <p className="pp-note" dir="auto">
@@ -158,104 +153,9 @@ function Matches({ data, s }: { data: TopicResponse; s: TopicSearch }) {
   );
 }
 
-function useReason() {
-  const { t } = useTranslation(NS);
-  const fig = useFig();
-  const local = useLocalTime();
-  return (status: TopicList['status'], untilIso: string | null): string | null => {
-    const until = local(untilIso ?? nextUtcMidnight());
-    return status === 'shut'
-      ? t('rr-nb-shut', { defaultValue: "The site's OpenAlex allowance for today is low, so lists wait until {{time}}.", time: until })
-      : status === 'lane-spent'
-        ? t('rr-nb-lane-spent', { defaultValue: "Today's share of OpenAlex lists for these tools is spent. It resets at {{time}}.", time: until })
-        : status === 'member-spent'
-          ? t('rr-nb-member-spent', { defaultValue: "You have used today's {{n}} OpenAlex lists. They reset at {{time}}.", n: fig(COSCI_MEMBER_CREDITS_PER_DAY), time: until })
-          : null;
-  };
-}
-
-function ListPart({ data, s }: { data: TopicResponse; s: TopicSearch }) {
-  const { t } = useTranslation(NS);
-  const fig = useFig();
-  const line = useWorkLine();
-  const reason = useReason();
-  const list = data.list!;
-  const order = s.order ?? 'cited';
-  const page = s.page ?? 1;
-  const pages = list.total ? Math.min(4, Math.ceil(list.total / 25)) : 0;
-  const at = (p: number): { to: string; search: Record<string, unknown> } => ({
-    to: '/rmh-research/topics',
-    search: { ...s, page: p === 1 ? undefined : p },
-  });
-  return (
-    <Part label={t('pp-tp-papers', { defaultValue: 'Papers' })} id="papers" wide>
-      <h3 className="pp-tp-picks">
-        <PickNames picks={data.picks} />
-      </h3>
-      <WatchControl picks={data.picks} />
-      {list.status !== 'ok' ? (
-        <Notice stamp={t('pp-tp-resting', { defaultValue: 'Resting' })}>
-          <p role="status" dir="auto">
-            {reason(list.status, list.until)}{' '}
-            <Act to="/rmh-research/search" search={{ q: data.picks.map((p) => p.name).join(' ') }}>
-              {t('rr-tp-search-instead', { defaultValue: 'Search the open indexes instead' })}
-            </Act>
-          </p>
-        </Notice>
-      ) : list.rows.length === 0 ? (
-        <Empty>{t('pp-tp-none', { defaultValue: 'No papers carry every pick.' })}</Empty>
-      ) : (
-        <>
-          <p className="pp-tp-count" dir="auto">
-            {t('rr-tp-count', { defaultValue: '{{n}} papers carry every pick.', n: fig(list.total ?? 0) })}{' '}
-            {list.narrow ? (
-              <Act
-                to="/rmh-research/topics"
-                search={{ ...s, pick: data.picks.filter((p) => p.id !== list.narrow!.drop.id).map((p) => p.id).join(','), page: undefined }}
-              >
-                {t('rr-tp-drop', { defaultValue: 'List without {{name}}', name: list.narrow.drop.name })}
-              </Act>
-            ) : null}
-          </p>
-          <Choice
-            label={t('rr-tp-order', { defaultValue: 'Order' })}
-            value={order}
-            options={[
-              { value: 'cited', label: t('rr-tp-order-cited', { defaultValue: 'Most cited' }), link: { to: '/rmh-research/topics', search: { ...s, order: undefined, page: undefined }, replace: true } },
-              { value: 'newest', label: t('rr-tp-order-newest', { defaultValue: 'Newest' }), link: { to: '/rmh-research/topics', search: { ...s, order: 'newest', page: undefined }, replace: true } },
-            ]}
-          />
-          <Rows ordered numbered label={t('rr-tp-rows', { defaultValue: 'The papers' })}>
-            {list.rows.map((r, i) => (
-              <PaperRow
-                key={r.work.id || `${r.work.title}-${i}`}
-                n={fig((page - 1) * 25 + i + 1)}
-                title={r.work.title || t('rr-untitled', { defaultValue: 'Untitled' })}
-                link={paperTarget(r.work.id, r.work.locations.landingUrl)}
-                authors={r.work.authors.map((a) => a.name)}
-                moreAuthors={r.work.moreAuthors}
-                line={[
-                  line(r.work),
-                  r.saved ? t('rr-tp-in-library', { defaultValue: 'In your library' }) : null,
-                  r.citesSaved ? t('rr-tp-cites-saved', { defaultValue: 'Cites {{n}} of your saved papers', n: fig(r.citesSaved) }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                read={readTarget(r.work)}
-                keep={r.work.id ? <KeepButton workId={r.work.id} /> : null}
-              />
-            ))}
-          </Rows>
-          {pages > 1 ? <Pager page={page} pages={pages} previous={page > 1 ? at(page - 1) : null} next={page < pages ? at(page + 1) : null} /> : null}
-        </>
-      )}
-    </Part>
-  );
-}
-
 function Member({ s }: { s: TopicSearch }) {
   const { t } = useTranslation(NS);
-  const asked = !!(s.q || s.pick);
+  const asked = !!s.q;
   const q = useQuery(topicQueryOptions(s, asked));
   const ready = !!q.data && !q.isFetching;
   return (
@@ -290,10 +190,9 @@ function Member({ s }: { s: TopicSearch }) {
           ) : null}
           {q.data.matches ? (
             <Part label={t('pp-tp-topics', { defaultValue: 'Topics' })} id="topics">
-              <Matches data={q.data} s={s} />
+              <Matches data={q.data} />
             </Part>
           ) : null}
-          {q.data.list ? <ListPart data={q.data} s={s} /> : null}
         </>
       ) : null}
     </>
@@ -304,20 +203,33 @@ function SignedOut() {
   const { t } = useTranslation(NS);
   const signIn = useSignInHref();
   return (
-    <Part label={t('pp-tp-members', { defaultValue: 'Members' })}>
-      <Notice>
-        <p dir="auto">{t('pp-tp-signed-out', { defaultValue: 'Sign in to list the papers OpenAlex files under a topic.' })}</p>
-        <Act primary href={signIn}>
-          {t('rr-sign-in', { defaultValue: 'Sign in' })}
-        </Act>
-      </Notice>
-    </Part>
+    <>
+      <Part label={t('rr-nav-fields', { defaultValue: 'Fields' })}>
+        <Notice>
+          <p dir="auto">{t('pp-pl-topics-by-field', { defaultValue: 'Every field lists its busiest topics. Pick a field, then a topic, to read its papers.' })}</p>
+          <Act primary to="/rmh-research/fields">
+            {t('rr-nav-fields', { defaultValue: 'Fields' })}
+          </Act>
+        </Notice>
+      </Part>
+      <Part label={t('pp-tp-members', { defaultValue: 'Members' })}>
+        <Notice>
+          <p dir="auto">{t('pp-tp-signed-out', { defaultValue: 'Sign in to list the papers OpenAlex files under a topic.' })}</p>
+          <Act href={signIn}>{t('rr-sign-in', { defaultValue: 'Sign in' })}</Act>
+        </Notice>
+      </Part>
+    </>
   );
 }
 
-export default function TopicsPage() {
+export default function TopicsPage(): ReactElement {
+  const s: TopicSearch = route.useSearch();
+  // A pick makes the list of papers a place on the wall; without one this is the form, a sheet to read and fill in.
+  return s.pick ? <TopicPlace s={{ ...s, pick: s.pick }} /> : <TopicsForm s={s} />;
+}
+
+function TopicsForm({ s }: { s: TopicSearch }) {
   const { t } = useTranslation(NS);
-  const s = route.useSearch();
   const { data: session, isPending } = useSession();
   return (
     <SheetBody>

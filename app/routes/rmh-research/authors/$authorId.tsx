@@ -27,11 +27,11 @@ export const Route = createFileRoute('/rmh-research/authors/$authorId')({
     }
     return res?.found ? res.meta : null;
   },
-  head: ({ params, loaderData }) => {
+  head: ({ params, loaderData, match }) => {
     const path = `/rmh-research/authors/${params.authorId}`;
     return {
       meta: buildMeta({
-        title: loaderData ? `${loaderData.title} | RMH Research` : 'Researcher | RMH Research',
+        title: loaderData ? `${loaderData.title} | RMH Research` : match.status === 'notFound' ? 'Researcher not found | RMH Research' : 'Researcher | RMH Research',
         description: loaderData?.description ?? 'A researcher on RMH Research: their papers, citations and r-index.',
         path,
         image: researchCardPath('author', params.authorId),

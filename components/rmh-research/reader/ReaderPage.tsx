@@ -8,7 +8,7 @@
  * folds above the pages. When no copy can be opened, each reason is a state under the placard with one sentence and
  * where to read it instead.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, getRouteApi } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,7 @@ import { preparePdfQueryOptions, pdfFileUrl } from '@/lib/rmh-research/pdf-queri
 import { workQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { Work } from '@/lib/rmh-research/scholar/types';
 import { CitePanel } from '../CitePanel';
-import { Act, ActLine, Stamp } from '../paper/controls';
+import { Act, ActLine } from '../paper/controls';
 import { Empty, Loading } from '../paper/lists';
 import { SheetBody, SheetRecord } from '../paper/Sheet';
 import { KeepButton, useBrowserKeep, useSavedPaper, useSignInHref } from '../SaveControl';
@@ -103,7 +103,7 @@ function Gone({ work, reason, hostUrl, onRetry }: { work: Work | null; reason: G
           {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
         </Act>
       ) : null}
-      <Act to="/rmh-research/read">{t('rr-rd-open-own', { defaultValue: 'Open a PDF you have' })}</Act>
+      <Act to="/rmh-research/read" search={{ own: 1 }}>{t('rr-rd-open-own', { defaultValue: 'Open a PDF you have' })}</Act>
     </ActLine>
   );
   // No copy known or allowed is an answer, not a fault; the rest did not load.
@@ -111,7 +111,6 @@ function Gone({ work, reason, hostUrl, onRetry }: { work: Work | null; reason: G
     <Empty act={acts}>{sentence[reason]}</Empty>
   ) : (
     <div className="pp-failed" role="alert">
-      <Stamp tone="alert">{t('pp-not-loaded', { defaultValue: 'Not loaded' })}</Stamp>
       <p>{sentence[reason]}</p>
       {acts}
     </div>
@@ -123,7 +122,6 @@ function Fault({ onRetry, children }: { onRetry: () => void; children: ReactNode
   const { t } = useTranslation('c-rmh-research');
   return (
     <div className="pp-failed" role="alert">
-      <Stamp tone="alert">{t('pp-not-loaded', { defaultValue: 'Not loaded' })}</Stamp>
       <p>{children}</p>
       <ActLine>
         <Act primary onClick={onRetry}>
@@ -137,7 +135,7 @@ function Fault({ onRetry, children }: { onRetry: () => void; children: ReactNode
 /** One fold above the pages: a native `details`, so the keyboard and a screen reader have it without script. */
 function Fold({ id, label, open, onToggle, children }: { id: string; label: ReactNode; open: boolean; onToggle: (open: boolean) => void; children: ReactNode }) {
   return (
-    <details className="rd-fold" id={id} open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+    <details className="rd-fold" id={id} open={open} data-rd-tool-open={open ? '' : undefined} onToggle={(e) => onToggle(e.currentTarget.open)}>
       <summary className="rd-fold-summary">{label}</summary>
       <div className="rd-fold-body">{children}</div>
     </details>
@@ -241,7 +239,16 @@ export default function ReaderPage() {
           <span className="pp-vh">{t('pp-rd-title-loading', { defaultValue: 'Reading' })}</span>
         )
       }
-      typed={w ? [w.venue, w.year].filter(Boolean).join(' · ') : null}
+      typed={
+        w
+          ? [w.venue, w.year].filter(Boolean).map((part, i) => (
+              <Fragment key={i}>
+                {i ? ' · ' : null}
+                <bdi dir="auto">{part}</bdi>
+              </Fragment>
+            ))
+          : null
+      }
       first={
         w ? (
           <Act primary to="/rmh-research/paper/$paperId" params={{ paperId: w.id }}>

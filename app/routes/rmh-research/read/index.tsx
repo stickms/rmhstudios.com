@@ -1,11 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router';
-import LocalReaderPage from '@/components/rmh-research/reader/LocalReaderPage';
+import ReadPlace from '@/components/rmh-research/places/ReadPlace';
 import readerCss from '@/components/rmh-research/pages/reader.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-research/read';
 
 export const Route = createFileRoute('/rmh-research/read/')({
+  // `?own=1` is the reader for a PDF the visitor has (a leaf); without it the address is the Free to read place.
+  // The router reads `?own=1` as the number 1 and writes the number back as `own=1` (a string '1' would be quoted).
+  validateSearch: (search: Record<string, unknown>): { own?: 1 } => (search.own === 1 || search.own === '1' ? { own: 1 } : {}),
   head: () => ({
     meta: buildMeta({
       title: 'Read a PDF | RMH Research',
@@ -14,5 +17,5 @@ export const Route = createFileRoute('/rmh-research/read/')({
     }),
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: readerCss }],
   }),
-  component: LocalReaderPage,
+  component: ReadPlace,
 });

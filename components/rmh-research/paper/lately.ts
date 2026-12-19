@@ -1,7 +1,8 @@
 /**
- * The sheets held lately: up to six, newest first, kept in this browser only. They hang in the row under the ring
- * (silo/Room.tsx writes one when a sheet reaches `held`) and are listed in every sheet's foot. Nothing is sent
- * anywhere and nothing is counted; a private window simply has none.
+ * The sheets held lately: up to six, newest first, kept in this browser only. They hang on the way back, the row under
+ * the eye, in the cells the place's own parents leave free (silo/silo-data.ts `backEntries`; silo/Room.tsx writes one
+ * when a leaf reaches `held`), and are listed in every sheet's foot. Only leaves are kept: a place is derived from its
+ * address and is never "held". Nothing is sent anywhere and nothing is counted; a private window simply has none.
  *
  * One versioned list under `rr-lately` through `lib/core/persist.ts`; the device registry names the key, so the device
  * page lists it and "Clear personal data" removes it. Client-safe: no React but the one hook.
@@ -23,7 +24,7 @@ export interface LatelyEntry {
 
 const HOME = '/rmh-research';
 
-/** Addresses never kept: the room, a result list (it is asked again, and spends an allowance) and the redirects. */
+/** Addresses never kept: the lobby, a result list (it is asked again, and spends an allowance) and the redirects. */
 export function isLatelyHref(href: string): boolean {
   if (!href.startsWith(`${HOME}/`) || href.length > 300) return false;
   const path = href.split(/[?#]/)[0];

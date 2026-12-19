@@ -27,7 +27,7 @@ describe('the sources named beside their data', () => {
     expect(out).toContain(`href="${NCBI_COPYRIGHT_URL}"`);
     expect(out).toContain('NCBI disclaimer');
     expect(out).toContain('Copyright');
-    expect(out).toContain('Record from <a href="https://pubmed.ncbi.nlm.nih.gov"');
+    expect(out).toContain('Record from <a class="pp-credit-name" href="https://pubmed.ncbi.nlm.nih.gov"');
   });
 
   it("carries arXiv's sentence verbatim when the paper has an arXiv id or record", () => {

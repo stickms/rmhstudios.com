@@ -50,6 +50,28 @@ measurements only. The concrete, the light, the sheets and every word are drawn 
   takes a collection you stand inside, where the wall is the index and daylight from one opening is the only lamp. Not
   taken: its wood slats, plinths, trees, the country picker or the walk-through camera.
 
+### Places in the silo, every list a place on the wall (2026-12-19)
+
+Every list of the site is a place on the silo wall: the present sheets sink, the next place's fall from above, and the
+camera never moves. Three references for "places in a 3D room as navigation" were found with the Awwwards MCP
+(`search_sites`, `get_site_details`) and each slug was confirmed on the day. Ideas and measurements only: no code, model,
+texture, photograph or word of theirs is used.
+
+- [Virtual 3D Office Tour, Snowflake Productions](https://visit.snowflake.ch/) (`virtual-3d-office-tour`, Honorable
+  Mention, 2026): takes the idea that the places of a site are the rooms of one building and a move between them is a
+  move in that space, not a page change. Not taken: its walk-through camera, hidden objects and office models.
+- [KT 360 Tele Museum](http://kt360.doesbook.kr/) (`kt-360-tele-museum`, Honorable Mention, 2021): takes a collection
+  hung round the viewer in a ring at one height, entered by turning the view and by picking one object. Not taken: its
+  hotspot rings, the captions beside each object or its 360 photography.
+- [GARUDA 2026: The Locker Room](https://garuda2026.offwg.com/) (`garuda-2026-the-locker-room`, Honorable Mention,
+  2026): takes one set of posters hung as a numbered series, that the viewer travels through by one gesture, with the
+  scene changing between sets and not the viewer's place. Not taken: its trophy, posters, scroll-pinned timeline or
+  sound.
+
+What our own code adds: a travel is 0.9 s, the leaving place's near sheets sink and the arriving place's fall, every
+sheet at rest within 1.4 s, a pull past the end of a place needs 1.5 m of travel in one gesture to count, and the
+place left hangs on the row under the eye as the way back. All of it is measured in `silo-scene.ts`.
+
 ## Type and colour
 
 Type and colour are our own choices on top of these. Words are set in Literata, the typed hand (identifiers, counts,
@@ -58,6 +80,15 @@ The paper is light in Day and in Night: a warm off-white in Day, the same paper 
 greys, a rule, a hairline, one red stamp and the reader's highlighter. Every colour, size and measure of a sheet is a
 `--pp-*` token in `paper/paper.css`, and `__tests__/paper-tokens.test.ts` checks each text pair at 4.5:1 and the rule
 at 3:1 in both editions. The room's own few tokens (`--rr-room`, `--rr-top` and the sheet's room margins) are in `room.css`; nothing else reads an `--rr-*` colour.
+
+### Contrast as drawn
+
+Measured in screenshot pixels (1280x800, Day, Still; darkest ink pixel against the lightest paper pixel of the same
+region), not from tokens, because the room's light darkens the paper as drawn (paper about rgb 198 to 201, not the
+token). Typed line under the title sheet's name: 4.94:1. Title of a sheet at the eye row: 12.0:1. Wall paint "Light Day"
+and "RMH Research": 10.8:1 and 10.5:1. The small meta line of a sheet in the row above the eye, seen at a slant and far
+away, measured 3.3:1 at its size on screen; it is a repeat of what the sheet says in larger type when it is brought to
+the eye, and the flat document carries it at full contrast. Earlier figures were 1.7 to 3.4:1 for lighter grey lines.
 
 ## Looked at and left
 

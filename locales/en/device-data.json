@@ -65,6 +65,8 @@
   "store-research-reader": "RMH Research reader",
   "store-research-reader-hint": "The page you reached in each paper, your citation style and whether pages are dimmed",
   "store-research-reader-hint-2": "The page you reached in each paper, your citation style, how you read a paper and whether pages are dimmed",
+  "store-research-silo-from": "RMH Research room history",
+  "store-research-silo-from-hint": "Where each RMH Research sheet was opened from, for this browser session",
   "store-rmexchange-drawings": "RMexcHange chart drawings",
   "store-rmexchange-drawings-hint": "The lines, shapes and notes you drew on each symbol’s chart",
   "store-rmhtube-subtitles": "RMHTube subtitles",

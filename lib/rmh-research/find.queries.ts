@@ -46,7 +46,7 @@ export const findQueryOptions = (s: ResearchSearch & { q: string }, pass = 0) =>
         ...(s.page ? { page: s.page } : {}),
         ...(s.from ? { from: s.from } : {}),
         ...(s.to ? { to: s.to } : {}),
-        ...(s.oa ? { oa: s.oa } : {}),
+        ...(s.oa ? { oa: '1' as const } : {}),
         ...(s.sort ? { sort: s.sort } : {}),
         ...(s.field ? { field: s.field } : {}),
         ...(s.institution ? { institution: s.institution } : {}),

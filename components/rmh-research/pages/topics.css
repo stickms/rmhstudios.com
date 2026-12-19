@@ -10,8 +10,4 @@
 .rr .pp-tp-match { padding-block: 2px; }
 .rr .pp-tp-alias { padding-inline-start: 28px; margin-block-start: -6px; }
 .rr .pp-tp-acts { display: grid; row-gap: 4px; justify-items: start; }
-.rr .pp-tp-picks { font: var(--pp-t-h3); color: var(--pp-ink); }
-.rr .pp-tp-count { font: var(--pp-t-body); color: var(--pp-ink); }
 .rr .pp-watch { display: grid; row-gap: 2px; justify-items: start; }
-.rr .pp-tp-count + .pp-choice { margin-block-start: 16px; }
-.rr .pp-tp-picks { margin-block-end: 4px; }

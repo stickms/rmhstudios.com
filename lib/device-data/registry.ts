@@ -365,6 +365,14 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
     names: ['rr-read:', 'rr-cite-style', 'rr-lately'],
     personal: true,
   },
+  // RMH Research's room: the place each history entry's leaf was opened from, and where it was left (session storage
+  // only, one key per history entry, `components/rmh-research/silo/Room.tsx`). Reading history, so personal.
+  {
+    id: 'research-silo-from',
+    kind: 'localstorage-prefix',
+    names: ['silo-from:'],
+    personal: true,
+  },
   // RMH Research's keeps without an account: papers kept in this browser with their status, note, tags and page
   // (`lib/rmh-research/browser-keeps.ts`). Merged into the library on sign-in, then cleared. The member's own shelf.
   {

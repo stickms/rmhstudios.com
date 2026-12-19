@@ -1,11 +1,13 @@
 /**
  * The silo: the contract between the scene (silo-scene.ts, three.js, loaded lazily) and the page
- * around it (Room.tsx). This file imports nothing, so either side can read it without pulling
- * the other in.
+ * around it (Room.tsx). This file imports no value, so either side can read it without pulling
+ * the other in. (Type-only: `SiloTarget` comes from silo-data.ts.)
  *
  * The page owns words, data, routing and the search text. The scene owns the picture, the camera
  * and the pointer. Text reaches the scene already translated.
  */
+
+import type { SiloTarget } from './silo-data';
 
 export type SiloRecord = {
   /** Stable and unique across every section. */
@@ -19,34 +21,23 @@ export type SiloRecord = {
   note?: string;
   /** Every record opens by `onGo`: the page navigates, and the sheet travels when the page asks with `hold`. */
   open: 'go';
+  /** The face is the name large with its line under it (a place on the lobby's wall), not a record's small sheet. */
+  large?: true;
+  /** Paper only: a place that is on its way (`drawBlank`). */
+  blank?: true;
 };
-
-export type SiloSection = {
-  /** 'search' | 'fields' | 'register' | 'reports' | 'reader' | 'library', in that order. */
-  id: string;
-  /** Drawn on the section sheet in the ring at eye level. */
-  name: string;
-  /** One line under the name. */
-  line: string;
-  /** At most twelve are shown, stacked above the ring in a checkerboard. */
-  records: SiloRecord[];
-};
-
-/** What a ring sheet says: the section's name and the line under it. */
-export type SiloLabel = { name: string; line: string };
 
 /** A word painted on the concrete beside the site's name. A click reports `onDecal`. Four at most. */
 export type SiloDecal = { id: 'light' | 'motion' | 'account' | 'studio'; text: string };
 
 /**
- * A sheet for the room to turn to without opening it. `below` is the row under the ring (the sheets held lately),
- * seen by looking down.
- * `decal` is a painted word, at the ring's level.
+ * A sheet for the room to turn to without opening it: a sheet of the place (by record id), the title sheet straight
+ * ahead, a sheet of the way back (the row under the eye, seen by looking down) or a painted word.
  */
 export type SiloFacing =
-  | { kind: 'section'; index: number }
-  | { kind: 'record'; id: string }
-  | { kind: 'below'; id: string }
+  | { kind: 'sheet'; id: string }
+  | { kind: 'title' }
+  | { kind: 'back'; index: number }
   | { kind: 'decal'; id: SiloDecal['id'] };
 
 /**
@@ -66,12 +57,12 @@ export type SiloRect = { x: number; y: number; width: number; height: number };
 export type SiloSheetFace = { kind: string; title: string; meta: string };
 
 export type SiloHold = {
-  /** The wall sheet that travels; null hangs a guest sheet in the section's stack. A sheet that is not hung is a guest too. */
+  /** The wall sheet that travels; null hangs a guest sheet in a bare cell of the row. A sheet that is not hung is a guest too. */
   from: SiloFacing | null;
-  /** The section the room turns to. null is the row under the ring, seen by looking down. */
-  sectionIndex: number | null;
-  /** The level the room comes to rest at, and stays at after `release`. */
-  level: number;
+  /** The row of the place the room comes to rest at (0 is the eye row), and stays at after `release`. */
+  row: number;
+  /** The sheet hangs on the way back, the row under the eye, seen by looking down. */
+  below: boolean;
   /** A guest sheet's wall face. */
   face: SiloSheetFace;
   /** The back of the paper, which is the side the page is on: the theme's ground and rule, as CSS colours. */
@@ -105,9 +96,10 @@ export type SiloSearch = {
 export type SiloOptions = {
   /** The site's name, painted on the concrete in the gap above the ring. Decoration: the page's `h1` is the name. */
   name: string;
-  sections: SiloSection[];
-  /** Up to six sheets one row under the ring, seen by looking down: the sheets held lately. Each opens with `go`. */
-  below: SiloRecord[];
+  /** The place to start settled in (a deep link, or the lobby); null starts with none (a leaf deep link). */
+  place: Place | null;
+  /** The way back: up to six sheets one row under the eye, seen by looking down. Each opens with `go`. */
+  back: SiloRecord[];
   palette: SiloPalette;
   search: SiloSearch;
   still: boolean;
@@ -130,8 +122,6 @@ export type SiloOptions = {
   onHover(record: SiloRecord | null): void;
   /** The reader clicked a painted word. */
   onDecal(id: SiloDecal['id']): void;
-  /** 0 is the ring at eye level; 1 to 6 are the sections above it. */
-  onLevel(level: number): void;
   /** The reader clicked the blank sheet. */
   onSearchRequest(): void;
   /** The reader clicked the wall: close whatever is open. While a sheet is held this is the wall beside it. */
@@ -139,17 +129,11 @@ export type SiloOptions = {
   onFirstFrame(): void;
   /** The WebGL context was lost and will not come back; show the flat page. */
   onLost(): void;
+  /** The row at the eye changed (0 is the eye row of the place). The page keeps it for the history entry. */
+  onRow(n: number): void;
 };
 
 export interface SiloScene {
-  /**
-   * Replace one section's records. With `fall` they drop in from above again; without it a sheet that is already
-   * hung is redrawn where it is. A slot left without a record gives up its drawing.
-   */
-  setRecords(sectionIndex: number, records: SiloRecord[], fall?: boolean): void;
-  setBelow(records: SiloRecord[]): void;
-  /** The six ring sheets' words, in section order: a change of language, or a catalog that arrived late. */
-  setLabels(labels: SiloLabel[]): void;
   setSearch(search: SiloSearch): void;
   /** The name on the wall, after a change of language. */
   setName(name: string): void;
@@ -159,14 +143,15 @@ export interface SiloScene {
   setStill(still: boolean): void;
   /** False stops every frame: tab hidden or canvas off screen. */
   setVisible(visible: boolean): void;
-  setLevel(level: number): void;
-  /** Turn the room to a sheet, bring its level to the eye and close whatever is open (keyboard focus). */
+  /** Turn the room to a sheet, bring its row to the eye and close whatever is open (keyboard focus). */
   face(to: SiloFacing): void;
+  /** The keyboard left the sheet `face` named: its ring comes off. Optional so a scene that never drew one still fits. */
+  blur?(): void;
   /** Turn the room by a number of sheet columns (keyboard). Does nothing while a sheet is held at the reader. */
   turnBy(columns: number): void;
   /**
    * Bring a sheet off the wall to the reader. It lifts, turns over about its upright axis and lands covering
-   * `target.rect`, while the room turns to `target.sectionIndex` and comes to `target.level`. Called while another
+   * `target.rect`, while the room comes to `target.row`. Called while another
    * sheet is out, that one goes back to its place first, in the same motion. `instant` (and Still) draw the end in
    * one frame.
    */
@@ -191,6 +176,50 @@ export interface SiloScene {
   setDecals(decals: SiloDecal[]): void;
   resize(): void;
   dispose(): void;
+  /**
+   * Hang a place: its title sheet, content, way back. `dir` is `tripDir(old.rank, new.rank)`: +1 sinks the present
+   * sheets and drops the new ones from above, -1 lifts the present ones out and raises the new from below, 0 redraws
+   * in place. `instant` (and Still) draw the end in one frame. A sheet held at the reader goes back to the wall in
+   * the same motion.
+   */
+  setPlace(place: Place, opts: { dir: -1 | 0 | 1; instant?: boolean }): void;
+  /**
+   * The place `id` is already hung: print these sheets where they hang, with no second fall. A stale `id` is ignored.
+   * `head` replaces the title, line, neighbours and way back when the place now knows them.
+   */
+  fillPlace(id: string, sheets: PlaceSheet[], state: PlaceState, head?: Partial<Pick<Place, 'title' | 'line' | 'back' | 'prev' | 'next'>>): void;
+  /** The way back, in the row under the eye: the place's parents, then the sheets held lately. Redrawn in place. */
+  setBack(records: SiloRecord[]): void;
+  /** Move the view by `n` rows of the place (keyboard, history). Clamped. */
+  rowBy(n: number): void;
 }
+
+/** A link on the way back, or to the neighbour through height. */
+export type PlaceLink = { href: string; title: string };
+
+/**
+ * One sheet of a place. `leaf` opens as a readable sheet, `place` travels to another place, `choice` is a filter or
+ * sort that navigates to another state of the list (`current` marks the one in force: a ruled box round its title).
+ */
+export type PlaceSheet = { record: SiloRecord; target: SiloTarget; role: 'leaf' | 'place' | 'choice'; current?: boolean };
+
+export type PlaceState = 'ready' | 'loading' | 'failed' | 'empty';
+
+/** What the wall shows: one place at a time, published by the route's own component. See place.ts. */
+export type Place = {
+  /** `placeIdOf(pathname, search)`: the canonical address. */
+  id: string;
+  /** Printed on the title sheet, with the line under it. */
+  title: string;
+  line: string;
+  /** Parents, nearest first, at most 3, derived from the address and never from history. */
+  back: PlaceLink[];
+  /** Neighbours through height: past the last row goes to `next`, below the eye row to `prev`, else `back[0]`. */
+  prev?: PlaceLink;
+  next?: PlaceLink;
+  sheets: PlaceSheet[];
+  state: PlaceState;
+  rank: [section: number, depth: number];
+};
 
 export type CreateSiloScene = (canvas: HTMLCanvasElement, options: SiloOptions) => SiloScene;

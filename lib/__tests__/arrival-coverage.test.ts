@@ -104,6 +104,8 @@ const FALLBACK_IS_THE_CONTENT: Record<string, string> = {
   'components/feed/HomeComposer.tsx': 'the fallback is the server-drawn composer row itself',
   'app/routes/slice-it/edit.$songId.tsx':
     "the fallback is EditorFrame, which ChartEditor itself draws while the song loads; the editor fades in after that (ChartEditor's useArrival)",
+  'components/rmh-research/sheet-chrome.tsx':
+    "the fallback is the sheet head's own link to the lobby, which StackNav draws again until it knows the place the sheet was taken from; RMH Research also imports nothing from components/ui (lib/rmh-research/__tests__/independence.test.ts)",
 };
 
 const ARRIVAL_TOOLS =

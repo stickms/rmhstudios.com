@@ -29,7 +29,7 @@ export function linkify(text: string, nodes: readonly ReactNode[]): ReactNode[] 
 export function SourceName({ id }: { id: SourceId }) {
   const s = SOURCES[id];
   return (
-    <a href={s.home} target="_blank" rel="noopener">
+    <a className="pp-credit-name" href={s.home} target="_blank" rel="noopener">
       {s.name}
     </a>
   );
