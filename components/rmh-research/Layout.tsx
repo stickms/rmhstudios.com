@@ -25,6 +25,7 @@ import { BrowserKeepsSync } from './SaveControl';
 import { SheetCorner, SheetFoot, SheetHead } from './sheet-chrome';
 import { ResearchErrorPage } from './StatusPage';
 import { RoomHost, RoomProvider, useRoom } from './silo/RoomHost';
+import { placeIdOf } from './silo/place';
 import { PLACES_LIVE } from './silo/room-routes';
 
 /** True inside a layout, so a status page wrapped in a second layout does not draw a second sheet around itself. */
@@ -53,8 +54,14 @@ function Chrome({ children }: { children?: ReactNode }) {
   });
   const key = children ? 'status' : leaf;
   // The page is a place the room draws as a list on its wall (silo/room-routes.ts), and not a held sheet.
-  const placeRoute = useRouterState({ select: (s) => PLACES_LIVE.has(s.matches.at(-1)?.routeId ?? '') });
-  const href = useRouterState({ select: (s) => s.location.href });
+  // An address on such a route can still be a leaf (a library view, a PDF of your own): placeIdOf says which.
+  const placeRoute = useRouterState({
+    select: (s) => PLACES_LIVE.has(s.matches.at(-1)?.routeId ?? '') && placeIdOf(s.location.pathname, s.location.search) !== null,
+  });
+  // The boundary below starts clean when the address changes, and again when the matches it holds are replaced: going
+  // back from a page that failed changes the address first, while the failed match is still mounted, so the address
+  // alone would reset it onto the same error and leave it there when the new page arrives.
+  const href = useRouterState({ select: (s) => `${s.location.href}\n${s.matches.map((m) => `${m.id}:${m.status}`).join('|')}` });
   // A page that fails is caught here, on its sheet, and not by the route above: that one would take this layout down
   // and the room with it. The next address starts clean.
   const page = children ?? (

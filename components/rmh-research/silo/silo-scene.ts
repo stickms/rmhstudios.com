@@ -72,8 +72,13 @@
  *    Fields back: 38; a leaf's trip from the lobby: 41;
  *  - a leaf held: 0 frames drawn in 4 s (budget 0).
  * Texture memory (the sum of the images handed over, with mipmaps): 54 MB in the lobby, at most 67 MB during a travel
- * to Fields, 47 MB with a leaf held (budget 80). It falls with the number of sheets a place hangs, and a place hangs at
- * most 47 (`PLACE_ROWS`) or, on a weak device (`lite`: half-size drawings, no dust), 23 (`PLACE_ROWS_LITE`). The
+ * to Fields, 47 MB with a leaf held (budget 80). A place hangs at most 47 sheets (`PLACE_ROWS`) on every device, so a
+ * phone reaches every sheet the flat document lists, by scrolling height. On a weak device (`lite`: half-size drawings
+ * near the eye, quarter-size far up the wall, no dust) the same Fields place, 27 sheets, measured 2026-12-19 in a 390 x
+ * 844 touch window: the lobby at rest 20 calls, 12,286 triangles, 19 MB; the travel from the lobby to Fields at most 25
+ * calls, 12,426 triangles, 24 MB; Fields at rest 25 calls and 24 MB; the room looking up at the fifth row 14 calls and
+ * 18 MB. That is inside the budget (94 calls, 80 MB) with room to spare, because far sheets are small and the camera's
+ * frustum drops what is out of view. The
  * software renderer used here manages only a few frames a second, so the frame counts of a travel (about 60 frames
  * drawn in 25 s) say nothing about a real graphics card; frame time was not measured on one. In main memory the page
  * keeps three sheet-sized canvases, one for each size; every sheet is drawn on one of them and sent to the graphics
@@ -208,8 +213,10 @@ import {
   cssLuminance,
   drawSearchSheet,
   drawSheet,
+  drawFocusRing,
   drawTitleSheet,
   drawWallName,
+  drawWordRing,
   fontSpecs,
   glowCanvas,
   hazeCanvas,
@@ -320,6 +327,7 @@ const inert = (): SiloScene => ({
   setStill() {},
   setVisible() {},
   face() {},
+  blur() {},
   turnBy() {},
   hold() {},
   release() {},
@@ -650,6 +658,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       const { canvas: c, ctx } = d;
       d.grain ??= grainUnder(decalTheta(i, 0, style.rtl), decalArc, c.width, c.height);
       drawWallName(ctx, c.width, c.height, decal.text, palette.font, style.rtl, grainOf(d.grain, c), DECAL_FILL);
+      if (i === focusedDecal) drawWordRing(ctx, c.width, c.height);
       d.tex.needsUpdate = true;
     });
     touch();
@@ -882,11 +891,15 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     return s;
   };
   const unhang = (s: Sheet): void => {
+    if (focused === s) focused = null;
     release(s, true);
     const i = sheets.indexOf(s);
     if (i >= 0) sheets.splice(i, 1);
   };
   const titleSheet = hang('title', 0, titleSlot(), null);
+  /** The sheet the keyboard has reached: it is drawn with a ring on it, in the room. Only one at a time. */
+  let focused: Sheet | null = null;
+  let focusedDecal = -1;
   /** The place on the wall, its sheets by slot number, the way back by cell, and the sheets of the last place on their way out. */
   let place: Place | null = null;
   const content: (Sheet | null)[] = [];
@@ -973,6 +986,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       if (titleIsSearch() || !place) drawSearchSheet(ctx, scale, style, search, searching ? caret : true);
       else drawTitleSheet(ctx, scale, style, place.title, place.line);
     } else if (s.record) drawSheet(ctx, scale, style, s.record, s.current);
+    if (s === focused) drawFocusRing(ctx, scale, style);
     if (g.scale !== scale) {
       // a texture keeps the size it was first sent at, so a new size is a new texture
       g.tex.dispose();
@@ -1067,6 +1081,17 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     free = false;
     touch();
   };
+
+  /** Put the ring on a sheet (or a painted word) and take it off the one that had it. */
+  function setFocus(next: Sheet | null, decal: number): void {
+    const was = focused;
+    const wasDecal = focusedDecal;
+    focused = next;
+    focusedDecal = decal;
+    if (was && was !== next) paint(was);
+    if (next && next !== was) paint(next);
+    if (wasDecal !== decal) paintDecals();
+  }
 
   const report = (): void => {
     const r = searching ? 0 : flight ? home : rowAt(h, rowMax);
@@ -1341,6 +1366,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   };
 
   function hold(t: SiloHold, instant: boolean): void {
+    setFocus(null, -1);
     if (searching) leaveSearch();
     if (searching) {
       // the page kept the blank sheet open: the sheet that is coming has the reader all the same
@@ -2011,7 +2037,21 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
    * the wall leans a little with the pull (the detent); a pull of `DETENT` metres in one gesture goes to the next
    * place, the previous one or the way back. Anything less springs back.
    */
-  const scrollRows = (k: number, now: number): void => {
+  /** The pull that went to a neighbouring place is still going (a trackpad's tail): it moves nothing in the new place. */
+  let spent = false;
+  /** When the last wheel event of that pull was made, by the event's own clock, so a busy frame does not read as a pause. */
+  let spentAt = 0;
+  const scrollRows = (k: number, now: number, madeAt: number): void => {
+    if (spent) {
+      // the gesture ends at the first quiet moment, and the next one is a new pull
+      const quiet = madeAt - spentAt > 250;
+      spentAt = madeAt;
+      if (!quiet) {
+        wheelT = now;
+        return;
+      }
+      spent = false;
+    }
     const lo = rowHeight(0);
     const hi = rowHeight(rowMax);
     if (!hFree) {
@@ -2027,7 +2067,11 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     hTo = h;
     hFree = true;
     wheelT = now;
-    if (!overFired && Math.abs(over) >= DETENT && leave(over > 0 ? 'next' : 'below')) overFired = true;
+    if (!overFired && Math.abs(over) >= DETENT && leave(over > 0 ? 'next' : 'below')) {
+      overFired = true;
+      spent = true;
+      spentAt = madeAt;
+    }
     touch();
   };
   const onDown = (e: PointerEvent): void => {
@@ -2204,7 +2248,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       }
       return;
     }
-    if (Math.abs(dy) >= Math.abs(dx)) scrollRows(-clamp(dy, -160, 160) * 0.014, now);
+    if (Math.abs(dy) >= Math.abs(dx)) scrollRows(-clamp(dy, -160, 160) * 0.014, now, e.timeStamp);
     else {
       const k = clamp(dx, -140, 140) * 0.0019;
       turn += k;
@@ -2365,7 +2409,10 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     setPlace(next, opts) {
       if (disposed) return;
       if (place && place.id === next.id && opts.dir === 0) fillPlace(next.id, next.sheets, next.state, next);
-      else hangPlace(next, opts);
+      else {
+        setFocus(null, -1);
+        hangPlace(next, opts);
+      }
     },
     fillPlace(id, list, state, head) {
       if (!disposed) fillPlace(id, list, state, head);
@@ -2436,11 +2483,16 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
         touch();
       } else stop();
     },
+    blur() {
+      if (disposed) return;
+      setFocus(null, -1);
+    },
     face(to) {
       if (disposed || flight) return;
       if (to.kind === 'decal') {
         const i = decals.findIndex((d) => d.id === to.id);
         if (i < 0) return;
+        setFocus(null, i);
         // the nearest of the places it is painted
         let best = Infinity;
         for (let copy = 0; copy < NAME_COPIES; copy++) {
@@ -2464,6 +2516,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       }
       const s = sheetFor(to);
       if (!s) return;
+      setFocus(s, -1);
       home = s.kind === 'content' ? rowOfIndex(s.index) : 0;
       look = s.kind === 'back' ? lookMin : 0;
       hFree = false;

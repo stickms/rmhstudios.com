@@ -72,11 +72,12 @@ export default function SiloHome() {
       if (mode === 'scene' && e.currentTarget.matches(':focus-visible')) room.api?.face(to);
     };
   // Following a mirrored sheet sends that sheet on the trip.
+  const blur = () => room.api?.blur?.();
   const intend = (to: SiloFacing) => () => room.api?.intend(to);
 
   const row = (sheet: PlaceSheet | SiloEntry, to: SiloFacing): ReactNode => (
     <li key={sheet.record.id} className="pp-home-sheet" data-role={'role' in sheet ? sheet.role : undefined}>
-      <SheetLink target={sheet.target} className="pp-home-face" onFocus={faceOn(to)} onClick={intend(to)}>
+      <SheetLink target={sheet.target} className="pp-home-face" onFocus={faceOn(to)} onBlur={blur} onClick={intend(to)}>
         <Face record={sheet.record} />
       </SheetLink>
     </li>
@@ -144,7 +145,7 @@ export default function SiloHome() {
           <ul>
             {decals.map((d) => (
               <li key={d.id}>
-                <a className="pp-act pp-home-word" href={d.href} onFocus={faceOn({ kind: 'decal', id: d.id })}>
+                <a className="pp-act pp-home-word" href={d.href} onFocus={faceOn({ kind: 'decal', id: d.id })} onBlur={blur}>
                   {d.text}
                 </a>
               </li>

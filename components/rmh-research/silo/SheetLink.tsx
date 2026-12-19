@@ -16,6 +16,8 @@ export interface SheetLinkProps {
   target: SiloTarget;
   className: string;
   onFocus?: OnFocus;
+  /** Focus left the link: the room takes the ring off its sheet. */
+  onBlur?: () => void;
   onClick?: OnClick;
   /** The one sheet of a failed place asks again. */
   retry?: () => void;
@@ -24,14 +26,14 @@ export interface SheetLinkProps {
 }
 
 /** A sheet that leaves the page, as a real link. */
-export function SheetLink({ target, className, onFocus, onClick, retry, children, ...aria }: SheetLinkProps) {
+export function SheetLink({ target, className, onFocus, onBlur, onClick, retry, children, ...aria }: SheetLinkProps) {
   const router = useRouter();
-  const rest = { className, onFocus, onClick, ...aria };
+  const rest = { className, onFocus, onBlur, onClick, ...aria };
   switch (target.kind) {
     case 'retry':
       return (
         // ui-handrolled-ok: the microsite's own paper kit draws this control, it takes no site-tier primitive
-        <button type="button" className={className} onFocus={onFocus} onClick={() => retry?.()} {...aria}>
+        <button type="button" className={className} onFocus={onFocus} onBlur={onBlur} onClick={() => retry?.()} {...aria}>
           {children}
         </button>
       );
@@ -73,6 +75,7 @@ export function SheetLink({ target, className, onFocus, onClick, retry, children
           href={target.href}
           className={className}
           onFocus={onFocus}
+          onBlur={onBlur}
           {...aria}
           onClick={(e) => {
             // a plain click is the room's trip; a modified one is the browser's own
@@ -95,22 +98,22 @@ export function SheetLink({ target, className, onFocus, onClick, retry, children
 }
 
 /** A link to a paper's own page, through `paperLink`, so a DOI never lands in the `$paperId` segment. */
-function PaperLink({ workId, className, onFocus, onClick, children }: { workId: string; className: string; onFocus?: OnFocus; onClick?: OnClick; children: ReactNode }) {
+function PaperLink({ workId, className, onFocus, onBlur, onClick, children }: { workId: string; className: string; onFocus?: OnFocus; onBlur?: () => void; onClick?: OnClick; children: ReactNode }) {
   const link = paperLink(workId);
   if (!link) return null;
   if (link.kind === 'external') {
     return (
-      <a href={link.href} rel="noopener noreferrer" className={className} onFocus={onFocus}>
+      <a href={link.href} rel="noopener noreferrer" className={className} onFocus={onFocus} onBlur={onBlur}>
         {children}
       </a>
     );
   }
   return link.to === '/rmh-research/paper/doi/$' ? (
-    <Link to={link.to} params={link.params} className={className} onFocus={onFocus} onClick={onClick}>
+    <Link to={link.to} params={link.params} className={className} onFocus={onFocus} onBlur={onBlur} onClick={onClick}>
       {children}
     </Link>
   ) : (
-    <Link to={link.to} params={link.params} className={className} onFocus={onFocus} onClick={onClick}>
+    <Link to={link.to} params={link.params} className={className} onFocus={onFocus} onBlur={onBlur} onClick={onClick}>
       {children}
     </Link>
   );

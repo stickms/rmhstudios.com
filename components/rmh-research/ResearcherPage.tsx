@@ -2,25 +2,23 @@
  * /rmh-research/authors/$authorId: a researcher, as OpenAlex holds them, on paper. The placard has the name, the
  * institution as found and the counts; its first act is the r-index (the value when measured, the way to measure it
  * when not), which lives in its own part of the sheet, `id="r-index"`. Parts: the record (identifiers, counts, facts
- * from Wikidata and ROR), the r-index, works and citations by year, topics, fields and places, and their works.
+ * from Wikidata and ROR), the r-index, works and citations by year, topics, fields and places. Their papers are a place
+ * of their own (places/WorksPlace.tsx), reached by the act "Papers".
  */
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect } from 'react';
 import { getRouteApi, useRouterState } from '@tanstack/react-router';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { HttpError } from '@/lib/http';
-import { researcherQueryOptions, researcherWorksQueryOptions, rIndexQueryOptions } from '@/lib/rmh-research/scholar.queries';
+import { researcherQueryOptions, rIndexQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { Researcher } from '@/lib/rmh-research/scholar/types';
-import { Act, Choice } from './paper/controls';
-import { Bars, Empty, Failed, Loading, Pager, PaperRow, Record, Row, Rows, type RecordRow } from './paper/lists';
+import { Act } from './paper/controls';
+import { Bars, Empty, Failed, Loading, Record, Row, Rows, type RecordRow } from './paper/lists';
 import { Part, SheetBody, SheetRecord } from './paper/Sheet';
 import { useFig } from './fig';
-import { paperTarget, readTarget, useWorkLine } from './labels';
 import { ProfileFacts } from './ProfileFacts';
 import { ResearcherFacts } from './ResearcherFacts';
 import { RIndexPanel } from './RIndexPanel';
-import { KeepButton } from './SaveControl';
-import { nextUtcMidnight, useLocalTime } from './shared';
 
 const route = getRouteApi('/rmh-research/authors/$authorId');
 
@@ -49,77 +47,6 @@ function Years({ person }: { person: Researcher }) {
           defaultValue: 'OpenAlex counts by year. Works and citations are each drawn on their own scale. The latest year is still open.',
         })}
       />
-    </Part>
-  );
-}
-
-function Works({ person }: { person: Researcher }) {
-  const { t } = useTranslation('c-rmh-research');
-  const fig = useFig();
-  const line = useWorkLine();
-  const local = useLocalTime();
-  const [sort, setSort] = useState<'cited' | 'newest'>('cited');
-  const [page, setPage] = useState(1);
-  const list = useQuery({ ...researcherWorksQueryOptions(person.id, page, sort), placeholderData: keepPreviousData });
-  const pages = list.data ? Math.min(50, Math.ceil(list.data.total / list.data.perPage)) : 0;
-  return (
-    <Part label={t('pp-rs-works', { defaultValue: 'Works' })} id="works" wide>
-      <div className="pp-rs-sort">
-        <Choice
-          label={t('rr-sr-sort', { defaultValue: 'Order' })}
-          name="rs-sort"
-          value={sort}
-          onChange={(v) => {
-            setSort(v);
-            setPage(1);
-          }}
-          options={[
-            { value: 'cited', label: t('rr-sr-cited', { defaultValue: 'Most cited' }) },
-            { value: 'newest', label: t('rr-sr-newest', { defaultValue: 'Newest' }) },
-          ]}
-        />
-      </div>
-      {list.isPending ? (
-        <Loading lines={5} />
-      ) : list.isError ? (
-        <Failed onRetry={() => void list.refetch()}>{t('pp-rs-works-failed', { defaultValue: 'The index did not answer, so the works are missing.' })}</Failed>
-      ) : list.data.results.length === 0 ? (
-        <Empty>{t('pp-rs-works-none', { defaultValue: 'The index lists no works for this researcher.' })}</Empty>
-      ) : (
-        <>
-          {list.data.mode === 'top' ? (
-            <p className="pp-note" suppressHydrationWarning>
-              {t('rr-rs-works-top', {
-                defaultValue: 'The ten most cited papers. The full list returns after {{time}}.',
-                time: local(list.data.until ?? nextUtcMidnight()),
-              })}
-            </p>
-          ) : null}
-          <Rows ordered numbered>
-            {list.data.results.map((w, i) => (
-              <PaperRow
-                key={w.id || `${w.title}-${i}`}
-                n={fig((page - 1) * list.data.perPage + i + 1)}
-                title={w.title || t('rr-untitled', { defaultValue: 'Untitled' })}
-                link={paperTarget(w.id, w.locations.landingUrl)}
-                authors={w.authors.map((a) => a.name)}
-                moreAuthors={w.moreAuthors}
-                line={line(w)}
-                read={readTarget(w)}
-                keep={w.id ? <KeepButton workId={w.id} /> : null}
-              />
-            ))}
-          </Rows>
-          {pages > 1 ? (
-            <Pager
-              page={page}
-              pages={pages}
-              previous={page > 1 ? { onClick: () => setPage(page - 1) } : null}
-              next={page < pages ? { onClick: () => setPage(page + 1) } : null}
-            />
-          ) : null}
-        </>
-      )}
     </Part>
   );
 }
@@ -205,8 +132,8 @@ function Profile({ person }: { person: Researcher }) {
         first={first}
         actions={
           <>
-            <Act to="/rmh-research/authors/$authorId" params={{ authorId: person.id }} hash="works">
-              {t('pp-rs-works-act', { defaultValue: 'Works' })}
+            <Act to="/rmh-research/authors/$authorId/works" params={{ authorId: person.id }}>
+              {t('pp-pl-papers-act', { defaultValue: 'Papers' })}
             </Act>
             {person.orcid ? (
               <Act href={`https://orcid.org/${person.orcid}`} external>
@@ -249,7 +176,6 @@ function Profile({ person }: { person: Researcher }) {
       ) : null}
 
       <ProfileFacts person={person} />
-      <Works person={person} />
     </SheetBody>
   );
 }

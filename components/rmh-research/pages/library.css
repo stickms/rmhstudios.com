@@ -1,5 +1,5 @@
-/* Library: the page's own rules on the paper kit (paper/paper.css). Only what the kit has no piece for: the tools above
-   the rows, a row's editor and notes, the connection lists and the map. Logical properties only, so Arabic mirrors.
+/* Library: the page's own rules on the paper kit (paper/paper.css). Only what the kit has no piece for: the find box and order
+   in the document, the notes, the connection lists and the map. Logical properties only, so Arabic mirrors.
    Cost: no images, no script beyond the list; the map is one SVG laid out once per resize, nothing paints per frame. */
 
 .rr .pp-lib-tools { display: grid; gap: 12px; margin-block-end: 24px; max-inline-size: var(--pp-measure); }
@@ -10,14 +10,6 @@
 .rr .pp-lib-h3 { font: var(--pp-t-h3); color: var(--pp-ink); }
 .rr .pp-lib-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
 .rr .pp-lib-link:hover { text-decoration-thickness: 2px; }
-.rr .pp-lib-flag { padding-block: 4px; }
-.rr .pp-lib-quote { font: italic var(--pp-t-body); color: var(--pp-ink2); overflow-wrap: anywhere; max-inline-size: var(--pp-measure); }
-.rr .pp-lib-quote:lang(ar) { font-style: normal; }
-.rr .pp-lib-acts { margin-block-start: 0; }
-.rr .pp-lib-editor { display: grid; row-gap: 20px; padding-block: 12px 4px; max-inline-size: var(--pp-measure); }
-.rr .pp-lib-tagedit { display: grid; row-gap: 2px; }
-.rr .pp-lib-taglist { display: flex; flex-wrap: wrap; column-gap: 20px; align-items: center; font: var(--pp-t-body); }
-.rr .pp-lib-taglist li { display: inline-flex; align-items: center; column-gap: 8px; }
 .rr .pp-lib-conn, .rr .pp-lib-result { display: grid; row-gap: 20px; }
 .rr .pp-lib-list { display: grid; row-gap: 8px; }
 .rr .pp-lib-result { row-gap: 32px; }

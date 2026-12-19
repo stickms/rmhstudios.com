@@ -155,6 +155,8 @@ export default function TypeAnywhere() {
       <AskField
         variant="page"
         initial={text}
+        // the question is sent: the sheet lets go so the travel to the results is seen
+        onDone={() => liveRef.current.cancelSearch()}
         label={t('pp-silo-ask', { defaultValue: 'Search papers and researchers' })}
         onText={(value, focused) => {
           setText(value);

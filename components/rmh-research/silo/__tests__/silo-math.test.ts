@@ -671,10 +671,10 @@ describe('places', () => {
 
   it('has the plan’s sizes', () => {
     expect(PLACE_ROWS).toBe(8);
-    expect(PLACE_ROWS_LITE).toBe(4);
+    expect(PLACE_ROWS_LITE).toBe(PLACE_ROWS);
     expect(PLACE_CHOICES_MAX).toBe(4);
     expect(placeCapacity(PLACE_ROWS)).toBe(47);
-    expect(placeCapacity(PLACE_ROWS_LITE)).toBe(23);
+    expect(placeCapacity(PLACE_ROWS_LITE)).toBe(47);
     for (const r of rows) expect(placeCapacity(r)).toBe(5 + 6 * (r - 1));
   });
 
@@ -689,7 +689,9 @@ describe('places', () => {
   it('has no slot past the capacity, or at a bad index', () => {
     expect(placeSlot(47)).toBeNull();
     expect(placeSlot(46)).not.toBeNull();
-    expect(placeSlot(23, { rows: PLACE_ROWS_LITE })).toBeNull();
+    expect(placeSlot(47, { rows: PLACE_ROWS_LITE })).toBeNull();
+    expect(placeSlot(23, { rows: PLACE_ROWS_LITE })).not.toBeNull();
+    expect(placeSlot(23, { rows: 4 })).toBeNull();
     expect(placeSlot(-1)).toBeNull();
     expect(placeSlot(1.5)).toBeNull();
     expect(backSlot(6)).toBeNull();

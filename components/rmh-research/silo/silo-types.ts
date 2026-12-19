@@ -147,6 +147,8 @@ export interface SiloScene {
   setVisible(visible: boolean): void;
   /** Turn the room to a sheet, bring its row to the eye and close whatever is open (keyboard focus). */
   face(to: SiloFacing): void;
+  /** The keyboard left the sheet `face` named: its ring comes off. Optional so a scene that never drew one still fits. */
+  blur?(): void;
   /** Turn the room by a number of sheet columns (keyboard). Does nothing while a sheet is held at the reader. */
   turnBy(columns: number): void;
   /**

@@ -552,6 +552,7 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
   const api = useMemo<RoomApi>(
     () => ({
       face: (to) => sceneRef.current?.face(to),
+      blur: () => sceneRef.current?.blur?.(),
       turnBy: (columns) => sceneRef.current?.turnBy(columns),
       rowBy: (rows) => sceneRef.current?.rowBy(rows),
       setSearch: (search) => {

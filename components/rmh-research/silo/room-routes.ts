@@ -91,8 +91,14 @@ export const ROOM_ROUTES: Readonly<Record<string, RoomRoute>> = {
 export const PLACES_LIVE: ReadonlySet<string> = new Set([
   '/rmh-research/',
   '/rmh-research/fields/',
+  '/rmh-research/fields/$fieldId',
   '/rmh-research/reports/',
+  '/rmh-research/topics',
+  '/rmh-research/authors/',
   '/rmh-research/authors/$authorId_/works',
+  '/rmh-research/search',
+  '/rmh-research/read/',
+  '/rmh-research/library',
 ]);
 
 /** A not-found or failed page, and any route the table does not know: a guest sheet where the room is. */

@@ -116,8 +116,9 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
 
 /* ════ THE ROOM IS RUNNING ════
    The document takes no room and no pointer: every part is clipped to nothing, still read and still in the tab
-   order. A control shows only while it holds keyboard focus (:focus-visible), as one strip of paper at the head of
-   the screen: one sheet's face, a painted word, or the notices. A click in the room never brings one up. The search
+   order. A sheet's link or a painted word's link never shows: the room draws the ring on the sheet or the word where it
+   hangs. The notices' links are on no sheet, so while one holds keyboard focus (:focus-visible) the notices show as one
+   strip of paper at the head of the screen. A click in the room never brings one up. The search
    field is never drawn: the blank sheet in the room shows what is typed. */
 .rr .silo[data-mode='scene'] .silo-page {
   position: fixed; z-index: 2;
@@ -127,34 +128,23 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
   display: flex; flex-direction: column; align-items: start; gap: 0; pointer-events: none;
   background: none; box-shadow: none;
 }
-.rr .silo[data-mode='scene'] :is(.pp-home-record, .pp-home-ask, .pp-home-sechead),
-.rr .silo[data-mode='scene'] :is(.pp-home-sec, .pp-home-own, .pp-home-notes):not(:has(:focus-visible)),
-.rr .silo[data-mode='scene'] .pp-home-sheet:not(:has(:focus-visible)),
-.rr .silo[data-mode='scene'] .pp-home-face:not(:focus-visible) {
+.rr .silo[data-mode='scene'] :is(.pp-home-record, .pp-home-ask, .pp-home-sechead, .pp-home-own, .pp-home-sec, .pp-home-sheet, .pp-home-face),
+.rr .silo[data-mode='scene'] .pp-home-notes:not(:has(:focus-visible)) {
   position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; overflow: clip;
   clip-path: inset(50%); white-space: nowrap; border: 0; min-block-size: 0;
 }
 .rr .silo[data-mode='scene'] .pp-home-sec { display: block; margin: 0; padding: 0; border: 0; }
 .rr .silo[data-mode='scene'] .pp-home-sec .pp-part-body { display: block; margin: 0; }
 .rr .silo[data-mode='scene'] .pp-rows.pp-home-list { display: block; }
-/* The sheet that holds focus: a strip of paper on the wall, in a 44px target. */
-.rr .silo[data-mode='scene'] .pp-home-sheet:has(:focus-visible) {
-  inline-size: fit-content; max-inline-size: 100%; pointer-events: auto; padding: 0;
-  background: var(--pp-paper); color: var(--pp-ink); border: 1px solid var(--pp-rule);
-}
-.rr .silo[data-mode='scene'] .pp-home-face { display: flex; align-items: baseline; gap: 10px; min-block-size: 44px; padding: 11px 14px; }
-.rr .silo[data-mode='scene'] .pp-home-typed { order: -1; flex: none; }
-.rr .silo[data-mode='scene'] .pp-home-typed :is(.pp-home-meta, .pp-home-note) { display: none; }
-.rr .silo[data-mode='scene'] .pp-home-title { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-/* A painted word or a notice's link that holds focus: a strip of paper like the rest. */
-.rr .silo[data-mode='scene'] :is(.pp-home-own, .pp-home-notes):has(:focus-visible) {
+/* The sheet that holds focus is not drawn here: the room draws a ring on it where it hangs (silo-draw.ts,
+   `drawFocusRing`), and the link stays clipped, in the tab order and in the accessibility tree. The notices' links are
+   not sheets, so they come up as one strip of paper while they hold focus. */
+.rr .silo[data-mode='scene'] .pp-home-notes:has(:focus-visible) {
   inline-size: fit-content; max-inline-size: 100%; pointer-events: auto; padding: 4px 14px; margin: 0;
   background: var(--pp-paper); color: var(--pp-ink); border: 1px solid var(--pp-rule);
 }
-.rr .silo[data-mode='scene'] .pp-home-own ul { padding: 0; }
 .rr .silo[data-mode='scene'] .pp-home-notes :is(p, a) { color: var(--pp-ink); }
-/* The strip lies over the room, so its ring is drawn inside it. */
-.rr .silo[data-mode='scene'] .pp-home-face:focus-visible { outline: 2px solid var(--pp-ink); outline-offset: -5px; }
+.rr .silo[data-mode='scene'] .pp-home-notes a:focus-visible { outline: 2px solid var(--pp-ink); outline-offset: 2px; }
 /* The room's one search field (TypeAnywhere.tsx) is never drawn: the title sheet shows what is typed. */
 .rr .silo-ask { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: clip; clip-path: inset(50%); opacity: 0; pointer-events: none; }
 
@@ -171,22 +161,11 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
 }
 .rr[data-rr-place][data-room='scene'] .rr-paper-veil { display: none; }
 .rr[data-rr-place][data-room='scene'] .rr-paper :is(.pp-head, .rr-paper-tab, .pp-foot, .pp-record, .pp-part-head, .pp-place-extra),
-.rr[data-rr-place][data-room='scene'] .rr-paper :is(.pp-part, .pp-rows):not(:has(:focus-visible)),
-.rr[data-rr-place][data-room='scene'] .rr-paper .pp-home-sheet:not(:has(:focus-visible)),
-.rr[data-rr-place][data-room='scene'] .rr-paper .pp-home-face:not(:focus-visible) {
+.rr[data-rr-place][data-room='scene'] .rr-paper :is(.pp-part, .pp-rows, .pp-home-sheet, .pp-home-face) {
   position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; overflow: clip;
   clip-path: inset(50%); white-space: nowrap; border: 0; min-block-size: 0;
 }
 .rr[data-rr-place][data-room='scene'] .rr-paper :is(.rr-paper-page, .pp-place, .pp-part, .pp-part-body) { display: block; margin: 0; padding: 0; border: 0; inline-size: auto; background: none; }
-.rr[data-rr-place][data-room='scene'] .rr-paper .pp-home-sheet:has(:focus-visible) {
-  inline-size: fit-content; max-inline-size: 100%; pointer-events: auto; padding: 0;
-  background: var(--pp-paper); color: var(--pp-ink); border: 1px solid var(--pp-rule);
-}
-.rr[data-rr-place][data-room='scene'] .rr-paper .pp-home-face { display: flex; align-items: baseline; gap: 10px; min-block-size: 44px; padding: 11px 14px; }
-.rr[data-rr-place][data-room='scene'] .rr-paper .pp-home-typed { order: -1; flex: none; }
-.rr[data-rr-place][data-room='scene'] .rr-paper .pp-home-typed :is(.pp-home-meta, .pp-home-note) { display: none; }
-.rr[data-rr-place][data-room='scene'] .rr-paper .pp-home-title { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.rr[data-rr-place][data-room='scene'] .rr-paper .pp-home-face:focus-visible { outline: 2px solid var(--pp-ink); outline-offset: -5px; }
 html:has(> body .rr[data-rr-place] [data-room='scene']),
 html:has(> body .rr[data-rr-place][data-room='scene']) { overflow: hidden; scrollbar-gutter: auto; }
 /* In a place the sheet in force among its choices is marked by shape as well as by the attribute: a ruled box. */
@@ -197,5 +176,5 @@ html:has(> body .rr[data-rr-page='home'] .silo[data-mode='scene']) { overflow: h
 @media (forced-colors: active) {
   .rr .silo-page { box-shadow: none; border: 1px solid CanvasText; }
   .rr .silo[data-mode='scene'] .silo-page { border: 0; }
-  .rr .silo[data-mode='scene'] :is(.pp-home-sheet, .pp-home-own, .pp-home-notes):has(:focus-visible) { border-color: CanvasText; }
+  .rr .silo[data-mode='scene'] .pp-home-notes:has(:focus-visible) { border-color: CanvasText; }
 }

@@ -1,12 +1,35 @@
 import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import registerCss from '@/components/rmh-research/pages/register.css?url';
+import { researcherQueryOptions, researcherWorksQueryOptions } from '@/lib/rmh-research/scholar.queries';
+import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { buildMeta } from '@/lib/seo';
 
-// A researcher's papers as a place, until its sprint lands: a place in its loading state (places/StubPlace.tsx).
-// Loaded on demand, so it adds nothing to the router's client entry. It is the same page as the researcher's record
-// for search engines, so it asks not to be indexed.
+export interface WorksSearch {
+  sort?: 'newest';
+  page?: number;
+}
+
+// A researcher's papers as a place on the silo wall, reached from the researcher's record. Loaded on demand, so it
+// adds nothing to the router's client entry. It lists what the record page lists, so it asks not to be indexed.
 export const Route = createFileRoute('/rmh-research/authors/$authorId_/works')({
+  validateSearch: (search: Record<string, unknown>): WorksSearch => {
+    const out: WorksSearch = {};
+    if (search.sort === 'newest') out.sort = 'newest';
+    const page = Number(search.page);
+    if (Number.isInteger(page) && page >= 2 && page <= 50) out.page = page;
+    return out;
+  },
+  loaderDeps: ({ search }) => search,
   head: () => ({
     meta: [...buildMeta({ title: "A researcher's papers | RMH Research", description: 'The papers of one researcher, most cited first.', path: '/rmh-research/authors' }), { name: 'robots', content: 'noindex' }],
+    links: [{ rel: 'stylesheet', href: registerCss }],
   }),
-  component: lazyRouteComponent(() => import('@/components/rmh-research/places/StubPlace'), 'WorksStub'),
+  loader: async ({ context, params, deps }) => {
+    await Promise.all([
+      prefetchRouteQuery(context.queryClient, researcherQueryOptions(params.authorId)),
+      prefetchRouteQuery(context.queryClient, researcherWorksQueryOptions(params.authorId, deps.page ?? 1, deps.sort ?? 'cited')),
+    ]);
+    return undefined;
+  },
+  component: lazyRouteComponent(() => import('@/components/rmh-research/places/WorksPlace')),
 });

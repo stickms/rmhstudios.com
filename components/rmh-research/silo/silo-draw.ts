@@ -198,6 +198,24 @@ function begin(g: Ctx, scale: number): void {
   g.setTransform(scale, 0, 0, scale, 0, 0);
 }
 
+/**
+ * The ring of the sheet that holds keyboard focus, drawn over the finished sheet: a 5 px rule in ink with a thin line
+ * of paper outside it, 14 px in from the edge. Ink on paper is 16.9:1, so it holds against any sheet whatever is
+ * printed on it. It is part of the sheet's drawing, so it turns, falls and hangs with it.
+ */
+export function drawFocusRing(g: Ctx, scale: number, style: SheetStyle): void {
+  begin(g, scale);
+  const box = (inset: number, line: number, colour: string): void => {
+    g.fillStyle = colour;
+    g.fillRect(inset, inset, SHEET_PX_W - 2 * inset, line);
+    g.fillRect(inset, SHEET_PX_H - inset - line, SHEET_PX_W - 2 * inset, line);
+    g.fillRect(inset, inset, line, SHEET_PX_H - 2 * inset);
+    g.fillRect(SHEET_PX_W - inset - line, inset, line, SHEET_PX_H - 2 * inset);
+  };
+  box(14, 11, style.paper);
+  box(17, 5, style.ink);
+}
+
 /** Paper and nothing else: a sheet of a place that is on its way. */
 export function drawBlank(g: Ctx, scale: number, style: SheetStyle): void {
   begin(g, scale);
@@ -500,6 +518,21 @@ const NAME_PAINT: readonly [number, number, number] = [232, 230, 220];
  * texture. The drawing is the paint's colour everywhere, and the letters are in its alpha. The smaller words beside
  * the name are painted by the same hand, with a smaller `fill` (the letters' share of the patch's height).
  */
+/** A painted word that holds keyboard focus: a box of ink inside a box of paper round its patch, over the paint. */
+export function drawWordRing(g: Ctx, width: number, height: number): void {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  for (const [inset, line, colour] of [
+    [3, 8, '#f5f4ee'],
+    [6, 4, '#131311'],
+  ] as const) {
+    g.fillStyle = colour;
+    g.fillRect(inset, inset, width - 2 * inset, line);
+    g.fillRect(inset, height - inset - line, width - 2 * inset, line);
+    g.fillRect(inset, inset, line, height - 2 * inset);
+    g.fillRect(width - inset - line, inset, line, height - 2 * inset);
+  }
+}
+
 export function drawWallName(
   g: Ctx,
   width: number,

@@ -52,6 +52,8 @@ export interface RoomEcho {
 export interface RoomApi {
   /** Turn the room to a sheet the keyboard reached. */
   face(to: SiloFacing): void;
+  /** The keyboard left that sheet. */
+  blur?(): void;
   turnBy(columns: number): void;
   /** Move the view by rows of the place (the keyboard). */
   rowBy(rows: number): void;

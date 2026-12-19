@@ -49,6 +49,7 @@ export default function PlaceSheet({ place, kind, listLabel, extra, retry }: Pla
   const faceOn = (sheet: Sheet) => (e: FocusEvent<HTMLElement>) => {
     if (scene && e.currentTarget.matches(':focus-visible')) room.api?.face({ kind: 'sheet', id: sheet.record.id });
   };
+  const blur = () => room.api?.blur?.();
   const intend = (sheet: Sheet) => () => room.api?.intend({ kind: 'sheet', id: sheet.record.id });
   const label = listLabel ?? place.title;
   const settled = place.state === 'ready';
@@ -62,6 +63,7 @@ export default function PlaceSheet({ place, kind, listLabel, extra, retry }: Pla
             className="pp-home-face"
             aria-current={sheet.current ? 'true' : undefined}
             onFocus={faceOn(sheet)}
+            onBlur={blur}
             onClick={intend(sheet)}
           >
             <Face record={sheet.record} />
@@ -86,9 +88,16 @@ export default function PlaceSheet({ place, kind, listLabel, extra, retry }: Pla
         <nav className="pp-part pp-home-sec pp-place-way" aria-label={t('pp-pl-way', { defaultValue: 'Neighbouring places' })}>
           <div className="pp-part-body">
             <Rows className="pp-home-list">
-              {way.map((b) => (
+              {way.map((b, i) => (
                 <li key={`back:${b.href}`} className="pp-home-sheet">
-                  <SheetLink target={{ kind: 'href', href: b.href }} className="pp-home-face">
+                  <SheetLink
+                    target={{ kind: 'href', href: b.href }}
+                    className="pp-home-face"
+                    onFocus={(e) => {
+                      if (scene && e.currentTarget.matches(':focus-visible')) room.api?.face({ kind: 'back', index: i });
+                    }}
+                    onBlur={blur}
+                  >
                     <bdi dir="auto" className="pp-home-title">
                       {b.title}
                     </bdi>

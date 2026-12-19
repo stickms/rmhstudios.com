@@ -146,9 +146,13 @@ export const guestSlot = (row: number, below: boolean, facing: number): Slot => 
 
 // ── places: one list on the wall at a time ─────────────────────────────────
 
-/** Rows of a place on a desktop, counting the eye row; and on a phone or a `lite` scene. */
+/**
+ * Rows of a place on a desktop, counting the eye row; and on a phone or a `lite` scene. They are the same: a list the
+ * flat document holds is a list the wall hangs, so no sheet is ever unreachable. The phone keeps its cost down in the
+ * size of the drawings (a quarter of the desktop's pixels far up the wall, half near the eye), not in the sheet count.
+ */
 export const PLACE_ROWS = 8;
-export const PLACE_ROWS_LITE = 4;
+export const PLACE_ROWS_LITE = PLACE_ROWS;
 /** Choice sheets (sorts, filters) a place hangs, first in its order. */
 export const PLACE_CHOICES_MAX = 4;
 /** Places on the way back from a place (`Place.back`), and the cells of the row under the eye. */

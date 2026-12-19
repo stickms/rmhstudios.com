@@ -1,9 +1,3 @@
 /* Fields and a field, on the paper kit (paper/paper.css). Only what the kit does not draw. */
-.rr .pp-fl-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; row-gap: 2px; }
-.rr .pp-fl-n { color: var(--pp-ink2); justify-self: end; }
-.rr .pp-fl-track { grid-column: 1 / -1; display: block; block-size: 4px; }
-.rr .pp-fl-bar { display: block; block-size: 100%; inline-size: calc(var(--v, 0) * 100%); min-inline-size: 2px; background: var(--pp-ink); }
 .rr .pp-fl-caption { font: var(--pp-t-small); color: var(--pp-ink2); margin-block-end: 4px; }
-.rr .pp-fl-topic { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
-.rr .pp-fl-more { margin-block-start: 8px; }
 .rr .pp-note { font: var(--pp-t-small); color: var(--pp-ink2); max-inline-size: var(--pp-measure); }
