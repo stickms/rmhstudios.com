@@ -142,7 +142,7 @@ function MeasureField() {
               }}
               onMouseEnter={() => setActive(i)}
             >
-              <span className="pp-ask-kind">{t('rr-kind-person', { defaultValue: 'Person' })}</span>
+              <span className="pp-ask-kind">{t('rr-find-k-person', { defaultValue: 'Researcher' })}</span>
               <span>
                 <bdi dir="auto">{o.label}</bdi>
                 {o.hint ? <bdi dir="auto" className="pp-ask-hint">{o.hint}</bdi> : null}

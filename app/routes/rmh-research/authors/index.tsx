@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import RegisterPage from '@/components/rmh-research/RegisterPage';
+import ResearchersPlace from '@/components/rmh-research/places/ResearchersPlace';
 import registerCss from '@/components/rmh-research/pages/register.css?url';
 import { parseRegisterSearch, type RegisterSearch } from '@/lib/rmh-research/params';
 import { registerQueryOptions } from '@/lib/rmh-research/scholar.queries';
@@ -22,5 +22,5 @@ export const Route = createFileRoute('/rmh-research/authors/')({
   }),
   loader: ({ context, deps }) =>
     prefetchRouteQuery(context.queryClient, registerQueryOptions(deps.field, deps.page ?? 1)),
-  component: RegisterPage,
+  component: ResearchersPlace,
 });

@@ -87,25 +87,38 @@ export function clipText(g: Ctx, text: string, width: number): string {
  */
 export function wrapLines(g: Ctx, text: string, width: number, max = Infinity): string[] {
   const out: string[] = [];
+  const full = (): boolean => out.length > max;
   for (const para of String(text).split(/\n+/)) {
     let line = '';
     for (const word of para.split(/\s+/).filter(Boolean)) {
+      if (full()) break;
       const trial = line ? `${line} ${word}` : word;
       if (g.measureText(trial).width <= width) {
         line = trial;
         continue;
       }
       if (line) out.push(line);
-      let rest = chars(word);
-      while (rest.length > 1 && g.measureText(rest.join('')).width > width) {
-        let n = rest.length - 1;
-        while (n > 1 && g.measureText(rest.slice(0, n).join('')).width > width) n--;
-        out.push(rest.slice(0, n).join(''));
-        rest = rest.slice(n);
+      // A word longer than a line is broken inside. Each piece is found by bisection over a bounded stretch, so a long
+      // unbroken string costs a few measures a line and not one for every letter (the lines past `max` are not made).
+      const cs = chars(word);
+      let at = 0;
+      while (cs.length - at > 1 && !full()) {
+        const rest = cs.slice(at, at + 400);
+        if (cs.length - at <= 400 && g.measureText(rest.join('')).width <= width) break;
+        let lo = 1;
+        let hi = rest.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1;
+          if (g.measureText(rest.slice(0, mid).join('')).width <= width) lo = mid;
+          else hi = mid - 1;
+        }
+        out.push(rest.slice(0, lo).join(''));
+        at += lo;
       }
-      line = rest.join('');
+      line = cs.slice(at).join('');
     }
     if (line) out.push(line);
+    if (full()) break;
   }
   if (out.length > max) {
     const kept = out.slice(0, Math.max(1, max));
@@ -179,39 +192,125 @@ function pen(g: Ctx, style: SheetStyle, width: number): Pen {
 const label = (s: string, rtl: boolean): string => (rtl ? s : s.toLocaleUpperCase());
 
 /** The ground, the kind in small capitals and the rule under it: the placard every small sheet shares. */
-function sheetHead(p: Pen, kind: string): void {
+function sheetHead(p: Pen, kind: string, room = 472): void {
   const { g, style } = p;
   g.fillStyle = style.paper;
   g.fillRect(0, 0, SHEET_PX_W, SHEET_PX_H);
   if (kind) {
-    g.fillStyle = style.muted;
-    p.mono(M_LABEL, 21);
-    p.spacing(2.4);
-    p.text(clipText(g, label(kind, style.rtl), 472), 44, 71);
+    // typed lines are in ink: measured as drawn under the room's light, the lighter greys fell below 4.5:1 (REFERENCES.md)
+    g.fillStyle = style.ink;
+    p.mono(M_LABEL, 30);
+    p.spacing(1.6);
+    p.text(clipText(g, label(kind, style.rtl), room), 44, 78);
     p.spacing(0);
   }
   g.fillStyle = style.rule;
-  p.rect(44, 100, 472, 2);
+  p.rect(44, 108, 472, 3);
+}
+
+/**
+ * The marks of a sheet's role, drawn in ink in shapes that survive distance and a lit wall (never colour, and none is
+ * a letter, so none depends on the sheet's size or language):
+ *  - `place` (a sheet that travels to another list): a double rule down its leading edge, two bars 12 px apart, the
+ *    spine of a book;
+ *  - `choice` (a sort or a filter): an empty box at the trailing end of the kind line, with a cross through it when it
+ *    is the one in force (and the title ruled round besides, `drawSheet`);
+ *  - `back` (the way back and the sheets held lately): a black turned corner, a right triangle in the top trailing
+ *    corner.
+ * A leaf (a paper, a researcher) has none: it is the sheet that opens.
+ */
+export type SheetRole = 'place' | 'choice' | 'back';
+/** The kind line gives way to the choice's box and the turned corner. */
+const MARK_ROOM = 380;
+function roleMark(p: Pen, role: SheetRole | undefined, current: boolean): void {
+  if (!role) return;
+  const { g, style } = p;
+  g.fillStyle = style.ink;
+  const mx = (x: number): number => (style.rtl ? SHEET_PX_W - x : x);
+  if (role === 'place') {
+    p.rect(10, 0, 7, SHEET_PX_H);
+    p.rect(26, 0, 7, SHEET_PX_H);
+  } else if (role === 'choice') {
+    const x = 462;
+    const y = 30;
+    const side = 56;
+    const line = 6;
+    p.rect(x, y, side, line);
+    p.rect(x, y + side - line, side, line);
+    p.rect(x, y, line, side);
+    p.rect(x + side - line, y, line, side);
+    if (current) {
+      g.strokeStyle = style.ink;
+      g.lineWidth = line;
+      g.lineCap = 'butt';
+      g.beginPath();
+      g.moveTo(mx(x + 9), y + 9);
+      g.lineTo(mx(x + side - 9), y + side - 9);
+      g.moveTo(mx(x + side - 9), y + 9);
+      g.lineTo(mx(x + 9), y + side - 9);
+      g.stroke();
+    }
+  } else {
+    g.beginPath();
+    g.moveTo(mx(SHEET_PX_W), 0);
+    g.lineTo(mx(SHEET_PX_W - 92), 0);
+    g.lineTo(mx(SHEET_PX_W), 92);
+    g.closePath();
+    g.fill();
+  }
 }
 
 function begin(g: Ctx, scale: number): void {
   g.setTransform(scale, 0, 0, scale, 0, 0);
 }
 
-/** A record's small sheet: kind, title, the note under it when there is room, and the meta line at the foot. */
-export function drawSheet(g: Ctx, scale: number, style: SheetStyle, record: SiloRecord): void {
+/**
+ * The ring of the sheet that holds keyboard focus, drawn over the finished sheet: a 5 px rule in ink with a thin line
+ * of paper outside it, 14 px in from the edge. Ink on paper is 16.9:1, so it holds against any sheet whatever is
+ * printed on it. It is part of the sheet's drawing, so it turns, falls and hangs with it.
+ */
+export function drawFocusRing(g: Ctx, scale: number, style: SheetStyle): void {
+  begin(g, scale);
+  const box = (inset: number, line: number, colour: string): void => {
+    g.fillStyle = colour;
+    g.fillRect(inset, inset, SHEET_PX_W - 2 * inset, line);
+    g.fillRect(inset, SHEET_PX_H - inset - line, SHEET_PX_W - 2 * inset, line);
+    g.fillRect(inset, inset, line, SHEET_PX_H - 2 * inset);
+    g.fillRect(SHEET_PX_W - inset - line, inset, line, SHEET_PX_H - 2 * inset);
+  };
+  box(14, 11, style.paper);
+  box(17, 5, style.ink);
+}
+
+/** Paper and nothing else: a sheet of a place that is on its way. */
+export function drawBlank(g: Ctx, scale: number, style: SheetStyle): void {
+  begin(g, scale);
+  g.fillStyle = style.paper;
+  g.fillRect(0, 0, SHEET_PX_W, SHEET_PX_H);
+}
+
+/**
+ * A record's small sheet: kind, title, the note under it when there is room, and the meta line at the foot. `current`
+ * rules a box round the title (a shape, not a colour: the choice in force). A `blank` record is paper only and a
+ * `large` one is the name large with its line under it.
+ */
+export function drawSheet(g: Ctx, scale: number, style: SheetStyle, record: SiloRecord, current = false, role?: SheetRole): void {
+  if (record.blank) return drawBlank(g, scale, style);
+  if (record.large) return drawSectionSheet(g, scale, style, record.title, record.note || record.meta, role);
   begin(g, scale);
   const p = pen(g, style, SHEET_PX_W);
-  sheetHead(p, record.kind);
-  const width = 472;
-  p.mono(M_TEXT, 25);
+  sheetHead(p, record.kind, role === 'choice' || role === 'back' ? MARK_ROOM : 472);
+  roleMark(p, role, current);
+  const width = role === 'place' ? 460 : 472;
+  // the typed lines are set heavy: at the size a far row is drawn, a regular stroke blurs to grey whatever its ink
+  p.mono(M_LABEL, 36);
   const meta = record.meta ? wrapLines(g, record.meta, width, 2) : [];
-  const floor = meta.length ? 706 - 30 - 16 : 730;
+  const floor = meta.length ? 700 - 42 - 14 : 730;
   // the title: the largest of three sizes whose lines fit above the meta
   const sizes: [number, number, number][] = [
-    [62, 70, 186],
-    [49, 57, 172],
-    [40, 47, 166],
+    [62, 70, 194],
+    [49, 57, 182],
+    [40, 47, 172],
   ];
   let pick = sizes[sizes.length - 1]!;
   let lines: string[] = [];
@@ -233,35 +332,60 @@ export function drawSheet(g: Ctx, scale: number, style: SheetStyle, record: Silo
     p.text(l, 44, y);
     y += pick[1];
   }
+  if (current) {
+    const top = pick[2] - pick[0] * 0.92 - 12;
+    const bottom = y - pick[1] + pick[0] * 0.3 + 10;
+    for (const [x, yy, w, hh] of [
+      [34, top, 492, 3],
+      [34, bottom - 3, 492, 3],
+      [34, top, 3, bottom - top],
+      [523, top, 3, bottom - top],
+    ] as const) p.rect(x, yy, w, hh);
+  }
   if (record.note) {
     const top = y - pick[1] + 50;
-    const room = Math.floor((floor - top) / 34) + 1;
+    const room = Math.floor((floor - top) / 44) + 1;
     if (room >= 1) {
-      g.fillStyle = style.muted;
-      p.font(W_TEXT, 27);
-      wrapLines(g, record.note, width, Math.min(3, room)).forEach((l, i) => p.text(l, 44, top + i * 34));
+      g.fillStyle = style.ink;
+      p.font(W_TITLE, 35);
+      wrapLines(g, record.note, width, Math.min(3, room)).forEach((l, i) => p.text(l, 44, top + i * 44));
     }
   }
   if (meta.length) {
-    g.fillStyle = style.muted;
-    p.mono(M_TEXT, 25);
-    meta.forEach((l, i) => p.text(l, 44, 706 + i * 30));
+    g.fillStyle = style.ink;
+    p.mono(M_LABEL, 36);
+    meta.forEach((l, i) => p.text(l, 44, 700 + i * 42));
   }
 }
 
-/** A section's sheet in the ring: its name large, one line under it, and an arrow up at the foot. */
-export function drawSectionSheet(g: Ctx, scale: number, style: SheetStyle, name: string, line: string): void {
+/** The title sheet of a place: its title large and the line under it. The same hand as a place's sheet in the lobby. */
+export const drawTitleSheet = (g: Ctx, scale: number, style: SheetStyle, title: string, line: string): void =>
+  drawSectionSheet(g, scale, style, title, line, undefined, true);
+
+/** A sheet that names a place: its name large, one line under it. */
+export function drawSectionSheet(g: Ctx, scale: number, style: SheetStyle, name: string, line: string, role?: SheetRole, title = false): void {
   begin(g, scale);
   const p = pen(g, style, SHEET_PX_W);
   sheetHead(p, '');
-  const width = 476;
-  let size = name.length > 7 ? 84 : 104;
+  roleMark(p, role, false);
+  const width = role === 'place' ? 464 : 476;
+  // the title sheet of a place is the clearest sheet in the frame: its name is set larger than any other sheet's
+  let size = title ? (name.length > 7 ? 100 : 124) : name.length > 7 ? 84 : 104;
   p.font(W_TITLE, size);
   while (size > 52 && widestWord(g, name) > width) {
     size -= 4;
     p.font(W_TITLE, size);
   }
-  const lines = wrapLines(g, name, width, 3);
+  // The whole name is printed: the size goes down until it wraps into the room above the line, and only a name that
+  // does not fit even at the smallest size is cut (and then by an ellipsis, as everywhere).
+  const room = title ? 360 : 330;
+  let lines = wrapLines(g, name, width);
+  while (size > 36 && lines.length * Math.round(size * 1.06) > room) {
+    size -= 4;
+    p.font(W_TITLE, size);
+    lines = wrapLines(g, name, width);
+  }
+  lines = wrapLines(g, name, width, Math.max(3, Math.floor(room / Math.round(size * 1.06))));
   const lh = Math.round(size * 1.06);
   g.fillStyle = style.ink;
   let y = 250;
@@ -270,9 +394,9 @@ export function drawSectionSheet(g: Ctx, scale: number, style: SheetStyle, name:
     y += lh;
   }
   if (line) {
-    g.fillStyle = style.muted;
-    p.font(W_TEXT, 30);
-    wrapLines(g, line, 472, 3).forEach((l, i) => p.text(l, 44, y - lh + 60 + i * 38));
+    g.fillStyle = style.ink;
+    p.font(W_TEXT, 40);
+    wrapLines(g, line, 472, 3).forEach((l, i) => p.text(l, 44, y - lh + 66 + i * 48));
   }
 }
 
@@ -300,9 +424,9 @@ export function drawSearchSheet(g: Ctx, scale: number, style: SheetStyle, search
     p.rect(along ? 44 + run : 36, 186 + Math.max(0, lines.length - 1) * lh - (big ? 52 : 40), 3, big ? 62 : 48);
   }
   if (search.active && search.busy) {
-    g.fillStyle = style.muted;
-    p.font(W_TEXT, 25);
-    wrapLines(g, search.busy, 472, 2).forEach((l, i) => p.text(l, 44, 706 + i * 30));
+    g.fillStyle = style.ink;
+    p.font(W_TEXT, 31);
+    wrapLines(g, search.busy, 472, 2).forEach((l, i) => p.text(l, 44, 700 + i * 38));
   }
 }
 
@@ -473,6 +597,21 @@ const NAME_PAINT: readonly [number, number, number] = [232, 230, 220];
  * texture. The drawing is the paint's colour everywhere, and the letters are in its alpha. The smaller words beside
  * the name are painted by the same hand, with a smaller `fill` (the letters' share of the patch's height).
  */
+/** A painted word that holds keyboard focus: a box of ink inside a box of paper round its patch, over the paint. */
+export function drawWordRing(g: Ctx, width: number, height: number): void {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  for (const [inset, line, colour] of [
+    [3, 8, '#f5f4ee'],
+    [6, 4, '#131311'],
+  ] as const) {
+    g.fillStyle = colour;
+    g.fillRect(inset, inset, width - 2 * inset, line);
+    g.fillRect(inset, height - inset - line, width - 2 * inset, line);
+    g.fillRect(inset, inset, line, height - 2 * inset);
+    g.fillRect(width - inset - line, inset, line, height - 2 * inset);
+  }
+}
+
 export function drawWallName(
   g: Ctx,
   width: number,
@@ -482,6 +621,7 @@ export function drawWallName(
   rtl: boolean,
   grain: (u: number, v: number) => number,
   fill = NAME_FILL,
+  wear = 1,
 ): void {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, width, height);
@@ -530,7 +670,10 @@ export function drawWallName(
       const rubbed = 0.5 + 0.5 * sm((p + (q - p) * ty - 0.2) / 0.42);
       const took = 0.12 + 0.88 * sm((grain((x + 0.5) / width, (y + 0.5) / height) - 0.6) / 0.22);
       const grit = speck < 0.05 ? 0.35 : 0.82 + 0.18 * speck;
-      d[i + 3] = Math.round(255 * cover * rubbed * took * grit * 0.94);
+      // `wear` 1 is the paint as the wall wore it; less keeps the stroke's core near full, so the letters are read
+      // against the concrete (4.5:1 as drawn, REFERENCES.md) and the wear stays in their edges
+      const k = (v: number): number => 1 - wear * (1 - v);
+      d[i + 3] = Math.round(255 * cover * k(rubbed) * k(took) * k(grit) * 0.97);
     }
   }
   g.putImageData(img, 0, 0);

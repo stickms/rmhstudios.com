@@ -1,17 +1,19 @@
 /**
  * The head, the corner and the foot of a held sheet (Layout.tsx, room.css, paper/paper.css). Every Research page but
  * home is a sheet of paper in the room; the room has no bar and no footer, so what those carried is printed on the
- * sheet. This file is in the layout's entry, so it stays small: the sheet's place in its stack is loaded lazily
- * (paper/StackNav.tsx).
+ * sheet. This file is in the layout's entry, so it stays small: the sheet's place among its neighbours is loaded
+ * lazily (paper/StackNav.tsx).
  *
- *  - The head, one printed line: the section (back to the room at its level), the place in the stack with Previous
- *    and Next, and the search field. No field on the search sheet, whose title is the question.
- *  - The corner: the folded corner stays with the reader down the page, leads back to the room, and steps aside
+ *  - The head, one printed line: the place the sheet was taken from, named as it is and linked there (the lobby, by
+ *    its own name, when the sheet was opened by its address), the sheet's place among the leaves of that place with
+ *    Previous and Next, and the search field. No field on a results or researchers place, whose own sheet takes
+ *    typing.
+ *  - The corner: the folded corner stays with the reader down the page, leads back to the lobby, and steps aside
  *    while the page moves down (paper/corner.ts).
- *  - The foot: the first act again with the next and previous sheets, the sheets held lately, the six sections with
+ *  - The foot: the first act again with the next and previous sheets, the sheets held lately, the six places with
  *    Light, Motion and the account, and the sources and the notices their terms ask for.
  */
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
@@ -24,18 +26,30 @@ import { RequiredCredits } from './SourceCredits';
 const NS = 'c-rmh-research';
 const StackNav = lazy(() => import('./paper/StackNav'));
 
-/** Rendered once the page is in the browser: the stack needs the room's content, which nothing on the server asks for. */
-function Stack({ part }: { part: 'head' | 'foot' }) {
+/** Rendered once the page is in the browser: the stack is the place the room last hung, which the server never had. */
+function Stack({ part, fallback }: { part: 'head' | 'foot' | 'from'; fallback?: ReactNode }) {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(true), []);
   return on ? (
-    <Suspense fallback={null}>
-      <StackNav part={part} />
+    <Suspense fallback={fallback ?? null}>
+      <StackNav part={part} fallback={fallback} />
     </Suspense>
-  ) : null;
+  ) : (
+    <>{fallback}</>
+  );
 }
 
-/** The six sections in the order the room's ring names them, each with its word. */
+/** Where each section's place hangs: the lobby holds the search sheet, the other five are places of their own. */
+const SECTION_TO: Record<SectionId, string> = {
+  search: '/rmh-research',
+  fields: '/rmh-research/fields',
+  register: '/rmh-research/authors',
+  reports: '/rmh-research/reports',
+  reader: '/rmh-research/read',
+  library: '/rmh-research/library',
+};
+
+/** The six sections in the order the lobby names them, each with its word and its place. */
 export function useSections() {
   const { t } = useTranslation(NS);
   const label: Record<SectionId, string> = {
@@ -46,35 +60,22 @@ export function useSections() {
     reader: t('pp-nav-reader', { defaultValue: 'Free to read' }),
     library: t('rr-nav-library', { defaultValue: 'Library' }),
   };
-  return SECTIONS.map((id) => ({ id, label: label[id] }));
+  return SECTIONS.map((id) => ({ id, label: label[id], to: SECTION_TO[id] }));
 }
 
-/** The sheet's head. `page` is the page key; the head names the section it falls in. */
 export function SheetHead({ page }: { page: PageKey }) {
   const { t } = useTranslation(NS);
-  const sections = useSections();
-  const section = SECTION_OF[page];
-  const current = sections.find((s) => s.id === section);
   const [asking, setAsking] = useState(false);
-  // The section's own index (Fields, Researchers) is titled with the section's name; the head says Home instead of
-  // printing the same word again.
-  const index = page === 'fields' || page === 'authors' || page === 'search';
+  // The first word is the place the sheet was taken from, linked there; a sheet opened by its address has no such
+  // place, so it names the lobby by the lobby's own name.
+  const lobby = (
+    <Link to="/rmh-research" activeOptions={{ exact: true }} className="pp-head-section">
+      {t('lk-crumb-home', { defaultValue: 'RMH Research' })}
+    </Link>
+  );
   return (
     <header className="pp-head" data-rr-noprint="" data-asking={asking ? '' : undefined}>
-      {current && !index ? (
-        <Link
-          to="/rmh-research"
-          hash={current.id}
-          className="pp-head-section"
-          aria-label={t('pp-head-home', { defaultValue: 'Home, {{section}}', section: current.label })}
-        >
-          {current.label}
-        </Link>
-      ) : (
-        <Link to="/rmh-research" className="pp-head-section">
-          {index ? t('pp-sheet-home', { defaultValue: 'Home' }) : t('lk-crumb-home', { defaultValue: 'RMH Research' })}
-        </Link>
-      )}
+      <Stack part="from" fallback={lobby} />
       <Stack part="head" />
       {page === 'search' || page === 'authors' ? null : <AskField variant="head" onAsking={setAsking} />}
     </header>
@@ -99,7 +100,7 @@ export function SheetCorner() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   return (
-    <Link ref={ref} to="/rmh-research" className="rr-paper-tab" data-rr-noprint="">
+    <Link ref={ref} to="/rmh-research" activeOptions={{ exact: true }} className="rr-paper-tab" data-rr-noprint="">
       <span className="pp-vh">{t('pp-sheet-home', { defaultValue: 'Home' })}</span>
     </Link>
   );
@@ -107,21 +108,32 @@ export function SheetCorner() {
 
 /**
  * Light (Day or Night) and Motion (Moving or Still) as words, the setting's word before its state. Both states are
- * written; the stylesheet shows the one the site's setting has on, so nothing here reads or writes either. Each links
- * to Settings, where the reader changes it.
+ * written; the stylesheet shows the one the site's setting has on, so nothing here reads either. A click flips the
+ * setting in place; the link to Settings is what a modified click or a page without script follows.
  */
 function Prefs() {
   const { t } = useTranslation(NS);
   const settings = t('rr-head-settings', { defaultValue: 'Settings' });
+  // A plain click flips the setting where the reader is, as the lobby's wall does; a modified click or no script
+  // follows the link to Settings. The store loads at the click, so it stays out of the layout's entry.
+  const flip = (which: 'light' | 'motion') => (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    void import('@/stores/themeStore').then(({ useThemeStore }) => {
+      const theme = useThemeStore.getState();
+      if (which === 'light') theme.setStyle(theme.style === 'graphite' ? 'default' : 'graphite');
+      else theme.setJellyMotion(theme.jellyMotion === 'still' ? 'lively' : 'still');
+    });
+  };
   return (
     <>
-      <a className="pp-word" href="/settings/appearance">
+      <a className="pp-word" href="/settings/appearance" onClick={flip('light')}>
         <span className="pp-vh">{settings}, </span>
         <span className="pp-word-k">{t('rr-head-light', { defaultValue: 'Light' })}&nbsp;</span>
         <span className="pp-word-state pp-when-day">{t('rr-head-day', { defaultValue: 'Day' })}</span>
         <span className="pp-word-state pp-when-night">{t('rr-head-night', { defaultValue: 'Night' })}</span>
       </a>
-      <a className="pp-word" href="/settings/appearance">
+      <a className="pp-word" href="/settings/appearance" onClick={flip('motion')}>
         <span className="pp-vh">{settings}, </span>
         <span className="pp-word-k">{t('rr-head-motion', { defaultValue: 'Motion' })}&nbsp;</span>
         <span className="pp-word-state pp-when-moving">{t('rr-head-moving', { defaultValue: 'Moving' })}</span>
@@ -204,7 +216,7 @@ export function SheetFoot({ page, first, slotRef }: { page?: PageKey; first?: Re
             <ul className="pp-foot-list pp-foot-sections">
               {sections.map((s) => (
                 <li key={s.id}>
-                  <Link to="/rmh-research" hash={s.id} aria-current={current === s.id ? 'page' : undefined}>
+                  <Link to={s.to} activeOptions={{ exact: true }} aria-current={current === s.id ? 'page' : undefined}>
                     {s.label}
                   </Link>
                 </li>

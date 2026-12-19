@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import FieldsPage from '@/components/rmh-research/FieldsPage';
+import FieldsPlace from '@/components/rmh-research/places/FieldsPlace';
 import fieldsCss from '@/components/rmh-research/pages/fields.css?url';
 import { pulseQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
@@ -18,5 +18,5 @@ export const Route = createFileRoute('/rmh-research/fields/')({
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: fieldsCss }],
   }),
   loader: ({ context }) => prefetchRouteQuery(context.queryClient, pulseQueryOptions()),
-  component: FieldsPage,
+  component: FieldsPlace,
 });

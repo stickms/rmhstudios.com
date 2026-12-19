@@ -9,10 +9,8 @@ import { clamp } from '@/lib/core/math';
 
 export const TAU = Math.PI * 2;
 
-/** The six sections, and the six sheets of the row under the ring. */
+/** Sheets in a full row of a place, and the cells of the row under the eye. */
 export const SECTIONS = 6;
-/** Sheets a section may show: two rows of six. */
-export const SECTION_SLOTS = 12;
 /** Columns round the wall. The ring takes the even ones. */
 export const COLS = 12;
 /** The angle between two neighbouring columns. */
@@ -39,9 +37,8 @@ export const SHEET_H = 2.6;
 /** The gap between a sheet and the wall. */
 export const SHEET_OFF = 0.045;
 
-/** The height between two rows, and between two sections' first rows. */
+/** The height between two rows. */
 export const ROW_H = 3;
-export const LEVEL_H = 6;
 /** The ring's centre line, half a metre above the eye. */
 export const RING_Y = EYE + 0.5;
 /** The row under the ring. */
@@ -84,6 +81,8 @@ export const NAME_PX_H = 178;
 export const DECAL_W = 1;
 export const DECAL_FILL = 0.44;
 export const DECAL_OFFSETS: readonly number[] = [-3.05, -1.95, 1.95, 3.05];
+/** The nearest an inner word may stand to the middle of the name on a tall window (the wide window's own). */
+export const DECAL_INNER_MIN = 1.95;
 export const DECAL_HIT_H = NAME_H + 0.08;
 export const DECAL_PX_W = Math.round((NAME_PX_W * DECAL_W) / NAME_W);
 
@@ -91,8 +90,8 @@ export const DECAL_PX_W = Math.round((NAME_PX_W * DECAL_W) / NAME_W);
  * The angle round the wall of decal `index` (0 to 3) beside name copy `copy`. Screen right is a falling angle. Under
  * 'rtl' the order mirrors, so the first word is on the right.
  */
-export const decalTheta = (index: number, copy: number, rtl: boolean): number => {
-  const off = DECAL_OFFSETS[index] ?? 0;
+export const decalTheta = (index: number, copy: number, rtl: boolean, offsets: readonly number[] = DECAL_OFFSETS): number => {
+  const off = offsets[index] ?? 0;
   return Math.PI + (copy * TAU) / NAME_COPIES - (rtl ? -off : off) / RADIUS;
 };
 
@@ -132,37 +131,126 @@ export type Slot = {
   y: number;
 };
 
-/** The first row of section `k` (0 to 5). */
-export const sectionBaseY = (k: number): number => RING_Y + ROW_H + k * LEVEL_H;
-
-/** The ring: section `k`'s sheet at eye level, on the even columns. */
-export const ringSlot = (k: number): Slot => ({ col: mod(k * 2, COLS), row: 0, y: RING_Y });
-
 /**
- * Sheet `i` (0 to 11) of section `k`. Each section is two rows of six, every other column, and the two rows are
- * offset by one column: a checkerboard. The lower row takes the odd columns, so it never sits right over a ring
- * sheet, and the upper row takes the even ones.
+ * Where a guest sheet hangs: a sheet for a page that has no sheet of its own on the wall. Every row is a checkerboard,
+ * so every second cell of it is bare. The guest takes the bare cell nearest straight ahead (`facing` is the room's
+ * turn plus the sheets' drift) in the row `row` of the place, or in the row under the eye when `below` is set. No
+ * sheet of a place ever rests in the cell it returns: the eye row uses the even columns, row r of a place the columns
+ * of parity r, and the way back the odd ones.
  */
-export const sectionSlot = (k: number, i: number): Slot => {
-  const r = Math.floor(i / SECTIONS);
-  return { col: (i % SECTIONS) * 2 + ((r + 1) % 2), row: 1 + k * 2 + r, y: sectionBaseY(k) + r * ROW_H };
+export const guestSlot = (row: number, below: boolean, facing: number, tall = false): Slot => {
+  // a tall window hangs every row on the even columns (`placeSlot`), so a guest takes an odd one
+  const used = below ? 1 : row <= 0 || tall ? 0 : row % 2;
+  const bare = 1 - used;
+  let col = mod(Math.round(facing / COL_ANGLE), COLS);
+  if (col % 2 !== bare) col = mod(col + 1, COLS);
+  return below ? { col, row: -1, y: BELOW_Y } : { col, row, y: RING_Y + row * ROW_H };
 };
 
-/** The row under the ring: six sheets on the odd columns. */
-export const belowSlot = (i: number): Slot => ({ col: mod(i * 2 + 1, COLS), row: -1, y: BELOW_Y });
+// ── places: one list on the wall at a time ─────────────────────────────────
 
 /**
- * Where a guest sheet hangs: a sheet for a page that has no sheet of its own on the wall. Each row is a
- * checkerboard, so every second cell of it is bare. The guest takes the bare cell nearest straight ahead in the
- * first row of section `sectionIndex`, or in the row under the ring when that is null. `facing` is the room's turn
- * plus the sheets' drift. No record ever rests in the cell it returns.
+ * Rows of a place on a desktop, counting the eye row; and on a phone or a `lite` scene. They are the same: a list the
+ * flat document holds is a list the wall hangs, so no sheet is ever unreachable. The phone keeps its cost down in the
+ * size of the drawings (a quarter of the desktop's pixels far up the wall, half near the eye), not in the sheet count.
  */
-export const guestSlot = (sectionIndex: number | null, facing: number): Slot => {
-  const col = mod(Math.round(facing / COL_ANGLE / 2) * 2, COLS);
-  return sectionIndex === null
-    ? { col, row: -1, y: BELOW_Y }
-    : { col, row: 1 + sectionIndex * 2, y: sectionBaseY(sectionIndex) };
+export const PLACE_ROWS = 8;
+export const PLACE_ROWS_LITE = PLACE_ROWS;
+/** Choice sheets (sorts, filters) a place hangs, first in its order. */
+export const PLACE_CHOICES_MAX = 5;
+/** Places on the way back from a place (`Place.back`), and the cells of the row under the eye. */
+export const PLACE_BACK_MAX = 3;
+export const PLACE_BACK_SLOTS = 6;
+
+/** How many sheets a place of `rows` rows holds: five in the eye row (column 0 is the title sheet), six in every other. */
+export const placeCapacity = (rows: number = PLACE_ROWS): number => 5 + 6 * (Math.max(1, Math.floor(rows)) - 1);
+
+/** The column that mirrors `col` for a right-to-left reader. Column 0, straight ahead, stays. */
+export const mirrorCol = (col: number): number => mod(-col, COLS);
+
+/** The title sheet: the eye row, straight ahead. It is the blank sheet and never mirrors. */
+export const titleSlot = (): Slot => ({ col: 0, row: 0, y: RING_Y });
+
+/** A cell of a place's lattice: a column round the wall and a row of the place (0 is the eye row). */
+type Cell = { col: number; row: number };
+
+const orders = new Map<string, readonly Cell[]>();
+
+/**
+ * Every cell a place of `rows` rows can hang a sheet in, nearest the title sheet first (owner's critique, 2026-12-19:
+ * a list of up to five is in one view, and the choices, which come first, hang together beside the title).
+ *
+ * Wide window. The eye row takes the even columns 2 to 10 and row r the columns of parity r (the checkerboard, so no
+ * sheet sits right over another and the strip of wall between rows stays bare for the name). The order is by distance
+ * from the title sheet, a row counting `ROW_WEIGHT` of a 60 degree step: the eye row's two neighbours, the two sheets
+ * above them at 30 degrees, the sheet above the title, then outward. Sides alternate, the reader's right first.
+ *
+ * Tall window (a phone). A frame about 40 degrees wide shows one column, so the place stacks upward from the title:
+ * column 0 in rows 1 to 7, then the columns 60 degrees either side, row by row. Every row takes all six even columns
+ * there, so a column has a sheet in every row.
+ */
+const ROW_WEIGHT = 0.95;
+const cellsOf = (rows: number, tall: boolean): readonly Cell[] => {
+  const key = `${rows}:${tall ? 1 : 0}`;
+  let cells = orders.get(key);
+  if (cells) return cells;
+  const all: Cell[] = [];
+  for (let c = 2; c <= COLS - 2; c += 2) all.push({ col: c, row: 0 });
+  for (let r = 1; r < rows; r++) for (let c = tall ? 0 : r % 2; c < COLS; c += 2) all.push({ col: c, row: r });
+  const away = (c: number): number => Math.min(c, COLS - c);
+  const dist = (k: Cell): number =>
+    tall ? away(k.col) * 10 + k.row : Math.hypot(away(k.col) / 2, ROW_WEIGHT * k.row) - (k.col === 0 ? 0.3 : 0);
+  // the reader's right is the rising columns (a sheet's angle falls as its column rises)
+  const side = (c: number): number => (c > 0 && c < COLS / 2 ? 0 : c === 0 || c === COLS / 2 ? 0.5 : 1);
+  cells = all.sort((a, b) => dist(a) - dist(b) || side(a.col) - side(b.col) || a.row - b.row || a.col - b.col);
+  orders.set(key, cells);
+  return cells;
 };
+
+/**
+ * Content sheet `i` of a place, in reading order (nearest the title first, `cellsOf`), or null past
+ * `placeCapacity(rows)`. Under `rtl` every column mirrors (`mirrorCol`), so the first sheet is the first one at the
+ * reader's right.
+ */
+export const placeSlot = (i: number, opts: { rtl?: boolean; rows?: number; tall?: boolean } = {}): Slot | null => {
+  const rows = opts.rows ?? PLACE_ROWS;
+  if (!Number.isInteger(i) || i < 0 || i >= placeCapacity(rows)) return null;
+  const cell = cellsOf(rows, !!opts.tall)[i];
+  if (!cell) return null;
+  return { col: opts.rtl ? mirrorCol(cell.col) : cell.col, row: cell.row, y: RING_Y + cell.row * ROW_H };
+};
+
+/**
+ * The row under the eye, seen by looking down: the way back first (`Place.back[0]` at column 1, `[1]` at 11, `[2]`
+ * at 3), then the sheets held lately in the cells that are left. Index 0 to 5.
+ */
+const BACK_COLS: readonly number[] = [1, 11, 3, 5, 7, 9];
+export const backSlot = (i: number, rtl = false): Slot | null => {
+  const col = Number.isInteger(i) ? BACK_COLS[i] : undefined;
+  return col === undefined ? null : { col: rtl ? mirrorCol(col) : col, row: -1, y: BELOW_Y };
+};
+
+/** Every sheet of a place has come to rest within this many seconds of the arrival (`placeDrop`). */
+export const PLACE_REST_S = 1.4;
+/** A sheet is at rest when it is this close, in metres, to its slot (the scene's own threshold). */
+export const PLACE_REST_EPS = 0.004;
+
+/**
+ * How content sheet `i` of a new place arrives. `y` is where it starts when the place is entered from above
+ * (`dir` +1); for `dir` -1 the scene starts it as far below its slot instead (`2 * slot.y - y`). It waits `delay`
+ * seconds, then closes the gap by `1 - exp(-rate * dt)` a frame, with a `rate` chosen so that the gap is under
+ * `PLACE_REST_EPS` by `PLACE_REST_S` at the latest: the whole place has landed in 1.4 s, however many sheets.
+ */
+export const placeDrop = (slot: Slot, i: number): { y: number; delay: number; rate: number } => {
+  const gap = 14 + ((i * 5) % 7) * 2;
+  const delay = 0.03 + ((i * 7) % 12) * 0.025;
+  const rate = Math.log(gap / PLACE_REST_EPS) / (PLACE_REST_S - delay - 0.05);
+  return { y: slot.y + gap, delay, rate };
+};
+
+/** When a sheet dropped by `placeDrop` is within `PLACE_REST_EPS` of its slot, in seconds after the place was hung. */
+export const placeRestAt = (drop: { y: number; delay: number; rate: number }, slot: Slot): number =>
+  drop.delay + Math.log(Math.abs(drop.y - slot.y) / PLACE_REST_EPS) / drop.rate;
 
 /** The angle round the wall of a column, before the room's drift is added. */
 export const colAngle = (col: number): number => Math.PI - col * COL_ANGLE;
@@ -170,33 +258,23 @@ export const colAngle = (col: number): number => Math.PI - col * COL_ANGLE;
 /** The turn that puts a sheet at angle `theta` straight ahead, nearest the present turn. */
 export const facingTurn = (theta: number, turn: number): number => nearAngle(Math.PI - theta, turn);
 
-/**
- * The camera heights the scroll rests at. Level 0 is the ring; level k (1 to 6) brings section k - 1 down so its
- * first row sits where the ring sat. The camera does not rise: the scene lowers every sheet by `level - EYE`.
- */
-export const LEVELS: readonly number[] = [
-  EYE,
-  ...Array.from({ length: SECTIONS }, (_, k) => sectionBaseY(k) - 0.5),
-];
+/** The row of a place whose centre is at the eye is the camera height `rowHeight(row)`: the camera never rises, every sheet is lowered by `h - EYE`. */
+export const rowHeight = (row: number): number => EYE + Math.max(0, Math.round(row)) * ROW_H;
 
-export const levelHeight = (level: number): number => LEVELS[clamp(Math.round(level), 0, SECTIONS)] ?? EYE;
+/** The row nearest a camera height, within `0..maxRow`. */
+export const rowAt = (h: number, maxRow: number): number => clamp(Math.round((h - EYE) / ROW_H), 0, Math.max(0, maxRow));
 
-/** The level whose height is nearest `h`. */
-export const levelOf = (h: number): number => {
-  let best = 0;
-  let gap = Infinity;
-  LEVELS.forEach((v, k) => {
-    const d = Math.abs(v - h);
-    if (d < gap) {
-      gap = d;
-      best = k;
-    }
-  });
-  return best;
-};
+/** The row of content sheet `i` (0 is the eye row). */
+export const rowOfIndex = (i: number, opts: { rows?: number; tall?: boolean } = {}): number => placeSlot(i, opts)?.row ?? 0;
 
-/** The highest the free scroll may go: two metres past the last level. */
-export const SCROLL_MAX = (LEVELS[SECTIONS] ?? EYE) + 2;
+/** A travel between places, in seconds. */
+export const TRAVEL_S = 0.9;
+/** The sheets of the leaving place kept for a travel: the near ones only. */
+export const LEAVING_MAX = 18;
+/** The sprung detent: a pull this far (metres) past either end of a place, in one gesture, goes to the next place. */
+export const DETENT = 1.5;
+/** How far the wall actually leans while the detent is pulled (a share of the pull). */
+export const DETENT_LEAN = 0.4;
 
 /** The vertical field of view for a window's shape: wider on a tall window so a whole sheet still fits. */
 export const fovFor = (aspect: number): number => (aspect < 0.8 ? 76 : aspect < 1.25 ? 68 : 62);
@@ -220,6 +298,24 @@ export const backFor = (aspect: number, fov: number = fovFor(aspect)): number =>
   const need = Math.min(BACK_MAX, Math.max(BACK, x / (0.94 * th) - z));
   const t = clamp((aspect - 0.8) / (1.25 - 0.8), 0, 1);
   return BACK + (need - BACK) * t * t * (3 - 2 * t);
+};
+
+/**
+ * Where the four decals stand for a window's shape. On a wide window they stand at `DECAL_OFFSETS`. A tall window sees
+ * only so much wall along the strip (about two metres each way at 390 x 844), which cuts the inner words through
+ * their middle: on a window that tall every word stands outside the frame altogether, never half in it. Pure; `aspect` is width over height, `fov` vertical degrees, `back` how far behind the axis the reader stands.
+ */
+export const decalOffsetsFor = (aspect: number, fov: number = fovFor(aspect), back: number = backFor(aspect, fov)): readonly number[] => {
+  if (aspect >= 0.8) return DECAL_OFFSETS;
+  const th = Math.tan(rad(fov) / 2) * aspect;
+  // the wall angle whose point sits on the frame's side edge: R sin(p) = th (R cos(p) + back)
+  const p = Math.atan(th) + Math.asin(clamp((th * back) / (RADIUS * Math.hypot(1, th)), -1, 1));
+  const edge = p * RADIUS;
+  // The name's own letters run out to 1.15 m each way and the patch is 1 m wide, so between the name and the frame's side
+  // (2 m at 390 x 844) there is no room for a word: all four stand just outside the frame, whole when the room turns.
+  const inner = Math.max(DECAL_INNER_MIN, edge + DECAL_W / 2 + 0.15);
+  const outer = inner + DECAL_W + 0.1;
+  return [-outer, -inner, inner, outer];
 };
 
 /**
@@ -270,7 +366,8 @@ export const minPitch = (fov: number, aspect: number, back = BACK): number => {
 /** Both ends of the tilt the reader may set by dragging, as an offset from the resting tilt. */
 export const lookRange = (fov: number, aspect: number, back = BACK): { min: number; max: number } => ({
   min: Math.min(0, minPitch(fov, aspect, back) - PITCH),
-  max: PITCH_MAX - PITCH,
+  // the top edge of the frame stops short of the opening, whatever the field of view
+  max: Math.min(PITCH_MAX, Math.PI / 2 - rad(fov) / 2 - 0.04) - PITCH,
 });
 
 /** One step of a damped spring. Returns the new place and speed. */
@@ -291,18 +388,6 @@ export const approach = (dt: number, rate: number): number => 1 - Math.exp(-dt *
 
 /** The height of the view at a distance, for a vertical field of view in degrees. */
 export const viewHeightAt = (distance: number, fov: number): number => 2 * distance * Math.tan(rad(fov) / 2);
-
-/** How high a sheet starts on arrival, and how long it waits, by its place. */
-export const arrivalDrop = (slot: Slot): { y: number; delay: number } => ({
-  y: slot.y + 42 + ((slot.col * 5) % 7) * 3,
-  delay: 1 + Math.max(0, slot.row) * 0.55 + ((slot.col * 7) % 12) * 0.09,
-});
-
-/** The same for a section whose sheets were replaced: a shorter fall, one after another. */
-export const refillDrop = (slot: Slot, i: number): { y: number; delay: number } => ({
-  y: slot.y + 30 + ((i * 5) % 7) * 2,
-  delay: 0.5 + i * 0.14,
-});
 
 /** A cubic bezier easing through (0,0), (x1,y1), (x2,y2), (1,1), as CSS writes it. */
 export const cubicBezier = (x1: number, y1: number, x2: number, y2: number): ((x: number) => number) => {

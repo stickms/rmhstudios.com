@@ -236,7 +236,7 @@ export function FindFilters({ s, find, filters, data, byWords }: FindFiltersProp
   const typeGroup = filters ? group(filters.groups, 'type') : undefined;
   const plainTypes = TYPES_BY_SOURCE[source];
   const currentField = find ? (find.filters.field?.id ?? 0) : (s.field ?? 0);
-  const oaOn = find ? find.filters.oa : s.oa === '1';
+  const oaOn = find ? find.filters.oa : !!s.oa;
   const institutions = filters ? group(filters.groups, 'institution') : undefined;
   const author = filters ? group(filters.groups, 'author') : undefined;
   const venue = filters ? group(filters.groups, 'venue') : undefined;
@@ -300,7 +300,7 @@ export function FindFilters({ s, find, filters, data, byWords }: FindFiltersProp
         <legend className="pp-sr-legend">{t('pp-sr-open-access', { defaultValue: 'Open access' })}</legend>
         <Check
           checked={oaOn}
-          onChange={() => go(oaOn ? removeFilter(s, 'oa', inferred) : setFilter(s, 'oa', { oa: '1' }))}
+          onChange={() => go(oaOn ? removeFilter(s, 'oa', inferred) : setFilter(s, 'oa', { oa: 1 }))}
           label={t('pp-sr-free-only', { defaultValue: 'Free to read only' })}
         />
       </fieldset>

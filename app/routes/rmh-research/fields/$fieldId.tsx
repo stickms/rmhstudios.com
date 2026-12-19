@@ -1,7 +1,7 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
-import FieldPage from '@/components/rmh-research/FieldPage';
+import FieldPlace from '@/components/rmh-research/places/FieldPlace';
 import { ResearchNotFoundPage } from '@/components/rmh-research/StatusPage';
 import fieldsCss from '@/components/rmh-research/pages/fields.css?url';
 import { fieldMeta } from '@/lib/rmh-research/meta.server';
@@ -33,7 +33,7 @@ export const Route = createFileRoute('/rmh-research/fields/$fieldId')({
       links: [buildCanonical(path), { rel: 'stylesheet', href: fieldsCss }],
     };
   },
-  component: FieldPage,
+  component: FieldPlace,
   // An address the indexes do not have: the not-found page is a sheet in the same room. Without
   // this the router hands the answer to the layout route, which replaces the layout and the room with it.
   notFoundComponent: ResearchNotFoundPage,

@@ -388,6 +388,11 @@ export const STATIC_ROUTES: SitemapEntry[] = [
   // microsite's own pages come from VERTICALS, its papers, authors and fields from
   // `researchSitemapRoutes()` in the pages section).
   {
+    loc: '/rmh-research/reports',
+    changefreq: 'monthly',
+    priority: 0.3,
+  },
+  {
     loc: '/rmh-research/reports/feature-leak',
     changefreq: 'yearly',
     priority: 0.3,
@@ -934,6 +939,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/deadlock/heroes/$heroId': null, // one page per hero, linked from /deadlock/heroes; the roster changes with patches
   '/deadlock/b/$slug': null, // a member's build; public ones are listed on /deadlock/builds, the rest are private or shared by link
   '/rmh-research/authors/$authorId': null, // any of OpenAlex's ~100M author records, looked up live; too many to list
+  '/rmh-research/authors/$authorId/works': null, // one researcher's papers, looked up live for any OpenAlex author; noindex, too many to list
   '/rmh-research/paper/$paperId': null, // any of OpenAlex's ~250M works, looked up live; too many to list
   '/rmh-research/paper/doi/$': null, // a paper OpenAlex does not hold, by its DOI (Crossref, DataCite); looked up live
   '/rmh-research/read/$paperId': null, // the reader for any of those works; noindex, canonical to its paper page

@@ -296,12 +296,12 @@ describe('the filter lists', () => {
   });
 
   it('offers reviews only where OpenAlex answers, and toggles open access both ways', () => {
-    const joined = filterView({ q: 'crispr', oa: '1' }, answer({ filters: { q: 'crispr', oa: true }, facets: { ...lab.facets, openAccess: { scope: 'results', open: 12, closed: 8 }, types: { scope: 'results', values: [] } } }));
+    const joined = filterView({ q: 'crispr', oa: 1 }, answer({ filters: { q: 'crispr', oa: true }, facets: { ...lab.facets, openAccess: { scope: 'results', open: 12, closed: 8 }, types: { scope: 'results', values: [] } } }));
     expect(joined.groups[0]!.options.map((o) => o.id)).toEqual(['any', 'article', 'preprint', 'book', 'dataset', 'software']);
     expect(joined.groups[0]!.scope).toBeNull();
     expect(joined.groups[1]).toEqual({ key: 'oa', scope: 'results', options: [{ id: 'open', name: null, count: 12, on: true, search: { q: 'crispr' } }] });
     const off = filterView({ q: 'crispr' }, answer({ filters: { q: 'crispr' } }));
-    expect(off.groups[1]!.options[0]).toMatchObject({ on: false, count: null, search: { q: 'crispr', oa: '1' } });
+    expect(off.groups[1]!.options[0]).toMatchObject({ on: false, count: null, search: { q: 'crispr', oa: 1 } });
     // Years fall back to the search's own when the answer counted none.
     expect(off.years).toMatchObject({ values: [{ year: 2021, count: 1 }], scope: 'results' });
   });
@@ -361,7 +361,7 @@ describe('clearing every filter', () => {
       understood: [{ kind: 'years', status: 'applied', text: 'since 2020', value: '2020-', id: null, from: 'query' }],
       filters: { from: 2020, oa: true, inferred: ['years'] },
     });
-    const s = { q: 'crispr since 2020', oa: '1' as const, type: 'review' as const, sort: 'cited' as const, field: 13, page: 3, source: 'pubmed' as const };
+    const s = { q: 'crispr since 2020', oa: 1 as const, type: 'review' as const, sort: 'cited' as const, field: 13, page: 3, source: 'pubmed' as const };
     expect(clearFilters(s, find)).toEqual({ q: 'crispr since 2020', drop: 'years' });
     expect(clearFilters(s, null)).toEqual({ q: 'crispr since 2020' });
   });

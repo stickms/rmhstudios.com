@@ -856,7 +856,7 @@ export default function PdfViewer({
           }}
         >
           {findOpen ? (
-            <div className="rd-find" id={findId} role="search" aria-label={t('rr-rd-find', { defaultValue: 'Find in this PDF' })}>
+            <div className="rd-find" id={findId} data-rd-tool-open="" role="search" aria-label={t('rr-rd-find', { defaultValue: 'Find in this PDF' })}>
               <div className="rd-find-row">
                 <div className="pp-field rd-find-field">
                   <label className="pp-vh" htmlFor={`${findId}-q`}>
@@ -913,6 +913,7 @@ export default function PdfViewer({
             <div
               className="rd-contents-block"
               id={contentsId}
+              data-rd-tool-open=""
               role="region"
               aria-label={t('rr-rd-contents', { defaultValue: 'Contents' })}
               onKeyDown={(e) => {
@@ -961,6 +962,7 @@ export default function PdfViewer({
         {quote && (quoteSource || (quote.sel && selectionActions?.length)) ? (
           <div
             className="rd-quote"
+            data-rd-tool-open=""
             role="group"
             aria-label={t('rr-rd-sel-label', { defaultValue: 'The selected text' })}
             data-below={quote.below ? 'true' : undefined}

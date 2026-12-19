@@ -287,6 +287,8 @@ html.style-graphite .rr .pp-when-day { display: none; }
 .rr .pp-foot-sources p { font: var(--pp-t-small); color: var(--pp-ink2); }
 .rr .pp-foot-sources a { color: var(--pp-ink2); }
 .rr .pp-credit-links { display: inline-flex; flex-wrap: wrap; column-gap: 16px; vertical-align: baseline; }
+/* A source's name and the notices' links are touch targets: 44px tall, set on the line they belong to. */
+.rr .pp-credit-links a, .rr a.pp-credit-name { display: inline-flex; align-items: center; min-block-size: 44px; }
 .rr .pp-foot-small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
 
 /* ════ CONTROLS ════ */
@@ -490,7 +492,7 @@ html.style-graphite .rr .pp-when-day { display: none; }
 .rr .pp-bars-across { display: grid; row-gap: 6px; }
 .rr .pp-bars-across li { display: grid; grid-template-columns: minmax(7em, 14em) minmax(0, 1fr); column-gap: 12px; align-items: center; min-block-size: 24px; }
 .rr .pp-bars-label { font: var(--pp-t-data); color: var(--pp-ink); overflow-wrap: anywhere; }
-.rr .pp-bars-label a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.rr .pp-bars-label a { display: inline-flex; align-items: center; min-block-size: 44px; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
 .rr .pp-bars-track { display: grid; row-gap: 3px; min-inline-size: 0; }
 .rr .pp-bars-line { display: flex; align-items: center; column-gap: 8px; }
 .rr .pp-bars-across .pp-bar { block-size: 10px; inline-size: calc(var(--v, 0) * 100%); max-inline-size: calc(100% - 4em); flex: none; }

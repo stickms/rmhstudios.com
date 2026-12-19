@@ -74,8 +74,13 @@ describe('parseResearchSearch: the understood search', () => {
     expect(parseResearchSearch({ q: 'x', interpret: '1' })).toEqual({ q: 'x' });
   });
 
+  it('reads open access as a plain 1, so the address stays oa=1', () => {
+    for (const raw of ['1', 1, true]) expect(parseResearchSearch({ q: 'x', oa: raw })).toEqual({ q: 'x', oa: 1 });
+    expect(parseResearchSearch({ q: 'x', oa: '0' })).toEqual({ q: 'x' });
+  });
+
   it('round-trips a fully filtered search', () => {
-    const s = { q: 'crispr', kind: 'works', source: 'openalex', type: 'review', page: 3, from: 2015, to: 2020, oa: '1', sort: 'cited', field: 13, institution: 'I145311948', author: 'A5067184382', venue: 'S137773608', drop: 'years,oa', interpret: '0' };
+    const s = { q: 'crispr', kind: 'works', source: 'openalex', type: 'review', page: 3, from: 2015, to: 2020, oa: 1, sort: 'cited', field: 13, institution: 'I145311948', author: 'A5067184382', venue: 'S137773608', drop: 'years,oa', interpret: '0' };
     expect(parseResearchSearch(s)).toEqual(s);
   });
 });
