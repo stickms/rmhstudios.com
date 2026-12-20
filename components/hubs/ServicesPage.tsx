@@ -1,16 +1,15 @@
-import { Fragment } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { HubPanel, HubPanelTrigger, hubAnchor } from './HubMenu';
 import { SERVICES, type ServiceId } from './identities';
 import { Motif } from './motifs';
-import { morphAnchorStyle } from '@/components/ui/morph-menu';
 import { Swatches, Wordmark, WordmarkSprite } from './Swatches';
 
 /**
  * /services: a directory page on the site's own paper. Every service is a listing under the verb a person would look
  * it up by, with a display ad that is the destination's chip: its ground, ink, accent and wordmark (hubs.css), mounted
- * with one keyline. A thumb index jumps to each listing. No script: the page stays a static document.
+ * with one keyline. Each listing is one link to the service, stretched over the whole entry (`.hub-link`, hubs.css). A
+ * thumb index jumps to each listing. No script: the page stays a static document.
  */
 export function ServicesPage() {
   const { t } = useTranslation(['site', 'feed']);
@@ -106,49 +105,46 @@ export function ServicesPage() {
           </p>
           <ol className="hs-entries">
             {SERVICES.map((s) => (
-              <Fragment key={s.id}>
-                <li id={s.id} className="hs-entry" data-mp-host="" style={morphAnchorStyle(hubAnchor(s.chip))}>
-                  <div className="hs-text">
-                    <h2 className="hs-verb">
-                      <HubPanelTrigger
-                        chip={s.chip}
-                        className="hs-link"
-                        aria-labelledby={`hs-v-${s.id} hs-n-${s.id}`}
-                        aria-describedby={`hs-d-${s.id}`}
-                      >
-                        <bdi id={`hs-v-${s.id}`}>{copy[s.id].verb}</bdi>
-                      </HubPanelTrigger>
-                    </h2>
-                    <p className="hs-listing">
-                      <span id={`hs-n-${s.id}`} className="hs-listing__name" data-chip={s.chip}>
+              <li key={s.id} id={s.id} className="hs-entry">
+                <div className="hs-text">
+                  <h2 className="hs-verb">
+                    <Link
+                      to={s.href}
+                      className="hub-link hs-link"
+                      aria-labelledby={`hs-v-${s.id} hs-n-${s.id}`}
+                      aria-describedby={`hs-d-${s.id}`}
+                    >
+                      <bdi id={`hs-v-${s.id}`}>{copy[s.id].verb}</bdi>
+                    </Link>
+                  </h2>
+                  <p className="hs-listing">
+                    <span id={`hs-n-${s.id}`} className="hs-listing__name" data-chip={s.chip}>
+                      <Wordmark chip={s.chip} name={s.name} />
+                    </span>
+                    <span className="hs-leader" aria-hidden="true" />
+                    <span className="hs-path" dir="ltr">
+                      {s.href}
+                    </span>
+                  </p>
+                  <p id={`hs-d-${s.id}`} className="hs-desc">
+                    <bdi>{copy[s.id].desc}</bdi>
+                  </p>
+                </div>
+                <div className="hs-ad" data-chip={s.chip} aria-hidden="true">
+                  <div className="hs-ad__art">
+                    <Motif id={s.id} />
+                  </div>
+                  <div className="hs-ad__foot">
+                    <p className="hs-ad__name">
+                      <span>
                         <Wordmark chip={s.chip} name={s.name} />
                       </span>
-                      <span className="hs-leader" aria-hidden="true" />
-                      <span className="hs-path" dir="ltr">
-                        {s.href}
-                      </span>
+                      <span className="hs-arrow">→</span>
                     </p>
-                    <p id={`hs-d-${s.id}`} className="hs-desc">
-                      <bdi>{copy[s.id].desc}</bdi>
-                    </p>
+                    <Swatches chip={s.chip} />
                   </div>
-                  <div className="hs-ad" data-chip={s.chip} aria-hidden="true">
-                    <div className="hs-ad__art">
-                      <Motif id={s.id} />
-                    </div>
-                    <div className="hs-ad__foot">
-                      <p className="hs-ad__name">
-                        <span>
-                          <Wordmark chip={s.chip} name={s.name} />
-                        </span>
-                        <span className="hs-arrow">→</span>
-                      </p>
-                      <Swatches chip={s.chip} />
-                    </div>
-                  </div>
-                  <HubPanel chip={s.chip} />
-                </li>
-              </Fragment>
+                </div>
+              </li>
             ))}
           </ol>
         </div>

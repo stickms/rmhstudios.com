@@ -2,8 +2,6 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { VenturesPage } from '@/components/hubs/VenturesPage';
 import { VENTURE_TABS, type VentureTab } from '@/components/hubs/identities';
 import chipsCss from '@/app/styles/hub-chips.css?url';
-import menuCss from '@/components/ui/morph-menu.css?url';
-import hubMenuCss from '@/components/hubs/hub-menu.css?url';
 import hubsCss from '@/components/hubs/hubs.css?url';
 import venturesCss from '@/components/hubs/ventures.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
@@ -13,7 +11,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
  * docs/superpowers/specs/2026-12-07-hubs-page-identities-design.md).
  *
  * The mirror of /services for the company's brands. `?tab=` is what the old tab strip wrote: it still resolves, and
- * now lands on the folder (`/ventures#<id>`). The three stylesheets are linked from here, so none of it enters the
+ * now lands on the folder (`/ventures#<id>`). The stylesheets are linked from here, so none of them enters the
  * site-wide entry.
  */
 
@@ -31,8 +29,6 @@ export const Route = createFileRoute('/_site/ventures')({
       { rel: 'stylesheet', href: chipsCss },
       { rel: 'stylesheet', href: hubsCss },
       { rel: 'stylesheet', href: venturesCss },
-      { rel: 'stylesheet', href: menuCss },
-      { rel: 'stylesheet', href: hubMenuCss },
       buildCanonical('/ventures'),
     ],
   }),

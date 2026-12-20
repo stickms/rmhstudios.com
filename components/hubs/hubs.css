@@ -96,6 +96,8 @@
   content: '';
   position: absolute;
   inset: 0;
+  /* Above the chip's drawing and wordmarks, so a press anywhere on the folder reaches the link. */
+  z-index: 2;
   border-radius: var(--site-radius);
 }
 .hub-link:focus-visible {

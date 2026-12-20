@@ -18,7 +18,6 @@ import {
 } from '@tanstack/react-router';
 import { SIDEBAR_NAV } from '@/lib/sidebar-nav';
 import { SERVICES } from '@/components/hubs/identities';
-import { MENU_DESTINATIONS } from '@/components/hubs/menu-data';
 import { ConfirmProvider } from '@/components/ui/confirm-dialog';
 import RmExchangeLayout, { RMX_PAGES, rmxPageOf } from '../RmExchangeLayout';
 import { Route as TradeRoute } from '../../../../app/routes/rmexchange/index';
@@ -124,12 +123,8 @@ describe('RMexcHange pages', () => {
   });
 
   // Owner, 2026-12-15: "remove 'rmhexchange' out of the main sidebar and out of the globe, and keep it in services".
-  it('is a listing on the Services hub, whose menu names its real pages, and not a place in the site nav', () => {
+  it('is a listing on the Services hub, and not a place in the site nav', () => {
     expect(SIDEBAR_NAV.some((n) => 'href' in n && n.href.startsWith('/rmexchange'))).toBe(false);
-    const listing = SERVICES.find((s) => s.href === '/rmexchange');
-    expect(listing).toBeDefined();
-    const menu = MENU_DESTINATIONS[listing!.chip];
-    expect(menu.root).toBe('/rmexchange');
-    for (const p of menu.pages) expect(RMX_PAGES as readonly string[]).toContain(p.href);
+    expect(SERVICES.some((s) => s.href === '/rmexchange')).toBe(true);
   });
 });

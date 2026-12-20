@@ -47,13 +47,12 @@
    `.style-graphite`), and its success green, the colour of a rising price on its screen. */
 [data-chip='exchange'] { --chip-bg: #0a0c0f; --chip-ink: #e9ecef; --chip-accent: #3fb26b; --chip-muted: #949ca7; }
 
-/* Rebar & Rutabaga's clashing palette, beyond the four chip colours, for its collage ad and its panel (services.css,
-   hub-menu.css, components/hubs/rebar.tsx): the restaurant's own `--rr-c-*` values (components/rebar-rutabaga/
+/* Rebar & Rutabaga's clashing palette, beyond the four chip colours, for its collage ad (services.css,
+   components/hubs/rebar.tsx): the restaurant's own `--rr-c-*` values (components/rebar-rutabaga/
    rebar-rutabaga.css, measured in its site-scheme test). Text sits only on the ground (lemon 16.5:1, candy 9.7:1) or
    in the ground's ink on acid 16.4:1, hot 5.3:1, cyan 11.8:1, tang 7.2:1, lilac 5.9:1 and lemon 16.5:1; cobalt carries
    no text. */
-[data-chip='rebar'],
-.hm-panel--rr {
+[data-chip='rebar'] {
   --rrh-ground: #1c0430;
   --rrh-acid: #d7ff1f;
   --rrh-lemon: #fff36b;
