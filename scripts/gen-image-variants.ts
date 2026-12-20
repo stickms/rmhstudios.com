@@ -109,8 +109,7 @@ const SOURCE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
  * 160w file, so the 39 rows never reach the client entry (lib/__tests__/image-manifest-entry-cost.test.ts).
  */
 const INCLUDED = new Set([join('games', 'icons')]);
-// hubs-menu: final-size shelf outputs (480, 960); the hubs' picture menu loads them only when a panel opens.
-const EXCLUDED = ['_variants', 'og', 'social', 'icons', 'brand', 'site-history', 'medschools', 'login', 'rmhladder', 'hubs-menu'];
+const EXCLUDED = ['_variants', 'og', 'social', 'icons', 'brand', 'site-history', 'medschools', 'login', 'rmhladder'];
 
 /** A source small enough that a 320w variant would not save anything. */
 const MIN_SOURCE_WIDTH = 400;

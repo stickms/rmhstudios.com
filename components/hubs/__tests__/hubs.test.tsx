@@ -31,9 +31,9 @@ const ratio = (a: string, b: string) => {
 function chips(): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {};
   for (const m of css.matchAll(/\[data-chip='([a-z-]+)'\]\s*\{([^}]*)\}/g)) {
-    const vars: Record<string, string> = {};
+    // A chip may have more than one block (Rebar & Rutabaga's palette is a second one): they add up.
+    const vars: Record<string, string> = (out[m[1]!] ??= {});
     for (const v of m[2]!.matchAll(/--chip-([a-z]+):\s*([^;]+);/g)) vars[v[1]!] = v[2]!.trim();
-    out[m[1]!] = vars;
   }
   return out;
 }

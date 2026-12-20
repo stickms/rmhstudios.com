@@ -1,16 +1,15 @@
-import { Fragment } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { HubPanel, HubPanelTrigger, hubAnchor } from './HubMenu';
 import { VENTURES, type VentureTab } from './identities';
 import { Scene } from './scenes';
-import { morphAnchorStyle } from '@/components/ui/morph-menu';
 import { Swatches, Wordmark, WordmarkSprite } from './Swatches';
 
 /**
  * /ventures: the studio's sample book of its brands, a drawer of seven folders on the site's own paper. Each folder is
  * the brand's chip (its ground, ink, accent and wordmark, hubs.css) mounted with one keyline, and its scene is drawn
- * from a true fact of the brand. The folders stack as you scroll (ventures.css). No script: a static document.
+ * from a true fact of the brand. The folders stack as you scroll (ventures.css). Each folder is one link to the brand's
+ * site, stretched over the whole folder (`.hub-link`, hubs.css). No script: a static document.
  */
 export function VenturesPage() {
   const { t } = useTranslation(['site', 'feed']);
@@ -78,46 +77,43 @@ export function VenturesPage() {
         <WordmarkSprite chips={VENTURES.map((v) => v.chip)} />
         <ol className="hv-drawer">
           {VENTURES.map((v, i) => (
-            <Fragment key={v.id}>
-              <li
-                id={v.id}
-                className="hv-folder"
-                data-chip={v.chip}
-                data-s={i % 4}
-                data-mp-host=""
-                style={{ '--i': i, '--s': i % 4, ...morphAnchorStyle(hubAnchor(v.chip)) } as React.CSSProperties}
-              >
-                <div className="hv-tab" aria-hidden="true">
-                  <Wordmark chip={v.chip} name={v.name} />
-                </div>
-                <div className="hv-face">
-                  <div className="hv-copy">
-                    <h2 className="hv-name">
-                      <Wordmark chip={v.chip} name={v.name} />
-                    </h2>
-                    <p id={`hv-desc-${v.id}`} className="hv-desc">
-                      <bdi>{copy[v.id].desc}</bdi>
-                    </p>
-                    <p className="hv-fact">
-                      <bdi>{copy[v.id].fact}</bdi>
-                    </p>
-                    <div className="hv-foot">
-                      <HubPanelTrigger chip={v.chip} className="hv-open hv-link" aria-describedby={`hv-desc-${v.id}`}>
-                        {t('ventures-open', { defaultValue: 'Open {{name}}', name: v.name })}
-                        <span className="hv-arrow" aria-hidden="true">
-                          →
-                        </span>
-                      </HubPanelTrigger>
-                      <Swatches chip={v.chip} />
-                    </div>
-                  </div>
-                  <div className="hv-art">
-                    <Scene id={v.id} />
+            <li
+              key={v.id}
+              id={v.id}
+              className="hv-folder"
+              data-chip={v.chip}
+              data-s={i % 4}
+              style={{ '--i': i, '--s': i % 4 } as React.CSSProperties}
+            >
+              <div className="hv-tab" aria-hidden="true">
+                <Wordmark chip={v.chip} name={v.name} />
+              </div>
+              <div className="hv-face">
+                <div className="hv-copy">
+                  <h2 className="hv-name">
+                    <Wordmark chip={v.chip} name={v.name} />
+                  </h2>
+                  <p id={`hv-desc-${v.id}`} className="hv-desc">
+                    <bdi>{copy[v.id].desc}</bdi>
+                  </p>
+                  <p className="hv-fact">
+                    <bdi>{copy[v.id].fact}</bdi>
+                  </p>
+                  <div className="hv-foot">
+                    <Link to={v.href} className="hub-link hv-open hv-link" aria-describedby={`hv-desc-${v.id}`}>
+                      {t('ventures-open', { defaultValue: 'Open {{name}}', name: v.name })}
+                      <span className="hv-arrow" aria-hidden="true">
+                        →
+                      </span>
+                    </Link>
+                    <Swatches chip={v.chip} />
                   </div>
                 </div>
-                <HubPanel chip={v.chip} />
-              </li>
-            </Fragment>
+                <div className="hv-art">
+                  <Scene id={v.id} />
+                </div>
+              </div>
+            </li>
           ))}
         </ol>
       </div>
