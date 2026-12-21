@@ -43,6 +43,8 @@ import {
   SURF_SKY,
   TEAM_SPECTATOR,
   TEAM_UNASSIGNED,
+  TF_CLASS_MEDIC,
+  TF_TEAM_BLUE,
   TICK_INTERVAL,
   VEC_DUCK_VIEW_Z,
 } from '../core/constants';
@@ -75,11 +77,11 @@ import {
   type RoomGame,
   type RoomMode,
 } from '../net/events';
-import type { MatchCommand, MatchOptions } from '../server/match-host';
+import type { HudTestKind, MatchCommand, MatchOptions } from '../server/match-host';
 import type { AudioEngine } from '../audio/engine';
 import { EntityLoopSounds, LateStartFilter } from '../audio/loops';
 import { modelLoaderFor } from '../render/bounded-gltf-loader';
-import { buildHudState, HudEventLog, hudSourceFromSnapshot, playerLookup, type HudSource } from './hud-adapter';
+import { bearingTo, buildHudState, HudEventLog, hudSourceFromSnapshot, playerLookup, type HudSource } from './hud-adapter';
 import type { HudCommand, HudStore } from './hud-store';
 import { zoomSensitivityScale, type GameSettings } from './settings';
 import { buildUserCmd, drainImpulses, heldButtons, applyLook, type WeaponContext } from './input';
@@ -94,7 +96,9 @@ import { P2P_SNAPSHOT_MAX_BYTES } from '../net/p2p/wire';
 import type { PeerConnection, PeerRow } from '../net/p2p/control';
 import type { P2pHostPayload, P2pHostedPayload } from '../net/p2p/signal';
 import type { SeatInfo } from '../net/p2p/host-session';
-import type { HudAdmin, HudGame, HudNotice } from './hud-state';
+import type { HudAdmin, HudGame, HudMvmPhase, HudNotice, HudState, HudTarget } from './hud-state';
+import { MVM_PHASE_SECONDS, MvmTest } from './mvm-test';
+import { findTarget } from './target-id';
 import { loadItemCatalog } from './item-catalog';
 import { FixedStep, GameLoop, type FrameInfo } from './loop';
 import {
@@ -137,6 +141,8 @@ export type Tf2Session =
       /** Absent: TF2. CS:GO plays de_dust2 in `mode` 'de' (bomb defusal) or 'dm' (deathmatch). */
       game?: RoomGame;
       mode?: RoomMode;
+      /** The HUD editor's test match: two bots stand in front of the player (server/hud-test.ts). */
+      hudTest?: HudTestKind;
     }
   /** Host a peer-to-peer match: a listen server in this page, opened to signed-in friends. */
   | {
@@ -353,6 +359,7 @@ export class Tf2Client implements GameClient {
         () => this.settings,
         (l) => cb.onLockChange?.(l),
         this.opts.input,
+        this.opts.keyScope,
       );
       this.audio = createAudio(
         this.profile.assets,
@@ -452,6 +459,7 @@ export class Tf2Client implements GameClient {
         maxPlayers: Math.max(s.maxPlayers, TF2_LIMITS.MAX_PLAYERS),
         botCount: s.botCount,
         botDifficulty: s.difficulty,
+        ...(s.hudTest ? { hudTest: s.hudTest, instantRespawn: true } : {}),
         name: 'Offline',
         seed: (Math.random() * 0x7fffffff) | 0,
       };
@@ -460,6 +468,8 @@ export class Tf2Client implements GameClient {
         {
           opts,
           playerName: s.playerName,
+          // A HUD test walks through the team and class menus, as joining a server does.
+          ...(s.hudTest ? { host: { autoTeam: false } } : {}),
         },
         {
           onJoined: (j) => this.onJoined(j),
@@ -1440,6 +1450,10 @@ export class Tf2Client implements GameClient {
         });
     } else if (ev.type === 'teleport') {
       this.interp.teleported(ev.player);
+      if (ev.player === local && ev.yaw !== undefined) {
+        this.viewAngles.x = 0;
+        this.viewAngles.y = ev.yaw;
+      }
     }
     if (ev.type === 'death' && ev.victim === local) {
       const rec = this.records.get(local) ?? me;
@@ -1762,7 +1776,8 @@ export class Tf2Client implements GameClient {
     this.hudAcc += dt;
     if (this.hudAcc >= 1 / HUD_HZ) {
       this.hudAcc = 0;
-      const state = buildHudState(this.hudSource(), this.log, {
+      const looking = { origin: view.origin, yaw: view.angles.y };
+      const state = buildHudState({ ...this.hudSource(), view: looking }, this.log, {
         game: this.game,
         now: this.clientNow,
         connected: this.connected,
@@ -1782,6 +1797,10 @@ export class Tf2Client implements GameClient {
           me: snap.localPlayer(),
           weapons: snap.localWeapons(),
         });
+      }
+      if (this.game === 'tf2') {
+        state.target = this.hudTarget(view.origin, view.angles, alive);
+        this.addMvmTest(state, looking);
       }
       const links = this.transport?.links?.();
       if (links && links.size > 0) {
@@ -1806,6 +1825,60 @@ export class Tf2Client implements GameClient {
     // The console after the frame is drawn (its screenshot reads this frame), fps_max for the next.
     if (this.loop) this.loop.maxFps = this.fpsMax;
     this.console?.frame();
+  }
+
+  /** The player under the crosshair (client/target-id.ts); while dead or watching, the watched player's own panel is up. */
+  private hudTarget(eye: Vec3, angles: Vec3, alive: boolean): HudTarget | null {
+    const me = this.snap.localPlayer();
+    const team = num(me, 'team');
+    if (!me || (team >= 2 && !alive)) return null;
+    const s = this.opts.session;
+    const test = s.kind === 'offline' && !!s.hudTest;
+    const target = findTarget({
+      eye,
+      angles,
+      localId: this.snap.localEntity,
+      localTeam: team,
+      localCls: num(me, 'cls'),
+      players: this.renderStates.flatMap((p) => (isPlayerType(p.type) ? [{ id: p.id, record: p.fields }] : [])),
+      nameOf: (id) => this.snap.roster.get(id)?.name,
+      blocked: this.occlusion,
+      anyone: test,
+    });
+    // A Medic's charge is private to them; a HUD test shows a sample so the data line has something to say.
+    if (test && target?.cls === TF_CLASS_MEDIC) target.uber = (this.clientNow / 20) % 1;
+    return target;
+  }
+
+  /** The scripted Mann vs. Machine mission of a HUD test (client/mvm-test.ts). */
+  private mvm: MvmTest | null = null;
+  private addMvmTest(state: HudState, looking: { origin: Vec3; yaw: number }): void {
+    const s = this.opts.session;
+    if (s.kind !== 'offline' || s.hudTest !== 'mvm') return;
+    this.mvm ??= new MvmTest(this.clientNow);
+    const mvm = this.mvm.update(this.clientNow, state.scoreboard.find((r) => r.isLocal)?.kills ?? 0);
+    // The enemy bot stands in for the robot with the bomb.
+    const robot = this.renderStates.find(
+      (p) => isPlayerType(p.type) && p.id !== state.local?.id && num(p.fields, 'team') === TF_TEAM_BLUE,
+    );
+    if (robot) mvm.bombBearing = bearingTo(looking, num(robot.fields, 'ox'), num(robot.fields, 'oy'));
+    state.mvm = mvm;
+    state.match.timer =
+      mvm.startsIn === null
+        ? null
+        : {
+            remaining: mvm.startsIn,
+            setup: true,
+            paused: false,
+            overtime: false,
+            length: MVM_PHASE_SECONDS.setup,
+          };
+  }
+
+  /** A HUD test: stay on one part of the mission (null: play it through). */
+  holdMvmPhase(phase: HudMvmPhase | null): void {
+    this.mvm ??= new MvmTest(this.clientNow);
+    this.mvm.setHold(phase, this.clientNow);
   }
 
   /** The view model's cloak, faded like the body's (tf_spy_invis_time 1 s in, 2 s out). */

@@ -12,6 +12,8 @@ import type { BaseIndex } from './types';
 export interface BaseLoader {
   manifest(): Promise<unknown>;
   file(path: string): Promise<Uint8Array>;
+  /** A file the manifest lacks, from the copy that ships with the site; undefined when that lacks it too. */
+  bundled?(path: string): Promise<Uint8Array | undefined>;
 }
 
 export const BASE_URL = '/tf2-hud/base';
@@ -41,7 +43,18 @@ export const browserLoader: BaseLoader = {
     if (!res.ok) throw new Error(`Base file ${path} failed (${res.status})`);
     return new Uint8Array(await res.arrayBuffer());
   },
+  async bundled(path) {
+    if ((await baseRoot()) === BASE_URL) return undefined;
+    const res = await fetch(`${BASE_URL}/${encodePath(path)}`);
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : undefined;
+  },
 };
+
+/**
+ * The shapes HUD backgrounds are cut to (`assets/distance-field.ts`). Syncs before hud.py version 4 left
+ * them out, so they may have to come from the bundled copy.
+ */
+const SHAPE_MASK = /^materials\/(hud\/\w*_(mask|area|competitive_bg)\w*|vgui\/message_dialog_mask)\.vtf$/;
 
 export function parseManifest(raw: unknown): BaseIndex {
   const m = raw as {
@@ -72,6 +85,7 @@ export class BaseCache {
   private bytes = new Map<string, Uint8Array>();
   private texts = new Map<string, string>();
   private inflight = new Map<string, Promise<void>>();
+  private masks = new Map<string, Promise<void>>();
   private indexPromise: Promise<BaseIndex> | undefined;
 
   constructor(private readonly loader: BaseLoader = browserLoader) {}
@@ -116,10 +130,24 @@ export class BaseCache {
     return p;
   }
 
+  /** A shape mask the synced copy lacks, asked for once. */
+  private fetchMask(path: string): Promise<void> {
+    let p = this.masks.get(path);
+    if (!p) {
+      p = (this.loader.bundled?.(path) ?? Promise.resolve(undefined)).then(
+        (b) => void (b && this.bytes.set(path, b)),
+        () => {},
+      );
+      this.masks.set(path, p);
+    }
+    return p;
+  }
+
   /** Fetch every listed base file that is not cached yet (unknown paths are skipped). */
   async ensure(paths: readonly string[]): Promise<void> {
     await this.loadIndex();
     const todo = [...new Set(paths)].filter((p) => this.has(p) && !this.bytes.has(p));
+    await Promise.all(paths.filter((p) => !this.has(p) && SHAPE_MASK.test(p)).map((p) => this.fetchMask(p)));
     let next = 0;
     const worker = async () => {
       while (next < todo.length) await this.fetchOne(todo[next++]);

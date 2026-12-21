@@ -620,6 +620,7 @@ describe('incremental rebuilds', () => {
     });
     const koth = nodes
       .filter((n) => n.name === 'TimePanelValue')
+      .sort((a, b) => a.rect.x - b.rect.x)
       .map((n) => n.ops.find((o) => o.t === 'text'));
     expect(koth.map((o) => (o && o.t === 'text' ? o.text : ''))).toEqual([
       `${Math.floor(Math.ceil(s.match.koth!.blue) / 60)}:${String(Math.ceil(s.match.koth!.blue) % 60).padStart(2, '0')}`,

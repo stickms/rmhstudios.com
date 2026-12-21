@@ -33,6 +33,9 @@ import type { LoadoutSlots, TfClass } from '../../tf2-loadout/catalog-types';
  */
 export type MatchGame = 'tf2' | 'csgo';
 
+/** What a HUD test imitates: a casual match, or Mann vs. Machine. */
+export type HudTestKind = 'casual' | 'mvm';
+
 /** What a match is created with. Validated by the hub before it gets here. */
 export interface MatchOptions {
   /** The game ('tf2' when absent). */
@@ -53,6 +56,12 @@ export interface MatchOptions {
   botDifficulty: BotDifficulty;
   /** TF2: the host's instant respawn (back a second after dying; sim/rules.ts `instantRespawn`). */
   instantRespawn?: boolean;
+  /**
+   * A HUD test (the HUD editor's live mode): one bot on the player's team and one against them, standing
+   * in front of them (server/hud-test.ts). 'mvm' keeps the player on RED, as Mann vs. Machine does.
+   * Only a page's own listen server sets it; the hub's schema has no such field.
+   */
+  hudTest?: HudTestKind;
   /** Room name, sanitised. */
   name: string;
   /** Seed for the match's random streams (`core/random.ts`). */

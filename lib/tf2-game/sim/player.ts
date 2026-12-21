@@ -298,6 +298,8 @@ export class Player extends Entity implements AttributeOwner {
   /** The movement trace filter (its `fn` is `moveCtx.filter`), set when the player joins. */
   moveFilter: EntityTraceFilter | null = null;
   readonly eyeAngles: Vec3 = vec3();
+  /** Where the last spawn point looked (commands sent before the client heard of the spawn still turn `eyeAngles`). */
+  spawnYaw = 0;
   readonly ammo = new Int32Array(TF_AMMO_COUNT);
   readonly maxAmmo = new Int32Array(TF_AMMO_COUNT);
   readonly weapons: (Weapon | null)[] = new Array<Weapon | null>(WEAPON_SLOTS).fill(null);
@@ -1385,6 +1387,7 @@ export class Player extends Entity implements AttributeOwner {
     copy(this.eyeAngles, spot.angles);
     this.eyeAngles.x = 0;
     this.eyeAngles.z = 0;
+    this.spawnYaw = spot.angles.y;
 
     this.lifeState = LIFE_ALIVE;
     this.move.dead = false;
@@ -1433,6 +1436,7 @@ export class Player extends Entity implements AttributeOwner {
     world.events.push({
       type: 'teleport',
       player: this.id,
+      yaw: spot.angles.y,
     });
     world.rules.onPlayerSpawned(this);
     return true;

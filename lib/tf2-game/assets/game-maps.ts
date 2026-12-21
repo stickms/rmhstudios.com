@@ -1,14 +1,14 @@
 /**
  * The maps each game publishes as map packages (scripts/tf2-game/build-maps.ts builds
  * exactly these by default, and the sync workflow relies on that). TF2's list is the
- * hub's allowlist (lib/tf2-game/data/maps.ts); Half-Life 2 is the two maps the demo licence
+ * hub's allowlist and the HUD editor's test map (lib/tf2-game/data/maps.ts); Half-Life 2 is the two maps the demo licence
  * ships data for (the rest of its depot is empty placeholders), Portal is the First Slice's test chambers — never more, both are
  * single-player ('sp'). CS:GO publishes de_dust2 alone: bomb defusal ('de'), and deathmatch plays
  * the same package.
  *
  * Environment-agnostic.
  */
-import { TF2_MAPS } from '../data/maps';
+import { TF2_MAPS, TF2_TEST_MAPS } from '../data/maps';
 import type { GameId } from './versions';
 
 export interface GameMapEntry {
@@ -79,7 +79,7 @@ export const CSGO_MAPS: readonly GameMapEntry[] = [
 ];
 
 export const GAME_MAPS: Record<GameId, readonly GameMapEntry[]> = {
-  tf2: TF2_MAPS.map((m) => ({
+  tf2: [...TF2_MAPS, ...TF2_TEST_MAPS].map((m) => ({
     name: m.name,
     title: m.title,
     mode: m.mode,

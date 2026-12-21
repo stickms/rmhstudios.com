@@ -6,11 +6,13 @@
  */
 
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, Command, Download, FileDiff, FolderUp, Gamepad2, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
+import { ArrowLeft, Command, Download, FileDiff, FolderUp, Gamepad2, PencilRuler, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useTf2HudPrefs } from '@/lib/tf2-hud/prefs';
 import { changedFiles } from '@/lib/tf2-hud/project/model';
 import { useEditor, type SaveState } from '@/lib/tf2-hud/store';
+import { cn } from '@/lib/utils';
+import { TfTabs } from './TfTabs';
 import { Btn, IconBtn, Pill } from './ui';
 
 export default function TopBar({
@@ -21,6 +23,8 @@ export default function TopBar({
   onAssistant,
   onTestInGame,
   onBackToGame,
+  mode,
+  onMode,
 }: {
   onImport: () => void;
   onExport: () => void;
@@ -31,6 +35,9 @@ export default function TopBar({
   onTestInGame?: () => void;
   /** Inside the game: the back control returns to the match. */
   onBackToGame?: () => void;
+  /** The running game or the still preview in the middle (absent inside a match). */
+  mode?: 'live' | 'design';
+  onMode?: (mode: 'live' | 'design') => void;
 }) {
   const { t } = useTranslation('c-tf2-hud');
   const meta = useEditor((s) => s.meta);
@@ -95,7 +102,7 @@ export default function TopBar({
   };
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-app-border bg-app-bg-subtle px-2 sm:px-3">
+    <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 border-b border-app-border bg-app-bg-subtle px-2 sm:h-14 sm:flex-nowrap sm:px-3">
       {onBackToGame ? (
         <button
           type="button"
@@ -145,7 +152,22 @@ export default function TopBar({
         <Pill tone={status[saveState].tone}>{status[saveState].label}</Pill>
       </span>
 
-      <div className="ms-auto flex items-center gap-1">
+      {mode ? (
+        <TfTabs
+          size="sm"
+          className="shrink-0"
+          tabs={[
+            { id: 'live', label: t('mode-live', { defaultValue: 'Live' }), icon: Gamepad2 },
+            { id: 'design', label: t('mode-design', { defaultValue: 'Design' }), icon: PencilRuler },
+          ]}
+          value={mode}
+          onChange={(id) => onMode?.(id as 'live' | 'design')}
+          aria-label={t('editor-mode', { defaultValue: 'Editor mode' })}
+        />
+      ) : null}
+
+      {/* With the mode switch, a phone has no room for these on the first row. */}
+      <div className={cn('ms-auto flex items-center gap-1', mode && 'w-full justify-end sm:w-auto')}>
         <IconBtn
           icon={Undo2}
           label={`${t('undo', { defaultValue: 'Undo' })} (Ctrl+Z)`}

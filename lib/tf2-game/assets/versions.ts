@@ -67,7 +67,8 @@ export const GAME_ASSET_CHANNELS = {
   'game-maps': {
     game: 'tf2',
     kind: 'maps',
-    builder: 1,
+    // 2: itemtest, the HUD editor's test map.
+    builder: 2,
     env: 'TF2_GAME_BUILDER_MAPS',
     script: 'scripts/tf2-game/build-maps.ts',
   },

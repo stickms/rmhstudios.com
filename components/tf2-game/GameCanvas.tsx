@@ -43,7 +43,7 @@ import {
   type LoadStage,
 } from '@/lib/tf2-game/client/game-client';
 import { cn } from '@/lib/utils';
-import GameHud from './GameHud';
+import GameHud, { type LiveTest } from './GameHud';
 import P2pHostPlayers from './P2pHostPlayers';
 import type { TouchAction } from './touch/TouchOverlay';
 import { useCloseGuard } from './use-close-guard';
@@ -63,6 +63,11 @@ export interface GameCanvasProps {
   onEnded?: () => void;
   /** The game's own loading screen (its menu art and type); the plain one when absent. */
   loadingScreen?: (view: LoadingView) => ReactNode;
+  /**
+   * The HUD editor's live mode: the game shares its page, so it takes only the keys pressed in its own box,
+   * and the way back in is a small button that leaves the HUD in view.
+   */
+  live?: LiveTest;
 }
 
 /** What a game's loading screen shows: the level, how far along, each stage, and a way out. */
@@ -155,6 +160,7 @@ export default function GameCanvas({
   onEnded,
   sessionId,
   loadingScreen,
+  live,
 }: GameCanvasProps) {
   const { t } = useTranslation('c-tf2-game');
   const stageLabels = useStageLabels();
@@ -183,6 +189,7 @@ export default function GameCanvas({
   // One store and input state per attempt (a retry starts clean).
   const store = useMemo(() => createHudStore({ game }), [game, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
   const input = useMemo(() => createInputState(), [attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shared = !!live;
   const createRef = useRef(create);
   createRef.current = create;
 
@@ -197,6 +204,7 @@ export default function GameCanvas({
       inputTarget: canvas,
       store,
       input,
+      keyScope: shared ? (rootRef.current ?? undefined) : undefined,
       settings: settingsRef.current,
       callbacks: {
         onProgress: setProgress,
@@ -216,7 +224,7 @@ export default function GameCanvas({
       clientRef.current = null;
       if (import.meta.env.DEV) delete (window as unknown as { __rmhGame?: GameClient }).__rmhGame;
     };
-  }, [store, input]);
+  }, [store, input, shared]);
 
   // The session contract (hooks/useGameSession): the site material stands still and the
   // screen stays on while a game runs; a single-player game opens its pause menu when the
@@ -269,7 +277,7 @@ export default function GameCanvas({
     return () => window.clearInterval(id);
   }, [input, running]);
   const showPlayPrompt = running && !touchFirst && !locked && !choosing && !menuBusy;
-  const showRotate = running && touchFirst && portrait && !hintDismissed;
+  const showRotate = running && !live && touchFirst && portrait && !hintDismissed;
 
   // A touch device has no spare corner (the HUD's panels own them all): full screen — where the
   // browser has it (not iPhone Safari) — and the invite link ride in the touch controls' row.
@@ -322,6 +330,7 @@ export default function GameCanvas({
       data-touch={touchFirst ? 'true' : undefined}
       data-game={game}
       data-phase={phase}
+      data-live={live ? 'true' : undefined}
       style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
     >
       <canvas
@@ -341,6 +350,7 @@ export default function GameCanvas({
           onDisconnect={onExit}
           touchActions={touchActions}
           onCapture={play}
+          live={live}
         />
       ) : null}
 
@@ -354,7 +364,7 @@ export default function GameCanvas({
           </span>
         </button>
       ) : null}
-      {running && !touchFirst ? <CloseGuardHint settings={settings} onSettingsChange={onSettingsChange} /> : null}
+      {running && !touchFirst && !live ? <CloseGuardHint settings={settings} onSettingsChange={onSettingsChange} /> : null}
       {running && connection === 'reconnecting' ? (
         <div className="tf2g-play-banner" role="status">
           {t('play_reconnecting', { defaultValue: 'Connection lost — reconnecting…' })}
@@ -363,7 +373,7 @@ export default function GameCanvas({
 
 
       {/* Desktop: with the click-to-play scrim only (never over the kill feed mid-game); touch: in the touch controls' row. */}
-      {running && showPlayPrompt ? (
+      {running && showPlayPrompt && !live ? (
         <div className="tf2g-play-corner">
           {roomCode ? (
             <button

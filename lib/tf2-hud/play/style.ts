@@ -8,11 +8,14 @@ export interface ArmedPanel {
   name: string;
 }
 
+/** The scheme's own armed colours (`Button.ArmedTextColor` …), for a button that names none. */
+export const SCHEME_ARMED = { fg: 'Button.ArmedTextColor', bg: 'Button.ArmedBgColor' } as const;
+
 /** `props` as the game draws a button the pointer is on. */
-export function armedProps(props: Props): Props {
+export function armedProps(props: Props, scheme?: { fg: string; bg: string }): Props {
   const over: Record<string, string> = {};
-  const fg = props.get('armedfgcolor_override');
-  const bg = props.get('armedbgcolor_override');
+  const fg = props.get('armedfgcolor_override') ?? scheme?.fg;
+  const bg = props.get('armedbgcolor_override') ?? (props.bool('paintbackground', true) ? scheme?.bg : undefined);
   if (fg) {
     over.defaultfgcolor_override = fg;
     over.fgcolor_override = fg;

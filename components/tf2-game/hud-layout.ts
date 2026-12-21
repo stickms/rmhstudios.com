@@ -52,6 +52,8 @@ export const TF2_LAYOUT: HudLayout = {
   HudTeamGoal: p('c-160', '65', '320', '100'),
   HudChat: p('10', '250', '320', '120'),
   HudMenu: p('10', 'c-130', '190', '200'),
+  /** The name and health of the player under the crosshair (hudlayout.res gives the block 35 units). */
+  CMainTargetID: p('c-126', '285', '252', '35'),
   HudCrosshair: p('0', '0', 'f0', 'f0'),
   HudScope: p('0', '0', 'f0', 'f0'),
 };

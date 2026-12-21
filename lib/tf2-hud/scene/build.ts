@@ -8,6 +8,7 @@
  * resolution — which is the property the editor's preview depends on.
  */
 
+import { armedProps, SCHEME_ARMED } from '../play/style';
 import { parseKv } from '../kv/parse';
 import { activeEntries, mergeProps, propsFromMap, propsOf, type Props } from '../kv/props';
 import { kvRange } from '../kv/query';
@@ -17,7 +18,7 @@ import { ALPHA_KEY } from '../anim/style';
 import { placeholderFor } from '../placeholders';
 import type { CondEnv } from '../scheme/cond';
 import { borderOf, pickFont, resolveColor, type Rgba, type Scheme } from '../scheme/scheme';
-import type { DrawOp, HAlign, ImageOp, PanelNode, Scene, TextOp, VAlign } from './types';
+import type { DrawOp, FitFont, HAlign, ImageOp, PanelNode, Scene, TextOp, VAlign } from './types';
 
 export interface SceneContext {
   /** Text of a project file, or `undefined` when it does not exist. */
@@ -56,6 +57,29 @@ export interface SceneContext {
    * Merged over the panel's own keys. The in-game HUD uses it; the editor's preview does not.
    */
   overridesFor?: (file: string, keyPath: readonly string[]) => Readonly<Record<string, string>> | undefined;
+  /**
+   * Conditional blocks that apply (lower-case, `if_expected`): the game passes these names when it loads a
+   * file, and the keys inside a matching block win over the panel's own (`LoadControlSettings` conditions).
+   */
+  conditions?: ReadonlySet<string>;
+  /**
+   * Panels the game's code fills with other panel files at run time beyond the fixed ones
+   * (`embeddedFileFor`): a list's rows, a dialog's content, the MvM wave's enemy counters.
+   */
+  embeds?: (file: string, name: string) => readonly SceneEmbed[] | undefined;
+  /** The one panel (by node id) drawn in its armed look: a file loaded several times has several of each. */
+  armedId?: string | null;
+}
+
+/** A panel file loaded into a panel by the game's code (`SceneContext.embeds`). */
+export interface SceneEmbed {
+  file: string;
+  /** Where it sits in the panel, in virtual units; absent: it fills the panel. */
+  at?: { x: number; y: number; w: number; h: number };
+  /** `%variables%` of this copy (lower-case keys), over the scene's. */
+  vars?: Readonly<Record<string, string>>;
+  /** Keys the code sets on this copy's panels, by lower-case panel name. */
+  panels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 /**
@@ -63,6 +87,9 @@ export interface SceneContext {
  * how the game draws a health cross (`CTFHealthPanel`) or a building's health bar.
  */
 export const FILL_KEY = '_rmh_fill_y';
+/** Scene-only keys like it: a compass's heading in degrees, and how much of the timer's ring is left (0–1). */
+export const ANGLE_KEY = '_rmh_angle';
+export const RING_KEY = '_rmh_ring';
 
 /* ───────────────────────── parse cache ───────────────────────── */
 
@@ -83,6 +110,101 @@ export function parseCached(text: string): KvDoc {
     if (oldest !== undefined) parseCache.delete(oldest);
   }
   return doc;
+}
+
+/* ───────────────────────── #base ───────────────────────── */
+
+/** `path` relative to the folder of `from`, as KeyValues resolves a `#base` line. */
+function relativeFile(from: string, path: string): string {
+  const out = from.split('/').slice(0, -1);
+  for (const p of path.replace(/\\/g, '/').toLowerCase().split('/')) {
+    if (p === '..') out.pop();
+    else if (p && p !== '.') out.push(p);
+  }
+  return out.join('/');
+}
+
+/** The files `text` (at `file`) merges in with `#base` / `#include`, in order. */
+export function baseFilesOf(file: string, text: string): string[] {
+  if (!/#(?:base|include)/i.test(text)) return [];
+  return parseCached(text)
+    .roots.filter((n) => n.value && /^#(?:base|include)$/i.test(n.key.text))
+    .map((n) => relativeFile(file, n.value!.text));
+}
+
+/** Every file `files` bring in through `#base`, however deep, as far as the texts are loaded. */
+export function baseClosure(files: readonly string[], readText: (path: string) => string | undefined): string[] {
+  const own = new Set(files);
+  const seen = new Set<string>();
+  const todo = [...files];
+  for (let f = todo.pop(); f !== undefined; f = todo.pop()) {
+    const text = readText(f);
+    if (text === undefined) continue;
+    for (const b of baseFilesOf(f, text)) {
+      if (seen.has(b)) continue;
+      seen.add(b);
+      todo.push(b);
+    }
+  }
+  return [...seen].filter((f) => !own.has(f));
+}
+
+/** A panel file as the game sees it: its own block, with what its `#base` files add under it. */
+interface PanelDoc {
+  top: KvNode;
+  /** Where a block that came from a `#base` file is written. */
+  from: ReadonlyMap<KvNode, { file: string; path: string[] }>;
+}
+
+const NO_ORIGINS: PanelDoc['from'] = new Map();
+const BASE_DEPTH_MAX = 6;
+
+/**
+ * Reads a panel file and merges its `#base` files under it (`KeyValues::RecursiveMergeKeyValues`: the
+ * file's own keys win; blocks both have are merged; the rest is appended). A file without `#base` is
+ * returned as parsed.
+ */
+function panelDoc(readText: (path: string) => string | undefined, file: string, depth = 0): PanelDoc | undefined {
+  const text = readText(file);
+  if (text === undefined) return undefined;
+  const doc = parseCached(text);
+  const own = doc.roots.find((n) => n.children) ?? doc.roots[0];
+  const bases = depth < BASE_DEPTH_MAX ? baseFilesOf(file, text).filter((b) => b !== file) : [];
+  if (!bases.length) return own ? { top: own, from: NO_ORIGINS } : undefined;
+  const from = new Map<KvNode, { file: string; path: string[] }>();
+  let top: KvNode | undefined = own?.children ? own : undefined;
+  for (const b of bases) {
+    const base = panelDoc(readText, b, depth + 1);
+    if (!base?.top.children) continue;
+    const adopt = (n: KvNode, path: string[]) => {
+      const at = base.from.get(n) ?? { file: b, path };
+      from.set(n, at);
+      for (const c of n.children ?? []) adopt(c, [...at.path, c.key.text]);
+    };
+    if (!top) {
+      top = base.top;
+      for (const c of base.top.children) adopt(c, [base.top.key.text, c.key.text]);
+      continue;
+    }
+    const merge = (mine: KvNode, theirs: KvNode, path: string[]): KvNode => {
+      const children = [...(mine.children ?? [])];
+      for (const t of theirs.children ?? []) {
+        const key = t.key.text.toLowerCase();
+        const i = children.findIndex((c) => c.key.text.toLowerCase() === key && c.cond?.text === t.cond?.text);
+        const p = [...path, t.key.text];
+        if (i < 0) {
+          children.push(t);
+          adopt(t, p);
+        } else if (children[i].children && t.children) children[i] = merge(children[i], t, p);
+      }
+      const merged = { ...mine, children };
+      const at = from.get(mine);
+      if (at) from.set(merged, at);
+      return merged;
+    };
+    top = merge(top, base.top, [base.top.key.text]);
+  }
+  return top ? { top, from } : undefined;
 }
 
 /* ───────────────────────── control kinds ───────────────────────── */
@@ -106,6 +228,7 @@ export function kindOf(control: string): Kind {
     c === 'ctfimagepanel' ||
     c === 'ciconpanel' ||
     c === 'scalableimagepanel' ||
+    c === 'ctfarrowpanel' ||
     c === 'ctfclassimage' ||
     c === 'cschinticon'
   )
@@ -185,7 +308,8 @@ function parseAlignment(raw: string | undefined): {
   v: VAlign;
 } {
   const a = (raw ?? 'west').toLowerCase();
-  const h: HAlign = a.includes('east') ? 'right' : a.includes('west') ? 'left' : 'center';
+  // A word VGUI does not know (`left`) leaves the label at its default, west (Label::ApplySettings).
+  const h: HAlign = a.includes('east') ? 'right' : /^(center|north|south)$/.test(a) ? 'center' : 'left';
   const v: VAlign = a.startsWith('north') ? 'top' : a.startsWith('south') ? 'bottom' : 'middle';
   return {
     h,
@@ -208,9 +332,33 @@ const WHITE: Rgba = {
   a: 255,
 };
 
+function fontOf(ctx: SceneContext, name: string | undefined): FitFont {
+  const font = pickFont(ctx.scheme, name, ctx.screen.h);
+  return {
+    fontName: font?.def.name ?? 'Verdana',
+    px: font?.px ?? 12 * screenScale(ctx.screen),
+    weight: font?.def.weight ?? 400,
+    italic: font?.def.italic ?? false,
+    underline: font?.def.underline ?? false,
+    outline: font?.def.outline ?? false,
+    dropshadow: font?.def.dropshadow ?? false,
+  };
+}
+
+/** A `CAutoFittingLabel`'s fonts: `"0" "Font"` values, or the older blocks with a `font` in each. */
+function fitFonts(ctx: SceneContext, label: KvNode): FitFont[] | undefined {
+  const list = activeEntries(label, ctx.env).find((e) => e.children && e.key.text.toLowerCase() === 'fonts');
+  if (!list) return undefined;
+  const entries = activeEntries(list, ctx.env);
+  const names = [
+    ...entries.filter((e) => e.children).map((e) => activeEntries(e, ctx.env).find((c) => c.key.text.toLowerCase() === 'font')?.value?.text),
+    ...entries.filter((e) => !e.children).map((e) => e.value?.text),
+  ];
+  return names.length ? names.map((n) => fontOf(ctx, n)) : undefined;
+}
+
 function textOp(ctx: SceneContext, props: Props, rect: Rect, text: string, color: Rgba): TextOp {
   const scale = screenScale(ctx.screen);
-  const font = pickFont(ctx.scheme, props.get('font'), ctx.screen.h);
   const { h, v } = parseAlignment(props.get('textalignment'));
   const proportionalInset = props.bool('use_proportional_insets', false);
   const insetScale = proportionalInset ? scale : 1;
@@ -220,13 +368,7 @@ function textOp(ctx: SceneContext, props: Props, rect: Rect, text: string, color
     rect,
     text,
     color,
-    fontName: font?.def.name ?? 'Verdana',
-    px: font?.px ?? 12 * scale,
-    weight: font?.def.weight ?? 400,
-    italic: font?.def.italic ?? false,
-    underline: font?.def.underline ?? false,
-    outline: font?.def.outline ?? false,
-    dropshadow: font?.def.dropshadow ?? false,
+    ...fontOf(ctx, props.get('font')),
     align: centerWrap ? 'center' : h,
     valign: v,
     wrap: props.bool('wrap', false) || centerWrap,
@@ -344,9 +486,29 @@ function opsFor(
         control.toLowerCase() === 'ctfclassimage' && ctx.player
           ? `../hud/class_${CLASS_FILE[ctx.player.playerClass] ?? ctx.player.playerClass}${ctx.player.team === 'red' ? 'red' : 'blue'}`
           : undefined;
-      addImage(classImage ?? teamImage ?? props.get('image') ?? props.get('icon'), {
+      // ScalableImagePanel and CTFImagePanel stretch only the middle when the file sizes the corners.
+      const nine: ImageOp['nine'] | undefined =
+        props.num('src_corner_height') > 0 && props.num('draw_corner_height') > 0
+          ? {
+              src: [props.num('src_corner_width'), props.num('src_corner_height')],
+              draw: [
+                Math.trunc(props.num('draw_corner_width') * scale),
+                Math.trunc(props.num('draw_corner_height') * scale),
+              ],
+            }
+          : undefined;
+      // ImagePanel `rotation`: 1 clockwise, 2 anticlockwise, 3 upside down.
+      const turn = props.num('rotation', 0);
+      const rotate = turn === 1 || turn === 2 || turn === 3 ? turn : undefined;
+      // CTFArrowPanel's picture is the code's: a compass, grey until a flag gives it a team.
+      const compass = control.toLowerCase() === 'ctfarrowpanel' ? '../hud/objectives_flagpanel_compass_grey' : undefined;
+      const angle = props.num(ANGLE_KEY, 0);
+      addImage(classImage ?? teamImage ?? props.get('image') ?? props.get('icon') ?? compass, {
         tint: colorProp(ctx, props, 'drawcolor'),
-        native: !props.bool('scaleimage', false),
+        native: !props.bool('scaleimage', false) && !nine,
+        ...(nine ? { nine } : {}),
+        ...(rotate ? { rotate } : {}),
+        ...(angle ? { angle } : {}),
         ...(props.has(FILL_KEY)
           ? {
               clipY: Math.max(0, Math.min(1, props.num(FILL_KEY, 1))),
@@ -356,6 +518,15 @@ function opsFor(
       break;
     }
     case 'progress': {
+      if (control.toLowerCase() === 'ctfprogressbar') {
+        // A ring that empties as the timer runs down, in the warning colour for its last part.
+        const left = Math.max(0, Math.min(1, props.has(RING_KEY) ? props.num(RING_KEY, 1) : progress));
+        const warn = 1 - left >= props.num('percent_warning', 0.75);
+        const ring = '../hud/objectives_timepanel_progressbar';
+        addImage(ring, { tint: colorProp(ctx, props, 'color_inactive') });
+        addImage(ring, { tint: colorProp(ctx, props, warn ? 'color_warning' : 'color_active'), pie: left });
+        break;
+      }
       addImage(props.get('bg_image'));
       const frac = Math.max(0, Math.min(1, progress));
       const fg = props.get('fg_image');
@@ -473,7 +644,9 @@ const LAYOUT_FILE_OVERRIDES: Record<string, string> = {
   chealthaccountpanel: 'hudhealthaccount',
   cdamageaccountpanel: 'huddamageaccount',
   cmaintargetid: 'targetid',
+  currencystatuspanel: 'hudcurrencyaccount',
   hudkothtimestatus: 'hudobjectivekothtimepanel',
+  hudobjectivestatus: 'hudobjectiveflagpanel',
   disguisestatus: 'disguisestatuspanel',
   hudflamerocketcharge: 'hudrocketpack',
 };
@@ -509,10 +682,17 @@ export const HUD_LAYOUT_FILE = 'scripts/hudlayout.res';
 const EMBEDDED_BY_CONTROL: Readonly<Record<string, string>> = {
   ctffreezepanelhealth: 'resource/ui/freezepanelkillerhealth.res',
   ctfspectatorguihealth: 'resource/ui/spectatorguihealth.res',
+  // Mann vs. Machine (CTFHudMannVsMachineStatus's own panels).
+  cwavestatuspanel: 'resource/ui/wavestatuspanel.res',
+  cwavecompletesummarypanel: 'resource/ui/wavecompletesummarypanel.res',
+  cmvmbossstatuspanel: 'resource/ui/tankstatuspanel.res',
+  cinworldcurrencystatus: 'resource/ui/mvminworldcurrency.res',
+  ctfflagstatus: 'resource/ui/flagstatus.res',
 };
 const EMBEDDED_BY_NAME: Readonly<Record<string, string>> = {
   freezepanelhealth: 'resource/ui/freezepanelkillerhealth.res',
   spectatorguihealth: 'resource/ui/spectatorguihealth.res',
+  objectivestatustimepanel: 'resource/ui/hudobjectivetimepanel.res',
 };
 
 /** The panel file a panel loads into itself at run time, if any. */
@@ -559,9 +739,24 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
   };
   let styleFile = '';
   const propsFor = (e: KvNode, inFile = styleFile): Props => {
-    const base = propsOf(e, opts);
+    let base = propsOf(e, opts);
+    if (ctx.conditions?.size) {
+      for (const c of activeEntries(e, ctx.env)) {
+        if (c.children && ctx.conditions.has(c.key.text.toLowerCase())) base = mergeProps(base, propsOf(c, opts));
+      }
+    }
     return ctx.styleFor ? ctx.styleFor(inFile, e.key.text, base) : base;
   };
+  /**
+   * The child panels written inside a block: nested blocks that name a control, or a field the panel's code
+   * makes itself (`fieldName` alone). Others (`if_vr`, a label's `fonts`, …) are conditionals and lists.
+   */
+  const childBlocks = (e: KvNode, inFile: string): KvNode[] =>
+    activeEntries(e, ctx.env).filter((c) => {
+      if (!c.children) return false;
+      const p = propsFor(c, inFile);
+      return p.has('controlname') || (p.has('fieldname') && p.has('wide'));
+    });
   // A file that another file on this page loads into one of its panels is drawn there, not on its own.
   const embeddedHere = new Set<string>();
   for (const f of files) {
@@ -598,11 +793,11 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
   files.forEach((file, order) => {
     if (embeddedHere.has(file)) return;
     styleFile = file;
-    const text = ctx.readText(file);
-    if (text === undefined) return;
-    const doc = parseCached(text);
-    const top = doc.roots.find((n) => n.children) ?? doc.roots[0];
-    if (!top?.children) return;
+    const read = panelDoc(ctx.readText, file);
+    if (!read?.top.children) return;
+    const top = read.top;
+    /** Blocks that `#base` files added, with the file each is written in. */
+    const origins = new Map(read.from);
     const entries = activeEntries(top, ctx.env).filter((e) => e.children);
     if (entries.length === 0) return;
 
@@ -632,6 +827,9 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
         frameEntry = first;
       }
     }
+    // What the game sets on the frame itself (a side panel slid into place).
+    const onFrame = frameProps && ctx.overridesFor?.(file, [top.key.text, (frameEntry ?? layoutBlock ?? first).key.text]);
+    if (frameProps && onFrame) frameProps = mergeProps(frameProps, propsFromMap(onFrame));
     const hasFrame = frameProps !== undefined;
     const frameLocal = frameProps
       ? layoutRect({
@@ -641,7 +839,13 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
         })
       : screenRect;
     const frameName = (frameEntry ?? layoutBlock ?? first).key.text;
-    const children = frameEntry ? entries.slice(1) : entries;
+    // Panels written inside the frame's own block are its children too (EditablePanel::ApplySettings).
+    const inFrame = frameEntry ? childBlocks(frameEntry, file) : [];
+    for (const c of inFrame) {
+      const at = origins.get(frameEntry!);
+      origins.set(c, { file: at?.file ?? file, path: [...(at?.path ?? [top.key.text, frameName]), c.key.text] });
+    }
+    const children = frameEntry ? [...inFrame, ...entries.slice(1)] : entries;
     // Edits to the frame go to hudlayout.res when it has a block for this element.
     const frameFile = layoutBlock ? HUD_LAYOUT_FILE : file;
     const frameKeyPath = layoutBlock ? [layoutRootKey, layoutBlock.key.text] : [top.key.text, frameName];
@@ -665,7 +869,19 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
       clip?: Rect;
       /** The product of the ancestors' alpha (0–1): a faded panel fades what is inside it. */
       alpha: number;
+      /** The file loaded into the panel by the game's code, when this is one (`SceneContext.embeds`). */
+      embed?: SceneEmbed;
+      /** The scene's variables with the embed's own over them. */
+      vars?: ReadonlyMap<string, string>;
     }
+    /** What the game sets on a panel at run time, with its own keys under it. */
+    const withRuntime = (own: Props, host: Host, keyPath: readonly string[]): Props => {
+      const injected = ctx.overridesFor?.(host.file, keyPath);
+      const set = host.embed?.panels?.[keyPath[keyPath.length - 1]?.toLowerCase() ?? ''];
+      let props = injected === undefined ? own : mergeProps(own, propsFromMap(injected));
+      if (set) props = mergeProps(props, propsFromMap(set));
+      return props;
+    };
     interface Placed {
       node: PanelNode;
       order: number;
@@ -675,14 +891,18 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
     const make = (e: KvNode | null, ownProps: Props, rect: Rect, isFrame: boolean, host: Host): PanelNode => {
       const name = e ? e.key.text : frameName;
       const inFile = host.file;
-      const keyPath = isFrame ? frameKeyPath : [...host.keyPath, name];
-      const injected = !isFrame ? ctx.overridesFor?.(inFile, keyPath) : undefined;
-      const props = injected === undefined ? ownProps : mergeProps(ownProps, propsFromMap(injected));
-      const control = props.get('controlname') ?? (e ? 'Panel' : 'HudElement');
+      const origin = e ? origins.get(e) : undefined;
+      const keyPath = isFrame ? frameKeyPath : (origin?.path ?? [...host.keyPath, name]);
+      const settled = isFrame ? ownProps : withRuntime(ownProps, host, keyPath);
+      // A block without a class belongs to a panel the code makes; one with a command and words is a button.
+      const control =
+        settled.get('controlname') ??
+        (e ? (settled.has('command') && settled.has('labeltext') ? 'CExButton' : 'Panel') : 'HudElement');
       const baseId = `${inFile}#${name}`;
       const dup = seen.get(baseId) ?? 0;
       seen.set(baseId, dup + 1);
       const id = dup ? `${baseId}~${dup}` : baseId;
+      const props = ctx.armedId === id ? armedProps(settled, SCHEME_ARMED) : settled;
       const visible = props.bool('visible', true);
       let shown = visible || ctx.showHidden;
       // The game decides what is on screen for this class/weapon (unless the author asked to see everything).
@@ -697,10 +917,12 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
       const alpha = host.alpha * Math.max(0, Math.min(1, ownAlpha / 255));
       const kind = kindOf(control);
       const progress = ctx.progressFor?.(inFile, name) ?? ctx.progress;
-      const ops = shown ? opsFor(ctx, kind, control, name, props, rect, isFrame, images, progress) : [];
+      const local = host.vars ? { ...ctx, vars: host.vars } : ctx;
+      const ops = shown ? opsFor(local, kind, control, name, props, rect, isFrame, images, progress) : [];
+      const command = shown ? props.get('command') : undefined;
       return {
         id,
-        file: isFrame ? frameFile : inFile,
+        file: isFrame ? frameFile : (origin?.file ?? inFile),
         keyPath,
         name: props.get('fieldname') ?? name,
         control,
@@ -713,6 +935,7 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
         parentId: isFrame ? null : host.id,
         clip: isFrame ? undefined : host.clip,
         source: isFrame ? frameSource : kvRange(e!),
+        ...(command ? { command: substitute(local, command) } : {}),
         ops,
       };
     };
@@ -738,9 +961,7 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
         const cached = memo.get(e);
         if (cached) return cached;
         // What the game sets at run time can move or size a panel too (the main menu's `if_wider` size).
-        const own = propsFor(e, host.file);
-        const injected = ctx.overridesFor?.(host.file, [...host.keyPath, e.key.text]);
-        const props = injected === undefined ? own : mergeProps(own, propsFromMap(injected));
+        const props = withRuntime(propsFor(e, host.file), host, [...host.keyPath, e.key.text]);
         let sibling: Rect | undefined;
         const pin = pinOf(props);
         if (pin && !resolving.has(e)) {
@@ -766,8 +987,11 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
         const abs = translate(local, origin.x, origin.y);
         const ownProps = propsFor(e, host.file);
         const node = make(e, ownProps, abs, false, host);
-        // Nested blocks that name a control are child panels; others (`if_vr`, …) are conditionals.
-        const nested = activeEntries(e, ctx.env).filter((c) => c.children && propsFor(c, host.file).has('controlname'));
+        if (node.control.toLowerCase() === 'cautofittinglabel' && node.ops.some((o) => o.t === 'text')) {
+          const fit = fitFonts(ctx, e);
+          if (fit) node.ops = node.ops.map((o) => (o.t === 'text' ? { ...o, fit } : o));
+        }
+        const nested = childBlocks(e, host.file);
         const inner = {
           x: 0,
           y: 0,
@@ -790,11 +1014,16 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
                 keyPath: node.keyPath,
                 clip,
                 alpha: node.alpha ?? 1,
+                embed: host.embed,
+                vars: host.vars,
               },
             )
           : [];
         // A panel whose class loads its own file at run time: that file's blocks are its children.
-        const loads = embeddedFileFor(ownProps.get('controlname'), e.key.text);
+        const embeds = depth < 4 ? ctx.embeds?.(host.file, e.key.text) : undefined;
+        const own = embeddedFileFor(ownProps.get('controlname'), e.key.text);
+        // Below, when the game sets keys on it.
+        const loads = embeds?.some((x) => x.file === own) ? undefined : own;
         const loadedText = loads && loads !== host.file && depth < 4 ? ctx.readText(loads) : undefined;
         const loadedTop = loadedText !== undefined ? parseCached(loadedText).roots.find((n) => n.children) : undefined;
         if (loads && loadedTop?.children) {
@@ -823,6 +1052,42 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
           );
           depth--;
         }
+        // Files the game's code loads into this panel (a playlist's entries, the wave's enemy counters).
+        embeds?.forEach((embed, copy) => {
+          const sub = embed.file === host.file ? undefined : panelDoc(ctx.readText, embed.file);
+          if (!sub?.top.children) return;
+          for (const [n, at] of sub.from) origins.set(n, at);
+          const at = embed.at
+            ? {
+                x: Math.trunc(embed.at.x * scale),
+                y: Math.trunc(embed.at.y * scale),
+                w: Math.trunc(embed.at.w * scale),
+                h: Math.trunc(embed.at.h * scale),
+              }
+            : inner;
+          const vars = embed.vars
+            ? new Map([...(host.vars ?? ctx.vars), ...Object.entries(embed.vars)])
+            : host.vars;
+          depth++;
+          kids.push(
+            ...place(
+              activeEntries(sub.top, ctx.env).filter((c) => c.children),
+              { x: abs.x + at.x, y: abs.y + at.y },
+              { x: 0, y: 0, w: at.w, h: at.h },
+              {
+                file: embed.file,
+                id: node.id,
+                shown: node.shown,
+                keyPath: [sub.top.key.text],
+                clip,
+                alpha: node.alpha ?? 1,
+                embed,
+                vars,
+              },
+            ).map((p) => ({ ...p, order: p.order + (copy + 1) * 1000 })),
+          );
+          depth--;
+        });
         return {
           node,
           order,
@@ -831,10 +1096,12 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
       });
     };
 
-    // Siblings paint lowest `zpos` first, ties in file order; a panel's children paint after it.
+    // Siblings paint lowest `zpos` first; a panel's children paint after it. On a tie the later block is
+    // above, except over 0: a new panel starts at 0 and VGUI's `SetZPos` moves it up only past lower ones,
+    // so it stops below the panels already there (why "Mann Up" is not behind the side panel's background).
     const flatten = (placed: Placed[], into: PanelNode[]) => {
       [...placed]
-        .sort((a, b) => a.node.z - b.node.z || a.order - b.order)
+        .sort((a, b) => a.node.z - b.node.z || (a.node.z > 0 ? b.order - a.order : a.order - b.order))
         .forEach((p) => {
           into.push(p.node);
           flatten(p.kids, into);

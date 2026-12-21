@@ -33,6 +33,7 @@ import {
   TELEPORTER_STATE_READY,
   TF_FLAGINFO_DROPPED,
   TF_FLAGINFO_STOLEN,
+  bearingTo,
   type HudEntity,
   type HudSource,
 } from './hud-adapter';
@@ -887,5 +888,15 @@ describe('snapshot source and store', () => {
     expect(maxBuffedHealth(300)).toBe(450);
     expect(isLowHealth(60, 125)).toBe(true);
     expect(isLowHealth(70, 125)).toBe(false);
+  });
+});
+
+describe('bearingTo', () => {
+  it('is 0 ahead, positive to the right and wraps', () => {
+    const at = { origin: { x: 0, y: 0, z: 0 }, yaw: 90 };
+    expect(bearingTo(at, 0, 100)).toBe(0);
+    expect(bearingTo(at, 100, 0)).toBe(90);
+    expect(bearingTo(at, -100, 0)).toBe(-90);
+    expect(Math.abs(bearingTo({ ...at, yaw: 450 }, 0, -100))).toBe(180);
   });
 });

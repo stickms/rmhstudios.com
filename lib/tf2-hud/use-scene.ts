@@ -8,7 +8,7 @@ import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COND_ENVS } from './scheme/cond';
 import { EMPTY_SCHEME, parseScheme, type Scheme } from './scheme/scheme';
-import { buildScene } from './scene/build';
+import { baseClosure, buildScene } from './scene/build';
 import type { Scene } from './scene/types';
 import { varsFromState } from './fixtures';
 import { resolvePage, type HudPage } from './pages';
@@ -104,6 +104,13 @@ export function useScene(): SceneResult {
     if (baseStatus !== 'ready' || !page) return;
     void ensureFiles([...CORE_FILES, ...page.files]);
   }, [baseStatus, page, ensureFiles]);
+
+  // The files their `#base` lines merge in (a file may bring another: each arrival looks again).
+  useEffect(() => {
+    if (baseStatus !== 'ready' || !page) return;
+    const missing = baseClosure(page.files, readText).filter((f) => hasFile(f) && readText(f) === undefined);
+    if (missing.length) void ensureFiles(missing);
+  }, [baseStatus, page, ensureFiles, readText, hasFile, overlay, baseVersion]);
 
   const env = COND_ENVS[view.env];
   const schemeText = readText('resource/clientscheme.res');

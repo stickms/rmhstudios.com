@@ -252,7 +252,7 @@ export class InGameScene {
       showHidden: false,
       forceShown: EMPTY,
       forceHidden: EMPTY,
-      vars: input.vars,
+      vars: input.bindings.vars?.size ? new Map([...input.vars, ...input.bindings.vars]) : input.vars,
       strings: s.strings,
       progress: input.test.progress / 100,
       gate: input.bindings.gate,
@@ -263,6 +263,8 @@ export class InGameScene {
       },
       styleFor: input.styleFor,
       overridesFor: input.bindings.overridesFor,
+      embeds: input.bindings.embeds,
+      conditions: input.bindings.conditions,
     };
   }
 
@@ -277,10 +279,15 @@ export class InGameScene {
       input.test.team,
       input.test.progress,
       text.length,
+      b.conditions && [...b.conditions].join(),
     ];
     const read = (f: string, i: FileInfo) => {
-      for (const v of i.vars) parts.push(input.vars.get(v));
-      for (const n of i.names) parts.push(b.gate(f, n), b.progressFor(f, n));
+      for (const v of i.vars) parts.push(b.vars?.get(v) ?? input.vars.get(v));
+      for (const n of i.names) {
+        parts.push(b.gate(f, n), b.progressFor(f, n));
+        const e = b.embeds?.(f, n);
+        if (e) parts.push(JSON.stringify(e));
+      }
       for (const p of i.keyPaths) {
         const o = b.overridesFor(f, p);
         if (o) parts.push(JSON.stringify(o));

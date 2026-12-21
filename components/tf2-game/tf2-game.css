@@ -17,6 +17,10 @@
 
 /* ══ Roots ═══════════════════════════════════════════════════════════════ */
 
+/* As tall as the game's box, which is not always the window (the HUD editor's live mode). */
+.tf2g-stage .tf2g-hud {
+  min-height: 0;
+}
 .tf2g-hud {
   /* clientscheme.res colours. */
   --tf2g-tan-light: rgb(235 226 202);
@@ -1483,6 +1487,55 @@
   padding: calc(var(--u) * 2) calc(var(--u) * 6);
   border-radius: var(--tf2g-radius);
   background: var(--team-panel);
+  font-size: calc(var(--u) * 8);
+  white-space: nowrap;
+}
+
+/* Target ID (CMainTargetID): who is under the crosshair. */
+.tf2g-target {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+}
+.tf2g-target-plate {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  align-self: flex-start;
+  min-height: calc(var(--u) * 26);
+  max-width: 100%;
+  padding: calc(var(--u) * 2) calc(var(--u) * 8);
+  border: calc(var(--u) * 1.5) solid var(--team-solid);
+  border-radius: var(--tf2g-radius);
+  background: var(--tf2g-panel-dark);
+}
+.tf2g-target-health {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+}
+.tf2g-target-cross {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+}
+.tf2g-target-number {
+  font-family: var(--tf2g-font-build);
+  font-size: calc(var(--u) * 11);
+}
+.tf2g-target-words {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.tf2g-target-name {
+  overflow: hidden;
+  font-family: var(--tf2g-font);
+  font-size: calc(var(--u) * 11);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tf2g-target-data {
   font-size: calc(var(--u) * 8);
   white-space: nowrap;
 }

@@ -17,6 +17,8 @@ import { bindingIndex, isHeldAction, mouseCode, type Action, type ImpulseAction 
 import { pushImpulse, releaseAll, setHeld, type InputState } from './input-state';
 
 export interface KeyboardMouseOptions {
+  /** The game's part of a page it shares: keys pressed elsewhere on the page are not the game's. */
+  keyScope?: HTMLElement;
   /** The element whose click captures the pointer (the game canvas or its wrapper). */
   target: HTMLElement;
   state: InputState;
@@ -46,6 +48,8 @@ const SWALLOW = new Set([
 ]);
 
 export class KeyboardMouseInput {
+  /** With a `keyScope`: the last press was on the game. */
+  private engaged = true;
   private index = new Map<string, Action[]>();
   private bindsRef: unknown = null;
   private attached = false;
@@ -127,8 +131,20 @@ export class KeyboardMouseInput {
     }
   }
 
+  /** Whether a key is the game's: always, unless it shares its page with other controls (`keyScope`). */
+  private hasKeys(target: EventTarget | null): boolean {
+    const scope = this.opts.keyScope;
+    if (!scope || this.locked) return true;
+    if (target === document.body) return this.engaged;
+    return target instanceof Node && scope.contains(target);
+  }
+
+  private onPointerDown = (e: PointerEvent): void => {
+    this.engaged = !!this.opts.keyScope && e.target instanceof Node && this.opts.keyScope.contains(e.target);
+  };
+
   private onKeyDown = (e: KeyboardEvent): void => {
-    if (isTextField(e.target)) return;
+    if (isTextField(e.target) || !this.hasKeys(e.target)) return;
     // Ctrl+W while crouch-walking: the browser only lets a page keep it under the Keyboard Lock API
     // (fullscreen); `lockKeys()` asks for that, otherwise the press still reaches the game here.
     const bound = this.press(e.code, true, e.repeat);
@@ -185,6 +201,7 @@ export class KeyboardMouseInput {
     this.attached = true;
     const t = this.opts.target;
     window.addEventListener('keydown', this.onKeyDown);
+    if (this.opts.keyScope) window.addEventListener('pointerdown', this.onPointerDown, true);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur);
     t.addEventListener('mousedown', this.onMouseDown);
@@ -202,6 +219,7 @@ export class KeyboardMouseInput {
     this.attached = false;
     const t = this.opts.target;
     window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('pointerdown', this.onPointerDown, true);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('blur', this.onBlur);
     t.removeEventListener('mousedown', this.onMouseDown);

@@ -162,12 +162,15 @@ describe('HUD-driven menus sit exactly where the editor previews their file', ()
           const ours = new Map(menu.scene.nodes.map((n) => [n.id, n]));
           expect(editor.nodes.length).toBeGreaterThan(20);
           for (const n of editor.nodes) {
-            expect(ours.get(n.id)?.rect, n.id).toEqual(n.rect);
+            const mine = ours.get(n.id)?.rect;
+            // The game sizes this one label to its words (CTFClassMenu's `SizeToContents`).
+            if (n.name === 'CountLabel') expect({ ...mine, w: n.rect.w }, n.id).toEqual(n.rect);
+            else expect(mine, n.id).toEqual(n.rect);
           }
-          // Everything else is a player row, inside its list.
+          // Everything else is a player list's header or a row of it, inside the list.
           for (const n of menu.scene.nodes) {
             if (editor.nodes.some((e) => e.id === n.id)) continue;
-            expect(n.control).toBe('SectionedListPanelRow');
+            expect(n.control).toMatch(/^SectionedListPanel(Row|Header)$/);
             const list = ours.get(n.parentId!)!;
             expect(n.rect.x).toBeGreaterThanOrEqual(list.rect.x);
             expect(n.rect.y + n.rect.h).toBeLessThanOrEqual(list.rect.y + list.rect.h + 1);
@@ -198,13 +201,19 @@ describe('HUD-driven menus sit exactly where the editor previews their file', ()
     expect(red).toHaveLength(7);
     const names = red.map((n) => n.name);
     expect(names[0]).toBe('Tester');
-    // The local row has the selection fill; a dead bot's text is dimmed.
+    // They start under the list's header, one `linespacing` (18) and `linegap` (5) apart, at 1080 lines (x2.25).
+    const header = scene.nodes.find((n) => n.control === 'SectionedListPanelHeader' && n.parentId === red[0].parentId)!;
+    expect(red[0].rect.y).toBe(header.rect.y + header.rect.h);
+    expect(red[1].rect.y - red[0].rect.y).toBe(40 + 11);
+    // The local row has the selection fill; a dead bot is in the darker of its team's colours.
     expect(red[0].ops[0].t).toBe('rect');
     const dead = scene.nodes.find((n) => n.name === 'Bot 4')!;
     const deadText = dead.ops.find((o) => o.t === 'text');
-    expect(deadText?.t === 'text' && deadText.color.a).toBeLessThan(255);
-    // Ping column says BOT for bots.
-    expect(dead.ops.some((o) => o.t === 'text' && o.text === 'BOT')).toBe(true);
+    const aliveText = red.find((n) => n.name !== 'Bot 4' && n.name !== 'Tester')!.ops.find((o) => o.t === 'text');
+    expect(deadText?.t === 'text' && deadText.color).toEqual({ r: 135, g: 83, b: 83, a: 255 });
+    expect(aliveText?.t === 'text' && aliveText.color).toEqual({ r: 255, g: 64, b: 64, a: 255 });
+    // The ping column has a bot's icon for bots.
+    expect(dead.ops.some((o) => o.t === 'image' && o.path.includes('scoreboard_ping_bot_red_d'))).toBe(true);
   });
 
   it('gives the team and class buttons their TF2 commands, hotkeys and the current choice', () => {
@@ -237,6 +246,11 @@ describe('HUD-driven menus sit exactly where the editor previews their file', ()
     });
     const classes = cls.targets.filter((t) => t.action.kind === 'class');
     expect(classes).toHaveLength(10);
+    // With a class already, Cancel stands where the title was; the team's others are shown one portrait each.
+    const shown = (name: string) => cls.scene.nodes.find((n) => n.name.toLowerCase() === name)?.shown;
+    expect([shown('cancelbutton'), shown('classmenuselect')]).toEqual([true, false]);
+    const mates = state.scoreboard.filter((r) => r.team === 2 && !r.isLocal).length;
+    expect(cls.scene.nodes.filter((n) => n.shown && /^countimage/i.test(n.name))).toHaveLength(mates);
     const soldier = classes.find((t) => t.action.kind === 'class' && t.action.cls === 'soldier')!;
     expect(soldier.hotkey).toBe(2);
     expect(soldier.current).toBe(true);

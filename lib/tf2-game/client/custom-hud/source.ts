@@ -21,6 +21,11 @@ export interface LoadedHud {
   selection: HudSelection;
   meta: HudMeta;
   overlay: Overlay;
+  /**
+   * The HUD being edited right now (the HUD editor's live mode): every panel and menu the game can draw
+   * from a file is drawn from it, whether or not the HUD ships its own copy, so any of them can be edited.
+   */
+  live?: boolean;
 }
 
 export const DEFAULT_HUD_META: HudMeta = {

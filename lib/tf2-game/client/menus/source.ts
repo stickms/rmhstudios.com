@@ -13,13 +13,13 @@
 
 import { ensureBundledFonts } from '@/lib/tf2-hud/assets/fonts';
 import { syncCustomFonts } from '@/lib/tf2-hud/assets/font-sync';
-import { ImageStore } from '@/lib/tf2-hud/assets/images';
+import { ImageStore, materialsChanged } from '@/lib/tf2-hud/assets/images';
 import { DEFAULT_LANGUAGE, gameLanguageFiles, languageForSite } from '@/lib/tf2-hud/localisation';
 import { baseCache } from '@/lib/tf2-hud/project/base-cache';
 import { PC_ENV } from '@/lib/tf2-hud/scheme/cond';
 import { EMPTY_SCHEME, parseScheme } from '@/lib/tf2-hud/scheme/scheme';
 import type { HudGame } from '../hud-state';
-import { hudStrings } from '../custom-hud/renderer';
+import { hudStrings, stringsChanged } from '../custom-hud/renderer';
 import type { SceneSource } from '../custom-hud/scene';
 import { DEFAULT_HUD_META, HudFiles, type LoadedHud } from '../custom-hud/source';
 import { DEFAULT_SELECTION } from '../custom-hud/selection';
@@ -63,8 +63,15 @@ const DEFAULT_HUD: LoadedHud = {
   overlay: new Map(),
 };
 
-/** Loads the menus' files for a HUD (null: the TF2 Default) and a game. Never throws for a missing file. */
-export async function prepareMenus(hud: LoadedHud | null, game: HudGame): Promise<MenuSource> {
+/**
+ * Loads the menus' files for a HUD (null: the TF2 Default) and a game. Never throws for a missing file.
+ * `previous`: an earlier version of the same HUD, whose textures and strings carry over when unchanged.
+ */
+export async function prepareMenus(
+  hud: LoadedHud | null,
+  game: HudGame,
+  previous: MenuSource | null = null,
+): Promise<MenuSource> {
   const loaded = hud ?? DEFAULT_HUD;
   const files = new HudFiles(loaded.overlay);
   let language = DEFAULT_LANGUAGE;
@@ -83,16 +90,22 @@ export async function prepareMenus(hud: LoadedHud | null, game: HudGame): Promis
     scheme,
     env: PC_ENV,
     minmode: false,
-    strings: hudStrings(loaded, language),
+    strings:
+      previous?.language === language && !stringsChanged(previous.hud.overlay, loaded.overlay)
+        ? previous.source.strings
+        : hudStrings(loaded, language),
   };
-  const imageListeners = new Set<() => void>();
-  const images = new ImageStore(
-    files.readBytes,
-    () => {
-      for (const l of imageListeners) l();
-    },
-    (paths) => baseCache.ensure(paths),
-  );
+  const shared = previous && !materialsChanged(previous.hud.overlay, loaded.overlay) ? previous : null;
+  const imageListeners = shared?.imageListeners ?? new Set<() => void>();
+  const images =
+    shared?.images ??
+    new ImageStore(
+      files.readBytes,
+      () => {
+        for (const l of imageListeners) l();
+      },
+      (paths) => baseCache.ensure(paths),
+    );
   images.setLookup(files.readBytes);
   await ensureBundledFonts().catch(() => undefined);
   await syncCustomFonts(files.fontFiles(), scheme).catch(() => false);

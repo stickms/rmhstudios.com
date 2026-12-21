@@ -1,0 +1,55 @@
+/* TF2's screens on the way into a match (flow/SceneScreen.tsx): the file's picture, and its buttons over it. */
+
+.tf2f-screen {
+  /* menus.css's palette, for the list a phone gets. */
+  --tf2m-tan-light: rgb(235 226 202);
+  --tf2m-tan-dark: rgb(117 107 94);
+  --tf2m-focus: rgb(235 226 202);
+  --tf2m-font: 'TF2 Build', 'TF2', Impact, 'Arial Narrow', sans-serif;
+
+  position: absolute;
+  top: var(--safe-top, 0px);
+  right: var(--safe-right, 0px);
+  bottom: var(--safe-bottom, 0px);
+  left: var(--safe-left, 0px);
+  /* The screen behind takes what this one does not. */
+  pointer-events: none;
+}
+.tf2f-screen[data-cover] {
+  pointer-events: auto;
+}
+.tf2f-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tf2f-hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.tf2f-hit:focus-visible {
+  outline: 2px solid var(--tf2m-focus);
+  outline-offset: 1px;
+}
+.tf2f-screen .tf2f-list {
+  right: 16px;
+  left: auto;
+  justify-content: safe center;
+  pointer-events: auto;
+}
+/* Over a menu that has a list of its own (the queue's buttons): below it, and no larger than it is. */
+.tf2f-screen:not([data-cover]) .tf2f-list {
+  top: auto;
+  max-height: 40%;
+}
+.tf2f-list-btn[aria-pressed='true'] {
+  border-color: var(--tf2m-tan-light);
+}
+/* TF2 draws these over a dark 3D room. */
+.tf2f-join {
+  background: rgb(14 13 12);
+}

@@ -55,7 +55,7 @@ HL2_MENU_FILES = ["scripts/kb_act.lst"]
 ENGINE_LANGUAGE_PREFIXES = ["valve", "gameui"]
 # resource/ files no HUD reads: closed captions and the war paint / item names.
 SKIP_RESOURCE = re.compile(r"^resource/(?:closecaption_|subtitles_|tf_proto_obj_defs_)", re.I)
-BASE_VERSION = 3  # bump when the selection above changes
+BASE_VERSION = 4  # bump when the selection above changes
 
 
 def wanted_resource(name):
@@ -148,6 +148,14 @@ def norm(parts):
     return "/".join(out)
 
 
+def drawn_textures(kv):
+    """The textures a material needs in the preview: its base, and the mask a $distancealpha one is cut to."""
+    names = [kv.get("$basetexture")]
+    if kv.get("$distancealpha") == "1" and kv.get("$distancealphafromdetail") == "1":
+        names.append(kv.get("$detail"))
+    return [n for n in names if n]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
@@ -207,9 +215,8 @@ def main():
         if not take(v):
             continue
         _shader, kv = parse_vmt(files[v].decode("latin-1"))
-        base = kv.get("$basetexture")
-        if base:
-            take(texture_path(base))
+        for t in drawn_textures(kv):
+            take(texture_path(t))
 
     for n in REPORT_FILES:
         print("%-38s %s" % (n, fs.origin.get(n, "not found") if n in files else "not found"))

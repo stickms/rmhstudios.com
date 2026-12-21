@@ -4,8 +4,8 @@
  * and place themselves from the layout table.
  *
  * With a custom HUD (`custom`), the panels its `.res` files define — health,
- * class, ammo, meters, buildings, disguise, the KOTH clocks, the freeze and
- * win panels — are drawn by its own canvas (custom-hud/CustomHudLayer); what
+ * class, ammo, meters, buildings, disguise, the KOTH clocks, target ID, the
+ * freeze and win panels — are drawn by its own canvas (custom-hud/CustomHudLayer); what
  * the game makes at run time (timer, points, flags, cart, kill feed,
  * messages, crosshair) stays here, placed by the HUD's hudlayout.res.
  */
@@ -18,6 +18,7 @@ import EngineerStatus from './EngineerStatus';
 import HealthPanel from './HealthPanel';
 import KillFeed from './KillFeed';
 import ObjectiveStatus from './ObjectiveStatus';
+import TargetId from './TargetId';
 import { CenterMessages, DisguiseStatus, FreezeCam, RespawnPanel, WinPanel } from './RoundPanels';
 
 export default function Tf2Hud({
@@ -47,7 +48,7 @@ export default function Tf2Hud({
     <>
       {zoomed ? <ScopeOverlay charge={local?.meters.sniperCharge ?? null} /> : null}
       {customLayer}
-      <ObjectiveStatus match={state.match} team={team} koth={!custom} />
+      {state.mvm ? null : <ObjectiveStatus match={state.match} team={team} custom={custom} />}
       <KillFeed entries={state.killfeed} />
       <CenterMessages messages={state.center} />
       {custom && !customBuildings && local?.engineer && local.alive && local.team >= 2 ? (
@@ -66,6 +67,7 @@ export default function Tf2Hud({
       ) : null}
       {local ? <RespawnPanel local={local} freeze={!!state.freezecam} srOnly={custom && customSpectator} /> : null}
       {!custom && dead && state.freezecam ? <FreezeCam freeze={state.freezecam} /> : null}
+      {!custom && state.target ? <TargetId target={state.target} /> : null}
       {!custom && state.match.win ? <WinPanel win={state.match.win} /> : null}
       {local?.alive && !zoomed ? <DamageNumbers numbers={state.damageNumbers} /> : null}
       <Crosshair hidden={hideCrosshair || zoomed || !local?.alive || local.conditions.taunting} />

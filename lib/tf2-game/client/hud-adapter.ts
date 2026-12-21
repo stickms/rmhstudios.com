@@ -19,6 +19,7 @@
  * Environment-agnostic: no DOM, no React.
  */
 
+import type { Vec3 } from '../core/vec';
 import { CLASS_NAMES, TF_CLASS_ENGINEER, TF_TEAM_BLUE, TF_TEAM_RED } from '../core/constants';
 import { CLASS_DATA, TF_AMMO, type AmmoType } from '../data/classes';
 import { MINIGUN, SNIPER_RIFLE, STICKYBOMB, STOCK_WEAPONS, weaponScriptFor } from '../data/weapons';
@@ -117,6 +118,15 @@ export interface HudSource {
   >;
   scores: ReadonlyMap<number, HudScoreSource>;
   map?: string;
+  /** The camera, for what the HUD points at. */
+  view?: { origin: Vec3; yaw: number };
+}
+
+/** Degrees clockwise from straight ahead to `x, y` (`CTFArrowPanel::GetAngleRotation`), in steps of three. */
+export function bearingTo(view: { origin: Vec3; yaw: number }, x: number, y: number): number {
+  const at = (Math.atan2(y - view.origin.y, x - view.origin.x) * 180) / Math.PI;
+  const turn = (((view.yaw - at) % 360) + 540) % 360;
+  return Math.round((turn - 180) / 3) * 3;
 }
 
 /** The parts of `SnapshotClient` this module reads (kept structural so tests need no decoder). */
@@ -525,6 +535,7 @@ export function adaptMatch(src: HudSource): HudMatch {
           carrierName: carrier > 0 ? (src.names.get(carrier)?.name ?? '') : '',
           carriedByLocal: status === TF_FLAGINFO_STOLEN && carrier === src.localEntity,
           returnsIn: status === TF_FLAGINFO_DROPPED && reset > t ? reset - t : null,
+          ...(src.view ? { bearing: bearingTo(src.view, num(r, 'ox'), num(r, 'oy')) } : {}),
         });
         break;
       }

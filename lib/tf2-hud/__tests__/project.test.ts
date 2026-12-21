@@ -81,6 +81,25 @@ describe('base cache', () => {
     expect(cache.getText(f)).toContain('HudPlayerHealth');
     expect(cache.getText('nope.res')).toBeUndefined();
   });
+
+  it('takes a background’s shape from the bundled copy when the synced one lacks it, asking once', async () => {
+    const mask = 'materials/hud/ammo_area_mask.vtf';
+    const asked: string[] = [];
+    const cache = new BaseCache({
+      manifest: async () => ({ ...manifestRaw, files: [] }),
+      file: async () => new Uint8Array(),
+      bundled: async (p) => {
+        asked.push(p);
+        return p === mask ? new Uint8Array([1]) : undefined;
+      },
+    });
+    const gone = 'materials/hud/custom_mask.vtf';
+    await cache.ensure([mask, gone, 'materials/hud/health_bg.vtf']);
+    await cache.ensure([mask, gone]);
+    expect(asked).toEqual([mask, gone]);
+    expect(cache.getBytes(mask)).toHaveLength(1);
+    expect(cache.getBytes(gone)).toBeUndefined();
+  });
 });
 
 describe('diff', () => {

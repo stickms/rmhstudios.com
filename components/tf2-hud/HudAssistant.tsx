@@ -68,7 +68,16 @@ function Swatch({ value }: { value: string | null }) {
 /** "HudPlayerHealth › xpos": the key path without the file's own root block. */
 const label = (c: { path: string[] }): string => c.path.slice(1).join(' › ') || c.path[0];
 
-export default function HudAssistant({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export default function HudAssistant({
+  open,
+  onOpenChange,
+  docked = false,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** In a pane of the editor instead of a dialog, so the HUD stays in view while it changes. */
+  docked?: boolean;
+}) {
   const { t } = useTranslation('c-tf2-hud');
   const { data: session } = useSession();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
@@ -318,234 +327,250 @@ export default function HudAssistant({ open, onOpenChange }: { open: boolean; on
     );
   };
 
-  return (
-    <>
-      <Modal
-        open={open}
-        onOpenChange={onOpenChange}
-        sheet={!isDesktop}
-        wide
-        title={t('hud-ai-title', {
-          defaultValue: 'HUD assistant',
-        })}
-        description={t('hud-ai-intro', {
-          defaultValue: 'Describe what you want. You will see exactly what would change before anything is applied.',
-        })}
-        footer={
-          <div className="flex w-full flex-col gap-2">
-            {ctx ? (
-              <p className="flex items-center gap-1.5 text-xs text-app-text-muted">
-                <span className="min-w-0 truncate">
-                  {t('hud-ai-about', {
-                    defaultValue: 'About: {{what}}',
-                    what: ctx.label,
-                  })}
-                </span>
-                <button
-                  type="button"
-                  className="inline-flex shrink-0 items-center rounded-app-sm p-0.5 hover:bg-app-surface-hover"
-                  aria-label={t('hud-ai-forget', {
-                    defaultValue: 'Stop talking about this',
-                  })}
-                  onClick={() => setCtx(null)}
-                >
-                  <X className="size-3.5" aria-hidden />
-                </button>
-              </p>
-            ) : null}
-            <form
-              className="flex w-full items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void send(text);
-              }}
-            >
-              <TextField
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                maxLength={HUD_AI_LIMITS.message}
-                placeholder={t('hud-ai-placeholder', {
-                  defaultValue: 'What should change?',
-                })}
-                aria-label={t('hud-ai-placeholder', {
-                  defaultValue: 'What should change?',
-                })}
-                enterKeyHint="send"
-                className="min-w-0 flex-1"
-              />
-              <Btn type="submit" variant="primary" icon={Send} disabled={step !== null || !text.trim()}>
-                {t('ai-send', {
-                  defaultValue: 'Send',
-                })}
-              </Btn>
-            </form>
-          </div>
-        }
+  const intro = t('hud-ai-intro', {
+    defaultValue: 'Describe what you want. You will see exactly what would change before anything is applied.',
+  });
+  const footer = (
+    <div className="flex w-full flex-col gap-2">
+      {ctx ? (
+        <p className="flex items-center gap-1.5 text-xs text-app-text-muted">
+          <span className="min-w-0 truncate">
+            {t('hud-ai-about', {
+              defaultValue: 'About: {{what}}',
+              what: ctx.label,
+            })}
+          </span>
+          <button
+            type="button"
+            className="inline-flex shrink-0 items-center rounded-app-sm p-0.5 hover:bg-app-surface-hover"
+            aria-label={t('hud-ai-forget', {
+              defaultValue: 'Stop talking about this',
+            })}
+            onClick={() => setCtx(null)}
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        </p>
+      ) : null}
+      <form
+        className="flex w-full items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(text);
+        }}
       >
-        <div className="flex min-h-48 flex-col gap-3" aria-live="polite">
-          {messages.length === 0 ? (
-            <div className="flex flex-col items-start gap-3">
-              <p className="flex items-center gap-2 text-sm text-app-text-muted">
-                <Sparkles className="size-4 shrink-0 text-app-accent" aria-hidden />
-                {t('ai-try', {
-                  defaultValue: 'Try one of these, or type your own:',
-                })}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {chips.map((c) => (
-                  <Btn key={c} size="sm" onClick={() => void send(c)}>
-                    {c}
-                  </Btn>
-                ))}
+        <TextField
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={HUD_AI_LIMITS.message}
+          placeholder={t('hud-ai-placeholder', {
+            defaultValue: 'What should change?',
+          })}
+          aria-label={t('hud-ai-placeholder', {
+            defaultValue: 'What should change?',
+          })}
+          enterKeyHint="send"
+          className="min-w-0 flex-1"
+        />
+        <Btn type="submit" variant="primary" icon={Send} disabled={step !== null || !text.trim()}>
+          {t('ai-send', {
+            defaultValue: 'Send',
+          })}
+        </Btn>
+      </form>
+    </div>
+  );
+  const body = (
+    <div className="flex min-h-48 flex-col gap-3" aria-live="polite">
+      {messages.length === 0 ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="flex items-center gap-2 text-sm text-app-text-muted">
+            <Sparkles className="size-4 shrink-0 text-app-accent" aria-hidden />
+            {t('ai-try', {
+              defaultValue: 'Try one of these, or type your own:',
+            })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {chips.map((c) => (
+              <Btn key={c} size="sm" onClick={() => void send(c)}>
+                {c}
+              </Btn>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {messages.map((m) => (
+        <div
+          key={m.id}
+          className={
+            m.role === 'user'
+              ? 'ms-auto max-w-[85%] rounded-app-sm bg-app-accent/15 px-3 py-2 text-sm'
+              : 'max-w-full rounded-app-sm border border-app-border bg-app-bg px-3 py-2 text-sm'
+          }
+        >
+          <p className="whitespace-pre-wrap break-words">{m.text}</p>
+          {m.proposal ? (
+            <div className="mt-2 flex flex-col gap-2">
+              {m.proposal.applied.length ? (
+                <p className="text-xs font-semibold text-app-text-muted">
+                  {m.proposal.state === 'applied'
+                    ? t('hud-ai-what-changed', {
+                        defaultValue: 'What changed',
+                      })
+                    : t('hud-ai-what-would', {
+                        defaultValue: 'What would change',
+                      })}
+                </p>
+              ) : null}
+              {m.proposal.applied.length ? (
+                <ul className="flex flex-col gap-1.5 text-xs">
+                  {m.proposal.applied.map((c, i) => (
+                    <li key={i} className="rounded-app-sm border border-app-border px-2 py-1.5">
+                      <span className="block truncate text-app-text-dim" title={c.file}>
+                        {c.file.split('/').pop()}
+                      </span>
+                      <span className="block break-words font-semibold">{label(c)}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-app-text-muted">
+                        <Swatch value={c.before} />
+                        <span className="break-all">
+                          {c.before ??
+                            t('hud-ai-unset', {
+                              defaultValue: '(not set)',
+                            })}
+                        </span>
+                        <span aria-hidden>→</span>
+                        <Swatch value={c.after} />
+                        <span className="break-all">
+                          {c.after ??
+                            t('hud-ai-removed', {
+                              defaultValue: '(removed)',
+                            })}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-app-text-dim">
+                  {t('hud-ai-nothing', {
+                    defaultValue: 'Nothing in the files needs to change.',
+                  })}
+                </p>
+              )}
+              {m.proposal.rejected.length + m.proposal.malformed ? (
+                <p className="text-xs text-app-warning">
+                  {t('hud-ai-skipped', {
+                    defaultValue: '{{count}} suggested change could not be used and was skipped.',
+                    count: m.proposal.rejected.length + m.proposal.malformed,
+                  })}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                {m.proposal.state === 'pending' && m.proposal.applied.length ? (
+                  <>
+                    <Btn size="sm" variant="primary" icon={Check} onClick={() => apply(m)}>
+                      {t('hud-ai-apply', {
+                        defaultValue: 'Apply to my HUD',
+                      })}
+                    </Btn>
+                    <Btn
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        patch(m.id, (x) =>
+                          x.proposal
+                            ? {
+                                ...x,
+                                proposal: {
+                                  ...x.proposal,
+                                  state: 'discarded',
+                                },
+                              }
+                            : x,
+                        )
+                      }
+                    >
+                      {t('hud-ai-discard', {
+                        defaultValue: 'Discard',
+                      })}
+                    </Btn>
+                  </>
+                ) : null}
+                {m.proposal.state === 'applied' ? (
+                  <>
+                    <span className="flex items-center gap-1 text-xs text-app-success">
+                      <Check className="size-4" aria-hidden />
+                      {t('hud-ai-applied', {
+                        defaultValue: 'Applied. One undo reverts it.',
+                      })}
+                    </span>
+                    <Btn
+                      size="sm"
+                      variant="ghost"
+                      icon={Undo2}
+                      onClick={() => undo(m)}
+                      disabled={!m.proposal.appliedOverlay || m.proposal.appliedOverlay !== overlay}
+                    >
+                      {t('ai-undo', {
+                        defaultValue: 'Undo',
+                      })}
+                    </Btn>
+                  </>
+                ) : null}
+                {m.proposal.state === 'discarded' ? (
+                  <span className="text-xs text-app-text-dim">
+                    {t('hud-ai-discarded', {
+                      defaultValue: 'Not applied.',
+                    })}
+                  </span>
+                ) : null}
               </div>
             </div>
           ) : null}
-
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={
-                m.role === 'user'
-                  ? 'ms-auto max-w-[85%] rounded-app-sm bg-app-accent/15 px-3 py-2 text-sm'
-                  : 'max-w-full rounded-app-sm border border-app-border bg-app-bg px-3 py-2 text-sm'
-              }
-            >
-              <p className="whitespace-pre-wrap break-words">{m.text}</p>
-              {m.proposal ? (
-                <div className="mt-2 flex flex-col gap-2">
-                  {m.proposal.applied.length ? (
-                    <p className="text-xs font-semibold text-app-text-muted">
-                      {m.proposal.state === 'applied'
-                        ? t('hud-ai-what-changed', {
-                            defaultValue: 'What changed',
-                          })
-                        : t('hud-ai-what-would', {
-                            defaultValue: 'What would change',
-                          })}
-                    </p>
-                  ) : null}
-                  {m.proposal.applied.length ? (
-                    <ul className="flex flex-col gap-1.5 text-xs">
-                      {m.proposal.applied.map((c, i) => (
-                        <li key={i} className="rounded-app-sm border border-app-border px-2 py-1.5">
-                          <span className="block truncate text-app-text-dim" title={c.file}>
-                            {c.file.split('/').pop()}
-                          </span>
-                          <span className="block break-words font-semibold">{label(c)}</span>
-                          <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-app-text-muted">
-                            <Swatch value={c.before} />
-                            <span className="break-all">
-                              {c.before ??
-                                t('hud-ai-unset', {
-                                  defaultValue: '(not set)',
-                                })}
-                            </span>
-                            <span aria-hidden>→</span>
-                            <Swatch value={c.after} />
-                            <span className="break-all">
-                              {c.after ??
-                                t('hud-ai-removed', {
-                                  defaultValue: '(removed)',
-                                })}
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-xs text-app-text-dim">
-                      {t('hud-ai-nothing', {
-                        defaultValue: 'Nothing in the files needs to change.',
-                      })}
-                    </p>
-                  )}
-                  {m.proposal.rejected.length + m.proposal.malformed ? (
-                    <p className="text-xs text-app-warning">
-                      {t('hud-ai-skipped', {
-                        defaultValue: '{{count}} suggested change could not be used and was skipped.',
-                        count: m.proposal.rejected.length + m.proposal.malformed,
-                      })}
-                    </p>
-                  ) : null}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {m.proposal.state === 'pending' && m.proposal.applied.length ? (
-                      <>
-                        <Btn size="sm" variant="primary" icon={Check} onClick={() => apply(m)}>
-                          {t('hud-ai-apply', {
-                            defaultValue: 'Apply to my HUD',
-                          })}
-                        </Btn>
-                        <Btn
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            patch(m.id, (x) =>
-                              x.proposal
-                                ? {
-                                    ...x,
-                                    proposal: {
-                                      ...x.proposal,
-                                      state: 'discarded',
-                                    },
-                                  }
-                                : x,
-                            )
-                          }
-                        >
-                          {t('hud-ai-discard', {
-                            defaultValue: 'Discard',
-                          })}
-                        </Btn>
-                      </>
-                    ) : null}
-                    {m.proposal.state === 'applied' ? (
-                      <>
-                        <span className="flex items-center gap-1 text-xs text-app-success">
-                          <Check className="size-4" aria-hidden />
-                          {t('hud-ai-applied', {
-                            defaultValue: 'Applied. One undo reverts it.',
-                          })}
-                        </span>
-                        <Btn
-                          size="sm"
-                          variant="ghost"
-                          icon={Undo2}
-                          onClick={() => undo(m)}
-                          disabled={!m.proposal.appliedOverlay || m.proposal.appliedOverlay !== overlay}
-                        >
-                          {t('ai-undo', {
-                            defaultValue: 'Undo',
-                          })}
-                        </Btn>
-                      </>
-                    ) : null}
-                    {m.proposal.state === 'discarded' ? (
-                      <span className="text-xs text-app-text-dim">
-                        {t('hud-ai-discarded', {
-                          defaultValue: 'Not applied.',
-                        })}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ))}
-
-          {step ? (
-            <p role="status" className="text-sm text-app-text-dim">
-              {step === 'select'
-                ? t('hud-ai-finding', {
-                    defaultValue: 'Finding the right files…',
-                  })
-                : t('hud-ai-editing', {
-                    defaultValue: 'Working out the changes…',
-                  })}
-            </p>
-          ) : null}
-          <div ref={endRef} />
         </div>
-      </Modal>
+      ))}
+
+      {step ? (
+        <p role="status" className="text-sm text-app-text-dim">
+          {step === 'select'
+            ? t('hud-ai-finding', {
+                defaultValue: 'Finding the right files…',
+              })
+            : t('hud-ai-editing', {
+                defaultValue: 'Working out the changes…',
+              })}
+        </p>
+      ) : null}
+      <div ref={endRef} />
+    </div>
+  );
+
+  return (
+    <>
+      {docked ? (
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+            <p className="text-xs text-app-text-muted">{intro}</p>
+            {body}
+          </div>
+          <div className="shrink-0 border-t border-app-border p-3">{footer}</div>
+        </div>
+      ) : (
+        <Modal
+          open={open}
+          onOpenChange={onOpenChange}
+          sheet={!isDesktop}
+          wide
+          title={t('hud-ai-title', {
+            defaultValue: 'HUD assistant',
+          })}
+          description={intro}
+          footer={footer}
+        >
+          {body}
+        </Modal>
+      )}
       {signIn ? (
         <SignInRequiredDialog
           open

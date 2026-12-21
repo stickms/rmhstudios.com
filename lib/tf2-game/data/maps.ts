@@ -50,9 +50,22 @@ export const TF2_MAPS: readonly Tf2MapInfo[] = [
   { name: 'pl_upward', mode: 'pl', title: 'Upward' },
 ];
 
+/**
+ * Maps the page's own test sessions load (the HUD editor's live mode), never offered to players: the
+ * server browser, the lobby and the hub read `TF2_MAPS` alone. `itemtest` is the game's own test map;
+ * it has no objective, so its mode says only which round rules it starts with.
+ */
+export const TF2_TEST_MAPS: readonly Tf2MapInfo[] = [{ name: 'itemtest', mode: 'koth', title: 'Item Test' }];
+
 const BY_NAME = new Map(TF2_MAPS.map((m) => [m.name, m]));
+const TEST_BY_NAME = new Map(TF2_TEST_MAPS.map((m) => [m.name, m]));
 
 /** The map's entry, or null when it is not on the allowlist. */
 export function findTf2Map(name: unknown): Tf2MapInfo | null {
   return typeof name === 'string' ? (BY_NAME.get(name) ?? null) : null;
+}
+
+/** As `findTf2Map`, with the test maps: for a session that runs in the player's own page. */
+export function findTf2LocalMap(name: unknown): Tf2MapInfo | null {
+  return findTf2Map(name) ?? (typeof name === 'string' ? (TEST_BY_NAME.get(name) ?? null) : null);
 }

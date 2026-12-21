@@ -27,7 +27,7 @@ import {
 } from '@/lib/tf2-game/client/menus/game-menu';
 import type { MenuSource } from '@/lib/tf2-game/client/menus/source';
 import { cn } from '@/lib/utils';
-import { moveFocus } from '../menu-nav';
+import { isTyping, moveFocus } from '../menu-nav';
 import MenuCanvas from './MenuCanvas';
 import { gameText } from './use-menu-source';
 import './menus.css';
@@ -135,7 +135,7 @@ export default function GameMenu({ source, inGame, entries, onCommand, onBack, t
   // Focus the first entry when the menu opens (keyboard and gamepad start there).
   const focused = useRef(false);
   useEffect(() => {
-    if (focused.current || !rootRef.current) return;
+    if (focused.current || !rootRef.current || isTyping()) return;
     const first = rootRef.current.querySelector<HTMLElement>('[data-menu-item]');
     if (first) {
       first.focus({ preventScroll: true });
@@ -176,7 +176,7 @@ export default function GameMenu({ source, inGame, entries, onCommand, onBack, t
     >
       <div ref={stageRef} className="tf2m-stage">
         {scene && source && screen ? (
-          <MenuCanvas scene={scene} images={source.images} listeners={source.imageListeners} width={screen.w} height={screen.h} className="tf2m-canvas" />
+          <MenuCanvas scene={scene} images={source.images} listeners={source.imageListeners} width={screen.w} height={screen.h} className="tf2m-canvas" z={inGame ? 20 : 5} />
         ) : null}
         {!compact && full
           ? full.targets.map((target) => {
