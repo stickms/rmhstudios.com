@@ -65,7 +65,7 @@ exports be real patches.
 - Fonts: the six TF2 faces are bundled for preview (`lib/tf2-hud/assets/fonts.ts`). Fonts a HUD ships (`.ttf`/`.otf`)
   register under their internal family name and any `CustomFontFiles` name.
 - **Panel tree and order** (`scene/build.ts`): a file's panels form a tree. Siblings paint lowest `zpos` first, ties in
-  file order; a panel paints before its children; children are positioned relative to their parent and clipped to it; a
+  file order at 0 or less and in reverse above 0 (the later panel is below), as in VGUI; a panel paints before its children; children are positioned relative to their parent and clipped to it; a
   hidden panel hides its children; HUD elements (frames from `hudlayout.res`) order by their own `zpos`.
   `scripts/hudlayout.res` is always loaded — without it frames are missing and everything lays out against the screen.
 - **Variables:** `%name%` takes the test-panel value; names with no fixture get a stand-in that reads like the real
@@ -159,6 +159,44 @@ normal HUD.
   left out of the zip unless _Include block data_ is ticked.
 - Code: `lib/tf2-hud/blocks/` (pure engine; `actions.ts` talks to the store),
   `components/tf2-hud/{BlocksPanel,BlockBar,PropControl}.tsx`.
+
+## Live mode
+
+The editor opens in **Live**: the middle pane is the ported game itself ([RMH TF2](tf2-game.md)), with every screen drawn
+from the HUD being edited. **Design**, in the top bar, is the still preview with its page list, drag handles and play
+mode; the choice is remembered. Over a match (pause → HUD → **Edit HUD**) the match already is the live game, so only
+Design is offered.
+
+- **The way in is TF2's.** Main menu → Find a Game → Casual (its mode list) or Mann vs. Machine (Boot Camp or Mann Up,
+  tours, missions) → a ten-second queue → match ready → loading → message of the day → the map's page → team → class.
+  Mann vs. Machine skips the team menu, as TF2 does. **Skip the wait** ends the queue early. Esc in a match brings the
+  matchmaking dashboard back over the Esc menu, so another queue can be tested from inside a match.
+- **The match** (`lib/tf2-game/server/hud-test.ts`) never ends: one friendly and one enemy bot stand in front of the
+  player, for target ID, damage numbers and the kill feed. It opens on `itemtest` when that map package is published, else
+  on the first published map of `components/tf2-hud/live/test-map.ts`; the bar can name another.
+- **Mann vs. Machine is a HUD test, not the mode.** The port simulates no robots, waves or upgrades. The same two bots
+  stand there and a scripted mission (`lib/tf2-game/client/mvm-test.ts`) feeds the panels: wave status, credits, tank
+  health, wave complete and the scoreboard. The bar can hold any one part of it.
+- **Edits are live.** Typing, dragging, the inspector and the assistant all change the same project, and the running game
+  redraws about a tenth of a second later (`components/tf2-hud/live/use-live-hud.ts`); no save is needed. A file with a
+  new syntax error keeps its last good version in the game (`lib/tf2-game/client/custom-hud/live-overlay.ts`) and the bar
+  names it.
+- **Pick a panel** turns the next press on the game into the panel's place in the code
+  (`lib/tf2-game/client/custom-hud/drawn.ts` knows what is on screen); ✦ beside its name asks the assistant about it.
+- **The assistant docks** as the **AI** tab of the right pane on a wide screen, so an applied change is seen as it lands.
+  On a phone it stays a sheet.
+- **The stage is never narrower than 4:3**, because TF2 has no upright layout and a HUD's menus would run off both sides.
+  On a phone the small file buttons are also listed at 44 px (`components/tf2-game/flow/SceneScreen.tsx`).
+- **The game takes only its own keys.** Keys go to it while it has the mouse or the last press was inside it; anything
+  typed in the editor stays there.
+
+## What the renderer takes from the engine
+
+- **Shaped backgrounds.** TF2 cuts its health, ammo, timer, flag and win panel backgrounds out of a gradient with a
+  distance-field mask, an outline and a shadow (`$distancealpha`, `vertexlit_and_unlit_generic_ps2x.fxc`).
+  `lib/tf2-hud/assets/distance-field.ts` bakes that into the texture once, when it loads. The masks are `$detail`
+  textures: `scripts/tf2-assets/hud.py` selects them from base version 4, and `project/base.ts` reads a mask an older sync
+  lacks from the bundled copy.
 
 ## Play mode
 

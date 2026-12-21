@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TfTabs, type TfTab } from './TfTabs';
 import { basename, categoryOf, isTextPath } from '@/lib/tf2-hud/project/paths';
+import { useTf2HudPrefs } from '@/lib/tf2-hud/prefs';
 import { useEditor } from '@/lib/tf2-hud/store';
 import CodeEditor from './CodeEditor';
 import { EmptyNote, IconBtn } from './ui';
@@ -51,6 +52,7 @@ function FileBody({ path, loaded }: { path: string; loaded: boolean }) {
 
 export default function CodePane() {
   const { t } = useTranslation('c-tf2-hud');
+  const live = useTf2HudPrefs((s) => s.mode === 'live');
   const openPaths = useEditor((s) => s.openPaths);
   const activePath = useEditor((s) => s.activePath);
   const openFile = useEditor((s) => s.openFile);
@@ -63,9 +65,13 @@ export default function CodePane() {
   if (openPaths.length === 0 || !activePath) {
     return (
       <EmptyNote>
-        {t('code-empty', {
-          defaultValue: 'Open a file from the tree, or double-click a panel in the preview, to edit its source.',
-        })}
+        {live
+          ? t('code-empty-live', {
+              defaultValue: 'Open a file from the tree, or press Pick a panel and click one in the game, to edit its source.',
+            })
+          : t('code-empty', {
+              defaultValue: 'Open a file from the tree, or double-click a panel in the preview, to edit its source.',
+            })}
       </EmptyNote>
     );
   }

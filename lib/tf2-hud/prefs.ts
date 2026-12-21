@@ -10,7 +10,11 @@ export interface Tf2HudPrefs {
   /** Left/right panel widths, as percentages of the workspace. */
   treeOpen: boolean;
   rightOpen: boolean;
-  rightTab: 'inspector' | 'blocks' | 'code' | 'scheme' | 'test' | 'history' | 'diff' | 'problems' | 'assets';
+  rightTab: 'inspector' | 'blocks' | 'code' | 'assistant' | 'scheme' | 'test' | 'history' | 'diff' | 'problems' | 'assets';
+  /** The middle pane: the running game, or the still preview to lay panels out in. */
+  mode: 'live' | 'design';
+  /** The live mode's test map; '' picks one. */
+  liveMap: string;
   /** What an inspector edit does to a panel that is in a block. */
   blockScope: 'block' | 'panel';
   treeFilter: 'all' | 'modified' | 'problems';
@@ -43,7 +47,9 @@ export const useTf2HudPrefs = create<Tf2HudPrefs>()(
     (set) => ({
       treeOpen: true,
       rightOpen: true,
-      rightTab: 'inspector',
+      rightTab: 'code',
+      mode: 'live',
+      liveMap: '',
       blockScope: 'block',
       treeFilter: 'all',
       cloudAutosave: true,

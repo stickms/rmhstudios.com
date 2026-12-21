@@ -105,6 +105,23 @@
   color: rgb(225 220 210);
 }
 
+/* The HUD editor's live mode: the HUD stays in view, and a chip under the crosshair takes the mouse. */
+.tf2g-stage[data-live] .tf2g-play-prompt {
+  inset: auto auto 24% 50%;
+  gap: 0;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--app-border-bright);
+  border-radius: var(--app-radius-sm);
+  background: rgb(20 18 16 / 0.86);
+  transform: translateX(-50%);
+}
+.tf2g-stage[data-live] .tf2g-play-prompt svg {
+  display: none;
+}
+.tf2g-stage[data-live] .tf2g-play-prompt .tf2hud-title {
+  font-size: 1.125rem;
+}
+
 /* Top-right corner chips (full screen, invite) with the click-to-play scrim, inside the safe area. */
 .tf2g-play-corner {
   position: absolute;

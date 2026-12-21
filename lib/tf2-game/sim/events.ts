@@ -223,6 +223,8 @@ export interface ObjectEvent {
 export interface TeleportEvent {
   type: 'teleport';
   player: number;
+  /** A spawn: where the player looks now (`SnapEyeAngles`), degrees. */
+  yaw?: number;
 }
 
 export interface PickupEvent {

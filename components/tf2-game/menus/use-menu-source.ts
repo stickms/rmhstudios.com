@@ -4,7 +4,7 @@
  * once per HUD and game and shared by every menu on the page; null while loading.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { HudGame } from '@/lib/tf2-game/client/hud-state';
 import type { LoadedHud } from '@/lib/tf2-game/client/custom-hud/source';
 import { prepareMenus, type MenuSource } from '@/lib/tf2-game/client/menus/source';
@@ -13,7 +13,7 @@ import { useHudChoice } from '../custom-hud/hud-choice';
 const byHud = new WeakMap<LoadedHud, Map<HudGame, Promise<MenuSource>>>();
 const byGame = new Map<HudGame, Promise<MenuSource>>();
 
-function load(hud: LoadedHud | null, game: HudGame): Promise<MenuSource> {
+function load(hud: LoadedHud | null, game: HudGame, previous: MenuSource | null): Promise<MenuSource> {
   if (!hud) {
     let p = byGame.get(game);
     if (!p) byGame.set(game, (p = prepareMenus(null, game)));
@@ -22,7 +22,7 @@ function load(hud: LoadedHud | null, game: HudGame): Promise<MenuSource> {
   let m = byHud.get(hud);
   if (!m) byHud.set(hud, (m = new Map()));
   let p = m.get(game);
-  if (!p) m.set(game, (p = prepareMenus(hud, game)));
+  if (!p) m.set(game, (p = prepareMenus(hud, game, hud.live && previous?.hud.live ? previous : null)));
   return p;
 }
 
@@ -33,10 +33,13 @@ export function useMenuSource(game: HudGame): MenuSource | null {
     if (game === 'tf2') useHudChoice.getState().init();
   }, [game]);
   const [source, setSource] = useState<MenuSource | null>(null);
+  const last = useRef<MenuSource | null>(null);
   useEffect(() => {
     let alive = true;
-    void load(hud, game).then((s) => {
-      if (alive) setSource(s);
+    void load(hud, game, last.current).then((s) => {
+      if (!alive) return;
+      last.current = s;
+      setSource(s);
     });
     return () => {
       alive = false;

@@ -39,7 +39,8 @@ export interface Dim {
   fill: boolean;
   /**
    * Positions only (`Panel::ComputePos`): `s` after the anchor makes the number a fraction of the panel's
-   * own size (`cs-0.5` centres it), `p` a fraction of the parent's.
+   * own size (`cs-0.5` centres it), `p` a fraction of the parent's. In a size only `p` means something
+   * (`ComputeWide` / `ComputeTall`: `p0.98`).
    */
   of?: 'self' | 'parent';
   /** Sizes only (`ComputeWide` / `ComputeTall`): `o1.6` is 1.6 × the panel's other dimension. */
@@ -107,7 +108,7 @@ export function resolveAxis(dim: Dim, parentExtent: number, scale: number, ownEx
 
 /** Resolve a size component against the parent's extent. */
 export function resolveSize(dim: Dim, parentExtent: number, scale: number): number {
-  const v = scaled(dim.value, scale);
+  const v = dim.of === 'parent' ? Math.trunc(parentExtent * dim.value) : scaled(dim.value, scale);
   return Math.max(0, dim.fill ? parentExtent - v : v);
 }
 

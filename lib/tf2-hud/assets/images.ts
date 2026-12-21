@@ -4,8 +4,8 @@
  * The scene refers to textures by extension-less project path
  * (`materials/hud/health_bg`). `ImageStore` resolves each one the way the game
  * does — through its material: `.vmt` → `$basetexture` → `.vtf`, honouring
- * `patch` includes, `$color`, `$alpha`, `$additive`, `$translucent`/`$alphatest`
- * and `$frame` — and falls back to PNG/JPEG/VTF files at the path itself.
+ * `patch` includes, `$color`, `$alpha`, `$additive`, `$translucent`/`$alphatest`,
+ * `$frame` and the shapes of `$distancealpha` — and falls back to PNG/JPEG/VTF files at the path itself.
  * Bytes are fetched on demand (`setEnsure`) since the base ships hundreds of
  * textures that no single page needs. Each result is decoded once and cached;
  * a texture that cannot be found or decoded is remembered as missing (drawn as
@@ -13,6 +13,7 @@
  */
 
 import { decodeUtf8 } from '../util/sha1';
+import { bakeDistanceField, distanceFieldOf } from './distance-field';
 import { decodeVtf } from './vtf';
 import { materialInfo, normaliseMaterialPath, parseVmt, type MaterialInfo, type VmtDoc } from './vmt';
 
@@ -23,6 +24,7 @@ export type EnsureBytes = (paths: string[]) => Promise<void>;
 /** A decoded texture plus how the material says to blend it. */
 export interface Texture {
   bitmap: ImageBitmap;
+  /** The base texture's size, which panels measure by; a `$distancealpha` bitmap is finer. */
   width: number;
   height: number;
   /** `$additive`: blend with `lighter` rather than normal alpha. */
@@ -169,7 +171,11 @@ export class ImageStore {
         : null;
       if (!img) return null;
       applyMaterial(img.data, info);
-      const bitmap = await toBitmap(img.width, img.height, img.data);
+      const field = distanceFieldOf(mat.params);
+      const maskVtf = field?.mask ? await this.bytes(`materials/${field.mask}.vtf`) : undefined;
+      const mask = field?.mask ? maskVtf && decodeVtf(maskVtf) : img;
+      const drawn = field && mask ? bakeDistanceField(img, mask, field) : img;
+      const bitmap = await toBitmap(drawn.width, drawn.height, drawn.data);
       return bitmap
         ? {
             bitmap,

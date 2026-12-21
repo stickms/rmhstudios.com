@@ -16,9 +16,9 @@
  * the store's publish, which the game's one frame loop drives.
  */
 
-import { ensureBundledFonts } from '@/lib/tf2-hud/assets/fonts';
+import { ensureBundledFonts, fontCss } from '@/lib/tf2-hud/assets/fonts';
 import { syncCustomFonts } from '@/lib/tf2-hud/assets/font-sync';
-import { ImageStore } from '@/lib/tf2-hud/assets/images';
+import { ImageStore, materialsChanged } from '@/lib/tf2-hud/assets/images';
 import { animEnvFor, panelProps } from '@/lib/tf2-hud/anim/base';
 import { AnimController } from '@/lib/tf2-hud/anim/controller';
 import { manifestFiles, mergeScripts, parseAnimScript, type AnimScript } from '@/lib/tf2-hud/anim/parse';
@@ -28,17 +28,18 @@ import type { Rect, Screen } from '@/lib/tf2-hud/layout/geometry';
 import { DEFAULT_LANGUAGE, languageFilePath, languageForSite, layeredTokens } from '@/lib/tf2-hud/localisation';
 import { contentBytes } from '@/lib/tf2-hud/project/model';
 import { baseCache } from '@/lib/tf2-hud/project/base-cache';
-import { buildScene, HUD_LAYOUT_FILE } from '@/lib/tf2-hud/scene/build';
+import { baseClosure, buildScene, embeddedFilesOf, HUD_LAYOUT_FILE } from '@/lib/tf2-hud/scene/build';
 import { paintScene } from '@/lib/tf2-hud/scene/paint';
 import type { Scene } from '@/lib/tf2-hud/scene/types';
 import { PC_ENV } from '@/lib/tf2-hud/scheme/cond';
-import { EMPTY_SCHEME, parseScheme, type Scheme } from '@/lib/tf2-hud/scheme/scheme';
+import { EMPTY_SCHEME, parseScheme, pickFont, type Scheme } from '@/lib/tf2-hud/scheme/scheme';
 import { gameSurfaceDpr } from '@/lib/display-scale';
 import type { HudState } from '../hud-state';
 import { liveVars, toTestState } from './adapter';
 import { ALL_INGAME_FILES, bindingsFor, EMBEDDED_INGAME_FILES, inGameFiles } from './bindings';
 import { hudAnimEvents } from './events';
-import { customisedMenus, MENU_SOURCE_FILES, readMenuText, type HudMenuKind } from './menus';
+import { FLOW_FILES } from '../flow/flow-scene';
+import { customisedMenus, MENU_FILES, MENU_SOURCE_FILES, readMenuText, type HudMenuKind } from './menus';
 import { InGameScene, type SceneSource } from './scene';
 import { HudFiles, type LoadedHud } from './source';
 
@@ -72,6 +73,8 @@ export interface PreparedHud {
   images: ImageStore;
   /** Called when a texture arrives after the swap (the renderer repaints). */
   onImage: (() => void) | null;
+  /** Whose `onImage` the texture store calls: the newest of the versions sharing it (see `prepareHud`). */
+  imageOwner: { current: PreparedHud | null };
   /** Others painting this HUD's textures (the HUD-driven menus): told when one arrives. */
   imageListeners: Set<() => void>;
   /** The menus the HUD restyles (it ships their file); the others stay the game's own. */
@@ -123,11 +126,41 @@ function sampleTests(): TestState[] {
   ];
 }
 
-/** Load everything a HUD draws in game: its panel files, scheme, fonts, animations and textures. */
+/** Whether a language file of the HUD's own (`resource/*.txt`) differs between two versions of it. */
+export function stringsChanged(a: LoadedHud['overlay'], b: LoadedHud['overlay']): boolean {
+  if (a === b) return false;
+  const isText = (p: string) => /^resource\/[^/]+\.txt$/i.test(p);
+  for (const [p, v] of b) if (isText(p) && a.get(p) !== v) return true;
+  for (const p of a.keys()) if (isText(p) && !b.has(p)) return true;
+  return false;
+}
+
+/** The files the panel files load in turn: `#base` files, and files the game loads into a panel. */
+async function ensureLinked(files: HudFiles, from: readonly string[]): Promise<void> {
+  const seen = new Set(from);
+  for (let depth = 0; depth < 5; depth++) {
+    const linked = new Set(baseClosure([...seen], files.readText));
+    for (const f of seen) {
+      const text = files.readText(f);
+      if (text !== undefined) for (const e of embeddedFilesOf(text, PC_ENV)) linked.add(e);
+    }
+    const missing = [...linked].filter((f) => !seen.has(f));
+    if (!missing.length) return;
+    await files.ensure(missing);
+    for (const f of missing) seen.add(f);
+  }
+}
+
+/**
+ * Load everything a HUD draws in game: its panel files, scheme, fonts, animations and textures. `previous`
+ * is an earlier version of the same HUD (an edit a moment ago): what the edit did not touch — decoded
+ * textures, the language files — carries over, so a keystroke is on screen in a few ms.
+ */
 export async function prepareHud(
   hud: LoadedHud,
   opts: {
     locale?: string;
+    previous?: PreparedHud | null;
   } = {},
 ): Promise<PreparedHud> {
   const files = new HudFiles(hud.overlay);
@@ -140,8 +173,11 @@ export async function prepareHud(
     ...ALL_INGAME_FILES,
     ...EMBEDDED_INGAME_FILES,
     ...MENU_SOURCE_FILES,
+    ...(hud.live ? FLOW_FILES : []),
     ANIM_MANIFEST,
   ]);
+  await ensureLinked(files, [...ALL_INGAME_FILES, ...MENU_SOURCE_FILES, ...(hud.live ? FLOW_FILES : [])]);
+  const previous = opts.previous?.language === language ? opts.previous : null;
   const scripts = manifestFiles(files.readText(ANIM_MANIFEST));
   await files.ensure(scripts);
 
@@ -152,11 +188,17 @@ export async function prepareHud(
     scheme,
     env: PC_ENV,
     minmode: false,
-    strings: hudStrings(hud, language),
+    strings:
+      previous && !stringsChanged(previous.hud.overlay, hud.overlay)
+        ? previous.source.strings
+        : hudStrings(hud, language),
   };
   const parsed = scripts.map((f) => files.readText(f)).filter((t): t is string => t !== undefined);
   const script = parsed.length ? mergeScripts(parsed.map(parseAnimScript)) : null;
 
+  const shared = previous && !materialsChanged(previous.hud.overlay, hud.overlay) ? previous : null;
+  const imageListeners = shared?.imageListeners ?? new Set<() => void>();
+  const imageOwner = shared?.imageOwner ?? { current: null };
   const prepared: PreparedHud = {
     hud,
     files,
@@ -164,27 +206,31 @@ export async function prepareHud(
     script,
     images: null as unknown as ImageStore,
     onImage: null,
-    imageListeners: new Set(),
+    imageOwner,
+    imageListeners,
     ...(() => {
       const c = customisedMenus(hud.overlay);
       return {
-        menus: c.menus,
-        drawsSpectator: c.spectator,
+        menus: hud.live ? new Set(Object.keys(MENU_FILES) as HudMenuKind[]) : c.menus,
+        drawsSpectator: !!hud.live || c.spectator,
       };
     })(),
-    drawsBuildings: [...hud.overlay.keys()].some((p) => /\/hud_obj_[^/]*\.res$/i.test(p)),
+    drawsBuildings: !!hud.live || [...hud.overlay.keys()].some((p) => /\/hud_obj_[^/]*\.res$/i.test(p)),
     language,
   };
-  const images = new ImageStore(
-    files.readBytes,
-    () => {
-      prepared.onImage?.();
-      for (const l of prepared.imageListeners) l();
-    },
-    (paths) => baseCache.ensure(paths),
-  );
+  const images =
+    shared?.images ??
+    new ImageStore(
+      files.readBytes,
+      () => {
+        imageOwner.current?.onImage?.();
+        for (const l of imageListeners) l();
+      },
+      (paths) => baseCache.ensure(paths),
+    );
   images.setLookup(files.readBytes);
   prepared.images = images;
+  imageOwner.current = prepared;
 
   // Fonts first (the textures' decode does not need them), then every texture the HUD's in-game files name.
   await ensureBundledFonts();
@@ -216,7 +262,9 @@ export async function prepareHud(
     );
     for (const p of scene.images) paths.add(p);
   }
-  await withTimeout(images.preload([...paths]), PRELOAD_TIMEOUT_MS);
+  const loading = images.preload([...paths]);
+  // An edit shows at once; a texture it newly names paints when it arrives.
+  if (!shared) await withTimeout(loading, PRELOAD_TIMEOUT_MS);
   return prepared;
 }
 
@@ -323,6 +371,11 @@ export class CustomHudRenderer {
 
   get hud(): PreparedHud | null {
     return this.prepared;
+  }
+
+  /** What is on the canvas now and where its corner is (client/custom-hud/drawn.ts). */
+  get drawn(): { scene: Scene; x: number; y: number } | null {
+    return this.current && { scene: this.current, x: this.insets.left, y: this.insets.top };
   }
 
   private fallbackTokens: ReadonlyMap<string, string> = new Map();
@@ -466,7 +519,7 @@ export class CustomHudRenderer {
       }),
       test,
       vars: liveVars(state, test),
-      bindings: bindingsFor(state, test, this.strings),
+      bindings: bindingsFor(state, test, this.strings, { source: prepared.source, measure: this.measure }),
       screen: this.screen,
       styleFor: this.styleFor,
       anim: this.snapshot,
@@ -489,6 +542,20 @@ export class CustomHudRenderer {
     if (this.fullPaint || force) this.paint(result.scene, null);
     else if (result.dirty.length) this.paint(result.scene, result.dirty);
   }
+
+  /** A text's width in virtual units, in one of the HUD's scheme fonts. */
+  private measure = (text: string, font: string | undefined): number => {
+    const scheme = this.prepared?.source.scheme;
+    const f = scheme && pickFont(scheme, font, 480);
+    const g = f && this.canvas.getContext('2d');
+    if (!f || !g) return text.length * 5;
+    g.save();
+    // Ten times the size, so whole-pixel rounding does not show.
+    g.font = fontCss(f.def.name, f.px * 10, f.def.weight, false);
+    const w = g.measureText(text).width / 10;
+    g.restore();
+    return w;
+  };
 
   private clear(): void {
     const g = this.canvas.getContext('2d');

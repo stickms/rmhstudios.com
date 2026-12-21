@@ -54,7 +54,10 @@ const TARGET_ID_FILE = ui('targetid');
 export const SPECTATOR_TARGET_FILE = ui('cspectatortargetid');
 
 /** Every file the menus read (loaded with the HUD, so a menu opens without a fetch). */
-export const MENU_SOURCE_FILES: readonly string[] = [...Object.values(MENU_FILES), SPECTATOR_FILE, TARGET_ID_FILE];
+/** What `scoreboard.res` loads into its `MvMScoreboard` panel (mvm-scoreboard.ts). */
+export const MVM_SCOREBOARD_FILE = ui('mvmscoreboard');
+
+export const MENU_SOURCE_FILES: readonly string[] = [...Object.values(MENU_FILES), MVM_SCOREBOARD_FILE, SPECTATOR_FILE, TARGET_ID_FILE];
 
 /** `readText` with the virtual files the menus use. */
 export function readMenuText(readText: (path: string) => string | undefined) {
@@ -241,7 +244,7 @@ const CLASS_PORTRAIT: Readonly<Record<string, string>> = {
 
 const count = (rows: readonly HudScoreRow[], team: number) => rows.filter((r) => r.team === team).length;
 
-function baseContext(input: MenuInput, vars: Map<string, string>): SceneContext {
+export function baseContext(input: Pick<MenuInput, 'state' | 'source' | 'screen' | 'hover' | 'team'> & { file: string }, vars: Map<string, string>): SceneContext {
   const s = input.source;
   const local = input.state.local;
   const cls = local ? CLASS_ID[local.cls] : undefined;
@@ -265,7 +268,7 @@ function baseContext(input: MenuInput, vars: Map<string, string>): SceneContext 
     styleFor: armedStyle(
       input.hover
         ? {
-            file: MENU_FILES[input.kind],
+            file: input.file,
             name: input.hover,
           }
         : null,
@@ -274,7 +277,7 @@ function baseContext(input: MenuInput, vars: Map<string, string>): SceneContext 
 }
 
 /** The props of a block by its name below the file's top block (first match, any depth). */
-function blockProps(text: string, source: SceneSource, name: string): Props | undefined {
+export function blockProps(text: string, source: Pick<SceneSource, 'env' | 'minmode'>, name: string): Props | undefined {
   const top = parseCached(text).roots.find((n) => n.children);
   const want = name.toLowerCase();
   const find = (entries: readonly KvNode[]): KvNode | undefined => {
@@ -408,7 +411,7 @@ function buildTeamMenu(input: MenuInput): MenuResult {
     ['bluecount', String(count(rows, TF_TEAM_BLUE))],
     ['redcount', String(count(rows, TF_TEAM_RED))],
   ]);
-  const ctx = baseContext(input, vars);
+  const ctx = baseContext({ ...input, file }, vars);
   // Highlander / teams-full notices are switched on by the server's rules, which this game never sets.
   ctx.gate = (f, name) => {
     if (f !== file) return undefined;
@@ -453,6 +456,9 @@ function buildTeamMenu(input: MenuInput): MenuResult {
 
 /* ── class menu (CTFClassMenu) ── */
 
+/** `CLASS_COUNT_IMAGES`. */
+const CLASS_COUNT_IMAGES = 11;
+
 function buildClassMenu(input: MenuInput): MenuResult {
   const file = MENU_FILES.class;
   const rows = input.state.scoreboard;
@@ -466,16 +472,27 @@ function buildClassMenu(input: MenuInput): MenuResult {
     // numScout … numSpy: blank when nobody plays it (CTFClassMenu::UpdateNumClassLabels).
     vars.set(`num${name}`, n ? String(n) : '');
   }
-  const ctx = baseContext(input, vars);
+  const ctx = baseContext({ ...input, file }, vars);
   ctx.player = {
     playerClass: CLASS_ID[local?.cls ?? 0] ?? 'scout',
     team: teamOf(team),
   };
+  // Who else is on the team, one portrait each, and the words above them (CTFClassMenu::UpdateClassCounts).
+  const mates = CLASS_NAMES.flatMap((name, cls) =>
+    name ? rows.filter((r) => r.team === team && r.cls === cls && !r.isLocal).map(() => name) : [],
+  ).slice(0, CLASS_COUNT_IMAGES);
+  // Picking for the first time there is nothing to go back to, and the title stands where Cancel would (Update).
+  const picked = (local?.cls ?? 0) > 0;
   ctx.gate = (f, name) => {
     if (f !== file) return undefined;
     const n = name.toLowerCase();
-    // MvM upgrades, the first-run explanation, the team line-up portraits and the 3D model are not this game's.
-    if (n.startsWith('mvmupgradeimage') || n === 'startexplanation' || n.startsWith('countimage')) return false;
+    if (n === 'cancelbutton') return picked;
+    if (n === 'classmenuselect') return !picked;
+    if (n === 'resetbutton') return false;
+    if (n === 'countlabel') return mates.length > 0;
+    if (n.startsWith('countimage')) return Number(n.slice('countimage'.length)) < mates.length;
+    // MvM upgrades, the first-run explanation and the 3D model are not this game's.
+    if (n.startsWith('mvmupgradeimage') || n === 'startexplanation') return false;
     if (n === 'localplayerimage' || n === 'localplayerbg' || n === 'tfplayermodel') return false;
     if (n === 'classtipspanel' || n === 'classhighlightpanel') return false;
     return undefined;
@@ -489,6 +506,12 @@ function buildClassMenu(input: MenuInput): MenuResult {
   ctx.overridesFor = (f, keyPath) => {
     if (f !== file) return undefined;
     const own = keyPath[keyPath.length - 1]?.toLowerCase() ?? '';
+    // `SizeToContents`: as wide as its words.
+    if (own === 'countlabel') return { wide: '300' };
+    if (own.startsWith('countimage')) {
+      const mate = mates[Number(own.slice('countimage'.length))];
+      return mate ? { image: `class_sel_sm_${CLASS_SEL[mate]}_${teamName}` } : undefined;
+    }
     const button = (own === 'subimage' ? keyPath[keyPath.length - 2] : keyPath[keyPath.length - 1])?.toLowerCase();
     const sel = button ? CLASS_SEL[button] : undefined;
     if (!sel || !lit(button)) return undefined;
@@ -530,7 +553,7 @@ export function classPortraitFor(path: string, team: number): string | undefined
 /* ── scoreboard (CTFClientScoreBoardDialog) ── */
 
 const LIST_CONTROL = /^sectionedlistpanel$/i;
-/** Team colours of the player rows (the game's team colours, lightened for text on the dark board). */
+/** The player rows' colours (`g_PR->GetTeamColor`): the living, then the dead, then you when dead (UpdatePlayerList). */
 const ROW_TEXT: Readonly<Record<number, Rgba>> = {
   [TF_TEAM_BLUE]: {
     r: 153,
@@ -540,10 +563,15 @@ const ROW_TEXT: Readonly<Record<number, Rgba>> = {
   },
   [TF_TEAM_RED]: {
     r: 255,
-    g: 140,
-    b: 140,
+    g: 64,
+    b: 64,
     a: 255,
   },
+};
+const rgb = (r: number, g: number, b: number): Rgba => ({ r, g, b, a: 255 });
+const ROW_DEAD: Readonly<Record<number, { other: Rgba; me: Rgba }>> = {
+  [TF_TEAM_BLUE]: { other: rgb(81, 97, 129), me: rgb(123, 153, 187) },
+  [TF_TEAM_RED]: { other: rgb(135, 83, 83), me: rgb(182, 75, 75) },
 };
 const CLASS_LEADERBOARD: Readonly<Record<string, string>> = {
   demoman: 'demo',
@@ -631,11 +659,18 @@ function rowText(
   };
 }
 
+/** The ping column's icon (`tf_scoreboard_ping_as_text 0`, the default): a bot's mark, or how good the connection is. */
+function pingIcon(r: HudScoreRow, team: number): string | null {
+  if (r.bot) return team === TF_TEAM_RED ? 'bot_red' : 'bot_blue';
+  if (r.ping < 1) return null;
+  return r.ping < 125 ? 'low' : r.ping < 200 ? 'med' : r.ping < 275 ? 'high' : 'very_high';
+}
+
 /**
  * The rows the game puts in a `SectionedListPanel`: per player, the avatar column (left empty: no Steam
  * avatars here), name, domination mark, class icon, score and ping, in the widths the dialog's own keys
  * give (`avatar_width`, `spacer`, `nemesis_width`, `class_width`, `score_width`, `ping_width`; the name
- * takes what is left), one row per `linespacing`.
+ * takes what is left), one row per `linespacing` and `linegap`, under the section's header line.
  */
 function listRows(
   list: PanelNode,
@@ -656,10 +691,10 @@ function listRows(
   const scoreW = px('score_width', 25);
   const pingW = px('ping_width', 15);
   const lineH = Math.max(1, Math.trunc((listProps?.num('linespacing', 18) ?? 18) * scale));
+  const lineGap = Math.trunc((listProps?.num('linegap', 0) ?? 0) * scale);
   const nameW = Math.max(0, list.rect.w - avatar - spacer - nemesis - classW - scoreW - pingW - spacer);
-  const font = pickFont(s.scheme, 'ScoreboardSmall', input.screen.h);
-  const fg = resolveColor(s.scheme, listProps?.get('fgcolor')) ??
-    ROW_TEXT[team] ?? {
+  const font = pickFont(s.scheme, 'Default', input.screen.h);
+  const fg = ROW_TEXT[team] ?? {
       r: 235,
       g: 226,
       b: 202,
@@ -689,10 +724,50 @@ function listRows(
   const localTeam = input.state.local?.team ?? 0;
   const showClass = localTeam === team || localTeam < 2;
   const clip = list.clip ? intersectRect(list.clip, list.rect) : list.rect;
-  const out: PanelNode[] = [];
+  // The section's header: the columns' names and a line under them (SectionedListPanelHeader).
+  const small = pickFont(s.scheme, 'DefaultVerySmall', input.screen.h);
+  const headPx = small?.px ?? 9 * scale;
+  const headH = Math.round(headPx * 1.12) + 7;
+  const headY = list.rect.y + 5;
+  const top = headY + headH;
+  const white = rgb(255, 255, 255);
+  const head = { ...text, color: white, fontName: small?.def.name ?? 'Verdana', px: headPx, weight: small?.def.weight ?? 0 };
+  const right = list.rect.x + list.rect.w - pingW;
+  const out: PanelNode[] = [
+    {
+      ...list,
+      id: `${list.id}/header`,
+      keyPath: [...list.keyPath, 'header'],
+      name: 'header',
+      control: 'SectionedListPanelHeader',
+      rect: { x: list.rect.x, y: headY, w: list.rect.w, h: headH },
+      parentId: list.id,
+      ops: [
+        rowText(
+          head,
+          { x: list.rect.x + avatar + spacer, y: headY, w: nameW, h: headH },
+          localize(s.strings, 'TF_Scoreboard_Name', 'Name'),
+          'left',
+        ),
+        rowText(
+          head,
+          { x: right - spacer - scoreW * 2, y: headY, w: scoreW * 2, h: headH },
+          localize(s.strings, 'TF_Scoreboard_Score', 'Score'),
+          'right',
+        ),
+        {
+          t: 'rect',
+          rect: { x: list.rect.x + 1, y: headY + headH - 2, w: Math.max(0, list.rect.w - 2), h: 1 },
+          fill: white,
+          radius: 0,
+        },
+      ],
+    },
+  ];
   sortRows(rows).forEach((r, i) => {
-    const y = list.rect.y + i * lineH;
-    if (y + lineH > list.rect.y + list.rect.h + 1) return;
+    const y = top + i * (lineH + lineGap);
+    const bottom = list.rect.y + list.rect.h;
+    if (y >= bottom) return;
     let x = list.rect.x + avatar + spacer;
     const cell = (w: number): Rect => {
       const c = {
@@ -704,12 +779,7 @@ function listRows(
       x += w;
       return c;
     };
-    const color = r.dead
-      ? {
-          ...fg,
-          a: Math.round(fg.a * 0.45),
-        }
-      : fg;
+    const color = r.dead ? (ROW_DEAD[team]?.[r.isLocal ? 'me' : 'other'] ?? fg) : fg;
     const t = {
       ...text,
       color,
@@ -754,9 +824,13 @@ function listRows(
     }
     ops.push(rowText(t, cell(scoreW), String(r.score), 'right'));
     cell(spacer);
-    ops.push(
-      rowText(t, cell(pingW), r.bot ? localize(s.strings, 'TF_Scoreboard_Bot', 'BOT') : String(r.ping), 'right'),
-    );
+    const pingCell = cell(pingW);
+    const ping = pingIcon(r, team);
+    if (ping) {
+      const path = imagePath(`../hud/scoreboard_ping_${ping}${r.dead ? '_d' : ''}`);
+      images.add(path);
+      ops.push({ t: 'image', rect: square(pingCell), path });
+    }
     out.push({
       id: `${list.id}/row${r.id}`,
       file: list.file,
@@ -767,7 +841,7 @@ function listRows(
         x: list.rect.x,
         y,
         w: list.rect.w,
-        h: lineH,
+        h: Math.min(lineH, bottom - y),
       },
       z: list.z,
       visible: true,
@@ -803,12 +877,20 @@ function intersectRect(a: Rect, b: Rect): Rect {
   };
 }
 
+/** The player's own class portrait (CTFClientScoreBoardDialog::UpdatePlayerDetails → SetClass). */
+export function portraitOverride(state: HudState, name: string): Readonly<Record<string, string>> | undefined {
+  const local = state.local;
+  if (!local || local.cls <= 0 || name.toLowerCase() !== 'classimage') return undefined;
+  const cls = CLASS_NAMES[local.cls];
+  return { image: `../hud/class_${CLASS_PORTRAIT[cls] ?? cls}${local.team === TF_TEAM_BLUE ? 'blue' : 'red'}` };
+}
+
 function buildScoreboard(input: MenuInput): MenuResult {
   const file = MENU_FILES.scoreboard;
   const state = input.state;
   const s = input.source;
   const vars = scoreboardVars(state, s.strings);
-  const ctx = baseContext(input, vars);
+  const ctx = baseContext({ ...input, file }, vars);
   const local = state.local;
   ctx.gate = (f, name) => {
     if (f !== file) return undefined;
@@ -819,15 +901,8 @@ function buildScoreboard(input: MenuInput): MenuResult {
     if (n === 'classimage') return !!local && local.cls > 0 && local.team >= 2;
     return undefined;
   };
-  // The player's own class portrait (CTFClientScoreBoardDialog::UpdatePlayerDetails → SetClass).
-  ctx.overridesFor = (f, keyPath) => {
-    if (f !== file || !local || local.cls <= 0) return undefined;
-    if (keyPath[keyPath.length - 1]?.toLowerCase() !== 'classimage') return undefined;
-    const name = CLASS_NAMES[local.cls];
-    return {
-      image: `../hud/class_${CLASS_PORTRAIT[name] ?? name}${local.team === TF_TEAM_BLUE ? 'blue' : 'red'}`,
-    };
-  };
+  ctx.overridesFor = (f, keyPath) =>
+    f === file ? portraitOverride(state, keyPath[keyPath.length - 1] ?? '') : undefined;
   const scene = buildScene(ctx, [file]);
   const text = ctx.readText(file) ?? '';
   const top = parseCached(text).roots.find((n) => n.children);

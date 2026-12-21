@@ -85,6 +85,7 @@ import {
 import { ClientStringKnowledge, ServerStringTable } from '../net/string-table';
 import { decodeInputPacket } from '../net/usercmd-codec';
 import { isOtherGame, matchGameFactory } from './game-registry';
+import { FacePlayerBrain, HudTestDirector, HUD_TEST_BOTS, hudTestTeam, type HudTestRole } from './hud-test';
 import type {
   MatchCommand,
   MatchHost,
@@ -484,6 +485,9 @@ export class Tf2MatchHost implements MatchHost {
   readonly stats = new Map<number, ClientNetStats>();
   /** The developer console's server half (sv_cheats, tf_bot_add, noclip…). */
   readonly serverConsole: Tf2ServerConsole;
+  /** A HUD test's two bots, by role (`options.hudTest`), and who places them. */
+  private readonly hudTestBots = new Map<HudTestRole, number>();
+  private readonly hudTest: HudTestDirector | null;
   /** A level change in progress (the map being loaded), or null. */
   private levelLoading: string | null = null;
 
@@ -508,6 +512,12 @@ export class Tf2MatchHost implements MatchHost {
       idFor: (s: string) => this.strings.idFor(s),
     };
     this.serverConsole = this.createConsole(this.consoleHost(), opts.console);
+    this.hudTest = options.hudTest
+      ? new HudTestDirector(
+          () => this.firstHuman(),
+          (role) => this.bots.get(this.hudTestBots.get(role) ?? -1)?.player ?? null,
+        )
+      : null;
     this.rebalanceBots();
   }
 
@@ -948,8 +958,10 @@ export class Tf2MatchHost implements MatchHost {
   }
 
   protected joinTeam(p: Player, choice: TeamChoice): void {
+    // Mann vs. Machine: the players are RED, whichever door they take.
+    const mannVsMachine = this.options.hudTest === 'mvm' && !p.isBot && choice !== 'spectator';
     const team =
-      choice === 'red'
+      mannVsMachine || choice === 'red'
         ? TF_TEAM_RED
         : choice === 'blue'
           ? TF_TEAM_BLUE
@@ -1045,8 +1057,31 @@ export class Tf2MatchHost implements MatchHost {
     this.world.removePlayer(pick.player.id);
   }
 
+  private firstHuman(): Player | null {
+    for (const c of this.humans.values()) return c.player;
+    return null;
+  }
+
+  /** A HUD test: its two bots, whatever `botCount` says; bots the console adds stay as they are. */
+  private seatHudTestBots(): void {
+    for (const b of HUD_TEST_BOTS) {
+      if (this.bots.has(this.hudTestBots.get(b.role) ?? -1)) continue;
+      const team = hudTestTeam(b.role, this.firstHuman()?.team ?? TF_TEAM_RED);
+      const [bot] = this.addBots(1, 'easy', {
+        team: team === TF_TEAM_RED ? 'red' : 'blue',
+        cls: b.className,
+        name: b.name,
+      });
+      const client = bot && this.bots.get(bot.id);
+      if (!client) continue;
+      client.brain = new FacePlayerBrain(() => this.firstHuman());
+      this.hudTestBots.set(b.role, bot.id);
+    }
+  }
+
   /** tf_bot_quota_mode fill: bots = min(botCount, maxPlayers − humans). */
   private rebalanceBots(): void {
+    if (this.options.hudTest) return this.seatHudTestBots();
     const want = Math.max(0, Math.min(this.options.botCount, this.options.maxPlayers - this.humans.size));
     while (this.bots.size > want) this.removeOneBot();
     if (this.bots.size < want) this.addBots(want - this.bots.size);
@@ -1150,6 +1185,7 @@ export class Tf2MatchHost implements MatchHost {
     if (this.disposed) return;
     const world = this.world;
     const nextTick = world.tickCount + 1;
+    this.hudTest?.tick(world);
 
     for (const b of this.bots.values()) {
       if (b.player.removed) continue;

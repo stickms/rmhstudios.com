@@ -24,6 +24,7 @@ import { X } from 'lucide-react';
 import { gameSurfaceDpr } from '@/lib/display-scale';
 import { paintScene } from '@/lib/tf2-hud/scene/paint';
 import type { Scene } from '@/lib/tf2-hud/scene/types';
+import { addDrawn } from '@/lib/tf2-game/client/custom-hud/drawn';
 import { withFallbackTokens, type PreparedHud } from '@/lib/tf2-game/client/custom-hud/renderer';
 import {
   buildMenu,
@@ -32,6 +33,7 @@ import {
   type MenuAction,
   type MenuTarget,
 } from '@/lib/tf2-game/client/custom-hud/menus';
+import { buildMvmScoreboard } from '@/lib/tf2-game/client/custom-hud/mvm-scoreboard';
 import type { HudState } from '@/lib/tf2-game/client/hud-state';
 import { CLASS_NAMES } from '@/lib/tf2-game/core/constants';
 import { useMenuNav } from '../menu-nav';
@@ -63,6 +65,7 @@ function inputKey(kind: HudMenuKind, state: HudState, team: number | undefined):
     m.blueFlagCaps,
     m.mode,
     clock,
+    state.mvm ? JSON.stringify(state.mvm) : '',
     rows,
   ].join('\u0001');
 }
@@ -143,7 +146,7 @@ export default function CustomHudMenu({
   stateRef.current = state;
   const built = useMemo(
     () =>
-      buildMenu({
+      (kind === 'scoreboard' && stateRef.current.mvm ? buildMvmScoreboard : buildMenu)({
         kind,
         state: stateRef.current,
         source,
@@ -155,6 +158,14 @@ export default function CustomHudMenu({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [kind, key, source, menuScreen, hover, team],
   );
+
+  // What it draws, for the HUD editor's panel picker.
+  const sceneRef = useRef(built.scene);
+  sceneRef.current = built.scene;
+  useEffect(() => {
+    const el = canvasRef.current;
+    return el ? addDrawn({ el, z: 10, read: () => ({ scene: sceneRef.current, x: 0, y: 0 }) }) : undefined;
+  }, []);
 
   // A texture the menu names arrived: paint again.
   useEffect(() => {

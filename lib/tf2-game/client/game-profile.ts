@@ -12,7 +12,7 @@
 import type { Matrix4 } from 'three';
 import type { Vec3 } from '../core/vec';
 import { CLASS_DATA } from '../data/classes';
-import { findTf2Map } from '../data/maps';
+import { findTf2LocalMap } from '../data/maps';
 import type { GameId } from '../assets/versions';
 import type { RoomGame, RoomMode } from '../net/events';
 import type { MatchOptions } from '../server/match-host';
@@ -110,7 +110,7 @@ export const TF2_PROFILE: ClientGameProfile = {
   id: 'tf2',
   assets: 'tf2',
   findMap: (name) => {
-    const m = findTf2Map(name);
+    const m = findTf2LocalMap(name);
     return m ? { name: m.name, title: m.title, mode: m.mode } : null;
   },
   matchOptions: (map) => ({ mode: map.mode as MatchOptions['mode'] }),

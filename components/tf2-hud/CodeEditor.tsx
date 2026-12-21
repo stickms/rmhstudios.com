@@ -9,7 +9,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { bracketMatching, indentOnInput } from '@codemirror/language';
 import { lintGutter, linter, type Diagnostic } from '@codemirror/lint';
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import { EditorState } from '@codemirror/state';
+import { Annotation, EditorState } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
@@ -23,6 +23,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
+import { fromEditor, lineEndingOf, offsetInEditor, toEditor } from '@/lib/tf2-hud/kv/line-endings';
 import { parseKv } from '@/lib/tf2-hud/kv/parse';
 import { kvWalk } from '@/lib/tf2-hud/kv/query';
 import { PROPERTY_NAMES, valueCompletions } from '@/lib/tf2-hud/kv/completions';
@@ -30,6 +31,9 @@ import { COND_ENVS } from '@/lib/tf2-hud/scheme/cond';
 import { EMPTY_SCHEME, parseScheme, type Scheme } from '@/lib/tf2-hud/scheme/scheme';
 import { useEditor } from '@/lib/tf2-hud/store';
 import { validateFiles } from '@/lib/tf2-hud/validate';
+
+/** The change puts the file's own text in the editor: not an edit to write back. */
+const fromFile = Annotation.define<boolean>();
 
 const mark = (cls: string) => Decoration.mark({ class: cls });
 const M = {
@@ -138,7 +142,7 @@ export default function CodeEditor({ path }: { path: string }) {
     const view = new EditorView({
       parent: host.current,
       state: EditorState.create({
-        doc: useEditor.getState().readText(path) ?? '',
+        doc: toEditor(useEditor.getState().readText(path) ?? ''),
         extensions: [
           lineNumbers(),
           highlightActiveLine(),
@@ -183,7 +187,10 @@ export default function CodeEditor({ path }: { path: string }) {
             indentWithTab,
           ]),
           EditorView.updateListener.of((u) => {
-            if (u.docChanged) writeText(path, u.state.doc.toString());
+            // Text put in by the sync below is already the file's.
+            if (!u.docChanged || u.transactions.every((tr) => !tr.docChanged || tr.annotation(fromFile))) return;
+            const ending = lineEndingOf(useEditor.getState().readText(path) ?? '');
+            writeText(path, fromEditor(u.state.doc.toString(), ending));
           }),
           EditorView.contentAttributes.of({ 'aria-label': path }),
         ],
@@ -203,15 +210,17 @@ export default function CodeEditor({ path }: { path: string }) {
     const view = viewRef.current;
     if (!view || text === undefined) return;
     const cur = view.state.doc.toString();
-    if (cur !== text) {
-      view.dispatch({ changes: { from: 0, to: cur.length, insert: text } });
+    const next = toEditor(text);
+    if (cur !== next) {
+      view.dispatch({ changes: { from: 0, to: cur.length, insert: next }, annotations: fromFile.of(true) });
     }
   }, [text]);
 
   useEffect(() => {
     const view = viewRef.current;
     if (!view || !jumpTo || jumpTo.path !== path) return;
-    const pos = Math.min(jumpTo.offset, view.state.doc.length);
+    const file = useEditor.getState().readText(path) ?? '';
+    const pos = Math.min(offsetInEditor(file, jumpTo.offset), view.state.doc.length);
     view.dispatch({
       selection: { anchor: pos },
       effects: EditorView.scrollIntoView(pos, { y: 'center' }),

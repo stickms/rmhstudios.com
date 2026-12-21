@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { addDrawn } from '@/lib/tf2-game/client/custom-hud/drawn';
 import { CustomHudRenderer, type PreparedHud } from '@/lib/tf2-game/client/custom-hud/renderer';
 import type { HudStore } from '@/lib/tf2-game/client/hud-store';
 import type { Rect } from '@/lib/tf2-hud/layout/geometry';
@@ -105,6 +106,7 @@ export default function CustomHudLayer({ hud, store }: { hud: PreparedHud; store
     if (!canvas) return;
     const renderer = new CustomHudRenderer(canvas);
     rendererRef.current = renderer;
+    const undraw = addDrawn({ el: canvas, z: 0, read: () => renderer.drawn });
     const host = canvas.parentElement ?? canvas;
     const measure = () => renderer.resize(host.clientWidth, host.clientHeight);
     measure();
@@ -114,6 +116,7 @@ export default function CustomHudLayer({ hud, store }: { hud: PreparedHud; store
     if (import.meta.env.DEV)
       (window as unknown as { __rmhCustomHud?: CustomHudRenderer }).__rmhCustomHud = renderer;
     return () => {
+      undraw();
       unsub();
       ro.disconnect();
       renderer.dispose();

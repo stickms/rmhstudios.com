@@ -351,23 +351,24 @@ export function PayloadPanel({ match }: { match: HudMatch }) {
 export default function ObjectiveStatus({
   match,
   team,
-  koth = true,
+  custom = false,
 }: {
   match: HudMatch;
   team: number;
-  koth?: boolean;
+  /** A HUD's canvas draws the round timer, the King of the Hill clocks and the flag panel from its files. */
+  custom?: boolean;
 }) {
   const style = usePanelStyle('HudObjectiveStatus');
   if (!style) return null;
   return (
     <>
       <div className="tf2g-panel" style={style}>
-        <RoundTimer match={match} team={team} />
+        {custom ? null : <RoundTimer match={match} team={team} />}
         {match.mode === 'pl' ? <PayloadPanel match={match} /> : null}
-        {match.mode === 'ctf' ? <FlagPanel match={match} localTeam={team} /> : null}
+        {match.mode === 'ctf' && !custom ? <FlagPanel match={match} localTeam={team} /> : null}
         {match.mode !== 'pl' && match.mode !== 'ctf' ? <ControlPoints points={match.controlPoints} /> : null}
       </div>
-      {koth ? <KothClocks match={match} /> : null}
+      {custom ? null : <KothClocks match={match} />}
     </>
   );
 }

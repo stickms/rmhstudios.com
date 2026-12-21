@@ -10,7 +10,7 @@ import { fontCss } from '../assets/fonts';
 import type { ImageStore } from '../assets/images';
 import type { Rgba } from '../scheme/scheme';
 import { rgbaCss } from '../scheme/scheme';
-import type { BorderOp, DrawOp, ImageOp, PanelNode, Scene, TextOp } from './types';
+import type { BorderOp, DrawOp, FitFont, ImageOp, PanelNode, Scene, TextOp } from './types';
 
 export interface PaintOptions {
   images: ImageStore;
@@ -66,8 +66,19 @@ function wrapLines(g: CanvasRenderingContext2D, text: string, maxWidth: number, 
   return lines;
 }
 
-function drawText(g: CanvasRenderingContext2D, op: TextOp) {
+/** The first of an auto-fitting label's fonts its text fits in on one line; the last when none does. */
+function fitted(g: CanvasRenderingContext2D, op: TextOp): TextOp {
+  if (!op.fit?.length) return op;
+  const fits = (f: FitFont) => {
+    g.font = fontCss(f.fontName, f.px, f.weight, f.italic);
+    return g.measureText(op.text).width <= op.rect.w - op.insetX;
+  };
+  return { ...op, ...(op.fit.find(fits) ?? op.fit[op.fit.length - 1]) };
+}
+
+function drawText(g: CanvasRenderingContext2D, source: TextOp) {
   g.save();
+  const op = fitted(g, source);
   clipTo(g, op.rect);
   g.font = fontCss(op.fontName, op.px, op.weight, op.italic);
   g.textBaseline = 'top';
@@ -210,16 +221,26 @@ function drawImage(g: CanvasRenderingContext2D, op: ImageOp, images: ImageStore,
   // Multiplied in: the panel's own fade (animations, `alpha`) is already on the context.
   g.globalAlpha *= tex.alpha * (op.tint && op.tint.a < 255 ? op.tint.a / 255 : 1);
   if (tex.additive) g.globalCompositeOperation = 'lighter';
+  if (op.pie !== undefined && op.pie < 1) {
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.arc(cx, cy, w + h, -Math.PI / 2, -Math.PI / 2 + Math.max(0, op.pie) * Math.PI * 2);
+    g.closePath();
+    g.clip();
+  }
   if (op.nine) {
     // ScalableImageBorder: corners at their own size, edges and centre stretched.
     const [sw, sh] = op.nine.src;
     const [dw0, dh0] = op.nine.draw;
     const dw = Math.min(dw0, w / 2);
     const dh = Math.min(dh0, h / 2);
-    const iw = img.width;
-    const ih = img.height;
-    const xs = [0, sw, iw - sw, iw];
-    const ys = [0, sh, ih - sh, ih];
+    // Corners are in the texture's own pixels; its bitmap may be finer.
+    const kx = img.width / tex.width;
+    const ky = img.height / tex.height;
+    const xs = [0, sw, tex.width - sw, tex.width].map((v) => v * kx);
+    const ys = [0, sh, tex.height - sh, tex.height].map((v) => v * ky);
     const xd = [x, x + dw, x + w - dw, x + w];
     const yd = [y, y + dh, y + h - dh, y + h];
     for (let r = 0; r < 3; r++) {
@@ -236,7 +257,18 @@ function drawImage(g: CanvasRenderingContext2D, op: ImageOp, images: ImageStore,
     g.beginPath();
     g.rect(x, y, w, h);
     g.clip();
-    g.drawImage(src, 0, 0, img.width * frac, img.height, x, op.rect.y, img.width * frac, img.height);
+    g.drawImage(src, 0, 0, img.width * frac, img.height, x, op.rect.y, tex.width * frac, tex.height);
+  } else if (op.angle) {
+    g.translate(x + w / 2, y + h / 2);
+    g.rotate((op.angle * Math.PI) / 180);
+    g.drawImage(src, -w / 2, -h / 2, w, h);
+  } else if (op.rotate) {
+    const quarter = op.rotate !== 3;
+    g.translate(x + w / 2, y + h / 2);
+    g.rotate(op.rotate === 1 ? Math.PI / 2 : op.rotate === 2 ? -Math.PI / 2 : Math.PI);
+    const dw = quarter ? h : w;
+    const dh = quarter ? w : h;
+    g.drawImage(src, -dw / 2, -dh / 2, dw, dh);
   } else {
     const sy = img.height * (1 - fy);
     g.drawImage(src, 0, sy, img.width * frac, img.height - sy, x, y, w * frac, h);

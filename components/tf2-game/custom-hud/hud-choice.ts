@@ -36,6 +36,8 @@ export interface HudChoiceState {
   editorOpen: boolean;
   /** Which selection the HUD editor's store holds (so reopening it keeps the work). */
   editorKey: string | null;
+  /** The HUD editor's live mode has the game: it alone says which HUD is drawn. */
+  live: boolean;
 
   /** Read the remembered choice once per page. */
   init(): void;
@@ -55,6 +57,7 @@ export interface HudChoiceState {
   ): Promise<boolean>;
   setEditorOpen(open: boolean): void;
   setEditorKey(key: string | null): void;
+  setLive(live: boolean): void;
   clearError(): void;
 }
 
@@ -67,7 +70,10 @@ function errorOf(e: unknown): HudChoiceError {
 
 export const useHudChoice = create<HudChoiceState>((set, get) => {
   const swapIn = async (hud: LoadedHud, ticket: number): Promise<boolean> => {
-    const prepared = await prepareHud(hud);
+    const active = get().active;
+    // The next version of the HUD being edited carries over what the edit did not touch.
+    const previous = hud.live && active?.hud.live && selectionKey(active.hud.selection) === selectionKey(hud.selection) ? active : null;
+    const prepared = await prepareHud(hud, { previous });
     if (ticket !== seq) return false;
     set({
       active: prepared,
@@ -84,6 +90,7 @@ export const useHudChoice = create<HudChoiceState>((set, get) => {
     error: null,
     editorOpen: false,
     editorKey: null,
+    live: false,
 
     init() {
       if (started || typeof window === 'undefined') return;
@@ -97,7 +104,7 @@ export const useHudChoice = create<HudChoiceState>((set, get) => {
         const channel = new BroadcastChannel(DRAFT_CHANNEL);
         channel.onmessage = (e: MessageEvent) => {
           const s = get();
-          if (!isDraftSavedMessage(e.data) || s.editorOpen) return;
+          if (!isDraftSavedMessage(e.data) || s.editorOpen || s.live) return;
           if (s.selection.kind === 'draft' && s.selection.id === e.data.id)
             void s.choose(s.selection, {
               persist: false,
@@ -168,6 +175,11 @@ export const useHudChoice = create<HudChoiceState>((set, get) => {
     setEditorKey(key) {
       set({
         editorKey: key,
+      });
+    },
+    setLive(live) {
+      set({
+        live,
       });
     },
     clearError() {

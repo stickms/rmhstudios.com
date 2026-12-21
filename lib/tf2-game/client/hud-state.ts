@@ -147,6 +147,48 @@ export interface HudSpectatorTarget {
   maxHealth: number;
 }
 
+/** Who the crosshair is on (TF2's `CMainTargetID`). */
+export interface HudTarget extends HudSpectatorTarget {
+  /** A Medic's ÜberCharge, 0…1; null for anyone else. */
+  uber: number | null;
+}
+
+/** One robot type of a wave (the wave bar's icons, `CWaveStatusPanel`). */
+export interface HudMvmEnemy {
+  /** `hud/leaderboard_class_<icon>`. */
+  icon: string;
+  count: number;
+  kind: 'normal' | 'miniboss' | 'support' | 'mission';
+  /** Always crits: the icon has the crit background. */
+  crit?: boolean;
+}
+
+/** Between waves, a wave under way, and the summary after it. */
+export type HudMvmPhase = 'setup' | 'wave' | 'tank' | 'complete';
+
+/** Mann vs. Machine's part of the HUD. */
+export interface HudMvm {
+  phase: HudMvmPhase;
+  /** 1-based, and how many the mission has. */
+  wave: number;
+  waves: number;
+  enemies: HudMvmEnemy[];
+  /** Robots left in the wave and at its start, without support. */
+  remaining: number;
+  total: number;
+  /** The player's credits, and the credits lying about. */
+  credits: number;
+  worldCredits: number;
+  /** Seconds until the wave starts, or null while one runs. */
+  startsIn: number | null;
+  /** Tanks in play: health 0…1. */
+  bosses: { icon: string; health: number }[];
+  /** Where the bomb is while a wave runs, like a flag's `bearing`. */
+  bombBearing?: number;
+  /** The wave-complete card; `age` is seconds since it came up. */
+  summary: { collected: number; missed: number; bonus: number; age: number } | null;
+}
+
 export interface HudLocalPlayer {
   id: number;
   name: string;
@@ -237,6 +279,8 @@ export interface HudFlag {
   carriedByLocal: boolean;
   /** Seconds until a dropped flag returns. */
   returnsIn: number | null;
+  /** Where it is from the player's view, in degrees clockwise from straight ahead (the flag panel's compass). */
+  bearing?: number;
 }
 
 export interface HudPayload {
@@ -495,6 +539,10 @@ export interface HudState {
   admin?: HudAdmin | null;
   /** CS:GO's part of the HUD (money, the round, the bomb); absent in the other games. */
   cs?: HudCs | null;
+  /** The player under the crosshair whose name TF2 shows, or null. */
+  target?: HudTarget | null;
+  /** Mann vs. Machine's part of the HUD (a HUD test's scripted mission). */
+  mvm?: HudMvm | null;
 }
 
 /** One weapon in a CS:GO player's inventory, for the HUD's slots and the buy menu. */

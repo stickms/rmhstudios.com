@@ -14,6 +14,13 @@ const items = (root: HTMLElement): HTMLElement[] =>
     (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true',
   );
 
+/** Whether the player is writing somewhere outside `root` (the HUD editor's code beside the live game): leave the caret alone. */
+export function isTyping(root?: HTMLElement): boolean {
+  const el = document.activeElement;
+  if (!(el instanceof HTMLElement) || root?.contains(el)) return false;
+  return el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT';
+}
+
 /** Moves focus by `step` among the menu's items, wrapping. */
 export function moveFocus(root: HTMLElement, step: number): void {
   const list = items(root);
@@ -38,7 +45,7 @@ export function useMenuNav(
   useEffect(() => {
     const root = ref.current;
     if (!active || !root) return;
-    if (focusFirst) {
+    if (focusFirst && !isTyping(root)) {
       const current = root.querySelector<HTMLElement>('[data-menu-item][data-current="true"]');
       (current ?? items(root)[0])?.focus({ preventScroll: true });
     }

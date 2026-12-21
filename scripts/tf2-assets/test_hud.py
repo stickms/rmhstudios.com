@@ -79,6 +79,13 @@ class SelectionTest(unittest.TestCase):
         self.assertIsNone(fs._index)
         self.assertEqual(hud.read_hl2(fs, "scripts/kb_act.lst"), b"/g/hl2/hl2_misc_dir.vpk:scripts/kb_act.lst")
 
+    def test_a_shaped_background_takes_its_mask_too(self):
+        shaped = {"$basetexture": "hud\\gradient_red", "$detail": "hud\\ammo_area_mask",
+                  "$distancealpha": "1", "$distancealphafromdetail": "1"}
+        self.assertEqual(hud.drawn_textures(shaped), ["hud\\gradient_red", "hud\\ammo_area_mask"])
+        self.assertEqual(hud.drawn_textures({"$basetexture": "a", "$detail": "noise"}), ["a"])
+        self.assertEqual(hud.drawn_textures({}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

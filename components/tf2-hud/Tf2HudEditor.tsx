@@ -45,6 +45,8 @@ const ProblemsPanel = lazy(() => import('./ProblemsPanel'));
 const SchemePanel = lazy(() => import('./SchemePanel'));
 const SaveShareDialog = lazy(() => import('./SaveShareDialog'));
 const TestPanel = lazy(() => import('./TestPanel'));
+// The game is far larger than the editor: it loads with the live mode only.
+const LiveGame = lazy(() => import('./live/LiveGame'));
 
 /** Mounts a lazy dialog the first time it opens, then keeps it mounted so its exit animation runs. */
 function OnFirstOpen({ open, children }: { open: boolean; children: ReactNode }) {
@@ -77,7 +79,7 @@ function prefetchHeavyPanels() {
   else window.setTimeout(run, 2500);
 }
 
-type RightTab = 'inspector' | 'blocks' | 'code' | 'scheme' | 'test' | 'history' | 'diff' | 'problems' | 'assets';
+type RightTab = 'inspector' | 'blocks' | 'code' | 'assistant' | 'scheme' | 'test' | 'history' | 'diff' | 'problems' | 'assets';
 type MobileView = 'files' | 'preview' | 'edit';
 
 interface Props {
@@ -118,6 +120,8 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
   const rightTab = useTf2HudPrefs((s) => s.rightTab);
   const treeOpen = useTf2HudPrefs((s) => s.treeOpen);
   const setPref = useTf2HudPrefs((s) => s.set);
+  // Inside a match the match is the live game.
+  const live = useTf2HudPrefs((s) => s.mode === 'live') && !embedded;
 
   const [leftTab, setLeftTab] = useState<'files' | 'outline'>('files');
   const [mobile, setMobile] = useState<MobileView>('preview');
@@ -127,9 +131,14 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
   const [assistantOpen, setAssistantOpen] = useState(false);
   // Buttons elsewhere (a panel, a problem, the scheme) ask the assistant through the store.
   const assistantNonce = useEditor((s) => s.assistantRequest?.nonce);
+  // On a wide screen it docks beside the preview, so an applied change is seen as it lands; on a phone it is a sheet.
+  const openAssistant = useCallback(() => {
+    setAssistantOpen(true);
+    if (desktop) setPref('rightTab', 'assistant');
+  }, [desktop, setPref]);
   useEffect(() => {
-    if (assistantNonce) setAssistantOpen(true);
-  }, [assistantNonce]);
+    if (assistantNonce) openAssistant();
+  }, [assistantNonce, openAssistant]);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const { save: cloudSave, canQuickSave } = useCloudSave();
   const [confirmImport, setConfirmImport] = useState<File | null>(null);
@@ -312,6 +321,8 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
   /* ── keyboard ── */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The game has the mouse and the keys: Ctrl is crouch there.
+      if (document.pointerLockElement) return;
       const mod = e.ctrlKey || e.metaKey;
       const target = e.target as HTMLElement | null;
       const typing = target?.closest('input, textarea, select, [contenteditable="true"], .cm-editor');
@@ -503,6 +514,16 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
         defaultValue: 'Code',
       }),
     },
+    ...(desktop
+      ? [
+          {
+            id: 'assistant',
+            label: t('assistant-tab', {
+              defaultValue: 'AI',
+            }),
+          },
+        ]
+      : []),
     {
       id: 'scheme',
       label: t('scheme', {
@@ -571,9 +592,17 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
       </div>
       <div className="min-h-0 flex-1">
         {rightTab === 'inspector' ? <Inspector /> : null}
+        {/* Kept while another tab is up, so the conversation is still there. */}
+        {desktop && (assistantOpen || rightTab === 'assistant') ? (
+          <div className="h-full" hidden={rightTab !== 'assistant'}>
+            <Suspense fallback={<PanelFallback />}>
+              <HudAssistant docked open onOpenChange={setAssistantOpen} />
+            </Suspense>
+          </div>
+        ) : null}
         <ArrivalSuspense fallback={<PanelFallback />}>
           {rightTab === 'blocks' ? <BlocksPanel /> : null}
-          {rightTab === 'code' ? <CodePane /> : null}
+          {rightTab === 'code' || (rightTab === 'assistant' && !desktop) ? <CodePane /> : null}
           {rightTab === 'scheme' ? <SchemePanel /> : null}
           {rightTab === 'test' ? <TestPanel /> : null}
           {rightTab === 'history' ? <HistoryPanel /> : null}
@@ -602,10 +631,23 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
     </div>
   );
 
+  const showCode = () => {
+    setPref('rightTab', 'code');
+    if (!desktop) setMobile('edit');
+  };
+
   const center = (
     <div className="flex h-full min-h-0 flex-col">
-      <PreviewToolbar />
-      <Preview />
+      {live ? (
+        <Suspense fallback={<PanelFallback />}>
+          <LiveGame onShowCode={showCode} />
+        </Suspense>
+      ) : (
+        <>
+          <PreviewToolbar />
+          <Preview />
+        </>
+      )}
     </div>
   );
 
@@ -655,9 +697,11 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
             onExport={() => setExportOpen(true)}
             onSave={() => setSaveOpen(true)}
             onPalette={() => setPaletteOpen(true)}
-            onAssistant={() => setAssistantOpen(true)}
+            onAssistant={openAssistant}
             onTestInGame={embedded ? embedded.onTestInGame : () => void testInGame()}
             onBackToGame={embedded?.onBackToGame}
+            mode={embedded ? undefined : live ? 'live' : 'design'}
+            onMode={(m) => setPref('mode', m)}
           />
           {loading ? (
             <div className="shrink-0 bg-app-accent-dim px-3 py-1 text-center text-xs text-app-text" role="status">
@@ -738,9 +782,11 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
           <OnFirstOpen open={shortcutsOpen}>
             <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
           </OnFirstOpen>
-          <OnFirstOpen open={assistantOpen}>
-            <HudAssistant open={assistantOpen} onOpenChange={setAssistantOpen} />
-          </OnFirstOpen>
+          {desktop ? null : (
+            <OnFirstOpen open={assistantOpen}>
+              <HudAssistant open={assistantOpen} onOpenChange={setAssistantOpen} />
+            </OnFirstOpen>
+          )}
           <OnFirstOpen open={paletteOpen}>
             <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} actions={actions} />
           </OnFirstOpen>

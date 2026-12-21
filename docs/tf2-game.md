@@ -5383,6 +5383,25 @@ and
   HUD
   view.
 
+### The HUD test and the way into it
+
+The HUD editor's Live mode runs the game with screens a normal session does not open
+([docs](tf2-hud-editor.md#live-mode)):
+
+- `client/flow/flow-state.ts` is the matchmaking flow (panels, queue, match ready) and `client/flow/flow-scene.ts` builds
+  its scenes from the HUD's files: the dashboard, the playlist and mission panels, `textwindow.res` and `mapinfomenu.res`.
+  `components/tf2-game/flow/` draws them.
+- `MatchOptions.hudTest` (`'casual' | 'mvm'`, `server/hud-test.ts`) makes an offline match with no objective and two bots
+  in front of the player. `client/mvm-test.ts` scripts the Mann vs. Machine panels; no such mode is simulated.
+- `TF2_TEST_MAPS` (`data/maps.ts`) holds `itemtest`. The map builder publishes it and the HUD test uses it; the hub, the
+  server browser and hosted matches do not offer it.
+- `client/target-id.ts` is the player looked at (`hud-state.ts` `target`). `targetid.res` draws it in a custom HUD and
+  `tf2/TargetId.tsx` in the built-in one, in every TF2 match.
+- `client/custom-hud/objective.ts` draws the round timer (`hudmatchstatus.res`, `hudobjectivetimepanel.res`) and the
+  flags or the bomb (`hudobjectiveflagpanel.res`, `flagstatus.res`) from a custom HUD's files. The compass turns in 3°
+  steps, so turning on the spot redraws the HUD only as often as an arrow moves. Control point icons, the payload track
+  and Valve's match status bar are still the port's own or absent.
+
 ## Developer console
 
 All

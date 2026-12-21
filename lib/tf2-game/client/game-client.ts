@@ -127,6 +127,8 @@ export interface ClientMount {
   store: HudStore;
   /** The input state the devices (and the HUD's touch overlay) write; the page creates it so the HUD can mount first. */
   input: InputState;
+  /** Set when the game shares its page (the HUD editor's live mode): only keys pressed inside are the game's. */
+  keyScope?: HTMLElement;
   settings: GameSettings;
   callbacks: GameClientCallbacks;
 }
@@ -318,12 +320,14 @@ export class InputCore {
     getSettings: () => GameSettings,
     onLockChange?: (locked: boolean) => void,
     readonly input: InputState = createInputState(),
+    keyScope?: HTMLElement,
   ) {
     this.km = new KeyboardMouseInput({
       target,
       state: this.input,
       getSettings,
       onLockChange,
+      keyScope,
     });
     this.pad = new GamepadInput(this.input, game, getSettings);
     this.km.attach();

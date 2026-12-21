@@ -27,13 +27,14 @@
  * (custom-hud/HudEditorOverlay; it has the keys, and offline play pauses).
  */
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HudGame } from '@/lib/tf2-game/client/hud-state';
 import type { HudStore } from '@/lib/tf2-game/client/hud-store';
 import type { GameSettings } from '@/lib/tf2-game/client/settings';
 import { CLASS_MENU_ORDER, TF_CLASS_ENGINEER, TF_CLASS_SPY, enemyTeam } from '@/lib/tf2-game/core/constants';
 import { slotOf, type ImpulseAction } from '@/lib/tf2-game/client/input/actions';
+import type { HudTestKind } from '@/lib/tf2-game/server/match-host';
 import type { InputState } from '@/lib/tf2-game/client/input/input-state';
 import { detectTouchFirst } from '@/lib/tf2-game/client/input/touch';
 import { layoutOverrides } from '@/lib/tf2-game/client/custom-hud/layout';
@@ -54,6 +55,7 @@ import { useHudChoice } from './custom-hud/hud-choice';
 import TouchOverlay, { type TouchAction } from './touch/TouchOverlay';
 import Console, { useConsoleEntry, useConsoleOpen } from './console/Console';
 import ServerAdminView from './ServerAdminView';
+import { MapInfo, Motd, type JoinMap } from './flow/JoinScreens';
 import GameMenu from './menus/GameMenu';
 import { useMenuSource } from './menus/use-menu-source';
 import type { MenuCommand, MenuEntry } from '@/lib/tf2-game/client/menus/game-menu';
@@ -71,12 +73,23 @@ const CsHud = lazy(() => import('@/components/csgo-game/CsHud'));
 
 export type HudMenu =
   | { kind: 'none' }
+  /** A HUD test: the message of the day, then the map's page. */
+  | { kind: 'motd' }
+  | { kind: 'mapinfo' }
   | { kind: 'team' }
   | { kind: 'class' }
   | { kind: 'voice'; menu: 0 | 1 | 2 }
   | { kind: 'chat'; team: boolean }
   /** `menu`, `settings`, or a pause view's id (`hud`, …). */
   | { kind: 'pause'; view: string };
+
+/** The HUD editor's live mode: the match is there to look at the HUD in (server/hud-test.ts). */
+export interface LiveTest {
+  kind: HudTestKind;
+  map: JoinMap;
+  /** The matchmaking dashboard TF2 keeps over the Esc menu. */
+  escLayer: (api: { resume: () => void; disconnect: () => void }) => ReactNode;
+}
 
 export interface GameHudProps {
   game: HudGame;
@@ -92,6 +105,7 @@ export interface GameHudProps {
   touchActions?: readonly TouchAction[];
   /** Captures the pointer again (a cursor panel, the buy menu, closed by a key or a click). */
   onCapture?: () => void;
+  live?: LiveTest;
   /** Previews: start with a menu open / the scoreboard held / the touch overlay on. */
   initialMenu?: HudMenu;
   forceScores?: boolean;
@@ -121,6 +135,7 @@ function HudBody({
   store,
   touchActions,
   onCapture,
+  live,
 }: Omit<GameHudProps, 'layout' | 'forceTouch'> & { touch: boolean }) {
   const { t } = useTranslation('c-tf2-game');
   const state = useHudState();
@@ -140,9 +155,21 @@ function HudBody({
   const editorUsed = useHudChoice((s) => tf2 && s.editorKey !== null);
   const setEditorOpen = useHudChoice((s) => s.setEditorOpen);
 
+  // A HUD test joins as a server is joined: the message of the day, the map's page, then the menus below.
+  const [joinStep, setJoinStep] = useState<'motd' | 'mapinfo' | null>(live ? 'motd' : null);
+  const joining = live && joinStep && customHud ? joinStep : null;
+  const advanceJoin = useCallback(() => {
+    if (joinStep === 'motd') setJoinStep('mapinfo');
+    else {
+      setJoinStep(null);
+      // Mann vs. Machine has no team menu: the players are RED.
+      if (live?.kind === 'mvm') store.send({ kind: 'team', team: 'red' });
+    }
+  }, [joinStep, live, store]);
+
   // The join flow: no team → team menu; a team but no class → class menu (until dismissed).
   const joinMenu: HudMenu | null =
-    tf2 && local && !dismissedJoin ? (local.team === 0 ? { kind: 'team' } : local.team >= 2 && local.cls === 0 ? { kind: 'class' } : null) : null;
+    joining ? { kind: joining } : tf2 && local && !dismissedJoin ? (local.team === 0 ? { kind: 'team' } : local.team >= 2 && local.cls === 0 ? { kind: 'class' } : null) : null;
   const shown: HudMenu = menu.kind !== 'none' ? menu : (joinMenu ?? NONE);
 
   // PDA menus follow the active weapon: the Engineer's build (slot 3) / destroy (slot 4) PDAs, the Spy's disguise kit (slot 3).
@@ -159,9 +186,13 @@ function HudBody({
 
   const joinOpen = joinMenu !== null;
   const close = useCallback(() => {
+    if (menu.kind === 'none' && joining) {
+      advanceJoin();
+      return;
+    }
     if (menu.kind === 'none' && joinOpen) setDismissedJoin(true);
     setMenu(NONE);
-  }, [menu.kind, joinOpen]);
+  }, [menu.kind, joinOpen, joining, advanceJoin]);
 
   // The developer console (console/Console.tsx): it has the keys while open; the pause menu opens it.
   const consoleOpen = useConsoleOpen(store, game);
@@ -170,7 +201,7 @@ function HudBody({
   // Tell the input layer who owns the keys.
   useEffect(() => {
     if (!input) return;
-    input.menuOpen = shown.kind === 'voice' || shown.kind === 'team' || shown.kind === 'class' || pda !== null;
+    input.menuOpen = shown.kind === 'motd' || shown.kind === 'mapinfo' || shown.kind === 'voice' || shown.kind === 'team' || shown.kind === 'class' || pda !== null;
     input.suspended = shown.kind === 'chat' || shown.kind === 'pause' || editorOpen || consoleOpen;
   }, [input, shown.kind, pda, editorOpen, consoleOpen]);
 
@@ -344,14 +375,14 @@ function HudBody({
     if (canClass) list.push({ command: 'class', token: '#Valve_Change_Class', text: t('change_class', { defaultValue: 'Change class' }), image: 'glyph_items' });
     list.push(
       { command: 'loadout', token: '#MMenu_CharacterSetup', text: t('loadout', { defaultValue: 'Loadout' }), image: 'glyph_items' },
-      { command: 'hud', text: t('hud', { defaultValue: 'HUD' }), image: 'glyph_steamworkshop' },
+      ...(live ? [] : [{ command: 'hud' as const, text: t('hud', { defaultValue: 'HUD' }), image: 'glyph_steamworkshop' }]),
       { command: 'options', token: '#GameUI_GameMenu_Options', text: t('settings', { defaultValue: 'Options' }), image: 'glyph_options' },
       { command: 'advanced', token: '#MMenu_Tooltip_AdvOptions', text: t('menu_advanced_options', { defaultValue: 'Advanced options' }), image: 'glyph_options' },
     );
     if (devConsole.enabled) list.push({ command: 'console', token: '#GameUI_Console', text: t('console', { defaultValue: 'Console' }), image: 'glyph_server' });
     list.push({ command: 'disconnect', token: '#GameUI_GameMenu_Disconnect', text: t('disconnect', { defaultValue: 'Disconnect' }), image: 'glyph_disconnect' });
     return list;
-  }, [tf2, t, editorUsed, hasAdmin, canClass, devConsole.enabled]);
+  }, [tf2, t, editorUsed, hasAdmin, canClass, devConsole.enabled, live]);
   const onEscCommand = useCallback(
     (c: MenuCommand) => {
       switch (c) {
@@ -516,6 +547,11 @@ function HudBody({
           title={t('paused', { defaultValue: 'Paused' })}
           subscribeImpulses={store.onImpulse as (fn: (a: string) => void) => () => void}
         />
+      ) : null}
+      {escMenuOpen && live ? live.escLayer({ resume: () => setMenu(NONE), disconnect: onDisconnect }) : null}
+      {customHud && shown.kind === 'motd' ? <Motd art={customHud} onNext={close} /> : null}
+      {customHud && live && shown.kind === 'mapinfo' ? (
+        <MapInfo art={customHud} map={live.map} onNext={close} onBack={() => setJoinStep('motd')} />
       ) : null}
       {loadoutOpen ? (
         <ArrivalSuspense fallback={<p className="tf2m-loadout-note">{t('hud_loading', { defaultValue: 'Loading…' })}</p>}>

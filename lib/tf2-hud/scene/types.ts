@@ -28,7 +28,11 @@ export interface TextOp {
   wrap: boolean;
   insetX: number;
   insetY: number;
+  /** `CAutoFittingLabel`: the fonts of its `fonts` list, largest first; the first that fits the width is used. */
+  fit?: readonly FitFont[];
 }
+
+export type FitFont = Pick<TextOp, 'fontName' | 'px' | 'weight' | 'italic' | 'underline' | 'outline' | 'dropshadow'>;
 
 export interface RectOp {
   t: 'rect';
@@ -75,6 +79,12 @@ export interface ImageOp {
     src: [number, number];
     draw: [number, number];
   };
+  /** An ImagePanel's `rotation`: 1 a quarter turn clockwise, 2 anticlockwise, 3 upside down. */
+  rotate?: 1 | 2 | 3;
+  /** Turned by any angle, in degrees clockwise (`CTFArrowPanel`: the compass towards a flag). */
+  angle?: number;
+  /** 0–1: draw only this share of the circle, clockwise from the top (`CTFProgressBar`: the round timer's ring). */
+  pie?: number;
 }
 
 /** Content that only exists at runtime (3D models, avatars, lists). */
@@ -118,6 +128,8 @@ export interface PanelNode {
     start: number;
     end: number;
   };
+  /** A shown button's `command`, with its `%variables%` filled in. */
+  command?: string;
   ops: DrawOp[];
 }
 

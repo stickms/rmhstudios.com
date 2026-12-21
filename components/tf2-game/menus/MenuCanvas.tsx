@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, type CSSProperties } fr
 import { gameSurfaceDpr } from '@/lib/display-scale';
 import type { ImageStore } from '@/lib/tf2-hud/assets/images';
 import { paintScene } from '@/lib/tf2-hud/scene/paint';
+import { addDrawn } from '@/lib/tf2-game/client/custom-hud/drawn';
 import type { Scene } from '@/lib/tf2-hud/scene/types';
 
 export default function MenuCanvas({
@@ -18,6 +19,7 @@ export default function MenuCanvas({
   height,
   className,
   style,
+  z,
 }: {
   scene: Scene;
   images: ImageStore;
@@ -26,8 +28,16 @@ export default function MenuCanvas({
   height: number;
   className?: string;
   style?: CSSProperties;
+  /** Drawn from the player's HUD, at this depth: its panels can be picked (custom-hud/drawn.ts). */
+  z?: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
+  useEffect(() => {
+    const el = ref.current;
+    return el && z !== undefined ? addDrawn({ el, z, read: () => ({ scene: sceneRef.current, x: 0, y: 0 }) }) : undefined;
+  }, [z]);
   const [arrived, bump] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     listeners.add(bump);
