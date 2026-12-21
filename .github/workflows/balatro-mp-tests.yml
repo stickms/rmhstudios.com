@@ -30,7 +30,10 @@
 #     BALATRO_E2E_REQUIRE_MATCH=1 turns "no stack" into a failure instead of a skip.
 #   - e2e-sweep (nightly and `long` only, never on a PR): the full in-engine UI sweep, chunk
 #     by chunk in fresh boots (testing/balatro-e2e/engine/sweep.ts). Not part of the aggregate.
-#   - e2e: the aggregate — green only when e2e-engine and every e2e-match shard are. It
+#   - e2e-engine-isolated (nightly and `long` only): every engine spec file alone in a fresh
+#     boot (BALATRO_E2E_ISOLATE=only), beside e2e-engine and not inside it.
+#   - e2e: the aggregate — green only when e2e-engine and every e2e-match shard are (and, on
+#     the nightly and `long` runs, e2e-engine-isolated). It
 #     keeps the name of the old single job: require this one in branch protection.
 # Speed: every engine page runs the autopilot's turbo (testing/balatro-e2e/lib/turbo.ts:
 # 8 game updates per frame and a draw every 4th frame; a Lua `wait_frames` still gets full
@@ -39,8 +42,7 @@
 # game logic or RNG. Every scenario runs on every PR, the 12-ante soak (E2E-24) included.
 # The nightly schedule (and a manual run with `long: true`) runs the same jobs with turbo
 # off (real-speed frames, so the fast path is never the only one: the soak then takes its
-# "30 minutes of play") plus every engine spec file alone in a fresh boot
-# (BALATRO_E2E_ISOLATE=1).
+# "30 minutes of play") plus e2e-engine-isolated and e2e-sweep.
 # Path-filtered so unrelated PRs don't pay for it.
 # ─────────────────────────────────────────────────────────────────────────────
 name: balatro-mp-tests
@@ -143,11 +145,12 @@ jobs:
     timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.long == true) && 150 || 50 }}
     env:
       NODE_OPTIONS: --max-old-space-size=8192
-      LONG: ${{ github.event_name == 'schedule' || inputs.long == true }}
       # Per spec file (engine.test.ts): a file still running after this fails with the engine's
       # last log lines and the files after it get a fresh boot, well before the job timeout would
-      # cancel the run with no output. The long run (turbo off) keeps the 20-minute default.
-      BALATRO_E2E_SPEC_TIMEOUT_MS: ${{ (github.event_name == 'schedule' || inputs.long == true) && '' || '600000' }}
+      # cancel the run with no output. The long run (turbo off) takes about four times as long:
+      # ui_run_challenges_b_spec needs 20 to 26 minutes, so it gets 40. (Never write `&& '' ||`
+      # here: '' is falsy, so the expression gives the other side.)
+      BALATRO_E2E_SPEC_TIMEOUT_MS: ${{ (github.event_name == 'schedule' || inputs.long == true) && '2400000' || '600000' }}
       # Empty = the default turbo (testing/balatro-e2e/lib/turbo.ts); the long run: off.
       BALATRO_E2E_TURBO: ${{ (github.event_name == 'schedule' || inputs.long == true) && 'off' || '' }}
     steps:
@@ -164,9 +167,30 @@ jobs:
         run: pnpm test:balatro:e2e --project harness
 
       - name: In-engine specs (engine project)
-        env:
-          BALATRO_E2E_ISOLATE: ${{ env.LONG == 'true' && '1' || '' }}
         run: pnpm test:balatro:e2e --project engine
+
+  # Every engine spec file alone in a fresh boot, at real speed (order independence), nightly and
+  # on a `long` dispatch only. Its own runner: with the one-boot run above it took over three
+  # hours, past any single job's timeout here.
+  e2e-engine-isolated:
+    if: github.event_name == 'schedule' || inputs.long == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+      BALATRO_E2E_ISOLATE: only
+      BALATRO_E2E_SPEC_TIMEOUT_MS: '2400000'
+      BALATRO_E2E_TURBO: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-deps
+
+      - name: Use the runner's Chrome
+        uses: ./.github/actions/use-system-chrome
+
+      - name: Every engine spec alone (engine project)
+        run: pnpm test:balatro:e2e --project engine testing/balatro-e2e/engine/engine.test.ts
 
   # The full in-engine UI sweep (features/balatro/engine/lua/mp_test/specs/ui_sweep_full.lua: every
   # Collection card hovered, every button of every MP screen and overlay clicked, every MP item
@@ -265,9 +289,10 @@ jobs:
           if-no-files-found: ignore
 
   # The aggregate e2e result, under the old single job's name: it fails when e2e-engine or
-  # any e2e-match shard failed, was cancelled or was skipped.
+  # any e2e-match shard failed, was cancelled or was skipped. e2e-engine-isolated counts when it
+  # runs (nightly, `long`); on a PR or a push it is skipped.
   e2e:
-    needs: [e2e-engine, e2e-match]
+    needs: [e2e-engine, e2e-engine-isolated, e2e-match]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -276,9 +301,15 @@ jobs:
         env:
           ENGINE: ${{ needs.e2e-engine.result }}
           MATCH: ${{ needs.e2e-match.result }}
+          ISOLATED: ${{ needs.e2e-engine-isolated.result }}
+          LONG: ${{ github.event_name == 'schedule' || inputs.long == true }}
         run: |
-          echo "e2e-engine: $ENGINE; e2e-match (every shard): $MATCH"
+          echo "e2e-engine: $ENGINE; e2e-engine-isolated: $ISOLATED; e2e-match (every shard): $MATCH"
           if [ "$ENGINE" != success ] || [ "$MATCH" != success ]; then
             echo "::error::Balatro e2e failed (engine: $ENGINE, match: $MATCH)"
+            exit 1
+          fi
+          if [ "$LONG" = true ] && [ "$ISOLATED" != success ]; then
+            echo "::error::Balatro e2e failed (engine specs alone: $ISOLATED)"
             exit 1
           fi

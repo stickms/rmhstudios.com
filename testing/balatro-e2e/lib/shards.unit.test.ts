@@ -41,6 +41,14 @@ describe('match shards', () => {
   });
 });
 
+describe('the workflow', () => {
+  // `cond && '' || 'x'` is always 'x' (an empty string is falsy). That gave the nightly run the PR's 10-minute limit per
+  // engine spec file, and it failed every night.
+  it("has no `&& '' ||` expression", () => {
+    expect(readFileSync(WORKFLOW, 'utf8').split('\n').filter((l) => !/^\s*#/.test(l) && /&&\s*''\s*\|\|/.test(l))).toEqual([]);
+  });
+});
+
 describe('turbo setting', () => {
   it('defaults to 8 updates and a draw every 4th frame', () => {
     expect(turboSetting({})).toEqual(DEFAULT_TURBO);

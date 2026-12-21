@@ -54,7 +54,8 @@ the main menu between files, waiting out any screen wipe), then a second boot WI
 `engine_smoke_spec` and `sp_invariance_spec` and compares their reports with the first boot's: the golden seeds (first
 three shops, Small/Big tags and Bosses of antes 1–2 for three seeds) must be identical before MP ever loads, with MP
 loaded after every content spec mounted and unmounted its sessions, and after one more practice mount/unmount.
-`BALATRO_E2E_ISOLATE=1` adds every file alone in a fresh boot (order independence). `perf_spec` reports the MP Lua
+`BALATRO_E2E_ISOLATE=1` adds every file alone in a fresh boot (order independence); `only` runs just those, which is
+CI's nightly `e2e-engine-isolated` job. `perf_spec` reports the MP Lua
 budgets (§6.4) and the vitest output prints them.
 
 The full UI sweep (`mp_test/specs/ui_sweep_full.lua`: every Collection card hovered, every button of every MP screen and
@@ -132,6 +133,6 @@ Without a stack the project skips; `BALATRO_E2E_REQUIRE_MATCH=1` (CI) makes that
 Playwright's own build, or `CHROME_PATH=/path/to/chrome` (as `scripts/epic/browser.ts`). WebGL runs on SwiftShader
 (`lib/chromium.ts`). One 1280×720 engine page keeps about three CPU cores busy; a boot takes 20–90 s.
 `BALATRO_E2E_BOOT_TIMEOUT_MS` (default 240 000) bounds it, `BALATRO_E2E_SPEC_TIMEOUT_MS` (default 1 200 000; CI's PR
-run: 600 000) each engine spec file: 30 s before it, a file still running fails with the engine's last log lines and the
+run: 600 000, its nightly real-speed run: 2 400 000) each engine spec file: 30 s before it, a file still running fails with the engine's last log lines and the
 files after it run in a fresh boot. While a file runs, the engine project prints each test's result as it lands
 (`#   [elapsed] ok …`), so a slow file shows where it is.

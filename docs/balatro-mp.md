@@ -1567,7 +1567,9 @@ in
 a
 fresh
 boot
-(`BALATRO_E2E_ISOLATE=1`).
+(`BALATRO_E2E_ISOLATE=only`,
+job
+`e2e-engine-isolated`).
 The
 e2e
 layout,
