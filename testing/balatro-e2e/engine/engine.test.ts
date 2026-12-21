@@ -13,7 +13,7 @@
  * practice mount/unmount.
  *
  * BALATRO_E2E_ISOLATE=1 also runs every spec file alone in its own fresh boot (order
- * independence; slow, so the nightly CI run sets it).
+ * independence), and `only` runs just that: the nightly CI run gives it a job of its own.
  * Needs Chromium (Playwright's, or CHROME_PATH) — it fails, never skips, without it.
  */
 import { readdirSync } from 'node:fs';
@@ -93,6 +93,8 @@ async function runFile(page: EnginePage, file: string, ms: number): Promise<Spec
   }
 }
 
+const ISOLATE = process.env.BALATRO_E2E_ISOLATE ?? '';
+
 let stack: EngineStack;
 let first: EnginePage | null = null;
 /** A file timed out or lost the page, so later files ran in another boot. */
@@ -104,10 +106,6 @@ const failuresOf = (s: SpecSummary) =>
 
 beforeAll(async () => {
   stack = await startEngineStack();
-  first = await openEngine(stack.browser, stack.server.url, {
-    query: defaultEngineQuery(),
-    onLog: progress,
-  });
 }, 300_000);
 
 /** A fresh boot for the files after one that timed out or lost its page. */
@@ -121,11 +119,21 @@ async function reopen(): Promise<EnginePage> {
 }
 
 afterAll(async () => {
-  await first?.close().catch(() => {});
   await stack?.close();
 });
 
-describe('engine-spec harness (one boot)', () => {
+describe.skipIf(ISOLATE === 'only')('engine-spec harness (one boot)', () => {
+  beforeAll(async () => {
+    await reopen();
+  }, 300_000);
+
+  // Here and not only in the last test, which stops before its own close when a report is missing: a page left open
+  // keeps drawing in software and made every isolated boot after it several times slower.
+  afterAll(async () => {
+    await first?.close().catch(() => {});
+    first = null;
+  });
+
   it('boots the shipped core pack to the main menu with the harness installed', async () => {
     expect(first!.version).toBe('1.0.1o-FULL');
     expect(await first!.call('ping')).toBe('pong');
@@ -198,26 +206,33 @@ describe('engine-spec harness (one boot)', () => {
   );
 });
 
-describe.skipIf(process.env.BALATRO_E2E_ISOLATE !== '1')(
+describe.skipIf(ISOLATE !== '1' && ISOLATE !== 'only')(
   'engine specs in isolation (fresh boot each)',
   () => {
     for (const file of SPEC_FILES) {
       it(
         `${file} is green alone`,
         async () => {
+          const started = Date.now();
+          process.stdout.write(`# [${stamp()}] ${file} alone …\n`);
           const page = await openEngine(stack.browser, stack.server.url, {
             query: defaultEngineQuery(),
+            onLog: progress,
           });
           try {
-            const s = await page.runSpecs({ files: [file] });
-            process.stdout.write(`# ${file} alone\n${toTap(s)}\n`);
+            // runFile's watchdog, not only vitest's timeout: that one would leave the page running into the next file.
+            const s = await runFile(page, file, fileTimeout(file) - WATCHDOG_MARGIN_MS);
+            process.stdout.write(
+              `# ${file} alone (${Math.round((Date.now() - started) / 1000)} s)\n${toTap(s)}\n`,
+            );
             expect(s.tests.length).toBeGreaterThan(0);
             expect(failuresOf(s)).toEqual([]);
           } finally {
             await page.close();
           }
         },
-        FILE_TIMEOUT_MS + 300_000,
+        // The boot (BALATRO_E2E_BOOT_TIMEOUT_MS, 240 s by default) comes on top of the file.
+        fileTimeout(file) + 300_000,
       );
     }
   },
