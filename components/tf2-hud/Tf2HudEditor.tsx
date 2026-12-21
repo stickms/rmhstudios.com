@@ -595,9 +595,9 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
         {/* Kept while another tab is up, so the conversation is still there. */}
         {desktop && (assistantOpen || rightTab === 'assistant') ? (
           <div className="h-full" hidden={rightTab !== 'assistant'}>
-            <Suspense fallback={<PanelFallback />}>
+            <ArrivalSuspense fallback={<PanelFallback />}>
               <HudAssistant docked open onOpenChange={setAssistantOpen} />
-            </Suspense>
+            </ArrivalSuspense>
           </div>
         ) : null}
         <ArrivalSuspense fallback={<PanelFallback />}>
@@ -639,9 +639,9 @@ export default function Tf2HudEditor({ draft, hud, fork, embedded }: Props) {
   const center = (
     <div className="flex h-full min-h-0 flex-col">
       {live ? (
-        <Suspense fallback={<PanelFallback />}>
+        <ArrivalSuspense fallback={<PanelFallback />}>
           <LiveGame onShowCode={showCode} />
-        </Suspense>
+        </ArrivalSuspense>
       ) : (
         <>
           <PreviewToolbar />
