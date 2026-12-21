@@ -114,7 +114,6 @@ export default function CareersPage() {
     <AiPage id="careers" ground="paper" className="cr">
       <Band ground="paper" width="wide" className="cr-open" labelledBy="ai-h1">
         <Hero
-          eyebrow={t('careers.kicker', { defaultValue: 'Six places to join' })}
           title={t('careers.hero.title', { defaultValue: 'Careers' })}
           lede={t('careers.hero.line', {
             defaultValue:
@@ -137,7 +136,6 @@ export default function CareersPage() {
       <Band ground="screen" width="wide" className="cr-band" labelledBy="roles-h">
         <SectionHead
           id="roles-h"
-          eyebrow={t('careers.arbor.eyebrow', { defaultValue: 'The department' })}
           title={t('careers.arbor.title', { defaultValue: 'One neuron.' })}
           turn={t('careers.arbor.turn', { defaultValue: 'Six terminals.' })}
           lede={t('careers.arbor.lede', {

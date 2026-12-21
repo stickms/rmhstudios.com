@@ -517,7 +517,6 @@ export default function AtelierPage() {
     <div className="at" data-active={active}>
       <AtelierDefs />
       <header className="at-head fx-wrap">
-        <p className="fx-caps at-kicker">{t('nav.atelier', { defaultValue: 'Atelier' })}</p>
         <h1 className="at-title">{t('atelier.title', { defaultValue: 'From a body to a garment' })}</h1>
         <Underline />
         <p className="at-lede">
@@ -575,7 +574,6 @@ export default function AtelierPage() {
 
       <section className="at-trays fx-wrap" aria-labelledby="rmhf-notions">
         <div className="at-trays-head">
-          <p className="fx-caps at-kicker">{t('atelier.notions-kicker', { defaultValue: 'The notions tray' })}</p>
           <h2 id="rmhf-notions" className="at-h2">
             {t('atelier.notions-title', { defaultValue: 'Pick them up, throw them, watch them settle.' })}
           </h2>

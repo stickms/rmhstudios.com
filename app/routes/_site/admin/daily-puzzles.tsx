@@ -16,10 +16,6 @@ function AdminDailyPuzzlesPage() {
   return (
     <PageLayout
       title={t('page-title', { defaultValue: 'Daily puzzles' })}
-      description={t('page-description', {
-        defaultValue:
-          'The coming puzzles with their answers, what players reported, and a way to replace one before its day starts.',
-      })}
       backTo="/admin"
     >
       <AdminBody>

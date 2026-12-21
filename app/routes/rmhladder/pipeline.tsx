@@ -176,7 +176,6 @@ function PipelinePage() {
       <div className="lxr-wrap lxr-paper">
         <header className="lxr-head">
           <div>
-            <p className="lxr-head__kicker">{t('pipeline.kicker', { ns: 'c-rmhladder', defaultValue: 'Your applications' })}</p>
             <h1 className="lxr-head__title">{t('pipeline.title', { ns: 'c-rmhladder', defaultValue: 'Every application in its bay' })}</h1>
             <p className="lxr-head__stats">
               {t('pipeline.stats', {

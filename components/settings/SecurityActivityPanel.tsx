@@ -271,9 +271,6 @@ export function SecurityActivityPanel() {
       ) : items.length === 0 ? (
         <EmptyState
           title={t('empty-title', { defaultValue: 'No activity yet.' })}
-          description={t('empty-description', {
-            defaultValue: 'Sign-ins and changes to your account will appear here.',
-          })}
         />
       ) : (
         <ul className={cn('mt-2', arrival)}>

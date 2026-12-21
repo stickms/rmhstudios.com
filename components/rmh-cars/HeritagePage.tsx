@@ -131,7 +131,6 @@ export function HeritagePage() {
   return (
     <div className="rmhc-pg hr-page" data-pg="heritage">
       <header className="hr-head rmhc-head">
-        <p className="rmhc-head-kicker">{t('heritage-kicker', { defaultValue: 'Heritage' })}</p>
         <h1 className="rmhc-head-title">{t('heritage-title', { defaultValue: 'From coach-house to kerb' })}</h1>
         <p className="hr-line">
           {t('heritage-line', {
@@ -223,7 +222,6 @@ export function HeritagePage() {
 
         <section className="hr-lexicon" aria-labelledby="hr-words-h">
           <div className="hr-lex-head">
-            <p className="hr-kicker">{t('heritage-words-kicker', { defaultValue: 'Lexicon' })}</p>
             <h2 className="hr-lex-title" id="hr-words-h">
               {t('heritage-words-title', { defaultValue: 'Words the coach-house left behind' })}
             </h2>

@@ -58,9 +58,6 @@ function SecuritySettingsPage() {
   return (
     <PageLayout
       title={title}
-      description={t('security-subtitle-sessions', {
-        defaultValue: 'How you sign in, where you are signed in, and your account standing.',
-      })}
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

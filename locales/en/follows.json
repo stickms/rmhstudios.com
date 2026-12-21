@@ -11,7 +11,6 @@
   "bulk-unfollow-title_other": "Unfollow {{count}} accounts?",
   "bulk-unfollowed_one": "Unfollowed {{count}} account",
   "bulk-unfollowed_other": "Unfollowed {{count}} accounts",
-  "description": "See who you follow and who follows you, and tidy up either list.",
   "empty-filtered": "Nobody matches",
   "empty-filtered-description": "Change the search or the filter to see more.",
   "empty-followers": "Nobody follows you yet",

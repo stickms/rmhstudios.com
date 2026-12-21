@@ -296,7 +296,6 @@ function ApplicationForm({
       <div className="space-y-3 py-5">
         <div>
           <h3 className="site-section-label">{t('which-class-drive', { defaultValue: 'Which class will you drive?' })}</h3>
-          <p className="mt-2 text-xs text-site-text-muted">{t('class-hint', { defaultValue: 'Pick the option that best matches your vehicle.' })}</p>
         </div>
         <Tabs
           size="sm"

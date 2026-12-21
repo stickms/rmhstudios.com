@@ -148,7 +148,6 @@ export default function ModelsPage() {
     <AiPage id="models" ground="screen">
       <Band ground="screen" width="wide" className="ai-models-open" labelledBy="ai-h1">
         <Hero
-          eyebrow={t('models.eyebrow', { defaultValue: 'Neuron models' })}
           title={t('models.hero.title-2', { defaultValue: 'Five models.' })}
           turn={t('models.hero.turn', { defaultValue: 'Each one runs on this page.' })}
           lede={t('models.hero.line', {
@@ -161,7 +160,6 @@ export default function ModelsPage() {
       <Band ground="screen" width="wide" className="ai-models-rack" labelledBy="rack-h" tight>
         <SectionHead
           id="rack-h"
-          eyebrow={t('models.rack.eyebrow', { defaultValue: 'The rack' })}
           title={t('models.rack.title', { defaultValue: 'Every trace is a real run' })}
           lede={t('models.rack.how', {
             defaultValue:
@@ -258,7 +256,6 @@ export default function ModelsPage() {
       <Band ground="paper" width="text" className="ai-models-choose" labelledBy="choose-h">
         <SectionHead
           id="choose-h"
-          eyebrow={t('models.choose.eyebrow', { defaultValue: 'Choosing one' })}
           title={t('models.choose.title', { defaultValue: 'How the Emulator chooses' })}
         />
         <Fill>

@@ -277,7 +277,6 @@ export default function MethodPage() {
         <SectionHead
           id="mt-bench-h"
           align="center"
-          eyebrow={t('method.bench.eyebrow', { defaultValue: 'Two runs, three verdicts' })}
           title={t('method.bench.title', { defaultValue: 'The bench' })}
           lede={t('method.bench.lede', {
             defaultValue:
@@ -355,7 +354,6 @@ export default function MethodPage() {
       <Band ground="paper" width="wide" className="mt-levels" labelledBy="levels-h">
         <SectionHead
           id="levels-h"
-          eyebrow={t('method.levels.eyebrow', { defaultValue: 'Agreement' })}
           title={t('method.levels.title', { defaultValue: 'Three kinds of agreement' })}
           lede={t('method.levels.lede', {
             defaultValue: 'Only one of them is usually achievable for a spiking network, and it is the least intuitive.',
@@ -379,7 +377,6 @@ export default function MethodPage() {
       <Band ground="sheet" width="wide" className="mt-stats" labelledBy="stats-h">
         <SectionHead
           id="stats-h"
-          eyebrow={t('method.stats.eyebrow', { defaultValue: 'Measures' })}
           title={t('method.stats.title', { defaultValue: 'The statistics' })}
         />
         <ol className="ai-tiles">
@@ -392,7 +389,6 @@ export default function MethodPage() {
       <Band ground="paper" width="text" className="mt-sep" labelledBy="sep-h">
         <SectionHead
           id="sep-h"
-          eyebrow={t('method.sep.eyebrow', { defaultValue: 'Order of checks' })}
           title={t('method.sep.title', { defaultValue: 'Numerical error, then model error' })}
         />
         <Fill>
@@ -416,7 +412,6 @@ export default function MethodPage() {
       <Band ground="screen" width="wide" className="mt-fail" labelledBy="fail-h">
         <SectionHead
           id="fail-h"
-          eyebrow={t('method.fail.eyebrow', { defaultValue: 'What goes wrong' })}
           title={t('method.fail.title', { defaultValue: 'Failure modes we look for' })}
         />
         <ol className="mt-fails">

@@ -51,7 +51,8 @@ export interface SettingsDestination {
   icon: LucideIcon;
   /** English fallback; the hub runs these through `t()`. */
   label: string;
-  hint: string;
+  /** One line under the label, only when the label alone does not say what is inside. */
+  hint?: string;
   /**
    * Extra search terms that do not appear in the label or hint. This is where
    * the words people actually type go — "dark mode", "block", "2fa".
@@ -88,8 +89,7 @@ export const SETTINGS_DESTINATIONS: SettingsDestination[] = [
     group: 'personalization',
     icon: SlidersHorizontal,
     label: 'Sidebar',
-    hint: 'Order or hide the places in the desktop sidebar',
-    keywords: 'layout nav navigation rail arrange customize reorder hide tabs',
+    keywords: 'layout nav navigation rail arrange customize reorder hide tabs order places desktop',
   },
   {
     id: 'notifications',
@@ -109,8 +109,7 @@ export const SETTINGS_DESTINATIONS: SettingsDestination[] = [
     group: 'personalization',
     icon: Keyboard,
     label: 'Keyboard',
-    hint: 'Turn single-key shortcuts off, or change any shortcut',
-    keywords: 'shortcuts hotkeys keys remap rebind accessibility speech voice switch single character alt option',
+    keywords: 'shortcuts hotkeys keys remap rebind accessibility speech voice switch single character alt option turn off change',
   },
 
   // ── Content ──
@@ -136,8 +135,7 @@ export const SETTINGS_DESTINATIONS: SettingsDestination[] = [
     group: 'content',
     icon: Trash2,
     label: 'Trash',
-    hint: 'Restore something you deleted, or clear out a lot at once',
-    keywords: 'deleted recycle bin restore undelete bulk cleanup purge',
+    keywords: 'deleted recycle bin restore undelete bulk cleanup purge clear out',
     requiresAuth: true,
   },
 
@@ -169,8 +167,7 @@ export const SETTINGS_DESTINATIONS: SettingsDestination[] = [
     group: 'account',
     icon: CloudUpload,
     label: 'Cloud saves',
-    hint: 'Back up, restore or delete your game saves, and see earlier versions',
-    keywords: 'game save backup restore download snapshot history progress void breaker neon driftway balatro',
+    keywords: 'game save backup restore download snapshot history progress void breaker neon driftway balatro back up earlier versions',
     requiresAuth: true,
   },
   {
@@ -179,8 +176,7 @@ export const SETTINGS_DESTINATIONS: SettingsDestination[] = [
     group: 'account',
     icon: Clapperboard,
     label: 'Replays',
-    hint: 'Your saved game replays: make one public or unlisted, or delete it',
-    keywords: 'replay run recording ghost speedrun proof lights out slice it visibility public unlisted delete',
+    keywords: 'replay run recording ghost speedrun proof lights out slice it visibility public unlisted delete saved make public',
     requiresAuth: true,
   },
   {
@@ -189,8 +185,7 @@ export const SETTINGS_DESTINATIONS: SettingsDestination[] = [
     group: 'account',
     icon: UserX,
     label: 'Blocked and muted',
-    hint: 'Everyone you blocked or muted, with the date, and unblock or unmute them',
-    keywords: 'block unblock mute unmute blocked muted people accounts safety hide',
+    keywords: 'block unblock mute unmute blocked muted people accounts safety hide everyone date',
     requiresAuth: true,
   },
   // Sprint 06
@@ -201,8 +196,7 @@ export const SETTINGS_DESTINATIONS: SettingsDestination[] = [
     group: 'account',
     icon: MessageSquareText,
     label: 'Your feedback',
-    hint: 'What you sent us, where it stands, and any reply',
-    keywords: 'feedback report bug problem accessibility send reply',
+    keywords: 'feedback report bug problem accessibility send reply sent status answer',
     requiresAuth: true,
   },
   // Sprint 07
@@ -238,8 +232,7 @@ export const SETTINGS_DESTINATIONS: SettingsDestination[] = [
     group: 'account',
     icon: ListChecks,
     label: 'Lists you are on',
-    hint: 'The public lists that include you, and leaving them',
-    keywords: 'lists on added member leave remove me curated public unlisted',
+    keywords: 'lists on added member leave remove me curated public unlisted include leaving',
     requiresAuth: true,
   },
 
@@ -300,7 +293,7 @@ export function filterSettings(destinations: SettingsDestination[], query: strin
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return destinations;
   return destinations.filter((d) => {
-    const haystack = `${d.label} ${d.hint} ${d.keywords}`.toLowerCase();
+    const haystack = `${d.label} ${d.hint ?? ''} ${d.keywords}`.toLowerCase();
     return terms.every((term) => haystack.includes(term));
   });
 }

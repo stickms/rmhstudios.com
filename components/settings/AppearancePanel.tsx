@@ -123,7 +123,6 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
       ) : null}
       <Section
         title={t('display', { defaultValue: 'Display' })}
-        description={t('display-desc', { defaultValue: 'How the page reads on this device.' })}
       >
         <ThemePicker owned={ownedThemes} />
         <SettingsSelectRow
@@ -138,9 +137,6 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
         />
         <ToggleRow
           label={t('readable-font', { defaultValue: 'Readable font' })}
-          description={t('readable-font-hint', {
-            defaultValue: 'A plainer, more legible font for running text.',
-          })}
           checked={store.readableFont}
           onChange={setReadableFont}
         />

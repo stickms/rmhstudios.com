@@ -140,7 +140,6 @@ export default function StudioPage({ look }: { look?: string }) {
   return (
     <div className="sv">
       <header className="sv-head fx-wrap">
-        <p className="fx-caps sv-kicker">{t('nav.studio', { defaultValue: 'Studio' })}</p>
         <h1 className="sv-title">
           {current ? current.copy.name : t('studio.title', { defaultValue: 'The fitting room' })}
         </h1>

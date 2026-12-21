@@ -220,9 +220,7 @@ export function SendLaterMenu({
               })}
             </DialogTitle>
             <DialogDescription>
-              {t('custom-description', {
-                defaultValue: 'Choose when this message is sent. Between a minute and 30 days from now.',
-              })}
+              {t('custom-range', { defaultValue: 'Between a minute and 30 days from now.' })}
             </DialogDescription>
           </DialogHeader>
           <ScheduleControl

@@ -92,10 +92,6 @@ function AdminAlbumsPage() {
     <PageLayout
       title={t('albums-title', { defaultValue: 'Library Albums' })}
       backTo="/admin"
-      description={t('albums-intro', {
-        defaultValue:
-          'Create an album, then bulk-upload photos and videos. Images are compressed to WebP and videos transcoded before being stored in object storage.',
-      })}
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
     >
       <AdminBody>
@@ -137,9 +133,6 @@ function AdminAlbumsPage() {
             className={arrival}
             icon={Images}
             title={t('albums-empty', { defaultValue: 'No albums yet' })}
-            description={t('albums-empty-hint', {
-              defaultValue: 'Create one above to get started.',
-            })}
           />
         ) : (
           <div className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3', arrival)}>

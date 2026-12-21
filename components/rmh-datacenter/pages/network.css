@@ -34,9 +34,6 @@
   margin-inline: auto;
   padding: clamp(24px, 4vw, 40px) var(--nw-pad) clamp(16px, 2.4vw, 28px);
 }
-.nw-page .nw-kicker {
-  margin: 0 0 10px;
-}
 .nw-page .nw-h1 {
   margin: 0;
   max-inline-size: 20ch;

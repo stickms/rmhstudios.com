@@ -31,13 +31,13 @@ export const Route = createFileRoute('/_site/settings/')({
   component: SettingsPage,
 });
 
-/** A destination: name and one line on the left, a chevron at the end, on a rule. */
-function DestinationRow({ to, label, hint }: { to: string; label: string; hint: string }) {
+/** A destination: the name, and one line when the name does not say enough, on the left, a chevron at the end, on a rule. */
+function DestinationRow({ to, label, hint }: { to: string; label: string; hint?: string }) {
   return (
     <Link to={to} className="settings-row">
       <span className="settings-row__text">
         <span className="settings-row__name block">{label}</span>
-        <span className="settings-row__hint block">{hint}</span>
+        {hint ? <span className="settings-row__hint block">{hint}</span> : null}
       </span>
       <ChevronRight className="settings-row__mark rtl:-scale-x-100" aria-hidden />
     </Link>
@@ -96,9 +96,6 @@ function SettingsPage() {
   return (
     <PageLayout
       title={t('settings-title', { defaultValue: 'Settings' })}
-      description={t('settings-subtitle', {
-        defaultValue: 'Appearance, language, notifications, and your account.',
-      })}
     >
       <div data-slot="page-controls" className="mb-2 max-w-md">
         <SearchField
@@ -151,9 +148,6 @@ function SettingsPage() {
           <SettingsSection
             id="notifications"
             title={t('settings-alerts', { defaultValue: 'Alerts' })}
-            description={t('settings-alerts-hint', {
-              defaultValue: 'What notifies you, where, and when it stays quiet.',
-            })}
           >
             {!isPending && !signedIn ? signInPrompt : <div>{alertItems.map(row)}</div>}
           </SettingsSection>
@@ -184,9 +178,6 @@ function SettingsPage() {
               <DestinationRow
                 to={`/u/${handle}`}
                 label={t('settings-account-profile', { defaultValue: 'View your profile' })}
-                hint={t('settings-account-profile-hint', {
-                  defaultValue: 'Your public page and posts',
-                })}
               />
             )}
           </div>

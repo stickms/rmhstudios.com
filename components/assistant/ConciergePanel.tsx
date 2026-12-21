@@ -226,11 +226,6 @@ export function ConciergePanel({ className }: { className?: string }) {
                 defaultValue: 'Ask the RMH concierge',
               })}
             </h2>
-            <p className="mt-2 text-sm text-site-text-muted">
-              {t('concierge-subtitle', {
-                defaultValue: 'Questions about games, apps, coins, or where to find something? Ask away.',
-              })}
-            </p>
           </div>
         ) : (
           <div className="mx-auto flex max-w-2xl flex-col gap-4">

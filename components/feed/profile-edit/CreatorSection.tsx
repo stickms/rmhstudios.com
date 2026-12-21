@@ -40,11 +40,6 @@ export function CreatorSection({
             <h3 className="font-semibold text-site-text">
               {t('creator-support', { defaultValue: 'Creator support' })}
             </h3>
-            <p className="text-sm text-site-text-muted">
-              {t('creator-support-hint', {
-                defaultValue: 'Set optional goals and membership pricing for supporters.',
-              })}
-            </p>
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -138,11 +133,6 @@ export function CreatorSection({
             <h3 className="font-semibold text-site-text">
               {t('profile-soundtrack', { defaultValue: 'Profile soundtrack' })}
             </h3>
-            <p className="text-sm text-site-text-muted">
-              {t('profile-soundtrack-hint', {
-                defaultValue: 'Pick a song visitors can play from your cover.',
-              })}
-            </p>
           </div>
         </div>
         <SpotifySongSearch selected={form.selectedSong} onSelect={form.setSelectedSong} />
@@ -157,12 +147,6 @@ export function CreatorSection({
             <h3 className="font-semibold text-site-text">
               {t('profile-look', { defaultValue: 'Profile look' })}
             </h3>
-            <p className="mt-1 text-sm text-site-text-muted">
-              {t('profile-look-hint', {
-                defaultValue:
-                  'Equip themes, frames, badges, and banners from profile customization.',
-              })}
-            </p>
             <Button
               type="button"
               variant="default"

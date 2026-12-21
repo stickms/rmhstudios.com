@@ -100,10 +100,6 @@ function CreateLayout() {
       <StorefrontStyles />
       <PageLayout
         title={t('create', { defaultValue: 'Create' })}
-        description={t('studio-sub', {
-          defaultValue:
-            'Generate shareable pages, dive into our games and apps, and craft AI personas — your whole creative toolkit in one place.',
-        })}
       >
         {/* `.cstudio-screen` stays as the wrapper: it declares
             the sticky-group height every `.cstudio-*` descendant reads. What

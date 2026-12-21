@@ -62,10 +62,6 @@ export function CreditsPage() {
   return (
     <PageLayout
       title={t('credits-title', { defaultValue: 'Credits' })}
-      description={t('credits-description', {
-        defaultValue:
-          'The pictures, fonts, sounds and code by other people that this site uses, with their authors and licences.',
-      })}
     >
       <div className="credits" data-slot="credits">
         <div className="credits__controls">

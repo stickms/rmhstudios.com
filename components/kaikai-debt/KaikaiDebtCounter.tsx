@@ -204,11 +204,6 @@ export function KaikaiDebtCounter({ snapshot }: { snapshot: DebtSnapshot }) {
       <main id="main-content" className="mx-auto w-full max-w-3xl px-4 pt-4 pb-12 sm:pt-8">
         <div className="flex flex-col gap-4 sm:gap-6">
           <div className="flex flex-col gap-2">
-            <p className="site-kicker text-site-text-muted">
-              {t('page.kicker', {
-                defaultValue: 'RMH Studios presents',
-              })}
-            </p>
             <h1 className="font-display text-2xl font-semibold text-balance text-site-text sm:text-4xl">
               {t('page.title', {
                 defaultValue: 'The Kaikai Debt Counter',

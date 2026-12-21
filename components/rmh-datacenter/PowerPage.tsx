@@ -195,7 +195,6 @@ export default function PowerPage() {
 
       <section className="pw-walk" aria-labelledby="pw-s1">
         <div className="pw-walk-head">
-          <p className="dc-label pw-kicker">{t('pow-s1-kicker', { defaultValue: 'The train' })}</p>
           <h2 id="pw-s1" className="pw-h2">
             {t('pow-s1-heading', { defaultValue: 'From the substation to the PDU' })}
           </h2>
@@ -279,7 +278,6 @@ export default function PowerPage() {
 
       <section className="pw-eff" aria-labelledby="pw-s2">
         <div className="pw-eff-head">
-          <p className="dc-label pw-kicker">{t('pow-s2-kicker', { defaultValue: 'Efficiency' })}</p>
           <h2 id="pw-s2" className="pw-h2">
             {t('pow-s2-heading', { defaultValue: 'PUE per campus, worst included' })}
           </h2>
@@ -336,7 +334,6 @@ export default function PowerPage() {
 
       <section className="pw-heat" aria-labelledby="pw-s4">
         <div>
-          <p className="dc-label pw-kicker">{t('pow-s4-kicker', { defaultValue: 'Afterwards' })}</p>
           <h2 id="pw-s4" className="pw-h2">
             {t('pow-s4-heading', { defaultValue: 'The heat has somewhere to go' })}
           </h2>
@@ -378,7 +375,6 @@ export default function PowerPage() {
       </section>
 
       <section className="pw-cta" aria-labelledby="pw-cta-h">
-        <p className="dc-label pw-kicker">{t('pow-cta-kicker', { defaultValue: 'Reporting' })}</p>
         <h2 id="pw-cta-h" className="pw-h2">
           {t('pow-cta-heading', { defaultValue: 'Your share of all of this, monthly' })}
         </h2>

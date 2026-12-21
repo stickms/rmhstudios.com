@@ -64,9 +64,6 @@ function PrivacySettingsPage() {
   return (
     <PageLayout
       title={title}
-      description={t('privacy-subtitle-full', {
-        defaultValue: 'Who sees you and can reach you, and the data tied to your account.',
-      })}
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

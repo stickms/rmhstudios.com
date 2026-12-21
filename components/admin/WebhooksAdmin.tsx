@@ -221,7 +221,6 @@ export function WebhooksAdmin({
       ) : rows.length === 0 ? (
         <EmptyState
           title={t('empty-title', { defaultValue: 'No webhooks match' })}
-          description={t('empty-description', { defaultValue: 'Change a filter to see more webhooks.' })}
         />
       ) : (
         <div className={arrival}>

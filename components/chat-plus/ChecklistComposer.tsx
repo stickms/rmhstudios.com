@@ -83,9 +83,7 @@ export function ChecklistComposer({
                 })}
               </DialogTitle>
               <DialogDescription>
-                {t('checklist-help', {
-                  defaultValue: 'Everyone in this chat can tick items off. Good for who is bringing what.',
-                })}
+                {t('checklist-shared', { defaultValue: 'Everyone in this chat can tick items off.' })}
               </DialogDescription>
             </DialogHeader>
             <form

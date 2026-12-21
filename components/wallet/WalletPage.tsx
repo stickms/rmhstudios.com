@@ -122,9 +122,6 @@ export function WalletPage({
   return (
     <PageLayout
       title={t('wallet-title', { defaultValue: 'Wallet' })}
-      description={t('wallet-subtitle', {
-        defaultValue: 'Your coins, goals, monthly statements, community pots and gifts.',
-      })}
     >
       {!signedIn && !isPending ? (
         <SignedOutPrompt

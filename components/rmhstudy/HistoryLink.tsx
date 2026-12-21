@@ -19,11 +19,6 @@ export default function HistoryLink() {
             defaultValue: 'Focus history',
           })}
         </h3>
-        <p className="text-sm text-app-text-muted">
-          {t('link-sub', {
-            defaultValue: 'See your focus time by day and week, and set a weekly goal.',
-          })}
-        </p>
       </div>
       <ArrowRight className="h-5 w-5 shrink-0 text-app-text-muted transition-transform group-hover:translate-x-1" />
     </Link>

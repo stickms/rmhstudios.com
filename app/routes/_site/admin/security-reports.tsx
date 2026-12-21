@@ -126,9 +126,6 @@ function AdminSecurityReportsPage() {
   return (
     <PageLayout
       title={t('security-reports-title', { defaultValue: 'Security Reports' })}
-      description={t('security-reports-description', {
-        defaultValue: 'Triage and resolve bug-bounty submissions from the /security page.',
-      })}
       backTo="/admin"
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
     >

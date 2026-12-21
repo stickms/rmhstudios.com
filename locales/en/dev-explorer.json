@@ -23,7 +23,7 @@
   "list-filter-placeholder": "Filter by method, path, summary or scope",
   "list-heading": "Endpoints",
   "page-back": "Developer API",
-  "page-description": "Pick an endpoint, fill in its parameters and send a request with your key. Test keys return sample data and change nothing.",
+  "page-test-keys": "Test keys return sample data and change nothing.",
   "page-title": "API explorer",
   "param-path": "path",
   "param-query": "query",

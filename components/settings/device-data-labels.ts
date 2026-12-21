@@ -9,7 +9,7 @@ import type { TFunction } from 'i18next';
 
 export interface DeviceStoreText {
   label: string;
-  hint: string;
+  hint?: string;
 }
 
 /** Translated label and hint per registry id (namespace `device-data`). */
@@ -17,14 +17,9 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
   return {
     studio: {
       label: t('store-studio', { ns: 'device-data', defaultValue: 'Studio projects and samples' }),
-      hint: t('store-studio-hint', {
-        ns: 'device-data',
-        defaultValue: 'Projects, recorded samples and presets from the Studio',
-      }),
     },
     drafts: {
       label: t('store-drafts', { ns: 'device-data', defaultValue: 'Unsent drafts' }),
-      hint: t('store-drafts-hint', { ns: 'device-data', defaultValue: 'Writing you have not sent yet' }),
     },
     'library-reader': {
       label: t('store-library-reader', { ns: 'device-data', defaultValue: 'Library reader' }),
@@ -32,10 +27,6 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     },
     'tf2-hud-drafts': {
       label: t('store-tf2-hud-drafts', { ns: 'device-data', defaultValue: 'HUD drafts' }),
-      hint: t('store-tf2-hud-drafts-hint', {
-        ns: 'device-data',
-        defaultValue: 'Custom HUD drafts from the HUD editor',
-      }),
     },
     'balatro-runs': {
       label: t('store-balatro-runs', { ns: 'device-data', defaultValue: 'Balatro matches' }),
@@ -50,7 +41,6 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     },
     'hearthworks-saves': {
       label: t('store-hearthworks-saves', { ns: 'device-data', defaultValue: 'Hearthworks worlds' }),
-      hint: t('store-hearthworks-saves-hint', { ns: 'device-data', defaultValue: 'Saved Hearthworks worlds' }),
     },
     'mjify-presets': {
       label: t('store-mjify-presets', { ns: 'device-data', defaultValue: 'MJify presets' }),
@@ -61,10 +51,6 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     },
     'offline-caches': {
       label: t('store-offline-caches', { ns: 'device-data', defaultValue: 'Offline caches' }),
-      hint: t('store-offline-caches-hint', {
-        ns: 'device-data',
-        defaultValue: 'Pages and images kept for offline use',
-      }),
     },
     'draft-keys': {
       label: t('store-draft-keys', { ns: 'device-data', defaultValue: 'Saved drafts' }),
@@ -121,10 +107,6 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     // s11-11 type-layouts
     'rmhtype-layout': {
       label: t('store-rmhtype-layout', { ns: 'device-data', defaultValue: 'RMHType keyboard layout' }),
-      hint: t('store-rmhtype-layout-hint', {
-        ns: 'device-data',
-        defaultValue: 'The keyboard layout you chose for the typing lessons and key statistics',
-      }),
     },
     // s11-16 rmhtube-subtitles
     'rmhtube-subtitles': {

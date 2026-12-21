@@ -102,7 +102,6 @@ function AdminUserBuildsPage() {
   return (
     <PageLayout
       title={t("manage-user-builds", { defaultValue: "Manage User Builds" })}
-      description={t("user-builds-description", { defaultValue: "Search, moderate, and manage all user-submitted builds." })}
       backTo="/admin"
       backLabel={t("back-to-admin", { defaultValue: "Back to admin" })}
     >

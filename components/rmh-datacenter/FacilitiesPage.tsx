@@ -324,7 +324,6 @@ export default function FacilitiesPage() {
 
       <section className="fs-security" aria-labelledby="fs-sec-h">
         <div className="fs-sec-copy">
-          <p className="dc-label fs-kicker">{t('fac-sec-kicker', { defaultValue: 'Getting in' })}</p>
           <h2 id="fs-sec-h" className="fs-h2">
             {t('fac-sec-heading', { defaultValue: 'Five layers between the road and your cage' })}
           </h2>
@@ -348,7 +347,6 @@ export default function FacilitiesPage() {
       </section>
 
       <section className="fs-cta" aria-labelledby="fs-cta-h">
-        <p className="dc-label fs-kicker">{t('fac-cta-kicker', { defaultValue: 'Site tour' })}</p>
         <h2 id="fs-cta-h" className="fs-h2">
           {t('fac-cta-heading', { defaultValue: 'Walk the hall before you sign for it' })}
         </h2>

@@ -218,7 +218,6 @@ export default function LookbookPage() {
   return (
     <div className="lb">
       <header className="lb-head fx-wrap">
-        <p className="fx-caps lb-kicker">{t('nav.lookbook', { defaultValue: 'Lookbook' })}</p>
         <h1 className="lb-title">
           <span>{t('lookbook.cs.title-1', { defaultValue: 'Contact' })}</span>{' '}
           <span>{t('lookbook.cs.title-2', { defaultValue: 'sheet' })}</span>

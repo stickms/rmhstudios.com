@@ -49,7 +49,6 @@ export function EndScreen({ run, status, achievements, unlockedAscension, onMenu
         <path d="M30 20 H170 L190 75 H10 Z" fill="url(#sf-ingot-g)" stroke={won ? '#FFD27A' : '#6A5040'} strokeWidth={2} />
         <path d="M40 30 H160" stroke={won ? '#FFF1C2' : '#7A6050'} strokeOpacity={0.6} strokeWidth={2} />
       </svg>
-      <span className="sf-label">{won ? t('end.won-kicker', { defaultValue: 'The forge is yours' }) : t('end.lost-kicker', { defaultValue: 'The fire went out' })}</span>
       <h2 id="sf-end-title" className="sf-title sf-title-xl">
         {won ? t('end.won', { defaultValue: 'Victory' }) : t('end.lost', { defaultValue: 'Run over' })}
       </h2>

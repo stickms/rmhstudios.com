@@ -25,9 +25,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.co-page .co-kicker {
-  margin: 0 0 12px;
-}
 .co-page .co-head {
   max-inline-size: 1360px;
   margin-inline: auto;

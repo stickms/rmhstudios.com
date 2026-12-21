@@ -162,7 +162,8 @@ describe('device registry', () => {
     expect(Object.keys(text).sort()).toEqual(DEVICE_STORES.map((s) => s.id).sort());
     for (const v of Object.values(text)) {
       expect(v.label.length).toBeGreaterThan(0);
-      expect(v.hint.length).toBeGreaterThan(0);
+      // A hint is optional: a label that says what is stored carries none.
+      expect(v.hint).not.toBe('');
     }
   });
 });

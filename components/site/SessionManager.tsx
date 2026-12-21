@@ -188,8 +188,8 @@ export function SessionManager() {
       title={t('sessions-title', {
         defaultValue: 'Active sessions',
       })}
-      description={t('sessions-description', {
-        defaultValue: 'Devices currently signed in to your account. Revoke any you don’t recognize.',
+      description={t('sessions-revoke-unknown', {
+        defaultValue: 'Revoke any you don’t recognize.',
       })}
     >
       {loading ? (

@@ -25,9 +25,6 @@ export function DelightAdminPage() {
       title={t('admin-title', {
         defaultValue: 'Delight tools',
       })}
-      description={t('admin-desc-2', {
-        defaultValue: 'Run the site hunt, curate the museum, flip April Fools, review translations.',
-      })}
       backTo="/admin"
     >
       <AdminBody>

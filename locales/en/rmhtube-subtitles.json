@@ -29,7 +29,6 @@
   "queue-subtitles": "Subtitles",
   "remove": "Remove",
   "send-failed": "Couldn't send the subtitles. Check your connection.",
-  "size-desc": "How large subtitles are drawn over the video",
   "size-label": "Subtitle size",
   "size-large": "Large",
   "size-medium": "Medium",

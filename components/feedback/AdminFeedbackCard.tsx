@@ -23,9 +23,6 @@ export function AdminFeedbackCard() {
       title={t('card-title', {
         defaultValue: 'Feedback',
       })}
-      description={t('card-description', {
-        defaultValue: 'Read what members sent with its context, reply, and close it with an outcome.',
-      })}
       badge={
         fresh > 0 ? (
           <Badge variant="danger" icon={false}>

@@ -147,7 +147,6 @@ export function StateMap({
           </div>
         ) : (
           <div className="mp__key">
-            <p className="mp__folio-no">{t('map.folioKey', { defaultValue: 'Folio · how to read a tile' })}</p>
             <h3 className="mp__state">
               {t('map.pick', {
                 defaultValue: 'Pick a state',

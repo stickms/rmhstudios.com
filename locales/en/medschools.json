@@ -1106,7 +1106,7 @@
   "timeline-entry": "{{milestone}} · {{school}}",
   "timeline-entry-school": "· {{school}}",
   "timeline-heading": "Timeline",
-  "timeline-note": "Your own dates, oldest first. Only you can see this.",
+  "timeline-private": "Only you can see this.",
   "timeline-wait_one": "{{n}} day after {{since}}",
   "timeline-wait_other": "{{n}} days after {{since}}",
   "title": "Med Schools aliases",

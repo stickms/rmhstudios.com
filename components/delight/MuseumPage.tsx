@@ -35,9 +35,6 @@ export function MuseumPage() {
       title={t('museum-title', {
         defaultValue: 'Site museum',
       })}
-      description={t('museum-desc', {
-        defaultValue: 'How the site has looked and grown, era by era.',
-      })}
     >
       <div className="pt-4 pb-12">
         {q.isPending ? (

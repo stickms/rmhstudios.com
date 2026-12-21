@@ -212,10 +212,6 @@ export function FeedsPage({
   return (
     <PageLayout
       title={t('feeds-hub-title', { defaultValue: 'Feeds' })}
-      description={t('feeds-hub-desc', {
-        defaultValue:
-          'Feeds, lists of accounts, saved searches and keyword alerts: everything you follow by person, tag or term.',
-      })}
     >
       {session && (
         <PageTabs

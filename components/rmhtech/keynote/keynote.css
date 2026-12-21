@@ -206,12 +206,6 @@
   margin-inline: auto;
   text-align: center;
 }
-.kn-hall-kicker {
-  margin: 0 0 10px;
-  font: 600 clamp(19px, 2vw, 24px) / 1.2 var(--ai-font-text);
-  letter-spacing: -0.015em;
-  color: #ff9f0a;
-}
 .kn-hall-title {
   margin: 0;
   font: 600 clamp(40px, 5.6vw, 80px) / 1.05 var(--ai-font-display);

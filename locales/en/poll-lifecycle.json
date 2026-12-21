@@ -13,7 +13,6 @@
   "extend-3-days": "Extend by 3 days",
   "extend-7-days": "Extend by 7 days",
   "extend-cancel": "Cancel",
-  "extend-description": "Give people more time to vote. The poll closes later; nothing else changes.",
   "extend-done": "Poll extended",
   "extend-error": "Could not extend the poll",
   "extend-limit-hint": "A poll can run for 30 days from its post at most.",

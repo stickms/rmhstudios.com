@@ -359,9 +359,6 @@ export default function EmojiCinemaGame({ playerId }: MinigameProps) {
             <>
               <span className="text-4xl">🎥</span>
               <h2 className="text-xl font-bold text-app-text">{t("choose-your-movie", { defaultValue: "Choose Your Movie" })}</h2>
-              <p className="text-sm text-app-text-muted mb-2">
-                {t("pick-movie-instruction", { defaultValue: "Pick the movie you want to describe with emojis" })}
-              </p>
               <div className="flex flex-col gap-3 w-full max-w-sm">
                 {movieChoices.map((movie) => (
                   <button

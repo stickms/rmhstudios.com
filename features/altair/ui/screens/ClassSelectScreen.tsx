@@ -121,11 +121,6 @@ export default function ClassSelectScreen({ onSelect, onBack }: ClassSelectScree
           defaultValue: 'Choose Your Class',
         })}
       </h2>
-      <p className="text-sm text-(--altair-text-muted) mb-6">
-        {t('select-class-prompt', {
-          defaultValue: 'Select a class to begin your run',
-        })}
-      </p>
 
       {/* Class grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">

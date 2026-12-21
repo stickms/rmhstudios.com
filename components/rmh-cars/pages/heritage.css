@@ -48,14 +48,6 @@
   }
 }
 
-.rmhc-root .hr-kicker {
-  font-family: var(--hr-mono);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--pg-muted);
-}
-
 /* ── the road ── */
 .rmhc-root .hr-road-wrap {
   display: grid;

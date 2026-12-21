@@ -228,10 +228,7 @@ export function BulkCleanupPanel() {
         {t('bulk-heading', { defaultValue: 'Bulk cleanup' })}
       </h2>
       <p className="mt-1 text-sm text-site-text-muted">
-        {t('bulk-subheading', {
-          defaultValue:
-            'Clear out a run of old content in one pass. You always see an exact count and ten examples first.',
-        })}
+        {t('bulk-preview-first', { defaultValue: 'You always see an exact count and ten examples first.' })}
       </p>
     </div>
   );

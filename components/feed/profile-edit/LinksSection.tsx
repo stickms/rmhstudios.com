@@ -52,9 +52,6 @@ export function LinksSection({
       <div>
         <FieldHeader
           label={t('links-label', { defaultValue: 'Featured links' })}
-          hint={t('links-editor-hint', {
-            defaultValue: 'Add up to five links. They appear as quick-access glass chips.',
-          })}
           count={`${links.length}/${MAX_PROFILE_LINKS}`}
         />
         <div className="space-y-3">

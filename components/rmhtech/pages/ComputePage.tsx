@@ -281,7 +281,6 @@ export default function ComputePage() {
       {/* ── the launch line ── */}
       <Band ground="paper" width="wide" className="cp-open" labelledBy="ai-h1">
         <Hero
-          eyebrow={t('compute.hero.title', { defaultValue: 'Compute budget' })}
           title={t('compute.hero.title-2', { defaultValue: 'Size a brain simulation.' })}
           turn={t('compute.hero.turn', { defaultValue: 'Before it runs.' })}
           lede={t('compute.hero.line', {
@@ -307,7 +306,6 @@ export default function ComputePage() {
         <SectionHead
           id="cp-calc-h"
           align="center"
-          eyebrow={t('compute.calc.eyebrow', { defaultValue: 'The calculator' })}
           title={t('compute.calc.title', { defaultValue: 'Set the network.' })}
           turn={t('compute.calc.turn', { defaultValue: 'Read the cost.' })}
         />
@@ -463,7 +461,6 @@ export default function ComputePage() {
       <Band ground="sheet" width="wide" className="cp-ladder" labelledBy="ladder-h">
         <SectionHead
           id="ladder-h"
-          eyebrow={t('compute.fly.eyebrow', { defaultValue: 'Seven rungs' })}
           title={t('compute.fly.title', { defaultValue: 'The ladder, rung by rung' })}
           lede={t('compute.fly.lede2', {
             defaultValue:
@@ -534,7 +531,6 @@ export default function ComputePage() {
       <Band ground="paper" width="wide" id="formula" className="cp-formula" labelledBy="formula-h">
         <SectionHead
           id="formula-h"
-          eyebrow={t('compute.formula.eyebrow', { defaultValue: 'The arithmetic' })}
           title={t('compute.formula.title', { defaultValue: 'The formula' })}
           lede={t('compute.formula.lede', {
             defaultValue:

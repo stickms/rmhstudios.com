@@ -420,7 +420,6 @@ export function KeynoteHall() {
   return (
     <section ref={sectionRef} className="kn-hall" aria-labelledby="kn-hall-h" data-mode={ring ? 'ring' : 'row'}>
       <div className="kn-hall-head">
-        <p className="kn-hall-kicker">{t('keynote.hall.kicker', { defaultValue: 'One more thing' })}</p>
         <h2 id="kn-hall-h" className="kn-hall-title">
           {t('keynote.hall.title', { defaultValue: 'The keynote, 1972 to 2010.' })}
         </h2>

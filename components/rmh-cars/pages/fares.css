@@ -33,15 +33,6 @@
   text-align: center;
   justify-items: center;
 }
-.rmhc-root .fr-kicker {
-  font-family: var(--fr-display);
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--pg-muted);
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--c-gilt);
-}
 .rmhc-root .fr-h1 {
   font-family: var(--fr-display);
   font-weight: 400;

@@ -362,7 +362,6 @@ export function SafetyPage() {
           <div className="sf-sky" aria-hidden="true" />
           <div className="sf-ground" aria-hidden="true" />
           <header className="sf-head rmhc-head">
-            <p className="rmhc-head-kicker">{t('safety-kicker', { defaultValue: 'Safety' })}</p>
             <h1 className="rmhc-head-title">{t('safety-title', { defaultValue: 'Safe conduct' })}</h1>
             <p className="sf-line">
               {t('safety-line', {

@@ -43,10 +43,7 @@ export default function ProfileCardDialog({
             })}
           </DialogTitle>
           <DialogDescription>
-            {t('card-description', {
-              defaultValue:
-                'A shareable image with a QR code that opens your profile. Print it, post it, or keep it on your phone.',
-            })}
+            {t('card-qr', { defaultValue: 'An image with a QR code that opens your profile.' })}
           </DialogDescription>
         </DialogHeader>
         <div className="relative aspect-[1200/630] w-full overflow-hidden rounded-site-sm">

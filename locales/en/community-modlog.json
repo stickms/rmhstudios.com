@@ -14,7 +14,6 @@
   "challenge-cancelled": "{{actor}} cancelled a challenge",
   "deleted-member": "a deleted member",
   "empty": "No actions yet",
-  "empty-hint": "Removals, member changes and settings changes show up here.",
   "export": "Export CSV",
   "field-flair-required": "flair required",
   "field-public-log": "public moderation log",

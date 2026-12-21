@@ -260,7 +260,7 @@ export function DeviceDataPanel() {
                 <li key={r.id} className="settings-row border-b border-site-border">
                   <span className="settings-row__text">
                     <span className="settings-row__name block">{name}</span>
-                    <span className="settings-row__hint block">{text?.hint}</span>
+                    {text?.hint ? <span className="settings-row__hint block">{text.hint}</span> : null}
                     <span className="t-meta block">
                       {summaryOf(r)}
                       {r.bytes !== null ? ` · ${sizeText(r.bytes)}` : ''}

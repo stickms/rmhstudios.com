@@ -133,9 +133,6 @@ export default function SaveShareDialog({
       open={open}
       onOpenChange={(o) => !progress && onOpenChange(o)}
       title={t('save-share', { defaultValue: 'Save & share' })}
-      description={t('save-share-hint', {
-        defaultValue: 'Keep this HUD in your account, publish it, or send a link.',
-      })}
       wide
       footer={
         <>

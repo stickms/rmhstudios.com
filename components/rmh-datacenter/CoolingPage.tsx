@@ -402,7 +402,6 @@ export default function CoolingPage() {
       </section>
 
       <section className="co-campuses">
-        <p className="dc-label co-kicker">{t('cool-campus-kicker', { defaultValue: 'By campus' })}</p>
         <h2 className="co-h2">{t('cool-campus-heading', { defaultValue: 'What each building was built around' })}</h2>
         <ul className="co-cards">
           {CAMPUSES.map((c) => (
@@ -442,7 +441,6 @@ export default function CoolingPage() {
       </section>
 
       <footer className="co-cta">
-        <p className="dc-label co-kicker">{t('cool-cta-kicker', { defaultValue: 'Dense racks' })}</p>
         <h2 className="co-cta-h">
           {t('cool-cta-heading', { defaultValue: 'Bring the 40 kW cabinet; we have the manifold' })}
         </h2>

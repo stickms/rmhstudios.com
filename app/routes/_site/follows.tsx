@@ -51,9 +51,6 @@ function FollowsPage() {
   return (
     <PageLayout
       title={t('title', { defaultValue: 'Followers and following' })}
-      description={t('description', {
-        defaultValue: 'See who you follow and who follows you, and tidy up either list.',
-      })}
     >
       {signedIn ? (
         <FollowManager query={query} onQueryChange={onQueryChange} />

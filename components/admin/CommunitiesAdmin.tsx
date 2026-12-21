@@ -179,7 +179,6 @@ export function CommunitiesAdmin({
       ) : rows.length === 0 ? (
         <EmptyState
           title={t('empty-title', { defaultValue: 'No communities match' })}
-          description={t('empty-description', { defaultValue: 'Change the filter or the search to see more.' })}
         />
       ) : (
         <div className={arrival}>

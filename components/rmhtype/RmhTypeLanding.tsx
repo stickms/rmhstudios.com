@@ -522,15 +522,6 @@ export default function RmhTypeLanding() {
                   },
                 )}
               </h3>
-              <p className="text-sm text-app-text-muted">
-                {t(
-                  'solo-desc',
-                  {
-                    defaultValue:
-                      'Practice typing at your own pace. Track your WPM and accuracy, and compete on the leaderboard.',
-                  },
-                )}
-              </p>
             </Link>
 
             <Link
@@ -547,15 +538,6 @@ export default function RmhTypeLanding() {
                   },
                 )}
               </h3>
-              <p className="text-sm text-app-text-muted">
-                {t(
-                  'multiplayer-desc',
-                  {
-                    defaultValue:
-                      'Create a room or join a friend. Race on the same passage and see who types fastest.',
-                  },
-                )}
-              </p>
             </Link>
 
             <DailyEntry />

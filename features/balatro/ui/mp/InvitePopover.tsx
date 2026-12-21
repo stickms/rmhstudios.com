@@ -13,7 +13,7 @@ import { Check, Copy } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useLobbyLink } from '@/hooks/useLobbyLink';
 
 export function InvitePopover({
@@ -41,17 +41,12 @@ export function InvitePopover({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent container={container} className="max-w-sm">
+      <DialogContent aria-describedby={undefined} container={container} className="max-w-sm">
         <DialogTitle>
           {t('mp_invite_title', {
             defaultValue: 'Invite to lobby',
           })}
         </DialogTitle>
-        <DialogDescription>
-          {t('mp_invite_body', {
-            defaultValue: 'Share the code, or a link that opens this lobby.',
-          })}
-        </DialogDescription>
         <p
           className="font-mono text-2xl tracking-widest"
           aria-label={t('mp_invite_code', {

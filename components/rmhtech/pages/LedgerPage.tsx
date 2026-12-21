@@ -211,7 +211,6 @@ export default function LedgerPage() {
     <AiPage id="ledger" ground="paper">
       <Band ground="paper" width="wide" className="lg-open" labelledBy="ai-h1">
         <Hero
-          eyebrow={t('ledger.eyebrow', { defaultValue: 'Append-only record' })}
           title={t('ledger.hero.title', { defaultValue: 'The Ledger' })}
           turn={t('ledger.hero.turn', { defaultValue: 'Every run, chained.' })}
           lede={t('ledger.hero.line', {
@@ -240,7 +239,6 @@ export default function LedgerPage() {
         <SectionHead
           id="lg-reg-h"
           align="center"
-          eyebrow={t('ledger.reg.eyebrow', { defaultValue: 'The register' })}
           title={t('ledger.reg.title', { defaultValue: 'Eight runs, eight hashes' })}
           lede={
             <span id={noteId}>

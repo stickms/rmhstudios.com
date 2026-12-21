@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -108,10 +107,9 @@ export function WatchButton({ filters, center }: WatchButtonProps) {
           <span className="sr-only sm:hidden">Watch</span>
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Create an alert</DialogTitle>
-          <DialogDescription>We’ll notify you when a new listing matches this search.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">

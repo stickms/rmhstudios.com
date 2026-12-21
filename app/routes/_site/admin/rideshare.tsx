@@ -207,9 +207,6 @@ function AdminRidesharePage() { const fmt = useLocaleFormat();
     <PageLayout
       title={t('rideshare-title', { defaultValue: 'Rideshare Applications' })}
       backTo="/admin"
-      description={t('rideshare-admin-description', {
-        defaultValue: 'Review and verify community drivers, and browse every ride placed across the community.',
-      })}
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
     >
       <PageTabs

@@ -196,7 +196,7 @@ describe('server HTML', () => {
     expect(out.match(/class="mf-sw"/g)).toHaveLength(SWATCHES.length);
     expect(out.match(/aria-pressed=/g)).toHaveLength(SWATCHES.length);
     expect(out.match(/tabindex="0"/g)).toHaveLength(1);
-    expect(out).toContain('The Hall of Mirrors');
+    expect(out).toContain('Every outer layer has a second colour underneath.');
     expect(out).toContain(ROBE.src);
   });
 

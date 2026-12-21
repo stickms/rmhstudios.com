@@ -25,9 +25,6 @@ function ReplaysPage() {
   return (
     <PageLayout
       title={title}
-      description={t('page-description', {
-        defaultValue: 'The runs you saved: make one public or unlisted, or delete it.',
-      })}
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

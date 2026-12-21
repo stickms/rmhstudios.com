@@ -1,5 +1,4 @@
 {
-  "admin-desc-2": "Run the site hunt, curate the museum, flip April Fools, review translations.",
   "admin-error": "Something went wrong",
   "admin-link-desc-2": "Hunt, museum, April Fools and community translations.",
   "admin-link-title": "Delight tools",
@@ -57,7 +56,6 @@
   "museum-admin-name": "Era title",
   "museum-admin-save": "Save era",
   "museum-admin-shot": "Screenshot (optional; replaces the current one)",
-  "museum-desc": "How the site has looked and grown, era by era.",
   "museum-empty": "The museum is still being curated",
   "museum-shot": "Screenshot: {{title}}",
   "museum-title": "Site museum",

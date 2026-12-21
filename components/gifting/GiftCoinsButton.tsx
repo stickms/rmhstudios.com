@@ -123,12 +123,9 @@ export function GiftCoinsButton({
               <Gift className="h-5 w-5 text-site-accent" aria-hidden />
               {label}
             </DialogTitle>
-            <DialogDescription>
-              {t('gift-coins-description', {
-                defaultValue: 'Send coins{{recipient}} — pure gift, no strings attached.',
-                recipient: recipientName ? ` to ${recipientName}` : '',
-              })}
-            </DialogDescription>
+            {recipientName ? (
+              <DialogDescription>{t('gift-coins-to', { defaultValue: 'To {{name}}', name: recipientName })}</DialogDescription>
+            ) : null}
           </DialogHeader>
 
           <div

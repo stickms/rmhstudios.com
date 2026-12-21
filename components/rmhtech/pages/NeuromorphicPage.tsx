@@ -311,7 +311,6 @@ export default function NeuromorphicPage() {
         {/* ── the launch line ── */}
         <Band ground="paper" width="wide" className="nm-open" labelledBy="ai-h1">
           <Hero
-            eyebrow={t('nm.hero.title', { defaultValue: 'Neuromorphic hardware' })}
             title={t('nm.hero.title-2', { defaultValue: 'A different machine.' })}
             turn={t('nm.hero.turn', { defaultValue: 'Memory beside the neuron.' })}
             lede={t('nm.hero.line', {
@@ -351,7 +350,6 @@ export default function NeuromorphicPage() {
           <SectionHead
             id="nm-chips-h"
             align="center"
-            eyebrow={t('nm.chips.eyebrow', { defaultValue: 'Three published chips' })}
             title={t('nm.chips.title', { defaultValue: 'One core per cell.' })}
             turn={t('nm.chips.turn', { defaultValue: 'Drawn at floorplan scale.' })}
           />
@@ -480,7 +478,6 @@ export default function NeuromorphicPage() {
         <Band ground="sheet" width="wide" id="port" className="nm-port" labelledBy="nm-port-band-h">
           <SectionHead
             id="nm-port-band-h"
-            eyebrow={t('nm.port.eyebrow', { defaultValue: 'Porting a network' })}
             title={t('nm.port.head', { defaultValue: 'Moving a model onto a chip' })}
           />
           <Chapter

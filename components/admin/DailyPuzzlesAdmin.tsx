@@ -190,7 +190,6 @@ export function DailyPuzzlesAdmin() {
           ) : list.data.days.length === 0 ? (
             <EmptyState
               title={t('empty-title', { defaultValue: 'No days to show' })}
-              description={t('empty-description', { defaultValue: 'There are no puzzle days for this mode.' })}
             />
           ) : (
             list.data.days.map((d) => {

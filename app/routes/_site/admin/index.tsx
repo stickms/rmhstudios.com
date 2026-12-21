@@ -42,9 +42,6 @@ function AdminDashboardPage() {
   return (
     <PageLayout
       title={t('admin-dashboard', { defaultValue: 'Admin Dashboard' })}
-      description={t('admin-dashboard-subtitle', {
-        defaultValue: 'Manage users, builds, and site content.',
-      })}
       backTo="/"
     >
       <AdminBody>
@@ -53,36 +50,21 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/users"
             title={t('users-title', { defaultValue: 'Users' })}
-            description={t('users-description', {
-              defaultValue:
-                'Manage user accounts, verify users, edit profiles, and view statistics.',
-            })}
           />
 
           <AdminHubCard
             to="/admin/user-builds"
             title={t('user-builds-title', { defaultValue: 'All User Builds' })}
-            description={t('user-builds-description-index', {
-              defaultValue:
-                'Moderate and search through all submitted builds from the community. Edit metadata and change visibilities.',
-            })}
           />
 
           <AdminHubCard
             to="/admin/blog"
             title={t('blog-title', { defaultValue: 'Manage Blog Posts' })}
-            description={t('blog-description', {
-              defaultValue: 'Write new developer logs, or edit and delete existing blog posts.',
-            })}
           />
 
           <AdminHubCard
             to="/admin/reports"
             title={t('moderation-queue-title', { defaultValue: 'Moderation Queue' })}
-            description={t('moderation-queue-description-index', {
-              defaultValue:
-                'Review user reports of posts, comments, profiles, and builds. Resolve, dismiss, or take content down.',
-            })}
             badge={
               counts.reports > 0 ? (
                 <Badge variant="danger" icon={false}>
@@ -233,10 +215,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/analytics"
             title={t('analytics-title', { defaultValue: 'Analytics' })}
-            description={t('analytics-description', {
-              defaultValue:
-                'Platform stats: users, active users, posts, comments, reports, and coins in circulation.',
-            })}
           />
 
           <AdminHubCard
@@ -280,10 +258,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/audit"
             title={t('audit-log-title', { defaultValue: 'Audit Log' })}
-            description={t('audit-log-description', {
-              defaultValue:
-                'A record of admin actions — report decisions, bans, strikes, and announcements.',
-            })}
           />
 
           <AdminHubCard

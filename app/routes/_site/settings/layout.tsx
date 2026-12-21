@@ -35,9 +35,7 @@ function LayoutSettingsPage() {
     >
       <SettingsPageBody>
         <SettingsSection
-          description={t('sidebar-arrange-desc', {
-            defaultValue: 'Arrange the sidebar on wide screens your way. Pin the places you use, group them, and drag them into order.',
-          })}
+          description={t('sidebar-wide-only', { defaultValue: 'Used on wide screens only.' })}
         >
           <SidebarEditMode />
         </SettingsSection>

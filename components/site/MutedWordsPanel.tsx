@@ -185,10 +185,7 @@ export function MutedWordsPanel() {
       title={t('muted-title', {
         defaultValue: 'Muted words',
       })}
-      description={t('muted-description', {
-        defaultValue:
-          'Hide posts from your feed when they contain any of these words (case-insensitive). Only you can see this list.',
-      })}
+      description={t('muted-only-you', { defaultValue: 'Capital letters make no difference. Only you can see this list.' })}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Input

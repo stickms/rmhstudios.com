@@ -56,9 +56,6 @@ function DashboardPage() {
         <h1 className="text-2xl font-bold" style={{ color: 'var(--doctrine-text-primary)' }}>
           {t("coalition-dashboard", { defaultValue: "Coalition Dashboard" })}
         </h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--doctrine-text-muted)' }}>
-          {t("coalition-dashboard-subtitle", { defaultValue: "Your standing across the RMH ecosystem" })}
-        </p>
       </div>
 
       {/* Reputation Overview */}

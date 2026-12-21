@@ -184,9 +184,6 @@ export function StorageHealthPanel({
             title={t('all-present', {
               defaultValue: 'Every library file is present in storage.',
             })}
-            description={t('all-present-hint', {
-              defaultValue: 'Nothing to reconcile — the catalog and object store are in sync.',
-            })}
           />
         ) : (
           <ul className="divide-y divide-site-border border-t border-site-border">

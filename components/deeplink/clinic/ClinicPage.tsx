@@ -108,7 +108,6 @@ export function ClinicPage() {
             >
               <div className="dlc-in" data-layer>
                 <div className="dlc-txt">
-                  <p className="dlc-k">{c.eyebrow}</p>
                   <Kinetic id={hid} level={i === 0 ? 1 : 2} parts={c.head} />
                   <p className="dlc-lede"><span dir="auto">{c.lede}</span></p>
                   <ul className="dlc-links">

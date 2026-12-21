@@ -486,7 +486,6 @@ export function BuildIssues({ buildId }: { buildId: string }) {
                 ? t('empty-title', { defaultValue: 'No issues reported' })
                 : t('empty-filtered-title', { defaultValue: 'No issues with this status' })
             }
-            description={t('empty-body', { defaultValue: 'Bugs reported on this build appear here.' })}
           />
         ) : (
           <ul className={arrival}>

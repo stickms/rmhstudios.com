@@ -44,9 +44,7 @@ export function SendFeedback({ children, className }: { children: ReactNode; cla
                 })}
               </DialogTitle>
               <DialogDescription>
-                {t('dialog-description', {
-                  defaultValue: 'Tell us what went wrong or what got in your way. We read all of it.',
-                })}
+                {t('dialog-we-read-all', { defaultValue: 'We read all of it.' })}
               </DialogDescription>
             </DialogHeader>
             {open ? <FeedbackForm onSent={() => setOpen(false)} /> : null}

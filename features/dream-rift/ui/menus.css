@@ -360,12 +360,6 @@
     font-size: 20px;
   }
 }
-.drm-sub {
-  margin: 6px 0 20px;
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--drm-muted);
-}
 .drm-label {
   display: flex;
   align-items: center;

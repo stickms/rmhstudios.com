@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -82,18 +81,13 @@ export function PollExtendDialog({ open, onOpenChange, postId, allowedDays, onEx
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>
             {t('extend-title', {
               defaultValue: 'Extend poll',
             })}
           </DialogTitle>
-          <DialogDescription>
-            {t('extend-description', {
-              defaultValue: 'Give people more time to vote. The poll closes later; nothing else changes.',
-            })}
-          </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
           {POLL_EXTEND_DAYS.map((days) => (

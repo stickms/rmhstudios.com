@@ -9,7 +9,6 @@
   "card-description": "Developer keys ranked by use, with error rates. Suspend a key or cap its rate.",
   "card-title": "API keys",
   "change-failed": "That change did not save. Try again.",
-  "empty-description": "Change a filter to see more keys.",
   "empty-title": "No keys match",
   "errors-filter": "Errors above {{percent}}",
   "lift": "Lift suspension",

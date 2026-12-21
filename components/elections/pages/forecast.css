@@ -28,13 +28,6 @@
   padding-block: 24px 36px;
   border-block-end: 1px solid var(--pg-ink);
 }
-.fc-head .fc-kick {
-  grid-area: kick;
-  margin: 0 0 8px;
-  font: 700 13px/1.3 var(--pg-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
 [data-page='forecast'] h1 {
   font: 900 clamp(72px, 14vw, 200px) / 0.86 var(--pg-display);
   letter-spacing: -0.02em;
@@ -497,12 +490,4 @@ html[data-jelly-motion='still'] button.fc-btn:active {
   .fc-ghost {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.fc-ledger .fc-kick {
-  margin: 0;
-  font: 400 12px/1.4 var(--pg-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--pg-muted);
 }

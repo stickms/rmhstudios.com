@@ -196,7 +196,6 @@ function JobsPage() {
     <div className="lxp-ledger lx-neutral" data-ground="paper">
       <header className="lxl-mast">
         <div className="lxl-mast__line">
-          <p className="lxl-mast__kicker">{t('jobs.kicker', { defaultValue: 'RMH Ladder · early-career roles' })}</p>
           <p className="lxl-mast__date">{today}</p>
         </div>
         <hr className="lxs-rule" aria-hidden />

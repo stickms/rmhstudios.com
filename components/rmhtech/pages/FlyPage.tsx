@@ -168,7 +168,6 @@ export default function FlyPage() {
       <Band ground="screen" width="wide" labelledBy="fly-sim-h" tight>
         <SectionHead
           id="fly-sim-h"
-          eyebrow={t('fly.sim.eyebrow', { defaultValue: 'Simulator' })}
           title={t('fly.sim.title', { defaultValue: 'A brain in an arena' })}
           lede={t('fly.sim.lede', {
             defaultValue:
@@ -183,7 +182,6 @@ export default function FlyPage() {
       <Band ground="screen" width="wide" labelledBy="fly-split-h">
         <SectionHead
           id="fly-split-h"
-          eyebrow={t('fly.split.eyebrow', { defaultValue: 'Two parts' })}
           title={t('fly.split.title', { defaultValue: 'The connectome' })}
           turn={t('fly.split.turn', { defaultValue: 'and the controller.' })}
         />
@@ -283,7 +281,6 @@ export default function FlyPage() {
       <Band ground="screen" width="wide" labelledBy="fly-stim-h">
         <SectionHead
           id="fly-stim-h"
-          eyebrow={t('fly.stim-sec.eyebrow', { defaultValue: 'Stimuli' })}
           title={t('fly.stim-sec.title', { defaultValue: 'What each stimulus reaches' })}
         />
         <Tiles>
@@ -349,7 +346,6 @@ export default function FlyPage() {
       <Band ground="screen" width="wide" labelledBy="fly-speed-h">
         <SectionHead
           id="fly-speed-h"
-          eyebrow={t('fly.speed-sec.eyebrow', { defaultValue: 'Cost' })}
           title={t('fly.speed-sec.title', { defaultValue: 'How fast it runs here' })}
           lede={t('fly.speed-sec.lede', {
             defaultValue:
@@ -395,7 +391,6 @@ export default function FlyPage() {
       <Band ground="screen" width="wide" labelledBy="fly-src-h">
         <SectionHead
           id="fly-src-h"
-          eyebrow={t('fly.src.eyebrow', { defaultValue: 'Sources' })}
           title={t('fly.src.title', { defaultValue: 'Data, model and papers' })}
           lede={t('fly.src.lede', {
             defaultValue:

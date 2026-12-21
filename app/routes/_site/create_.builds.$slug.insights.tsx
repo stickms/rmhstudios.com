@@ -68,7 +68,6 @@ function BuildInsightsPage() {
   return (
     <PageLayout
       title={title}
-      description={t('subtitle', { defaultValue: 'How people found, liked and unlocked this build.' })}
       backTo="/create/builds/manage"
     >
       <div className="pt-2 pb-12">

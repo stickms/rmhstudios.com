@@ -32,11 +32,6 @@ export function MyReadingView({ tab }: { tab: ReadingTab }) {
             defaultValue: 'My reading',
           })}
         </h2>
-        <p className="t-body mt-1 text-site-text-muted">
-          {t('my-reading-lede', {
-            defaultValue: 'Your highlights and notes, your shelves, and your reading challenge.',
-          })}
-        </p>
       </div>
       <ArrivalSuspense fallback={<ReadingTimeSkeleton />}>
         <ReadingTimeSection />

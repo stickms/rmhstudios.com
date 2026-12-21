@@ -78,7 +78,6 @@ export function ShowroomPage() {
     <div className="rmhc-pg ms-page" data-pg="models">
       <div className="ms-wrap">
         <header className="ms-head rmhc-head">
-          <p className="rmhc-head-kicker">{t('showroom-sheet-kicker', { defaultValue: 'Drawing office, sheet 1 of 1' })}</p>
           <h1 className="rmhc-head-title">{t('showroom-sheet-title', { defaultValue: 'The showroom' })}</h1>
           <p className="ms-lede rmhc-lede">
             {t('showroom-line', {

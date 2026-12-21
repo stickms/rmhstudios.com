@@ -43,7 +43,6 @@ function Opening() {
   return (
     <Band ground="paper" width="wide" className="ai-home-open" labelledBy="ai-h1">
       <Hero
-        eyebrow={t('home.eyebrow', { defaultValue: 'A brain-simulation lab' })}
         title={t('home.hero-heading-count', { defaultValue: 'Eighty-six billion neurons.' })}
         turn={t('home.hero-we-one', { defaultValue: 'We start with one.' })}
         lede={t('home.hero-sub', {
@@ -96,14 +95,12 @@ function Featured() {
       <SectionHead
         id="feat-h"
         align="center"
-        eyebrow={t('home.feat.eyebrow', { defaultValue: 'Run it yourself' })}
         title={t('home.feat.title', { defaultValue: 'Brains you can run in a browser' })}
       />
       <Tiles>
         <Tile
           span={7}
           tone="stage"
-          eyebrow={t('home.feat.fly.eyebrow', { defaultValue: 'Fly brain' })}
           title={t('home.feat.fly.title', { defaultValue: 'A whole fly brain, wired from the connectome' })}
           body={
             <p>
@@ -123,7 +120,6 @@ function Featured() {
         <Tile
           span={5}
           tone="accent"
-          eyebrow={t('home.feat.lab.eyebrow', { defaultValue: 'Brain lab' })}
           title={t('home.feat.lab.title', { defaultValue: 'Compose a brain. Let it evolve.' })}
           body={
             <p>
@@ -142,7 +138,6 @@ function Featured() {
         />
         <Tile
           span={6}
-          eyebrow={t('home.feat.models.eyebrow', { defaultValue: 'Models' })}
           title={t('home.feat.models.title', { defaultValue: 'Every model, as a datasheet' })}
           body={
             <p>
@@ -161,7 +156,6 @@ function Featured() {
         />
         <Tile
           span={6}
-          eyebrow={t('home.feat.sims.eyebrow', { defaultValue: 'Simulations' })}
           title={t('home.feat.sims.title', { defaultValue: 'Published studies, re-run' })}
           body={
             <p>
@@ -193,7 +187,6 @@ function Ladder() {
     <Band ground="screen" width="wide" className="ai-home-ladder" labelledBy="ladder-h">
       <SectionHead
         id="ladder-h"
-        eyebrow={t('home.ladder.eyebrow', { defaultValue: 'The ladder' })}
         title={t('home.ladder.title-2', { defaultValue: 'Eleven orders of magnitude, seven stops' })}
         lede={t('home.ladder.lede-short', {
           defaultValue: 'From one cell to a human brain, with the memory and compute each would take to run in real time.',
@@ -274,7 +267,6 @@ function Constants() {
     <Band ground="paper" width="text" className="ai-home-constants" labelledBy="const-h">
       <SectionHead
         id="const-h"
-        eyebrow={t('home.constants.eyebrow', { defaultValue: 'The arithmetic' })}
         title={t('home.constants.title', { defaultValue: 'One formula, stated constants' })}
       />
       <Fill>
@@ -367,7 +359,6 @@ function LiveFigures() {
       <SectionHead
         id="live-h"
         align="center"
-        eyebrow={t('home.live.eyebrow', { defaultValue: 'Running on this page' })}
         title={t('home.live.title', { defaultValue: 'From one equation to a thousand cells' })}
       />
       <Tiles>
@@ -488,7 +479,6 @@ function Loop() {
     <Band ground="sheet" width="wide" className="ai-home-loop" labelledBy="loop-h">
       <SectionHead
         id="loop-h"
-        eyebrow={t('home.loop.eyebrow', { defaultValue: 'The Emulator' })}
         title={t('home.loop.title-2', { defaultValue: 'A simulation co-scientist.' })}
         turn={t('home.loop.turn', { defaultValue: 'Four steps, every run.' })}
         lede={t('home.loop.lede', {
@@ -535,7 +525,6 @@ function LedgerLine() {
       <SectionHead
         id="lt-h"
         align="center"
-        eyebrow={t('home.ledger.eyebrow', { defaultValue: 'The Ledger' })}
         title={t('home.ledger.title-2', { defaultValue: 'Every run, one line' })}
         lede={t('home.ledger.lede-2', {
           defaultValue:
@@ -563,7 +552,6 @@ function Studies() {
     <Band ground="paper" width="wide" className="ai-home-studies" labelledBy="teaser-h">
       <SectionHead
         id="teaser-h"
-        eyebrow={t('home.sims.eyebrow', { defaultValue: 'Studies' })}
         title={t('home.sims.title', { defaultValue: 'Simulations you can check' })}
         lede={t('home.sims.lede', {
           defaultValue:

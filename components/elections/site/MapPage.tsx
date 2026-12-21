@@ -33,7 +33,7 @@ export function MapPage() {
         <header className="mp-head">
           <h1>{t('map.h1', { defaultValue: 'Fifty equal tiles' })}</h1>
           <p className="mp-lede">
-            {t('map.lede', { defaultValue: 'Equal tiles, equal weight. Tap a state for every race on its ballot.' })}
+            {t('map.ledeTap', { defaultValue: 'Tap a state for every race on its ballot.' })}
           </p>
         </header>
         <section id="el-plate" className="mp-plate" aria-label={t('map.plateLabel', { defaultValue: 'The plate' })}>
@@ -53,14 +53,7 @@ export function MapPage() {
         </section>
         <section id="measures" className="mp-gaz" aria-labelledby="mp-gaz-h">
           <header>
-            <p className="mp-run">{t('measures.eyebrow', { defaultValue: 'On your ballot' })}</p>
             <h2 id="mp-gaz-h">{t('site.map.ballot', { defaultValue: 'Down the ballot, state by state' })}</h2>
-            <p className="mp-lede">
-              {t('measures.ledeMap', {
-                defaultValue:
-                  'Pick a state to see its statewide measures, local city and county questions and local races — live yes and no counts and what each needs to pass.',
-              })}
-            </p>
           </header>
           <StateBallot cycle={param} live={live} selected={selected} onSelect={setState} hideMap />
         </section>

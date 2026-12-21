@@ -198,9 +198,6 @@ function Store() {
   return (
     <PageLayout
       title={t('store-title', { defaultValue: 'Store' })}
-      description={t('store-description', {
-        defaultValue: 'Cosmetics for coins, the player market, and membership.',
-      })}
       headerRight={
         shop.signedIn ? (
           <div className="flex items-center gap-3">

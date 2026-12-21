@@ -128,7 +128,6 @@ function Stub() {
       <div className="sl-perf" aria-hidden="true">
         <span>{t('sla-stub-tear', { defaultValue: 'Tear here: the stub is yours to keep' })}</span>
       </div>
-      <p className="sl-part-no sl-mono">{t('sla-calc-kicker', { defaultValue: 'Credit calculator' })}</p>
       <h2 id="sl-stub-h" className="sl-part-title">
         {t('sla-calc-heading', { defaultValue: 'A bad month, priced' })}
       </h2>

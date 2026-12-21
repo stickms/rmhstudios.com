@@ -88,9 +88,6 @@ export default function MenuScreen({ onPlay, onMultiplayer, onMetaShop, onSettin
 
       {/* Title */}
       <div className="text-center mb-12">
-        <p className="altair-label mb-4">
-          {t("outpost-13", { defaultValue: "Outpost 13 · Extraction thriller" })}
-        </p>
         <h1 className="text-5xl sm:text-7xl md:text-8xl tracking-[0.12em] mb-3 pl-[0.12em]">
           <span className="altair-glitch" data-text="ALTAIR">
             ALTAIR

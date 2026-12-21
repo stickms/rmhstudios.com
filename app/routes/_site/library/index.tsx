@@ -459,10 +459,6 @@ function Library() {
       <LibraryStyles />
       <PageLayout
         title={t('library-heading', { defaultValue: 'Library' })}
-        description={t('archive-description', {
-          defaultValue:
-            'Books, photo albums, essays, playlists, field notes, and strange ideas—floating together in one playful archive.',
-        })}
         headerRight={
           // The page's one control, in the shared header's action slot. It used to
           // sit in a bespoke `.lib-head` bar above a full-width hero slab; the bar

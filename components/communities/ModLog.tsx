@@ -504,9 +504,6 @@ export function ModLog({ slug }: { slug: string }) {
           title={t('empty', {
             defaultValue: 'No actions yet',
           })}
-          description={t('empty-hint', {
-            defaultValue: 'Removals, member changes and settings changes show up here.',
-          })}
         />
       ) : (
         <>

@@ -92,7 +92,6 @@ export default function HomePage() {
       <section className="ix-scene ix-hero fx-night" aria-labelledby="rmhf-home-title">
         <div className="fx-wrap ix-hero-grid">
           <div className="ix-hero-copy">
-            <p className="fx-caps ix-kicker">{t('home.kicker', { defaultValue: 'Maison de couture · Versailles atelier' })}</p>
             <h1 id="rmhf-home-title" className="ix-poster">
               <span>{t('home.poster-1', { defaultValue: 'Cut from' })}</span>
               <span>{t('home.poster-2', { defaultValue: 'the body' })}</span>
@@ -134,7 +133,6 @@ export default function HomePage() {
                   'A coat in this house is never a coat-shaped object. It is a note that says: the torso, the top of the thighs and both arms, 46 millimetres off the skin. The figure wearing it supplies the shape. That is why the same coat fits a frame of 1.45 metres and one of 2.05 without a second pattern, and why a taller figure gets a longer coat by itself.',
               })}
             </p>
-            <p className="fx-caps ix-kicker ix-second">{t('home.thick.kicker', { defaultValue: 'The second rule' })}</p>
             <h2 id="rmhf-thick" className="ix-h2">
               {t('home.thick.title', { defaultValue: 'Layering is a distance, not a stacking order.' })}
             </h2>
@@ -221,7 +219,6 @@ export default function HomePage() {
           </dl>
         </div>
         <div className="fx-wrap ix-close">
-          <p className="fx-caps ix-kicker">{t('home.close.kicker', { defaultValue: 'Your fitting awaits' })}</p>
           <h2 id="rmhf-close" className="ix-close-title">
             {t('home.close.title', { defaultValue: 'Come to the salon, or bring the salon to you.' })}
           </h2>

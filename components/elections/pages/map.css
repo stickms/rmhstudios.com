@@ -11,13 +11,6 @@
   max-inline-size: 70ch;
   margin-block-end: 28px;
 }
-.mp-run {
-  margin: 0;
-  font: 400 12px/1.3 var(--pg-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--pg-muted);
-}
 [data-page='map'] h1 {
   font: 900 var(--el-fs-display) / 0.92 var(--pg-display);
   letter-spacing: -0.01em;

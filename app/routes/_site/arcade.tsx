@@ -51,9 +51,6 @@ function ArcadePage() {
       <CreatorStudioStyles />
       <PageLayout
         title={t('arcade-page-title', { defaultValue: 'Arcade' })}
-        description={t('arcade-page-subtitle-compete', {
-          defaultValue: 'Daily challenges, your streak and your ranked standing.',
-        })}
         headerRight={
           <Button asChild variant="default" size="sm">
             <Link to="/compete">

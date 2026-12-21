@@ -207,7 +207,6 @@
 .hm-status { max-width: 720px; margin-inline: auto; padding: clamp(48px, 10vw, 120px) clamp(16px, 4vw, 40px) clamp(64px, 10vw, 140px); display: grid; gap: 18px; justify-items: start; color: var(--hm-ink); }
 .hm-status-lot { display: grid; place-items: center; width: clamp(140px, 24vw, 220px); aspect-ratio: 1; border: 2px solid var(--hm-red); }
 .hm-status-mark { width: 74%; height: auto; aspect-ratio: 1; color: var(--hm-ink); }
-.hm-status-addr { margin: 0; font-family: var(--hm-mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hm-red); font-weight: 500; }
 .hm-status-h { margin: 0; font-family: var(--hm-word); font-size: clamp(36px, 6vw, 64px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; text-wrap: balance; }
 .hm-status-p { margin: 0; max-width: 52ch; font-size: 17px; line-height: 1.55; color: var(--hm-muted); text-wrap: pretty; overflow-wrap: anywhere; }
 .hm-status-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; margin: 8px 0 0; }

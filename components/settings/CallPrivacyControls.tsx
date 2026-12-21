@@ -112,9 +112,6 @@ export function CallPrivacyControls() {
       title={t('call-privacy-title', {
         defaultValue: 'Calls',
       })}
-      description={t('call-privacy-subtitle', {
-        defaultValue: 'Choose who can ring you. People you have blocked can never call.',
-      })}
     >
       <SettingsSelectRow
         label={t('call-privacy-who', {

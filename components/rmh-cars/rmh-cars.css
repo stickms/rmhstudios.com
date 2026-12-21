@@ -193,17 +193,6 @@ html:has(.rmhc-root) [data-slot='button'][data-variant='primary'] {
   gap: 14px;
   justify-items: start;
 }
-.rmhc-root .rmhc-head-kicker {
-  display: block;
-  inline-size: 100%;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--c-gilt);
-  font-family: var(--c-font-display);
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-}
 .rmhc-root .rmhc-head-title {
   font-family: var(--c-font-display);
   font-weight: 400;

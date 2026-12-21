@@ -174,9 +174,6 @@ export default function RmhTubeLanding() {
             {/* Create Room */}
             <div className="rounded-app app-glass p-6">
               <h2 className="text-xl font-semibold mb-4">{t("create-room", { defaultValue: "Create Room" })}</h2>
-              <p className="text-sm mb-4 text-app-text-muted">
-                {t("create-room-desc", { defaultValue: "Start a new watch session and invite friends." })}
-              </p>
               <button
                 onClick={handleCreateRoom}
                 disabled={connectionStatus !== 'connected'}
@@ -190,9 +187,6 @@ export default function RmhTubeLanding() {
             {/* Join Room */}
             <div className="rounded-app app-glass p-6">
               <h2 className="text-xl font-semibold mb-4">{t("join-room", { defaultValue: "Join Room" })}</h2>
-              <p className="text-sm mb-4 text-app-text-muted">
-                {t("join-room-desc", { defaultValue: "Enter a 6-character room code to join." })}
-              </p>
               <form onSubmit={(e) => { e.preventDefault(); handleJoinRoom(); }} className="flex gap-2">
                 <input aria-label={t('field-room-code', { defaultValue: 'Room code' })}
                   id="joinCode"

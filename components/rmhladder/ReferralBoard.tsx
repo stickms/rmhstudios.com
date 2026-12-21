@@ -103,7 +103,6 @@ export function ReferralBoard() {
     <div className="lxp-holes lx-neutral" data-ground="paper">
     <div className="lxh-wrap space-y-6">
       <header className="lxh-head space-y-3">
-        <p className="lxh-head__kicker">{t('rb-kicker', { defaultValue: 'Referral board' })}</p>
         <h1 className="lxh-head__title">{t('rb-holes-title', { defaultValue: 'Someone on the inside, one pigeonhole each' })}</h1>
         <p className="lxh-intro">
           {t('rb-intro', {

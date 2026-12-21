@@ -105,9 +105,6 @@ function ExplorePage() {
   return (
     <PageLayout
       title={t('explore-title', { defaultValue: 'Explore' })}
-      description={t('explore-subtitle', {
-        defaultValue: 'Search people, posts, builds and writing across RMH Studios.',
-      })}
     >
       <SavedSearches currentQuery={q} />
       <ExploreColumn

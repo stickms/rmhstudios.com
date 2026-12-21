@@ -40,11 +40,6 @@ export function ArcadeSection() {
           <h2 className="font-semibold text-site-text" id="cstudio-arcade-title">
             {t('arcade-title', { defaultValue: 'Arcade Pass' })}
           </h2>
-          <p className="hidden truncate text-sm text-site-text-muted sm:block">
-            {t('arcade-summary-challenges', {
-              defaultValue: 'Daily game challenges and your streak.',
-            })}
-          </p>
         </div>
       </div>
 

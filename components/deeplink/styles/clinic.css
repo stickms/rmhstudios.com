@@ -63,19 +63,6 @@
 }
 .dlc[data-armed] .dlc-in[data-live] .dlc-txt { pointer-events: auto; }
 
-.dlc-k {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--dlc-acc-ink);
-  font-family: var(--dlc-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  line-height: 1.4;
-  text-transform: uppercase;
-}
-.dlc-k::before { content: ''; flex: none; width: 24px; height: 1px; background: var(--dlc-acc-ink); }
 .dlc-h { margin: 0; font-weight: 600; font-size: clamp(42px, 4.4vw, 68px); line-height: 1; letter-spacing: -0.045em; }
 .dlc-lt { font-weight: 300; color: var(--dlc-soft); }
 .dlc-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
@@ -230,7 +217,7 @@
 }
 
 /* Arabic: letters join, so the headline moves by whole words, and capitals and tracking are dropped. */
-.dlc:lang(ar) .dlc-h, .dlc:lang(ar) .dlc-k, .dlc:lang(ar) .dlc-node, .dlc:lang(ar) .dlc-depth, .dlc:lang(ar) .dlc-hint { letter-spacing: 0; text-transform: none; }
+.dlc:lang(ar) .dlc-h, .dlc:lang(ar) .dlc-node, .dlc:lang(ar) .dlc-depth, .dlc:lang(ar) .dlc-hint { letter-spacing: 0; text-transform: none; }
 
 /* Still: the page is whole and nothing moves. The scene draws one frame at each room and the words switch as they are. */
 html[data-jelly-motion='still'] .dlc .dlc-c, html[data-jelly-motion='still'] .dlc[data-armed] .dlc-c { transform: none; transition: none; }

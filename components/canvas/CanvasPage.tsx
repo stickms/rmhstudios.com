@@ -112,10 +112,6 @@ export function CanvasPage() {
       title={t('title', {
         defaultValue: 'Community canvas',
       })}
-      description={t('desc', {
-        defaultValue:
-          'One shared canvas. Everyone places one pixel at a time, and the picture only exists because of all of us.',
-      })}
     >
       <div className={cn('space-y-[var(--site-section-gap)] pt-2 pb-12', arrival)}>
         {q.isPending ? (
@@ -142,9 +138,6 @@ export function CanvasPage() {
             icon={Grid2x2}
             title={t('none', {
               defaultValue: 'No canvas event yet',
-            })}
-            description={t('none-desc', {
-              defaultValue: 'When the next canvas opens it will appear here.',
             })}
           />
         ) : (

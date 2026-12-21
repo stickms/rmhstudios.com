@@ -46,7 +46,6 @@
   "jobs-loading": "Loading jobs",
   "load-more": "Load more",
   "newest-failure": "Newest failure {{time}}",
-  "page-description": "Every queue, why its jobs failed, and a way to retry or cancel them.",
   "page-title": "Background Jobs",
   "policy": "Policy {{policy}}",
   "queues-empty": "There are no queues yet.",

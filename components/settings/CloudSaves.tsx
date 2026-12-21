@@ -405,9 +405,6 @@ export function CloudSaves() {
           title={t('empty-title', {
             defaultValue: 'No games save to your account yet.',
           })}
-          description={t('empty-description', {
-            defaultValue: 'Games that keep a cloud save will appear here.',
-          })}
         />
       ) : (
         <ul className={cn(arrival)}>

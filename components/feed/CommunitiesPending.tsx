@@ -11,15 +11,12 @@ import type { TabItem } from '@/components/ui/tabs';
 /** `/communities`' tabs (the route keeps the list for `validateSearch`, so this module stays off the entry chunk). */
 export type CommunitiesTab = 'communities' | 'events' | 'spaces';
 
-/** `/communities`' page frame: its title and description over whichever tab is showing. */
+/** `/communities`' page frame: its title over whichever tab is showing. */
 export function CommunitiesShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation('site');
   return (
     <PageLayout
       title={t('communities-title', { defaultValue: 'Communities' })}
-      description={t('communities-subtitle', {
-        defaultValue: 'Groups to join, events to RSVP to, and live rooms to drop into.',
-      })}
     >
       {children}
     </PageLayout>

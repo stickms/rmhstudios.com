@@ -102,7 +102,6 @@ export default function EthicsPage() {
       {/* ── the launch line ── */}
       <Band ground="paper" width="wide" className="et-open" labelledBy="ai-h1">
         <Hero
-          eyebrow={t('ethics.hero.title', { defaultValue: 'Ethics' })}
           title={t('ethics.hero.title-2', { defaultValue: 'Five claims we do not make.' })}
           turn={t('ethics.hero.turn', { defaultValue: 'And what we say instead.' })}
           lede={t('ethics.hero.line', {
@@ -117,7 +116,6 @@ export default function EthicsPage() {
         <SectionHead
           id="et-rules-h"
           align="center"
-          eyebrow={t('ethics.kicker', { defaultValue: 'Five sentences, one at a time' })}
           title={t('ethics.rules.title', { defaultValue: 'Claims discipline' })}
         />
         <ol className="et-stack">
@@ -150,7 +148,6 @@ export default function EthicsPage() {
       <Band ground="sheet" width="wide" className="et-q" labelledBy="q-h">
         <SectionHead
           id="q-h"
-          eyebrow={t('ethics.q.eyebrow', { defaultValue: 'Open questions' })}
           title={t('ethics.q.title', { defaultValue: 'Open questions about simulated minds' })}
           lede={t('ethics.q.lede', {
             defaultValue:

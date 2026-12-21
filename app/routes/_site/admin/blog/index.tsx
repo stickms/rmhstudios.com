@@ -58,9 +58,6 @@ function AdminBlogDashboard() {
     <PageLayout
       title={t('manage-blog-posts', { defaultValue: 'Manage Blog Posts' })}
       backTo="/admin"
-      description={t('manage-blog-posts-description', {
-        defaultValue: 'Create, edit, and delete blog posts.',
-      })}
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
       headerRight={
         <Button asChild>

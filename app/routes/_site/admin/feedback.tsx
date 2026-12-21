@@ -22,9 +22,6 @@ function AdminFeedbackPage() {
       title={t('page-title', {
         defaultValue: 'Feedback',
       })}
-      description={t('page-description', {
-        defaultValue: 'What members sent, with the page they were on. Reply, and close it with an outcome.',
-      })}
       backTo="/admin"
     >
       <AdminBody width="narrow">

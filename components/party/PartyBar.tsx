@@ -392,15 +392,6 @@ export function PartyBar({
               },
             )}
           </h2>
-          <p className="basis-full text-xs text-site-text-muted sm:basis-auto">
-            {t(
-              'party-subheading',
-              {
-                defaultValue:
-                  'Start a party and pick a game to play with friends.',
-              },
-            )}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {

@@ -336,9 +336,6 @@
     align-items: start;
   }
 }
-.fs-kicker {
-  margin: 0 0 8px;
-}
 .fs-h2 {
   margin: 0 0 20px;
   font: 600 clamp(32px, 5vw, 56px)/1 var(--fs-display);

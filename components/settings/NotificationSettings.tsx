@@ -301,9 +301,6 @@ function TabBadgeToggle({ className }: { className?: string | undefined }) {
         defaultValue: 'Unread count in browser tab',
       })}
       titleId="tab-badge-label"
-      description={t('tab-badge-desc', {
-        defaultValue: 'Shows the number of unread messages and notifications in the tab title and icon on this device.',
-      })}
       descriptionId="tab-badge-desc"
       action={
         <Switch

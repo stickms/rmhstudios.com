@@ -69,13 +69,6 @@
 .rmhc-root .ow-pagebody[hidden] {
   display: none;
 }
-.rmhc-root .ow-folio {
-  font-family: var(--ow-mono);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--pg-stamp);
-}
 .rmhc-root .ow-h2 {
   font-family: var(--ow-display);
   font-weight: 400;

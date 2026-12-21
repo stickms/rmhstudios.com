@@ -116,9 +116,6 @@ function ManageContent() {
             className={arrival}
             icon={Boxes}
             title={t('no-builds-yet', { defaultValue: 'No builds yet' })}
-            description={t('no-builds-description', {
-              defaultValue: 'Create your first build and share it with the community.',
-            })}
             action={
               <Button asChild variant="default">
                 <Link to="/create/builds/submit">
@@ -231,7 +228,6 @@ function ManageFrame({ children }: { children?: React.ReactNode }) {
   return (
     <PageLayout
       title={t('my-builds', { defaultValue: 'My Builds' })}
-      description={t('manage-subtitle', { defaultValue: 'Manage your published and draft builds' })}
       backTo="/create/builds"
       headerRight={
         <Button asChild variant="default">

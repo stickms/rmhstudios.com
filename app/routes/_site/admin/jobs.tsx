@@ -34,9 +34,6 @@ function AdminJobsPage() {
       title={t('page-title', {
         defaultValue: 'Background Jobs',
       })}
-      description={t('page-description', {
-        defaultValue: 'Every queue, why its jobs failed, and a way to retry or cancel them.',
-      })}
       backTo="/admin"
     >
       <AdminBody width="narrow">

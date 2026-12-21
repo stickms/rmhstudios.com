@@ -203,13 +203,7 @@ export function EventComposer({
                   defaultValue: 'Create an event',
                 })}
           </DialogTitle>
-          <DialogDescription>
-            {editing
-              ? te('edit-event-desc', { defaultValue: 'Change the details. Guests see them straight away.' })
-              : t('create-event-desc', {
-                  defaultValue: 'Schedule something and let people RSVP.',
-                })}
-          </DialogDescription>
+          {editing ? <DialogDescription>{te('edit-event-desc', { defaultValue: 'Change the details. Guests see them straight away.' })}</DialogDescription> : null}
         </DialogHeader>
 
         <div className="flex flex-col gap-3">

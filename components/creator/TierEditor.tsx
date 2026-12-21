@@ -53,7 +53,7 @@ export function perkOptions(
 ): {
   key: PerkKey;
   label: string;
-  description: string;
+  description?: string;
   icon: LucideIcon;
 }[] {
   return [
@@ -87,14 +87,6 @@ export function perkOptions(
               'Supporters-only posts',
           },
         ),
-      description:
-        t(
-          'perk-posts-desc',
-          {
-            defaultValue:
-              'Posts you mark supporters-only',
-          },
-        ),
       icon: Lock,
     },
     {
@@ -107,14 +99,6 @@ export function perkOptions(
               'Supporters chat',
           },
         ),
-      description:
-        t(
-          'perk-chat-desc',
-          {
-            defaultValue:
-              'A private channel for your supporters',
-          },
-        ),
       icon: MessagesSquare,
     },
     {
@@ -125,14 +109,6 @@ export function perkOptions(
           {
             defaultValue:
               'Early access to builds',
-          },
-        ),
-      description:
-        t(
-          'perk-early-builds-desc',
-          {
-            defaultValue:
-              'See new builds before everyone else',
           },
         ),
       icon: Rocket,
@@ -741,11 +717,7 @@ export function TierEditor({
                                   label
                                 }
                               </span>
-                              <span className="block text-xs text-site-text-muted">
-                                {
-                                  description
-                                }
-                              </span>
+                              {description ? <span className="block text-xs text-site-text-muted">{description}</span> : null}
                             </span>
                           </label>
                         );

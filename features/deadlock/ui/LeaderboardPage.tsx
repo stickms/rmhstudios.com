@@ -42,10 +42,7 @@ export function LeaderboardPage() {
     <>
       <h1 className="dl-title">{t('leaderboard-page-title', { defaultValue: 'Leaderboard' })}</h1>
       <p className="dl-lede">
-        {t('leaderboard-page-lede', {
-          defaultValue:
-            'Valve’s ranked leaderboard for each region, overall or for one hero. A brass rail marks a player who may be on the stack.',
-        })}
+        {t('leaderboard-rail', { defaultValue: 'A brass rail marks a player who may be on the stack.' })}
       </p>
       <div className="dl-meta-filters">
         <div className="dl-chips" role="group" aria-label={t('region-label', { defaultValue: 'Region' })}>

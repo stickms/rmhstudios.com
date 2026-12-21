@@ -10,35 +10,17 @@ export function FollowListSection({ value: current, onChange }: { value: string;
   // Literal keys, so the extractor sees every one (a key built at run time is invisible to it).
   const followListChoices: Record<
     FollowListVisibility,
-    {
-      label: string;
-      hint: string;
-    }
+    string
   > = {
-    everyone: {
-      label: t('everyone', {
+    everyone: t('everyone', {
         defaultValue: 'Everyone',
       }),
-      hint: t('everyone-hint', {
-        defaultValue: 'Anyone can browse these lists.',
-      }),
-    },
-    mutuals: {
-      label: t('mutuals', {
+    mutuals: t('mutuals', {
         defaultValue: 'People I follow back',
       }),
-      hint: t('mutuals-hint', {
-        defaultValue: 'Only people who follow you and whom you follow can browse these lists.',
-      }),
-    },
-    me: {
-      label: t('me', {
+    me: t('me', {
         defaultValue: 'Only me',
       }),
-      hint: t('me-hint', {
-        defaultValue: 'Nobody else can browse these lists.',
-      }),
-    },
   };
   return (
     <section className="py-5">
@@ -69,17 +51,11 @@ export function FollowListSection({ value: current, onChange }: { value: string;
                 value={value}
                 checked={value === current}
                 onChange={() => onChange(value)}
-                aria-describedby={`profile-follow-list-${value}-hint`}
                 className="mt-0.5 shrink-0 cursor-pointer"
               />
-              <div>
                 <label htmlFor={`profile-follow-list-${value}`} className="block cursor-pointer text-sm text-site-text">
-                  {followListChoices[value].label}
+                  {followListChoices[value]}
                 </label>
-                <p id={`profile-follow-list-${value}-hint`} className="text-xs text-site-text-muted">
-                  {followListChoices[value].hint}
-                </p>
-              </div>
             </div>
           ))}
         </div>
