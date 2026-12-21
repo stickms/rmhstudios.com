@@ -281,13 +281,6 @@
     aspect-ratio: 1120 / 538;
 }
 
-.vc-kicker {
-    margin: 0 0 0.35rem;
-    color: var(--vc-rose-hi);
-    font: italic 600 1.05rem/1.2 var(--vc-body);
-    letter-spacing: 0.06em;
-}
-
 .vc-tagline-wrap {
     position: relative;
     min-height: 3.1rem;

@@ -14,10 +14,6 @@
 .sv > section {
   margin-block-start: clamp(28px, 4vw, 56px);
 }
-.sv-kicker {
-  margin: 0;
-  color: var(--p-accent);
-}
 .sv-head {
   display: grid;
   gap: 8px;

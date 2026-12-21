@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -42,18 +42,13 @@ export function FeedbackDetailDialog({ id, onClose }: { id: string | null; onClo
   const arrival = useArrival(!isPending);
   return (
     <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto" aria-describedby="feedback-detail-desc">
+      <DialogContent aria-describedby={undefined} className="max-h-[90dvh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {t('detail-title', {
               defaultValue: 'Feedback',
             })}
           </DialogTitle>
-          <DialogDescription id="feedback-detail-desc" className="t-meta">
-            {t('detail-description', {
-              defaultValue: 'Read it with its context, answer the member and close it.',
-            })}
-          </DialogDescription>
         </DialogHeader>
         {isPending ? (
           <div className="space-y-2" aria-busy="true">

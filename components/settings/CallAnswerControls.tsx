@@ -130,10 +130,7 @@ export function CallAnswerControls() {
       title={t('call-answer-title', {
         defaultValue: 'Answering calls',
       })}
-      description={t('call-answer-subtitle', {
-        defaultValue:
-          'Choose what happens when you can’t pick up. Only people who are allowed to call you ever get a reply.',
-      })}
+      description={t('call-answer-replies-to', { defaultValue: 'Only people who are allowed to call you ever get a reply.' })}
     >
       <SettingsSelectRow
         label={t('call-answer-who', {

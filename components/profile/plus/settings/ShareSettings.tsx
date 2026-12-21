@@ -23,10 +23,7 @@ export default function ShareSettings({ handleOrId }: { handleOrId: string }) {
           })}
         </h3>
         <p className="text-sm text-site-text-muted">
-          {t('card-description', {
-            defaultValue:
-              'A shareable image with a QR code that opens your profile. Print it, post it, or keep it on your phone.',
-          })}
+          {t('card-qr', { defaultValue: 'An image with a QR code that opens your profile.' })}
         </p>
         <div className="relative aspect-[1200/630] w-full max-w-xl overflow-hidden rounded-site-sm">
           {!loaded ? <Skeleton className="absolute inset-0" /> : null}

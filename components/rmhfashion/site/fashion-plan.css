@@ -9,10 +9,6 @@
   padding-block: clamp(32px, 5vw, 72px) clamp(56px, 8vw, 112px);
   overflow-x: clip;
 }
-.pl-kicker {
-  margin: 0;
-  color: var(--p-accent);
-}
 
 /* ── head ── */
 .pl-title {
@@ -24,20 +20,8 @@
   letter-spacing: 0;
   text-wrap: balance;
 }
-.pl-head-row {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
-  gap: 12px clamp(24px, 5vw, 80px);
-  margin-block-start: 18px;
-  align-items: start;
-}
-.pl-sub {
-  margin: 0;
-  color: var(--p-muted);
-  padding-block-start: 6px;
-}
 .pl-lede {
-  margin: 0;
+  margin: 18px 0 0;
   max-inline-size: 60ch;
   font-size: clamp(18px, 1.5vw, 21px);
   line-height: 1.55;
@@ -353,9 +337,6 @@
   }
 }
 @media (max-width: 760px) {
-  .pl-head-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .pl-mark-name {
     display: none;
   }

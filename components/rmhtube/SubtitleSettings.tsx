@@ -18,7 +18,7 @@ function Row({
   onChange,
 }: {
   label: string;
-  description: string;
+  description?: string;
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
@@ -30,7 +30,7 @@ function Row({
         <label htmlFor={id} className="block text-sm font-medium text-app-text">
           {label}
         </label>
-        <p className="text-xs text-app-text-dim">{description}</p>
+        {description ? <p className="text-xs text-app-text-dim">{description}</p> : null}
       </div>
       <select
         id={id}
@@ -83,7 +83,6 @@ export default function SubtitleSettings() {
       />
       <Row
         label={t('size-label', { defaultValue: 'Subtitle size' })}
-        description={t('size-desc', { defaultValue: 'How large subtitles are drawn over the video' })}
         value={size}
         onChange={(value) => setSize(value as SubtitleSize)}
         options={SUBTITLE_SIZES.map((value) => ({ value, label: sizeNames[value] }))}

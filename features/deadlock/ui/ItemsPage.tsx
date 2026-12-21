@@ -39,10 +39,7 @@ export function ItemsPage() {
     <>
       <h1 className="dl-title">{t('items-page-title', { defaultValue: 'Items' })}</h1>
       <p className="dl-lede">
-        {t('items-page-lede', {
-          defaultValue:
-            'What the game buys, how often it wins with it and when it is usually bought. Pick a hero to see their items against their own win rate.',
-        })}
+        {t('items-pick-hero', { defaultValue: 'Pick a hero to see their items against their own win rate.' })}
       </p>
       <MetaFilterBar />
       <div className="dl-form-row dl-meta-hero">

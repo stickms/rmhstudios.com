@@ -22,9 +22,6 @@ function AdminEmailPage() {
       title={t('email-title', {
         defaultValue: 'Email',
       })}
-      description={t('email-page-description', {
-        defaultValue: 'Send an email to everyone, a filtered group, or people you choose.',
-      })}
       backTo="/admin"
       backLabel={t('back-to-admin', {
         defaultValue: 'Back to admin',

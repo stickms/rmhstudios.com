@@ -12,7 +12,7 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ClipboardShortcuts } from './ClipboardShortcuts';
 import { IssueShortcuts } from './NoteIssues';
 
@@ -128,18 +128,13 @@ export function ShortcutSheet({ open, onOpenChange }: ShortcutSheetProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent aria-describedby={undefined} className="max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {t('editor-shortcuts-title', {
               defaultValue: 'Keyboard shortcuts',
             })}
           </DialogTitle>
-          <DialogDescription>
-            {t('editor-shortcuts-description', {
-              defaultValue: 'Every editing operation has a keyboard path.',
-            })}
-          </DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-[minmax(0,9rem)_1fr] gap-x-4 gap-y-2 text-sm">
           {rows.map((row) => (

@@ -89,9 +89,6 @@ export function ConnectionsMine() {
     <PageLayout
       title={title}
       backTo="/daily?tab=connections"
-      description={t('mine-description', {
-        defaultValue: 'Your drafts and published grids, with how many members played them.',
-      })}
       headerRight={
         <Button asChild variant="primary">
           <Link to="/connections/new">{t('make-grid', { defaultValue: 'Make a grid' })}</Link>

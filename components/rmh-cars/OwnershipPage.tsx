@@ -106,7 +106,6 @@ export function OwnershipPage() {
   return (
     <div className="rmhc-pg ow-page" data-pg="ownership">
       <header className="ow-head rmhc-head">
-        <p className="rmhc-head-kicker">{t('ownership-kicker', { defaultValue: 'Ownership and service' })}</p>
         <h1 className="rmhc-head-title">{t('ownership-title', { defaultValue: 'Keeping a coach' })}</h1>
         <p className="ow-line">
           {t('ownership-line-v2', {
@@ -145,7 +144,6 @@ export function OwnershipPage() {
             hidden={page !== 'apply'}
             className="ow-pagebody"
           >
-            <p className="ow-folio">{t('own-apply-kicker', { defaultValue: 'The application' })}</p>
             <h2 className="ow-h2">{t('own-apply-title', { defaultValue: 'What we ask about your car' })}</h2>
             <div className="ow-form">
               <header className="ow-form-head">
@@ -189,7 +187,6 @@ export function OwnershipPage() {
             hidden={page !== 'class'}
             className="ow-pagebody"
           >
-            <p className="ow-folio">{t('own-class-kicker', { defaultValue: 'Which class' })}</p>
             <h2 className="ow-h2">{t('own-class-title', { defaultValue: 'Match your car to a class' })}</h2>
             <p className="ow-lede">{t('own-class-lede', { defaultValue: 'Riders choose a class and expect what it promises. Pick the one your car keeps.' })}</p>
             <div className="ow-sorter ow-paper">
@@ -261,7 +258,6 @@ export function OwnershipPage() {
             hidden={page !== 'dash'}
             className="ow-pagebody"
           >
-            <p className="ow-folio">{t('own-dash-kicker', { defaultValue: 'The driver’s seat' })}</p>
             <h2 className="ow-h2">{t('own-dash-title', { defaultValue: 'Once you are approved' })}</h2>
             <ol className="ow-fields ow-fields-plain">
               {dash.map((f, i) => (
@@ -282,7 +278,6 @@ export function OwnershipPage() {
             hidden={page !== 'care'}
             className="ow-pagebody"
           >
-            <p className="ow-folio">{t('own-care-kicker', { defaultValue: 'Service' })}</p>
             <h2 className="ow-h2">{t('own-care-title', { defaultValue: 'The care calendar' })}</h2>
             <p className="ow-lede">
               {t('own-care-lede', {

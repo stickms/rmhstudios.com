@@ -169,11 +169,6 @@ export function MainMenu() {
               decoding="async"
             />
           </h1>
-          <div className="vc-kicker">
-            {t('menu-kicker', {
-              defaultValue: '✦ poetry · romance · fate ✦',
-            })}
-          </div>
           <div className="vc-tagline-wrap">
             <AnimatePresence mode="wait">
               <motion.p

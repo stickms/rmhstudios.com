@@ -32,12 +32,6 @@ export function PatchesPage() {
   return (
     <>
       <h1 className="dl-title">{t('patches-page-title', { defaultValue: 'Patch notes' })}</h1>
-      <p className="dl-lede">
-        {t('patches-page-lede', {
-          defaultValue:
-            'Valve’s latest changes to the game, from its announcements on Steam. Filter to follow one hero or item.',
-        })}
-      </p>
       <div className="dl-form-row dl-meta-filters">
         <div className="dl-field">
           <label className="dl-label" htmlFor="dl-patches-q">

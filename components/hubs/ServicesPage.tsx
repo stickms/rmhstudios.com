@@ -77,10 +77,6 @@ export function ServicesPage() {
   return (
     <PageLayout
       title={t('nav-services', { ns: 'feed', defaultValue: 'Services' })}
-      description={t('services-subtitle-v3', {
-        defaultValue:
-          'Housing, jobs, rides, a restaurant, med school cycles, cars, clothes and a play-money exchange, each run by RMH Studios.',
-      })}
     >
       <div className="hs" data-hub="services">
         <WordmarkSprite chips={SERVICES.map((s) => s.chip)} />

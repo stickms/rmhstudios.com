@@ -16,7 +16,6 @@
   "reset": "Reset to default",
   "sidebar": "Sidebar",
   "sidebar-add-heading": "Add to the sidebar",
-  "sidebar-arrange-desc": "Arrange the sidebar on wide screens your way. Pin the places you use, group them, and drag them into order.",
   "sidebar-arrange-hint": "Drag any row to move it. A place can go into another group or below the line to leave the sidebar, and a group moves with its places. With the keyboard, focus a grip and use the up and down arrow keys.",
   "sidebar-desc": "Drag the tabs into the order you want, or hide the ones you don’t use. Hidden tabs stay reachable from search and their link.",
   "sidebar-grip": "Move {{name}}",
@@ -33,6 +32,7 @@
   "sidebar-said-group": "{{group}} is group {{n}}.",
   "sidebar-said-out": "{{name}} is out of the sidebar.",
   "sidebar-said-place": "{{name}} is in {{group}}, place {{n}}.",
+  "sidebar-wide-only": "Used on wide screens only.",
   "unpin": "Unpin {{name}}",
   "your-widgets": "Your widgets"
 }

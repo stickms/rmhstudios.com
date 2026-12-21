@@ -280,7 +280,6 @@ export function OverviewPage() {
             <section id="chambers" className="ov-sec" aria-labelledby="ov-ch-h">
               <header className="ov-sec__h">
                 <h2 id="ov-ch-h">{t('site.results.chambers', { defaultValue: 'The chambers' })}</h2>
-                <p>{t('results.eyebrow', { defaultValue: 'Balance of power' })}</p>
               </header>
               {snapshot ? <Chambers chambers={snapshot.chambers} live={live.live} races={snapshot.races} /> : <Skel />}
             </section>
@@ -289,12 +288,6 @@ export function OverviewPage() {
               <section id="watch" className="ov-sec" aria-labelledby="ov-w-h">
                 <header className="ov-sec__h">
                   <h2 id="ov-w-h">{t('site.watch.h2', { defaultValue: 'Races to watch' })}</h2>
-                  <p>
-                    {t('site.watch.lede', {
-                      defaultValue:
-                        'The states you follow, the margins under two points, and what each party still needs.',
-                    })}
-                  </p>
                 </header>
                 <MyStates races={snapshot.races} onSelectState={openState} />
                 <PathPanel chambers={snapshot.chambers} races={snapshot.races} />
@@ -305,7 +298,6 @@ export function OverviewPage() {
               <section className="ov-sec ov-bulletin" aria-labelledby="el-bulletin-h">
                 <header className="ov-sec__h">
                   <h2 id="el-bulletin-h">{t('site.bulletin.title', { defaultValue: 'The bulletin' })}</h2>
-                  <p>{t('briefing.leadEyebrow', { defaultValue: 'From the Briefing Room' })}</p>
                 </header>
                 <div className="ov-bulletin__in">
                   <figure className="ov-host">
@@ -340,7 +332,6 @@ export function OverviewPage() {
             <section className="ov-sec" aria-labelledby="el-rooms-h">
               <header className="ov-sec__h">
                 <h2 id="el-rooms-h">{t('site.rooms.index', { defaultValue: 'The nine pages' })}</h2>
-                <p>{t('site.rooms.eyebrow', { defaultValue: 'Nine rooms, one count' })}</p>
               </header>
               <ol className="ov-index">
                 {SECTION_ORDER.map((s, i) => (

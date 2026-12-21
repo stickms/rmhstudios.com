@@ -88,9 +88,6 @@ export function FeedControlsSettings() {
         title={t('muted-tags', {
           defaultValue: 'Muted hashtags',
         })}
-        description={t('muted-tags-desc', {
-          defaultValue: 'Posts with these tags are hidden from your feed.',
-        })}
         tags={signals.mutedTags}
         onAdd={(v) => addTag('mute_tag', v)}
         onRemove={(v) => removeSignal('mute_tag', v)}
@@ -109,7 +106,7 @@ function TagSection({
   className,
 }: {
   title: string;
-  description: string;
+  description?: string;
   tags: string[];
   onAdd: (v: string) => void;
   onRemove: (v: string) => void;

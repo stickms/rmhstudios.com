@@ -151,9 +151,6 @@ export function DeletionsAdmin() {
         {data && data.waiting.length === 0 ? (
           <EmptyState
             title={t('waiting-empty-title', { defaultValue: 'No deletions waiting' })}
-            description={t('waiting-empty-description', {
-              defaultValue: 'No account is scheduled for deletion right now.',
-            })}
           />
         ) : (
           <AdminScroll label={t('waiting-caption', { defaultValue: 'Deletions waiting' })}>
@@ -201,7 +198,6 @@ export function DeletionsAdmin() {
         {data && data.overdue.length === 0 ? (
           <EmptyState
             title={t('overdue-empty-title', { defaultValue: 'Nothing overdue' })}
-            description={t('overdue-empty-description', { defaultValue: 'Every due deletion has been carried out.' })}
           />
         ) : (
           <AdminScroll label={t('overdue-caption', { defaultValue: 'Overdue deletions' })}>

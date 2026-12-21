@@ -43,12 +43,6 @@ export function EndingOverlay({ endingId }: { endingId: string }) {
   return (
     <div className="app-safe-pad absolute inset-0 z-40 flex items-center-safe justify-center-safe overflow-y-auto bg-black/92 backdrop-blur-sm">
       <div className="max-w-lg px-8 text-center">
-        <div
-          className="mb-3 font-mono text-xs tracking-[0.4em] uppercase"
-          style={{ color: def.accent }}
-        >
-          The House Always Wins
-        </div>
         <h1
           className="mb-6 text-3xl font-bold tracking-tight"
           style={{ color: def.accent }}

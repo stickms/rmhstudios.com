@@ -102,7 +102,7 @@ export function ShopScreen({ run, act }: { run: RunState; act: (a: Action) => vo
   const { t } = useTranslation('c-signal-forge');
   const s = run.shop!;
   return (
-    <Panel title={t('shop.title', { defaultValue: 'The Scrap Market' })} kicker={t('node.shop', { defaultValue: 'Shop' })}>
+    <Panel title={t('shop.title', { defaultValue: 'The Scrap Market' })}>
       <div className="sf-card-grid">
         {s.cards.map((c, i) => (
           <div key={i} className={`sf-shop-item${c.sold ? ' is-sold' : ''}`}>
@@ -141,7 +141,7 @@ export function RestScreen({ run, act }: { run: RunState; act: (a: Action) => vo
   const share = Math.max(0, ascensionMods(run.ascension).restHeal + Math.min(0, relicPassive(run.relics).restHeal));
   const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * share));
   return (
-    <Panel title={t('rest.title', { defaultValue: 'The Cooling Bay' })} kicker={t('node.rest', { defaultValue: 'Cooling Bay' })}>
+    <Panel title={t('rest.title', { defaultValue: 'The Cooling Bay' })}>
       <p className="sf-muted">{t('rest.body', { defaultValue: 'Quench water hisses on hot steel. Rest, or temper one card.' })}</p>
       <div className="sf-choice-row">
         <button type="button" className="sf-choice" onClick={() => act({ t: 'rest', choice: 'heal' })}>
@@ -162,7 +162,7 @@ export function RestScreen({ run, act }: { run: RunState; act: (a: Action) => vo
 export function TreasureScreen({ act }: { act: (a: Action) => void }) {
   const { t } = useTranslation('c-signal-forge');
   return (
-    <Panel title={t('treasure.title', { defaultValue: 'A sealed cache' })} kicker={t('node.treasure', { defaultValue: 'Cache' })}>
+    <Panel title={t('treasure.title', { defaultValue: 'A sealed cache' })}>
       <p className="sf-muted">{t('treasure.body', { defaultValue: 'A strongbox bolted to the floor, still warm.' })}</p>
       <div className="sf-panel-foot">
         <button type="button" className="sf-btn sf-btn-hot" onClick={() => act({ t: 'treasure' })}>

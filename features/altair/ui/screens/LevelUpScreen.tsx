@@ -156,11 +156,6 @@ export function LevelUpPicker({
       <div className="relative z-10 w-full max-w-2xl mx-4 my-4 sm:my-0">
         {/* Title */}
         <div className="text-center mb-4 sm:mb-6">
-          <div className="text-xs font-mono text-(--altair-text-dim) uppercase tracking-[0.3em] mb-1">
-            {t('level-up', {
-              defaultValue: 'Level Up!',
-            })}
-          </div>
           <h2 className="text-3xl font-black text-(--altair-info) tracking-wider">
             {t('level-heading', {
               defaultValue: 'LEVEL {{level}}',

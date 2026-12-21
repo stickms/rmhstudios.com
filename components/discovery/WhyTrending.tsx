@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Info } from 'lucide-react';
 import { IconButton } from '@/components/ui/icon-button';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import type { TrendingWhy } from '@/lib/discovery/schema';
@@ -54,7 +54,7 @@ export function WhyTrending({ tag }: { tag: string }) {
         onClick={() => setOpen(true)}
       />
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent>
+        <SheetContent aria-describedby={undefined}>
           <SheetHeader>
             <SheetTitle>
               {t('why-title', {
@@ -62,11 +62,6 @@ export function WhyTrending({ tag }: { tag: string }) {
                 defaultValue: 'Why #{{tag}} is trending',
               })}
             </SheetTitle>
-            <SheetDescription>
-              {t('why-desc', {
-                defaultValue: 'When it started, what kicked it off, and how fast it is growing.',
-              })}
-            </SheetDescription>
           </SheetHeader>
           {failed && (
             <p className={cn('pt-3 text-sm text-site-text-muted', arrival)}>

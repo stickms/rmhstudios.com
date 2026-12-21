@@ -106,14 +106,6 @@ nav.surface-chrome.sec-nav {
 @media (max-width: 560px) { .sec-nav__cta { display: none; } }
 
 /* ─── Shared bits ───────────────────────────────────────────────────────────  */
-.sec-eyebrow {
-  margin: 0 0 16px;
-  font-family: var(--site-font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--site-text-muted);
-}
 .sec-shell {
   max-width: 1120px;
   margin: 0 auto;

@@ -34,10 +34,7 @@ export function AskPage() {
     <>
       <h1 className="dl-title">{t('ask-title', { defaultValue: 'Ask the advisor' })}</h1>
       <p className="dl-lede">
-        {t('ask-lede', {
-          defaultValue:
-            'Ask for a build, a counter or how to play into a hero. Every number in an answer comes from community match data since the last patch.',
-        })}
+        {t('ask-source', { defaultValue: 'Every number in an answer comes from community match data since the last patch.' })}
       </p>
       {isPending ? (
         <Loading rows={2} />

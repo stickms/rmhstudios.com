@@ -35,7 +35,6 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -229,18 +228,13 @@ export function GroupCallInviteDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Above the in-call bar (z-[120], GroupCallOverlay), which it is opened from. */}
-      <DialogContent className="z-call-dialog sm:max-w-md" overlayClassName="z-call">
+      <DialogContent aria-describedby={undefined} className="z-call-dialog sm:max-w-md" overlayClassName="z-call">
         <DialogHeader>
           <DialogTitle>
             {t('invite-title', {
               defaultValue: 'Invite to the call',
             })}
           </DialogTitle>
-          <DialogDescription>
-            {t('invite-subtitle', {
-              defaultValue: 'Pick who to ring. People who are online can answer right away.',
-            })}
-          </DialogDescription>
         </DialogHeader>
 
         {chips.length > 0 && (

@@ -2,7 +2,6 @@
   "description": "Sign-ins, sessions ended and changes to how you sign in, kept for a year. Devices are named by browser and system only.",
   "different-network": "Different network from this device",
   "download": "Download CSV",
-  "empty-description": "Sign-ins and changes to your account will appear here.",
   "empty-title": "No activity yet.",
   "error-description": "Check your connection and try again.",
   "error-title": "Could not load activity.",

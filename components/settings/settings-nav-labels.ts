@@ -6,14 +6,14 @@
  * never reached `locales/en/feed.json` and every other locale showed English.
  * Each one is written out here as a literal call instead. The English defaults
  * are the ones in `lib/settings-nav.ts`, and
- * `components/settings/__tests__/settings-nav-labels.test.ts` holds the two
+ * `components/settings/__tests__/settings-nav-labels.product.test.ts` holds the two
  * lists together.
  */
 import type { TFunction } from 'i18next';
 
 export interface SettingsNavText {
   label: string;
-  hint: string;
+  hint?: string;
 }
 
 /** Translated label and hint per destination id (namespace `feed`). */
@@ -35,10 +35,6 @@ export function settingsNavText(t: TFunction): Record<string, SettingsNavText> {
     },
     layout: {
       label: t('settings-nav-layout', { ns: 'feed', defaultValue: 'Sidebar' }),
-      hint: t('settings-nav-layout-hint', {
-        ns: 'feed',
-        defaultValue: 'Order or hide the places in the desktop sidebar',
-      }),
     },
     notifications: {
       label: t('settings-nav-notifications', { ns: 'feed', defaultValue: 'Notifications' }),
@@ -49,10 +45,6 @@ export function settingsNavText(t: TFunction): Record<string, SettingsNavText> {
     },
     keyboard: {
       label: t('settings-nav-keyboard', { ns: 'feed', defaultValue: 'Keyboard' }),
-      hint: t('settings-nav-keyboard-hint', {
-        ns: 'feed',
-        defaultValue: 'Turn single-key shortcuts off, or change any shortcut',
-      }),
     },
     content: {
       label: t('settings-nav-content', { ns: 'feed', defaultValue: 'Content preferences' }),
@@ -60,10 +52,6 @@ export function settingsNavText(t: TFunction): Record<string, SettingsNavText> {
     },
     trash: {
       label: t('settings-nav-trash', { ns: 'feed', defaultValue: 'Trash' }),
-      hint: t('settings-nav-trash-hint', {
-        ns: 'feed',
-        defaultValue: 'Restore something you deleted, or clear out a lot at once',
-      }),
     },
     profile: {
       label: t('settings-nav-profile', { ns: 'feed', defaultValue: 'Edit profile' }),
@@ -81,40 +69,20 @@ export function settingsNavText(t: TFunction): Record<string, SettingsNavText> {
     },
     'cloud-saves': {
       label: t('settings-nav-cloud-saves', { ns: 'feed', defaultValue: 'Cloud saves' }),
-      hint: t('settings-nav-cloud-saves-hint', {
-        ns: 'feed',
-        defaultValue: 'Back up, restore or delete your game saves, and see earlier versions',
-      }),
     },
     replays: {
       label: t('settings-nav-replays', { ns: 'feed', defaultValue: 'Replays' }),
-      hint: t('settings-nav-replays-hint', {
-        ns: 'feed',
-        defaultValue: 'Your saved game replays: make one public or unlisted, or delete it',
-      }),
     },
     lists: {
       label: t('settings-nav-lists', { ns: 'feed', defaultValue: 'Lists you are on' }),
-      hint: t('settings-nav-lists-hint', {
-        ns: 'feed',
-        defaultValue: 'The public lists that include you, and leaving them',
-      }),
     },
     blocked: {
       label: t('settings-nav-blocked', { ns: 'feed', defaultValue: 'Blocked and muted' }),
-      hint: t('settings-nav-blocked-hint', {
-        ns: 'feed',
-        defaultValue: 'Everyone you blocked or muted, with the date, and unblock or unmute them',
-      }),
     },
     // Sprint 06
     // s06-05 feedback-inbox
     feedback: {
       label: t('settings-nav-feedback', { ns: 'feed', defaultValue: 'Your feedback' }),
-      hint: t('settings-nav-feedback-hint', {
-        ns: 'feed',
-        defaultValue: 'What you sent us, where it stands, and any reply',
-      }),
     },
     // Sprint 07
     // s07-02 game-assists

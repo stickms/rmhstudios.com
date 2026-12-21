@@ -32,9 +32,6 @@ function TrashPage() {
   return (
     <PageLayout
       title={t('trash-page-title', { defaultValue: 'Trash' })}
-      description={t('trash-page-description', {
-        defaultValue: 'Restore something you deleted, or clear out a lot of it at once.',
-      })}
       breadcrumbs={[
         { label: t('trash-crumb-settings', { defaultValue: 'Settings' }), to: '/settings' },
         { label: t('trash-page-title', { defaultValue: 'Trash' }) },

@@ -33,14 +33,6 @@
 }
 
 /* masthead */
-.mf-mast-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding-block: 10px;
-  border-block: 2px solid var(--p-ink);
-  color: var(--p-muted);
-}
 .mf-headline {
   margin: clamp(18px, 3vw, 36px) 0 0;
   font-family: var(--mf-display);
@@ -385,9 +377,5 @@
 @media (max-width: 480px) {
   .mf-ledger {
     columns: 1;
-  }
-  .mf-mast-row {
-    flex-direction: column;
-    gap: 2px;
   }
 }

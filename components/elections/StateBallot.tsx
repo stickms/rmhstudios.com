@@ -228,12 +228,6 @@ export function StateBallot({
                 defaultValue: 'Pick a state',
               })}
             </h3>
-            <p className="el-eyebrow">
-              {t('ballot.pickHint', {
-                defaultValue:
-                  'See every statewide measure, city and county question, and local race on that state’s ballot.',
-              })}
-            </p>
             {hideMap ? (
               <ul className="mp-index">
                 {[...by.entries()].map(([code, e]) => (

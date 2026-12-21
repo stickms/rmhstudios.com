@@ -91,7 +91,6 @@ function useStories() {
   const { t } = useTranslation('c-rmh-datacenter');
   return {
     floor: {
-      kicker: t('s01-kicker', { defaultValue: 'The floor' }),
       heading: t('s01-heading', { defaultValue: 'We were the first tenant, so the hall is built like one' }),
       body: t('s01-lede', {
         defaultValue:
@@ -107,7 +106,6 @@ function useStories() {
       cta: t('home-nave-tour', { defaultValue: 'Walk the hall' }),
     },
     power: {
-      kicker: t('home-nave-power-kicker', { defaultValue: 'The power train' }),
       heading: t('home-nave-power-heading', { defaultValue: 'Two of everything, each able to carry the hall alone' }),
       body: t('home-nave-power-body', {
         defaultValue:
@@ -118,7 +116,6 @@ function useStories() {
       cta: t('read-the-power-file', { defaultValue: 'How the power train is built' }),
     },
     cooling: {
-      kicker: t('home-nave-cool-kicker', { defaultValue: 'The cooling' }),
       heading: t('pow-s3-heading', { defaultValue: 'Three loops, chosen by climate' }),
       body: t('pow-s3-lede', {
         defaultValue:
@@ -129,7 +126,6 @@ function useStories() {
       cta: t('home-nave-cool-cta', { defaultValue: 'See the thermal window' }),
     },
     network: {
-      kicker: t('home-nave-net-kicker', { defaultValue: 'The network' }),
       heading: t('home-nave-net-heading', { defaultValue: 'Six campuses on one autonomous system' }),
       body: t('net-lede', {
         defaultValue:
@@ -389,9 +385,6 @@ export default function HomePage() {
                       </div>
                     ) : story ? (
                       <div className="ix-card ix-story">
-                        <p className="ix-code">
-                          {String(i).padStart(2, '0')} · {story.kicker}
-                        </p>
                         <h2>{story.heading}</h2>
                         <p className="ix-body">{story.body}</p>
                         {story.points.length ? (

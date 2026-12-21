@@ -202,10 +202,6 @@ export default function MaisonPage() {
   return (
     <div className="mf">
       <header className="mf-mast fx-wrap">
-        <div className="mf-mast-row fx-caps">
-          <span>{t('nav.maison', { defaultValue: 'The Maison' })}</span>
-          <span>{t('maison.script', { defaultValue: 'Fondée sur le corps' })}</span>
-        </div>
         <h1 className="mf-headline">{t('maison.title', { defaultValue: 'A house with three rules' })}</h1>
         <div className="mf-intro">
           <p className="mf-lede">
@@ -239,7 +235,6 @@ export default function MaisonPage() {
 
       <section className="mf-numbers fx-wrap" aria-labelledby="rmhf-numbers">
         <div className="mf-numbers-copy">
-          <p className="fx-caps mf-kicker">{t('maison.numbers-kicker', { defaultValue: 'The house in numbers' })}</p>
           <h2 id="rmhf-numbers" className="mf-h2">
             {t('maison.numbers-title', { defaultValue: 'Counted from the wardrobe itself.' })}
           </h2>
@@ -288,7 +283,6 @@ export default function MaisonPage() {
             })}
           </p>
           <div className="mf-lining">
-            <p className="fx-caps mf-kicker">{t('maison.lining-kicker', { defaultValue: 'The Hall of Mirrors' })}</p>
             <h3 className="mf-rule-title">
               {t('maison.lining-title', { defaultValue: 'Every outer layer has a second colour underneath.' })}
             </h3>

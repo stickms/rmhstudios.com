@@ -28,10 +28,7 @@ function ExplorerPage() {
   return (
     <PageLayout
       title={t('page-title', { defaultValue: 'API explorer' })}
-      description={t('page-description', {
-        defaultValue:
-          'Pick an endpoint, fill in its parameters and send a request with your key. Test keys return sample data and change nothing.',
-      })}
+      description={t('page-test-keys', { defaultValue: 'Test keys return sample data and change nothing.' })}
       backTo="/developer"
       backLabel={t('page-back', { defaultValue: 'Developer API' })}
     >

@@ -185,7 +185,6 @@ export default function OpenProblemsPage() {
       <Band ground="paper" width="wide" className="op-open" labelledBy="ai-h1">
         <Hero
           align="start"
-          eyebrow={t('open.kicker', { defaultValue: 'Six problems, stated flatly' })}
           title={t('open.hero.title', { defaultValue: 'Open problems' })}
           lede={t('open.hero.line', {
             defaultValue:

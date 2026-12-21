@@ -24,12 +24,6 @@ export function MyBuildsPage() {
   return (
     <>
       <h1 className="dl-title">{t('my-title', { defaultValue: 'My builds' })}</h1>
-      <p className="dl-lede">
-        {t('my-lede', {
-          defaultValue:
-            'Builds you made, copied or imported, and the ones you saved. Share one by link or code, or keep it to yourself.',
-        })}
-      </p>
       {isPending ? (
         <Loading rows={2} />
       ) : !session?.user ? (

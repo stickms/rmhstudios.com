@@ -89,11 +89,6 @@ export function ArrangementView({ isMobile = false }: { isMobile?: boolean }) {
               defaultValue: 'No tracks yet',
             })}
           </p>
-          <p className="mt-1 text-xs">
-            {t('add-track-to-start', {
-              defaultValue: 'Add a track to start making music',
-            })}
-          </p>
         </div>
         <div className="flex gap-2">
           <button

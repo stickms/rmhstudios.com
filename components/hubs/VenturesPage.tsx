@@ -71,7 +71,6 @@ export function VenturesPage() {
   return (
     <PageLayout
       title={t('nav-ventures', { ns: 'feed', defaultValue: 'RMH Ventures' })}
-      description={t('ventures-subtitle', { defaultValue: 'The brands and programmes built around RMH Studios.' })}
     >
       <div className="hv" data-hub="ventures">
         <WordmarkSprite chips={VENTURES.map((v) => v.chip)} />

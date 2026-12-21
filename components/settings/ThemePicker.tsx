@@ -66,7 +66,6 @@ export function ThemePicker({ owned = [] }: { owned?: UserThemeView[] }) {
   const setUserTheme = useThemeStore((s) => s.setUserTheme);
   const [expanded, setExpanded] = useState(false);
   const labelId = useId();
-  const hintId = useId();
   const group = useId();
   const listId = useId();
 
@@ -157,11 +156,6 @@ export function ThemePicker({ owned = [] }: { owned?: UserThemeView[] }) {
               defaultValue: 'Theme',
             })}
           </span>
-          <span id={hintId} className="settings-row__hint block">
-            {t('settings-theme-picker-hint', {
-              defaultValue: 'Day, Night or a theme you own. Each is light or dark by its own colours.',
-            })}
-          </span>
         </span>
         {owned.length > 0 && (
           <Button
@@ -185,7 +179,6 @@ export function ThemePicker({ owned = [] }: { owned?: UserThemeView[] }) {
         id={listId}
         role="radiogroup"
         aria-labelledby={labelId}
-        aria-describedby={hintId}
         className="theme-picker__list"
       >
         {expanded ? (

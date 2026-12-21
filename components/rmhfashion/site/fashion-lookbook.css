@@ -20,10 +20,6 @@
   outline-offset: 3px;
   box-shadow: none;
 }
-.lb-kicker {
-  margin: 0;
-  color: var(--p-accent);
-}
 
 /* ── head ── */
 .lb-title {
@@ -43,9 +39,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
   column-gap: clamp(32px, 6vw, 96px);
-}
-.lb-kicker {
-  grid-column: 1 / -1;
 }
 .lb-title {
   grid-column: 1 / -1;

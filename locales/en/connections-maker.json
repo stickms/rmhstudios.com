@@ -13,7 +13,6 @@
   "item-label": "Group {{n}} item {{k}}",
   "locked-note": "This grid has been played, so it can no longer be changed.",
   "make-grid": "Make a grid",
-  "mine-description": "Your drafts and published grids, with how many members played them.",
   "mine-empty-description": "Save a draft, try it, then publish it.",
   "mine-empty-title": "You have not made a grid yet",
   "mine-error": "Could not load your grids.",

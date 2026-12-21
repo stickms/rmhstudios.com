@@ -354,9 +354,6 @@ export function VoidBreakerUI({
           </button>
 
           <div className="text-center space-y-2">
-            <div className="text-[10px] tracking-[0.5em] text-orange-700/60 font-mono uppercase">
-              {'\u58ae\u843d\u5929\u4f7f'} {'\u00b7'} Void Chronicle
-            </div>
             <h2 className="text-2xl sm:text-3xl font-black text-[#d4af37]">
               THE FALL OF KAI CHEN
             </h2>
@@ -475,9 +472,6 @@ export function VoidBreakerUI({
               <h1 className="text-4xl sm:text-6xl font-black tracking-tighter text-[#d4af37] drop-shadow-[0_0_20px_rgba(212,175,55,0.3)]">
                 VOID BREAKER
               </h1>
-              <div className="text-[10px] tracking-[0.2em] text-zinc-500 font-mono">
-                {t("tagline", { defaultValue: "Obsidian Arena Shooter" })}
-              </div>
             </div>
 
             <p className="text-zinc-500 text-xs leading-relaxed max-w-xs mx-auto">

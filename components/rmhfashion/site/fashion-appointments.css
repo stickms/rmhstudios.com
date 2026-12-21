@@ -16,10 +16,6 @@
 .ap > section {
   margin-block-start: clamp(44px, 6vw, 96px);
 }
-.ap-kicker {
-  margin: 0;
-  color: var(--p-accent);
-}
 .ap-h2 {
   margin: 0 0 22px;
   font-family: var(--ap-display);

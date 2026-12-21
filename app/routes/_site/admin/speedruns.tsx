@@ -28,10 +28,6 @@ function AdminSpeedrunsPage() {
   return (
     <PageLayout
       title={t('page-title', { defaultValue: 'Speedrun review' })}
-      description={t('page-description', {
-        defaultValue:
-          'Runs waiting for a human verdict, oldest first. Watch the replay, then verify or reject with a reason.',
-      })}
       backTo="/admin"
     >
       <AdminBody>

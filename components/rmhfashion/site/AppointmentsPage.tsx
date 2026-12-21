@@ -200,7 +200,6 @@ export default function AppointmentsPage({ salon }: { salon?: SalonId }) {
   return (
     <div className="ap">
       <header className="ap-head fx-wrap">
-        <p className="fx-caps ap-kicker">{t('footer.appointments', { defaultValue: 'Salons and appointments' })}</p>
         <h1 className="ap-title">{t('book.heading', { defaultValue: 'Fittings by appointment.' })}</h1>
         <p className="ap-lede">
           {t('book.lede', {
@@ -336,7 +335,6 @@ export default function AppointmentsPage({ salon }: { salon?: SalonId }) {
         <div className="ap-paper">
           {sent ? (
             <div className="ap-done" role="status">
-              <p className="fx-caps ap-kicker">{t('book.done-script', { defaultValue: 'Merci' })}</p>
               <h3 className="ap-name">
                 {t('book.done-title', {
                   defaultValue: 'Your request is written in the book, {{name}}.',

@@ -325,9 +325,6 @@ function CoinAdjustDialog({ userId, userName, open, onOpenChange, onBalanceChang
           {data && data.adjustments.length === 0 ? (
             <EmptyState
               title={t('history-empty', { defaultValue: 'No adjustments yet' })}
-              description={t('history-empty-hint', {
-                defaultValue: 'Adjustments appear here with who made them and why.',
-              })}
             />
           ) : (
             <ul className={cn(arrival)}>

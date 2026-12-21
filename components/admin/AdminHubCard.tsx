@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 
 /**
- * One destination on the /admin dashboard: title, one line, the whole row is
+ * One destination on the /admin dashboard: title, a line when it adds something, the whole row is
  * the link. Every admin entry point (including the per-feature `Admin*Link`
  * components) renders this so the list cannot drift row to row.
  *
@@ -19,8 +19,8 @@ export function AdminHubCard({
   to: string;
   /** Already translated. */
   title: string;
-  /** Already translated. */
-  description: string;
+  /** Already translated. Only when the title does not say what the page does or what it costs to use it. */
+  description?: string;
   /** Optional trailing count (e.g. open reports). */
   badge?: ReactNode;
 }) {
@@ -32,7 +32,7 @@ export function AdminHubCard({
             <span className="min-w-0">{title}</span>
             {badge}
           </span>
-          <span className="t-body mt-1 block text-site-text-muted">{description}</span>
+          {description ? <span className="t-body mt-1 block text-site-text-muted">{description}</span> : null}
         </span>
       </Link>
     </li>

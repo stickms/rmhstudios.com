@@ -355,7 +355,6 @@ export default function EmulatorPage() {
       <div ref={root} className="em">
         <Band ground="paper" width="wide" className="em-open" labelledBy="ai-h1">
           <Hero
-            eyebrow={t('emu.eyebrow', { defaultValue: 'Runs you can repeat' })}
             title={t('emu.hero.title', { defaultValue: 'The Emulator' })}
             turn={t('emu.hero.turn', { defaultValue: 'One run, end to end.' })}
             lede={t('emu.hero.line', {
@@ -398,7 +397,6 @@ export default function EmulatorPage() {
           <SectionHead
             id="emu-steps-h"
             align="center"
-            eyebrow={t('emu.steps.eyebrow', { defaultValue: 'The run' })}
             title={t('emu.steps.title', { defaultValue: 'Six steps from question to record' })}
           />
           <nav className="em-keys" aria-label={t('emu.keys.label', { defaultValue: 'Event marks' })}>
@@ -629,7 +627,6 @@ export default function EmulatorPage() {
           <Tiles>
             <Tile
               span={4}
-              eyebrow="01"
               title={t('emu.limits.q.title', { defaultValue: 'It does not choose your question.' })}
               body={
                 <p>
@@ -642,7 +639,6 @@ export default function EmulatorPage() {
             />
             <Tile
               span={4}
-              eyebrow="02"
               title={t('emu.limits.t.title', { defaultValue: 'It does not make a model true.' })}
               body={
                 <p>
@@ -656,7 +652,6 @@ export default function EmulatorPage() {
             <Tile
               span={4}
               tone="stage"
-              eyebrow="03"
               title={t('emu.limits.c.title', { defaultValue: 'It makes no claim about minds.' })}
               body={
                 <p>

@@ -58,7 +58,6 @@ export function RidesharePage() {
     <div className="rmhc-pg rk-page" data-pg="rideshare">
       <section className="rk-rank" aria-labelledby="rk-title">
         <header className="rk-intro rmhc-head">
-          <p className="rmhc-head-kicker">{t('rideshare-kicker', { defaultValue: 'Rideshare' })}</p>
           <h1 className="rmhc-head-title" id="rk-title">
             {t('rideshare-title', { defaultValue: 'The hire coach' })}
           </h1>
@@ -150,7 +149,6 @@ export function RidesharePage() {
       </section>
 
       <section className="rk-route" aria-labelledby="rk-how-h">
-        <p className="rk-kicker">{t('rideshare-how-kicker', { defaultValue: 'From request to tip' })}</p>
         <h2 className="rk-h2" id="rk-how-h">
           {t('rideshare-how-title', { defaultValue: 'How a trip runs' })}
         </h2>

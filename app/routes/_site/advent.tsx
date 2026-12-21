@@ -18,7 +18,6 @@ function AdventPage() {
   return (
     <PageLayout
       title={t('advent-title', { defaultValue: 'Advent calendar' })}
-      description={t('advent-desc', { defaultValue: 'A door a day through December.' })}
     >
       {session?.user ? (
         <div className="pt-2 pb-12">

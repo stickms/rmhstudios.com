@@ -23,10 +23,7 @@ export function HeroesPage() {
     <>
       <h1 className="dl-title">{t('heroes-page-title', { defaultValue: 'Heroes' })}</h1>
       <p className="dl-lede">
-        {t('heroes-page-lede', {
-          defaultValue:
-            'How every hero is doing across Deadlock, not just on the stack. Pick a rank and a window, sort by any column, and open a hero for its matchups, items and builds.',
-        })}
+        {t('heroes-scope', { defaultValue: 'Every hero across Deadlock, not just on the stack.' })}
       </p>
       <MetaFilterBar />
       {q.isPending && <Loading rows={2} />}

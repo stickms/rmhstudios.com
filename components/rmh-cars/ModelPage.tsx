@@ -185,7 +185,6 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
           </section>
 
           <section className="mp-sec" aria-labelledby="mp-fares-h">
-            <p className="mp-kicker">{t('model-fares-kicker', { defaultValue: 'What it costs' })}</p>
             <h2 className="mp-h2" id="mp-fares-h">
               {t('model-fares-title', { defaultValue: 'Three trips on the tariff' })}
             </h2>

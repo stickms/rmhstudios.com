@@ -16,11 +16,6 @@ export function ProgressEntry() {
           defaultValue: 'Your Progress',
         })}
       </h3>
-      <p className="text-sm text-app-text-muted">
-        {t('entry-desc', {
-          defaultValue: 'See your speed and accuracy over weeks and months, your personal bests and your recent runs.',
-        })}
-      </p>
     </Link>
   );
 }

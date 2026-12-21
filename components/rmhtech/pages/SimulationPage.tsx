@@ -121,16 +121,12 @@ export default function SimulationPage({ id }: { id: SimulationId }) {
       </Band>
 
       <Band ground="sheet" width="text" className="ai-sim-summary">
-        <p className="ai-eyebrow" data-rise="">
-          {t('sim.summary.eyebrow', { defaultValue: 'The study' })}
-        </p>
         <Fill>{s.summary}</Fill>
       </Band>
 
       <Band ground="paper" width="base" className="ai-sim-params" labelledBy="lp-p">
         <SectionHead
           id="lp-p"
-          eyebrow={t('sim.params.eyebrow', { defaultValue: 'The setup' })}
           title={t('sim.params.title', { defaultValue: 'Parameters' })}
         />
         <dl className="lp-dl">
@@ -151,7 +147,6 @@ export default function SimulationPage({ id }: { id: SimulationId }) {
         <SectionHead
           id="lp-fig-h"
           align="center"
-          eyebrow={t('sim.figure', { defaultValue: 'Figure' })}
           title={t('sim.fig.title', { defaultValue: 'What the study shows' })}
         />
         <figure className="lp-figure" data-rise="">
@@ -167,7 +162,6 @@ export default function SimulationPage({ id }: { id: SimulationId }) {
       <Band ground="paper" width="wide" className="ai-sim-steps" labelledBy="lp-steps">
         <SectionHead
           id="lp-steps"
-          eyebrow={t('sim.steps.eyebrow', { defaultValue: 'The Emulator' })}
           title={t('sim.steps.title', { defaultValue: 'What the Emulator does' })}
         />
         <ol className="ai-tiles lp-steps">
@@ -192,7 +186,6 @@ export default function SimulationPage({ id }: { id: SimulationId }) {
         <SectionHead
           id="lp-led"
           align="center"
-          eyebrow={t('sim.ledger.eyebrow', { defaultValue: 'The Ledger' })}
           title={t('sim.ledger.title-2', { defaultValue: 'One run, one record' })}
           lede={t('sim.ledger.caption', { defaultValue: 'An illustrative entry (hashes shortened and invented)' })}
         />
@@ -210,7 +203,6 @@ export default function SimulationPage({ id }: { id: SimulationId }) {
       <Band ground="sheet" width="wide" className="ai-sim-checks" labelledBy="lp-chk">
         <SectionHead
           id="lp-chk"
-          eyebrow={t('sim.checks.eyebrow', { defaultValue: 'Checks' })}
           title={t('sim.checks.head', { defaultValue: 'How far to trust it' })}
         />
         <div className="ai-tiles">
@@ -237,7 +229,6 @@ export default function SimulationPage({ id }: { id: SimulationId }) {
       <Band ground="paper" width="base" className="ai-sim-refs" labelledBy="lp-refs">
         <SectionHead
           id="lp-refs"
-          eyebrow={t('sim.refs.eyebrow', { defaultValue: 'Read further' })}
           title={t('sim.refs.title', { defaultValue: 'Sources' })}
         />
         <ol className="lp-refs">

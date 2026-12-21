@@ -167,7 +167,6 @@ export function RungsPage() {
       </aside>
       <div className="lxr-notes">
         <header className="lxr-head">
-          <p className="lxr-kicker">{t('rungs.kicker', { defaultValue: 'The rungs' })}</p>
           <h1 className="lxr-title">{t('rungs.title', { defaultValue: 'Seven rungs, climbed one at a time.' })}</h1>
           <p className="lxr-lede">
             {t('rungs.lede', {

@@ -8,7 +8,6 @@ import { Tabs } from '@/components/ui/tabs';
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
@@ -101,18 +100,13 @@ export function ProfileEditModal({ open, onClose, onSaved, initial }: ProfileEdi
           if (!next) void requestClose();
         }}
       >
-        <SheetContent
+        <SheetContent aria-describedby={undefined}
           mobileFullscreen
           className="md:max-h-[92dvh] md:w-[min(900px,calc(100vw-2rem))] md:max-w-none md:px-0 md:pb-0 md:pt-0"
         >
           <div className="border-b border-site-border px-4 pb-3 pt-2 md:px-6 md:pt-6">
             <SheetHeader className="pr-10">
               <SheetTitle>{t('edit-profile', { defaultValue: 'Edit profile' })}</SheetTitle>
-              <SheetDescription>
-                {t('profile-editor-description', {
-                  defaultValue: 'Shape how your profile looks, feels, and connects with people.',
-                })}
-              </SheetDescription>
             </SheetHeader>
             <Tabs
               tabs={sectionTabs}

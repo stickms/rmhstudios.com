@@ -128,9 +128,6 @@ export function BoardMaker() {
   return (
     <PageLayout
       title={t('title', { defaultValue: 'Make a Lights Out board' })}
-      description={t('description', {
-        defaultValue: 'Set the lights, check it can be solved, and send it to friends.',
-      })}
       backTo="/lights-out/boards"
       backLabel={t('back', { defaultValue: 'Boards' })}
     >

@@ -342,9 +342,8 @@ export function SignInMethodsPanel({ linkError }: { linkError?: string | undefin
       title={t('signin-methods-title', {
         defaultValue: 'Sign-in methods',
       })}
-      description={t('signin-methods-description', {
-        defaultValue:
-          'The ways you can sign in to this account. Connect another so you never end up with two accounts.',
+      description={t('signin-methods-connect-another', {
+        defaultValue: 'Connect another so you never end up with two accounts.',
       })}
     >
       {needsFreshSignIn ? (

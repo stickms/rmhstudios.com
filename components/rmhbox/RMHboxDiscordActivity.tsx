@@ -72,7 +72,6 @@ function LobbyBrowser({ connectionStatus, onCreateLobby, onJoinLobby }: LobbyBro
             {/* Create Lobby */}
             <div className="rounded-xl app-glass p-4">
                 <h2 className="text-base font-semibold mb-2">{t("create-lobby", { defaultValue: "Create Lobby" })}</h2>
-                <p className="text-xs mb-3 text-app-text-muted">{t("create-lobby-desc", { defaultValue: "Start a new session and invite friends." })}</p>
                 <button
                     onClick={onCreateLobby}
                     disabled={connectionStatus !== 'connected'}
@@ -85,7 +84,6 @@ function LobbyBrowser({ connectionStatus, onCreateLobby, onJoinLobby }: LobbyBro
             {/* Join Lobby */}
             <div className="rounded-xl app-glass p-4">
                 <h2 className="text-base font-semibold mb-2">{t("join-lobby", { defaultValue: "Join Lobby" })}</h2>
-                <p className="text-xs mb-3 text-app-text-muted">{t("join-lobby-desc", { defaultValue: "Enter a 6-character room code." })}</p>
                 <form
                     onSubmit={(e) => { e.preventDefault(); onJoinLobby(joinCode); }}
                     className="flex gap-2"

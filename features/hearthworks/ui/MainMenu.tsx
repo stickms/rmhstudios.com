@@ -298,15 +298,6 @@ export function MainMenu({
                             defaultValue: 'Start building',
                           })}
                     </span>
-                    <span className="hwm-item__hint">
-                      {hasSave
-                        ? t('menu-continue-hint', {
-                            defaultValue: 'Pick up where you left off',
-                          })
-                        : t('menu-start-hint', {
-                            defaultValue: 'Found a town on a floating island',
-                          })}
-                    </span>
                   </span>
                   <ChevronRight className="hwm-item__go" size={18} aria-hidden="true" />
                 </button>
@@ -328,11 +319,6 @@ export function MainMenu({
                         defaultValue: 'Play together',
                       })}
                     </span>
-                    <span className="hwm-item__hint">
-                      {t('menu-together-hint', {
-                        defaultValue: 'Build side by side with friends',
-                      })}
-                    </span>
                   </span>
                   <ChevronRight className="hwm-item__go" size={18} aria-hidden="true" />
                 </button>
@@ -351,11 +337,6 @@ export function MainMenu({
                     <span className="hwm-item__label">
                       {t('quit', {
                         defaultValue: 'Quit',
-                      })}
-                    </span>
-                    <span className="hwm-item__hint">
-                      {t('menu-quit-hint', {
-                        defaultValue: 'Back to all games',
                       })}
                     </span>
                   </span>

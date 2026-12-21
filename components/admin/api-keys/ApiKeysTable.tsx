@@ -366,9 +366,6 @@ export function ApiKeysTable() {
           title={t('empty-title', {
             defaultValue: 'No keys match',
           })}
-          description={t('empty-description', {
-            defaultValue: 'Change a filter to see more keys.',
-          })}
         />
       ) : (
         <div className={arrival}>

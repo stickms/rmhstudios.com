@@ -777,17 +777,11 @@ function LoginPage() {
         {/* Brand + heading */}
         <div className="mb-5 flex flex-col text-start lg:mb-6 lg:items-center lg:text-center">
           <img src="/favicon.svg" alt="" width={48} height={48} className="mb-3 hidden size-12 lg:block" />
-          <p className="site-kicker">RMH Studios</p>
           <h1 className="font-display text-2xl font-bold tracking-tight text-site-text mt-1 lg:mt-2">
             {isSignUp
               ? t('create-account-heading', { defaultValue: 'Create your account' })
               : t('welcome-back', { defaultValue: 'Welcome back' })}
           </h1>
-          <p className="mt-1 text-sm text-site-text-muted">
-            {isSignUp
-              ? t('signup-subheading', { defaultValue: 'Make an identity to access the platform.' })
-              : t('signin-subheading', { defaultValue: 'Sign in to access your profile.' })}
-          </p>
         </div>
 
         {linkNotice ? (

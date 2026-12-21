@@ -27,7 +27,7 @@ export function Timeline({ applications }: { applications: readonly TrackerAppli
         {t('timeline-heading', { defaultValue: 'Timeline' })}
       </h2>
       <p className="medapp-meta">
-        {t('timeline-note', { defaultValue: 'Your own dates, oldest first. Only you can see this.' })}
+        {t('timeline-private', { defaultValue: 'Only you can see this.' })}
       </p>
       <ol className="medapp-timeline">
         {rows.map((r) => {

@@ -143,7 +143,6 @@ export function FaresPage() {
     <div className="rmhc-pg fr-page" data-pg="fares">
       <div className="fr-desk">
         <header className="fr-head">
-          <p className="fr-kicker">{t('fares-kicker', { defaultValue: 'The tariff' })}</p>
           <h1 className="fr-h1">{t('fares-h1', { defaultValue: 'RMH Cars hire tariff' })}</h1>
           <p className="fr-sum" dir="auto">
             {t('fares-line', {

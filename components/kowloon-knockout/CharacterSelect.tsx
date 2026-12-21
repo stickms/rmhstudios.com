@@ -104,9 +104,6 @@ export default function CharacterSelect() {
           duration: 0.3,
         }}
       >
-        <span className="kk-ticket" aria-hidden="true">
-          REEL 07 · FRAME 19A
-        </span>
         <h1 className="kk-title">
           {t('choose-fighter', {
             defaultValue: 'CHOOSE YOUR FIGHTER',

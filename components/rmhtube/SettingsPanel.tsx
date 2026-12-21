@@ -121,9 +121,6 @@ function YourSettings({
           label={t('appearance', {
             defaultValue: 'Appearance',
           })}
-          description={t('appearance-desc', {
-            defaultValue: 'How RmhTube looks on this device',
-          })}
           value={settings.theme}
           onChange={(value) =>
             onChange({
@@ -154,9 +151,6 @@ function YourSettings({
         <SelectOption
           label={t('density', {
             defaultValue: 'Density',
-          })}
-          description={t('density-desc', {
-            defaultValue: 'How much breathing room the layout gets',
           })}
           value={settings.layoutDensity}
           onChange={(value) =>
@@ -217,9 +211,6 @@ function YourSettings({
         <ToggleOption
           label={t('show-timestamps', {
             defaultValue: 'Message times',
-          })}
-          description={t('show-timestamps-desc', {
-            defaultValue: 'Show when each message was sent',
           })}
           value={settings.showTimestamps}
           onChange={(value) =>
@@ -332,9 +323,6 @@ function RoomSection({ settings }: { settings: RoomSettings }) {
           label={t('max-members', {
             defaultValue: 'Member limit',
           })}
-          description={t('max-members-desc', {
-            defaultValue: 'How many people can watch at once',
-          })}
           value={maxMembers}
           min={2}
           max={ABSOLUTE_MAX_MEMBERS}
@@ -365,18 +353,12 @@ function RoomSection({ settings }: { settings: RoomSettings }) {
           label={t('members-can-add-videos', {
             defaultValue: 'Members Can Add Videos',
           })}
-          description={t('members-can-add-videos-desc', {
-            defaultValue: 'Allow non-hosts to add to queue',
-          })}
           value={allowMemberQueue}
           onChange={setAllowMemberQueue}
         />
         <ToggleOption
           label={t('members-can-vote-skip', {
             defaultValue: 'Members Can Vote Skip',
-          })}
-          description={t('members-can-vote-skip-desc', {
-            defaultValue: 'Allow non-hosts to vote-skip videos',
           })}
           value={allowMemberSkip}
           onChange={setAllowMemberSkip}
@@ -392,9 +374,6 @@ function RoomSection({ settings }: { settings: RoomSettings }) {
         <ToggleOption
           label={t('auto-play', {
             defaultValue: 'Auto-Play',
-          })}
-          description={t('auto-play-desc', {
-            defaultValue: 'Automatically play next video in queue',
           })}
           value={autoPlay}
           onChange={setAutoPlay}
@@ -421,9 +400,6 @@ function RoomSection({ settings }: { settings: RoomSettings }) {
           label={t('allow-queue-voting', {
             defaultValue: 'Allow Queue Voting',
           })}
-          description={t('allow-queue-voting-desc', {
-            defaultValue: 'Members can upvote queue items',
-          })}
           value={queueVoting}
           onChange={setQueueVoting}
         />
@@ -432,9 +408,6 @@ function RoomSection({ settings }: { settings: RoomSettings }) {
             label={t('auto-sort-by-votes', {
               defaultValue: 'Auto-Sort by Votes',
             })}
-            description={t('auto-sort-by-votes-desc', {
-              defaultValue: 'Queue items sorted by vote count',
-            })}
             value={autoSortByVotes}
             onChange={setAutoSortByVotes}
           />
@@ -442,9 +415,6 @@ function RoomSection({ settings }: { settings: RoomSettings }) {
         <ToggleOption
           label={t('loop-queue', {
             defaultValue: 'Loop Queue',
-          })}
-          description={t('loop-queue-desc', {
-            defaultValue: 'Restart from beginning when queue ends',
           })}
           value={loopQueue}
           onChange={setLoopQueue}
@@ -460,9 +430,6 @@ function RoomSection({ settings }: { settings: RoomSettings }) {
         <ToggleOption
           label={t('custom-reactions', {
             defaultValue: 'Custom Reactions',
-          })}
-          description={t('custom-reactions-desc', {
-            defaultValue: 'Set custom emoji reactions for this room',
           })}
           value={enableCustomReactions}
           onChange={setEnableCustomReactions}
@@ -536,7 +503,7 @@ function OptionRow({
   htmlFor,
 }: {
   label: string;
-  description: string;
+  description?: string;
   control: React.ReactNode;
   htmlFor?: string;
 }) {
@@ -546,7 +513,7 @@ function OptionRow({
         <label className="text-sm font-medium text-app-text" htmlFor={htmlFor}>
           {label}
         </label>
-        <p className="text-xs text-app-text-dim">{description}</p>
+        {description ? <p className="text-xs text-app-text-dim">{description}</p> : null}
       </div>
       {control}
     </div>
@@ -560,7 +527,7 @@ function ToggleOption({
   onChange,
 }: {
   label: string;
-  description: string;
+  description?: string;
   value: boolean;
   onChange: (v: boolean) => void;
 }) {
@@ -589,7 +556,7 @@ function SelectOption({
   onChange,
 }: {
   label: string;
-  description: string;
+  description?: string;
   value: string;
   options: {
     value: string;
@@ -630,7 +597,7 @@ function NumberOption({
   onChange,
 }: {
   label: string;
-  description: string;
+  description?: string;
   value: number;
   min: number;
   max: number;
@@ -668,7 +635,7 @@ function TextOption({
   onChange,
 }: {
   label: string;
-  description: string;
+  description?: string;
   value: string;
   placeholder: string;
   onChange: (value: string) => void;

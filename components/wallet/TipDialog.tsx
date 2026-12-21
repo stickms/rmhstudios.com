@@ -70,9 +70,9 @@ export function TipDialog({ open, onOpenChange, recipientId, recipientName, enti
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{t("tip-dialog-title", { defaultValue: "Send a tip" })}</DialogTitle>
-          <DialogDescription>
-            {t("tip-dialog-description", { defaultValue: "Send coins{{recipient}} to show some appreciation.", recipient: recipientName ? ` to ${recipientName}` : '' })}
-          </DialogDescription>
+          {recipientName ? (
+            <DialogDescription>{t('tip-dialog-to', { defaultValue: 'To {{name}}', name: recipientName })}</DialogDescription>
+          ) : null}
         </DialogHeader>
 
         <div className="grid grid-cols-5 gap-2" role="group" aria-label={t("tip-amount-group-label", { defaultValue: "Tip amount" })}>

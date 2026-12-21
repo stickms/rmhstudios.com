@@ -61,9 +61,6 @@ export function PresencePrivacyControls() {
       title={t('presence-title', {
         defaultValue: 'Activity & presence',
       })}
-      description={t('presence-subtitle', {
-        defaultValue: 'Control who sees when you are online and what you are doing.',
-      })}
     >
       <SettingsSelectRow
         label={t('presence-who', {

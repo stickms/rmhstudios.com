@@ -42,9 +42,7 @@ export function FeedbackPopover({ className }: { className?: string }) {
         className="w-[min(26rem,calc(100vw-2rem))] p-4"
       >
         <p className="t-body mb-3 text-site-text-muted">
-          {t('dialog-description', {
-            defaultValue: 'Tell us what went wrong or what got in your way. We read all of it.',
-          })}
+          {t('dialog-we-read-all', { defaultValue: 'We read all of it.' })}
         </p>
         <FeedbackForm onSent={() => setOpen(false)} />
       </AnchoredMenu>

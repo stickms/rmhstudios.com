@@ -253,9 +253,6 @@
   gap: 18px;
   justify-items: start;
 }
-.ix-second {
-  margin-block-start: clamp(24px, 4vw, 56px);
-}
 .ix-rule {
   list-style: none;
   margin: 14px 0 0;

@@ -25,16 +25,6 @@
   margin-inline: auto;
   padding-inline: var(--lx-gutter);
 }
-
-.lxh-head__kicker {
-  margin: 0;
-  font-family: var(--lxs-mono);
-  font-size: var(--lxs-fs-label);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-orange);
-}
 .lxh-wrap > .lxs-rule {
   margin-block: 0;
 }

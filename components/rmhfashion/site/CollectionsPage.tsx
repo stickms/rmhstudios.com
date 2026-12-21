@@ -145,17 +145,13 @@ export default function CollectionsPage() {
   return (
     <div className="pl">
       <header className="pl-head fx-wrap">
-        <p className="fx-caps pl-kicker">{t('nav.collections', { defaultValue: 'Collections' })}</p>
         <h1 className="pl-title fx-stitch-under">{t('collections.title', { defaultValue: 'Four rooms of a palace' })}</h1>
-        <div className="pl-head-row">
-          <p className="pl-sub fx-caps">{t('collections.script', { defaultValue: 'Quatre collections, seize silhouettes' })}</p>
           <p className="pl-lede">
             {t('collections.lede', {
               defaultValue:
                 'Each collection is named for a room or a garden at Versailles and dressed for what happened there: a mirrored gallery, a model farm, a night of fireworks, a glasshouse in winter. Four looks each, every one dressable on the 3D figure.',
             })}
           </p>
-        </div>
       </header>
 
       <section className="fx-wrap pl-plan" aria-label={t('collections.plan-label', { defaultValue: 'Plan of the palace and its gardens, with the four collections marked' })}>
@@ -246,7 +242,6 @@ export default function CollectionsPage() {
 
       <section className="pl-defile" aria-labelledby="rmhf-runway">
         <div className="fx-wrap">
-          <p className="fx-caps pl-kicker">{t('collections.runway-kicker', { defaultValue: 'The défilé' })}</p>
           <h2 id="rmhf-runway" className="pl-h2">
             {t('collections.runway-heading', { defaultValue: 'Every look, in order.' })}
           </h2>

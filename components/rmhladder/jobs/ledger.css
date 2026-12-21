@@ -49,12 +49,8 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.lxl-mast__kicker,
 .lxl-mast__date {
   margin: 0;
-}
-.lxl-mast__kicker {
-  color: var(--p-orange);
 }
 .lxl-mast > .lxs-rule {
   grid-column: 1 / -1;

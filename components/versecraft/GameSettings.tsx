@@ -251,7 +251,7 @@ export function GameSettings() {
           </Section>
 
           <Section title="Display">
-            <Row label="Reduced motion" hint="Calms background animation and transitions.">
+            <Row label="Reduced motion">
               <Toggle
                 on={settings.reducedMotion}
                 onChange={(v) =>

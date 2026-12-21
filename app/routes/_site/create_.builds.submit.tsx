@@ -115,13 +115,6 @@ function SubmitBuildContent() {
           ? t('edit-build', { defaultValue: 'Edit Build' })
           : t('submit-a-build', { defaultValue: 'Submit a Build' })
       }
-      description={
-        isEditing
-          ? t('update-build-details', { defaultValue: 'Update your build details below.' })
-          : t('share-project-with-community', {
-              defaultValue: 'Share your project with the community.',
-            })
-      }
       backTo={isEditing ? '/create/builds/manage' : '/create/builds'}
       backLabel={
         isEditing
@@ -164,9 +157,6 @@ function SubmitBuildFallback() {
   return (
     <PageLayout
       title={t('submit-a-build', { defaultValue: 'Submit a Build' })}
-      description={t('share-project-with-community', {
-        defaultValue: 'Share your project with the community.',
-      })}
       backTo="/create/builds"
       backLabel={t('back-to-builds', { defaultValue: 'Back to Builds' })}
     >

@@ -209,7 +209,6 @@ function AdminUsersPage() { const fmt = useLocaleFormat();
   return (
     <PageLayout
       title={t("page-title", { defaultValue: "Manage Users" })}
-      description={t("page-subtitle", { defaultValue: "Search users, verify accounts, and manage admin privileges." })}
       backTo="/admin"
       backLabel={t("back-to-admin", { defaultValue: "Back to admin" })}
     >

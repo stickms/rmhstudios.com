@@ -308,9 +308,6 @@ export function AccountStandingPanel() {
         title={t('standing-history', {
           defaultValue: 'Moderation history',
         })}
-        description={t('standing-history-desc', {
-          defaultValue: 'Every strike issued against your account, and what happened to any appeal you filed.',
-        })}
       >
         {standing.strikes.length === 0 ? (
           <EmptyState

@@ -140,11 +140,6 @@ export function RequestBoard({ initial, signedIn, isAdmin }: RequestBoardProps) 
               defaultValue: 'Request board',
             })}
           </h2>
-          <p className="mt-1 text-sm text-site-text-muted">
-            {t('request-board-lede', {
-              defaultValue: 'Ask for something, vote on what others asked for, and see what we said back.',
-            })}
-          </p>
         </div>
         <Button variant="default" size="sm" onClick={() => setComposing(true)} disabled={!signedIn}>
           <Plus aria-hidden />

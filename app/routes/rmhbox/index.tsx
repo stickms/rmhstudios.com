@@ -145,9 +145,6 @@ function RMHboxLanding() {
           {/* Create Lobby */}
           <section className={card}>
             <h2 className="text-xl font-semibold">{t("create-lobby", { defaultValue: "Create Lobby" })}</h2>
-            <p className="flex-1 text-sm text-app-text-muted">
-              {t("create-lobby-desc", { defaultValue: "Start a new game session and invite friends." })}
-            </p>
             <button
               type="button"
               onClick={handleCreateLobby}
@@ -161,9 +158,6 @@ function RMHboxLanding() {
           {/* Join Lobby */}
           <section className={card}>
             <h2 className="text-xl font-semibold">{t("join-lobby", { defaultValue: "Join Lobby" })}</h2>
-            <p className="text-sm text-app-text-muted">
-              {t("join-lobby-desc", { defaultValue: "Enter a 6-character room code to join." })}
-            </p>
             <form onSubmit={(e) => { e.preventDefault(); handleJoinLobby(); }} className="flex gap-2">
               <input
                 id="joinCode"

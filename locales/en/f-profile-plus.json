@@ -1,7 +1,7 @@
 {
   "card-alt": "Your profile card with a QR code",
-  "card-description": "A shareable image with a QR code that opens your profile. Print it, post it, or keep it on your phone.",
   "card-download": "Download PNG",
+  "card-qr": "An image with a QR code that opens your profile.",
   "card-title": "Your profile card",
   "counter-aria_one": "{{count}} visitor",
   "counter-aria_other": "{{count}} visitors",

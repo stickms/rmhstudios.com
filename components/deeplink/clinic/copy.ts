@@ -13,7 +13,6 @@ export interface Part {
 
 export interface RoomCopy {
   name: string;
-  eyebrow: string;
   head: Part[];
   lede: string;
   links: string[];
@@ -24,7 +23,6 @@ export function useClinicCopy(): RoomCopy[] {
   return [
     {
       name: t('clinic.lobby-name', { defaultValue: 'Lobby' }),
-      eyebrow: t('clinic.lobby-eyebrow', { defaultValue: 'RMH Deeplink / Cyberware' }),
       head: [
         { text: t('clinic.lobby-h1', { defaultValue: 'Cyberware for sight,' }) },
         { text: t('clinic.lobby-h2', { defaultValue: 'thought and strength.' }), light: true },
@@ -40,7 +38,6 @@ export function useClinicCopy(): RoomCopy[] {
     },
     {
       name: t('clinic.research-name', { defaultValue: 'Research wing' }),
-      eyebrow: t('clinic.research-eyebrow', { defaultValue: 'Room 02 / Research / the Co-scientist' }),
       head: [
         { text: t('clinic.research-h1-2', { defaultValue: 'The co-scientist,' }) },
         { text: t('clinic.research-h2', { defaultValue: 'a research partner on a chip.' }), light: true },
@@ -58,7 +55,6 @@ export function useClinicCopy(): RoomCopy[] {
     },
     {
       name: t('clinic.scan-name', { defaultValue: 'Scan room' }),
-      eyebrow: t('clinic.scan-eyebrow', { defaultValue: 'Room 03 / Scan' }),
       head: [
         { text: t('clinic.scan-h1', { defaultValue: 'Diagnostics that map' }) },
         { text: t('clinic.scan-h2', { defaultValue: 'your nervous system.' }), light: true },
@@ -71,7 +67,6 @@ export function useClinicCopy(): RoomCopy[] {
     },
     {
       name: t('clinic.optics-name', { defaultValue: 'Optics lab' }),
-      eyebrow: t('clinic.optics-eyebrow', { defaultValue: 'Room 04 / Optics / lenses by Kiroshi Opticals' }),
       head: [
         { text: t('clinic.optics-h1', { defaultValue: 'Optics that see' }) },
         { text: t('clinic.optics-h2', { defaultValue: 'past human range.' }), light: true },
@@ -87,7 +82,6 @@ export function useClinicCopy(): RoomCopy[] {
     },
     {
       name: t('clinic.neural-name', { defaultValue: 'Neural lab' }),
-      eyebrow: t('clinic.neural-eyebrow', { defaultValue: 'Room 05 / Neural / hardware by Zetatech' }),
       head: [
         { text: t('clinic.neural-h1', { defaultValue: 'Neural links' }) },
         { text: t('clinic.neural-h2', { defaultValue: 'that read intent directly.' }), light: true },
@@ -103,14 +97,13 @@ export function useClinicCopy(): RoomCopy[] {
     },
     {
       name: t('clinic.foundry-name', { defaultValue: 'Foundry' }),
-      eyebrow: t('clinic.foundry-eyebrow', { defaultValue: 'Room 06 / Foundry / steel from the Arasaka Corporation' }),
       head: [
         { text: t('clinic.foundry-h1', { defaultValue: 'Limbs and blades' }) },
         { text: t('clinic.foundry-h2', { defaultValue: 'machined in house.' }), light: true },
       ],
-      lede: t('clinic.foundry-lede', {
+      lede: t('clinic.foundry-lede-steel', {
         defaultValue:
-          'We build full arm and leg replacements, reinforced joints and forearm blades on titanium frames. A Deeplink arm lifts four hundred kilograms and can still thread a needle.',
+          'We build full arm and leg replacements, reinforced joints and forearm blades on titanium frames, with steel from the Arasaka Corporation. A Deeplink arm lifts four hundred kilograms and can still thread a needle.',
       }),
       links: [
         t('clinic.link-capabilities', { defaultValue: 'Capabilities' }),
@@ -120,7 +113,6 @@ export function useClinicCopy(): RoomCopy[] {
     },
     {
       name: t('clinic.theatre-name', { defaultValue: 'Theatre' }),
-      eyebrow: t('clinic.theatre-eyebrow', { defaultValue: 'Room 07 / Theatre / biomonitor' }),
       head: [
         { text: t('clinic.theatre-h1', { defaultValue: 'A biomonitor' }) },
         { text: t('clinic.theatre-h2', { defaultValue: 'in every system.' }), light: true },
@@ -133,7 +125,6 @@ export function useClinicCopy(): RoomCopy[] {
     },
     {
       name: t('clinic.recovery-name', { defaultValue: 'Recovery' }),
-      eyebrow: t('clinic.recovery-eyebrow', { defaultValue: 'Room 08 / Recovery' }),
       head: [
         { text: t('clinic.recovery-h1', { defaultValue: 'Firmware that keeps' }) },
         { text: t('clinic.recovery-h2', { defaultValue: 'every implant tuned.' }), light: true },

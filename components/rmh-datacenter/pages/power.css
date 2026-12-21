@@ -26,9 +26,6 @@
 .pw-mono {
   font-family: var(--pw-mono);
 }
-.pw-kicker {
-  margin: 0 0 10px;
-}
 .pw-h1 {
   margin: 0;
   font: 900 var(--dc-fs-display)/0.86 var(--pw-display);
@@ -576,7 +573,6 @@
   background: var(--dcp-surface);
   color: var(--pw-cream);
 }
-.pw-cta .pw-kicker,
 .pw-cta .pw-lede {
   color: var(--pw-cream);
 }

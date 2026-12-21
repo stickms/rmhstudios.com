@@ -35,9 +35,6 @@ function CloudSavesPage() {
   return (
     <PageLayout
       title={title}
-      description={t('page-description', {
-        defaultValue: 'Back up, restore and delete the saves your games keep on your account.',
-      })}
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[

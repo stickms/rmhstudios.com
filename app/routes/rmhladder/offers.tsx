@@ -59,7 +59,6 @@ function Wall({ children }: { children: React.ReactNode }) {
     <div className="lxp-offers lx-neutral" data-ground="paper">
       <div className="lxo-wrap">
         <header className="lxo-head">
-          <p className="lxo-head__kicker">{t('page.kicker', { defaultValue: 'Your offers' })}</p>
           <h1 className="lxo-head__title">{t('page.title', { defaultValue: 'Pin them up and read across' })}</h1>
         </header>
         <hr className="lxs-rule" aria-hidden />

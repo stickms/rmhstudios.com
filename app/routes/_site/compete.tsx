@@ -123,9 +123,6 @@ function CompetePage() {
   return (
     <PageLayout
       title={t('compete-title', { defaultValue: 'Compete' })}
-      description={t('compete-description', {
-        defaultValue: 'Ladders, brackets, records and stakes across every game.',
-      })}
     >
       <PageTabs
         tabs={tabs}

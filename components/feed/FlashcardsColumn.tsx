@@ -309,9 +309,6 @@ export function FlashcardsColumn({
             <EmptyState
               icon={Layers}
               title={t('no-public-decks', { defaultValue: 'No public decks yet' })}
-              description={t('no-public-decks-hint', {
-                defaultValue: 'Decks shared by the community will show up here.',
-              })}
               action={
                 signedIn ? (
                   <Button variant="default" className="gap-1" onClick={() => setShowForm(true)}>

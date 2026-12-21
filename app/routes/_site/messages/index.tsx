@@ -53,9 +53,6 @@ function InboxPage() {
   return (
     <PageLayout
       title={t('inbox-title', { defaultValue: 'Inbox' })}
-      description={t('inbox-subtitle', {
-        defaultValue: 'Direct messages, group chats and everything you have been notified about.',
-      })}
     >
       <InboxColumn tab={tab} onTabChange={setTab} initialMessages={messages} />
     </PageLayout>

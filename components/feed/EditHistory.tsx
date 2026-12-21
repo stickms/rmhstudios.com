@@ -17,7 +17,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { History } from 'lucide-react';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -144,13 +144,8 @@ export function EditHistoryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl" mobileFullscreen>
+      <DialogContent aria-describedby={undefined} className="max-w-xl" mobileFullscreen>
         <DialogTitle>{t('edit-history-title', { defaultValue: 'Edit history' })}</DialogTitle>
-        <DialogDescription>
-          {t('edit-history-description', {
-            defaultValue: 'Every version of this post, oldest first.',
-          })}
-        </DialogDescription>
 
         {!ready ? (
           <div className="flex justify-center py-8">

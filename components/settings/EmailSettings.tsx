@@ -100,9 +100,8 @@ export function EmailSettings() {
       title={t('email-title', {
         defaultValue: 'Email',
       })}
-      description={t('email-desc', {
-        defaultValue:
-          'Choose which emails we send you. Required notices about your account or the service are always sent.',
+      description={t('email-required-notices', {
+        defaultValue: 'Required notices about your account or the service are always sent.',
       })}
     >
       <ul className="divide-y divide-site-border">

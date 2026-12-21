@@ -330,7 +330,6 @@ export default function ContactPage({ initialIntent }: { initialIntent?: string 
 
       <section className="ct-desks" aria-labelledby="ct-desks-h">
         <div className="ct-col">
-          <p className="dc-label ct-kicker">{t('con-desks', { defaultValue: 'Desks' })}</p>
           <h2 id="ct-desks-h" className="ct-h2">
             {t('con-desks-heading', { defaultValue: 'Who reads what' })}
           </h2>
@@ -347,7 +346,6 @@ export default function ContactPage({ initialIntent }: { initialIntent?: string 
           </dl>
         </div>
         <div className="ct-col">
-          <p className="dc-label ct-kicker">{t('con-response', { defaultValue: 'What happens next' })}</p>
           <h2 className="ct-h2">{t('con-response-heading', { defaultValue: 'An engineer, not a queue' })}</h2>
           <p className="ct-p">
             {t('con-response-desc', {
@@ -365,7 +363,6 @@ export default function ContactPage({ initialIntent }: { initialIntent?: string 
       </section>
 
       <section className="ct-faq" aria-labelledby="ct-faq-h">
-        <p className="dc-label ct-kicker">{t('con-faq-kicker', { defaultValue: 'Asked first, usually' })}</p>
         <h2 id="ct-faq-h" className="ct-h2">
           {t('con-faq-heading', { defaultValue: 'Four answers before you write' })}
         </h2>

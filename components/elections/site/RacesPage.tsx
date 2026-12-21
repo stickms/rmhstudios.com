@@ -30,9 +30,6 @@ export function RacesPage() {
         <EditionHead page={t('site.nav.races', { defaultValue: 'Races' })} />
         <header className="rc-head">
           <h1>{t('races.h1', { defaultValue: 'Returns' })}</h1>
-          <p className="rc-lede">
-            {t('races.lede', { defaultValue: 'Filter, search, sort by closest. Calls land as they happen.' })}
-          </p>
           {facts ? (
             <dl className="rc-facts">
               <div>

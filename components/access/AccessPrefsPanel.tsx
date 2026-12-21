@@ -173,9 +173,6 @@ export function AccessPrefsPanel() {
         title={t('spacing-title', {
           defaultValue: 'Text spacing',
         })}
-        description={t('spacing-desc', {
-          defaultValue: 'Loosen line height, letter spacing and word spacing across the site.',
-        })}
       >
         <Seg
           field="spacing"
@@ -190,9 +187,6 @@ export function AccessPrefsPanel() {
       <Section
         title={t('formats-title', {
           defaultValue: 'Formats',
-        })}
-        description={t('formats-desc-week-numbers', {
-          defaultValue: 'Week start and number style, independent of your language.',
         })}
       >
         <Seg
@@ -268,9 +262,6 @@ export function AccessPrefsPanel() {
       <Section
         title={t('captions-title', {
           defaultValue: 'Captions',
-        })}
-        description={t('captions-desc', {
-          defaultValue: 'Size and background for WebVTT captions on videos that have them.',
         })}
       >
         <Seg

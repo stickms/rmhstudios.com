@@ -239,6 +239,11 @@ Say the specific thing in short sentences. Every string goes through `t()` with 
 **Checked by a reviewer:**
 
 - No emoji in site chrome, and no invented numbers.
+- No eyebrow over a heading that stands on its own. A line above a title earns its place with a fact the title lacks: a
+  position ("Study 2 of 5"), a place, a state.
+- A description says what the title cannot: a consequence, a limit, who can see it, a unit, a term most readers will not
+  know. If it only restates the title or lists what is visible right below, leave it out. Descriptions are optional on
+  every shared control, so an obvious row beside an explained one is fine.
 - An error says what happened and what to do next.
 - Budgets: a button is a verb or a verb and a noun, three words at most ("Post", "Write a post"). A heading is eight
   words at most, a label four, a toast or an empty state two short sentences, an error two sentences.

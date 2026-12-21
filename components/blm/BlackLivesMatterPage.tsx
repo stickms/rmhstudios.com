@@ -439,7 +439,6 @@ page.setAttribute('data-animate', '');
         {/* ─── Statement ────────────────────────────────────────────────── */}
         <section className="sec-section sec-statement" aria-labelledby="blm-statement-title">
           <div className="sec-shell">
-            <p className="sec-eyebrow sec-reveal">Where we stand</p>
             <h2 id="blm-statement-title" className="sec-statement__text sec-reveal">
               Not a moment. <b>A commitment.</b>
             </h2>
@@ -454,7 +453,6 @@ page.setAttribute('data-animate', '');
         >
           <div className="sec-shell">
             <div className="sec-section__head">
-              <p className="sec-eyebrow sec-reveal">What we commit to</p>
               <h2 id="blm-commitment-title" className="sec-section__title sec-reveal">
                 Said plainly, meant fully.
               </h2>
@@ -490,7 +488,6 @@ page.setAttribute('data-animate', '');
         <section className="sec-section sec-section--hair" aria-labelledby="blm-principles-title">
           <div className="sec-shell">
             <div className="sec-section__head">
-              <p className="sec-eyebrow sec-reveal">The principles under it</p>
               <h2 id="blm-principles-title" className="sec-section__title sec-reveal">
                 How we think about this.
               </h2>
@@ -514,7 +511,6 @@ page.setAttribute('data-animate', '');
         <section className="sec-section sec-section--hair" aria-labelledby="blm-product-title">
           <div className="sec-shell">
             <div className="sec-section__head">
-              <p className="sec-eyebrow sec-reveal">In the product</p>
               <h2 id="blm-product-title" className="sec-section__title sec-reveal">
                 Inclusion is an engineering requirement.
               </h2>
@@ -551,7 +547,6 @@ page.setAttribute('data-animate', '');
         <section className="sec-section sec-section--hair" aria-labelledby="blm-productspec-title">
           <div className="sec-shell">
             <div className="sec-section__head">
-              <p className="sec-eyebrow sec-reveal">Built in, not bolted on</p>
               <h2 id="blm-productspec-title" className="sec-section__title sec-reveal">
                 Inclusion, at the level of the system.
               </h2>
@@ -575,7 +570,6 @@ page.setAttribute('data-animate', '');
         <section className="sec-section sec-section--hair" aria-labelledby="blm-company-title">
           <div className="sec-shell">
             <div className="sec-section__head">
-              <p className="sec-eyebrow sec-reveal">In the company</p>
               <h2 id="blm-company-title" className="sec-section__title sec-reveal">
                 It starts with who’s in the room.
               </h2>
@@ -612,7 +606,6 @@ page.setAttribute('data-animate', '');
         <section className="sec-section sec-section--hair" aria-labelledby="blm-accountability-title">
           <div className="sec-shell">
             <div className="sec-section__head">
-              <p className="sec-eyebrow sec-reveal">How we stay honest</p>
               <h2 id="blm-accountability-title" className="sec-section__title sec-reveal">
                 Held to it, not just proud of it.
               </h2>
@@ -643,7 +636,6 @@ page.setAttribute('data-animate', '');
         <section className="sec-section sec-section--hair" aria-labelledby="blm-resources-title">
           <div className="sec-shell">
             <div className="sec-section__head">
-              <p className="sec-eyebrow sec-reveal">Where to give and learn</p>
               <h2 id="blm-resources-title" className="sec-section__title sec-reveal">
                 Organizations doing the work.
               </h2>
@@ -686,7 +678,6 @@ page.setAttribute('data-animate', '');
         >
           <div className="sec-shell">
             <div className="sec-section__head">
-              <p className="sec-eyebrow sec-reveal">What you can do</p>
               <h2 id="blm-action-title" className="sec-section__title sec-reveal">
                 Solidarity is a verb.
               </h2>
@@ -715,7 +706,6 @@ page.setAttribute('data-animate', '');
         <section className="sec-section sec-section--hair" aria-labelledby="blm-faq-title">
           <div className="sec-shell">
             <div className="sec-section__head sec-section__head--center">
-              <p className="sec-eyebrow sec-reveal">Questions, answered</p>
               <h2 id="blm-faq-title" className="sec-section__title sec-reveal">
                 The things people ask.
               </h2>
@@ -737,7 +727,6 @@ page.setAttribute('data-animate', '');
             <div className="sec-disclosure sec-reveal">
               <div className="sec-disclosure__glow" aria-hidden="true" />
               <div className="sec-disclosure__inner">
-                <p className="sec-eyebrow">Still, and always</p>
                 <h2 id="blm-closing-title" className="sec-disclosure__title">
                   The work doesn’t end when the news moves on.
                 </h2>

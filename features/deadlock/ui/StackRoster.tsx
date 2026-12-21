@@ -31,12 +31,6 @@ export function StackRosterPage() {
           : t('members-title', { defaultValue: 'The stack’s warriors' })}
       </h1>
       <p className="dl-lede">
-        {isAdmin
-          ? t('members-lede-admin', {
-              defaultValue:
-                'Change a member’s name, callsign or bio, put the stack in order, and set how much each kind of game counts toward impact.',
-            })
-          : t('members-lede', { defaultValue: 'Everyone on the RMH Stack, with their callsigns and records.' })}{' '}
         <Link to="/deadlock">{t('members-back', { defaultValue: 'Back to the stats' })}</Link>
       </p>
 

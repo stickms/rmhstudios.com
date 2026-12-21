@@ -101,51 +101,34 @@ export function PlayTab({ coins, setCoins, signedIn }: Props) {
   const games: {
     label: string;
     value: GameChoice;
-    description: string;
   }[] = [
     {
       label: 'Plinko',
       value: 'plinko',
-      description: t('plinko-description', {
-        defaultValue: 'Drop the ball, pick a bin',
-      }),
     },
     {
       label: 'Blackjack',
       value: 'blackjack',
-      description: t('blackjack-description', {
-        defaultValue: 'Multiplayer card game',
-      }),
     },
     {
       label: "Hold'em",
       value: 'holdem',
-      description: t('holdem-description', {
-        defaultValue: 'No Limit Texas Poker',
-      }),
     },
     {
       label: 'Baccarat',
       value: 'baccarat',
-      description: t('baccarat-description', {
-        defaultValue: 'Casino card game',
-      }),
     },
     {
       label: 'Roulette',
       value: 'roulette',
-      description: t('roulette-description', {
-        defaultValue: 'Spin the wheel',
-      }),
     },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       {/* Game selector — the shared strip (it was a hand-rolled row of tinted
-          buttons with no tab semantics). The selected game's one-line
-          description sits under it, where each button used to carry its own. */}
-      <div className="flex flex-col gap-2">
+          buttons with no tab semantics). */}
+      <div>
         <Tabs
           tabs={games.map((g) => ({
             id: g.value,
@@ -158,7 +141,6 @@ export function PlayTab({ coins, setCoins, signedIn }: Props) {
             defaultValue: 'Casino games',
           })}
         />
-        <p className="text-xs text-site-text-muted">{games.find((g) => g.value === selected)?.description}</p>
       </div>
 
       {/* Game content */}

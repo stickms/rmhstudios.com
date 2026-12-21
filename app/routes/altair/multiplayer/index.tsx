@@ -268,9 +268,6 @@ function AltairMultiplayerLanding() {
                 <UserPlus size={20} className="text-(--altair-accent)" />
                 {t("join-by-code", { defaultValue: "Join by Code" })}
               </h2>
-              <p className="text-sm mb-4 text-(--altair-text-muted)">
-                {t("join-by-code-hint", { defaultValue: "Enter a 6-character room code to join a friend's lobby." })}
-              </p>
               <form onSubmit={(e) => { e.preventDefault(); handleJoinLobby() }} className="flex gap-2">
                 <input aria-label={t('field-lobby-code', { defaultValue: 'Lobby code' })}
                   type="text"

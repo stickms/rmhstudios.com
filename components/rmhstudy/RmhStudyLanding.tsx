@@ -603,15 +603,6 @@ export default function RmhStudyLanding() {
                   },
                 )}
               </h2>
-              <p className="text-sm mb-4 text-app-text-muted">
-                {t(
-                  'join-description',
-                  {
-                    defaultValue:
-                      "Enter a 6-character room code to join a friend's study session.",
-                  },
-                )}
-              </p>
               <form
                 onSubmit={(
                   e,
@@ -659,65 +650,6 @@ export default function RmhStudyLanding() {
                   )}
                 </button>
               </form>
-
-              <div className="mt-6 p-4 rounded-app-sm bg-app-bg border border-app-border">
-                <h3 className="text-sm font-semibold mb-2">
-                  {t(
-                    'how-it-works',
-                    {
-                      defaultValue:
-                        'How it works',
-                    },
-                  )}
-                </h3>
-                <ul className="text-xs space-y-1 text-app-text-muted">
-                  <li>
-                    {t(
-                      'how-step-1',
-                      {
-                        defaultValue:
-                          '1. Create or join a study room',
-                      },
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                      'how-step-2',
-                      {
-                        defaultValue:
-                          '2. The host starts the Pomodoro timer',
-                      },
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                      'how-step-3',
-                      {
-                        defaultValue:
-                          '3. Everyone studies during focus periods',
-                      },
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                      'how-step-4',
-                      {
-                        defaultValue:
-                          '4. Take synced breaks together',
-                      },
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                      'how-step-5',
-                      {
-                        defaultValue:
-                          '5. Track your focus time and streaks',
-                      },
-                    )}
-                  </li>
-                </ul>
-              </div>
             </div>
           </div>
 

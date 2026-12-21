@@ -134,9 +134,7 @@ export function SellSheet({
             })}
           </DialogTitle>
           <DialogDescription>
-            {t('market-sell-desc', {
-              defaultValue: 'List a tradable cosmetic you own for coins. A 10% fee is burned on every sale.',
-            })}
+            {t('market-sell-fee', { defaultValue: 'A 10% fee is burned on every sale.' })}
           </DialogDescription>
         </DialogHeader>
 

@@ -35,12 +35,6 @@ export function NewswirePage() {
                 </span>
               </p>
               <h1>{t('wire.h1', { defaultValue: 'The wire' })}</h1>
-              <p className="nw-lede">
-                {t('site.wire.lede', {
-                  defaultValue:
-                    'The desk in plain English, every call, flip and closing poll in order, and the wires as they land.',
-                })}
-              </p>
             </header>
 
             {hasData ? (

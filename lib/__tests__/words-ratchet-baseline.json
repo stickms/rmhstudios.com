@@ -1,8 +1,6 @@
 {
   "admin": {
     "em-dash": [
-      "all-present-hint",
-      "audit-log-description",
       "bots-not-saved",
       "bots-preview-mint",
       "bots-saved",
@@ -51,7 +49,6 @@
       "boss-defeated",
       "class-unlocked",
       "copied",
-      "level-up",
       "no-entries-yet",
       "not-enough-coins",
       "ready",
@@ -262,7 +259,6 @@
       "map.more",
       "map.pickHint",
       "measures.lede",
-      "measures.ledeMap",
       "nail.title",
       "path.out",
       "predict.open",
@@ -1287,7 +1283,6 @@
       "recovery-codes-once",
       "search-placeholder-universal",
       "shop-hero-sub",
-      "studio-sub",
       "system-prompt-placeholder",
       "welcome-body",
       "whatsnew-translations-copy",
@@ -1337,11 +1332,6 @@
   "ladder-insights": {
     "mid-colon": [
       "breakdown.none"
-    ]
-  },
-  "library": {
-    "em-dash": [
-      "archive-description"
     ]
   },
   "log-drafts": {
@@ -1612,7 +1602,6 @@
       "cookie-controls-cleared",
       "first-week-blurb",
       "get-started-free",
-      "gift-coins-description",
       "hero-subheading",
       "homes.affordYes",
       "homes.distanceCaveat",

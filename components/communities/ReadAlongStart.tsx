@@ -295,10 +295,7 @@ function StartDialog({ slug, onClose, onStarted }: { slug: string; onClose: () =
         <DialogHeader>
           <DialogTitle>{t('start-title', { defaultValue: 'Start a read-along' })}</DialogTitle>
           <DialogDescription>
-            {t('start-hint', {
-              defaultValue:
-                'Pick a library book and a weekly time. Each part gets a discussion thread behind a spoiler warning when it opens.',
-            })}
+            {t('start-threads', { defaultValue: 'Each part gets a discussion thread behind a spoiler warning when it opens.' })}
           </DialogDescription>
         </DialogHeader>
 

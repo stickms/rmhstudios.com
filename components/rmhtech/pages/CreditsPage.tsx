@@ -157,7 +157,6 @@ export default function CreditsPage() {
     <AiPage id="credits" ground="paper">
       <Band ground="paper" width="wide" className="cd-open" labelledBy="ai-h1">
         <Hero
-          eyebrow={t('credits.eyebrow', { defaultValue: 'Credits' })}
           title={t('credits.title', { defaultValue: 'Every picture,' })}
           turn={t('credits.turn', { defaultValue: 'and who made it.' })}
           lede={t('credits.lede', {

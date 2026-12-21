@@ -61,11 +61,9 @@ export function GiftSubDialog({ open, onOpenChange, recipientId, recipientName }
           <DialogTitle className="flex items-center gap-2">
             <Gift className="h-5 w-5 text-site-accent" /> {t('gift-a-membership', { defaultValue: 'Gift a membership' })}
           </DialogTitle>
-          <DialogDescription>
-            {recipientName
-              ? t('gift-desc-named', { defaultValue: 'Give {{name}} a membership with coins.', name: recipientName })
-              : t('gift-desc', { defaultValue: 'Give this user a membership with coins.' })}
-          </DialogDescription>
+          {recipientName ? (
+            <DialogDescription>{t('gift-to', { defaultValue: 'To {{name}}', name: recipientName })}</DialogDescription>
+          ) : null}
         </DialogHeader>
 
         <div className="space-y-4">

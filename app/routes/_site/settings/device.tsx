@@ -24,9 +24,6 @@ function DevicePage() {
   return (
     <PageLayout
       title={title}
-      description={t('page-description', {
-        defaultValue: 'What this site has stored in this browser, and how to clear it.',
-      })}
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[

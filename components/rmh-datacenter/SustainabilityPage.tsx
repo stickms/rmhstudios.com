@@ -472,7 +472,6 @@ export default function SustainabilityPage() {
       </div>
 
       <footer className="su-cta">
-        <p className="dc-label su-kicker">{t('pow-cta-kicker', { defaultValue: 'Reporting' })}</p>
         <h2 className="su-cta-h">{t('pow-cta-heading', { defaultValue: 'Your share of all of this, monthly' })}</h2>
         <p className="su-lede">
           {t('pow-cta-body', {

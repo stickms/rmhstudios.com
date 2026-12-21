@@ -144,9 +144,6 @@ export default function CalendarSettings() {
 
       <SettingsSection
         title={t('feed-slots-title', { defaultValue: 'Game nights and scheduled drops' })}
-        description={t('feed-slots-body', {
-          defaultValue: 'Pick the programming-grid entries you want in your calendar.',
-        })}
       >
         {feed === null ? (
           <ul aria-hidden className="space-y-3">

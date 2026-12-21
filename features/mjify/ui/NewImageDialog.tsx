@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -71,14 +70,11 @@ export function NewImageDialog({ open, engine, draft, error, onChange, onPickFil
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent mobileFullscreen className="max-w-3xl sm:max-w-3xl" onCloseAutoFocus={(event) => {
+      <DialogContent aria-describedby={undefined} mobileFullscreen className="max-w-3xl sm:max-w-3xl" onCloseAutoFocus={(event) => {
           if (onCloseFocus()) event.preventDefault();
         }}>
         <DialogHeader>
           <DialogTitle>{t('dialog.title', { defaultValue: 'MJify an image' })}</DialogTitle>
-          <DialogDescription>
-            {t('dialog.description', { defaultValue: 'Pick an image and set how it should line up with Marlon Jack.' })}
-          </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-1.5">

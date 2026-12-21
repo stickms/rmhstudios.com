@@ -5,7 +5,7 @@
   "cancel-failed": "Could not remove the message",
   "cancel-keep": "Keep it",
   "cancel-title": "Cancel this scheduled message?",
-  "custom-description": "Choose when this message is sent. Between a minute and 30 days from now.",
+  "custom-range": "Between a minute and 30 days from now.",
   "custom-submit": "Schedule",
   "custom-title": "Send later",
   "delete": "Delete",

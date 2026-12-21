@@ -68,9 +68,6 @@ export function BoardsList() {
   return (
     <PageLayout
       title={t('boards-title', { defaultValue: 'Lights Out boards' })}
-      description={t('boards-description', {
-        defaultValue: 'Boards members made. Solve them in the fewest moves.',
-      })}
       headerRight={
         <Button asChild variant="primary">
           <Link to="/lights-out/new">{t('make-board', { defaultValue: 'Make a board' })}</Link>

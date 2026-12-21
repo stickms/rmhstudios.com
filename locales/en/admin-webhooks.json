@@ -18,7 +18,6 @@
   "disable-reason-length": "The reason is {{min}} to {{max}} characters.",
   "disable-title": "Turn off this webhook",
   "disabled-toast": "Webhook turned off.",
-  "empty-description": "Change a filter to see more webhooks.",
   "empty-title": "No webhooks match",
   "filter-admin-disabled": "Disabled by admin",
   "filter-all": "All",

@@ -228,9 +228,6 @@
   text-transform: uppercase;
   color: var(--ix-pin);
 }
-.ix-story .ix-code {
-  color: var(--dcp-accent);
-}
 .ix-card h2 {
   font: 700 clamp(26px, 3vw, 38px)/1.1 var(--dc-display);
   letter-spacing: -0.015em;

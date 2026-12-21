@@ -47,23 +47,17 @@ export function PlaytimePrivacyControls() {
     PlaytimePrivacy,
     {
       title: string;
-      hint: string;
+      hint?: string;
     }
   > = {
     public: {
       title: t('playtime-privacy-public', {
         defaultValue: 'Everyone signed in',
       }),
-      hint: t('playtime-privacy-public-hint', {
-        defaultValue: 'Anyone signed in can see your time on a game or app.',
-      }),
     },
     followers: {
       title: t('playtime-privacy-followers', {
         defaultValue: 'People who follow me',
-      }),
-      hint: t('playtime-privacy-followers-hint', {
-        defaultValue: 'Only people who follow you can see it.',
       }),
     },
     private: {
@@ -80,9 +74,6 @@ export function PlaytimePrivacyControls() {
     <SettingsSection
       title={t('playtime-privacy-title', {
         defaultValue: 'Playtime',
-      })}
-      description={t('playtime-privacy-subtitle', {
-        defaultValue: 'Choose who can see how long you have played each game and app.',
       })}
     >
       <SettingsSelectRow

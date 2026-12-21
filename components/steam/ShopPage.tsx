@@ -88,11 +88,6 @@ export function ShopPage({ data }: { data: ShopPageData }) { const fmt = useLoca
             </span>
           ) : null}
         </header>
-        <p className="stm-muted">
-          {t('steam-shop-sub', {
-            defaultValue: 'Spend your coins on name colours, badges, frames and more, then equip them across the studio.',
-          })}
-        </p>
 
         <div className="stm-shop-kinds" role="group" aria-label={t('steam-shop-kinds', { defaultValue: 'Shop categories' })}>
           {KIND_ORDER.map((k) => (

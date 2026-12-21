@@ -227,7 +227,6 @@ export function MediaSweepPanel() {
         ) : state.isError ? null : state.data.runs.length === 0 ? (
           <EmptyState
             title={t('runs-empty-title', { defaultValue: 'No runs yet' })}
-            description={t('runs-empty-description', { defaultValue: 'A run started here is listed once it is done.' })}
           />
         ) : (
           <ul className={`border-t border-site-border ${arrival ?? ''}`}>

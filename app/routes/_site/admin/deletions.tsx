@@ -16,10 +16,6 @@ function AdminDeletionsPage() {
   return (
     <PageLayout
       title={t('page-title', { defaultValue: 'Account deletions' })}
-      description={t('page-description', {
-        defaultValue:
-          'Accounts waiting out their grace period, deletions that are overdue, and erasures finished in the last 30 days.',
-      })}
       backTo="/admin"
     >
       <AdminBody>

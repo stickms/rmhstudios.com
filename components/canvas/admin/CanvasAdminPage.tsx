@@ -23,9 +23,6 @@ export function CanvasAdminPage() {
       title={t('admin-page-title', {
         defaultValue: 'Canvas and context notes',
       })}
-      description={t('admin-page-desc', {
-        defaultValue: 'Schedule community canvas events and moderate context notes on posts.',
-      })}
       backTo="/admin"
     >
       <AdminBody>

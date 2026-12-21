@@ -15,9 +15,6 @@ export function HomesNotFoundPage() {
       <span className="hm-status-lot" aria-hidden="true">
         <Mark open className="hm-status-mark" />
       </span>
-      <p className="hm-status-addr">
-        <span aria-hidden="true">404</span> Lot Line Road
-      </p>
       <h1 id="hm-status-h" className="hm-status-h">
         {t('nf-title', { defaultValue: 'No house at this address.' })}
       </h1>
@@ -47,9 +44,6 @@ export function HomesErrorPage({ error, reset }: { error: unknown; reset: () => 
       <span className="hm-status-lot" aria-hidden="true">
         <Mark open className="hm-status-mark" />
       </span>
-      <p className="hm-status-addr">
-        <span aria-hidden="true">500</span> Lot Line Road
-      </p>
       <h1 id="hm-status-h" className="hm-status-h">
         {t('err-title', { defaultValue: 'The survey did not come back.' })}
       </h1>

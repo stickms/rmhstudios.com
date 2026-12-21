@@ -25,9 +25,6 @@ function BlockedRoute() {
   return (
     <PageLayout
       title={title}
-      description={t('page-description', {
-        defaultValue: 'Everyone you blocked or muted, newest first. Unblock or unmute them here.',
-      })}
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

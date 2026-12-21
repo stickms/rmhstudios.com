@@ -194,11 +194,6 @@ export function LeaderboardColumn({
                 >
                   {t('leaderboard-near-you', { defaultValue: 'Around your rank' })}
                 </h3>
-                <p className="t-meta pb-2">
-                  {t('leaderboard-near-you-hint', {
-                    defaultValue: 'The players just above and below your rank.',
-                  })}
-                </p>
                 {board.data.nearby.map(renderRow)}
               </section>
             ) : null}

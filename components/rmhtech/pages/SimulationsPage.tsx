@@ -293,7 +293,6 @@ export default function SimulationsPage() {
     <AiPage id="simulations" ground="paper">
       <Band ground="paper" width="wide" className="ai-sims-open" labelledBy="ai-h1">
         <Hero
-          eyebrow={t('sims.kicker-2', { defaultValue: 'Size against cost' })}
           title={t('sims.hero.title-2', { defaultValue: 'Five studies.' })}
           turn={t('sims.hero.turn', { defaultValue: 'Every number checkable.' })}
           lede={t('sims.hero.line', {
@@ -307,7 +306,6 @@ export default function SimulationsPage() {
         <SectionHead
           id="plate-h"
           align="center"
-          eyebrow={t('sims.plate.eyebrow', { defaultValue: 'The plate' })}
           title={t('sims.plate.title', { defaultValue: 'Network size against run cost' })}
         />
         <figure className="hr-plate" data-rise="">
@@ -328,7 +326,6 @@ export default function SimulationsPage() {
       <Band ground="paper" width="wide" className="ai-sims-list" labelledBy="hr-key-h">
         <SectionHead
           id="hr-key-h"
-          eyebrow={t('sims.list.eyebrow', { defaultValue: 'In plate order' })}
           title={t('sims.list.title', { defaultValue: 'The studies' })}
           lede={t('sims.list.lede', {
             defaultValue:

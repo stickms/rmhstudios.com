@@ -133,7 +133,6 @@ export default function MultiplayerLobby() {
     return (
         <div className="kk-screen kk-lobby">
             <motion.div className="kk-head" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}>
-                <span className="kk-ticket" aria-hidden="true">REEL 07 · FRAME 22A</span>
                 <h1 className="kk-title kk-title--yellow">{t('versus-mode', { defaultValue: 'VERSUS MODE' })}</h1>
             </motion.div>
 

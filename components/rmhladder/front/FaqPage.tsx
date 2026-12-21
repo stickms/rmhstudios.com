@@ -180,7 +180,6 @@ export function FaqPage() {
       <div className="lxq-layout">
         <div className="lxq-sheet">
           <header className="lxq-cover">
-            <p className="lxq-kicker">{t('faq.kicker', { defaultValue: 'Questions' })}</p>
             <h1 className="lxq-title">{t('faq.title', { defaultValue: 'Asked on the stair.' })}</h1>
             <p className="lxq-lede">
               {t('faq.lede', {

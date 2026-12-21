@@ -59,7 +59,6 @@ export default function ContactPage() {
     <AiPage id="contact" ground="paper" className="ct">
       <Band ground="paper" width="wide" className="ct-open" labelledBy="ai-h1">
         <Hero
-          eyebrow={t('contact.eyebrow', { defaultValue: 'Early access' })}
           title={t('contact.hero.title', { defaultValue: 'Request access' })}
           turn={t('contact.hero.turn', { defaultValue: 'to the Emulator.' })}
           lede={t('contact.hero.line', {

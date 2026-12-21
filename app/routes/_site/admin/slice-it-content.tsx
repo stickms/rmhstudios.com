@@ -48,10 +48,6 @@ function ContentDashboardPending() {
   return (
     <PageLayout
       title={t('admin-content-title', { defaultValue: 'Slice It — content & storage' })}
-      description={t('admin-content-lede', {
-        defaultValue:
-          'Quota headroom, upload rate, charts that look broken, and storage objects nothing points at.',
-      })}
       backTo="/admin"
       backLabel={t('back', { defaultValue: 'Back' })}
     >

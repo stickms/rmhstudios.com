@@ -25,9 +25,6 @@ function ListsOnPage() {
   return (
     <PageLayout
       title={title}
-      description={t('page-description', {
-        defaultValue: 'The public and unlisted lists other members have put you on, and leaving them.',
-      })}
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

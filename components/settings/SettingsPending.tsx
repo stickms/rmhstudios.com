@@ -84,9 +84,6 @@ export function SettingsIndexPending() {
   return (
     <PageLayout
       title={t('settings-title', { defaultValue: 'Settings' })}
-      description={t('settings-subtitle', {
-        defaultValue: 'Appearance, language, notifications, and your account.',
-      })}
     >
       <div data-slot="page-controls" className="mb-2 max-w-md">
         <SearchField
@@ -124,9 +121,6 @@ export function PrivacyPending() {
   return (
     <SettingsSubPagePending
       title={t('privacy-title', { defaultValue: 'Privacy & data' })}
-      description={t('privacy-subtitle-full', {
-        defaultValue: 'Who sees you and can reach you, and the data tied to your account.',
-      })}
     />
   );
 }
@@ -139,9 +133,6 @@ export function ProfilePending() {
   return (
     <SettingsSubPagePending
       title={t('profile-cosmetics-title', { defaultValue: 'Profile customization' })}
-      description={t('profile-settings-subtitle', {
-        defaultValue: 'What everyone who visits your profile sees: your name, cosmetics, links and more.',
-      })}
       backTo={handle ? `/u/${handle}` : '/settings'}
       backLabel={handle ? t('profile-cosmetics-back', { defaultValue: 'Profile' }) : undefined}
     />
@@ -153,9 +144,6 @@ export function SecurityPending() {
   return (
     <SettingsSubPagePending
       title={t('security-title', { defaultValue: 'Security' })}
-      description={t('security-subtitle-sessions', {
-        defaultValue: 'How you sign in, where you are signed in, and your account standing.',
-      })}
     />
   );
 }

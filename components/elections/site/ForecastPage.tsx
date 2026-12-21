@@ -94,9 +94,7 @@ export function ForecastPage() {
           </div>
           <section id="markets" className="fc-ledger" aria-labelledby="fc-mk-h">
             <header>
-              <p className="fc-kick">{t('markets.eyebrow', { defaultValue: 'Put coins on it' })}</p>
               <h2 id="fc-mk-h">{t('forecast.markets', { defaultValue: 'The markets' })}</h2>
-              <p>{t('markets.lede', { defaultValue: 'Back your call with coins. Odds move with every trade.' })}</p>
             </header>
             <MarketsPanel cycle={param} />
           </section>

@@ -234,7 +234,6 @@ export function CharacterSelect({ onStart, onBack }: { onStart: (char: PlayerId,
             <MenuBackdrop className="drm-backdrop--dim" />
             <div className="drm-col">
                 <h2 className="drm-rise drm-h">{t('menu-choose-title', { defaultValue: 'Choose Your Dreamer' })}</h2>
-                <p className="drm-rise drm-sub" style={{ animationDelay: '0.06s' }}>{t('menu-choose-hint', { defaultValue: 'Pick a character and a difficulty, then dive into the rift.' })}</p>
                 <div className="drm-chars">
                     {PLAYER_IDS.map((id) => (
                         <CharCard key={id} id={id} selected={selectedChar === id} onClick={() => { sfx.play('menuMove'); setSelectedChar(id); }} />

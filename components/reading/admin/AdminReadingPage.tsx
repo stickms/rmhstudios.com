@@ -19,9 +19,6 @@ export function AdminReadingPage() {
       title={t('admin-reading', {
         defaultValue: 'Reading tools',
       })}
-      description={t('admin-reading-lede', {
-        defaultValue: 'Manage the lore glossary and group related news articles into stories.',
-      })}
       backTo="/admin"
       backLabel={t('back-to-admin', {
         defaultValue: 'Back to admin',

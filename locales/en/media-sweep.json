@@ -31,7 +31,6 @@
   "run-kind-media": "Uploads",
   "run-row": "{{deleted}} deleted of {{targets}} chosen, {{failed}} failed",
   "runs-description": "Runs started from this page. The scheduled runs are in the jobs log, as counts only.",
-  "runs-empty-description": "A run started here is listed once it is done.",
   "runs-empty-title": "No runs yet",
   "runs-loading": "Loading runs",
   "runs-title": "Last runs",

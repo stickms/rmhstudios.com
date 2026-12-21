@@ -30,15 +30,6 @@
 .lxo-head {
   padding-block-end: 1.25rem;
 }
-.lxo-head__kicker {
-  margin: 0;
-  font-family: var(--lxs-mono);
-  font-size: var(--lxs-fs-label);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-orange);
-}
 .lxo-head__title {
   margin: 0.35rem 0 0;
   font-family: var(--lxs-serif);

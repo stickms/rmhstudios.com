@@ -1,7 +1,6 @@
 {
   "advent-already": "You've already opened today's door",
   "advent-closed": "The calendar opens on December 1. One door a day until the 24th.",
-  "advent-desc": "A door a day through December.",
   "advent-door-open": "Open door {{door}}",
   "advent-door-opened": "Door {{door}}, opened",
   "advent-door-shut": "Door {{door}}, shut",

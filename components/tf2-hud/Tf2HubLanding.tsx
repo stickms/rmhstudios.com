@@ -83,11 +83,6 @@ export default function Tf2HubLanding() {
               defaultValue: 'Hub',
             })}
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-app-text-muted">
-            {t('hub-hero-body', {
-              defaultValue: 'Tools for Team Fortress 2 players, right in your browser.',
-            })}
-          </p>
         </section>
 
         <ul className="grid gap-4 sm:grid-cols-2">

@@ -38,18 +38,12 @@ export function PrivacySection({
               <Label htmlFor="profile-show-likes">
                 {t('show-liked-posts', { defaultValue: 'Show liked posts' })}
               </Label>
-              <p id="profile-show-likes-hint" className="mt-1 text-sm text-site-text-muted">
-                {t('show-liked-posts-hint', {
-                  defaultValue: "Let others see posts you've liked.",
-                })}
-              </p>
             </div>
           </div>
           <Switch
             id="profile-show-likes"
             checked={showLikes}
             onCheckedChange={onShowLikesChange}
-            aria-describedby="profile-show-likes-hint"
           />
         </div>
       </section>
@@ -63,11 +57,6 @@ export function PrivacySection({
             <h3 className="font-semibold text-site-text">
               {t('direct-messages', { defaultValue: 'Direct messages' })}
             </h3>
-            <p className="text-sm text-site-text-muted">
-              {t('direct-messages-hint', {
-                defaultValue: 'Choose who can start a new conversation with you.',
-              })}
-            </p>
           </div>
         </div>
         <Label htmlFor="profile-dm-privacy">
@@ -85,19 +74,6 @@ export function PrivacySection({
           </option>
           <option value="NONE">{t('dm-none', { defaultValue: 'Nobody' })}</option>
         </Select>
-        <p className="mt-2 text-xs text-site-text-muted">
-          {dmPrivacy === 'EVERYONE'
-            ? t('dm-everyone-hint', {
-                defaultValue: 'Anyone can send you a direct message.',
-              })
-            : dmPrivacy === 'FOLLOWERS'
-              ? t('dm-followers-hint', {
-                  defaultValue: 'Only people you follow can message you.',
-                })
-              : t('dm-none-hint', {
-                  defaultValue: 'No one can send you direct messages.',
-                })}
-        </p>
         <DmRequestsSwitch
           dmPrivacy={dmPrivacy}
           checked={dmRequests}

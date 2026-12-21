@@ -83,7 +83,6 @@ export function HomePage() {
           <div className="mh-brick mh-brick-lit" aria-hidden="true" />
 
           <header className="mh-fascia">
-            <p className="mh-fascia-kicker">{t('home-kicker', { defaultValue: 'The Royal Mews of RMH Studios' })}</p>
             <h1 className="mh-fascia-name">{t('brand-name', { defaultValue: 'RMH Cars' })}</h1>
             <p className="mh-fascia-tag">
               {t('home-tagline', {
@@ -165,7 +164,6 @@ export function HomePage() {
       <div className="mh-after">
         <section className="mh-row" aria-labelledby="mh-houses-h">
           <div className="mh-row-head">
-            <p className="mh-kicker">{t('home-houses-kicker', { defaultValue: 'Under one roof' })}</p>
             <h2 className="mh-h2" id="mh-houses-h">
               {t('home-houses-title', { defaultValue: 'Two houses, one Mews' })}
             </h2>
@@ -217,7 +215,6 @@ export function HomePage() {
 
         <section className="mh-row" aria-labelledby="mh-tariff-h">
           <div className="mh-row-head">
-            <p className="mh-kicker">{t('home-tariff-kicker', { defaultValue: 'The tariff' })}</p>
             <h2 className="mh-h2" id="mh-tariff-h">
               {t('home-tariff-title', { defaultValue: 'Every fare, in one line' })}
             </h2>
@@ -254,7 +251,6 @@ export function HomePage() {
 
         <section className="mh-row" aria-labelledby="mh-promises-h">
           <div className="mh-row-head">
-            <p className="mh-kicker">{t('home-safety-kicker', { defaultValue: 'On the road' })}</p>
             <h2 className="mh-h2" id="mh-promises-h">
               {t('home-safety-title', { defaultValue: 'Three promises' })}
             </h2>
@@ -303,7 +299,6 @@ export function HomePage() {
 
         <section className="mh-row" aria-labelledby="mh-close-h">
           <div className="mh-row-head">
-            <p className="mh-kicker">{t('home-lineage-kicker', { defaultValue: 'Heritage' })}</p>
             <h2 className="mh-h2" id="mh-close-h">
               {t('home-lineage-title', { defaultValue: 'A carriage behind every car' })}
             </h2>

@@ -169,9 +169,6 @@ export default function RmhTypeMultiplayer() {
             {/* Join Room */}
             <div className="rounded-app app-glass p-6">
               <h2 className="text-xl font-semibold mb-4">{t("join-room", { defaultValue: "Join Room" })}</h2>
-              <p className="text-sm mb-4 text-app-text-muted">
-                {t("join-room-desc", { defaultValue: "Enter a 6-character room code to join a friend." })}
-              </p>
               <form onSubmit={(e) => { e.preventDefault(); handleJoinRoom(); }} className="flex gap-2">
                 <input aria-label={t('field-room-code', { defaultValue: 'Room code' })}
                   type="text"
@@ -189,17 +186,6 @@ export default function RmhTypeMultiplayer() {
                   {t("join", { defaultValue: "Join" })}
                 </button>
               </form>
-
-              <div className="mt-6 p-4 rounded-app-sm bg-app-bg border border-app-border">
-                <h3 className="text-sm font-semibold mb-2">{t("how-it-works", { defaultValue: "How it works" })}</h3>
-                <ul className="text-xs space-y-1 text-app-text-muted">
-                  <li>{t("how-step-1", { defaultValue: "1. Create a room or join with a code" })}</li>
-                  <li>{t("how-step-2", { defaultValue: "2. Wait for players and ready up" })}</li>
-                  <li>{t("how-step-3", { defaultValue: "3. Everyone types the same passage" })}</li>
-                  <li>{t("how-step-4", { defaultValue: "4. Race to finish first with the best accuracy" })}</li>
-                  <li>{t("how-step-5", { defaultValue: "5. Compete across multiple rounds" })}</li>
-                </ul>
-              </div>
             </div>
           </div>
 
