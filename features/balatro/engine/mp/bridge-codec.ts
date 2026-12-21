@@ -5,7 +5,7 @@
  *
  * Why: zod v4 classic cannot be tree-shaken (every schema carries its JSON
  * Schema and locale machinery), so importing `bridge-protocol.ts` put ~80 KB
- * gzip into the lazy MP chunk against a 70 KB budget (PLAN §6.4). The zod
+ * gzip into the lazy MP chunk against a 76 KB budget (PLAN §6.4). The zod
  * schemas stay the single source: `scripts/balatro/gen-lua-protocol.ts` lowers
  * them through `z.toJSONSchema` into descriptor tables, once for Lua
  * (`rmh_mp/protocol.lua`) and once for this file (`bridge-schema.gen.ts`), and

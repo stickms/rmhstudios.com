@@ -10,11 +10,11 @@
  * (`HubLike`). Every S2C payload is parsed with the frozen schema before a
  * listener sees it (a buggy hub is still just data).
  *
- * Browser only (socket.io-client, the auth client).
+ * Browser only (socket.io-client, the session cookie).
  */
 
 import type { Socket } from 'socket.io-client';
-import { authClient } from '@/lib/auth-client';
+import { readSession } from '@/lib/session/live-session';
 import { createRealtimeClient, type RealtimeClient } from '@/lib/shared/realtime/client';
 import type { RealtimeStatus } from '@/lib/shared/realtime/types';
 import type { BalatroS2CEvent, BalatroS2CPayload } from '../net/events';
@@ -62,9 +62,8 @@ export function createHubClient(log?: (msg: string) => void): HubLike {
     url: import.meta.env.VITE_SOCKET_URL,
     path: '/socket/',
     auth: async () => {
-      const current = await authClient.getSession();
-      const token = current?.data?.session?.token;
-      return { token };
+      const session = await readSession();
+      return { token: session?.session.token };
     },
     onStatus: (s, meta) => {
       status = mapStatus(s);
@@ -94,8 +93,8 @@ export function createHubClient(log?: (msg: string) => void): HubLike {
     },
     async account() {
       if (account) return account;
-      const current = await authClient.getSession();
-      const user = current?.data?.user as { id?: string; name?: string; username?: string; image?: string | null } | undefined;
+      const session = await readSession();
+      const user = session?.user as { id?: string; name?: string; username?: string; image?: string | null } | undefined;
       if (!user?.id) return null;
       account = { id: user.id, name: (user.username || user.name || 'Player').slice(0, 64), avatarUrl: user.image ?? null };
       return account;

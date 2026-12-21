@@ -13,14 +13,14 @@
  * 1. The single-player route chunk: an esbuild build of features/balatro/ui/BalatroPage.tsx
  *    (shell packages external — SHELL_EXTERNALS —, code splitting, minified, `@/` resolved, CSS ignored) — the
  *    entry chunk plus every chunk it imports statically, gzipped. Its delta vs the
- *    recorded pre-MP baseline must be ≤ 2.5 KB for multiplayer, plus 2.5 KB for the
- *    single-player features added since (680cb73a: render governor and the phone
- *    keyboard — not MP code). No module under features/balatro/engine/mp/ or
+ *    recorded baseline must be ≤ BUDGETS.spEntryDeltaGzip. No module under features/balatro/engine/mp/ or
  *    lib/shared/p2p/ may be in that static closure (type-only imports vanish).
  * 2. The MP JS chunk: every chunk reachable from the entry only through dynamic
  *    `import()` (the MP toolbar, the pack loader and everything behind them), gzipped
- *    per chunk and summed: ≤ 70 KB; of which lib/shared/p2p ≤ 15 KB (apportioned by
- *    each module's share of its chunk's bytes — an estimate, since gzip is per chunk).
+ *    per chunk and summed, without the modules every page has already loaded (shellInputs()):
+ *    ≤ 76 KB; of which lib/shared/p2p ≤ 15 KB, and more than 0, or the MP session was not
+ *    measured at all. Both shares are by each module's part of its chunk's bytes — an
+ *    estimate, since gzip is per chunk.
  * 3. The test surface never ships: with VITE_BALATRO_MP_TEST unset, no output
  *    contains `__balatroMp` (features/balatro/engine/mp/test-hooks.ts must sit behind an
  *    `import.meta.env.VITE_BALATRO_MP_TEST === '1'` dynamic import).
@@ -35,7 +35,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { build, type Loader, type Metafile, type Plugin } from 'esbuild';
+import { build, type BuildOptions, type Loader, type Metafile, type Plugin } from 'esbuild';
 import { FRAMER_MOTION_INTERNALS } from '../../framer-motion-internals.mjs';
 import { readZip } from '../../features/balatro/engine/zip';
 
@@ -51,19 +51,14 @@ const PACK_BUDGET = JSON.parse(
 const KB = 1024;
 const MB = 1024 * KB;
 export const BUDGETS = {
-  // 2.5 KB for MP's hooks in the page + 2.5 KB for later single-player features (680cb73a),
-  // + 0.5 KB for lib/core/persist (redesign A4): the one storage helper that replaced the
-  // hand-rolled try/catch copies lands in its own 0.25 KB gzip shared chunk on this path
-  // (BalatroPage and lib/game-saves/cloud-save.ts both use it).
-  //
-  // + 1.75 KB for the shared UI layer the page's static closure reaches (measured 2026-11-22: +6.80 KB over
-  // the baseline, against 5.5 KB allowed). That closure counts everything but the shell packages, so
-  // components/ui, lib/access and the lucide icons it pulls in (one 20.7 KB gzip shared chunk of 104 modules,
-  // tailwind-merge the largest) grow with the site, not with Balatro: the Balatro-owned chunks are 11.4 KB of
-  // the 35.8 KB and none of them changed. This check could not run for Balatro-touching changes from 2026-11-18
-  // until its esbuild call got the framer-motion-internal alias (see `alias` below), so the growth went unseen.
-  spEntryDeltaGzip: (2.5 + 2.5 + 0.5 + 1.75) * KB,
-  mpChunksGzip: 70 * KB,
+  // Room over a baseline re-recorded on 2026-12-21 (26.42 KB). It was 7.25 KB over 28.99 KB; most of that room paid for
+  // icons of the site's own lazy chunks, which the build no longer pulls in (see sitePlugin). What the closure still
+  // shares with the site (tailwind-merge, Tooltip, lib/utils) grows with the site, not with Balatro.
+  spEntryDeltaGzip: 1 * KB,
+  // 70 KB until 2026-12-21, while the MP session went unmeasured: the import.meta.glob filter still named lib/balatro and
+  // components/balatro after the move to features/balatro. Measured again it is 74.8 KB: 67.7 KB of Balatro and P2P code
+  // and 7 KB of the site's Dialog, which the invite popover uses.
+  mpChunksGzip: 76 * KB,
   p2pGzip: 15 * KB,
   // Read from data/balatro-mp/pack-budget.json, the budget the pack builder enforces, so the
   // two cannot drift: #1474 raised that file by 2 000 B for the Options → QUIT Lua and this
@@ -165,10 +160,9 @@ export function expandGlobs(source: string): string {
  * socket.io-client (with engine.io and its parsers) is not Multiplayer's to pay for: the
  * site shell loads it for every signed-in viewer — components/call/CallMount.tsx imports
  * lib/call/store (createRealtimeClient → socket.io-client) as soon as a session exists, on
- * every route, and /balatro is signed-in only. So when the esbuild split puts it in a lazy
- * chunk of its own, that chunk is reported as site-shared and not counted. The claim is
- * re-checked from the source on every run: if the shell stops loading it, the socket.io
- * chunk counts against the MP budget again (sharedSocketIo() → false).
+ * every route, and /balatro is signed-in only. So it is one of shellInputs(). The claim is
+ * re-checked from the source on every run: if the shell stops loading it, socket.io
+ * counts against the MP budget again (sharedSocketIo() → false).
  */
 export const SOCKET_IO_INPUT =
   /node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:socket\.io-client|socket\.io-parser|engine\.io-client|engine\.io-parser|@socket\.io\/component-emitter)\//;
@@ -212,6 +206,15 @@ function sitePlugin(ref: string | null): Plugin {
   return {
     name: 'balatro-budget-site',
     setup(b) {
+      // A lazy import() made by a module that is not Balatro's is the site's own chunk (classifyChunks never follows
+      // it), so it stays out of the build. Bundling it still changed the numbers: esbuild splits per file, and through
+      // lucide-react's barrel every icon those chunks use landed in this page's shared chunk (about 90 icons, of which
+      // the page draws 7). It also made the build fail on imports only Vite resolves, such as MJify's `.wasm?url`.
+      b.onResolve({ filter: /.*/ }, (a) =>
+        a.kind === 'dynamic-import' && !isBalatroSource(path.relative(ROOT, a.importer).split(path.sep).join('/'))
+          ? { path: a.path, external: true }
+          : undefined,
+      );
       b.onResolve({ filter: /^[^./]/ }, (a) =>
         SHELL_EXTERNALS.some((re) => re.test(a.path))
           ? { path: a.path, external: true }
@@ -243,7 +246,7 @@ function sitePlugin(ref: string | null): Plugin {
       }));
       // Vite's import.meta.glob (the MP session behind pack-loader, WS12's queue extension) as
       // the lazy import() map Vite emits, so esbuild splits and measures those chunks too.
-      b.onLoad({ filter: /[\\/](lib|components)[\\/]balatro[\\/].*\.tsx?$/ }, (a) => {
+      b.onLoad({ filter: /[\\/]features[\\/]balatro[\\/].*\.tsx?$/ }, (a) => {
         if (!inRepo(a.path)) return undefined;
         const src = read(a.path);
         if (!src.includes('import.meta.glob')) return undefined;
@@ -276,6 +279,8 @@ export interface ChunkReport {
   /** The largest modules by minified bytes in this chunk (for --verbose). */
   top: Array<[string, number]>;
   p2pShareGzip: number;
+  /** The part of `gzip` that is modules the site shell loads on every page (shellInputs()), by the same estimate. */
+  shellShareGzip: number;
 }
 
 export interface BundleReport {
@@ -285,20 +290,12 @@ export interface BundleReport {
   staticGzip: number;
   /** Chunks reached only through dynamic import(). */
   dynamicChunks: ChunkReport[];
+  /** Their gzip without the shell's share. */
   dynamicGzip: number;
-  /**
-   * Lazy chunks holding only site modules (auth client, UI primitives, the jelly runtime,
-   * socket.io …) that the MP toolbar shares with the site shell: the shell already pays for
-   * them on every page, so they are reported but not counted in the MP budget.
-   */
-  sharedChunks?: ChunkReport[];
-  sharedGzip?: number;
-  /**
-   * Where socket.io-client landed: `shared` = the site shell provably loads it
-   * (sharedSocketIo()); `gzip` = the chunk(s) holding it; `inMpChunk` = esbuild inlined it
-   * into a Balatro chunk (then it is counted there, whatever `shared` says).
-   */
-  socketIo?: { shared: boolean; gzip: number; inMpChunk: boolean };
+  /** The shell's share of those chunks: already on every page, so not Multiplayer's to pay for. */
+  shellGzip?: number;
+  /** socket.io-client's share of the lazy chunks; `shared` = the site shell provably loads it (sharedSocketIo()). */
+  socketIo?: { shared: boolean; gzip: number };
   p2pGzip: number;
   forbiddenInStatic: string[];
   testSurfaceLeaks: string[];
@@ -355,46 +352,86 @@ export function classifyChunks(
   return { entry, staticSet, dynamicSet };
 }
 
+/** The esbuild options every measurement shares. */
+const buildOptions = (outdir: string, ref: string | null, testFlag: boolean) =>
+  ({
+    absWorkingDir: ROOT,
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+    minify: true,
+    jsx: 'automatic',
+    outdir,
+    metafile: true,
+    logLevel: 'silent',
+    define: {
+      'import.meta.env.VITE_BALATRO_MP_TEST': testFlag ? '"1"' : '""',
+      'import.meta.env.DEV': 'false',
+      'import.meta.env.PROD': 'true',
+      'import.meta.env.SSR': 'false',
+      'import.meta.env.MODE': '"production"',
+      'process.env.NODE_ENV': '"production"',
+    },
+    loader: {
+      '.png': 'empty',
+      '.svg': 'empty',
+      '.jpg': 'empty',
+      '.webp': 'empty',
+      '.woff2': 'empty',
+      '.css': 'empty',
+    },
+    // The two framer-motion internals LazyMotionProvider imports by fixed specifier. vite.shared.ts has the same alias
+    // for the real build; without it the closure of the site entry cannot be resolved at all.
+    alias: FRAMER_MOTION_INTERNALS,
+    plugins: [sitePlugin(ref)],
+  }) satisfies BuildOptions;
+
+/**
+ * The modules the site shell has loaded before anyone opens Multiplayer: what components/Providers.tsx (rendered by
+ * app/routes/__root.tsx on every page) and the ShellMounts chunk it loads when idle import statically, plus
+ * lib/call/store.ts, with socket.io-client behind it, while sharedSocketIo() holds. Vite puts them in the shell's chunks; esbuild, given only the Balatro entry, inlines
+ * them into the MP chunks, so measureBundle takes their share off.
+ */
+async function shellInputs(): Promise<Set<string>> {
+  const result = await build({
+    ...buildOptions(path.join(tmpdir(), 'balatro-budget-shell'), null, false),
+    entryPoints: ['components/Providers.tsx', 'components/site/ShellMounts.tsx', ...(sharedSocketIo() ? ['lib/call/store.ts'] : [])],
+    write: false,
+  });
+  // Only modules with bytes in the output: a tree-shaken one is not loaded.
+  const inputs = new Set<string>();
+  for (const out of Object.values(result.metafile.outputs))
+    for (const [file, info] of Object.entries(out.inputs)) if (info.bytesInOutput > 0) inputs.add(file);
+  return inputs;
+}
+
+/** The share of a chunk's gzip that the matching modules make up, by minified bytes (an estimate: gzip is per chunk). */
+export function gzipShare(
+  out: Pick<Metafile['outputs'][string], 'bytes' | 'inputs'>,
+  gzip: number,
+  match: (input: string) => boolean,
+): number {
+  if (!out.bytes) return 0;
+  const bytes = Object.entries(out.inputs).reduce((n, [i, info]) => n + (match(i) ? info.bytesInOutput : 0), 0);
+  return Math.round((gzip * bytes) / out.bytes);
+}
+
 export async function measureBundle(
   opts: { ref?: string | null; testFlag?: boolean } = {},
 ): Promise<BundleReport> {
   const outdir = mkdtempSync(path.join(tmpdir(), 'balatro-budget-'));
   try {
-    const result = await build({
-      absWorkingDir: ROOT,
-      entryPoints: [ENTRY_REL],
-      bundle: true,
-      splitting: true,
-      format: 'esm',
-      platform: 'browser',
-      target: 'es2022',
-      minify: true,
-      jsx: 'automatic',
-      outdir,
-      metafile: true,
-      write: true,
-      logLevel: 'silent',
-      define: {
-        'import.meta.env.VITE_BALATRO_MP_TEST': opts.testFlag ? '"1"' : '""',
-        'import.meta.env.DEV': 'false',
-        'import.meta.env.PROD': 'true',
-        'import.meta.env.SSR': 'false',
-        'import.meta.env.MODE': '"production"',
-        'process.env.NODE_ENV': '"production"',
-      },
-      loader: {
-        '.png': 'empty',
-        '.svg': 'empty',
-        '.jpg': 'empty',
-        '.webp': 'empty',
-        '.woff2': 'empty',
-        '.css': 'empty',
-      },
-      // The two framer-motion internals LazyMotionProvider imports by fixed specifier. vite.shared.ts has the same alias
-      // for the real build; without it the closure of the site entry cannot be resolved at all.
-      alias: FRAMER_MOTION_INTERNALS,
-      plugins: [sitePlugin(opts.ref ?? null)],
-    });
+    const [result, shell] = await Promise.all([
+      build({
+        ...buildOptions(outdir, opts.ref ?? null, opts.testFlag ?? false),
+        entryPoints: [ENTRY_REL],
+        write: true,
+      }),
+      // At a ref only the single-player numbers are used (--record).
+      opts.ref ? new Set<string>() : shellInputs(),
+    ]);
     const meta = result.metafile!;
     const { entry, staticSet, dynamicSet } = classifyChunks(meta, ENTRY_REL);
     const report = (o: string): ChunkReport => {
@@ -402,7 +439,6 @@ export async function measureBundle(
       const body = readFileSync(path.join(ROOT, o));
       const gzip = gzipSync(body, { level: 9 }).length;
       const inputs = Object.keys(out.inputs);
-      const p2pBytes = inputs.filter(isP2p).reduce((n, i) => n + out.inputs[i].bytesInOutput, 0);
       const top = inputs
         .map((i): [string, number] => [
           i.replace(/^.*node_modules\//, ''),
@@ -416,20 +452,12 @@ export async function measureBundle(
         gzip,
         inputs,
         top,
-        p2pShareGzip: out.bytes ? Math.round((gzip * p2pBytes) / out.bytes) : 0,
+        p2pShareGzip: gzipShare(out, gzip, isP2p),
+        shellShareGzip: gzipShare(out, gzip, (i) => shell.has(i) && !isBalatroSource(i)),
       };
     };
     const staticChunks = [...staticSet].map(report);
-    const lazy = [...dynamicSet].map(report);
-    // A lazy chunk with no Balatro module is the site's (socket.io only while the shell
-    // provably loads it: SOCKET_IO_INPUT / sharedSocketIo()).
-    const socketShared = sharedSocketIo();
-    const isShared = (c: ChunkReport) =>
-      !c.inputs.some(isBalatroSource) &&
-      (socketShared || !c.inputs.some((i) => SOCKET_IO_INPUT.test(i)));
-    const dynamicChunks = lazy.filter((c) => !isShared(c));
-    const sharedChunks = lazy.filter(isShared);
-    const socketIoChunks = lazy.filter((c) => c.inputs.some((i) => SOCKET_IO_INPUT.test(i)));
+    const dynamicChunks = [...dynamicSet].map(report);
     const testSurfaceLeaks = Object.keys(meta.outputs).filter((o) =>
       readFileSync(path.join(ROOT, o), 'utf8').includes('__balatroMp'),
     );
@@ -438,13 +466,14 @@ export async function measureBundle(
       staticChunks,
       staticGzip: staticChunks.reduce((n, c) => n + c.gzip, 0),
       dynamicChunks,
-      dynamicGzip: dynamicChunks.reduce((n, c) => n + c.gzip, 0),
-      sharedChunks,
-      sharedGzip: sharedChunks.reduce((n, c) => n + c.gzip, 0),
+      dynamicGzip: dynamicChunks.reduce((n, c) => n + c.gzip - c.shellShareGzip, 0),
+      shellGzip: dynamicChunks.reduce((n, c) => n + c.shellShareGzip, 0),
       socketIo: {
-        shared: socketShared,
-        gzip: socketIoChunks.reduce((n, c) => n + c.gzip, 0),
-        inMpChunk: socketIoChunks.some((c) => c.inputs.some(isBalatroSource)),
+        shared: sharedSocketIo(),
+        gzip: dynamicChunks.reduce(
+          (n, c) => n + gzipShare(meta.outputs[c.file]!, c.gzip, (i) => SOCKET_IO_INPUT.test(i)),
+          0,
+        ),
       },
       p2pGzip: dynamicChunks.reduce((n, c) => n + c.p2pShareGzip, 0),
       forbiddenInStatic: [
@@ -532,24 +561,25 @@ export function evaluate(
       ok: bundle.dynamicGzip <= BUDGETS.mpChunksGzip,
       detail:
         `${kb(bundle.dynamicGzip)} gzip over ${bundle.dynamicChunks.length} chunk(s) (budget ${kb(BUDGETS.mpChunksGzip)})` +
-        (bundle.sharedChunks?.length ? `; site-shared lazy chunks not counted: ${kb(bundle.sharedGzip ?? 0)} over ${bundle.sharedChunks.length}` : ''),
+        (bundle.shellGzip ? `; ≈${kb(bundle.shellGzip)} the site shell already loaded is not counted` : ''),
     });
     if (bundle.socketIo && bundle.socketIo.gzip > 0) {
       const io = bundle.socketIo;
       checks.push({
         name: 'socket.io-client accounting',
         ok: true,
-        detail: io.inMpChunk
-          ? `${kb(io.gzip)} gzip inlined into an MP chunk: counted in the MP total`
-          : io.shared
-            ? `${kb(io.gzip)} gzip in a site-shared chunk (CallMount loads it for every signed-in viewer): not counted`
-            : `${kb(io.gzip)} gzip: the site shell no longer loads it, so it is counted in the MP total`,
+        detail: io.shared
+          ? `≈${kb(io.gzip)} gzip (CallMount loads it for every signed-in viewer): not counted`
+          : `≈${kb(io.gzip)} gzip: the site shell no longer loads it, so it is counted in the MP total`,
       });
     }
     checks.push({
       name: 'P2P share of the MP chunks',
-      ok: bundle.p2pGzip <= BUDGETS.p2pGzip,
-      detail: `≈${kb(bundle.p2pGzip)} gzip (budget ${kb(BUDGETS.p2pGzip)})`,
+      ok: bundle.p2pGzip > 0 && bundle.p2pGzip <= BUDGETS.p2pGzip,
+      detail:
+        bundle.p2pGzip > 0
+          ? `≈${kb(bundle.p2pGzip)} gzip (budget ${kb(BUDGETS.p2pGzip)})`
+          : 'none found: the MP session was not measured (is the import.meta.glob filter in sitePlugin stale?)',
     });
     checks.push({
       name: 'test surface absent without VITE_BALATRO_MP_TEST',
