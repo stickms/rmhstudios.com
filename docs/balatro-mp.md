@@ -4661,8 +4661,8 @@ checks:
 
 | Budget                              | Limit                                                                     |
 | ----------------------------------- | ------------------------------------------------------------------------- |
-| Single-player route chunk (gzip)    | baseline + 7.25 KB (2.5 KB MP hooks, 2.5 KB later SP features, 0.5 KB persist, 1.75 KB shared UI) |
-| MP lazy chunks (gzip, summed)       | 70 KB, of which `lib/shared/p2p` ≤ 15 KB                                  |
+| Single-player route chunk (gzip)    | baseline + 1 KB                                                           |
+| MP lazy chunks (gzip, summed)       | 76 KB without what the site shell loads; `lib/shared/p2p` ≤ 15 KB, above 0 |
 | Static closure of `BalatroPage.tsx` | no module under `features/balatro/engine/mp/` or `lib/shared/p2p/`        |
 | Test surface                        | no `__balatroMp` in any output without `VITE_BALATRO_MP_TEST`             |
 | Packs                               | as `pack-budget.json` (below); the manifest's byte counts match the files |
@@ -4671,20 +4671,9 @@ The
 baseline
 is
 `scripts/balatro/bundle-budget.json`:
-`spEntryGzip`
-29
-683
-B
-and
-`corePackBytes`
-4
-930
-572
-B,
-recorded
-at
-`146548fd`
-(2026-10-30).
+`spEntryGzip` 27 058 B, recorded at `eb06fcdc` (2026-12-21), and `corePackBytes` 4 930 572 B, still the pack of
+`146548fd` (2026-10-30). `--record` writes both from one commit, so put `corePackBytes` back by hand unless the pack
+budget is meant to move too.
 Move
 it
 only

@@ -5,6 +5,7 @@ import {
   classifyChunks,
   evaluate,
   expandGlobs,
+  gzipShare,
   serverStub,
   sharedSocketIo,
   SOCKET_IO_INPUT,
@@ -121,6 +122,15 @@ describe('build shims', () => {
   });
 });
 
+describe('gzipShare', () => {
+  it("apportions a chunk's gzip by the matching modules' bytes", () => {
+    const o = { bytes: 200, inputs: { 'lib/a.ts': { bytesInOutput: 50 }, 'lib/b.ts': { bytesInOutput: 150 } } };
+    expect(gzipShare(o, 80, (i) => i === 'lib/a.ts')).toBe(20);
+    expect(gzipShare(o, 80, () => false)).toBe(0);
+    expect(gzipShare({ bytes: 0, inputs: {} }, 80, () => true)).toBe(0);
+  });
+});
+
 describe('socket.io accounting', () => {
   const files =
     (
@@ -176,14 +186,14 @@ const baseline: Baseline = {
   spEntryGzip: 10_000,
   corePackBytes: 4_930_572,
 };
-const chunk = { file: 'x', bytes: 1, gzip: 0, inputs: [], top: [], p2pShareGzip: 0 };
+const chunk = { file: 'x', bytes: 1, gzip: 0, inputs: [], top: [], p2pShareGzip: 0, shellShareGzip: 0 };
 const bundle = (o: Partial<BundleReport>): BundleReport => ({
   entry: chunk,
   staticChunks: [],
   staticGzip: 10_000,
   dynamicChunks: [],
-  dynamicGzip: 0,
-  p2pGzip: 0,
+  dynamicGzip: 1,
+  p2pGzip: 1,
   forbiddenInStatic: [],
   testSurfaceLeaks: [],
   ...o,
@@ -283,6 +293,11 @@ describe('evaluate', () => {
       'MP pack extracted',
       'Release pack',
     ]);
+  });
+
+  it('fails when no P2P code was found: the MP session went unmeasured', () => {
+    const checks = evaluate(bundle({ p2pGzip: 0 }), packs(), baseline);
+    expect(failing(checks)).toEqual(['P2P share of the MP chunks']);
   });
 
   it('a shrinking chunk is fine', () => {

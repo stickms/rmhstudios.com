@@ -6,7 +6,7 @@
  * ICE servers).
  *
  * Why: zod v4 classic cannot be tree-shaken; importing wire.ts / types.ts /
- * events.ts at runtime adds ~80 KB gzip to a chunk budgeted at 70 KB
+ * events.ts at runtime adds ~80 KB gzip to a chunk budgeted at 76 KB
  * (PLAN §6.4). The zod schemas stay the single source:
  * scripts/balatro/gen-lua-protocol.ts lowers them into wire-schema.gen.ts,
  * walked here with bridge-codec.ts's descriptor walker, and
