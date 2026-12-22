@@ -1,7 +1,7 @@
 {
   // The workspace's compiler options and its project list (third-pass audit AR1).
   //
-  // This file holds no source files of its own. `pnpm typecheck` is `tsc -b`, which builds the
+  // This file holds no source files of its own. `tsc -b` builds the
   // projects below in order and skips any whose inputs have not changed:
   //
   //   tsconfig.core.json     lib/core, lib/contract, lib/shared and four files: imports nothing else
@@ -10,6 +10,9 @@
   //   tsconfig.backend.json  the Node servers, every endpoint and the route table, the tools and root configs
   //   tsconfig.site.json     the React app: routes, components/, hooks/ and each feature's UI
   //   tsconfig.tests.json    the tests and testing/
+  //
+  // `pnpm typecheck` builds the same list with the site split in two at the router: scripts/typecheck-projects.ts derives
+  // the half below the routes from its imports and writes the configs to .cache/typecheck.
   //
   // Each imports only the ones above it in this list, through their declarations (.cache/tsc), so no
   // one program holds the repository. The CI runner could no longer fit it in one (2026-12-06).

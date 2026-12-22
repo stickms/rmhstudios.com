@@ -17,13 +17,18 @@ const MB = 1024 ** 2;
 
 describe('tsc memory guard', () => {
   it('gives the compiler the CI memory settings unless the caller set its own', () => {
-    expect(childEnv({ PATH: '/bin' })).toEqual({ PATH: '/bin', GOMEMLIMIT: '6GiB', GOGC: '25' });
-    expect(childEnv({ GOMEMLIMIT: '4GiB', GOGC: '50' })).toMatchObject({ GOMEMLIMIT: '4GiB', GOGC: '50' });
+    expect(childEnv({ PATH: '/bin' })).toEqual({ PATH: '/bin', GOMEMLIMIT: '10GiB', GOGC: '50' });
+    expect(childEnv({ GOMEMLIMIT: '4GiB', GOGC: '25' })).toMatchObject({ GOMEMLIMIT: '4GiB', GOGC: '25' });
   });
 
-  it('is how the local typecheck runs, single-threaded like CI', () => {
+  it('is how the typecheck runs, one project at a time, locally and in CI', () => {
     const pkg = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8'));
-    expect(pkg.scripts.typecheck).toContain('node .github/scripts/tsc-memory-guard.mjs -- node node_modules/typescript/bin/tsc -b --singleThreaded');
+    expect(pkg.scripts.typecheck).toContain('pnpm run typecheck:build');
+    expect(pkg.scripts['typecheck:build']).toContain(
+      'node .github/scripts/tsc-memory-guard.mjs -- node node_modules/typescript/bin/tsc -b .cache/typecheck/tsconfig.json --checkers 2 --builders 1',
+    );
+    const ci = readFileSync(join(__dirname, '..', '..', '.github/workflows/ci-checks.yml'), 'utf8');
+    expect(ci).toMatch(/^ +pnpm run typecheck:build$/m);
   });
 
   it('reads /proc/meminfo fields in bytes', () => {

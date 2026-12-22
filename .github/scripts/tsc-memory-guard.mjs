@@ -1,7 +1,7 @@
 // Runs a command (the CI typecheck) and stops it before it can take the runner down with it.
 //
-// Why: until 2026-12-07 the site was one TypeScript program of ~12,000 files (now the largest of six projects, about
-// 11 GB cold; tsconfig.json). When a change invalidates most of the restored .tsbuildinfo (a global declaration such as a `declare module 'react'` augmentation, a Prisma schema change, a cache
+// Why: until 2026-12-07 the site was one TypeScript program of ~12,000 files (now several projects, about 10 GB cold;
+// tsconfig.json, scripts/typecheck-projects.ts). When a change invalidates most of the restored .tsbuildinfo (a global declaration such as a `declare module 'react'` augmentation, a Prisma schema change, a cache
 // miss), tsc rechecks nearly everything, and on 2026-12-06 that passed 13.6 GB before the kernel killed it on a 15 GB
 // box. On GitHub's 16 GB runner the same run pushes the machine into swap until the runner agent stops answering, and
 // GitHub then waits ~20 minutes for its heartbeat before ending the job (web-ci run 47702922401: tsc started at 4 min,
@@ -10,7 +10,7 @@
 //
 // It also prints the command's peak memory, so every CI log records how close the run came to the limit.
 //
-//   node .github/scripts/tsc-memory-guard.mjs -- node node_modules/typescript/bin/tsc -b --singleThreaded
+//   node .github/scripts/tsc-memory-guard.mjs -- node node_modules/typescript/bin/tsc -b .cache/typecheck/tsconfig.json
 //
 // Headroom is the smaller of the machine's MemAvailable and, under a memory-limited cgroup (v1 or v2, any ancestor), the
 // limit minus the cgroup's working set (usage less inactive page cache, which the kernel reclaims before it kills).
@@ -48,12 +48,14 @@ export function minAvailableBytes(env = process.env) {
 
 /**
  * The command's environment: the caller's, with the Go runtime's memory limit and collector target that CI uses filled
- * in when unset (GOMEMLIMIT=6GiB, GOGC=25). The native compiler is a Go program; without them a cold `tsc -b`
+ * in when unset (GOMEMLIMIT=10GiB, GOGC=50). The native compiler is a Go program; without them a cold `tsc -b`
  * passes 13.5 GB and the kernel kills it on a 16 GB machine, which is what `pnpm typecheck` and the commit gate hit
- * before they ran through this guard.
+ * before they ran through this guard. The limit has to sit above what the largest program keeps (about 8 GB): Go does not
+ * fail at the limit, it collects without a pause. At 6GiB that was 73% of the CPU; 10GiB took the same diff from 181 s to
+ * 132 s.
  */
 export function childEnv(env = process.env) {
-  return { ...env, GOMEMLIMIT: env.GOMEMLIMIT || '6GiB', GOGC: env.GOGC || '25' };
+  return { ...env, GOMEMLIMIT: env.GOMEMLIMIT || '10GiB', GOGC: env.GOGC || '50' };
 }
 
 /** Bytes a cgroup can still take before its limit: limit minus working set (usage less inactive file cache). */

@@ -34,7 +34,7 @@
 # What it costs (audit OP1; 4 cores / 15 GB, measured 2026-11-12, docs/testing.md
 # §"The commit gate's budget"): `--fast` is 7–11 s and about 1 GB peak for a
 # docs-only, CSS-only, 3-file or 40-file change. The one step that does not fit
-# a 15 GB container is a COLD typecheck of the site project (about 10 GB with
+# a 15 GB container is a COLD typecheck (about 10 GB with
 # GOMEMLIMIT; a no-change run is under a second, and a change inside the core or
 # engine project is 1 to 2 s since audit AR1 steps 1-2), and `--fast` — what both
 # hooks run — never starts it.
@@ -531,9 +531,9 @@ else
       # node_modules/.bin/tsc is whichever pnpm linked last. The script pins the
       # native one by path. It is `tsc -b` over the six projects the root
       # tsconfig.json lists (core, engine, lib, backend, site, tests; audit AR1),
-      # one program at a time, each with its own .tsbuildinfo under .cache/tsc, so
+      # the site split in two (scripts/typecheck-projects.ts), one program at a time, each with its own .tsbuildinfo under .cache/tsc, so
       # a project whose inputs did not change is not loaded at all.
-      GATE_STEP_HINT='A cold typecheck of the site project peaks near 11 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
+      GATE_STEP_HINT='A cold typecheck peaks near 10 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
       run_step "tsc -b" pnpm run typecheck
       case $? in
         0) pass_timed "tsc -b" ;;

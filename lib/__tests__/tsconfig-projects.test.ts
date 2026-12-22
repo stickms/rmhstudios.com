@@ -1,7 +1,7 @@
 /**
  * The TypeScript projects partition the source (third-pass audit AR1 steps 1 to 3, AR4).
  *
- * `pnpm typecheck` is `tsc -b` over six projects, each importing only those before it:
+ * The repository is six projects (tsconfig.json), each importing only those before it:
  *
  *   core     lib/core, lib/contract, lib/shared and four files
  *   engine   the Source-engine port
@@ -12,7 +12,8 @@
  *
  * A change in one rechecks that project and, when its declarations changed, the projects above it; no
  * project compiles another's source, so no single program holds the whole repository (a 16 GB CI runner
- * could no longer fit it). That only holds while:
+ * could no longer fit it). `pnpm typecheck` builds seven: scripts/typecheck-projects.ts splits the site's files that
+ * never reach the router into `ui`, below it, from the imports on disk. The rules hold for both lists. They are:
  *
  *  1. every source file belongs to exactly one project. A file in none is not typechecked at all and
  *     no editor finds a project for it; a file in two is checked twice under two sets of inputs.
@@ -24,92 +25,49 @@
  * Globs cannot say "this directory except these files", so a project excludes what another owns and
  * that one names it in `files`. Check 1 is what keeps those lists honest: its failure names the file.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EXCLUDE as mainExclude } from '../../vitest.config';
 import engineSuite from '../../vitest.tf2.config';
 import { engineProjectTests } from '../../vitest.engine-tests.mjs';
+import {
+  BUILT,
+  COMMITTED,
+  builtProjects,
+  inProject,
+  matches,
+  readConfig,
+  resolveImport,
+  routerFree,
+  sourceFiles,
+  type Tsconfig,
+} from '../../scripts/typecheck-projects';
 
 const root = path.resolve(import.meta.dirname, '..', '..');
 
-interface Tsconfig {
-  compilerOptions?: Record<string, unknown>;
-  include?: string[];
-  exclude?: string[];
-  files?: string[];
-  references?: { path: string }[];
+const solution = readConfig(root, 'tsconfig.json');
+const files = sourceFiles(root);
+
+type ProjectName = (typeof BUILT)[number];
+/** A build: its projects in order, each of which may import itself and the ones before it, and who owns each file. */
+function build(names: readonly ProjectName[], projects: Partial<Record<ProjectName, Tsconfig>>) {
+  const owners = new Map(files.map((file) => [file, names.filter((name) => inProject(projects[name]!, file))]));
+  return { names, projects, owners, filesOf: (name: ProjectName) => files.filter((file) => owners.get(file)?.[0] === name) };
 }
+type Build = ReturnType<typeof build>;
 
-/** The configs carry whole-line comments, which is all this strips. */
-function readConfig(name: string): Tsconfig {
-  const text = readFileSync(path.join(root, name), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-  return JSON.parse(text) as Tsconfig;
-}
-
-/** A tsconfig pattern names a file, a glob, or a directory (then everything under it). */
-function matches(file: string, pattern: string): boolean {
-  return path.matchesGlob(file, pattern) || path.matchesGlob(file, `${pattern}/**`);
-}
-
-function inProject(config: Tsconfig, file: string): boolean {
-  if (config.files?.includes(file)) return true;
-  if (!config.include?.some((pattern) => matches(file, pattern))) return false;
-  return !config.exclude?.some((pattern) => matches(file, pattern));
-}
-
-/**
- * What no project checks, exactly as before the split: build output, generated copies and `scripts/`
- * (run with tsx, tested by their own suites). Pinned here so that a directory cannot leave the
- * typecheck by being added to a project's `exclude`.
- */
-const UNCHECKED = [
-  'node_modules',
-  'bazel-*',
-  'dist-server',
-  'public/vibe-packages',
-  'server/api-routes',
-  'scripts',
-  '.output',
-  '.next',
-  'next-env.d.ts',
-  '.vinxi',
-  'proxy.ts',
-];
-
-/** Every .ts/.tsx/.mts file `tsc`'s `**` would reach: not under node_modules or a dot-directory. */
-function sourceFiles(dir = root, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
-    const full = path.join(dir, entry.name);
-    // statSync, not the dirent: `bazel-*` are symlinks, and they are skipped by name below.
-    const rel = path.relative(root, full).split(path.sep).join('/');
-    if (UNCHECKED.some((pattern) => matches(rel, pattern))) continue;
-    if (entry.isSymbolicLink()) continue;
-    if (entry.isDirectory()) sourceFiles(full, out);
-    else if (/\.(ts|tsx|mts)$/.test(entry.name)) out.push(rel);
-  }
-  return out;
-}
-
-const solution = readConfig('tsconfig.json');
-/** In build order: each project may import itself and the ones before it. */
-const projects = {
-  core: readConfig('tsconfig.core.json'),
-  engine: readConfig('tsconfig.engine.json'),
-  lib: readConfig('tsconfig.lib.json'),
-  backend: readConfig('tsconfig.backend.json'),
-  site: readConfig('tsconfig.site.json'),
-  tests: readConfig('tsconfig.tests.json'),
-} as const;
-type ProjectName = keyof typeof projects;
-const NAMES = Object.keys(projects) as ProjectName[];
-
-const files = sourceFiles();
-const owners = new Map<string, ProjectName[]>(
-  files.map((file) => [file, NAMES.filter((name) => inProject(projects[name], file))]),
+/** What tsconfig.json lists: what editors, Vite and oxlint read. */
+const committed = build(
+  COMMITTED,
+  Object.fromEntries(COMMITTED.map((name) => [name, readConfig(root, `tsconfig.${name}.json`)])),
 );
-const filesOf = (name: ProjectName): string[] => files.filter((file) => owners.get(file)?.[0] === name);
+/** What `pnpm typecheck` builds. */
+const built = build(BUILT, builtProjects(root));
+const builds = [
+  ['tsconfig.json', committed],
+  ['pnpm typecheck', built],
+] as const;
 
 /** Every module specifier the compiler follows: imports, re-exports, `import()` and `typeof import()`. */
 function specifiers(source: string): string[] {
@@ -123,31 +81,15 @@ function specifiers(source: string): string[] {
   return found;
 }
 
-/** The source file a specifier resolves to, or null for a package or an asset. */
-function resolve(from: string, spec: string): string | null {
-  let base: string;
-  if (spec.startsWith('@/')) base = spec.slice(2);
-  else if (spec.startsWith('@features/')) base = `features/${spec.slice('@features/'.length)}`;
-  else if (spec.startsWith('.')) base = path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
-  else return null;
-  for (const suffix of ['', '.ts', '.tsx', '/index.ts', '/index.tsx']) {
-    const candidate = base + suffix;
-    if (!/\.(ts|tsx|mts)$/.test(candidate)) continue;
-    const full = path.join(root, candidate);
-    if (existsSync(full) && statSync(full).isFile()) return candidate;
-  }
-  return null;
-}
-
 /**
  * `file -> import` for every import of `name`'s files that lands outside the `allowed` projects. The tests may import
  * a file no project owns (a script under `scripts/`): their program is not composite, so it checks what it pulls in.
  */
-function leaks(name: ProjectName, allowed: readonly ProjectName[]): string[] {
+function leaks({ owners, filesOf }: Build, name: ProjectName, allowed: readonly ProjectName[]): string[] {
   const out: string[] = [];
   for (const file of filesOf(name)) {
     for (const spec of specifiers(readFileSync(path.join(root, file), 'utf8'))) {
-      const to = resolve(file, spec);
+      const to = resolveImport(root, file, spec);
       if (!to) continue;
       const owner = owners.get(to)?.[0];
       if (!owner && name === 'tests') continue;
@@ -160,15 +102,15 @@ function leaks(name: ProjectName, allowed: readonly ProjectName[]): string[] {
 describe('the TypeScript projects', () => {
   it('finds the source', () => {
     expect(files.length).toBeGreaterThan(5000);
-    expect(filesOf('core').length).toBeGreaterThan(20);
-    expect(filesOf('engine').length).toBeGreaterThan(500);
-    expect(filesOf('lib').length).toBeGreaterThan(3000);
-    expect(filesOf('backend').length).toBeGreaterThan(1000);
-    expect(filesOf('site').length).toBeGreaterThan(3000);
-    expect(filesOf('tests').length).toBeGreaterThan(2000);
+    expect(committed.filesOf('core').length).toBeGreaterThan(20);
+    expect(committed.filesOf('engine').length).toBeGreaterThan(500);
+    expect(committed.filesOf('lib').length).toBeGreaterThan(3000);
+    expect(committed.filesOf('backend').length).toBeGreaterThan(1000);
+    expect(committed.filesOf('site').length).toBeGreaterThan(3000);
+    expect(committed.filesOf('tests').length).toBeGreaterThan(2000);
   });
 
-  it('puts every source file in exactly one project', () => {
+  it.each(builds)('puts every source file in exactly one project (%s)', (_, { owners }) => {
     const orphans = files.filter((file) => owners.get(file)!.length === 0);
     // An ambient declaration file (`declare module 'x'`) types an import only in a program that loads it, so each
     // project whose files or whose dependencies' declarations import the module lists it.
@@ -182,46 +124,106 @@ describe('the TypeScript projects', () => {
   });
 
   it('lists only files that exist', () => {
-    const missing = NAMES.flatMap((name) => (projects[name].files ?? []).filter((file) => !existsSync(path.join(root, file))));
+    const missing = COMMITTED.flatMap((name) =>
+      (committed.projects[name]!.files ?? []).filter((file) => !existsSync(path.join(root, file))),
+    );
     expect(missing).toEqual([]);
   });
 
-  it('builds them from the root, each after the ones it imports', () => {
-    expect(solution.files).toEqual([]);
-    expect(solution.include).toBeUndefined();
-    expect(solution.references?.map((ref) => ref.path)).toEqual(NAMES.map((name) => `./tsconfig.${name}.json`));
-    for (const [index, name] of NAMES.entries()) {
-      const below = NAMES.slice(0, index).map((lower) => `./tsconfig.${lower}.json`);
-      const refs = projects[name].references?.map((ref) => ref.path) ?? [];
+  it.each(builds)('builds each after the ones it imports (%s)', (_, { names, projects }) => {
+    for (const [index, name] of names.entries()) {
+      const below = names.slice(0, index).map((lower) => `./tsconfig.${lower}.json`);
+      const refs = projects[name]!.references?.map((ref) => ref.path) ?? [];
       // The engine needs only core; every project above it references all the projects below.
       expect(refs, name).toEqual(name === 'engine' ? ['./tsconfig.core.json'] : below);
       // Every project but the tests is a dependency of another, so it must emit declarations.
-      if (name !== 'tests') expect(projects[name].compilerOptions?.composite, name).toBe(true);
+      if (name !== 'tests') expect(projects[name]!.compilerOptions?.composite, name).toBe(true);
     }
   });
 
-  it('keeps each project free of the ones above it', () => {
-    const allowed: Record<ProjectName, readonly ProjectName[]> = {
-      core: ['core'],
-      engine: ['core', 'engine'],
-      lib: ['core', 'engine', 'lib'],
-      backend: ['core', 'engine', 'lib', 'backend'],
-      site: ['core', 'engine', 'lib', 'backend', 'site'],
-      tests: NAMES,
-    };
-    const found = Object.fromEntries(NAMES.map((name) => [name, leaks(name, allowed[name])]));
+  it('lists the committed projects at the root, in build order', () => {
+    expect(solution.files).toEqual([]);
+    expect(solution.include).toBeUndefined();
+    expect(solution.references?.map((ref) => ref.path)).toEqual(COMMITTED.map((name) => `./tsconfig.${name}.json`));
+  });
+
+  it.each(builds)('keeps each project free of the ones above it (%s)', (_, target) => {
+    const { names } = target;
+    // The tests are the top of the graph; the engine imports only itself and core, which are the two lowest.
+    const found = Object.fromEntries(names.map((name, index) => [name, leaks(target, name, names.slice(0, index + 1))]));
     // A leak is an import of a project this one builds before. Move the imported module down, or register it from
-    // above (lib/route/route-query.ts is registered by app/router.tsx), rather than move this file up.
-    expect(found).toEqual(Object.fromEntries(NAMES.map((name) => [name, []])));
+    // above (lib/route/route-query.ts is registered by app/router.tsx), rather than move this file up. The split of
+    // the site cannot cause one by itself: a leak from `ui` alone is a bug in scripts/typecheck-projects.ts.
+    expect(found).toEqual(Object.fromEntries(names.map((name) => [name, []])));
     // It reads and parses every source file (~10k) synchronously: 0.8 s alone, but past vitest's 5 s default in a CI
     // shard whose other workers share the runner's disk and CPU (main's ci-after-promotion 48735224380, 48726842105).
   }, 60_000);
 
+  it('splits the site, and changes no other project', () => {
+    const ui = built.filesOf('ui');
+    const code = (file: string): boolean => !file.endsWith('.d.ts');
+    expect([...ui, ...built.filesOf('site')].filter(code).sort()).toEqual(committed.filesOf('site').filter(code).sort());
+    // The split is what keeps the site's cold check well inside a 16 GB runner. If ui shrinks to nothing, a module
+    // most components import has started to import the router: move the router's part of it out.
+    expect(ui.length).toBeGreaterThan(1000);
+    expect(ui.filter((file) => file.startsWith('app/'))).toEqual([]);
+    for (const name of ['core', 'engine', 'lib', 'backend', 'tests'] as const) {
+      expect(built.filesOf(name), name).toEqual(committed.filesOf(name));
+    }
+  });
+
   it('gives the tests the route tree the app registers', () => {
     // The site's declarations carry app/router.tsx's `Register` only into a program that loads app/router; without
     // it every link, navigation and search param in a test would be typed against no routes, with no error.
-    expect(projects.tests.include?.some((pattern) => matches('testing/router-register.ts', pattern))).toBe(true);
+    expect(committed.projects.tests!.include?.some((pattern) => matches('testing/router-register.ts', pattern))).toBe(true);
     expect(readFileSync(path.join(root, 'testing/router-register.ts'), 'utf8')).toContain("from '@/app/router'");
+  });
+});
+
+/** A ui file is typed without the route tree, so one that needs it must never be there: it would be `any`, silently. */
+describe('the files below the router', () => {
+  const split = (sources: Record<string, string>): string[] =>
+    routerFree(
+      Object.keys(sources).filter((file) => !file.startsWith('lib/')),
+      (file) => sources[file]!,
+      (_, spec) => ['.ts', '.tsx'].map((end) => spec.replace('@/', '') + end).find((file) => file in sources) ?? null,
+    );
+
+  it('keeps out a file that names the router, and everything that imports it', () => {
+    const sources = {
+      'components/Page.tsx': "import { Row } from '@/components/Row';",
+      'components/Row.tsx': "import { Nav } from '@/components/Nav';",
+      'components/Nav.tsx': "import { Link } from '@tanstack/react-router';",
+      'components/Icon.tsx': "import { useMemo } from 'react';",
+    };
+    expect(split(sources)).toEqual(['components/Icon.tsx']);
+    expect(split({ ...sources, 'components/Nav.tsx': '' })).toEqual(Object.keys(sources).sort());
+  });
+
+  it('follows type imports, re-exports, dynamic imports and modules of other projects', () => {
+    expect(
+      split({
+        'components/a.ts': "import type { To } from '@/lib/links';",
+        'components/b.ts': "export * from '@/lib/links';",
+        'components/c.ts': "export const c = () => import('@/lib/links');",
+        'components/d.ts': "export type D = typeof import('@/lib/links');",
+        'components/e.ts': "import { plain } from '@/lib/plain';",
+        'lib/links.ts': "import type { LinkProps } from '@tanstack/router-core';",
+        'lib/plain.ts': 'export const plain = 1;',
+      }),
+    ).toEqual(['components/e.ts']);
+  });
+
+  it('keeps out Start, a cycle through the router, and all of app/', () => {
+    expect(
+      split({
+        'app/helper.ts': 'export const x = 1;',
+        'components/start.ts': "import { createServerFn } from '@tanstack/react-start';",
+        'components/one.ts': "import '@/components/two';",
+        'components/two.ts': "import '@/components/one'; import '@/components/start';",
+        'components/query.ts': "import { useQuery } from '@tanstack/react-query';",
+      }),
+    ).toEqual(['components/query.ts']);
   });
 });
 
@@ -265,7 +267,7 @@ describe('nothing runs a bare tsc', () => {
 });
 
 describe('the engine project and the test suites', () => {
-  const engineTests = filesOf('engine').filter((file) => /\.test\.tsx?$/.test(file));
+  const engineTests = committed.filesOf('engine').filter((file) => /\.test\.tsx?$/.test(file));
   const engineInclude = engineSuite.test?.include ?? [];
 
   it('agrees with vitest.engine-tests.mjs on which tests are the engine project\'s', () => {

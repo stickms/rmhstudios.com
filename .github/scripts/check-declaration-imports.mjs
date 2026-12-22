@@ -1,6 +1,6 @@
 // Fails when a declaration file the TypeScript projects emitted imports a package that does not resolve from the root.
 //
-// Why: `pnpm typecheck` builds six projects (tsconfig.json), and each sees the ones below it through the declarations
+// Why: `pnpm typecheck` builds several projects (tsconfig.json), and each sees the ones below it through the declarations
 // they emit into .cache/tsc. TypeScript writes an inferred type's name with whatever specifier reaches it, including a
 // package that is only a dependency of a dependency (the route tree's types come from @tanstack/router-core, which
 // @tanstack/react-router depends on). pnpm does not link such a package at the root, so from the project above, that

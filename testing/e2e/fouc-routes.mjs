@@ -676,9 +676,10 @@ export function parseRouteTree(treePath = ROUTE_TREE) {
     importToFile.set(m[1], m[2]);
   }
 
-  // `const FooRoute = FooRouteImport.update({ id: '…', path: '…', … })`
+  // `const FooRoute: typeof FooRouteImport = FooRouteImport.update({ id: '…', path: '…', … })`. The type is there when
+  // scripts/gen-route-tree.ts wrote the file, and not when Vite did.
   const routes = [];
-  const blockRe = /const (\w+) = (\w+)\.update\(\{\s*id: '([^']*)',(?:\s*path: '([^']*)',)?/g;
+  const blockRe = /const (\w+)(?:: typeof \w+)? =\s+(\w+)\.update\(\{\s*id: '([^']*)',(?:\s*path: '([^']*)',)?/g;
   for (const m of src.matchAll(blockRe)) {
     const [, , importName, id, path] = m;
     routes.push({ importName, id, path: path ?? null, file: importToFile.get(importName) ?? null });

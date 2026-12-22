@@ -66,8 +66,9 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   `*.product.test.*` uses `pnpm test:product <path>`. Engine gameplay, integration and epic tests also have dedicated
   commands. For CI-equivalent date fixtures, run Vitest in UTC. For integration, use UTC for the disposable database and
   SSR process too. [Suite selection and prerequisites](docs/testing.md)
-- Run `pnpm typecheck` for TypeScript contracts, including test fixtures. It builds the six projects with `tsc -b`.
-  `pnpm lint` runs oxlint. Keep warnings and ratchets at or below the base branch.
+- Run `pnpm typecheck` for TypeScript contracts, including test fixtures. It builds the six projects with `tsc -b`, the
+  site split at the router by `scripts/typecheck-projects.ts`. `pnpm lint` runs oxlint. Keep warnings and ratchets at or
+  below the base branch.
 - Stage the intended files and run `pnpm check:consistency` **before every commit**. Use
   `pnpm check:consistency --base main` for a branch and `pnpm check:consistency:full` for the full test gate. Hooks run
   the fast subset. Fix failures and report the step and signal if a check is killed. A genuinely incorrect rule changes
