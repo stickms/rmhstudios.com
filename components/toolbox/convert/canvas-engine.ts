@@ -40,6 +40,8 @@ export interface Picture {
   size: Size;
 }
 
+const NOT_THE_FILE: ReadonlySet<FfmpegError['reason']> = new Set(['load-failed', 'outdated', 'start-failed', 'cancelled']);
+
 /** The picture in `file`, decoded by the browser or, failing that, by ffmpeg. */
 export async function decodePicture(file: File, onLoadProgress?: (p: LoadProgress) => void): Promise<Picture> {
   const ext = extensionOf(file.name);
@@ -47,8 +49,8 @@ export async function decodePicture(file: File, onLoadProgress?: (p: LoadProgres
   try {
     picture = await decodeAny(file, ext, onLoadProgress);
   } catch (err) {
-    // A converter that could not download, or a cancel, is not a damaged file.
-    if (err instanceof FfmpegError && (err.reason === 'load-failed' || err.reason === 'cancelled')) throw err;
+    // A converter that could not download or start, or a cancel, is not a damaged file.
+    if (err instanceof FfmpegError && NOT_THE_FILE.has(err.reason)) throw err;
     throw new CanvasError('unreadable');
   }
   // A picture past the largest canvas any browser paints (a crafted 100,000 × 100,000 PNG, say) is refused before it
