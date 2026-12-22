@@ -8,7 +8,7 @@ import { FileDrop } from './ui/FileDrop';
 import { LoadNotice, QueueActions, QueueOptions, RefusedNotice } from './ui/QueueControls';
 import { QueueList } from './ui/QueueList';
 import { SettingsPanel } from './ui/SettingsPanel';
-import { useConvertSettings, useFileQueue, useQueuePrefs } from './use-file-queue';
+import { hdrChoice, useConvertSettings, useFileQueue, useQueuePrefs } from './use-file-queue';
 
 /**
  * The clipper: one video, sound or GIF, the part to keep chosen on the player, saved in its own format by default.
@@ -80,7 +80,7 @@ export function ClipTool() {
       )}
 
       {item && !item.fastCut && (
-        <SettingsPanel settings={settings} onChange={setSettings} outputs={outputs} sizeLimited={item.maxBytes != null} />
+        <SettingsPanel settings={settings} onChange={setSettings} outputs={outputs} hdr={hdrChoice([item], settings)} sizeLimited={item.maxBytes != null} />
       )}
 
       <ToolSection title={t('fc-when-done', { defaultValue: 'When it is done' })}>

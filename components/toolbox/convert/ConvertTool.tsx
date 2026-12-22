@@ -10,7 +10,7 @@ import { FileDrop } from './ui/FileDrop';
 import { LoadNotice, QueueActions, QueueOptions, RefusedNotice } from './ui/QueueControls';
 import { QueueList } from './ui/QueueList';
 import { SettingsPanel } from './ui/SettingsPanel';
-import { rememberedTarget, useConvertSettings, useFileQueue, useQueuePrefs } from './use-file-queue';
+import { hdrChoice, rememberedTarget, useConvertSettings, useFileQueue, useQueuePrefs } from './use-file-queue';
 
 /**
  * The file converter: video, sound, GIFs, pictures and data files, each to the formats of its own kind, plus the
@@ -113,6 +113,7 @@ export function ConvertTool() {
           onChange={setSettings}
           outputs={pictures.length > 1 ? new Set([...outputs, 'animation']) : outputs}
           sizeLimited={queue.items.length > 0 && queue.items.every((i) => i.maxBytes != null)}
+          hdr={hdrChoice(queue.items, settings)}
           singleFrame={queue.items.some((i) => i.target === 'frame')}
         />
       )}

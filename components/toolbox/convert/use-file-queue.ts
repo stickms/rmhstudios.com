@@ -3,10 +3,12 @@ import { readJson, writeJson } from '@/lib/core/persist';
 import { reportClientError } from '@/lib/client-errors';
 import { requestScreenWakeLock } from '@/lib/shared/platform';
 import type { Crop } from '@/lib/toolbox/convert/crop';
-import { detectKind, extensionOf, type InputKind, type TargetId } from '@/lib/toolbox/convert/formats';
+import { TARGETS, detectKind, extensionOf, type InputKind, type TargetId } from '@/lib/toolbox/convert/formats';
 import { DEFAULT_SETTINGS, parseConvertSettings, type ConvertSettings } from '@/lib/toolbox/convert/settings';
 import { chimeDone, chimeFailed } from './chime';
 import type { LoadProgress } from './ffmpeg-engine';
+import { redrawsPicture } from '@/lib/toolbox/convert/ffmpeg-args';
+import { detectHdr, type HdrCheck } from '@/lib/toolbox/convert/hdr-detect';
 import { JobError, runCombine, runJob, type JobFailure, type JobStage } from './run-job';
 
 /**
@@ -28,6 +30,8 @@ export interface QueueItem {
   /** The part of the frame to keep, as fractions; null keeps the whole frame. */
   crop: Crop | null;
   maxBytes: number | null;
+  /** Whether a video is HDR, once its header has been read. */
+  hdr?: HdrCheck;
   /** Pictures combined into one animation: this item's job is their combination. */
   sources?: File[];
   status: ItemStatus;
@@ -103,6 +107,26 @@ export function rememberedTarget(kind: InputKind): TargetId | null {
 
 export function rememberTarget(kind: InputKind, target: TargetId): void {
   writeJson(TARGETS_KEY, { ...readJson<Record<string, unknown>>(TARGETS_KEY, {}), [kind]: target });
+}
+
+/** What to offer about HDR for the files in a queue. */
+export interface HdrChoice {
+  /** A file is HDR; otherwise one does not say, and is looked at as it converts. */
+  certain: boolean;
+  /** A file's picture is drawn again, so its HDR can be removed. */
+  removable: boolean;
+  /** An HDR file has its streams copied, so it stays HDR. */
+  copied: boolean;
+}
+
+/** The HDR choice for these files, or null when none of them is, or could be, HDR. */
+export function hdrChoice(items: readonly QueueItem[], settings: ConvertSettings): HdrChoice | null {
+  const withPicture = items.filter((i) => TARGETS[i.target].output !== 'audio');
+  const hdr = withPicture.filter((i) => typeof i.hdr === 'object');
+  const redrawn = (i: QueueItem) => redrawsPicture(i.target, settings, i.fastCut);
+  const maybe = withPicture.some((i) => i.hdr === 'unknown' && redrawn(i));
+  if (hdr.length === 0 && !maybe) return null;
+  return { certain: hdr.length > 0, removable: maybe || hdr.some(redrawn), copied: hdr.some((i) => !redrawn(i)) };
 }
 
 /** Save a result through a download link. */
@@ -268,9 +292,10 @@ export function useFileQueue(options: FileQueueOptions) {
         for (const old of itemsRef.current) if (old.result) URL.revokeObjectURL(old.result.url);
         commit(added);
       } else commit([...itemsRef.current, ...added]);
+      for (const { id, file, kind } of added) if (kind === 'video') void detectHdr(file).then((hdr) => patch(id, { hdr }));
       if (prefs.autoStart) void pump();
     },
-    [commit, pump],
+    [commit, patch, pump],
   );
 
   const update = useCallback(

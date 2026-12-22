@@ -83,17 +83,27 @@ export function ToolSwitch({
   label,
   checked,
   onCheckedChange,
+  hint,
 }: {
   label: string;
+  /** A line under the label, read after it: what the option changes. */
+  hint?: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
   const id = useId();
   return (
     <div className="flex min-h-11 items-center gap-3">
-      <Switch checked={checked} onCheckedChange={onCheckedChange} aria-labelledby={id} />
-      <span id={id} className="t-body">
-        {label}
+      <Switch checked={checked} onCheckedChange={onCheckedChange} aria-labelledby={id} aria-describedby={hint ? `${id}-hint` : undefined} />
+      <span className="flex min-w-0 flex-col">
+        <span id={id} className="t-body">
+          {label}
+        </span>
+        {hint && (
+          <span id={`${id}-hint`} className="t-meta">
+            {hint}
+          </span>
+        )}
       </span>
     </div>
   );

@@ -24,11 +24,11 @@ describe('reading the ffmpeg log', () => {
   });
 
   it('reads the length, size and streams of the first input', () => {
-    expect(parseProbe(BANNER)).toEqual({ duration: 62.5, width: 1280, height: 720, hasVideo: true, hasAudio: true });
+    expect(parseProbe(BANNER)).toEqual({ duration: 62.5, width: 1280, height: 720, hasVideo: true, hasAudio: true, hdr: null });
   });
 
   it('does not take cover art for a video, or read the output streams', () => {
-    expect(parseProbe(MP3_WITH_COVER)).toEqual({ duration: 180, width: null, height: null, hasVideo: false, hasAudio: true });
+    expect(parseProbe(MP3_WITH_COVER)).toEqual({ duration: 180, width: null, height: null, hasVideo: false, hasAudio: true, hdr: null });
   });
 
   it('reads progress, ignoring the negative time before the first frame', () => {

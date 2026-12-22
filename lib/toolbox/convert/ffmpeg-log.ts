@@ -3,6 +3,8 @@
  * wrong when one fails, as a reason the UI can put in words. Pure.
  */
 
+import type { HdrTransfer } from './hdr';
+
 export interface ProbeInfo {
   /** Seconds, or null when the container does not say (a raw stream, some GIFs). */
   duration: number | null;
@@ -10,6 +12,8 @@ export interface ProbeInfo {
   height: number | null;
   hasVideo: boolean;
   hasAudio: boolean;
+  /** How the video holds HDR brightness, or null for ordinary video. */
+  hdr: HdrTransfer | null;
 }
 
 /** `HH:MM:SS.xx` as seconds; null for `N/A` or anything else. */
@@ -20,7 +24,7 @@ export function clockToSeconds(text: string): number | null {
 
 /** What an input is, from the lines ffmpeg prints about it (`-i file`). Only the first input is read. */
 export function parseProbe(log: string): ProbeInfo {
-  const info: ProbeInfo = { duration: null, width: null, height: null, hasVideo: false, hasAudio: false };
+  const info: ProbeInfo = { duration: null, width: null, height: null, hasVideo: false, hasAudio: false, hdr: null };
   const inputPart = log.split(/\n(?:Output #0|Stream mapping:)/)[0] ?? log;
   const duration = /Duration:\s*([\d:.]+|N\/A)/.exec(inputPart);
   if (duration) info.duration = clockToSeconds(duration[1]!);
@@ -30,6 +34,8 @@ export function parseProbe(log: string): ProbeInfo {
       // An MP3's cover art is a "video" stream too; it is marked attached_pic.
       if (/attached pic/.test(line)) continue;
       info.hasVideo = true;
+      if (/\bsmpte2084\b/.test(line)) info.hdr = 'pq';
+      else if (/\barib-std-b67\b/.test(line)) info.hdr = 'hlg';
       const size = /, (\d{2,5})x(\d{2,5})[, []/.exec(line);
       if (size && info.width == null) {
         info.width = Number(size[1]);
