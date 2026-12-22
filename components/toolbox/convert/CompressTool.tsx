@@ -15,7 +15,7 @@ import { FileDrop } from './ui/FileDrop';
 import { LoadNotice, QueueActions, QueueOptions, RefusedNotice } from './ui/QueueControls';
 import { QueueList } from './ui/QueueList';
 import { SettingsPanel } from './ui/SettingsPanel';
-import { downloadResult, useConvertSettings, useFileQueue, useQueuePrefs } from './use-file-queue';
+import { hdrChoice, downloadResult, useConvertSettings, useFileQueue, useQueuePrefs } from './use-file-queue';
 
 type Mode = 'shrink' | 'archive';
 
@@ -156,6 +156,7 @@ function ShrinkMode() {
           settings={settings}
           onChange={setSettings}
           outputs={outputs}
+          hdr={hdrChoice(items, settings)}
           sizeLimited={items.every((i) => i.maxBytes != null)}
         />
       )}

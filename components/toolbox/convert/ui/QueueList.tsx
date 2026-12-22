@@ -239,6 +239,7 @@ export function QueueRow({
           </p>
           <p className="t-meta">
             {kindLabel(t, item.kind)} · {formatBytes(item.sources ? item.sources.reduce((s, f) => s + f.size, 0) : item.file.size)}
+            {typeof item.hdr === 'object' && ` · ${t('fc-hdr', { defaultValue: 'HDR' })}`}
             {clipped &&
               ` · ${t('fc-clipped', {
                 defaultValue: 'clipped {{from}} to {{to}}',

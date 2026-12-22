@@ -25,6 +25,7 @@ import {
   type Quality,
 } from '@/lib/toolbox/convert/settings';
 import { cn } from '@/lib/utils';
+import type { HdrChoice } from '../use-file-queue';
 
 /** A set of settings with its few common choices on show and the rest behind "Advanced settings". */
 function Group({ title, simple, advanced }: { title: string; simple: ReactNode; advanced?: ReactNode }) {
@@ -103,6 +104,7 @@ export function SettingsPanel({
   outputs,
   sizeLimited = false,
   singleFrame = false,
+  hdr = null,
 }: {
   settings: ConvertSettings;
   onChange: (next: ConvertSettings) => void;
@@ -111,6 +113,8 @@ export function SettingsPanel({
   singleFrame?: boolean;
   /** A size limit sets the bitrates and quality, so those choices are hidden. */
   sizeLimited?: boolean;
+  /** Set when a video in the queue is, or could be, HDR. */
+  hdr?: HdrChoice | null;
 }) {
   const { t } = useTranslation('toolbox');
   const set = <K extends keyof ConvertSettings>(key: K, patch: Partial<ConvertSettings[K]>) =>
@@ -136,6 +140,32 @@ export function SettingsPanel({
 
   return (
     <div className="flex flex-col gap-6">
+      {hdr && (
+        <ToolSection title={t('fc-set-hdr', { defaultValue: 'HDR video' })}>
+          {hdr.removable && (
+            <ToolSwitch
+              label={t('fc-remove-hdr', { defaultValue: 'Remove HDR' })}
+              hint={
+                hdr.certain
+                  ? t('fc-remove-hdr-hint', {
+                      defaultValue: 'Gives standard colours that look right on every screen. HDR left in can look grey and washed out.',
+                    })
+                  : t('fc-remove-hdr-maybe', {
+                      defaultValue: 'A video here does not say if it is HDR. It is checked as it converts, and standard video keeps its colours.',
+                    })
+              }
+              checked={v.removeHdr}
+              onCheckedChange={(removeHdr) => set('video', { removeHdr })}
+            />
+          )}
+          {hdr.copied && (
+            <p className="t-meta">
+              {t('fc-hdr-copied', { defaultValue: 'Videos cut or copied without re-encoding stay in HDR.' })}
+            </p>
+          )}
+        </ToolSection>
+      )}
+
       {outputs.has('video') && (
         <Group
           title={t('fc-set-video', { defaultValue: 'Video settings' })}

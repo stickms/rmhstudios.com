@@ -166,6 +166,10 @@ export async function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: R
       await ff.writeFile(plan.inputs[i]!, new Uint8Array(await inputs[i]!.arrayBuffer()));
       written.push(plan.inputs[i]!);
     }
+    if (plan.extra) {
+      await ff.writeFile(plan.extra.name, plan.extra.text);
+      written.push(plan.extra.name);
+    }
     const code = await ff.exec(plan.args);
     if (code !== 0) throw new FfmpegError(classifyFailure(logLines.join('\n')), logTail(logLines));
     const files: RunOutput['files'] = [];

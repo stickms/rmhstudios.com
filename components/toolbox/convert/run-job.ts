@@ -7,7 +7,8 @@
 import { zipSync } from 'fflate';
 import { isFullCrop, type Crop } from '@/lib/toolbox/convert/crop';
 import { convertDataText } from '@/lib/toolbox/convert/data';
-import { buildCombinePlan, buildFfmpegPlan, type JobOptions } from '@/lib/toolbox/convert/ffmpeg-args';
+import { buildCombinePlan, buildFfmpegPlan, redrawsPicture, type JobOptions } from '@/lib/toolbox/convert/ffmpeg-args';
+import { detectHdr } from '@/lib/toolbox/convert/hdr-detect';
 import { TARGETS, engineFor, extensionOf, outputFileName, type InputKind, type TargetId } from '@/lib/toolbox/convert/formats';
 import type { ProbeInfo } from '@/lib/toolbox/convert/ffmpeg-log';
 import type { ConvertSettings } from '@/lib/toolbox/convert/settings';
@@ -66,6 +67,8 @@ export interface JobResult {
   overSize?: boolean;
   /** Re-encoding made it no smaller, so this is the original file (`Job.neverLarger`). */
   kept?: boolean;
+  /** HDR was turned into standard colours, so the original is not the same picture. */
+  hdrRemoved?: boolean;
 }
 
 export type JobStage = 'loading' | 'reading' | 'working' | 'fitting' | 'packing';
@@ -93,10 +96,31 @@ function coveredSeconds(info: ProbeInfo, trim: Job['trim']): number | null {
 }
 
 async function runTimed(job: Job, settings: ConvertSettings, hooks: JobHooks): Promise<JobResult> {
+  let removeHdr: JobOptions['removeHdr'] = null;
+  let info: ProbeInfo | null = null;
+  if (settings.video.removeHdr && job.kind === 'video' && redrawsPicture(job.target, settings, Boolean(job.fastCut))) {
+    const check = await detectHdr(job.file);
+    if (check === 'unknown') {
+      hooks.onStage?.('reading');
+      info = await probe(job.file, extensionOf(job.file.name), hooks.onLoadProgress);
+      if (info.hdr) removeHdr = { transfer: info.hdr, peak: null };
+    } else if (check !== 'sdr') removeHdr = check;
+  }
+  const result = await encodeTimed(job, settings, hooks, removeHdr, info);
+  return removeHdr ? { ...result, hdrRemoved: true } : result;
+}
+
+async function encodeTimed(
+  job: Job,
+  settings: ConvertSettings,
+  hooks: JobHooks,
+  removeHdr: JobOptions['removeHdr'],
+  probed: ProbeInfo | null,
+): Promise<JobResult> {
   const ext = extensionOf(job.file.name);
   const target = TARGETS[job.target];
   const name = outputFileName(job.file.name, job.target);
-  const options: JobOptions = { trim: job.trim, fastCut: job.fastCut, crop: job.fastCut ? null : job.crop };
+  const options: JobOptions = { trim: job.trim, fastCut: job.fastCut, crop: job.fastCut ? null : job.crop, removeHdr };
   const encode = async (opts: JobOptions, duration?: number | null) => {
     const { files } = await runPlan(buildFfmpegPlan(job.kind, ext, job.target, settings, opts), [job.file], {
       onProgress: hooks.onProgress,
@@ -120,7 +144,7 @@ async function runTimed(job: Job, settings: ConvertSettings, hooks: JobHooks): P
 
   if (job.target === 'wav' || job.target === 'flac') throw new JobError('size-lossless');
   hooks.onStage?.('reading');
-  const info = await probe(job.file, ext, hooks.onLoadProgress);
+  const info = probed ?? (await probe(job.file, ext, hooks.onLoadProgress));
   const seconds = coveredSeconds(info, job.trim);
   let smallest: Blob | null = null;
   // A file already under the limit is aimed at its own size (its share of it, when clipped), not at the limit, so
@@ -224,7 +248,7 @@ export async function runJob(job: Job, settings: ConvertSettings, hooks: JobHook
     rethrow(err);
   }
   const uncut = job.trim?.start == null && job.trim?.end == null && isFullCrop(job.crop);
-  if (job.neverLarger && uncut && result.blob.size >= job.file.size && sameFormatTarget(job.kind, job.file.name) === job.target) {
+  if (job.neverLarger && uncut && !result.hdrRemoved && result.blob.size >= job.file.size && sameFormatTarget(job.kind, job.file.name) === job.target) {
     return { blob: job.file, name: job.file.name, kept: true, overSize: job.maxBytes != null && job.file.size > job.maxBytes };
   }
   return result;

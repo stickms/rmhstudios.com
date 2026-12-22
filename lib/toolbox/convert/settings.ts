@@ -25,6 +25,8 @@ export interface VideoSettings {
   /** 0 keeps the source frame rate. */
   fps: number;
   removeAudio: boolean;
+  /** Turn HDR video into standard colours (`hdr.ts`), in every picture made from it: a video, a GIF or its frames. */
+  removeHdr: boolean;
   audioBitrate: number;
   stripMetadata: boolean;
 }
@@ -108,6 +110,8 @@ export const DEFAULT_SETTINGS: ConvertSettings = {
     speed: 'fast',
     fps: 0,
     removeAudio: false,
+    // The encoders here write 8-bit video, which holds HDR badly, so standard colours are the better file.
+    removeHdr: true,
     audioBitrate: 128,
     stripMetadata: true,
   },
@@ -176,6 +180,7 @@ export function parseConvertSettings(raw: unknown): ConvertSettings {
       speed: pick(v.speed, ENCODER_SPEEDS, d.video.speed),
       fps: num(v.fps, 0, 120, d.video.fps),
       removeAudio: bool(v.removeAudio, d.video.removeAudio),
+      removeHdr: bool(v.removeHdr, d.video.removeHdr),
       audioBitrate: pick(v.audioBitrate, AUDIO_BITRATES, d.video.audioBitrate),
       stripMetadata: bool(v.stripMetadata, d.video.stripMetadata),
     },

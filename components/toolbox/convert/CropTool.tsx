@@ -8,7 +8,7 @@ import { FileDrop } from './ui/FileDrop';
 import { LoadNotice, QueueActions, QueueOptions, RefusedNotice } from './ui/QueueControls';
 import { QueueList } from './ui/QueueList';
 import { SettingsPanel } from './ui/SettingsPanel';
-import { useConvertSettings, useFileQueue, useQueuePrefs } from './use-file-queue';
+import { hdrChoice, useConvertSettings, useFileQueue, useQueuePrefs } from './use-file-queue';
 
 /**
  * The cropper: one picture, GIF or video, the part of the frame to keep chosen with a box on it, saved in its own
@@ -71,7 +71,7 @@ export function CropTool() {
         </ToolSection>
       )}
 
-      {item && <SettingsPanel settings={settings} onChange={setSettings} outputs={outputs} sizeLimited={item.maxBytes != null} />}
+      {item && <SettingsPanel settings={settings} onChange={setSettings} outputs={outputs} hdr={hdrChoice([item], settings)} sizeLimited={item.maxBytes != null} />}
 
       <ToolSection title={t('fc-when-done', { defaultValue: 'When it is done' })}>
         <QueueOptions prefs={savedPrefs} onChange={setPrefs} hideAutoStart />
