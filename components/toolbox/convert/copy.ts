@@ -70,6 +70,10 @@ export function failureText(t: TFunction, reason: JobFailure | undefined): strin
       return t('fc-err-copy', { ns: 'toolbox', defaultValue: 'These streams cannot be copied into that format. Turn off the fast cut or copying, or pick another format.' });
     case 'load-failed':
       return t('fc-err-load', { ns: 'toolbox', defaultValue: 'The converter could not be downloaded. Check the connection and try again.' });
+    case 'outdated':
+      return t('fc-err-outdated', { ns: 'toolbox', defaultValue: 'The site was updated while this page was open. Reload the page and add your files again.' });
+    case 'start-failed':
+      return t('fc-err-start', { ns: 'toolbox', defaultValue: 'The converter could not start in this browser. Update the browser, or try another one.' });
     case 'encode-unsupported':
       return t('fc-err-encode', { ns: 'toolbox', defaultValue: 'This browser cannot write that picture format. Choose PNG, JPEG or another format.' });
     case 'too-large':

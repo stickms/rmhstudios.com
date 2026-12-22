@@ -540,6 +540,8 @@
   "fc-err-no-audio": "This file has no sound to keep. Choose a video or picture format.",
   "fc-err-no-length": "The length of this file could not be read, so a size cannot be aimed for. Convert it without a size limit.",
   "fc-err-no-video": "This file has no picture. Choose an audio format.",
+  "fc-err-outdated": "The site was updated while this page was open. Reload the page and add your files again.",
+  "fc-err-start": "The converter could not start in this browser. Update the browser, or try another one.",
   "fc-err-toml": "TOML needs a table at the top level, and this file holds a list or a single value.",
   "fc-err-too-large": "This picture is too large for the browser to draw. Set a smaller width or height under More settings.",
   "fc-err-too-small": "That size is too small for this file. Allow a larger size or clip it shorter.",
