@@ -44,7 +44,7 @@ fi
 # pnpm from npm (Node 25+ no longer ships corepack).
 if ! have pnpm; then
   say "installing pnpm with npm"
-  npm install -g pnpm@10.34.6 || die "npm install -g pnpm failed — install pnpm manually"
+  npm install -g pnpm@12.30.1 || die "npm install -g pnpm failed — install pnpm manually"
 fi
 
 # helm — only needed at deploy.

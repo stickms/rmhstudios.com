@@ -5,7 +5,7 @@
 //! receive `&ValueFeed`, never a [`crate::StepOutput`], so the exact current value is out of reach
 //! by construction; each agent adds its own lag and noise on top (see [`Noise`]).
 
-use rand::Rng;
+use rand::{Rng, RngExt};
 use rand_distr::StandardNormal;
 
 use crate::instruments::INSTRUMENTS;

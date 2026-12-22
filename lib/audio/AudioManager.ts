@@ -6,7 +6,6 @@ export class AudioManager {
   private source: AudioBufferSourceNode | null = null;
   private gainNode: GainNode | null = null;
   private buffer: AudioBuffer | null = null;
-  private startTime: number = 0;
   private pauseTime: number = 0;
   private isPlaying: boolean = false;
   private playbackRate: number = 1.0;
@@ -242,7 +241,6 @@ export class AudioManager {
     // that rises linearly and crosses zero exactly as the first sample sounds —
     // one timeline, no separate "are we in the lead-in" state for callers to
     // get out of step with.
-    this.startTime = startAt - offset / this.playbackRate;
     this.timeAtLastRateChange = startAt;
     this.offsetAtLastRateChange = offset;
     this.pauseTime = 0;
@@ -315,7 +313,6 @@ export class AudioManager {
     }
     this.pauseTime = 0;
     this.isPlaying = false;
-    this.startTime = 0;
     this.offsetAtLastRateChange = 0;
     this.timeAtLastRateChange = 0;
   }

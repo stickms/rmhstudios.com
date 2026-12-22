@@ -56,7 +56,6 @@ export class SequenceSamGame extends BaseMinigame {
   private startedAt = 0;
   private actionLog: GameLogAction[] = [];
   private phaseHandle: NodeJS.Timeout | null = null;
-  private stepHandle: NodeJS.Timeout | null = null;
   private settingsUsed: Record<string, unknown> = {};
   private pausedAt = 0;
 

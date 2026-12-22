@@ -34,7 +34,6 @@ export type Toast = {
 };
 
 export class GameEngine {
-  private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private scenes: Map<string, Scene> = new Map();
   private currentScene: Scene | null = null;
@@ -71,7 +70,6 @@ export class GameEngine {
   private pausedFrameDrawn = false;
 
   constructor(canvas: HTMLCanvasElement, store: StoreAccess) {
-    this.canvas = canvas;
     this.store = store;
     canvas.width = CANVAS_W * RENDER_SCALE;
     canvas.height = CANVAS_H * RENDER_SCALE;

@@ -164,7 +164,6 @@ export class HostSim {
   private readonly rng: RandomSource;
   private current: HostPlayer | null = null;
   private scaledMaxId = 0;
-  private realTime = 0;
   // scratch (reused every step: the step allocates nothing proportional to entities)
   private readonly active: HostPlayer[] = [];
   private readonly buckets: PickupEntity[][] = [[], [], [], []];
@@ -470,7 +469,6 @@ export class HostSim {
     const rt = this.rt;
     const scaledDt = FIXED_DT * world.timeScale;
     this.tick++;
-    this.realTime += FIXED_DT;
     world.time += scaledDt;
 
     this.updateLevelUps();

@@ -44,7 +44,6 @@ describe('oncall-watchdog deploy', () => {
   it('pins wrangler to one exact version, recorded with its integrity hash', () => {
     const pkg = JSON.parse(read('deploy/oncall-watchdog/package.json')) as {
       devDependencies: Record<string, string>;
-      pnpm?: { onlyBuiltDependencies?: string[] };
     };
     const version = pkg.devDependencies.wrangler!;
     expect(version).toMatch(/^\d+\.\d+\.\d+$/);
@@ -52,6 +51,7 @@ describe('oncall-watchdog deploy', () => {
     expect(lock).toContain(`specifier: ${version}\n        version: ${version}`);
     expect(lock).toMatch(new RegExp(`\\n  wrangler@${version.replaceAll('.', '\\.')}:\\n    resolution: \\{integrity: sha512-`));
     // Only these may run install scripts.
-    expect(pkg.pnpm?.onlyBuiltDependencies?.sort()).toEqual(['esbuild', 'workerd']);
+    const settings = YAML.parse(read('deploy/oncall-watchdog/pnpm-workspace.yaml')) as { allowBuilds: Record<string, boolean> };
+    expect(Object.keys(settings.allowBuilds).filter((name) => settings.allowBuilds[name])).toEqual(['esbuild', 'workerd']);
   });
 });

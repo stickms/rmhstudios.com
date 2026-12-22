@@ -48,7 +48,7 @@ export class RenderScaleGovernor {
 
   /** @param levels number of scale steps; index `levels - 1` is full scale. */
   constructor(
-    private readonly levels: number,
+    levels: number,
     private readonly options: ScaleGovernorOptions,
     public index = levels - 1,
   ) {

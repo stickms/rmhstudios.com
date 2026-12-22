@@ -1,3 +1,5 @@
+//! Queries wrapped in `AssertSqlSafe` insert only constants (`ms` columns, table names, limits); every value is bound.
+//!
 //! Postgres via sqlx (runtime queries; the tables come from the Prisma migrations). The persister batches
 //! engine writes for at most [`BATCH_MS`] and commits each batch in one transaction, journal first, so
 //! the journal, the derived tables and the snapshot never disagree after a crash.
@@ -9,7 +11,7 @@ use std::time::Duration;
 use rmx_core::{AccountId, Cents, Seq, Side, Ts, VolumeWindow};
 use serde_json::Value;
 use sqlx::postgres::PgPoolOptions;
-use sqlx::{PgPool, Postgres, Row, Transaction};
+use sqlx::{AssertSqlSafe, PgPool, Postgres, Row, Transaction};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::core::Season;
@@ -501,7 +503,7 @@ async fn write_trades_fills(
 
 const MS: &str = "(extract(epoch from {}) * 1000)::bigint";
 
-fn ms(col: &str) -> String {
+fn ms(col: &'static str) -> String {
     MS.replace("{}", col)
 }
 
@@ -543,7 +545,7 @@ pub async fn current_season(pool: &PgPool) -> Result<Option<Season>, sqlx::Error
         ms("starts_at"),
         ms("ends_at")
     );
-    Ok(sqlx::query(&q)
+    Ok(sqlx::query(AssertSqlSafe(q.as_str()))
         .fetch_optional(pool)
         .await?
         .as_ref()
@@ -557,7 +559,7 @@ pub async fn create_season(pool: &PgPool, seed: u64, now: Ts) -> Result<Season, 
         ms("starts_at"),
         ms("ends_at")
     );
-    let row = sqlx::query(&q)
+    let row = sqlx::query(AssertSqlSafe(q.as_str()))
         .bind(seed as i64)
         .bind(ms_to_s(now))
         .bind(ms_to_s(next_month_start(now)))
@@ -580,7 +582,7 @@ pub async fn season_by_id(pool: &PgPool, id: i64) -> Result<Option<Season>, sqlx
         ms("starts_at"),
         ms("ends_at")
     );
-    Ok(sqlx::query(&q)
+    Ok(sqlx::query(AssertSqlSafe(q.as_str()))
         .bind(id)
         .fetch_optional(pool)
         .await?
@@ -601,7 +603,7 @@ pub async fn journal_after(pool: &PgPool, seq: u64) -> Result<Vec<(u64, Ts, Valu
         "SELECT seq, {} AS t, event FROM exchange_journal WHERE seq > $1 ORDER BY seq",
         ms("ts")
     );
-    let rows = sqlx::query(&q).bind(seq as i64).fetch_all(pool).await?;
+    let rows = sqlx::query(AssertSqlSafe(q.as_str())).bind(seq as i64).fetch_all(pool).await?;
     Ok(rows
         .iter()
         .map(|r| {
@@ -805,7 +807,7 @@ async fn delete_in_batches(
     );
     let mut total = 0;
     loop {
-        let mut q = sqlx::query(&sql);
+        let mut q = sqlx::query(AssertSqlSafe(sql.as_str()));
         if let Some(b) = bind {
             q = q.bind(b);
         }
@@ -837,7 +839,7 @@ pub async fn trades(
         "SELECT id, price, qty, aggressor, {} AS ts FROM exchange_trade WHERE symbol = $1 AND id < $2 ORDER BY id DESC LIMIT $3",
         ms("ts")
     );
-    sqlx::query(&q)
+    sqlx::query(AssertSqlSafe(q.as_str()))
         .bind(symbol)
         .bind(before.unwrap_or(i64::MAX))
         .bind(limit)
@@ -881,7 +883,7 @@ pub async fn each_trade_since(
         "SELECT symbol, price, qty, {} AS ts FROM exchange_trade WHERE ts >= to_timestamp($1) AND id <= $2 ORDER BY id",
         ms("ts")
     );
-    let mut rows = sqlx::query(&q).bind(ms_to_s(from)).bind(upto).fetch(pool);
+    let mut rows = sqlx::query(AssertSqlSafe(q.as_str())).bind(ms_to_s(from)).bind(upto).fetch(pool);
     while let Some(r) = rows.try_next().await? {
         let sym: String = r.get("symbol");
         if let Some(id) = rmx_core::symbol_id(&sym) {
@@ -904,7 +906,7 @@ pub async fn candles(
            AND t >= to_timestamp($3) AND t <= to_timestamp($4) ORDER BY t DESC LIMIT $5",
         ms("t")
     );
-    let rows = sqlx::query(&q)
+    let rows = sqlx::query(AssertSqlSafe(q.as_str()))
         .bind(symbol)
         .bind(interval)
         .bind(ms_to_s(from.unwrap_or(0)))
@@ -938,7 +940,7 @@ pub async fn news(
          WHERE id < $1 AND ($2::text IS NULL OR $2 = ANY(symbols)) ORDER BY id DESC LIMIT $3",
         ms("ts")
     );
-    sqlx::query(&q)
+    sqlx::query(AssertSqlSafe(q.as_str()))
         .bind(before.unwrap_or(i64::MAX))
         .bind(symbol)
         .bind(limit)
@@ -958,7 +960,7 @@ pub async fn fills(
          WHERE account_id = $1 AND ($2::text IS NULL OR symbol = $2) AND id < $3 ORDER BY id DESC LIMIT $4",
         ms("ts")
     );
-    sqlx::query(&q)
+    sqlx::query(AssertSqlSafe(q.as_str()))
         .bind(account as i64)
         .bind(symbol)
         .bind(before.unwrap_or(i64::MAX))
@@ -980,7 +982,7 @@ pub async fn orders(
         ms("created_at"),
         ms("updated_at")
     );
-    let rows = sqlx::query(&q)
+    let rows = sqlx::query(AssertSqlSafe(q.as_str()))
         .bind(account as i64)
         .bind(symbol)
         .bind(limit)

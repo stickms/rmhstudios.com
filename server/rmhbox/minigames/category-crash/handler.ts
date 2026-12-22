@@ -47,13 +47,10 @@ import {
   CC_TOTAL_ROUNDS,
   CC_CATEGORIES_PER_ROUND,
   CC_INPUT_DURATION,
-  CC_CRASH_RESOLUTION,
   CC_ROUND_RESULTS,
   CC_REVEAL,
   CC_UNIQUE_POINTS,
   CC_SHARED_POINTS,
-  CC_CRASH_BONUS,
-  CC_CRASH_PENALTY,
   CC_PEER_REVIEW_DURATION,
 } from '@/lib/rmhbox/constants';
 import { logger } from '../../logger';
@@ -401,33 +398,6 @@ export class CategoryCrashMinigame extends BaseMinigame {
       duration: this.peerReviewDuration,
     });
     this.startReviewCategoryTimer();
-  }
-
-  private startCrashResolution(): void {
-    if (!this.isRunning) return;
-    if (this.state.phase !== CategoryCrashPhase.PEER_REVIEW) return;
-    this.cancelPhaseAdvance();
-    this.clearPhaseTimer();
-
-    this.state.phase = CategoryCrashPhase.CRASH_RESOLUTION;
-    this.state.timeRemaining = CC_CRASH_RESOLUTION;
-
-    logger.info({
-      event: 'category_crash:crash_resolution_start',
-      lobbyId: this.context.lobbyId,
-      round: this.state.currentRound,
-      totalCrashes: this.state.crashes.length,
-    });
-
-    this.broadcastGameAction({
-      type: 'CC_CRASH_RESOLUTION_START',
-      duration: CC_CRASH_RESOLUTION,
-    });
-
-    // Show crash resolution countdown in the header timer
-    this.startPhaseTimer(CC_CRASH_RESOLUTION);
-
-    this.schedulePhaseAdvance(() => this.showRoundResults(), CC_CRASH_RESOLUTION * 1000);
   }
 
   private showRoundResults(): void {
@@ -1149,24 +1119,6 @@ export class CategoryCrashMinigame extends BaseMinigame {
       groups.set(`${byId.get(members[0]!) ?? ''}#${members[0]}`, members);
     }
     return groups;
-  }
-
-  /** Compute crash bonus/penalty for a player based on their votes this round. */
-  private computeCrashBonus(userId: string, crashedMap: Record<string, Set<number>>): number {
-    let bonus = 0;
-
-    const playerVotes = this.state.votes.filter((v) => v.voterId === userId && v.vote === 'crash');
-    for (const vote of playerVotes) {
-      if (crashedMap[vote.targetUserId]?.has(vote.categoryIndex)) {
-        // Voted crash on an answer that ended up crashed — bonus
-        bonus += CC_CRASH_BONUS;
-      } else {
-        // Voted crash on an answer that was safe — penalty
-        bonus += CC_CRASH_PENALTY;
-      }
-    }
-
-    return bonus;
   }
 
   // ─── State Masking ───────────────────────────────────────────

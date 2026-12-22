@@ -525,15 +525,12 @@ else
   else
     if has '(\.(ts|tsx)|^tsconfig[^/]*\.json)$'; then
       mkdir -p .cache/tsc
-      # `pnpm run typecheck`, never bare `tsc`. Two packages in this workspace
-      # ship a `tsc` bin — `typescript` (7.x, the Go compiler) and `typescript-js`
-      # (6.x, the JS API the ratchet tests walk ASTs with) — so
-      # node_modules/.bin/tsc is whichever pnpm linked last. The script pins the
+      # `pnpm run typecheck`, never bare `tsc`: the script splits the site first and runs the
       # native one by path. It is `tsc -b` over the six projects the root
       # tsconfig.json lists (core, engine, lib, backend, site, tests; audit AR1),
       # the site split in two (scripts/typecheck-projects.ts), one program at a time, each with its own .tsbuildinfo under .cache/tsc, so
       # a project whose inputs did not change is not loaded at all.
-      GATE_STEP_HINT='A cold typecheck peaks near 10 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
+      GATE_STEP_HINT='A cold typecheck peaks near 6 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
       run_step "tsc -b" pnpm run typecheck
       case $? in
         0) pass_timed "tsc -b" ;;

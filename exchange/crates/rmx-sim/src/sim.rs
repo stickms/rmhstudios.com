@@ -9,7 +9,7 @@
 //! volatility clusters market-wide; every process has Kou (double-exponential) jumps, each of which emits one
 //! news item and sets that process's volatility to its cap (news-driven volatility).
 
-use rand::{Rng, RngCore, SeedableRng};
+use rand::{Rng, RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use rand_distr::{Exp1, StandardNormal};
 

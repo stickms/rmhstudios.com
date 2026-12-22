@@ -9,7 +9,7 @@
 # source in the build): a re-pushed tag or a new 0.1.x never changes the build without a commit. Dependabot's docker
 # entry proposes digest bumps as reviewed pull requests; bump cargo-chef here by hand (lib/__tests__/dockerfile-base-pins.test.ts).
 FROM rust:1.100.1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS chef
-RUN cargo install cargo-chef --locked --version =0.1.78
+RUN cargo install cargo-chef --locked --version =0.1.79
 WORKDIR /src
 
 FROM chef AS planner

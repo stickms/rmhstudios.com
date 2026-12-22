@@ -2080,11 +2080,6 @@ export class GameCoordinator {
 
   // ─── Helpers ──────────────────────────────────────────────────
 
-  /** Check if a minigame ID exists in either the client or server registry (own keys only) */
-  private isRegisteredMinigame(minigameId: string): boolean {
-    return isMinigameId(minigameId) || MINIGAME_SERVER_REGISTRY.has(minigameId);
-  }
-
   /** Get minigame definition from the client-side registry (own keys only) */
   private getMinigameDef(minigameId: string): MinigameDefinition | undefined {
     return isMinigameId(minigameId) ? MINIGAME_REGISTRY[minigameId] : undefined;

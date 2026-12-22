@@ -205,7 +205,6 @@ export class TFBotBrain implements BotBrain {
 
   // Life.
   private wasAlive = false;
-  private spawnedAt = -1000;
   private nextGoalAt = 0;
   private lastPos = vec3();
   private lastVoiceAt = -1000;
@@ -234,7 +233,6 @@ export class TFBotBrain implements BotBrain {
 
   // Scratch.
   private readonly eye = vec3();
-  private readonly v = vec3();
   private readonly w = vec3();
   private readonly aimPoint = vec3();
   private readonly moveGoal = vec3();
@@ -377,7 +375,6 @@ export class TFBotBrain implements BotBrain {
   }
 
   private onSpawn(world: GameWorld, mgr: BotManager, player: Player): void {
-    this.spawnedAt = world.curtime;
     this.aimYaw = player.eyeAngles.y;
     this.aimPitch = 0;
     this.follower.clear();

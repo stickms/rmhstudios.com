@@ -1,19 +1,17 @@
 /**
  * The TypeScript syntax-tree API the ratchet tests and a few scripts walk files with.
  *
- * `typescript` is 7.x (the native compiler), whose package has no JS compiler API. 7.1 added one in the
- * `typescript/sync` and `typescript/ast` entry points; it is installed as `typescript-js` (package.json), not as
- * `typescript`, so the compiler the repo type-checks with does not move with it. This module gives that API the
- * shape the tests were written against (`createSourceFile`, `forEachChild`, the `isX` guards, `SyntaxKind`), so a
- * test reads `import * as ts from './ts-ast'` and its AST walk is unchanged.
+ * `typescript` is 7.x (the native compiler). Its JS API, since 7.1, is the `typescript/sync` and `typescript/ast` entry
+ * points. This module gives that API the shape the tests were written against (`createSourceFile`, `forEachChild`, the
+ * `isX` guards, `SyntaxKind`), so a test reads `import * as ts from './ts-ast'` and its AST walk is unchanged.
  *
  * Parsing happens in a helper process (typescript-go) that this module starts on the first call and shuts down when
  * the worker exits. `createSourceFile` is synchronous, so a test needs no `await`.
  */
-import { API } from 'typescript-js/sync';
-import * as ast from 'typescript-js/ast';
+import { API } from 'typescript/sync';
+import * as ast from 'typescript/ast';
 
-export * from 'typescript-js/ast';
+export * from 'typescript/ast';
 
 type SourceFile = ast.SourceFile;
 type Node = ast.Node;

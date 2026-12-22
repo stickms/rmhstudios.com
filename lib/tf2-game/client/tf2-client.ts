@@ -81,7 +81,14 @@ import type { HudTestKind, MatchCommand, MatchOptions } from '../server/match-ho
 import type { AudioEngine } from '../audio/engine';
 import { EntityLoopSounds, LateStartFilter } from '../audio/loops';
 import { modelLoaderFor } from '../render/bounded-gltf-loader';
-import { bearingTo, buildHudState, HudEventLog, hudSourceFromSnapshot, playerLookup, type HudSource } from './hud-adapter';
+import {
+  bearingTo,
+  buildHudState,
+  HudEventLog,
+  hudSourceFromSnapshot,
+  playerLookup,
+  type HudSource,
+} from './hud-adapter';
 import type { HudCommand, HudStore } from './hud-store';
 import { zoomSensitivityScale, type GameSettings } from './settings';
 import { buildUserCmd, drainImpulses, heldButtons, applyLook, type InputState, type WeaponContext } from './input';
@@ -248,7 +255,6 @@ export class Tf2Client implements GameClient {
   private readonly lateStarts = new LateStartFilter(TICK_INTERVAL);
   private world: WorldRenderer | null = null;
   private ents: EntityRenderer | null = null;
-  private models: ModelLibrary | null = null;
   private pkg: LoadedPackage | null = null;
   private loadingMap: string | null = null;
   private clientWorld: GameWorld | null = null;
@@ -1166,7 +1172,6 @@ export class Tf2Client implements GameClient {
         url: (p) => gameAssetUrl(p, assets),
         loader: modelLoaderFor(core.plan),
       });
-      this.models = models;
       this.progress.begin('textures');
       const world = new WorldRenderer({
         bsp: pkg.bsp,
@@ -1290,7 +1295,6 @@ export class Tf2Client implements GameClient {
     this.ents = null;
     this.world?.dispose();
     this.world = null;
-    this.models = null;
     this.pkg = null;
     this.brushCache.clear();
     this.records.clear();
@@ -1825,7 +1829,8 @@ export class Tf2Client implements GameClient {
         this.addTargets(state, view.origin, view.angles, alive, cam.camera);
         const at = { eye: view.origin, angles: view.angles, vfov: cam.camera.fov, aspect: cam.camera.aspect };
         this.eye = { ...view.origin };
-        if (state.damageNumbers.length) state.damageNumbers = placeNumbers(state.damageNumbers, at, state.now, motionStill());
+        if (state.damageNumbers.length)
+          state.damageNumbers = placeNumbers(state.damageNumbers, at, state.now, motionStill());
         if (state.hurts) state.hurts = placeHurts(state.hurts, view.angles.y);
         if (this.log.calls.length)
           state.callers = placeCallers({
@@ -1886,7 +1891,13 @@ export class Tf2Client implements GameClient {
       play(row.press({ step: input.weaponStep === 'next' ? 1 : -1 }, this.hudSlots, this.clientNow));
     input.weaponSelect = 0;
     if (input.weaponStep !== 'last') input.weaponStep = null;
-    if (!row.isOpen || input.menuOpen !== !!input.pdaOpen || input.suspended || !(heldButtons(input) & (IN_ATTACK | IN_ATTACK2))) return;
+    if (
+      !row.isOpen ||
+      input.menuOpen !== !!input.pdaOpen ||
+      input.suspended ||
+      !(heldButtons(input) & (IN_ATTACK | IN_ATTACK2))
+    )
+      return;
     // The button is swallowed: it fires only when pressed again.
     for (const held of Object.values(input.held)) {
       held.delete('attack');
@@ -1923,9 +1934,7 @@ export class Tf2Client implements GameClient {
     const me = this.snap.localPlayer();
     const taunting = state.local?.conditions.taunting === true;
     const main = taunting ? null : this.hudTarget(eye, angles, alive);
-    const players = this.renderStates.flatMap((p) =>
-      isPlayerType(p.type) ? [{ id: p.id, record: p.fields }] : [],
-    );
+    const players = this.renderStates.flatMap((p) => (isPlayerType(p.type) ? [{ id: p.id, record: p.fields }] : []));
     const second =
       taunting || !alive
         ? null

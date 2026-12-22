@@ -1,0 +1,11 @@
+# Its own workspace, not part of the root's: wrangler comes from this directory's lockfile alone.
+packages:
+  - '.'
+
+# Only these may run install scripts.
+allowBuilds:
+  esbuild: true
+  sharp: false
+  workerd: true
+
+minimumReleaseAge: 1440

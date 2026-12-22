@@ -88,11 +88,9 @@ const EMBERS: Ember[] = Array.from({ length: 24 }, (_, i) => ({
 
 export class VoidBreakerRenderer {
   private ctx: CanvasRenderingContext2D;
-  private canvas: HTMLCanvasElement;
   private time = 0;
 
   constructor(canvas: HTMLCanvasElement) {
-    this.canvas = canvas;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context not available');
     this.ctx = ctx;

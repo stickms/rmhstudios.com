@@ -400,20 +400,20 @@ async fn retention_keeps_recent_snapshots_the_journal_they_need_and_a_week_of_tr
     // 1: past the week and archived (goes); 3: past the week, its day not archived (stays); 2: inside the week, its
     // day archived (stays).
     for (id, age) in [(1i64, "9 days"), (3, "8 days"), (2, "6 days")] {
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "INSERT INTO exchange_trade (id, seq, symbol, price, qty, aggressor, maker_order_id, taker_order_id, ts)
              VALUES ($1, $1, 'RMHC', 100, 1, 'buy', 1, 2, now() - interval '{age}')"
-        ))
+        )))
         .bind(id)
         .execute(&pool)
         .await
         .unwrap();
     }
     for age in ["9 days", "6 days"] {
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "INSERT INTO exchange_archive (dataset, day, key, bytes, md5, rows)
              VALUES ('trades', ((now() - interval '{age}') AT TIME ZONE 'UTC')::date, 'k', 1, 'm', 1)"
-        ))
+        )))
         .execute(&pool)
         .await
         .unwrap();

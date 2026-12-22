@@ -2,9 +2,9 @@
   "name": "rmh-build-media",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.34.6",
+  "packageManager": "pnpm@12.30.1",
   "dependencies": {
-    "sharp": "0.35.5",
-    "tsx": "4.23.15"
+    "sharp": "0.35.6",
+    "tsx": "4.23.16"
   }
 }
