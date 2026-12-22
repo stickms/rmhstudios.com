@@ -1221,8 +1221,8 @@ const ROWS_3: readonly CreditRow[] = [
 
 const ROWS_4: readonly CreditRow[] = [
   {"k":"code","n":"Shader ink: the \"defaults\" plane shader and halo preset (ink/shaders.ts, ink/InkField.tsx), with cnoise copied…","a":"ruucm, stone-skipper; Stefan Gustavson, Ashima Arts","l":"MIT","u":"https://github.com/ruucm/shadergradient","r":3},
-  {"k":"code","n":"The FFmpeg 5.1 library compiled to WebAssembly, single-threaded, with the x264, VPX, LAME and Vorbis encoders and the…","a":"The FFmpeg developers; the ffmpeg.wasm build by Jerome Wu","l":"GPL-2.0-or-later","u":"https://github.com/ffmpegwasm/ffmpeg.wasm/tree/main/packages/core","r":5},
-  {"k":"code","n":"The JavaScript wrapper that runs FFmpeg in a worker (@ffmpeg/ffmpeg 0.12.15, ffmpeg-engine.ts)","a":"Jerome Wu and contributors","l":"MIT","u":"https://github.com/ffmpegwasm/ffmpeg.wasm","r":5},
+  {"k":"code","n":"The FFmpeg 9 library compiled to WebAssembly, single-threaded, with the x264, VPX, LAME, Opus and Vorbis encoders and…","a":"The FFmpeg developers; the ffmpeg.wasm build by Jerome Wu","l":"GPL-2.0-or-later","u":"https://github.com/ffmpegwasm/ffmpeg.wasm/tree/main/packages/core","r":5},
+  {"k":"code","n":"The JavaScript wrapper that runs FFmpeg in a worker (@ffmpeg/ffmpeg 0.13.0, ffmpeg-engine.ts)","a":"Jerome Wu and contributors","l":"MIT","u":"https://github.com/ffmpegwasm/ffmpeg.wasm","r":5},
   {"k":"code","n":"The reader's text-layer rules (.textLayer in pages/reader.css)","a":"Ported from pdf.js's pdf_viewer.css","l":"Apache 2.0","r":4},
   {"k":"code","n":"The stroke under the lead figure (ui/StackPage.tsx)","a":"Drawn for this feature as inline SVG","l":"RMH Studios","r":7},
   {"k":"code","n":"ZIP, GZIP, zlib and Deflate writing (lib/toolbox/convert/archive.ts)","a":"Arjun Barrett","l":"MIT","u":"https://github.com/101arrowz/fflate","r":5},

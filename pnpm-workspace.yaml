@@ -20,6 +20,12 @@ allowBuilds:
 
 # pnpm's own default, written down: a hijacked release is usually pulled within hours, so none is installed on its first day.
 minimumReleaseAge: 1440
+# Taken on their first day at the owner's request (2026-12-22), after checking their provenance and contents. Exact
+# versions only, so the wait still covers every other release of these packages.
+minimumReleaseAgeExclude:
+  - '@ffmpeg/core@0.13.0'
+  - '@ffmpeg/ffmpeg@0.13.0'
+  - '@ffmpeg/types@0.13.0'
 
 publicHoistPattern:
   # Hoist the generated Prisma client to node_modules/.prisma so that Nitro's externalized @prisma/client chunk can

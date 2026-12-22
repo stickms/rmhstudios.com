@@ -1,6 +1,6 @@
 /**
- * Reading ffmpeg's log: a file's length, size and streams from its banner, how far an encode has got, and what went
- * wrong when one fails, as a reason the UI can put in words. Pure.
+ * Reading ffmpeg's log: a file's length, size and streams from its banner, and what went wrong when a run fails, as a
+ * reason the UI can put in words. Pure.
  */
 
 import type { HdrTransfer } from './hdr';
@@ -48,13 +48,6 @@ export function parseProbe(log: string): ProbeInfo {
   return info;
 }
 
-/** The output time an encode has reached, from its last `time=` progress line, in seconds. */
-export function progressSeconds(line: string): number | null {
-  const m = /time=\s*(-?[\d:.]+)/.exec(line);
-  if (!m || m[1]!.startsWith('-')) return null;
-  return clockToSeconds(m[1]!);
-}
-
 export type FfmpegFailure =
   | 'no-audio'
   | 'no-video'
@@ -63,8 +56,10 @@ export type FfmpegFailure =
   | 'copy-unsupported'
   | 'unknown';
 
-/** Why a run failed, from the end of its log. */
+/** Why a run failed, from the end of its log. FFmpeg 9 names a missing stream only in the line about the option. */
 export function classifyFailure(log: string): FfmpegFailure {
+  const map = /Failed to set value '0:([av])[^']*' for option 'map'/.exec(log);
+  if (map) return map[1] === 'a' ? 'no-audio' : 'no-video';
   if (/Stream map '0:a[^']*' matches no streams|does not contain any stream.*audio|Output file #0 does not contain any stream/i.test(log)) {
     return /0:v/.test(log) && !/0:a/.test(log) ? 'no-video' : 'no-audio';
   }

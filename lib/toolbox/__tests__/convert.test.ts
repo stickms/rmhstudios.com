@@ -123,8 +123,8 @@ describe('ffmpeg plans', () => {
     expect(resolveVideoCodec('mkv', 'vp8')).toBe('vp8');
     expect(resolveVideoCodec('mp4', 'vp8')).toBe('h264');
     const webm = buildFfmpegPlan('video', 'mp4', 'webm', DEFAULT_SETTINGS).args;
-    expect(webm).toEqual(expect.arrayContaining(['libvpx', '-deadline', 'realtime', 'opus', '-strict', '-2', '-ar', '48000']));
-    expect(webm.join(' ')).not.toMatch(/vp9|libopus/);
+    expect(webm).toEqual(expect.arrayContaining(['libvpx', '-deadline', 'realtime', '-cpu-used', '-5', 'libopus', '-ar', '48000']));
+    expect(webm.join(' ')).not.toMatch(/vp9/);
     const copy = buildFfmpegPlan('video', 'mkv', 'mp4', withSettings((x) => (x.video.codec = 'copy'))).args;
     expect(copy).toEqual(expect.arrayContaining(['-c', 'copy']));
     expect(copy).not.toContain('-vf');
@@ -150,8 +150,9 @@ describe('ffmpeg plans', () => {
       x.audio.sampleRate = 44100;
       x.audio.channels = 'stereo';
     })).args;
-    // ffmpeg's own Opus encoder: this build's libopus fails on stereo. Opus is 48 kHz whatever was asked.
-    expect(opus).toEqual(expect.arrayContaining(['-c:a', 'opus', '-strict', '-2', '-ar', '48000', '-ac', '2']));
+    // Opus is 48 kHz whatever was asked, and libopus refuses 5.1(side) and other layouts unless they are converted.
+    expect(opus).toEqual(expect.arrayContaining(['-c:a', 'libopus', '-ar', '48000', '-ac', '2']));
+    expect(opus[opus.indexOf('-af') + 1]).toContain('aformat=channel_layouts=mono|stereo|');
     expect(opus).not.toContain('44100');
   });
 

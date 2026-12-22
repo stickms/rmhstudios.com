@@ -6,10 +6,9 @@
 
 export type Quality = 'small' | 'balanced' | 'high';
 /**
- * VP9 and H.265 are not offered. Measured on 2026-12-18 in ffmpeg.wasm 0.12's single-threaded core: libvpx-vp9 crashed
- * the browser tab in about half of the runs (with and without sound, realtime and good deadlines), which loses every
- * file in the queue, and libx265 never finished a two-second 320×240 clip. WebM is written with VP8, which did not fail
- * once, and MP4, MOV and MKV with H.264.
+ * VP9 and H.265 are not offered. Measured on 2026-12-22 in ffmpeg.wasm 0.13's single-threaded core: libvpx-vp9 works (it
+ * crashed the tab in 0.12) but took two to four times as long as VP8 and looked slightly worse at the same bitrate, and
+ * the build has no H.265 encoder. WebM is written with VP8, and MP4, MOV and MKV with H.264.
  */
 export type VideoCodec = 'auto' | 'h264' | 'vp8' | 'copy';
 export type EncoderSpeed = 'fastest' | 'fast' | 'medium' | 'slow';

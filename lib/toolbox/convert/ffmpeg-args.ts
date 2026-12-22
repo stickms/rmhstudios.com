@@ -3,10 +3,10 @@
  * argument list `components/toolbox/convert/ffmpeg-engine.ts` runs in ffmpeg.wasm, plus the names of what to read back.
  * The toolbox suite tests the lists, so a change to a default shows up as a changed test rather than a changed file.
  *
- * The build is ffmpeg.wasm's single-threaded core (ffmpeg 5.1, no SharedArrayBuffer needed), so the encoder presets
- * lean fast: x264 `veryfast` and libvpx `realtime` by default, slower ones behind "Advanced". Two limits of that build,
- * measured on 2026-12-18 and held by the plans below: libvpx-vp9 crashes the tab (so WebM is VP8), libx265 never
- * finishes (so MP4, MOV and MKV are H.264), and libopus fails on every stereo stream (so Opus, alone or in WebM, is ffmpeg's own encoder, which handled every case tried).
+ * The build is ffmpeg.wasm's single-threaded core (0.13, FFmpeg 9, no SharedArrayBuffer needed), so the encoder presets
+ * lean fast: x264 `veryfast` and libvpx `realtime` by default, slower ones behind "Advanced". WebM is VP8: in this build
+ * VP9 took two to four times as long and looked slightly worse at the same bitrate. There is no H.265 encoder in it, so
+ * MP4, MOV and MKV are H.264. Measured on 2026-12-22, like the other notes below.
  */
 import { cropFilter, type Crop } from './crop';
 import { HDR_LUT_NAME, hdrCube, hdrFilters, type HdrInfo } from './hdr';
@@ -60,9 +60,13 @@ function trimArgs(job: JobOptions): { before: string[]; after: string[]; span: n
 }
 
 const X264_PRESET: Record<EncoderSpeed, string> = { fastest: 'ultrafast', fast: 'veryfast', medium: 'medium', slow: 'slow' };
+/**
+ * Realtime VP8 speeds are negative, which fixes the speed. A positive one lets libvpx retune itself from how long each
+ * frame took, and in this build that doubled the time (7.1 s against 3.7 s for the same three seconds and quality).
+ */
 const VPX_SPEED: Record<EncoderSpeed, string[]> = {
-  fastest: ['-deadline', 'realtime', '-cpu-used', '8'],
-  fast: ['-deadline', 'realtime', '-cpu-used', '5'],
+  fastest: ['-deadline', 'realtime', '-cpu-used', '-12'],
+  fast: ['-deadline', 'realtime', '-cpu-used', '-5'],
   medium: ['-deadline', 'good', '-cpu-used', '2'],
   slow: ['-deadline', 'good', '-cpu-used', '0'],
 };
@@ -140,7 +144,7 @@ function videoArgs(target: TargetId, settings: ConvertSettings, keepAudio: boole
     }
     out.push('-pix_fmt', 'yuv420p');
     if (!keepAudio || v.removeAudio) out.push('-an');
-    else if (target === 'webm') out.push(...OPUS, '-b:a', `${audioKbps}k`, '-ar', '48000');
+    else if (target === 'webm') out.push(...OPUS, '-b:a', `${audioKbps}k`, '-ar', '48000', '-af', OPUS_LAYOUTS);
     else if (target === 'avi') out.push('-c:a', 'libmp3lame', '-b:a', `${audioKbps}k`);
     else out.push('-c:a', 'aac', '-b:a', `${audioKbps}k`);
   }
@@ -156,8 +160,12 @@ const LOSSY_BITRATE: Record<'mp3' | 'm4a' | 'opus', Record<Quality, number>> = {
   opus: { small: 48, balanced: 96, high: 160 },
 };
 const VORBIS_Q: Record<Quality, string> = { small: '3', balanced: '5', high: '8' };
-/** ffmpeg's own Opus encoder (marked experimental in 5.1); this build's libopus fails on stereo. Opus is 48 kHz only. */
-const OPUS = ['-c:a', 'opus', '-strict', '-2'];
+/** Opus is 48 kHz only. Its bitrate is held close to the one asked for, so a file made to fit a size does. */
+const OPUS = ['-c:a', 'libopus', '-vbr', 'constrained'];
+/** libopus refuses the other speaker layouts, 5.1(side) among them (most films), so those become the nearest of these. */
+const OPUS_LAYOUTS = 'aformat=channel_layouts=mono|stereo|3.0|quad|5.0|5.1|6.1|7.1';
+/** Without it this build's FLAC encoder uses the source's short frames: a file from an MP3 came out up to six times larger. */
+const FLAC_FRAME = ['-frame_size', '4096'];
 
 function audioArgs(target: TargetId, settings: ConvertSettings, job: JobOptions = {}): string[] {
   const a = settings.audio;
@@ -186,10 +194,13 @@ function audioArgs(target: TargetId, settings: ConvertSettings, job: JobOptions 
       out.push('-c:a', a.bitDepth === 24 ? 'pcm_s24le' : 'pcm_s16le');
       break;
     case 'flac':
-      out.push('-c:a', 'flac', '-sample_fmt', a.bitDepth === 24 ? 's32' : 's16');
+      out.push('-c:a', 'flac', '-sample_fmt', a.bitDepth === 24 ? 's32' : 's16', ...FLAC_FRAME);
       break;
   }
-  if (a.normalize) out.push('-af', 'loudnorm=I=-16:TP=-1.5:LRA=11');
+  const filters: string[] = [];
+  if (a.normalize) filters.push('loudnorm=I=-16:TP=-1.5:LRA=11');
+  if (target === 'opus') filters.push(OPUS_LAYOUTS);
+  if (filters.length) out.push('-af', filters.join(','));
   // loudnorm works at 192 kHz, so it needs an explicit rate after it. Opus takes 48 kHz only.
   const rate = target === 'opus' ? 48000 : a.sampleRate || (a.normalize ? 48000 : 0);
   if (rate > 0) out.push('-ar', String(rate));
