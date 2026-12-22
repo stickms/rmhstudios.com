@@ -173,7 +173,8 @@ function unref<T>(t: T): T {
 /* ─── Emitting ───────────────────────────────────────────────────────────── */
 
 function emitTo<K extends BalatroS2CEvent>(socketId: string, event: K, payload: BalatroS2CPayload<K>): void {
-  ioRef?.sockets.sockets.get(socketId)?.emit(event, payload);
+  const name: string = event; // As in p2p.ts: TypeScript 7.1 does not resolve the default event map for a generic K.
+  ioRef?.sockets.sockets.get(socketId)?.emit(name, payload);
 }
 
 function fail(socket: Socket, event: string, code: BalatroHubErrorCode, heldCode?: string): void {

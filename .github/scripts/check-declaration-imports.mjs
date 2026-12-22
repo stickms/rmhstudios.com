@@ -5,7 +5,7 @@
 // package that is only a dependency of a dependency (the route tree's types come from @tanstack/router-core, which
 // @tanstack/react-router depends on). pnpm does not link such a package at the root, so from the project above, that
 // import resolves to nothing, and with skipLibCheck the type is `any` with no error: every route in the tests was
-// untyped until .npmrc hoisted it. This check makes that a failure. The fix is to hoist the package in .npmrc (the copy
+// untyped until pnpm-workspace.yaml hoisted it. This check makes that a failure. The fix is to hoist the package in pnpm-workspace.yaml (the copy
 // the dependency uses), or to add it to package.json if the code names it itself.
 //
 //   node .github/scripts/check-declaration-imports.mjs [.cache/tsc]
@@ -123,7 +123,7 @@ function main() {
   for (const [spec, file] of missing) {
     process.stdout.write(
       `::error title=Declaration import does not resolve::${file} imports "${spec}", which is not linked at the root, so ` +
-        `every project above sees its types as any. Hoist ${packageOf(spec)} in .npmrc (public-hoist-pattern).\n`,
+        `every project above sees its types as any. Hoist ${packageOf(spec)} in pnpm-workspace.yaml (publicHoistPattern).\n`,
     );
   }
   process.exit(1);

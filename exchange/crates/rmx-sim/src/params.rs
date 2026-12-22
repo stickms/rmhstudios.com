@@ -2,7 +2,7 @@
 //! Ranges are in human units (daily log-vol, jumps per day, half-lives); `draw_*` converts
 //! them to per-step quantities. None of this is reachable from the public API.
 
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 use crate::instruments::{Class, Sector, HIDDEN, INSTRUMENTS};
 

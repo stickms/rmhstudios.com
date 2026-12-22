@@ -73,7 +73,7 @@ const EV_ROOM = 'pw:room';
 
 export class PasswordGuard {
   private readonly limiter: RateLimiter;
-  constructor(private readonly limits: PasswordGuardLimits = DEFAULT_GUARD_LIMITS) {
+  constructor(limits: PasswordGuardLimits = DEFAULT_GUARD_LIMITS) {
     this.limiter = createRateLimiter({
       [EV_ACCOUNT]: {
         max: limits.perAccount,

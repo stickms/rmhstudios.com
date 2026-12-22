@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
 
 /**
  * `pnpm audit` matches version ranges, so a dependency fixed by a pnpm patch
- * (patches/, `pnpm.patchedDependencies`) still reports as vulnerable, and the
- * only way to let the deploy gate pass is `pnpm.auditConfig.ignoreGhsas`. An
+ * (patches/, `patchedDependencies` in pnpm-workspace.yaml) still reports as vulnerable, and the
+ * only way to let the deploy gate pass is `auditConfig.ignoreGhsas`. An
  * ignore hides every copy of the package, though, not just the patched one: on
  * 2026-11-17 the picomatch ignore was also hiding an unpatched picomatch 2.3.2
  * that i18next-cli pulled in.
@@ -21,13 +22,9 @@ const PATCHED_ADVISORIES: Record<string, string> = {
 };
 
 const root = process.cwd();
-const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
-  pnpm?: {
-    patchedDependencies?: Record<string, string>;
-    auditConfig?: {
-      ignoreGhsas?: string[];
-    };
-  };
+const settings = YAML.parse(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8')) as {
+  patchedDependencies?: Record<string, string>;
+  auditConfig?: { ignoreGhsas?: string[] };
 };
 const lockfile = readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8');
 
@@ -39,8 +36,8 @@ function lockedVersions(name: string): string[] {
 }
 
 describe('audit ignores are only for patched dependencies', () => {
-  const ignored = pkg.pnpm?.auditConfig?.ignoreGhsas ?? [];
-  const patched = pkg.pnpm?.patchedDependencies ?? {};
+  const ignored = settings.auditConfig?.ignoreGhsas ?? [];
+  const patched = settings.patchedDependencies ?? {};
 
   it('every ignored advisory is a known, patched one', () => {
     expect(ignored.filter((ghsa) => !(ghsa in PATCHED_ADVISORIES))).toEqual([]);

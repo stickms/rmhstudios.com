@@ -119,7 +119,6 @@ export class FashionScene {
 
   private azimuth = HOME_AZIMUTH;
   private azimuthVel = 0;
-  private lastAzimuth = HOME_AZIMUTH;
   private elevation = HOME_ELEVATION;
   private elevationVel = 0;
   private settleTo: {
@@ -496,7 +495,6 @@ export class FashionScene {
     if (this.stepWobble(dt)) moving = true;
 
     this.turntable.rotation.y = this.azimuth;
-    this.lastAzimuth = this.azimuth;
 
     if (this.stepRipples(now / 1000)) moving = true;
 

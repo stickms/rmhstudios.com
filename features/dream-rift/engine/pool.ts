@@ -21,7 +21,7 @@ export class Pool<T extends Poolable> {
 
   constructor(
     readonly capacity: number,
-    private factory: (i: number) => T,
+    factory: (i: number) => T,
     private reset: (o: T) => void,
   ) {
     this.items = new Array(capacity);

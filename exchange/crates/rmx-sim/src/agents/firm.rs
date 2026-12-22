@@ -2,7 +2,7 @@
 //! its own estimate of value: the delayed feed plus private noise, with jumps folded in over the
 //! season's news time constant `tau` instead of at once.
 
-use rand::Rng;
+use rand::RngExt;
 use rand_chacha::ChaCha8Rng;
 use rmx_core::{
     AccountId, Engine, NewOrder, OrderId, OrderType, Price, Qty, Side, SymbolId, TimeInForce, Ts,

@@ -43,7 +43,7 @@ export class MediaQueue {
   private reactionTap: ((room: RmhTubeRoom, userId: string) => void) | null = null;
 
   constructor(
-    private io: Server,
+    _io: Server,
     private roomManager: RoomManager,
     private syncEngine: SyncEngine,
   ) {}

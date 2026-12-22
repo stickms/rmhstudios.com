@@ -21,11 +21,9 @@ import { ChatSchema, validated } from './schemas';
 import type { ChatMessage } from '../../lib/rmhbox/types';
 
 export class ChatHandler {
-  private readonly io: Server;
   private readonly lobbyManager: LobbyManager;
 
-  constructor(io: Server, lobbyManager: LobbyManager) {
-    this.io = io;
+  constructor(_io: Server, lobbyManager: LobbyManager) {
     this.lobbyManager = lobbyManager;
   }
 

@@ -1,6 +1,6 @@
 // Runs a command (the CI typecheck) and stops it before it can take the runner down with it.
 //
-// Why: until 2026-12-07 the site was one TypeScript program of ~12,000 files (now several projects, about 10 GB cold;
+// Why: until 2026-12-07 the site was one TypeScript program of ~12,000 files (now several projects, about 6 GB cold;
 // tsconfig.json, scripts/typecheck-projects.ts). When a change invalidates most of the restored .tsbuildinfo (a global declaration such as a `declare module 'react'` augmentation, a Prisma schema change, a cache
 // miss), tsc rechecks nearly everything, and on 2026-12-06 that passed 13.6 GB before the kernel killed it on a 15 GB
 // box. On GitHub's 16 GB runner the same run pushes the machine into swap until the runner agent stops answering, and
@@ -50,7 +50,7 @@ export function minAvailableBytes(env = process.env) {
  * The command's environment: the caller's, with the Go runtime's memory limit and collector target that CI uses filled
  * in when unset (GOMEMLIMIT=10GiB, GOGC=50). The native compiler is a Go program; without them a cold `tsc -b`
  * passes 13.5 GB and the kernel kills it on a 16 GB machine, which is what `pnpm typecheck` and the commit gate hit
- * before they ran through this guard. The limit has to sit above what the largest program keeps (about 8 GB): Go does not
+ * before they ran through this guard. The limit has to sit above what the largest program keeps (about 5 GB on 7.1, 8 GB on 7.0): Go does not
  * fail at the limit, it collects without a pause. At 6GiB that was 73% of the CPU; 10GiB took the same diff from 181 s to
  * 132 s.
  */

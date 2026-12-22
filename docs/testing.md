@@ -116,7 +116,7 @@ therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while 
 1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory. The job restores
 the newest build info (`.cache/tsc`) and every passing run saves its own: a pull request's first push starts from
 main's, and each later push from its own previous passing push, in the pull request's cache scope, which no other pull
-request reads. The key has a dependency segment (the lockfile and `.npmrc`) and a config segment (`tsconfig*.json`). A
+request reads. The key has a dependency segment (the lockfile and `pnpm-workspace.yaml`) and a config segment (`tsconfig*.json`). A
 dependency change starts cold, because a build info from another dependency layout can keep an import resolution that
 no longer holds. A config change falls back to the newest entry with the same dependencies and the log says so: a new
 tsc process re-resolves every import and `tsc -b` rebuilds a project whose root files or options changed (one line
@@ -136,7 +136,7 @@ with the CI flags on the 15 GB cloud box, the whole build is 354 s at an 11.6 GB
 `testing/router-register.ts` for the same reason. The projects see each other through declarations in `.cache/tsc`,
 and an import in one that does not resolve from the root (a dependency's dependency, which pnpm does not link there)
 is `any` under `skipLibCheck`, silently: `pnpm typecheck` and CI run `.github/scripts/check-declaration-imports.mjs`
-after the build, and `.npmrc` hoists the two TanStack packages the route types name.
+after the build, and `pnpm-workspace.yaml` hoists the two TanStack packages the route types name.
 
 **Since 2026-12-22 the build splits the site at the router.** The typecheck was the last job to finish on 27 of the 45
 pull-request commits before that date, and its step took over 3 minutes on 32 of them although its cache was restored.
@@ -148,7 +148,7 @@ made that recheck slow:
   them took longer than checking the site. `scripts/gen-route-tree.ts` now names each type instead (0.6 MB). A tree Vite
   wrote has no names; the next `pnpm gen:routes` adds them.
 - _The Go memory limit._ It was 6 GiB, below what the site program holds, so the garbage collector never stopped. It is
-  10 GiB, with two checkers.
+  10 GiB, with two checkers (four since TypeScript 7.1, below).
 - _One program._ About 2,100 of the site's 4,500 files never reach the router, through any import at any depth, so they
   mean the same without the route tree. `scripts/typecheck-projects.ts` derives that half from the imports on every run
   and builds it first as the project `ui`. The configs it writes are in `.cache/typecheck`, not in git: a file that
@@ -161,6 +161,9 @@ Measured on the 15 GB cloud box, alone:
 | ------------------------------------------------- | ---------------- | --------------- |
 | cold                                              | stopped at 12 GB | 154 s · 10.3 GB |
 | a 71-file TF2 change (`f69d6595..545bc2a6`), warm | 285 s · 8.7 GB   | 97 s · 10.3 GB  |
+
+TypeScript 7.1 (2026-12-22) needs about half the memory for the same build, which leaves room for four checkers: cold,
+66 s at 5.2 GB with two and 52 s at 6.2 GB with four, on the same box.
 
 A bare `tsc --noEmit` at the root checks nothing and exits 0, because the root `tsconfig.json` has no files of its own.
 `lib/__tests__/tsconfig-projects.test.ts` fails if a script, workflow or contributor document tells anyone to run it.

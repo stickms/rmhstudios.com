@@ -66,7 +66,7 @@ jobs:
       # cold run passed 13.6 GB on 2026-12-06, and when it exhausted the runner, the runner stopped answering and GitHub
       # held the job ~25 minutes before ending it (web-ci run 47702922401). Since then `tsc -b` builds several projects,
       # one program at a time: tsconfig.json's six, with the site split in two at the router
-      # (scripts/typecheck-projects.ts), which peaks near 10 GB cold with two checkers. The Go memory limit must stay
+      # (scripts/typecheck-projects.ts), which peaks near 6 GB cold with four checkers on TypeScript 7.1. The Go memory limit must stay
       # above what the largest program holds: at 6 GiB the collector ran without a pause and took 73% of the job's CPU
       # (2026-12-22). .github/scripts/tsc-memory-guard.mjs sets it, and stops tsc while the runner still has 1 GB free, so
       # a run that outgrows the runner fails in minutes with an annotation, and every run logs its peak memory.
@@ -74,7 +74,7 @@ jobs:
       # passing push saved, so it rechecks only what changed since then and not the whole diff against main again. An
       # entry a pull request saves lives in its own cache scope (refs/pull/N/merge), which no other pull request and
       # not main can read. tsc rechecks by file hash, so build info is correct whichever commit wrote it. The key has
-      # two segments. The first is the lockfile and .npmrc: a build info records how each import resolved, and one from
+      # two segments. The first is the lockfile and pnpm-workspace.yaml: a build info records how each import resolved, and one from
       # another dependency layout can keep a resolution that no longer holds (a type that is `any` with no error), so a
       # change to either starts cold. The second is the project configs (tsconfig*.json), and a change there falls
       # back to the newest entry with the same dependency layout: a new tsc process re-resolves every import and treats
@@ -86,16 +86,16 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/tsc
-          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-${{ hashFiles('tsconfig*.json') }}-${{ github.sha }}
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}-${{ hashFiles('tsconfig*.json') }}-${{ github.sha }}
           restore-keys: |
-            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-${{ hashFiles('tsconfig*.json') }}-
-            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-
+            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}-${{ hashFiles('tsconfig*.json') }}-
+            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}-
       - name: Typecheck
         # Far longer than a cold run needs (~5 min with setup), far shorter than the 30 it used to hang for.
         timeout-minutes: 12
         env:
           MATCHED_KEY: ${{ steps.tsc-cache.outputs.cache-matched-key }}
-          CONFIG_PREFIX: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-${{ hashFiles('tsconfig*.json') }}-
+          CONFIG_PREFIX: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}-${{ hashFiles('tsconfig*.json') }}-
         run: |
           mkdir -p .cache/tsc
           if [ -f .cache/tsc/site.tsbuildinfo ]; then
@@ -119,7 +119,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/tsc
-          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-${{ hashFiles('tsconfig*.json') }}-${{ github.sha }}
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}-${{ hashFiles('tsconfig*.json') }}-${{ github.sha }}
 
   # Everything that is not the full tsc build runs beside it, on its own runner. tsc needs the whole
   # 16 GB box (see the typecheck job), so the strict-island check and the type-aware lint ratchet (~7 GB)

@@ -25,7 +25,7 @@ describe('tsc memory guard', () => {
     const pkg = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8'));
     expect(pkg.scripts.typecheck).toContain('pnpm run typecheck:build');
     expect(pkg.scripts['typecheck:build']).toContain(
-      'node .github/scripts/tsc-memory-guard.mjs -- node node_modules/typescript/bin/tsc -b .cache/typecheck/tsconfig.json --checkers 2 --builders 1',
+      'node .github/scripts/tsc-memory-guard.mjs -- node node_modules/typescript/bin/tsc -b .cache/typecheck/tsconfig.json --checkers 4 --builders 1',
     );
     const ci = readFileSync(join(__dirname, '..', '..', '.github/workflows/ci-checks.yml'), 'utf8');
     expect(ci).toMatch(/^ +pnpm run typecheck:build$/m);

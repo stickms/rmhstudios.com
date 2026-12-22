@@ -14,7 +14,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Build stage ──────────────────────────────────────────────────────────────
-FROM golang:1.27.1-alpine AS build
+FROM golang:1.27.5-alpine AS build
 ARG SERVICE
 WORKDIR /src
 
@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     -o /out/app ./cmd/${SERVICE}
 
 # ── Runtime stage ────────────────────────────────────────────────────────────
-FROM alpine:3.20 AS runtime
+FROM alpine:3.25 AS runtime
 ARG EXTRA_PKGS=""
 # ca-certificates: outbound TLS (object storage, webhooks). tzdata: time zones.
 # EXTRA_PKGS: per-service runtime deps (none today).

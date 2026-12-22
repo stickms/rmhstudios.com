@@ -1,7 +1,7 @@
 /**
  * The production images' base images and build tools are pinned to content, not to names that can move.
  *
- * An official image tag (`node:26.13.1-alpine`, `rust:1-bookworm`) is re-pushed in place, and a cargo version range
+ * An official image tag (`node:26.15.1-alpine`, `rust:1-bookworm`) is re-pushed in place, and a cargo version range
  * resolves to whatever crates.io serves on the next cold build, so either could change the shipped web, full and
  * exchange images without a commit. Each external FROM carries its multi-arch index digest, cargo-chef is one exact
  * release, and Dependabot's docker entry proposes digest bumps as reviewed pull requests.

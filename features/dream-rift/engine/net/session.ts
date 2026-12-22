@@ -214,10 +214,6 @@ export class GameSession {
     this.music.stop();
   }
 
-  private get simActive(): boolean {
-    return this.phase !== 'preDialogue' && this.phase !== 'postDialogue' && !useDreamRift.getState().paused;
-  }
-
   // ── per-frame tick ──
 
   private tick(): void {

@@ -29,11 +29,11 @@ pub async fn fresh_db() -> Option<String> {
         N.fetch_add(1, Ordering::Relaxed)
     );
     let mut c = PgConnection::connect(&admin).await.expect("connect admin");
-    sqlx::raw_sql(&format!("DROP DATABASE IF EXISTS {name}"))
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!("DROP DATABASE IF EXISTS {name}")))
         .execute(&mut c)
         .await
         .unwrap();
-    sqlx::raw_sql(&format!("CREATE DATABASE {name}"))
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!("CREATE DATABASE {name}")))
         .execute(&mut c)
         .await
         .unwrap();
@@ -49,7 +49,7 @@ pub async fn fresh_db() -> Option<String> {
         "20270114090000_exchange_archive",
     ] {
         let sql = std::fs::read_to_string(format!("{root}/{m}/migration.sql")).unwrap();
-        sqlx::raw_sql(&sql).execute(&mut db).await.unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(sql)).execute(&mut db).await.unwrap();
     }
     Some(url)
 }
