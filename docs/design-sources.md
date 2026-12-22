@@ -56,13 +56,13 @@ times a week: 32 versions in its first 11 weeks.
 
 It is configured in [`.mcp.json`](../.mcp.json) at the repo root, which is committed: Claude Code offers the server to
 everyone who opens the repository and asks each person once before it starts it. The file pins the version
-(`awwwards-mcp@1.23.0`), because an unpinned `npx -y awwwards-mcp` runs whatever was published last.
+(`awwwards-mcp@1.24.0`), because an unpinned `npx -y awwwards-mcp` runs whatever was published last.
 
 The command in that file is `node`, which starts `npx` through the shell. `npx` is a script on Windows and cannot be
 started there directly, so this one form starts on Windows, macOS and Linux; it needs Node and npm on the `PATH`, which
 the repository needs already. Checked on Windows on 2026-12-06: the server answered and listed its 42 tools. It has not
 been run on macOS or Linux yet. If it does not start there, put the plain form in your own Claude Code settings (command
-`npx`, arguments `["-y", "awwwards-mcp@1.23.0"]`) and report it.
+`npx`, arguments `["-y", "awwwards-mcp@1.24.0"]`) and report it.
 
 The server keeps its index, screenshots and captures in `~/.awwwards-mcp/` (`AWWWARDS_CACHE_DIR`), outside the
 repository; leave them there. Raise the pinned version on purpose, after reading the release notes, in `.mcp.json` and

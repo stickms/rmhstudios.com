@@ -1,14 +1,74 @@
 packages:
-  - "."
-  - "rmhcode"
-  - "docs/*/build"
+  - '.'
+  - 'rmhcode'
+  - 'docs/*/build'
 
-ignoredBuiltDependencies:
-  - '@prisma/engines'
-  - prisma
-  - sharp
-  - unrs-resolver
+# Every pnpm setting lives here: pnpm 11 and later read .npmrc for registries and credentials only, and no longer read
+# package.json's `pnpm` field.
 
-onlyBuiltDependencies:
-  - esbuild
-  - '@swc/core'
+# Dependencies allowed to run install scripts. The rest are listed so that an install does not fail on an unreviewed one.
+allowBuilds:
+  '@prisma/engines': false
+  '@swc/core': true
+  core-js: false
+  es5-ext: false
+  esbuild: true
+  prisma: false
+  protobufjs: false
+  sharp: false
+  unrs-resolver: false
+
+# pnpm's own default, written down: a hijacked release is usually pulled within hours, so none is installed on its first day.
+minimumReleaseAge: 1440
+
+publicHoistPattern:
+  # Hoist the generated Prisma client to node_modules/.prisma so that Nitro's externalized @prisma/client chunk can
+  # resolve `.prisma/client/default` at runtime. Without this, pnpm keeps .prisma buried in .pnpm/... and Node.js cannot
+  # find it from .output/server/.
+  - '.prisma*'
+  # The TypeScript projects (tsconfig.json) see each other through emitted declarations, and the route tree's names its
+  # types from @tanstack/react-router's own dependencies. Unhoisted, those imports resolve to nothing, and with
+  # skipLibCheck every route type above the site project becomes `any` with no error. Hoisting makes them resolve to the
+  # copy react-router uses. .github/scripts/check-declaration-imports.mjs checks that every import in the declarations
+  # resolves.
+  - '@tanstack/router-core'
+  - '@tanstack/history'
+
+overrides:
+  'satori>fflate': '0.7.5'
+  'quick-temp>rimraf': '^6.1.4'
+  'anymatch>picomatch': '4.0.7'
+  '@discord/embedded-app-sdk@2.5.0>zod': '4.6.7'
+  'shell-quote': '>=1.8.4'
+  '@xmldom/xmldom': '>=0.9.12'
+  'music-metadata': '>=11.12.3'
+  'undici': '>=8.12.2 <9'
+  'ws': '>=8.21.3'
+  'srvx': '>=0.11.13'
+  '@hono/node-server': '>=1.19.13'
+  'dompurify': '>=3.5.0'
+  'js-yaml@<3.15.0': '>=4.3.2 <5'
+  'esbuild@>=0.27.3 <0.28.1': '>=0.28.1'
+  'js-yaml@>=4.0.0 <4.3.2': '>=4.3.2 <5'
+  'fast-uri@>=3.0.0 <3.1.6': '>=3.1.6 <4'
+  'find-my-way@<9.7.0': '>=9.7.0'
+  'nanoid@<3.3.17': '>=3.3.17 <4'
+  'postcss@<8.5.23': '>=8.5.23 <9'
+  'valibot@<=1.4.1': '>=1.4.2 <2'
+  'deepmerge-ts': '>=8.0.0'
+  'mysql2': '>=3.25.0'
+  'engine.io@<6.6.12': '>=6.6.12 <7'
+  'cross-spawn@<7.1.0': '>=7.1.0 <8'
+  'seroval@<=1.6.2': '>=1.6.3'
+  'source-map-js@<1.2.2': '>=1.2.2'
+  'effect@<3.22.1': '>=3.22.1 <4'
+
+patchedDependencies:
+  '@discord/embedded-app-sdk@2.5.0': 'patches/@discord__embedded-app-sdk@2.5.0.patch'
+  '@react-three/drei@10.7.9': 'patches/@react-three__drei@10.7.9.patch'
+  'picomatch@4.0.7': 'patches/picomatch@4.0.7.patch'
+  '@tanstack/react-router@1.171.0': 'patches/@tanstack__react-router@1.171.0.patch'
+
+auditConfig:
+  ignoreGhsas:
+    - GHSA-fc5q-39xc-vjpf

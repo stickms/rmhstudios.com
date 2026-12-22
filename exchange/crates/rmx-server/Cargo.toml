@@ -15,16 +15,16 @@ rmx-core = { path = "../rmx-core" }
 rmx-sim = { path = "../rmx-sim" }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "json"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "json"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-hmac = "0.12"
-sha2 = "0.10"
-base64 = "0.22"
+hmac = "0.13"
+sha2 = "0.11"
+base64 = "0.23"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 flate2 = "1"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
-tokio-tungstenite = "0.29"
+tokio-tungstenite = "0.30"

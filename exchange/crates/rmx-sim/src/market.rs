@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use rmx_core::{
     AccountId, Cents, Depth, Engine, Event, FeeSchedule, NewOrder, OrderId, Price, Qty, Reject,

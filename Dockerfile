@@ -55,14 +55,14 @@
 # Every external base image is pinned by tag AND digest (the multi-arch index): an official tag is re-pushed in place,
 # so a tag alone could change what ships without a commit. Dependabot's docker entry proposes new digests as reviewed
 # pull requests; the four node stages carry one digest (lib/__tests__/dockerfile-base-pins.test.ts).
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS deps
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
 
 # Node 25+ no longer ships corepack, so pnpm comes from npm (pinned, as before).
-RUN npm install -g pnpm@10.34.6
+RUN npm install -g pnpm@12.30.1
 
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches ./patches/
 
 # Skip postinstall (prisma generate) — prisma schema isn't here yet.
@@ -114,7 +114,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store,sharin
 # because it is more than the client. Measured (Prisma 7.10.1, this repo):
 #   - .pnpm/@prisma+client@<version>_<peer hash>/node_modules/.prisma/client/ — the
 #     generated client, 141 MB, written next to the @prisma/client it resolves. pnpm
-#     does not hoist it (.npmrc's `public-hoist-pattern[]=.prisma*` hoists installed
+#     does not hoist it (pnpm-workspace.yaml's `publicHoistPattern` hoists installed
 #     packages; this is generated output), so there is no node_modules/.prisma:
 #     @prisma/client's default.js does require('.prisma/client/default'), which Node
 #     resolves from that package's real path, so the files must land at exactly this
@@ -288,11 +288,11 @@ RUN pnpm run build-vibe-packages \
 # files a cold run writes and nothing stale ships or accumulates in the seed.
 FROM scratch AS variants-seed
 
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS media-deps
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS media-deps
 WORKDIR /app
 # Node 25+ no longer ships corepack, so pnpm comes from npm (pinned, as before).
-RUN npm install -g pnpm@10.34.6
-COPY scripts/media/package.json scripts/media/pnpm-lock.yaml ./
+RUN npm install -g pnpm@12.30.1
+COPY scripts/media/package.json scripts/media/pnpm-lock.yaml scripts/media/pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=media-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --ignore-scripts --prefer-offline
 
@@ -656,7 +656,7 @@ RUN --mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/
 # from the go-services module using the official Go toolchain. The binaries
 # are statically linked (CGO_ENABLED=0) so they drop cleanly into the musl
 # Alpine runner without libc ceremony.
-FROM golang:1.27.1-alpine@sha256:8a5910f31396cd4d89662f56c68b3ae31d374308270a1c3bd96672ee5ed43414 AS go-builder
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS go-builder
 
 WORKDIR /build
 
@@ -700,7 +700,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} \
 # ── Shared runtime base (both images start here) ─────────────────────────────
 # Everything below this line in either image is a layer on top of these, so the
 # two images share them on the VPS. Nothing here depends on app source.
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runtime-base
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime-base
 
 # curl: container healthchecks (compose) + the deploy's port probes.
 # ca-certificates: outbound TLS (R2 sync, DeepSeek, Discord, etc.).
@@ -777,7 +777,7 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 # files), each tree under its own root so the runner copies them as separate layers:
 # a data/ change does not re-ship scripts/, and none of them changes digest just
 # because the checkout is new (see "Stable layers" above).
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runner-context
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner-context
 COPY scripts /layers/scripts/app/scripts
 COPY data /layers/data/app/data
 COPY prisma /layers/prisma/app/prisma

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import YAML from 'yaml';
 
 // GHSA-fc5q-39xc-vjpf: resolve the picomatch copy tinyglobby actually loads.
 const require = createRequire(import.meta.url);
@@ -30,8 +31,8 @@ describe('picomatch repeated extglob ReDoS (GHSA-fc5q-39xc-vjpf)', () => {
   });
 
   it('is registered as a patched dependency with an audit ignore', () => {
-    const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
-    expect(pkg.pnpm.patchedDependencies['picomatch@4.0.7']).toBe('patches/picomatch@4.0.7.patch');
-    expect(pkg.pnpm.auditConfig.ignoreGhsas).toContain('GHSA-fc5q-39xc-vjpf');
+    const settings = YAML.parse(readFileSync(join(process.cwd(), 'pnpm-workspace.yaml'), 'utf8'));
+    expect(settings.patchedDependencies['picomatch@4.0.7']).toBe('patches/picomatch@4.0.7.patch');
+    expect(settings.auditConfig.ignoreGhsas).toContain('GHSA-fc5q-39xc-vjpf');
   });
 });

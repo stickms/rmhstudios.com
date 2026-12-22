@@ -3,7 +3,7 @@
 
 use std::collections::VecDeque;
 
-use rand::Rng;
+use rand::RngExt;
 use rand_chacha::ChaCha8Rng;
 use rmx_core::{AccountId, Engine, NewOrder, OrderType, Price, Qty, Side, SymbolId, TimeInForce, Ts, Venue};
 

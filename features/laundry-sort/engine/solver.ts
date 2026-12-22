@@ -277,7 +277,6 @@ export class ClothWorld {
   /** Flat particle slot → garment index, and → particle index within it. */
   private readonly flatGarment = new Int32Array(MAX_PARTICLES);
   private readonly flatParticle = new Int32Array(MAX_PARTICLES);
-  private flatCount = 0;
   /** Per-garment arena broadphase result — indices into `arena.colliders`. */
   private readonly boxCandidates: Int32Array;
 
@@ -847,7 +846,6 @@ export class ClothWorld {
         this.flatParticle[k] = i;
       }
     }
-    this.flatCount = k;
     return k;
   }
 

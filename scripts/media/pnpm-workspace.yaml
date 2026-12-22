@@ -1,0 +1,9 @@
+# Its own workspace, not part of the root's: installed alone in the image build's media stage.
+packages:
+  - '.'
+
+allowBuilds:
+  esbuild: false
+  sharp: false
+
+minimumReleaseAge: 1440

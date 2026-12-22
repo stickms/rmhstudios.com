@@ -56,7 +56,7 @@ picomatch version in the lockfile is not the patched one.
 
 # TanStack Router `<Script>`: nonce-hidden inline scripts ran again on every navigation
 
-`@tanstack/react-router@1.170.46` `Asset.tsx` `Script` keeps a head script from running twice by looking for an inline
+`@tanstack/react-router@1.171.0` `Asset.tsx` `Script` keeps a head script from running twice by looking for an inline
 script in the document with the same text, type and nonce. It read the nonce with `getAttribute('nonce')`, but browsers
 blank a connected element's `nonce` content attribute (nonce hiding; the value stays on the `.nonce` property), so on a
 page served with a CSP nonce no script ever matched. Root `head()` returns new `attrs` objects on each navigation, so the

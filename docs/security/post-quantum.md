@@ -46,7 +46,7 @@ Status: **PQ** = already post-quantum or quantum-safe at its key size; **classic
 | Plain HTTP, Cloudflare edge to Apache `:80` | `deploy/apache/rmhstudios.conf`, `wiki.rmhstudios.com.conf`, `status.rmhstudios.com.conf` | **None**: not even classical TLS | Origin TLS 1.3 with `X25519MLKEM768`, or a cloudflared tunnel ([below](#cloudflare-to-origin)) |
 | Apache to Node, Postgres, Redis | `localhost` / the compose network on the same host | No network hop | None |
 | Outbound TLS from Node (Stripe, Discord, R2 via the S3 SDK, AI provider, OAuth token exchange, web push delivery, email) | Node 26.13.1, OpenSSL 3.5.9, `tls.DEFAULT_ECDH_CURVE = 'auto'` | **PQ offered** by default; negotiated where the server supports it, else X25519 | Pinned by `lib/__tests__/post-quantum-tls.test.ts`; never set `ecdhCurve` without `X25519MLKEM768` |
-| Outbound TLS from Go (`status`, `assets`) | `go-services/go.mod`: go 1.26.8, toolchain go1.27.1 | **PQ offered**: `crypto/tls` enables `X25519MLKEM768` when `CurvePreferences` is nil (Go 1.24+) | Never set `CurvePreferences` without it, or `GODEBUG=tlsmlkem=0` |
+| Outbound TLS from Go (`status`, `assets`) | `go-services/go.mod`: go 1.26.8, toolchain go1.27.5 | **PQ offered**: `crypto/tls` enables `X25519MLKEM768` when `CurvePreferences` is nil (Go 1.24+) | Never set `CurvePreferences` without it, or `GODEBUG=tlsmlkem=0` |
 | Host tools: `aws` CLI (backup upload), `curl` (on-call check-ins) | System OpenSSL on the VPS | Classical on an OpenSSL 3.0 host | Backups are now encrypted before upload (below); OS upgrade to OpenSSL 3.5 fixes the rest |
 | Database dumps to R2 | `deploy/backup/pg-backup.sh` | Was plaintext (R2 server-side encryption only). Now **PQ** when `BACKUP_AGE_RECIPIENTS_FILE` is set: age 1.3+, `age1pq1` (ML-KEM-768 + X25519) recipients only | Install age and the recipient, then set `BACKUP_REQUIRE_ENCRYPTION=1` (`deploy/backup/README.md`, "Encrypt the dumps") |
 | Provider OAuth access/refresh/id tokens | `account` table; `lib/auth.ts` `account.encryptOAuthTokens` | Were plaintext. Now XChaCha20-Poly1305, key = SHA-256(`BETTER_AUTH_SECRET`): **PQ** (256-bit) | Old rows are re-encrypted on the user's next provider sign-in; optional one-off cleanup below |
@@ -133,7 +133,7 @@ firewall-allowlist upkeep that the current mod_remoteip comment depends on.
 - Node 26 bundles OpenSSL 3.5.9, whose default group list sends an `X25519MLKEM768` key share first.
   `lib/__tests__/post-quantum-tls.test.ts` runs a loopback TLS 1.3 handshake (TLS-PSK: offline, no certificate) and
   fails if the runtime stops negotiating it.
-- The production images run the same Node version (`node:26.13.1-alpine`). To confirm their OpenSSL, run
+- The production images run the same Node version (`node:26.15.1-alpine`). To confirm their OpenSSL, run
   `docker compose exec web node -p process.versions.openssl`.
 - **Go.** `crypto/tls` offers `X25519MLKEM768` by default when `Config.CurvePreferences` is nil (Go 1.24+; the module
   is on go 1.26). No Go code sets `CurvePreferences` or `GODEBUG=tlsmlkem=0`.

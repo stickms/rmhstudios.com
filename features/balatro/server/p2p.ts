@@ -147,7 +147,9 @@ function emitTo<K extends BalatroS2CEvent>(
   payload: BalatroS2CPayload<K>,
 ): void {
   if (!socketId) return;
-  io.sockets.sockets.get(socketId)?.emit(event, payload);
+  // Named as a plain string: the server has no event map, and TypeScript 7.1 no longer resolves its default map for a generic K.
+  const name: string = event;
+  io.sockets.sockets.get(socketId)?.emit(name, payload);
 }
 
 function fail(socket: Socket, event: string, code: BalatroHubErrorCode, heldCode?: string): void {

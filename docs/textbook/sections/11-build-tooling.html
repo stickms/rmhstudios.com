@@ -235,26 +235,23 @@ build:linux_arm64 --platforms=@rules_go//go/toolchain:linux_arm64</code></pre>
 </p>
 
 <pre><code># pnpm-workspace.yaml (excerpt)
-ignoredBuiltDependencies:
-  - '@prisma/engines'
-  - prisma
-  - sharp
-  - unrs-resolver
-onlyBuiltDependencies:
-  - esbuild
-  - '@swc/core'</code></pre>
+allowBuilds:
+  '@prisma/engines': false
+  '@swc/core': true
+  esbuild: true
+  prisma: false
+  sharp: false</code></pre>
 
 <p>
-  A companion
-  <code>.npmrc</code>
+  The same file
   hoists the generated Prisma client to the top-level
   <code>node_modules/.prisma/</code>
   so the production server bundle can resolve it at runtime — a concrete example of monorepo plumbing the build must get
   right:
 </p>
 
-<pre><code># .npmrc
-public-hoist-pattern[]=.prisma*</code></pre>
+<pre><code>publicHoistPattern:
+  - '.prisma*'</code></pre>
 
 <p>
   On the Go side, the whole module lives under

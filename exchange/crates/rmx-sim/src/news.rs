@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 use crate::instruments::{Sector, INSTRUMENTS};
 

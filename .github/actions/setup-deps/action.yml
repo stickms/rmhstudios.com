@@ -15,9 +15,9 @@
 # lockfile, every workspace package.json (listed explicitly — a `**/package.json`
 # glob is re-evaluated by the cache's post step, AFTER node_modules exists, and
 # walking 1.9 GB of it cost ~10 s per job; keep this list in step with
-# pnpm-workspace.yaml), .npmrc / pnpm-workspace.yaml, the
+# pnpm-workspace.yaml), pnpm-workspace.yaml itself, the
 # Node version, the OS/arch — and the Prisma schema, because `prisma generate`
-# writes the client INTO node_modules (.prisma, hoisted by .npmrc). No
+# writes the client INTO node_modules (.prisma, hoisted by pnpm-workspace.yaml). No
 # restore-keys: a partial match would be a stale tree, which is worse than a
 # clean install.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -30,7 +30,7 @@ runs:
     - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
     # Node from .nvmrc, which matches the production Dockerfile. No `cache: pnpm` here:
     # the store is only needed on a node_modules miss, restored below.
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: .nvmrc
     # Restore everywhere, SAVE only from main. Each saved tree is ~1.9 GB, so every PR or merge-queue run
@@ -45,7 +45,7 @@ runs:
           node_modules
           rmhcode/node_modules
           docs/*/build/node_modules
-        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'package.json', 'rmhcode/package.json', 'docs/*/build/package.json', '.npmrc', 'pnpm-workspace.yaml', 'patches/*.patch', 'prisma/schema/**', 'prisma.config.ts') }}
+        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'package.json', 'rmhcode/package.json', 'docs/*/build/package.json', 'pnpm-workspace.yaml', 'patches/*.patch', 'prisma/schema/**', 'prisma.config.ts') }}
     - name: Locate the pnpm store
       if: steps.nm.outputs.cache-hit != 'true'
       id: store

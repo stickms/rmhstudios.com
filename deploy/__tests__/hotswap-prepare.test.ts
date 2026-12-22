@@ -91,7 +91,8 @@ esac`);
     let out = '';
     child.stdout!.on('data', (d) => (out += d));
     child.stderr!.on('data', (d) => (out += d));
-    const ended = new Promise<number | null>((done) => child.on('exit', (code) => done(code)));
+    // 'close', not 'exit': 'exit' can fire while the script's last lines are still in the pipe, and `out` is read below.
+    const ended = new Promise<number | null>((done) => child.on('close', (code) => done(code)));
     for (let i = 0; i < 200 && !existsSync(join(dir, 'run-started')); i++) await new Promise((r) => setTimeout(r, 25));
     expect(existsSync(join(dir, 'run-started')), out).toBe(true);
     child.kill('SIGTERM');
