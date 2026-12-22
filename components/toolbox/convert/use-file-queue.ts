@@ -222,6 +222,9 @@ export function useFileQueue(options: FileQueueOptions) {
               reportClientError(new Error(`File tool failed: ${item.sources ? 'combine' : item.kind} .${extensionOf(item.file.name).slice(0, 8)} to ${item.target}`), {
                 source: 'toolbox:file-tools',
               });
+            } else if (reason === 'start-failed') {
+              // The browser's own words about the converter, which has not been given the file yet.
+              reportClientError(new Error(`Converter did not start: ${err instanceof JobError ? err.detail : ''}`), { source: 'toolbox:file-tools' });
             }
           }
         }
