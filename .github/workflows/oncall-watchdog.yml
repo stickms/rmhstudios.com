@@ -15,11 +15,11 @@
 #   - `wrangler deploy` never sets or prints Worker secrets: DISCORD_BOT_TOKEN,
 #     ONCALL_SIGNING_SECRET and ONCALL_WEBHOOK_URL stay as set by hand.
 #   - wrangler comes from deploy/oncall-watchdog's own pnpm-lock.yaml
-#     (installed with --frozen-lockfile --ignore-workspace), so it and every
+#     (installed with --frozen-lockfile), so it and every
 #     package under it are pinned by version and integrity hash: nothing is
 #     resolved fresh in the job that holds the token. Never `npx wrangler@...`
 #     here, which resolves wrangler's dependencies anew on every run. Only
-#     esbuild and workerd may run install scripts (its package.json). Actions
+#     esbuild and workerd may run install scripts (its pnpm-workspace.yaml). Actions
 #     are pinned by SHA, like every other workflow here, and no job restores a
 #     cache into the deploy.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -66,7 +66,7 @@ jobs:
         run: node node_modules/oxlint/bin/oxlint -c .oxlintrc.json deploy/oncall-watchdog
       - name: Install wrangler from the watchdog's lockfile
         working-directory: deploy/oncall-watchdog
-        run: pnpm install --frozen-lockfile --ignore-workspace
+        run: pnpm install --frozen-lockfile
       - name: Bundle (dry run)
         working-directory: deploy/oncall-watchdog
         run: ./node_modules/.bin/wrangler deploy --dry-run --outdir "$RUNNER_TEMP/oncall-bundle"
@@ -89,7 +89,7 @@ jobs:
       # Before the token is in any step's environment.
       - name: Install wrangler from the watchdog's lockfile
         working-directory: deploy/oncall-watchdog
-        run: pnpm install --frozen-lockfile --ignore-workspace
+        run: pnpm install --frozen-lockfile
       - name: Deploy
         working-directory: deploy/oncall-watchdog
         env:

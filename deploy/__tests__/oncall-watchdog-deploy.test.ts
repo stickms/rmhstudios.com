@@ -15,7 +15,7 @@ const read = (path: string) => readFileSync(resolve(root, path), 'utf8');
 type Step = { name?: string; uses?: string; run?: string; with?: Record<string, unknown>; env?: Record<string, string>; 'working-directory'?: string };
 type Job = { steps: Step[]; environment?: string };
 const workflow = YAML.parse(read('.github/workflows/oncall-watchdog.yml')) as { jobs: Record<string, Job> };
-const INSTALL = 'pnpm install --frozen-lockfile --ignore-workspace';
+const INSTALL = 'pnpm install --frozen-lockfile';
 
 describe('oncall-watchdog deploy', () => {
   it('never fetches a package outside a lockfile', () => {

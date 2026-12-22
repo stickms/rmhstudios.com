@@ -12,14 +12,14 @@ Sourced from the repo as of the Bazel migration (PR #142) and the Go microservic
 make bootstrap        # runs scripts/preflight.sh — installs bazelisk, pnpm, node, helm
 ```
 
-- Installs **bazelisk** (pinned to Bazel `7.4.1` via `.bazelversion`). Always use `bazelisk`/`make`, never system `bazel`.
+- Installs **bazelisk** (pinned to Bazel `9.4.0` via `.bazelversion`). Always use `bazelisk`/`make`, never system `bazel`.
 - **Go is NOT required locally** — `rules_go` ships a hermetic Go 1.23 SDK.
 - **Docker is a hard requirement** for any image build — `preflight.sh` hard-fails if the binary is missing or the daemon isn't running.
 - `./scripts/preflight.sh --guard` is the fast check that runs automatically before `build`/`images`/`push`/`prod`/`test`: installs cheap tools, only warns on node/helm, always hard-fails on docker.
 
 ### Pinned versions / config
 
-- `.bazelversion` → `7.4.1`; `.bazeliskrc` → `USE_BAZEL_VERSION=7.4.1`
+- `.bazelversion` → `9.4.0`; `.bazeliskrc` → `USE_BAZEL_VERSION=9.4.0`
 - `.bazelrc`: `--enable_bzlmod`, `--disk_cache=~/.cache/bazel-disk`, `--incompatible_strict_action_env`, `test --test_output=errors`, plus `build:linux_amd64` / `build:linux_arm64` platform configs.
 - `MODULE.bazel`: `rules_go 0.50.1`, `gazelle 0.39.1`, `rules_oci 2.0.0`, `rules_pkg 1.0.1`, `aspect_bazel_lib 2.8.1`; hermetic Go SDK `1.23.0`; base image `distroless_base` by digest; `base_chromium` / `base_git` from `ghcr.io/rmhstudios/...:latest`.
 

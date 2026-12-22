@@ -83,7 +83,7 @@ is sent to them.
    integrity hash, as in the workflow; never `npx wrangler@…`, which resolves
    its dependencies fresh while holding your Cloudflare login:
    ```bash
-   pnpm install --dir deploy/oncall-watchdog --frozen-lockfile --ignore-workspace
+   pnpm install --dir deploy/oncall-watchdog --frozen-lockfile
    wrangler() { deploy/oncall-watchdog/node_modules/.bin/wrangler "$@"; }
    wrangler login
    wrangler deploy --config deploy/oncall-watchdog/wrangler.toml
@@ -92,7 +92,7 @@ is sent to them.
    wrangler secret put ONCALL_WEBHOOK_URL    --config deploy/oncall-watchdog/wrangler.toml   # fallback
    ```
    To move wrangler, change its exact version in `package.json` and run
-   `pnpm install --dir deploy/oncall-watchdog --ignore-workspace --lockfile-only`.
+   `pnpm install --dir deploy/oncall-watchdog --lockfile-only`.
 5. **Verify the gates reject unsigned callers — before anything else:**
    ```bash
    # Must be 401 {"error":"missing or malformed signature headers"}
