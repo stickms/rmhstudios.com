@@ -208,6 +208,9 @@ export interface Catalog {
 
 export const ICON_BASE = 'https://steamcdn-a.akamaihd.net/apps/440/icons/';
 
+/** The item's icon as the asset sync publishes it: a picture, by defindex. */
+export const syncedIconUrl = (defindex: number | string) => `/api/tf2-loadout/icons/${defindex}`;
+
 export function iconUrl(item: Pick<CatalogItem, 'i'>): string | null {
   if (!item.i) return null;
   return /^https?:\/\//.test(item.i) ? item.i : ICON_BASE + item.i;

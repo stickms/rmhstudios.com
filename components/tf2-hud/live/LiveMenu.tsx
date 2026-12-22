@@ -22,6 +22,8 @@ import {
 import { buildMenuScreen, loadoutClass, menuStep, openMenu, type MenuScene, type MenuView } from '@/lib/tf2-game/client/flow/menu-screens';
 import { TF_CLASSES, type CatalogItem, type TfClass } from '@/lib/tf2-loadout/catalog-types';
 import { ArrivalSuspense } from '@/components/ui/arrive';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { motionStill } from '@/lib/core/motion-still';
 import { useCatalog } from '@/lib/tf2-loadout/use-catalog';
 import { ItemIcon } from '../loadout/ItemTile';
 
@@ -52,6 +54,7 @@ export default function LiveMenu({
   onQuit: () => void;
 }) {
   const { t } = useTranslation('c-tf2-hud');
+  const fmt = useLocaleFormat();
   const [now] = useState(() => new Date());
   const { readText } = art.source;
   const characters = readText(CHARACTER_BACKGROUNDS_FILE);
@@ -65,7 +68,7 @@ export default function LiveMenu({
   const [ad, setAd] = useState(0);
   const [still, setStill] = useState(false);
   useEffect(() => {
-    if (still || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (still || motionStill()) return undefined;
     const id = window.setTimeout(() => setAd((n) => n + 1), AD_SECONDS * 1000);
     return () => window.clearTimeout(id);
   }, [ad, still]);
@@ -81,11 +84,11 @@ export default function LiveMenu({
         ? {
             header: art.source.strings.get('mmenu_news') ?? 'News',
             title,
-            date: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            date: fmt.date(now, { month: 'short', day: 'numeric' }),
             body,
           }
         : null,
-    [open, art, title, body, now],
+    [open, art, title, body, now, fmt],
   );
 
   const build = useCallback<SceneScreenProps['build']>(
