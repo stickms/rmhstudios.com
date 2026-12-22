@@ -10,10 +10,12 @@ import { buildDashboard, buildMapInfo, buildMotd, FLOW_FILES, type FlowScene } f
 import {
   AUTO_JOIN_SECONDS,
   canQueue,
+  CASUAL_MODES,
   flowReducer,
   flowWaits,
   initialFlow,
   JOINING_SECONDS,
+  modeOn,
   QUEUE_SECONDS,
   type FlowAction,
   type FlowState,
@@ -85,11 +87,15 @@ describe('the way into a match', () => {
     const camp = run(initialFlow(), 0, { kind: 'mvm-mode', mannUp: false });
     expect(camp.mvm.step).toBe('missions');
     expect(kinds(dash(camp))).toContain('queue');
+    // Its advert goes to Mann Up, and its box ticks.
+    expect(flowReducer(camp, press(dash(camp), 'mvm-mode'), 0).mvm).toMatchObject({ mannUp: true, step: 'tour' });
+    const late = (s: FlowState) => dash(s).targets.find((t) => t.action.kind === 'late')?.checked;
+    expect([late(camp), late(run(camp, 0, { kind: 'late' }))]).toEqual([false, true]);
   });
 
   it('cannot queue with nothing ticked, twice, or while a match is ready', () => {
     let s = initialFlow();
-    for (const mode of s.modes) s = run(s, 0, { kind: 'mode', mode });
+    for (const mode of CASUAL_MODES) s = run(s, 0, { kind: 'mode', mode });
     expect(canQueue(s, 'casual')).toBe(false);
     s = run(initialFlow(), 0, { kind: 'queue', match: 'mvm' });
     expect(run(s, 3, { kind: 'queue', match: 'casual' })).toBe(s);
@@ -113,6 +119,61 @@ describe('its screens', () => {
     const at = (k: string) => play.targets[(kinds(play) as string[]).indexOf(k)].rect;
     expect(at('resume').x + at('resume').w).toBeLessThanOrEqual(at('find').x);
     expect(at('find').x + at('find').w).toBeLessThanOrEqual(at('disconnect').x);
+  });
+
+  it('the Casual list’s "?" opens its help bubbles one by one, and nothing else takes a press meanwhile', () => {
+    let s = run(initialFlow(), 0, { kind: 'find' }, { kind: 'open', panel: 'casual' });
+    s = flowReducer(s, press(dash(s), 'help'), 0);
+    expect(s.help).toBe(0);
+    const first = dash(s);
+    expect(new Set(kinds(first))).toEqual(new Set(['help']));
+    const box = first.scene.nodes.find((n) => n.shown && n.name === 'CasualIntro')!.rect;
+    const tail = first.scene.nodes.find((n) => n.name === 'calloutarrow')!;
+    expect((tail.ops[0] as ImageOp).tail).toHaveLength(3);
+    expect(tail.rect.x + tail.rect.w).toBeGreaterThan(box.x);
+    expect(inside(first)).toBe(true);
+    const shown = (f: FlowScene, name: string) => f.targets.some((t) => t.name === name);
+    expect(shown(first, 'PrevButton')).toBe(false);
+    for (let i = 0; i < 4; i++) s = flowReducer(s, dash(s).targets.find((t) => t.name === 'NextButton')!.action as FlowAction, 0);
+    expect(s.help).toBe(4);
+    const last = dash(s);
+    expect([shown(last, 'NextButton'), shown(last, 'PrevButton')]).toEqual([false, true]);
+    s = run(s, 0, { kind: 'return' });
+    expect(s).toMatchObject({ help: null, panels: ['playlist', 'casual'] });
+  });
+
+  it('the Casual list keeps a selection and brings it back', () => {
+    let s = run(initialFlow(), 0, { kind: 'open', panel: 'casual' }, { kind: 'mode', mode: 'ctf' });
+    s = flowReducer(s, press(dash(s), 'save-maps'), 0);
+    s = run(s, 0, { kind: 'mode', mode: 'ctf' }, { kind: 'mode', mode: 'pl' });
+    s = flowReducer(s, press(dash(s), 'restore-maps'), 0);
+    expect([modeOn(s, 'ctf'), modeOn(s, 'pl')]).toEqual([false, true]);
+  });
+
+  it('View Maps unfolds a mode’s maps, each with its own box, and the list scrolls to its end', () => {
+    let s = run(initialFlow(), 0, { kind: 'open', panel: 'casual' });
+    const shut = dash(s);
+    const unfold = shut.targets.filter((t) => t.action.kind === 'unfold');
+    expect(unfold.length).toBeGreaterThan(2);
+    expect(unfold.every((t) => t.expanded === false)).toBe(true);
+    s = run(s, 0, { kind: 'unfold', mode: 'ctf' });
+    const open = dash(s);
+    const maps = open.targets.filter((t) => t.action.kind === 'map');
+    expect(maps.map((t) => t.action.kind === 'map' && t.action.map).sort()).toEqual(['ctf_2fort', 'ctf_turbine']);
+    expect(open.scroll!.max).toBeGreaterThan(shut.scroll!.max);
+    s = flowReducer(s, maps[0].action as FlowAction, 0);
+    expect(s.maps.size).toBe(8);
+    expect(modeOn(s, 'ctf')).toBe(true);
+    s = flowReducer(s, maps[1].action as FlowAction, 0);
+    expect(modeOn(s, 'ctf')).toBe(false);
+    // Past the end is the end: the last mode's button is on screen there.
+    const end = dash(run(s, 0, { kind: 'scroll', to: 9999 }));
+    expect(end.scroll).toEqual({ at: open.scroll!.max, max: open.scroll!.max });
+    expect(end.targets.some((t) => t.action.kind === 'unfold' && t.action.mode === 'pl')).toBe(true);
+    expect(end.targets.filter((t) => t.action.kind === 'scroll')).toHaveLength(1);
+    expect(inside(end)).toBe(true);
+    s = run(s, 0, { kind: 'mode', mode: 'all' });
+    expect(canQueue(s, 'casual')).toBe(false);
   });
 
   it('the queue drops in with what is queued for, and can be left', () => {
@@ -145,7 +206,7 @@ describe('its screens', () => {
     expect(frame('ExpandableList').x).toBeLessThan(frame('CasualCriteria').x);
     expect(kinds(f)).toEqual(expect.arrayContaining(['return', 'close', 'queue']));
     expect(kinds(f)).not.toContain('open');
-    expect(f.targets.filter((t) => t.action.kind === 'mode').map((t) => t.checked)).toEqual([true, true, true, true, true]);
+    expect(f.targets.filter((t) => t.action.kind === 'mode').every((t) => t.checked)).toBe(true);
   });
 
   it('a match is ready: join it, or it joins by itself', () => {

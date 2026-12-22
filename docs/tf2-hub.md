@@ -862,11 +862,15 @@ current:
 | What                                                                                                                     | Where                                 | Built by                          |
 | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | --------------------------------- |
 | Item 3D models (GLB, textures baked in as WebP)                                                                          | `tf2-models/<defindex>[_<class>].glb` | `scripts/tf2-assets/convert.py`   |
-| Item inventory icons (the pictures on the item tiles, WebP)                                                              | `tf2-icons/<defindex>.webp`           | `scripts/tf2-assets/icons.py`     |
+| Item inventory icons (the item tiles' pictures, up to 256 px)                                                              | `tf2-icons/<defindex>.webp`           | `scripts/tf2-assets/icons.py`     |
 | War paint scripts and pattern textures                                                                                   | `tf2-paintkits/`                      | `scripts/tf2-assets/paintkits.py` |
 | HUD editor base: panels, schemes, materials **and textures**, and the game's localisation (`resource/tf_<language>.txt`) | `tf2-hud-base/<path>`                 | `scripts/tf2-assets/hud.py`       |
 | Unusual particle graphs, materials and animated textures                                                                 | `tf2-particles/`                      | `scripts/tf2-assets/particles.py` |
 | One state file per channel                                                                                               | `<channel>/_state.json`               | `scripts/tf2-assets/publish.ts`   |
+
+The workflow's `menu-shapes` job publishes the 3D models of TF2's menus without their textures
+(`tf2-game/mdl/menu-shapes.json`), from the free dedicated server, which needs no Steam account. It runs once. The menus
+use them until the main job has published the full models, which needs the Steam login.
 
 **Why
 a

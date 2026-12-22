@@ -102,6 +102,8 @@ export type MenuAction =
     }
   | {
       kind: 'loadout';
+      /** The class picked out in the class menu. */
+      cls?: ClassChoice;
     };
 
 const CLOSE = new Set(['close', 'cancel', 'vguicancel', 'cancelmenu', 'back']);
@@ -194,9 +196,20 @@ export interface MenuInput {
   team?: number;
 }
 
+/** A team button's 3D door (`CTFTeamButton`): it opens for the pointer, unless the team cannot be joined. */
+export interface MenuDoor {
+  button: string;
+  /** The model panel's name. */
+  model: string;
+  shut: boolean;
+}
+
 export interface MenuResult {
   scene: Scene;
   targets: MenuTarget[];
+  doors?: MenuDoor[];
+  /** The class the class menu has picked out. */
+  chosen?: ClassChoice;
 }
 
 const TEAM_HOTKEY: Readonly<Record<TeamChoice, number>> = {
@@ -352,34 +365,6 @@ export function buildMenu(input: MenuInput): MenuResult {
 
 /* ── team menu (CTFTeamMenu) ── */
 
-/** The 3D doors are not drawn (no model panels in game); a flat door in each team's colour stands in. */
-const DOOR: Readonly<Record<TeamChoice, Rgba>> = {
-  blue: {
-    r: 91,
-    g: 122,
-    b: 140,
-    a: 255,
-  },
-  red: {
-    r: 189,
-    g: 59,
-    b: 59,
-    a: 255,
-  },
-  auto: {
-    r: 118,
-    g: 107,
-    b: 94,
-    a: 255,
-  },
-  spectator: {
-    r: 72,
-    g: 70,
-    b: 66,
-    a: 255,
-  },
-};
-
 function buildTeamMenu(input: MenuInput): MenuResult {
   const file = MENU_FILES.team;
   const rows = input.state.scoreboard;
@@ -408,28 +393,20 @@ function buildTeamMenu(input: MenuInput): MenuResult {
       : false,
     // Mann vs. Machine's robots have the BLU door to themselves; no server here limits the teams otherwise.
   ).filter((t) => !(input.state.mvm && t.action.kind === 'team' && t.action.team === 'blue'));
-  for (const t of targets) {
-    if (t.action.kind !== 'team') continue;
-    const node = scene.nodes.find((n) => n.id === t.id);
-    if (!node) continue;
-    const c = DOOR[t.action.team];
-    const lit = input.hover === t.name;
-    node.ops = [
-      {
-        t: 'rect',
-        rect: node.rect,
-        fill: {
-          ...c,
-          a: lit ? 170 : 95,
-        },
-        radius: 0,
-      },
-      ...node.ops,
-    ];
+  // `associated_model`: the door each button opens, whoever the button is for.
+  const doors: MenuDoor[] = [];
+  for (const e of scene.nodes) {
+    if (!/teambutton/i.test(e.control) || !e.shown) continue;
+    // `CTFTeamButton::ApplySchemeSettings`: no background in any state, only the number.
+    e.ops = e.ops.filter((o) => o.t === 'text');
+    const button = e.keyPath[e.keyPath.length - 1] ?? e.name;
+    const model = blockProps(text, input.source, button)?.get('associated_model')?.toLowerCase();
+    if (model) doors.push({ button, model, shut: !targets.some((t) => t.id === e.id) });
   }
   return {
     scene,
     targets,
+    doors,
   };
 }
 
@@ -457,8 +434,9 @@ function classTips(
   const w = (list?.num('wide', 235) ?? 235) - TIPS_BUFFER - TIPS_BAR / screenScale(screen);
   const block = blockProps(item, source, 'ClassTipsItemPanel');
   const h = block?.num('tall', 30) ?? 30;
-  // The words stretch with the row (`autoResize 3`).
-  const wide = (blockProps(item, source, 'TipLabel')?.num('wide', 140) ?? 140) + w - (block?.num('wide', 160) ?? 160);
+  // The words stretch with the row (`autoResize 3`), and stop at its end, where the row cuts them off.
+  const label = blockProps(item, source, 'TipLabel');
+  const wide = Math.min((label?.num('wide', 140) ?? 140) + w - (block?.num('wide', 160) ?? 160), w - (label?.num('xpos', 25) ?? 25));
   const out: SceneEmbed[] = [];
   const count = Number(source.strings.get(`classtips_${id}_count`)) || 0;
   for (let i = 1; i <= count; i++) {
@@ -513,10 +491,10 @@ function buildClassMenu(input: MenuInput): MenuResult {
     if (n === 'resetbutton') return false;
     if (n === 'countlabel') return mates.length > 0;
     if (n.startsWith('countimage')) return Number(n.slice('countimage'.length)) < mates.length;
-    // MvM upgrades, the first-run explanation and the 3D model are not this game's.
+    // MvM upgrades and the first-run explanation are not this game's.
     if (n.startsWith('mvmupgradeimage') || n === 'startexplanation') return false;
     if (n === 'localplayerimage' || n === 'localplayerbg') return picked && (local?.team ?? 0) >= 2;
-    if (n === 'tfplayermodel' || n === 'classhighlightpanel') return false;
+    if (n === 'classhighlightpanel') return false;
     if (n === 'editloadoutbutton') return chosen !== 'random';
     return undefined;
   };
@@ -552,10 +530,11 @@ function buildClassMenu(input: MenuInput): MenuResult {
   const scene = buildScene(ctx, [file]);
   const text = ctx.readText(file) ?? '';
   const targets = targetsOf(scene, file, text, input.source, (a) => a.kind === 'class' && a.cls === mine);
-  for (const t of targets) t.preselected = t.action.kind === 'class' && t.action.cls === (mine || 'heavy');
+  for (const t of targets) t.preselected = t.action.kind === 'class' && t.action.cls === chosen;
   return {
     scene,
     targets,
+    chosen: chosen as ClassChoice,
   };
 }
 

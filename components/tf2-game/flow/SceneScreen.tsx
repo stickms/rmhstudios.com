@@ -4,7 +4,8 @@
  * Hovering or focusing one draws its armed look. Where a finger could not hit them (a phone) the same
  * buttons are listed at 44 px beside the picture.
  *
- * It paints when what it shows changes (a press, a hover, an edit of the file, a texture arriving): no loop.
+ * It paints when what it shows changes (a press, a hover, an edit of the file, a texture arriving), and frame
+ * by frame only while a 3D model on it moves.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -44,7 +45,8 @@ export interface SceneScreenProps {
     hover: string | null;
     hasImage: (path: string) => boolean | undefined;
   }) => FlowScene;
-  onAction: (action: FlowTarget['action']) => void;
+  /** A press, with the button's id. */
+  onAction: (action: FlowTarget['action'], id: string) => void;
   /** The screen's accessible name. */
   title: string;
   /** Its depth among what the HUD has on screen (custom-hud/drawn.ts). */
@@ -53,12 +55,16 @@ export interface SceneScreenProps {
   cover?: boolean;
   onOutside?: () => void;
   onBack?: () => void;
+  /** The wheel turned over it, in pixels down. */
+  onWheel?: (built: FlowScene, dy: number) => void;
   /** Focus its first button when it opens. */
   focusFirst?: boolean;
   /** The menu behind this one lists that button already, so a phone's list leaves it out. */
   listedBehind?: (action: FlowTarget['action']) => boolean;
   /** Page pieces over the picture (an item's icon, a 3D model), placed from the scene. Not pressable. */
   overlay?: (built: FlowScene) => ReactNode;
+  /** Fields to type in, over the text boxes the picture has. */
+  field?: (built: FlowScene) => ReactNode;
   /** What it says, for screen readers (the canvas is a picture of it). */
   text?: string;
   className?: string;
@@ -73,9 +79,11 @@ export default function SceneScreen({
   cover = false,
   onOutside,
   onBack,
+  onWheel,
   focusFirst = false,
   listedBehind,
   overlay,
+  field,
   text,
   className,
 }: SceneScreenProps) {
@@ -153,7 +161,8 @@ export default function SceneScreen({
       style={above !== undefined ? { left: t.rect.x, top: t.rect.y, width: t.rect.w, height: t.rect.h, zIndex: above + 1 } : undefined}
       aria-label={above !== undefined ? label(t) : undefined}
       aria-pressed={t.checked}
-      onClick={() => onAction(t.action)}
+      aria-expanded={t.expanded}
+      onClick={() => onAction(t.action, t.id)}
       onPointerEnter={() => setHover(t.id)}
       onPointerLeave={() => setHover((h) => (h === t.id ? null : h))}
       onFocus={() => setHover(t.id)}
@@ -177,6 +186,8 @@ export default function SceneScreen({
       role="region"
       aria-label={title}
       onKeyDown={(e) => {
+        // A field keeps its own keys.
+        if (e.target instanceof HTMLInputElement && e.key !== 'Escape') return;
         if (e.key === 'ArrowDown' || e.key === 'ArrowRight') moveFocus(e.currentTarget, 1);
         else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') moveFocus(e.currentTarget, -1);
         else if (e.key === 'Escape' && onBack) onBack();
@@ -184,6 +195,7 @@ export default function SceneScreen({
         e.preventDefault();
         e.stopPropagation();
       }}
+      onWheel={onWheel && built ? (e) => onWheel(built, e.deltaY) : undefined}
       onClick={(e) => {
         if (e.target === e.currentTarget) onOutside?.();
       }}
@@ -196,6 +208,7 @@ export default function SceneScreen({
           width={screen.w}
           height={screen.h}
           className="tf2f-canvas"
+          shows={built.shows}
           z={z}
         />
       ) : null}
@@ -204,6 +217,7 @@ export default function SceneScreen({
           {overlay(built)}
         </div>
       ) : null}
+      {built ? field?.(built) : null}
       {text ? <p className="sr-only">{text}</p> : null}
       {list ? <div className="tf2f-list tf2m-list">{own.filter((t) => !t.minor).filter(firstOf).map((t) => item(t))}</div> : null}
       {placed.filter(({ t }) => !list || !own.includes(t) || t.minor).map(({ t, above }) => item(t, above))}

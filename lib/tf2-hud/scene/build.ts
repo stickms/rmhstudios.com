@@ -18,6 +18,7 @@ import { ALPHA_KEY } from '../anim/style';
 import { placeholderFor } from '../placeholders';
 import type { CondEnv } from '../scheme/cond';
 import { borderOf, pickFont, resolveColor, type Rgba, type Scheme } from '../scheme/scheme';
+import { MODEL_PANEL, modelSpecOf } from './model-spec';
 import { lineWidthOf } from './paint';
 import type { DrawOp, FitFont, HAlign, ImageOp, PanelNode, Scene, TextOp, VAlign } from './types';
 
@@ -400,6 +401,7 @@ function opsFor(
   isFrame: boolean,
   images: Set<string>,
   progress: number,
+  entry: KvNode | null,
 ): DrawOp[] {
   const ops: DrawOp[] = [];
   const scale = screenScale(ctx.screen);
@@ -647,10 +649,12 @@ function opsFor(
       break;
     }
     case 'dynamic': {
+      const model = entry && MODEL_PANEL.test(control) ? modelSpecOf(entry, control, props, ctx) : undefined;
       ops.push({
         t: 'dynamic',
         rect,
         label: control,
+        ...(model ? { model } : {}),
       });
       break;
     }
@@ -977,7 +981,7 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
       const kind = kindOf(control);
       const progress = ctx.progressFor?.(inFile, name) ?? ctx.progress;
       const local = host.vars ? { ...ctx, vars: host.vars } : ctx;
-      const ops = shown ? opsFor(local, kind, control, name, props, rect, isFrame, images, progress) : [];
+      const ops = shown ? opsFor(local, kind, control, name, props, rect, isFrame, images, progress, e) : [];
       const command = shown ? props.get('command') : undefined;
       return {
         id,

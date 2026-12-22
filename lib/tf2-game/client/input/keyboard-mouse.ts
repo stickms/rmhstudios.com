@@ -10,6 +10,10 @@
  * Keys typed into a text field (chat) never reach the game, and nothing does
  * while the state is `suspended`. Losing focus or the lock releases every
  * held key, so a key let go in another window does not stay down.
+ *
+ * Esc under pointer lock is the browser's: it gives the pointer back and the page never sees the key. So a
+ * lock lost while the page still has the focus, and that the page did not end itself (`releasePointer`), is
+ * the menu key.
  */
 
 import type { GameSettings } from '../settings';
@@ -47,12 +51,29 @@ const SWALLOW = new Set([
   'ArrowRight',
 ]);
 
+/** The page ended the lock itself, so losing it is not the player's Esc. */
+let released = false;
+
+/** Gives the pointer back to the page. Whatever ends the game's lock calls this, not `exitPointerLock`. */
+export function releasePointer(doc: Pick<Document, 'pointerLockElement' | 'exitPointerLock'> = document): void {
+  if (!doc.pointerLockElement) return;
+  released = true;
+  doc.exitPointerLock();
+}
+
+/** A browser that does hand the page the Esc that ended the lock does it within this of the lock's end, either side. */
+const SAME_ESC_MS = 400;
+
 export class KeyboardMouseInput {
   /** With a `keyScope`: the last press was on the game. */
   private engaged = true;
   private index = new Map<string, Action[]>();
   private bindsRef: unknown = null;
   private attached = false;
+  private wasLocked = false;
+  /** When Esc last came as a key, and as a lost lock. */
+  private escKey = -Infinity;
+  private escLock = -Infinity;
 
   constructor(private readonly opts: KeyboardMouseOptions) {}
 
@@ -109,7 +130,7 @@ export class KeyboardMouseInput {
   }
 
   unlock(): void {
-    if (this.locked) document.exitPointerLock();
+    if (this.locked) releasePointer();
   }
 
   /**
@@ -144,6 +165,11 @@ export class KeyboardMouseInput {
   };
 
   private onKeyDown = (e: KeyboardEvent): void => {
+    if (e.code === 'Escape') {
+      const now = performance.now();
+      if (now - this.escLock < SAME_ESC_MS) return;
+      this.escKey = now;
+    }
     if (isTextField(e.target) || !this.hasKeys(e.target)) return;
     // Ctrl+W while crouch-walking: the browser only lets a page keep it under the Keyboard Lock API
     // (fullscreen); `lockKeys()` asks for that, otherwise the press still reaches the game here.
@@ -192,8 +218,17 @@ export class KeyboardMouseInput {
 
   private onLockChange = (): void => {
     const locked = this.locked;
-    if (!locked) releaseAll(this.opts.state, 'key');
+    const { state } = this.opts;
+    if (!locked) releaseAll(state, 'key');
     this.opts.onLockChange?.(locked);
+    const now = performance.now();
+    const esc = this.wasLocked && !locked && !released && document.hasFocus() && now - this.escKey >= SAME_ESC_MS;
+    this.wasLocked = locked;
+    released = false;
+    if (!esc || state.suspended || state.cursor) return;
+    this.escLock = now;
+    pushImpulse(state, 'menu');
+    this.opts.onImpulse?.('menu');
   };
 
   attach(): void {

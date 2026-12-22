@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { releasePointer } from '@/lib/tf2-game/client/input/keyboard-mouse';
 import { pickDrawn, type Picked } from '@/lib/tf2-game/client/custom-hud/drawn';
 
 export default function PickLayer({ onPick, onCancel }: { onPick: (picked: Picked) => void; onCancel: () => void }) {
@@ -9,7 +10,7 @@ export default function PickLayer({ onPick, onCancel }: { onPick: (picked: Picke
   const ref = useRef<HTMLButtonElement>(null);
   const [over, setOver] = useState<Picked | null>(null);
   useEffect(() => {
-    document.exitPointerLock?.();
+    releasePointer();
     ref.current?.focus({ preventScroll: true });
   }, []);
   // The layer sits in the scaled stage; the outline is placed on it, in its own px.

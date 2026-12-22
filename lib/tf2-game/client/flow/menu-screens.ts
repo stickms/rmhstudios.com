@@ -23,7 +23,9 @@ import { screenScale, type Rect } from '@/lib/tf2-hud/layout/geometry';
 import { pickFont } from '@/lib/tf2-hud/scheme/scheme';
 import { classBit, TF_CLASSES, type CatalogItem, type Quality, type TfClass } from '@/lib/tf2-loadout/catalog-types';
 import type { SceneSource } from '../custom-hud/scene';
-import { at, build, newFill, targetsOf, text, type Common, type Fill, type FlowScene, type FlowTarget, type Runtime } from './flow-scene';
+import { at, build, newFill, targetsOf, text, type Common, type Fill, type FlowScene, type FlowTarget, type Runtime, tickIn } from './flow-scene';
+import { borderShows, comboItems, combosOf, comboWords, listBackpack, listCatalog, listingStep, listStore, type Listing, type Owned } from './listing';
+import { POPUP_FILE, popupFile } from './popup';
 import { slotPositions } from '../menus/loadout-layout';
 import { STATS_EMBEDDED_FILE } from './loading-files';
 import { fillStats, fillTip } from './stats-scene';
@@ -41,6 +43,18 @@ import {
   WORKSHOP_FILE,
   type OtherKind,
 } from './other-screens';
+import {
+  fillPlayers,
+  isPlayerView,
+  PLAYER_COMMANDS,
+  PLAYER_DIALOG_FILES,
+  playerStep,
+  reasons,
+  withPlayers,
+  type DialogPlayer,
+  type PlayerView,
+} from './player-dialogs';
+import { explanationStep, fillExplanation, inExplanation, withTail } from './explanations';
 
 const ui = (name: string) => `resource/ui/${name}.res`;
 const INFO_FILE = ui('charinfopanel');
@@ -68,6 +82,7 @@ const POPUP = ui('_rmh_menu_popup');
 
 export const MENU_SCREEN_FILES: readonly string[] = [
   ...OTHER_SCREEN_FILES,
+  ...PLAYER_DIALOG_FILES,
   INFO_FILE,
   CLASSES_FILE,
   CLASS_LOADOUT_FILE,
@@ -91,7 +106,7 @@ export const MENU_SCREEN_FILES: readonly string[] = [
 export type StoreTab = 'home' | 'weapons' | 'cosmetics' | 'taunts' | 'tools' | 'maps' | 'bundles';
 export const STORE_TABS: readonly StoreTab[] = ['home', 'weapons', 'cosmetics', 'taunts', 'tools', 'maps', 'bundles'];
 
-export interface StoreView {
+export interface StoreView extends Listing {
   kind: 'store';
   tab: StoreTab;
   /** The front page's list: featured items or starter packs. */
@@ -104,21 +119,27 @@ export interface StoreView {
   checkout: boolean;
 }
 export type MenuView =
-  | { kind: 'items' }
+  /** `help`: the open bubble of its "?", by number. */
+  | { kind: 'items'; help?: number }
+  /** The ConTracker: its introduction, or its map and rewards, which wait for a connection. */
+  | { kind: 'contracts'; screen: 'intro' | 'map' | 'store' }
   | { kind: 'stats'; tip: number }
-  | { kind: 'backpack'; page: number }
+  | ({ kind: 'backpack'; page: number } & Listing)
   | { kind: 'crafting'; filter: number; recipe: number }
-  | { kind: 'armory'; page: number; pick: number }
+  | ({ kind: 'armory'; page: number; pick: number } & Listing)
   | { kind: 'trading' }
   | { kind: 'loadout'; cls: number; taunts: boolean }
   | { kind: 'quit' }
-  | { kind: OtherKind }
+  | { kind: Exclude<OtherKind, 'contracts'> }
+  | PlayerView
   | StoreView;
 
 export const STORE: StoreView = { kind: 'store', tab: 'home', sub: 0, cls: 0, page: 0, cart: [], checkout: false };
 
 /** The screen a main menu command opens (`plainCommand`), when it is one of these. */
 export function openMenu(command: string): MenuView | null {
+  const players = PLAYER_COMMANDS[command];
+  if (players) return players;
   switch (command) {
     case 'open_charinfo':
     case 'open_charinfo_direct':
@@ -136,15 +157,28 @@ export function openMenu(command: string): MenuView | null {
       return { kind: 'quit' };
     default: {
       const kind = OTHER_COMMANDS[command];
+      if (kind === 'contracts') return { kind, screen: 'intro' };
       return kind ? { kind } : null;
     }
   }
 }
 
+const START = { backpack: { page: 0 }, armory: { page: 0, pick: 0 }, store: { page: 0 } } as const;
+
 /** What a press does: the next screen, null when it closes, undefined when it does nothing here. */
 export function menuStep(view: MenuView, command: string, items: readonly CatalogItem[]): MenuView | null | undefined {
   const [verb = '', raw = ''] = command.split(' ');
   const n = Number(raw) || 0;
+  if (isPlayerView(view)) return playerStep(view, command);
+  if (view.kind === 'items' && view.help !== undefined) {
+    const step = command === 'back' ? null : explanationStep(command, view.help);
+    if (step !== undefined) return step === null ? { kind: 'items' } : { ...view, help: step };
+  }
+  if (view.kind === 'backpack' || view.kind === 'armory' || view.kind === 'store') {
+    const list = listingStep(view.kind, view, command);
+    // Another list starts on its first page; opening a drop-down leaves it where it is.
+    if (list) return { ...view, ...list, ...(/^_(search|stock|pick)\b/.test(command) ? START[view.kind] : {}) } as MenuView;
+  }
   if (command === 'back' || command === 'close' || command === 'cancel') {
     if (view.kind === 'store' && view.checkout) return { ...view, checkout: false };
     return view.kind === 'loadout' || view.kind === 'backpack' || view.kind === 'crafting' || view.kind === 'armory' || view.kind === 'trading' ? { kind: 'items' } : null;
@@ -156,6 +190,7 @@ export function menuStep(view: MenuView, command: string, items: readonly Catalo
       if (command === 'crafting') return { kind: 'crafting', filter: 0, recipe: 0 };
       if (command === 'armory') return { kind: 'armory', page: 0, pick: 0 };
       if (command === 'trading') return { kind: 'trading' };
+      if (command === 'show_explanations') return { kind: 'items', help: 0 };
       return undefined;
     case 'loadout':
       if (verb === '_preset') return view;
@@ -175,8 +210,8 @@ export function menuStep(view: MenuView, command: string, items: readonly Catalo
       if (verb === '_recipe') return { ...view, recipe: n };
       return undefined;
     case 'armory': {
-      const last = Math.max(0, Math.ceil(armoryItems(items).length / ARMORY_CELLS) - 1);
-      const to = (page: number) => ({ kind: 'armory' as const, page: Math.max(0, Math.min(last, page)), pick: 0 });
+      const last = Math.max(0, Math.ceil(listCatalog(armoryItems(items), view).length / ARMORY_CELLS) - 1);
+      const to = (page: number) => ({ ...view, page: Math.max(0, Math.min(last, page)), pick: 0 });
       if (verb === '_cell') return { ...view, pick: n };
       if (command === 'nextpage') return to(view.page + 1);
       if (command === 'prevpage') return to(view.page - 1);
@@ -186,6 +221,13 @@ export function menuStep(view: MenuView, command: string, items: readonly Catalo
       if (command === 'skiptoend') return to(last);
       return undefined;
     }
+    case 'contracts':
+      if (command === 'endintro') return { kind: 'contracts', screen: 'map' };
+      // Behind the introduction the two buttons beside the screen change nothing yet.
+      if (command === 'view_map' || command === 'rewards_store')
+        return view.screen === 'intro' ? view : { kind: 'contracts', screen: command === 'view_map' ? 'map' : 'store' };
+      if (verb === '_stage') return view;
+      return closesOther(command) ? null : undefined;
     case 'store': {
       if (verb === '_tab') return { ...STORE, cart: view.cart, tab: STORE_TABS[n] ?? 'home' };
       if (verb === '_nav') return view.tab === 'home' ? { ...view, sub: n, page: 0 } : { ...view, cls: n, page: 0 };
@@ -198,7 +240,6 @@ export function menuStep(view: MenuView, command: string, items: readonly Catalo
       return undefined;
     }
     default:
-      if (verb === '_stage') return view;
       return closesOther(command) ? null : undefined;
   }
 }
@@ -246,6 +287,12 @@ const armoryItems = (items: readonly CatalogItem[]) => listOf(items, 'armory', (
 const sampleQuality = (item: CatalogItem, i: number): Quality =>
   item.q !== 'unique' ? item.q : i % 7 === 3 ? 'strange' : i % 23 === 5 ? 'vintage' : i % 31 === 9 ? 'genuine' : 'unique';
 
+/** What is owned, in the qualities it is owned in; and the stock weapons, one of each. */
+const ownedItems = (items: readonly CatalogItem[]): readonly Owned[] =>
+  backpackItems(items).map((item, i) => ({ item, quality: sampleQuality(item, i) }));
+const stockItems = (items: readonly CatalogItem[]): readonly Owned[] =>
+  listOf(items, 'stock', () => items.filter((i) => i.q === 'normal')).map((item) => ({ item, quality: 'normal' }));
+
 function storeItems(items: readonly CatalogItem[], view: StoreView): readonly CatalogItem[] {
   const tab = listOf(items, `store-${view.tab}-${view.tab === 'home' ? view.sub : ''}`, () => {
     const sold = items.filter((i) => i.q === 'unique');
@@ -267,7 +314,8 @@ function storeItems(items: readonly CatalogItem[], view: StoreView): readonly Ca
     }
   });
   const cls = view.tab === 'home' ? undefined : TF_CLASSES[view.cls - 1];
-  return cls ? listOf(items, `store-${view.tab}-${cls}`, () => tab.filter((i) => i.c & classBit(cls))) : tab;
+  const page = cls ? listOf(items, `store-${view.tab}-${cls}`, () => tab.filter((i) => i.c & classBit(cls))) : tab;
+  return view.tab === 'home' ? page : listStore(page, view, cents);
 }
 
 /** A price in the shop's range for the kind of item. */
@@ -281,8 +329,12 @@ export interface MenuScreenInput extends Common {
   view: MenuView;
   /** The game's items; empty until they have loaded. */
   items: readonly CatalogItem[];
+  /** The loadout page's preset in use, 0 to 3. */
+  preset?: number;
   /** The slots of the class the loadout page shows, in any order, with what is in them. */
   worn?: readonly { key: string; label: string; item?: CatalogItem; quality?: Quality }[];
+  /** The match's players; two samples without one. */
+  players?: readonly DialogPlayer[];
   /** Whether the player is alive in a match ("changes apply when you respawn"). */
   inGame: boolean;
 }
@@ -290,6 +342,8 @@ export interface MenuScreenInput extends Common {
 export interface MenuScene extends FlowScene {
   /** Item icons to lay over the picture. */
   icons: { item: CatalogItem; rect: Rect }[];
+  /** Its search box, for a field to type in. */
+  field?: Rect;
 }
 
 const quoted = (s: string) => `"${s.replace(/["\\\r]/g, ' ').replace(/\n/g, ' ')}"`;
@@ -667,7 +721,7 @@ function fillLoadout(input: MenuScreenInput, p: Page, view: MenuView & { kind: '
       }),
     );
   }
-  // `CLoadoutPresetPanel`: the four presets, the first of them on.
+  // `CLoadoutPresetPanel`: the four presets, the one in use lit.
   const preset = find(source, [PRESET_FILE], 'loadout_preset_panel', 'presetbutton_kv');
   const gap = (2 * units(input, input.screen.w)) / 640;
   const bw = preset?.props.num('wide', 25) ?? 25;
@@ -685,7 +739,7 @@ function fillLoadout(input: MenuScreenInput, p: Page, view: MenuView & { kind: '
           ypos: String(n('item_ypos', 60)),
           labeltext: 'ABCD'[i],
           command: `_preset ${i}`,
-          ...(i ? {} : ACTIVE),
+          ...(i === (input.preset ?? 0) ? ACTIVE : {}),
         },
         preset.inner,
       ),
@@ -701,8 +755,18 @@ function fillLoadout(input: MenuScreenInput, p: Page, view: MenuView & { kind: '
   return { file, panels: framed('class_loadout_panel') };
 }
 
-function fillBackpack(input: MenuScreenInput, p: Page, page: number): SceneEmbed {
+/** The words in the page's drop-downs and its search box (the page lays a field over it to type in). */
+function fillCombos({ source }: Common, fill: Fill, file: string, view: ListView): void {
+  for (const name of combosOf(view.kind))
+    fill.set.set(at(file, name), { [TEXT_KEY]: text(source, ...comboWords(view.kind, view, name)), command: `_drop ${name}` });
+  fill.set.set(at(file, 'NameFilterTextEntry'), { [TEXT_KEY]: '' });
+}
+type ListView = MenuView & { kind: 'backpack' | 'armory' | 'store' };
+const isList = (view: MenuView): view is ListView => view.kind === 'backpack' || view.kind === 'armory' || view.kind === 'store';
+
+function fillBackpack(input: MenuScreenInput, p: Page, view: MenuView & { kind: 'backpack' }): SceneEmbed {
   const { source } = input;
+  const { page } = view;
   const { fill } = p;
   const file = BACKPACK_FILE;
   const frame = find(source, [file], 'backpack_panel')?.props;
@@ -710,12 +774,11 @@ function fillBackpack(input: MenuScreenInput, p: Page, page: number): SceneEmbed
   const template = find(source, [file], 'backpack_panel', 'modelpanels_kv');
   const w = template?.props.num('wide', 54) ?? 54;
   const h = template?.props.num('tall', 42) ?? 42;
-  const own = backpackItems(input.items);
+  const own = listBackpack(ownedItems(input.items), stockItems(input.items), view);
   const left = n('item_backpack_offcenter_x', -288);
   for (let i = 0; i < PAGE_CELLS; i++) {
     const index = page * PAGE_CELLS + i;
-    const item = own[index];
-    const quality = item ? sampleQuality(item, index) : 'normal';
+    const { item, quality } = own[index] ?? { quality: 'normal' as const };
     const name = `Cell${i}`;
     addCell(input, p, template, {
       name,
@@ -723,7 +786,7 @@ function fillBackpack(input: MenuScreenInput, p: Page, page: number): SceneEmbed
       quality,
       x: left + (i % 10) * (w + n('item_backpack_xdelta', 4)),
       y: n('item_ypos', 60) + Math.floor(i / 10) * (h + n('item_backpack_ydelta', 3)),
-      props: { border: `BackpackItem${item && hovered(input) === name ? 'MouseOver' : ''}Border${item ? suffixOf(item, quality) : ''}` },
+      props: { border: `BackpackItem${item && hovered(input) === name ? 'MouseOver' : ''}Border${item && borderShows(view, quality) ? suffixOf(item, quality) : ''}` },
       command: item ? `_cell ${index}` : undefined,
     });
   }
@@ -760,9 +823,8 @@ function fillBackpack(input: MenuScreenInput, p: Page, page: number): SceneEmbed
     );
   }
   fill.set.set(at(file, 'ClassLabel'), { labeltext: '#BackpackTitle' });
-  fill.set.set(at(file, 'SortByComboBox'), { [TEXT_KEY]: text(source, 'Backpack_SortBy_Header', 'Sort Backpack') });
-  fill.set.set(at(file, 'ShowRarityComboBox'), { [TEXT_KEY]: text(source, 'TF_Backpack_ShowQualityBorders', 'Show Quality Color Borders') });
-  fill.set.set(at(file, 'NameFilterTextEntry'), { [TEXT_KEY]: '' });
+  fillCombos(input, fill, file, view);
+  fill.set.set(at(file, 'ShowBaseItemsCheckbox'), { command: '_stock' });
   fill.vars.set('backpackpage', `${page + 1}/${BACKPACK_PAGES}`);
   return { file, panels: framed('backpack_panel') };
 }
@@ -898,7 +960,7 @@ function fillArmory(input: MenuScreenInput, p: Page, view: MenuView & { kind: 'a
   const w = template?.props.num('wide', 70) ?? 70;
   const h = template?.props.num('tall', 49) ?? 49;
   const columns = Math.max(1, n('thumbnails_columns', 4));
-  const all = armoryItems(input.items);
+  const all = listCatalog(armoryItems(input.items), view);
   const left = Number(/^c([+-]?[\d.]+)/i.exec(frame?.get('thumbnails_x') ?? '')?.[1] ?? -300);
   const page = all.slice(view.page * ARMORY_CELLS, (view.page + 1) * ARMORY_CELLS);
   page.forEach((item, i) => {
@@ -917,7 +979,7 @@ function fillArmory(input: MenuScreenInput, p: Page, view: MenuView & { kind: 'a
   const item = page[view.pick];
   const pages = Math.max(1, Math.ceil(all.length / ARMORY_CELLS));
   fill.vars.set('thumbnailpage', `${view.page + 1}/${pages}`);
-  fill.set.set(at(file, 'FilterComboBox'), { [TEXT_KEY]: text(source, 'ArmoryFilter_AllItems', 'All Items') });
+  fillCombos(input, fill, file, view);
   fill.set.set(at(file, 'Data_TextRichText'), { controlname: 'CExLabel', labeltext: item ? `${item.n}: ${item.t}` : '', wrap: '1' });
   if (item) {
     const line = { controlname: 'CExLabel', xpos: '0', wide: '260', textalignment: 'center', centerwrap: '1', visible: '1' };
@@ -1036,7 +1098,6 @@ function fillStorePage(input: MenuScreenInput, p: Page, view: StoreView): SceneE
   const frame = find(source, files, 'StorePage')?.props;
   const n = (k: string, d: number) => frame?.num(k, d) ?? d;
   // Panels written in a `#base` file are set by the file that loads it.
-  const set = (name: string, props: Runtime) => files.forEach((f) => fill.set.set(at(f, name), props));
   const show = (name: string, on: boolean) => files.forEach((f) => fill.gate.set(at(f, name), on));
   const template = find(source, files, 'StorePage', 'modelpanels_kv');
   const w = template?.props.num('wide', 111) ?? 111;
@@ -1113,9 +1174,9 @@ function fillStorePage(input: MenuScreenInput, p: Page, view: StoreView): SceneE
       }),
       view.cls,
     );
-    set('SubcategoryFilterComboBox', { [TEXT_KEY]: text(source, 'Store_ClassFilter_None', 'All Items') });
-    set('SortFilterComboBox', { [TEXT_KEY]: text(source, 'Store_SortType_DateNewest', 'Newest First') });
-    set('NameFilterTextEntry', { [TEXT_KEY]: '' });
+    for (const f of files) fillCombos(input, fill, f, view);
+    show('SubcategoryFilterComboBox', view.tab === 'weapons');
+    show('SubcategoryFiltersLabel', view.tab === 'weapons');
   }
   for (const name of ['CurPageLabel', 'PrevPageButton', 'NextPageButton']) show(name, pages > 1);
   show('ReloadSchemeButton', false);
@@ -1178,17 +1239,45 @@ function fillCart(input: MenuScreenInput, p: Page, view: StoreView): void {
 /* ───────────────────────── the screen ───────────────────────── */
 
 /** Null when the HUD's files have no such screen. */
+/** Mute Players, Report Player and Vote Setup. */
+function buildPlayers(input: MenuScreenInput, view: PlayerView): MenuScene | null {
+  const { source, screen } = input;
+  const { file, fill, combo } = fillPlayers(input, view);
+  if (source.readText(file) === undefined) return null;
+  let scene = build(input, [file], fill);
+  const open = 'drop' in view && view.drop ? scene.nodes.find((n) => n.shown && n.name.toLowerCase() === combo)?.rect : undefined;
+  if (open) {
+    const items = reasons(view).map((words, i) => ({ label: text(source, ...words), command: `_reason ${i}` }));
+    const menu = popupFile(input, items, open, { font: 'HudFontSmallest', row: 14, under: true });
+    scene = build({ ...input, source: { ...source, readText: (path) => (path === POPUP_FILE ? menu : source.readText(path)) } }, [file, POPUP_FILE], fill);
+  }
+  scene = withPlayers(input, view, scene, input.players);
+  const targets = targetsOf(scene, screen, (_n, command) => ({ kind: 'command', command })).filter((t) => !open || t.file === POPUP_FILE);
+  for (const t of targets) {
+    const { command } = t.action as { command: string };
+    if (command === '_reason_open') {
+      t.expanded = false;
+      t.label = text(source, ...(reasons(view)[view.kind === 'mute' ? 0 : view.reason] ?? ['', '']));
+    }
+    if (/^_(player|issue) /.test(command)) t.checked = Number(command.split(' ')[1]) === (command.startsWith('_issue') && view.kind === 'vote' ? view.issue : view.pick);
+  }
+  return { scene, targets, icons: [] };
+}
+
 export function buildMenuScreen(input: MenuScreenInput): MenuScene | null {
   const { view, source, screen } = input;
   const own = buildOther(input, view.kind);
   if (own === null) return null;
   if (own) return { scene: own, targets: targetsOf(own, screen, (_n, command) => ({ kind: 'command', command })), icons: [] };
+  if (isPlayerView(view)) return buildPlayers(input, view);
   const p = newPage();
-  if (view.kind === 'contracts') p.fill = fillContracts(input.hover);
+  if (view.kind === 'contracts') p.fill = fillContracts(input.hover, view.screen);
   else if (view.kind === 'workshop') p.fill = fillWorkshop();
   const { fill } = p;
   const made = [{ file: CELLS }, { file: POPUP }];
   let files: string[];
+  /** The open help bubble's panel. */
+  let bubble: string | null = null;
   if (view.kind === 'store') {
     const count = text(source, 'Store_Cart', '(%s1)', view.cart.length);
     fill.vars.set('storecart', view.checkout ? text(source, 'Store_CartItems', '%s1 items in your cart', view.cart.length) : count);
@@ -1253,7 +1342,7 @@ export function buildMenuScreen(input: MenuScreenInput): MenuScene | null {
   } else {
     files = [INFO_FILE];
     let page: SceneEmbed;
-    if (view.kind === 'backpack') page = fillBackpack(input, p, view.page);
+    if (view.kind === 'backpack') page = fillBackpack(input, p, view);
     else if (view.kind === 'loadout') page = fillLoadout(input, p, view);
     else if (view.kind === 'crafting') page = fillCrafting(input, p, view);
     else if (view.kind === 'armory') page = fillArmory(input, p, view);
@@ -1262,6 +1351,7 @@ export function buildMenuScreen(input: MenuScreenInput): MenuScene | null {
       fillTip(input, fill, STATS_EMBEDDED_FILE, view.tip);
       page = { file: STATS_EMBEDDED_FILE, panels: framed('TFStatsSummary') };
     } else page = fillClasses(input, p);
+    if (view.kind === 'items' && view.help !== undefined) bubble = fillExplanation(input, fill, CLASSES_FILE, 'StartExplanation', view.help);
     fill.gate.set(at(INFO_FILE, 'NotificationsPresentPanel'), false);
     const tabs = [text(source, 'Loadout', 'LOADOUT'), text(source, 'Stats', 'STATS')];
     fillSheet(input, p, INFO_FILE, tabs, view.kind === 'stats' ? 1 : 0, [page, ...made]);
@@ -1274,16 +1364,28 @@ export function buildMenuScreen(input: MenuScreenInput): MenuScene | null {
   if (source.readText(files[0]) === undefined) return null;
   const text_ = new Map([...p.made].map(([file, blocks]) => [file, `"${file}" { ${blocks.join('\n')} }`]));
   const from: Common = { ...input, source: { ...source, readText: (path) => text_.get(path) ?? source.readText(path) } };
-  const scene = build(from, files, fill);
+  let scene = build(from, files, fill);
+  const drop = isList(view) ? view.drop : undefined;
+  if (isList(view) && drop) {
+    const box = scene.nodes.find((n) => n.shown && n.name.toLowerCase() === drop)?.rect;
+    const items = comboItems(view.kind, drop).map(([token, words], i) => ({ label: text(source, token, words), command: `_pick ${drop} ${i}` }));
+    if (box) {
+      text_.set(POPUP_FILE, popupFile(input, items, box, { font: 'HudFontSmallest', row: 14, under: true }));
+      scene = build(from, [...files, POPUP_FILE], fill);
+    }
+  }
+  if (view.kind === 'backpack' && view.stock) scene = { ...scene, nodes: scene.nodes.map((n) => (n.command === '_stock' ? tickIn(input, n) : n)) };
+  if (bubble) scene = withTail(input, scene, CLASSES_FILE, bubble);
   const targets = targetsOf(scene, screen, (_n, command) => ({ kind: 'command', command })).filter(
-    // Behind the trading prompt nothing can be pressed.
-    (t) => view.kind !== 'trading' || t.file === TRADING_FILE,
+    // Behind the trading prompt or a help bubble nothing can be pressed.
+    (t) => (drop ? t.file === POPUP_FILE : bubble ? inExplanation(t, scene, CLASSES_FILE, bubble) : view.kind !== 'trading' || t.file === TRADING_FILE),
   );
   const scale = screenScale(screen);
   const icons: MenuScene['icons'] = [];
   const byName = new Map(p.icons.map((i) => [i.name.toLowerCase(), i]));
   const box = scene.nodes.find((n) => n.file === POPUP && n.name === 'ItemPopup')?.rect;
   const list = scene.nodes.find((n) => n.name === 'ItemListContainerScroller')?.rect;
+  const dropped = scene.nodes.find((n) => n.file === POPUP_FILE)?.rect;
   for (const node of scene.nodes) {
     const icon = node.file === CELLS && node.shown ? byName.get(node.name.toLowerCase()) : undefined;
     if (!icon) continue;
@@ -1291,11 +1393,18 @@ export function buildMenuScreen(input: MenuScreenInput): MenuScene | null {
     const rect = { x: node.rect.x + inset.x * scale, y: node.rect.y + inset.y * scale, w: inset.w * scale, h: inset.h * scale };
     // The icons lie over the picture: none where the popup covers them, or past the cart's list.
     const hit = (r: Rect) => rect.x < r.x + r.w && r.x < rect.x + rect.w && rect.y < r.y + r.h && r.y < rect.y + rect.h;
-    if ((box && hit(box)) || (list && rect.y + rect.h > list.y + list.h)) continue;
+    if ((box && hit(box)) || (dropped && hit(dropped)) || (list && rect.y + rect.h > list.y + list.h)) continue;
     icons.push({ item: icon.item, rect });
   }
-  for (const t of targets) nameTarget(input, p, t);
-  return { scene, targets, icons };
+  for (const t of targets) {
+    nameTarget(input, p, t);
+    const command = t.action.kind === 'command' ? t.action.command : '';
+    if (command === '_stock' && view.kind === 'backpack') t.checked = !!view.stock;
+    if (command.startsWith('_drop ')) t.expanded = false;
+    if (isList(view) && command.startsWith('_drop ')) t.label = text(source, ...comboWords(view.kind, view, command.slice(6)));
+  }
+  const field = isList(view) && !drop ? scene.nodes.find((n) => n.shown && n.name.toLowerCase() === 'namefiltertextentry')?.rect : undefined;
+  return { scene, targets, icons, field };
 }
 
 const NAMES: Readonly<Record<string, readonly [token: string, words: string]>> = {

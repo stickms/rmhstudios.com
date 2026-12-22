@@ -12,6 +12,9 @@ const inMenu = (a: FlowTarget['action']) =>
   a.kind === 'find' ||
   (a.kind === 'request' && (a.request === 'quit' || a.request === 'resume' || a.request === 'disconnect'));
 
+/** One notch of the wheel, in the HUD's units (`CExScrollingEditablePanel::OnMouseWheeled`). */
+const WHEEL_STEP = 24;
+
 export default function Dashboard({
   art,
   flow,
@@ -47,6 +50,9 @@ export default function Dashboard({
       cover={open || !!state.found}
       listedBehind={open ? undefined : inMenu}
       onOutside={() => send({ kind: 'close' })}
+      onWheel={({ scroll }, dy) => {
+        if (scroll?.max && dy) send({ kind: 'scroll', to: Math.max(0, Math.min(scroll.max, scroll.at + Math.sign(dy) * WHEEL_STEP)) });
+      }}
       onBack={open ? () => send({ kind: 'return' }) : undefined}
     />
   );

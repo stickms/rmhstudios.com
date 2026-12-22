@@ -29,7 +29,7 @@ export function Motd({ art, onNext }: { art: HudArt; onNext: () => void }) {
     [title, body],
   );
   return (
-    <SceneScreen art={art} build={build} onAction={onNext} onBack={onNext} title={title} text={body} z={20} cover focusFirst className="tf2f-join" />
+    <SceneScreen art={art} build={build} onAction={onNext} title={title} text={body} z={20} cover focusFirst className="tf2f-join" />
   );
 }
 
@@ -43,6 +43,6 @@ export function MapInfo({ art, map, onNext, onBack }: { art: HudArt; map: JoinMa
   );
   const act = (a: FlowTarget['action']) => (a.kind === 'request' && a.request === 'back' ? onBack() : onNext());
   return (
-    <SceneScreen art={art} build={build} onAction={act} onBack={onNext} title={map.title} z={20} cover focusFirst className="tf2f-join" />
+    <SceneScreen art={art} build={build} onAction={act} title={map.title} z={20} cover focusFirst className="tf2f-join" />
   );
 }

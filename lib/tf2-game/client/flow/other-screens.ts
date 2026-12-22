@@ -47,13 +47,16 @@ export const closesOther = (command: string) => CLOSES.has(command);
 
 /**
  * The ConTracker switched on for the first time: its introduction, and nothing of a running contract. Each of
- * its three buttons shows its own page while the pointer is on it.
+ * its three buttons shows its own page while the pointer is on it. Past it, the map and the rewards come from
+ * Valve's item server: without one TF2 shows static and says it is connecting (`m_bMapLoaded`).
  */
-export function fillContracts(hover: string | null | undefined): Fill {
+export function fillContracts(hover: string | null | undefined, screen: 'intro' | 'map' | 'store' = 'intro'): Fill {
   const fill = newFill();
   fill.set.set(at(CONTRACTS_FILE, 'QuestMap'), { visible: '1' });
-  for (const name of ['SelectedNodeInfoPanel', 'QuestObjective', 'RewardsShop', 'DisconnetedContainer', 'BlackOverlay', 'StaticBar1', 'StaticBar2', 'StaticOverlay'])
+  for (const name of ['SelectedNodeInfoPanel', 'QuestObjective', 'RewardsShop', 'BlackOverlay', 'StaticBar1', 'StaticBar2', 'StaticOverlay'])
     fill.gate.set(at(CONTRACTS_FILE, name), false);
+  fill.gate.set(at(CONTRACTS_FILE, 'DisconnetedContainer'), screen !== 'intro');
+  fill.gate.set(at(CONTRACTS_FILE, 'Introduction'), screen === 'intro');
   const armed = Number(/HoverButtonStage(\d)/i.exec(hover ?? '')?.[1] ?? 0);
   for (const i of [1, 2, 3])
     fill.set.set(at(CONTRACTS_FILE, `HoverButtonStage${i}`), { controlname: 'CExImageButton', command: `_stage ${i}` });

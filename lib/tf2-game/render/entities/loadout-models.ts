@@ -257,6 +257,18 @@ export class LoadoutModels {
     return undefined;
   }
 
+  /** `pick`, once the list has loaded. */
+  async name(item: number, cls: string | null, style?: number): Promise<string | null> {
+    this.loadIds();
+    await this.idsPromise;
+    return this.pick(item, cls, style) ?? null;
+  }
+
+  /** The part once it has loaded (null: failed or absent). */
+  async part(name: string): Promise<LoadoutPart | null> {
+    return this.peek(name) ?? (await this.parts.get(name)) ?? null;
+  }
+
   private async load(name: string): Promise<LoadoutPart | null> {
     const gltf = await this.loader.loadAsync(this.source.url(name));
     // The materials the meshes actually carry (the loader hands meshes its own variants of the

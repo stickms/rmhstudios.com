@@ -36,6 +36,33 @@
 .tf2f-overlay > * {
   position: absolute;
 }
+/* An item's picture as its panel draws it: the middle 82 of the square's 128 rows fill the panel's height. */
+.tf2f-item {
+  overflow: hidden;
+}
+.tf2f-item > img {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: auto;
+  max-width: none;
+  height: calc(100% * 128 / 82);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+/* Over the text box the picture has (`TextEntry`): its colours are the picture's, dark words on cream. */
+.tf2f-field {
+  position: absolute;
+  z-index: 1;
+  padding-inline: 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #2a2725;
+}
+.tf2f-field:focus-visible {
+  outline: 2px solid var(--tf2m-focus);
+  outline-offset: 2px;
+}
 .tf2f-hit {
   position: absolute;
   padding: 0;

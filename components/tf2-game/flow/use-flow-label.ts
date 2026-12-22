@@ -4,14 +4,15 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MVM_MISSIONS, MVM_TOURS } from '@/lib/tf2-game/client/flow/flow-state';
 import type { FlowTarget } from '@/lib/tf2-game/client/flow/flow-scene';
-import type { Tf2Mode } from '@/lib/tf2-game/data/maps';
+import { findTf2Map, type Tf2Mode } from '@/lib/tf2-game/data/maps';
 
 export function useFlowLabel(): (target: FlowTarget) => string {
   const { t } = useTranslation('c-tf2-game');
   return useCallback(
     (target) => {
-      if (/\p{L}{2,}/u.test(target.label)) return target.label;
       const a = target.action;
+      // "View Maps" is written under every mode: say which.
+      if (a.kind !== 'unfold' && /\p{L}{2,}/u.test(target.label)) return target.label;
       const modes: Record<Tf2Mode, string> = {
         cp_ad: t('flow_mode_ad', { defaultValue: 'Attack / Defense' }),
         cp: t('flow_mode_cp', { defaultValue: 'Control Points' }),
@@ -36,7 +37,27 @@ export function useFlowLabel(): (target: FlowTarget) => string {
         case 'mission':
           return MVM_MISSIONS[a.index]?.name ?? '';
         case 'mode':
-          return modes[a.mode];
+          return a.mode === 'all' ? t('flow_modes_all', { defaultValue: 'Core game modes' }) : modes[a.mode];
+        case 'map':
+          return findTf2Map(a.map)?.title ?? a.map;
+        case 'late':
+          return t('flow_join_late', { defaultValue: 'Join a game in progress' });
+        case 'unfold':
+          return t('flow_view_maps', { defaultValue: 'View maps: {{mode}}', mode: modes[a.mode] });
+        case 'scroll':
+          return /up$/i.test(target.name) ? t('flow_scroll_up', { defaultValue: 'Scroll up' }) : t('flow_scroll_down', { defaultValue: 'Scroll down' });
+        case 'save-maps':
+          return t('flow_save_modes', { defaultValue: 'Save this selection' });
+        case 'restore-maps':
+          return t('flow_restore_modes', { defaultValue: 'Restore the saved selection' });
+        case 'help':
+          return a.index === null
+            ? t('menu_close', { defaultValue: 'Close' })
+            : /prev/i.test(target.name)
+              ? t('flow_help_previous', { defaultValue: 'Previous tip' })
+              : /next/i.test(target.name)
+                ? t('flow_next', { defaultValue: 'Next' })
+                : t('flow_help', { defaultValue: 'What is this?' });
         case 'queue':
           return t('flow_start_search', { defaultValue: 'Start searching' });
         case 'leave-queue':

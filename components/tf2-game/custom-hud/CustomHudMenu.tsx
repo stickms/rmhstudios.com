@@ -15,14 +15,14 @@
  * class menu, the team-coloured picture) like the game's buttons.
  *
  * Painting happens when the menu's inputs change (a menu is open for seconds,
- * and rebuilding it costs a few ms) and when a texture arrives — no frame loop.
+ * and rebuilding it costs a few ms) and when a texture arrives; the 3D models in
+ * it (the doors, the class) are drawn each frame while they move, over flat
+ * layers that are painted once (use-painted-scene.ts).
  */
 
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { gameSurfaceDpr } from '@/lib/display-scale';
-import { paintScene } from '@/lib/tf2-hud/scene/paint';
 import type { Scene } from '@/lib/tf2-hud/scene/types';
 import { addDrawn } from '@/lib/tf2-game/client/custom-hud/drawn';
 import { withFallbackTokens, type PreparedHud } from '@/lib/tf2-game/client/custom-hud/renderer';
@@ -31,15 +31,22 @@ import {
   classPortraitFor,
   type HudMenuKind,
   type MenuAction,
+  type MenuResult,
   type MenuTarget,
 } from '@/lib/tf2-game/client/custom-hud/menus';
+import { classPlayer, RANDOM_CLASS_MODEL } from '@/lib/tf2-game/client/custom-hud/class-player';
+import { loadItemCatalog } from '@/lib/tf2-game/client/item-catalog';
+import type { PanelShows } from '@/lib/tf2-game/render/panels/scene-painter';
+import type { Catalog } from '@/lib/tf2-loadout/catalog-types';
 import { buildMvmScoreboard } from '@/lib/tf2-game/client/custom-hud/mvm-scoreboard';
+import type { ClassChoice } from '@/lib/tf2-game/net/events';
 import type { HudState } from '@/lib/tf2-game/client/hud-state';
 import { CLASS_NAMES } from '@/lib/tf2-game/core/constants';
 import { useMenuNav } from '../menu-nav';
 import { useClassNames, useTeamNames } from '../strings';
 import { NO_INSETS, safeScreen, useHudContext } from '../use-hud';
 import Scoreboard from '../tf2/Scoreboard';
+import { usePaintedScene } from './use-painted-scene';
 
 /** What the menu's inputs are, as a string: the menu is rebuilt only when it changes. */
 function inputKey(kind: HudMenuKind, state: HudState, team: number | undefined): string {
@@ -102,11 +109,61 @@ function withPortraits(scene: Scene, hud: PreparedHud, team: number): Scene {
     : scene;
 }
 
+const NO_SHOWS: PanelShows = {};
+/** `SetSequence( ACT_IDLE )` is the model's sequence 1: the question mark turning where a class's chest would be. */
+const RANDOM_TURNS = { name: 'selection', at: 1 };
+
+/** The doors swing open under the pointer and shut behind it (`CTFTeamButton::SetMouseEnteredState`). */
+function useDoors(doors: MenuResult['doors'], hover: string | null): PanelShows {
+  const [shows, setShows] = useState(NO_SHOWS);
+  const was = useRef<string | null>(null);
+  const turn = useRef(0);
+  const shut = doors?.filter((d) => d.shut).map((d) => d.model).join() ?? '';
+  useEffect(() => {
+    if (!shut) return;
+    const play = { name: 'idle_disabled', at: ++turn.current };
+    setShows((s) => ({ ...s, ...Object.fromEntries(shut.split(',').map((m) => [m, { play }])) }));
+  }, [shut]);
+  const ref = useRef(doors);
+  ref.current = doors;
+  useEffect(() => {
+    const swing = (button: string | null, name: string) => {
+      const door = ref.current?.find((d) => d.button === button && !d.shut);
+      if (door) setShows((s) => ({ ...s, [door.model]: { play: { name, at: ++turn.current } } }));
+    };
+    swing(was.current, 'exit_enabled');
+    swing(hover, 'enter_enabled');
+    was.current = hover;
+  }, [hover]);
+  return shows;
+}
+
+/** The class picked out, standing in the class menu with its loadout on (`CTFClassMenu::SelectClass`). */
+function useClassModel(chosen: MenuResult['chosen'], team: number): PanelShows | null {
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const wanted = !!chosen;
+  useEffect(() => {
+    if (!wanted) return undefined;
+    let alive = true;
+    void loadItemCatalog().then((c) => alive && setCatalog(c));
+    return () => {
+      alive = false;
+    };
+  }, [wanted]);
+  return useMemo(() => {
+    if (!chosen) return null;
+    return {
+      tfplayermodel: chosen === 'random' ? { model: RANDOM_CLASS_MODEL, skin: team === 3 ? 1 : 0, play: RANDOM_TURNS } : { player: classPlayer(chosen, team, catalog) },
+    };
+  }, [chosen, team, catalog]);
+}
+
 export default function CustomHudMenu({
   hud,
   kind,
   state,
   team,
+  start = null,
   fallbackTokens,
   onAction,
   onClose,
@@ -116,6 +173,8 @@ export default function CustomHudMenu({
   state: HudState;
   /** The class menu's team. */
   team?: number;
+  /** The class it opens with, when it comes back from a screen of its own. */
+  start?: ClassChoice | null;
   /** The game's built-in stand-ins for `#Token`s no file defines. */
   fallbackTokens: ReadonlyMap<string, string>;
   onAction: (action: MenuAction) => void;
@@ -135,7 +194,7 @@ export default function CustomHudMenu({
   );
   const [hover, setHover] = useState<string | null>(null);
   // The class menu keeps the last class pointed at (CTFClassMenu::SelectClass); Enter and Space confirm it.
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(start);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [images, imageArrived] = useReducer((n: number) => n + 1, 0);
@@ -162,42 +221,29 @@ export default function CustomHudMenu({
   );
 
   // What it draws, for the HUD editor's panel picker.
-  const sceneRef = useRef(built.scene);
+  const sceneRef = useRef<Scene>(built.scene);
   sceneRef.current = built.scene;
   useEffect(() => {
     const el = canvasRef.current;
     return el ? addDrawn({ el, z: 10, read: () => ({ scene: sceneRef.current, x: 0, y: 0 }) }) : undefined;
   }, []);
 
-  // A texture the menu names arrived: paint again.
+  // A texture the menu names arrived: a class button may need its stand-in, or no longer.
   useEffect(() => {
     hud.imageListeners.add(imageArrived);
     return () => {
       hud.imageListeners.delete(imageArrived);
     };
   }, [hud]);
+  const scene = useMemo(
+    () => (kind === 'class' ? withPortraits(built.scene, hud, team ?? 2) : built.scene),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kind, built, hud, team, images],
+  );
 
-  useLayoutEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dpr = gameSurfaceDpr(window);
-    const w = Math.round(menuScreen.w * dpr);
-    const h = Math.round(menuScreen.h * dpr);
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== h) canvas.height = h;
-    const g = canvas.getContext('2d');
-    if (!g) return;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, w, h);
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const scene = kind === 'class' ? withPortraits(built.scene, hud, team ?? 2) : built.scene;
-    // Run-time content (3D models, avatars) has no stand-in box in game, and missing textures draw nothing.
-    paintScene(g, scene, {
-      images: hud.images,
-      skipDynamic: () => true,
-      hideMissing: true,
-    });
-  }, [built, hud, kind, team, menuScreen, images]);
+  const doors = useDoors(built.doors, hover);
+  const chosen = useClassModel(built.chosen, team ?? 2);
+  const noModel = usePaintedScene(canvasRef, { scene, images: hud.images, listeners: hud.imageListeners, shows: chosen ?? doors });
 
   useMenuNav(rootRef, interactive, onClose, {
     grid: true,
@@ -279,10 +325,11 @@ export default function CustomHudMenu({
           {built.targets.map((target) => {
             const n = count(target);
             const name = label(target);
-            // Named on screen where the HUD's picture is missing, and on the team doors (their 3D models are not drawn).
+            const door = built.doors?.find((d) => d.button === target.name)?.model;
+            // Named on screen where the HUD's picture, or the team's 3D door, is not to be had.
             const missing = target.image
               ? hud.images.get(target.image) === null && !classPortraitFor(target.image, team ?? 2)
-              : target.action.kind === 'team';
+              : target.action.kind === 'team' && (!door || noModel.has(door));
             return (
               <button
                 key={target.id}
@@ -300,7 +347,7 @@ export default function CustomHudMenu({
                   width: target.rect.w,
                   height: target.rect.h,
                 }}
-                onClick={() => onAction(target.action)}
+                onClick={() => onAction(target.action.kind === 'loadout' ? { ...target.action, cls: built.chosen } : target.action)}
                 onPointerEnter={(e) => {
                   setHover(target.name);
                   if (target.action.kind === 'class') e.currentTarget.focus({ preventScroll: true });

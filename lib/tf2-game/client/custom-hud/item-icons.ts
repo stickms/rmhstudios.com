@@ -4,6 +4,7 @@
  * panel first asks. An item without one is drawn by its name alone.
  */
 
+import { fetchFile } from '@/lib/core/fetch-file';
 import { syncedIconUrl } from '@/lib/tf2-loadout/catalog-types';
 
 const PREFIX = 'materials/rmh/items/';
@@ -27,7 +28,7 @@ export async function ensureItemIcons(paths: readonly string[]): Promise<string[
       const id = /^(\d+)\.png$/.exec(path.slice(PREFIX.length))?.[1];
       if (!id || bytes.has(path)) return;
       try {
-        const res = await fetch(syncedIconUrl(id));
+        const res = await fetchFile(syncedIconUrl(id));
         if (res.ok) bytes.set(path, new Uint8Array(await res.arrayBuffer()));
       } catch {
         // Offline: the name is enough.

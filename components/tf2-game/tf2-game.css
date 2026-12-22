@@ -2313,9 +2313,9 @@
 .tf2g-custom-menu[data-kind='scoreboard'] {
   pointer-events: none;
 }
-/* Team and class select fill the screen in TF2 (a 3D room behind them): the match all but goes dark. */
+/* Team and class select fill the screen in TF2: the 3D room covers this once it is there. */
 .tf2g-custom-menu:not([data-kind='scoreboard']) > .tf2g-dim {
-  background: rgb(14 13 12 / 0.95);
+  background: rgb(14 13 12);
 }
 .tf2g-custom-menu-canvas,
 .tf2g-custom-menu-hits {

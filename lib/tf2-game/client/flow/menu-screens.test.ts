@@ -11,6 +11,7 @@ import { menuLook } from './holiday';
 import { buildLoading } from './loading-screen';
 import { buildMainMenu, plainCommand } from './main-menu';
 import { buildMenuScreen, MENU_SCREEN_FILES, menuStep, openMenu, STORE, type MenuScreenInput, type MenuView } from './menu-screens';
+import { badgeShow, compBadgeShow } from './rank';
 import { OTHER_COMMANDS, OTHER_SCREEN_FILES } from './other-screens';
 
 const BASE = path.resolve(import.meta.dirname, '../../../../public/tf2-hud/base');
@@ -71,6 +72,28 @@ describe('the main menu', () => {
   });
 });
 
+describe('the rank on the main menu', () => {
+  it('a Casual level: a star for each level of five, a part more for each five, a new metal every 25', () => {
+    expect(badgeShow(1)).toMatchObject({ skin: 0, bodygroups: { bullets: 0, plates: 0, banner: 0, stars: 1 } });
+    expect(badgeShow(27)).toMatchObject({ skin: 1, bodygroups: { bullets: 0, stars: 2 } });
+    expect(badgeShow(25)).toMatchObject({ skin: 0, bodygroups: { bullets: 4, plates: 3, banner: 1, stars: 5 } });
+  });
+
+  it('a Competitive rank: laurels and a star within each three, all of it at the top', () => {
+    const parts = (level: number) => compBadgeShow(level).bodygroups;
+    expect(parts(1)).toMatchObject({ laurels: 0, star: 0, sparkle: 0 });
+    expect(parts(3)).toMatchObject({ laurels: 1, star: 1, sparkle: 0 });
+    expect(parts(13)).toMatchObject({ laurels: 1, star: 1, sparkle: 1 });
+  });
+
+  it('its gear drops a menu, and only that can be pressed then', () => {
+    const at = menu()!.targets.find((t) => t.action.kind === 'command' && t.action.command === 'open_rank_type_menu')!.id;
+    const open = commands(menu({ popup: { kind: 'rank', at } }));
+    expect(open).toEqual(expect.arrayContaining(['view_match_rank_casual', 'view_match_rank_comp']));
+    expect(words(menu({ rank: 'comp' }))).toEqual(expect.arrayContaining(['1475 MMR']));
+  });
+});
+
 describe('the screens its buttons open', () => {
   it('every file is in the base HUD', () => {
     for (const f of [...MENU_SCREEN_FILES, ...OTHER_SCREEN_FILES].filter((x) => !SYNCED.test(x))) expect(readText(f), f).toBeDefined();
@@ -101,6 +124,41 @@ describe('the screens its buttons open', () => {
     v = menuStep(v, 'back', ITEMS)!;
     expect(v).toMatchObject({ kind: 'store', cart: [3], checkout: false });
     expect(menuStep(v, 'back', ITEMS)).toBeNull();
+  });
+
+  it('the "?" of Items walks through its help and ends on Items', () => {
+    let v: MenuView = menuStep({ kind: 'items' }, 'show_explanations', ITEMS)!;
+    expect(v).toEqual({ kind: 'items', help: 0 });
+    const ways = commands(open(v));
+    expect(ways.length).toBeGreaterThan(0);
+    expect(ways).not.toContain('backpack');
+    v = menuStep(v, ways.find((c) => /next/.test(c))!, ITEMS)!;
+    expect(v).toMatchObject({ help: 1 });
+    expect(menuStep(v, 'back', ITEMS)).toEqual({ kind: 'items' });
+  });
+
+  it('Contracts: past the introduction, its map and its rewards wait for the item server', () => {
+    const intro = openMenu('questlog')!;
+    expect(menuStep(intro, 'rewards_store', ITEMS)).toBe(intro);
+    const map = menuStep(intro, 'endintro', ITEMS)!;
+    expect(map).toEqual({ kind: 'contracts', screen: 'map' });
+    expect(menuStep(map, 'rewards_store', ITEMS)).toEqual({ kind: 'contracts', screen: 'store' });
+  });
+
+  it('an open drop-down is the only thing that can be pressed, over the lists of all three', () => {
+    for (const [view, name] of [
+      [{ kind: 'backpack', page: 0 }, 'sortbycombobox'],
+      [{ kind: 'armory', page: 0, pick: 0 }, 'filtercombobox'],
+      [{ ...STORE, tab: 'cosmetics' }, 'sortfiltercombobox'],
+    ] as [MenuView, string][]) {
+      expect(commands(open(view)), name).toContain(`_drop ${name}`);
+      const list = commands(open(menuStep(view, `_drop ${name}`, ITEMS)!));
+      expect(list.length, name).toBeGreaterThan(3);
+      expect(list.every((c) => c.startsWith(`_pick ${name} `)), name).toBe(true);
+    }
+    const typed = menuStep({ kind: 'backpack', page: 2 }, '_search item 1', ITEMS);
+    expect(typed).toMatchObject({ page: 0, search: 'item 1' });
+    expect(open(typed!)?.field?.w).toBeGreaterThan(0);
   });
 
   it('the backpack pages go round', () => {

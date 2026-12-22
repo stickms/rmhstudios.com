@@ -24,13 +24,19 @@ import { screenScale, type Rect, type Screen } from '@/lib/tf2-hud/layout/geomet
 import { pickFont, resolveColor, type Rgba } from '@/lib/tf2-hud/scheme/scheme';
 import type { Tf2Mode } from '../../data/maps';
 import { blockProps } from '../custom-hud/block-props';
-import { baseContext, localize } from '../custom-hud/menus';
+import { at, newFill, text, type Common, type Fill, type Runtime } from './fill';
+import { BADGE_FILE, fillRankPanel, RANK_FILES, rankBadge, withSegments } from './rank';
+import { EXPLANATION_FILES, explanationStep, fillExplanation, GLOBAL_EXPLANATIONS_FILE, inExplanation, withTail } from './explanations';
+import { baseContext } from '../custom-hud/menus';
 import type { SceneSource } from '../custom-hud/scene';
+import type { PanelShows } from '../../render/panels/scene-painter';
 import { emptyHudState } from '../hud-state';
 import {
   AUTO_JOIN_SECONDS,
   canQueue,
   CASUAL_MODES,
+  casualMaps,
+  modeOn,
   MVM_MISSIONS,
   MVM_TOURS,
   type FlowAction,
@@ -40,6 +46,8 @@ import {
 } from './flow-state';
 
 const ui = (name: string) => `resource/ui/${name}.res`;
+
+export { at, newFill, text, type Common, type Fill, type Runtime };
 
 export const DASHBOARD_FILE = ui('matchmakingdashboard');
 const PANEL_FILE: Readonly<Record<FlowPanel, string>> = {
@@ -53,6 +61,8 @@ const PLAYLIST_FILE = ui('matchmakingplaylist');
 const PLAYLIST_ENTRY_FILE = ui('mainmenuplaylistentry');
 const CASUAL_FILE = ui('matchmakingcasualcriteria');
 const CATEGORY_FILE = ui('matchmakingcategorypanel');
+const CATEGORY_MAP_FILE = ui('matchmakingcategorymappanel');
+const GROUP_FILE = ui('matchmakinggrouppanel');
 const MVM_CRITERIA_FILE = ui('mvmcriteria');
 export const FOUND_FILE = ui('matchmakingdashboardpopup_newmatch');
 export const MOTD_FILE = ui('textwindow');
@@ -66,7 +76,11 @@ export const FLOW_FILES: readonly string[] = [
   PLAYLIST_FILE,
   PLAYLIST_ENTRY_FILE,
   CASUAL_FILE,
+  ...EXPLANATION_FILES,
+  ...RANK_FILES,
   CATEGORY_FILE,
+  CATEGORY_MAP_FILE,
+  GROUP_FILE,
   MVM_CRITERIA_FILE,
   FOUND_FILE,
   MOTD_FILE,
@@ -89,6 +103,8 @@ export interface FlowTarget {
   action: FlowAction | { kind: 'request'; request: FlowRequest } | { kind: 'command'; command: string };
   /** A tick box: its state. */
   checked?: boolean;
+  /** It folds a part of the screen open and shut. */
+  expanded?: boolean;
   /** One of many alike (a friend, a backpack cell): a phone's list of buttons leaves it out. */
   minor?: boolean;
 }
@@ -96,29 +112,22 @@ export interface FlowTarget {
 export interface FlowScene {
   scene: Scene;
   targets: FlowTarget[];
-}
-
-export interface Common {
-  source: SceneSource;
-  screen: Screen;
-  /** The button under the pointer or with focus (its target id). */
-  hover?: string | null;
+  /** What its 3D model panels show, over what the file says. */
+  shows?: PanelShows;
+  /** A list the wheel scrolls: where it is, and its end (virtual units). */
+  scroll?: { at: number; max: number };
 }
 
 /* ───────────────────────── words ───────────────────────── */
 
 export const MODE_WORDS: Readonly<Record<Tf2Mode, { token: string; name: string; desc: string; image: string }>> = {
-  cp_ad: { token: 'Gametype_AttackDefense', name: 'Attack / Defense', desc: 'Take turns capturing enemy points and stopping the enemy from capturing yours.', image: 'attackdefend' },
+  cp_ad: { token: 'Gametype_AttackDefense', name: 'Attack / Defense', desc: 'Take turns capturing enemy points and stopping the enemy from capturing yours.', image: 'ad' },
   ctf: { token: 'Gametype_CTF', name: 'Capture the Flag', desc: "Steal the enemy's intelligence and get it back to your base!", image: 'ctf' },
   cp: { token: 'Gametype_CP', name: 'Control Points', desc: 'Capture and defend a series of control points. Capture them all to win!', image: 'cp' },
   koth: { token: 'Gametype_Koth', name: 'King of the Hill', desc: 'Show your enemies who is the boss while fighting over a single capture point.', image: 'koth' },
   pl: { token: 'Gametype_Escort', name: 'Payload', desc: 'Push a cart full of explosives to wreak havoc on your enemies!', image: 'payload' },
-  arena: { token: 'Gametype_Arena', name: 'Arena', desc: 'One life each. The last team standing wins.', image: 'cp' },
+  arena: { token: 'Gametype_Arena', name: 'Arena', desc: 'One life each. The last team standing wins.', image: 'arena' },
 };
-
-/** The English of the game's tokens these screens add at run time, under its localisation. */
-export const text = (s: SceneSource, token: string, fallback: string, ...args: (string | number)[]) =>
-  localize(s.strings, token, fallback, ...args);
 
 export const matchName = (s: SceneSource, kind: 'casual' | 'mvm') =>
   kind === 'mvm'
@@ -126,30 +135,6 @@ export const matchName = (s: SceneSource, kind: 'casual' | 'mvm') =>
     : text(s, 'MMenu_PlayList_Casual_Button', 'Casual');
 
 /* ───────────────────────── building ───────────────────────── */
-
-export type Runtime = Readonly<Record<string, string>>;
-
-/** What the code sets on a panel, by file and lower-case name. */
-export interface Fill {
-  gate: Map<string, boolean>;
-  /** By name (`at(file, 'SubButton')`), or by path where a name repeats (`at(file, 'QuestLogButton/SubButton')`). */
-  set: Map<string, Runtime>;
-  embeds: Map<string, readonly SceneEmbed[]>;
-  vars: Map<string, string>;
-  /** How far a progress bar is filled (0–1). */
-  progress: Map<string, number>;
-  /** The `if_*` blocks that apply (`LoadControlSettings`' conditions). */
-  conditions: ReadonlySet<string>;
-}
-export const newFill = (): Fill => ({
-  gate: new Map(),
-  set: new Map(),
-  embeds: new Map(),
-  vars: new Map(),
-  progress: new Map(),
-  conditions: new Set(),
-});
-export const at = (file: string, name: string) => `${file}#${name.toLowerCase()}`;
 
 export function build(
   input: Common,
@@ -295,6 +280,12 @@ export function buildDashboard(input: DashboardInput): FlowScene {
     FILLERS[panels[i]](input, fill);
     files.push(file);
   }
+  // CCasualCriteriaPanel's "?": the dashboard's own popups, over everything.
+  const bubble =
+    flow.help === null || panels[panels.length - 1] !== 'casual'
+      ? null
+      : fillExplanation(input, fill, GLOBAL_EXPLANATIONS_FILE, 'CasualIntro', flow.help);
+  if (bubble) files.push(GLOBAL_EXPLANATIONS_FILE);
   if (flow.found) {
     files.push(FOUND_FILE);
     const f = flow.found;
@@ -323,9 +314,16 @@ export function buildDashboard(input: DashboardInput): FlowScene {
 
   let scene = withPartyLine(input, build(input, files, fill));
   if (panels.includes('mvm')) scene = withMvmLists(input, scene);
-  if (panels.includes('casual')) scene = withTicks(input, scene);
+  const list = panels[panels.length - 1] === 'casual' ? casualList(input) : null;
+  if (panels.includes('casual')) scene = withSlider(input, withSegments(input, scene));
+  scene = withTicks(input, scene);
+  if (bubble) scene = withTail(input, scene, GLOBAL_EXPLANATIONS_FILE, bubble);
   const activeFile = panels.length ? PANEL_FILE[panels[panels.length - 1]] : null;
   const targets = targetsOf(scene, input.screen, (n, command) => {
+    if (bubble) {
+      const index = explanationStep(command, flow.help ?? 0);
+      return index === undefined ? null : { kind: 'help', index };
+    }
     const inBar = n.file === DASHBOARD_FILE;
     switch (command) {
       case 'find_game':
@@ -351,13 +349,22 @@ export function buildDashboard(input: DashboardInput): FlowScene {
       case 'create_server':
         return request('unavailable');
       case 'mannup':
+      case 'mann_up_now':
         return { kind: 'mvm-mode', mannUp: true };
       case 'bootcamp':
         return { kind: 'mvm-mode', mannUp: false };
+      case '_late':
+        return { kind: 'late' };
       case 'select_tour':
         return { kind: 'mvm-step', step: 'missions' };
       case 'back':
         return { kind: 'mvm-step', step: 'tour' };
+      case 'save_search_criteria':
+        return { kind: 'save-maps' };
+      case 'restore_search_criteria':
+        return { kind: 'restore-maps' };
+      case 'show_explanations':
+        return { kind: 'help', index: 0 };
       case 'join_match':
         return { kind: 'join' };
       case 'nav_close':
@@ -366,7 +373,10 @@ export function buildDashboard(input: DashboardInput): FlowScene {
         return { kind: 'return' };
       default: {
         const [verb, arg = ''] = command.split(' ');
-        if (verb === '_mode') return { kind: 'mode', mode: arg as Tf2Mode };
+        if (verb === '_mode') return { kind: 'mode', mode: arg as Tf2Mode | 'all' };
+        if (verb === '_map') return { kind: 'map', map: arg };
+        if (verb === '_unfold') return { kind: 'unfold', mode: arg as Tf2Mode };
+        if (verb === '_scroll') return { kind: 'scroll', to: Number(arg) };
         if (verb === '_tour') return { kind: 'tour', index: Number(arg) };
         if (verb === '_mission') return { kind: 'mission', index: Number(arg) };
         return null;
@@ -374,20 +384,21 @@ export function buildDashboard(input: DashboardInput): FlowScene {
     }
   });
   // A panel under the active one only takes the click that returns to it.
-  const ticked = new Set<string>();
   const reachable = targets.filter((t) => {
-    // A mode's row and its box are one button.
-    if (t.action.kind === 'mode' && ticked.size === ticked.add(t.action.mode).size) return false;
+    if (bubble) return inExplanation(t, scene, GLOBAL_EXPLANATIONS_FILE, bubble);
     if (t.action.kind === 'return' || t.action.kind === 'close') return true;
     const node = scene.nodes.find((n) => n.id === t.id);
     return !activeFile || t.file === DASHBOARD_FILE || t.file === FOUND_FILE || !!node && ownerOf(scene, node) === activeFile;
   });
   for (const t of reachable) {
-    if (t.action.kind === 'mode') t.checked = flow.modes.has(t.action.mode);
+    if (t.action.kind === 'mode') t.checked = modeOn(flow, t.action.mode);
+    if (t.action.kind === 'map') t.checked = flow.maps.has(t.action.map);
+    if (t.action.kind === 'unfold') t.expanded = flow.open.has(t.action.mode);
+    if (t.action.kind === 'late') t.checked = flow.mvm.late;
     if (t.action.kind === 'mission') t.checked = flow.mvm.missions.has(t.action.index);
     if (t.action.kind === 'tour') t.checked = flow.mvm.tour === t.action.index;
   }
-  return { scene, targets: reachable };
+  return { scene, targets: reachable, ...(panels.includes('casual') ? { shows: { badgepanel: rankBadge() } } : {}), ...(list && !bubble ? { scroll: { at: list.at, max: list.max } } : {}) };
 }
 
 const FRAME: Readonly<Record<FlowPanel, string>> = {
@@ -491,40 +502,21 @@ const FILLERS: Readonly<Record<FlowPanel, (input: DashboardInput, fill: Fill) =>
     }
   },
 
-  casual({ source, flow }, fill) {
+  casual(input, fill) {
+    const { source, flow } = input;
     const file = PANEL_FILE.casual;
     fill.embeds.set(at(file, 'criteria'), [{ file: CASUAL_FILE }]);
-    // Casual ranks are the game's servers'.
-    for (const n of ['RankImage', 'RankPanel']) fill.gate.set(at(CASUAL_FILE, n), false);
-    const count = flow.modes.size;
+    fillRankPanel(input, fill, CASUAL_FILE, 'RankPanel');
+    fill.embeds.set(at(CASUAL_FILE, 'RankImage'), [{ file: BADGE_FILE }]);
+    const count = flow.maps.size;
     fill.vars.set(
       'selected_maps_count',
       count === 1
         ? text(source, 'TF_Casual_SelectedMaps_Singular', '%s1 map selected', count)
         : text(source, 'TF_Casual_SelectedMaps_Plural', '%s1 maps selected', count),
     );
-    const list = blockProps(source.readText(CATEGORY_FILE) ?? '', source, 'MatchmakingCategoryPanel');
-    const tall = list?.num('collapsed_height', CATEGORY_TALL) ?? CATEGORY_TALL;
-    const wide = casualListWide(source);
-    fill.embeds.set(
-      at(CASUAL_FILE, 'GameModesList'),
-      CASUAL_MODES.map((mode, i) => {
-        const w = MODE_WORDS[mode];
-        return {
-          file: CATEGORY_FILE,
-          // The rows' files size themselves against a 50-unit panel (`p1.17`).
-          at: { x: 0, y: i * tall, w: wide, h: list?.num('tall', 50) ?? 50 },
-          vars: { title_token: text(source, w.token, w.name), desc_token: text(source, `${w.token}_Desc`, w.desc) },
-          panels: {
-            bgimage: { image: `illustrations/gamemode_${w.image}` },
-            // The whole row ticks the mode: this game's Casual list has no maps to unfold.
-            topcontainer: { command: `_mode ${mode}` },
-            checkbutton: { command: `_mode ${mode}` },
-            entrytogglebutton: { command: '' },
-          },
-        };
-      }),
-    );
+    const { rows } = casualList({ source, flow });
+    fill.embeds.set(at(CASUAL_FILE, 'GameModesList'), rows);
   },
 
   'mvm-modes'() {
@@ -542,6 +534,7 @@ const FILLERS: Readonly<Record<FlowPanel, (input: DashboardInput, fill: Fill) =>
     show('MannUpQueueButton', missions && mannUp);
     show('BackButton', missions && mannUp);
     show('NextButton', !missions);
+    fill.set.set(at(file, 'JoinLateCheckButton'), { command: '_late' });
     // CMVMCriteriaPanel::WriteControls
     const box = (name: string, on: boolean) => fill.gate.set(at(MVM_CRITERIA_FILE, name), on);
     box('MvMTourOfDutyGroupBox', !missions);
@@ -562,27 +555,157 @@ const FILLERS: Readonly<Record<FlowPanel, (input: DashboardInput, fill: Fill) =>
   },
 };
 
-/** `GameModesList`'s width inside the criteria panel, in virtual units (its file sizes it by its parents). */
-function casualListWide(source: SceneSource): number {
-  const criteria = blockProps(source.readText(PANEL_FILE.casual) ?? '', source, 'criteria')?.num('wide', 270) ?? 270;
-  const inner = blockProps(source.readText(CASUAL_FILE) ?? '', source, 'PlaylistBGPanel');
-  const share = /^p([\d.]+)$/.exec(inner?.get('wide') ?? '');
-  const parent = share ? criteria * Number(share[1]) : criteria;
-  const list = blockProps(source.readText(CASUAL_FILE) ?? '', source, 'GameModesList')?.get('wide') ?? '';
-  const fillBy = /^f([\d.]+)$/.exec(list);
-  return Math.floor(fillBy ? parent - Number(fillBy[1]) : Number(list) || parent);
+/** What `CScrollableList::AddPanel` leaves between two categories, and above the group's name. */
+const ROW_GAP = 5;
+const GROUP_GAP = -4;
+
+/**
+ * `CCasualCriteriaPanel::WriteCategories`: the group's name, then a row per mode with its maps, two to a line,
+ * under it while it is unfolded; from the list's scrolled top. `max` is how far it scrolls.
+ */
+function casualList({ source, flow }: { source: SceneSource; flow: FlowState }): { rows: SceneEmbed[]; at: number; max: number } {
+  const props = (file: string, name: string) => blockProps(source.readText(file) ?? '', source, name);
+  const category = props(CATEGORY_FILE, 'MatchmakingCategoryPanel');
+  const collapsed = category?.num('collapsed_height', CATEGORY_TALL) ?? CATEGORY_TALL;
+  const mapTall = props(CATEGORY_MAP_FILE, 'MatchmakingCategoryMapPanel')?.num('tall', 18) ?? 18;
+  const groupTall = props(GROUP_FILE, 'MatchmakingGroupPanel')?.num('tall', 25) ?? 25;
+  const { wide, tall } = casualListSize(source);
+  const rows: SceneEmbed[] = [
+    {
+      file: GROUP_FILE,
+      at: { x: 0, y: GROUP_GAP, w: wide, h: groupTall },
+      panels: { checkbutton: { command: '_mode all', labeltext: text(source, 'TF_MMCat_Core', 'Core Game Modes') } },
+    },
+  ];
+  let y = GROUP_GAP + groupTall;
+  CASUAL_MODES.forEach((mode, i) => {
+    const w = MODE_WORDS[mode];
+    const maps = casualMaps(mode);
+    const open = flow.open.has(mode);
+    const glyph = open ? 'glyph_collapse' : 'glyph_expand';
+    const inside = 16 + Math.ceil(maps.length / 2) * mapTall;
+    if (i) y += ROW_GAP;
+    const top = y;
+    rows.push({
+      file: CATEGORY_FILE,
+      // The rows' files size themselves against a 50-unit panel (`p1.17`).
+      at: { x: 0, y: top, w: wide, h: category?.num('tall', 50) ?? 50 },
+      vars: { title_token: text(source, w.token, w.name), desc_token: text(source, `${w.token}_Desc`, w.desc) },
+      panels: {
+        // The category's `list_image` (tf_casual_criteria.cpp): wide art cut for the row, 512x128.
+        bgimage: { image: `casual/gametype_${w.image}` },
+        checkbutton: { command: `_mode ${mode}` },
+        entrytogglebutton: { command: `_unfold ${mode}`, image_default: glyph, image_armed: glyph },
+        subimage: { image: glyph },
+        // The panel ends where its maps do, and pulls this shadow and their box up with it.
+        playlistdropshadow: { visible: open ? '1' : '0', tall: String(inside) },
+        mapscontainer: { visible: open ? '1' : '0', ypos: String(collapsed - 10), tall: String(inside + 10) },
+      },
+    });
+    y += collapsed;
+    if (!open) return;
+    maps.forEach((m, k) =>
+      rows.push({
+        file: CATEGORY_MAP_FILE,
+        at: { x: k % 2 ? wide / 2 : 0, y: top + collapsed - 10 + 16 + Math.floor(k / 2) * mapTall, w: wide / 2, h: mapTall },
+        vars: { title_token: m.title },
+        // HealthProgressBar_Selected / _NotSelected.
+        panels: { mapcheckbutton: { command: `_map ${m.name}` }, healthprogressbar: { alpha: flow.maps.has(m.name) ? '255' : '50' } },
+      }),
+    );
+    y += inside;
+  });
+  const max = Math.max(0, y - tall);
+  const at = Math.min(flow.scroll, max);
+  for (const r of rows) if (r.at) r.at = { ...r.at, y: r.at.y - at };
+  return { rows, at, max };
 }
+
+/** `GameModesList`'s size inside the criteria panel, in virtual units (its file sizes it by its parents). */
+function casualListSize(source: SceneSource): { wide: number; tall: number } {
+  const frame = blockProps(source.readText(PANEL_FILE.casual) ?? '', source, FRAME.casual);
+  const criteria = blockProps(source.readText(PANEL_FILE.casual) ?? '', source, 'criteria');
+  const inner = blockProps(source.readText(CASUAL_FILE) ?? '', source, 'PlaylistBGPanel');
+  const list = blockProps(source.readText(CASUAL_FILE) ?? '', source, 'GameModesList');
+  const size = (raw: string | undefined, parent: number) => {
+    const [, kind, n] = /^([fp]?)([\d.]+)$/.exec(raw ?? '') ?? [];
+    return n === undefined ? parent : kind === 'f' ? parent - Number(n) : kind === 'p' ? parent * Number(n) : Number(n);
+  };
+  const of = (axis: 'wide' | 'tall', screen: number) =>
+    Math.floor(size(list?.get(axis), size(inner?.get(axis), size(criteria?.get(axis), size(frame?.get(axis), screen)))));
+  return { wide: of('wide', 270), tall: of('tall', 480) };
+}
+
+/** The list's scroll bar (`CExScrollBar`, no arrows): its knob, and the track either side of it to press. */
+function withSlider(input: DashboardInput, scene: Scene): Scene {
+  const { at: from, max } = casualList(input);
+  const i = scene.nodes.findIndex((n) => n.shown && n.file === CASUAL_FILE && n.name.toLowerCase() === 'gamemodeslist');
+  const list = scene.nodes[i];
+  if (!max || !list) return scene;
+  const scale = screenScale(input.screen);
+  const w = Math.round(5 * scale);
+  const track = { x: list.rect.x + list.rect.w - w, y: list.rect.y, w, h: list.rect.h };
+  const page = list.rect.h / scale;
+  const knob = Math.round((track.h * page) / (page + max));
+  const y = track.y + Math.round(((track.h - knob) * from) / max);
+  const fill = resolveColor(input.source.scheme, 'TanDark') ?? { r: 117, g: 107, b: 94, a: 255 };
+  const part = (name: string, rect: Rect, over: Partial<PanelNode>): PanelNode => ({
+    ...list,
+    id: `${list.id}/${name}`,
+    name,
+    keyPath: [...list.keyPath, name],
+    parentId: list.id,
+    rect,
+    ops: [],
+    command: undefined,
+    ...over,
+  });
+  let last = i;
+  const under = new Set([list.id]);
+  for (let k = i + 1; k < scene.nodes.length; k++) {
+    const parent = scene.nodes[k].parentId;
+    if (parent && under.has(parent)) {
+      under.add(scene.nodes[k].id);
+      last = k;
+    }
+  }
+  const bar = [
+    part('Slider', { ...track, y, h: knob }, { ops: [{ t: 'rect', rect: { ...track, y, h: knob }, fill, radius: 0 }] }),
+    ...(from > 0 ? [part('ScrollUp', { ...track, h: y - track.y }, { command: `_scroll ${Math.max(0, from - page / 2)}` })] : []),
+    ...(from < max
+      ? [part('ScrollDown', { ...track, y: y + knob, h: track.y + track.h - y - knob }, { command: `_scroll ${Math.min(max, from + page / 2)}` })]
+      : []),
+  ];
+  return { ...scene, nodes: [...scene.nodes.slice(0, last + 1), ...bar, ...scene.nodes.slice(last + 1)] };
+}
+
+/** A tick box's own words, past its box. */
+const pushed = (input: Common, o: DrawOp): DrawOp => {
+  const by = Math.round(18 * screenScale(input.screen));
+  return 'rect' in o ? ({ ...o, rect: { ...o.rect, x: o.rect.x + by, w: o.rect.w - by } } as DrawOp) : o;
+};
 
 const TICK = '✓';
 
-/** The ticks in Casual's boxes (`CExCheckButton` draws its own). */
+/** The ticks in the panels' own boxes (`CExCheckButton` draws its own). */
 function withTicks(input: DashboardInput, scene: Scene): Scene {
   const nodes = scene.nodes.map((n) => {
-    if (!n.shown || !n.command?.startsWith('_mode ') || !/check/i.test(n.control)) return n;
-    const on = input.flow.modes.has(n.command.slice(6) as Tf2Mode);
-    return { ...n, ops: tickOps(input, n.rect, on) };
+    if (!n.shown || !n.command || !/^_(mode |map |late$)/.test(n.command) || !/check/i.test(n.control)) return n;
+    const [verb, arg = ''] = n.command.split(' ');
+    const on = verb === '_late' ? input.flow.mvm.late : verb === '_map' ? input.flow.maps.has(arg) : modeOn(input.flow, arg as Tf2Mode | 'all');
+    return { ...n, ops: [...n.ops.filter((o) => o.t === 'text' && o.text).map((o) => pushed(input, o)), ...tickOps(input, n.rect, on)] };
   });
   return { ...scene, nodes };
+}
+
+/** The tick in a check button drawn from its file. */
+export function tickIn(input: Common, n: PanelNode): PanelNode {
+  const box = n.ops.find((o) => o.t === 'outline')?.rect;
+  return box ? { ...n, ops: [...n.ops, tickOp(input, box)] } : n;
+}
+function tickOp(input: Common, box: Rect): DrawOp {
+  const op = textOp(input, box, TICK, undefined, { align: 'center', valign: 'middle', color: resolveColor(input.source.scheme, 'TanLight') ?? { r: 235, g: 226, b: 202, a: 255 } });
+  return { ...op, fontName: 'Verdana', px: Math.round(box.h * 0.95), weight: 700 };
 }
 
 /** A tick box at the left middle of `rect`. */
@@ -595,10 +718,7 @@ function tickOps(input: Common, rect: Rect, on: boolean): DrawOp[] {
     { t: 'rect', rect: box, fill: edge, radius: 0 },
     { t: 'rect', rect: { x: box.x + 1, y: box.y + 1, w: box.w - 2, h: box.h - 2 }, fill: { r: 42, g: 39, b: 37, a: 255 }, radius: 0 },
   ];
-  if (on) {
-    const op = textOp(input, box, TICK, undefined, { align: 'center', valign: 'middle', color: edge });
-    ops.push({ ...op, fontName: 'Verdana', px: Math.round(size * 0.95), weight: 700 });
-  }
+  if (on) ops.push(tickOp(input, box));
   return ops;
 }
 
@@ -667,8 +787,8 @@ export interface MotdInput extends Common {
 
 export function buildMotd(input: MotdInput): FlowScene {
   const fill = newFill();
-  // CTFTextWindow: the text of a plain-text MOTD; the page of a web one and the 3D room are not drawn.
-  for (const n of ['TextMessage', 'MessageTitle', 'HTMLMessage', 'MenuBG']) fill.gate.set(at(MOTD_FILE, n), false);
+  // CTFTextWindow: the text of a plain-text MOTD; the page of a web one is not drawn.
+  for (const n of ['TextMessage', 'MessageTitle', 'HTMLMessage']) fill.gate.set(at(MOTD_FILE, n), false);
   if (input.title) fill.set.set(at(MOTD_FILE, 'TFMessageTitle'), { labeltext: input.title });
   const scene = withParagraph(input, build(input, [MOTD_FILE], fill), MOTD_FILE, 'TFTextMessage', input.body);
   return { scene, targets: targetsOf(scene, input.screen, (_n, c) => (c === 'okay' ? request('continue') : null)) };
@@ -710,7 +830,6 @@ export function buildMapInfo(input: MapInfoInput): FlowScene {
   const photo = `maps/menu_photos_${map.toLowerCase()}`;
   fill.set.set(at(MAP_INFO_FILE, 'MapImage'), { image: photo, scaleimage: '1' });
   fill.gate.set(at(MAP_INFO_FILE, 'MapImage'), input.hasImage?.(`materials/vgui/${photo}`) === true);
-  fill.gate.set(at(MAP_INFO_FILE, 'MenuBG'), false);
   fill.gate.set(at(MAP_INFO_FILE, 'MapInfoWatchIntro'), false);
   const strings = source.strings;
   // CTFMapInfoMenu::LoadMapPage: the map's own words, else its mode's.

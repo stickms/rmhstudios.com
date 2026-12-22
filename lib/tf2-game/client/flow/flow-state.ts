@@ -8,7 +8,7 @@
  */
 
 import type { HudTestKind } from '../../server/match-host';
-import type { Tf2Mode } from '../../data/maps';
+import { TF2_MAPS, type Tf2MapInfo, type Tf2Mode } from '../../data/maps';
 
 export type FlowPanel = 'playlist' | 'casual' | 'mvm-modes' | 'mvm';
 
@@ -20,6 +20,10 @@ export const JOINING_SECONDS = 1;
 
 /** The game modes the Casual list offers: those the port has maps for. */
 export const CASUAL_MODES: readonly Tf2Mode[] = ['cp_ad', 'ctf', 'cp', 'koth', 'pl'];
+/** A mode's maps, by title: what "View Maps" unfolds. */
+export const casualMaps = (mode: Tf2Mode): Tf2MapInfo[] =>
+  TF2_MAPS.filter((m) => m.mode === mode).sort((a, b) => a.title.localeCompare(b.title, 'en'));
+const ALL_MAPS: readonly string[] = CASUAL_MODES.flatMap((m) => casualMaps(m).map((x) => x.name));
 
 export interface FlowTour {
   token: string;
@@ -59,13 +63,22 @@ export interface FlowState {
   found: { kind: HudTestKind; at: number; joining: boolean } | null;
   /** The match to load: the caller starts it and sends `started`. */
   ready: HudTestKind | null;
-  /** The Casual modes ticked. */
-  modes: ReadonlySet<Tf2Mode>;
+  /** The Casual maps ticked. A mode is ticked while any of its maps is, and the group while any mode is. */
+  maps: ReadonlySet<string>;
+  /** The modes whose maps are unfolded, and how far the list is scrolled (virtual units). */
+  open: ReadonlySet<Tf2Mode>;
+  scroll: number;
+  /** What the Casual list's save button kept, for its restore button. */
+  saved: ReadonlySet<string>;
+  /** The open help bubble of the Casual list's "?", by number. */
+  help: number | null;
   mvm: {
     mannUp: boolean;
     step: 'tour' | 'missions';
     tour: number;
     missions: ReadonlySet<number>;
+    /** "Join game in progress". */
+    late: boolean;
   };
 }
 
@@ -76,7 +89,15 @@ export type FlowAction =
   | { kind: 'mvm-step'; step: 'tour' | 'missions' }
   | { kind: 'tour'; index: number }
   | { kind: 'mission'; index: number }
-  | { kind: 'mode'; mode: Tf2Mode }
+  /** One mode, or all of them. */
+  | { kind: 'mode'; mode: Tf2Mode | 'all' }
+  | { kind: 'map'; map: string }
+  | { kind: 'late' }
+  | { kind: 'unfold'; mode: Tf2Mode }
+  | { kind: 'scroll'; to: number }
+  | { kind: 'save-maps' }
+  | { kind: 'restore-maps' }
+  | { kind: 'help'; index: number | null }
   | { kind: 'queue'; match: HudTestKind }
   | { kind: 'leave-queue' }
   | { kind: 'join' }
@@ -93,8 +114,12 @@ export const initialFlow = (): FlowState => ({
   queue: null,
   found: null,
   ready: null,
-  modes: new Set(CASUAL_MODES),
-  mvm: { mannUp: false, step: 'missions', tour: 0, missions: new Set([0]) },
+  maps: new Set(ALL_MAPS),
+  open: new Set(),
+  scroll: 0,
+  saved: new Set(ALL_MAPS),
+  help: null,
+  mvm: { mannUp: false, step: 'missions', tour: 0, missions: new Set([0]), late: false },
 });
 
 const toggled = <T>(set: ReadonlySet<T>, v: T): Set<T> => {
@@ -103,10 +128,22 @@ const toggled = <T>(set: ReadonlySet<T>, v: T): Set<T> => {
   return next;
 };
 
+/** All of `names` off while any is on, else all on (a category's box, a group's). */
+const ticked = (set: ReadonlySet<string>, names: readonly string[]): Set<string> => {
+  const next = new Set(set);
+  const off = names.some((n) => set.has(n));
+  for (const n of names) if (off) next.delete(n);
+  else next.add(n);
+  return next;
+};
+/** Whether a mode's box is ticked. */
+export const modeOn = (s: FlowState, mode: Tf2Mode | 'all'): boolean =>
+  mode === 'all' ? s.maps.size > 0 : casualMaps(mode).some((m) => s.maps.has(m.name));
+
 /** Whether a queue may start with what is ticked (TF2 greys the button out). */
 export function canQueue(s: FlowState, kind: HudTestKind): boolean {
   if (s.queue || s.found || s.ready) return false;
-  return kind === 'casual' ? s.modes.size > 0 : s.mvm.missions.size > 0;
+  return kind === 'casual' ? s.maps.size > 0 : s.mvm.missions.size > 0;
 }
 
 export function flowReducer(s: FlowState, a: FlowAction, now: number): FlowState {
@@ -128,10 +165,24 @@ export function flowReducer(s: FlowState, a: FlowAction, now: number): FlowState
       return MVM_TOURS[a.index] ? { ...s, mvm: { ...s.mvm, tour: a.index } } : s;
     case 'mission':
       return MVM_MISSIONS[a.index] ? { ...s, mvm: { ...s.mvm, missions: toggled(s.mvm.missions, a.index) } } : s;
+    case 'late':
+      return { ...s, mvm: { ...s.mvm, late: !s.mvm.late } };
     case 'mode':
-      return { ...s, modes: toggled(s.modes, a.mode) };
+      return { ...s, maps: ticked(s.maps, a.mode === 'all' ? ALL_MAPS : casualMaps(a.mode).map((m) => m.name)) };
+    case 'map':
+      return { ...s, maps: toggled(s.maps, a.map) };
+    case 'unfold':
+      return { ...s, open: toggled(s.open, a.mode) };
+    case 'scroll':
+      return { ...s, scroll: Math.max(0, a.to) };
+    case 'save-maps':
+      return { ...s, saved: s.maps };
+    case 'restore-maps':
+      return { ...s, maps: s.saved };
+    case 'help':
+      return { ...s, help: a.index };
     case 'queue':
-      return canQueue(s, a.match) ? { ...s, panels: [], queue: { kind: a.match, at: now } } : s;
+      return canQueue(s, a.match) ? { ...s, panels: [], help: null, queue: { kind: a.match, at: now } } : s;
     case 'leave-queue':
       return s.queue ? { ...s, queue: null } : s;
     case 'join':
@@ -139,8 +190,10 @@ export function flowReducer(s: FlowState, a: FlowAction, now: number): FlowState
       // Skipping the wait.
       return s.queue ? { ...s, queue: null, found: { kind: s.queue.kind, at: now, joining: false } } : s;
     case 'close':
-      return s.panels.length ? { ...s, panels: [] } : s;
+      return s.panels.length ? { ...s, panels: [], help: null } : s;
     case 'return':
+      // The bubble closes first.
+      if (s.help !== null) return { ...s, help: null };
       return s.panels.length ? { ...s, panels: s.panels.slice(0, -1) } : s;
     case 'started':
       return { ...s, panels: [], queue: null, found: null, ready: null };

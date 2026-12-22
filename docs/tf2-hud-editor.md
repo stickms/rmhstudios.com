@@ -65,9 +65,10 @@ exports be real patches.
 - Fonts: the six TF2 faces are bundled for preview (`lib/tf2-hud/assets/fonts.ts`). Fonts a HUD ships (`.ttf`/`.otf`)
   register under their internal family name and any `CustomFontFiles` name.
 - **Panel tree and order** (`scene/build.ts`): a file's panels form a tree. Siblings paint lowest `zpos` first, ties in
-  file order at 0 or less and in reverse above 0 (the later panel is below), as in VGUI; a panel paints before its children; children are positioned relative to their parent and clipped to it; a
-  hidden panel hides its children; HUD elements (frames from `hudlayout.res`) order by their own `zpos`.
-  `scripts/hudlayout.res` is always loaded — without it frames are missing and everything lays out against the screen.
+  file order at 0 or less and in reverse above 0 (the later panel is below), as in VGUI; a panel paints before its
+  children; children are positioned relative to their parent and clipped to it; a hidden panel hides its children; HUD
+  elements (frames from `hudlayout.res`) order by their own `zpos`. `scripts/hudlayout.res` is always loaded — without
+  it frames are missing and everything lays out against the screen.
 - **Variables:** `%name%` takes the test-panel value; names with no fixture get a stand-in that reads like the real
   thing (`lib/tf2-hud/placeholders.ts`: times, counts, prices, class names, otherwise the name in words), and
   `#TF_Some_Token` is looked up in the TF2 language file (`resource/tf_<language>.txt`, UTF-16 KeyValues,
@@ -162,15 +163,34 @@ normal HUD.
 
 ## Live mode
 
-The editor opens in **Live**: the middle pane is the ported game itself ([RMH TF2](tf2-game.md)), with every screen drawn
-from the HUD being edited. **Design**, in the top bar, is the still preview with its page list, drag handles and play
-mode; the choice is remembered. Over a match (pause → HUD → **Edit HUD**) the match already is the live game, so only
-Design is offered.
+The editor opens in **Live**: the middle pane is the ported game itself ([RMH TF2](tf2-game.md)), with every screen
+drawn from the HUD being edited. **Design**, in the top bar, is the still preview with its page list, drag handles and
+play mode; the choice is remembered. Over a match (pause → HUD → **Edit HUD**) the match already is the live game, so
+only Design is offered.
 
 - **The way in is TF2's.** Main menu → Find a Game → Casual (its mode list) or Mann vs. Machine (Boot Camp or Mann Up,
   tours, missions) → a ten-second queue → match ready → loading → message of the day → the map's page → team → class.
-  Mann vs. Machine skips the team menu, as TF2 does. **Skip the wait** ends the queue early. Esc in a match brings the
-  matchmaking dashboard back over the Esc menu, so another queue can be tested from inside a match.
+  Mann vs. Machine skips the team menu, as TF2 does. **Skip the wait** ends the queue early.
+- **Esc in a match is TF2's in-game main menu**, with Resume, Disconnect and Find a Game (another queue can be tested
+  from inside a match), and the buttons about the other players: Report Player, Call Vote and Mute Players
+  (`player-dialogs.ts`), whose lists are the match's players. Closing Options comes back to it. A browser ends the mouse
+  capture on Esc without telling the page of the key, so a capture lost any other way than by the page's own doing opens
+  the menu (`lib/tf2-game/client/input/keyboard-mouse.ts`).
+- **Casual's list opens down to the maps** (`flow-scene.ts` `casualList`): each mode's **View Maps** row, the group's
+  tick, the wheel and the slider, and a selection that can be saved and restored.
+- **The item screens filter and sort** (`listing.ts`): the drop-downs of the backpack, the catalog and the shop drop the
+  choices the game's code fills them with, the search box takes typing, and Show Stock Items lists the stock weapons.
+  The "?" buttons walk through the game's help bubbles (`explanations.ts`).
+- **3D panels are drawn** (`lib/tf2-game/render/panels/`, read from the file by `lib/tf2-hud/scene/model-spec.ts`): the
+  rank's medal, the team menu's room and doors, the class menu's room and the class with its loadout, and the screen
+  behind the message of the day. One small WebGL renderer draws all of a screen's models onto a canvas of its own, which
+  each panel is copied from. It costs one draw per model and one repaint of the screen's canvas per frame, only while a
+  model moves; under the Still motion setting each is drawn once. The renderer is given back when its last panel closes,
+  which three.js logs as a lost context. Until the textured models are published (see [the hub](tf2-hub.md)), the shapes
+  are drawn in the colours of `panel-look.ts`.
+- **An item's picture is square, its panel is not.** TF2 shows the middle 82/128 of the picture at the panel's height
+  (`ImageOp.item`, `.tf2f-item`), so nothing is stretched.
+- **Notes in full screen lie over the pane** (`components/tf2-hud/live/say.tsx`): the site's toasts are outside it.
 - **The main menu is TF2's own** (`lib/tf2-game/client/flow/main-menu.ts`): the background and character of the day
   (`holiday.ts`), the casual rank, the featured item, friends, news, tooltips and the entries of `gamemenu.res`, each
   placed by the HUD's file. Every button opens the screen it opens in TF2 (`menu-screens.ts`, `other-screens.ts`): Items
@@ -183,21 +203,21 @@ Design is offered.
 - **Account data is a sample.** A browser has no Steam account: the friends, rank, prices, leaderboards, career numbers
   and backpack are made up, and the buttons that need Steam or Valve's servers say so instead of opening.
 - **The match** (`lib/tf2-game/server/hud-test.ts`) never ends: one friendly and one enemy bot stand in front of the
-  player, for target ID, damage numbers and the kill feed. It opens on `itemtest` when that map package is published, else
-  on the first published map of `components/tf2-hud/live/test-map.ts`; the bar can name another.
+  player, for target ID, damage numbers and the kill feed. It opens on `itemtest` when that map package is published,
+  else on the first published map of `components/tf2-hud/live/test-map.ts`; the bar can name another.
 - **Mann vs. Machine is a HUD test, not the mode.** The port simulates no robots, waves or upgrades. The same two bots
   stand there and a scripted mission (`lib/tf2-game/client/mvm-test.ts`) feeds the panels: wave status, credits, tank
   health, wave complete and the scoreboard. The bar can hold any one part of it.
-- **Edits are live.** Typing, dragging, the inspector and the assistant all change the same project, and the running game
-  redraws about a tenth of a second later (`components/tf2-hud/live/use-live-hud.ts`); no save is needed. A file with a
-  new syntax error keeps its last good version in the game (`lib/tf2-game/client/custom-hud/live-overlay.ts`) and the bar
-  names it.
+- **Edits are live.** Typing, dragging, the inspector and the assistant all change the same project, and the running
+  game redraws about a tenth of a second later (`components/tf2-hud/live/use-live-hud.ts`); no save is needed. A file
+  with a new syntax error keeps its last good version in the game (`lib/tf2-game/client/custom-hud/live-overlay.ts`) and
+  the bar names it.
 - **Pick a panel** turns the next press on the game into the panel's place in the code
   (`lib/tf2-game/client/custom-hud/drawn.ts` knows what is on screen); ✦ beside its name asks the assistant about it.
-- **The assistant docks** as the **AI** tab of the right pane on a wide screen, so an applied change is seen as it lands.
-  On a phone it stays a sheet.
-- **The stage is never narrower than 4:3**, because TF2 has no upright layout and a HUD's menus would run off both sides.
-  On a phone the small file buttons are also listed at 44 px (`components/tf2-game/flow/SceneScreen.tsx`).
+- **The assistant docks** as the **AI** tab of the right pane on a wide screen, so an applied change is seen as it
+  lands. On a phone it stays a sheet.
+- **The stage is never narrower than 4:3**, because TF2 has no upright layout and a HUD's menus would run off both
+  sides. On a phone the small file buttons are also listed at 44 px (`components/tf2-game/flow/SceneScreen.tsx`).
 - **The game takes only its own keys.** Keys go to it while it has the mouse or the last press was inside it; anything
   typed in the editor stays there.
 
@@ -206,12 +226,12 @@ Design is offered.
 - **Shaped backgrounds.** TF2 cuts its health, ammo, timer, flag and win panel backgrounds out of a gradient with a
   distance-field mask, an outline and a shadow (`$distancealpha`, `vertexlit_and_unlit_generic_ps2x.fxc`).
   `lib/tf2-hud/assets/distance-field.ts` bakes that into the texture once, when it loads. The masks are `$detail`
-  textures: `scripts/tf2-assets/hud.py` selects them from base version 4, and `project/base.ts` reads a mask an older sync
-  lacks from the bundled copy.
+  textures: `scripts/tf2-assets/hud.py` selects them from base version 4, and `project/base.ts` reads a mask an older
+  sync lacks from the bundled copy.
 - **VGUI's own rules** (`scene/build.ts`, tested in `scene-widgets.test.ts`): a button's text inset, a border's
-  background type and rounded corners, tiled and nine-slice pictures, tick boxes that move with their label, what the game
-  puts in a text box, and the class of a block that names none. `paintOrder` is the order files paint in; the game and the
-  editor share it.
+  background type and rounded corners, tiled and nine-slice pictures, tick boxes that move with their label, what the
+  game puts in a text box, and the class of a block that names none. `paintOrder` is the order files paint in; the game
+  and the editor share it.
 
 ## Play mode
 

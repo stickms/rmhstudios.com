@@ -1,12 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { apiError, defineHandler } from '@/lib/api/handler.server';
 import { readParticleFile } from '@/lib/tf2-loadout/particles.server';
+import { GAME_ASSET_RATE_LIMIT } from '@/lib/tf2-game/assets/store.server';
 
 export const Route = createFileRoute('/api/tf2-loadout/particles/$')({
   server: {
     handlers: {
       GET: defineHandler(
-        { auth: 'none', rateLimit: 'read', etag: false },
+        { auth: 'none', rateLimit: GAME_ASSET_RATE_LIMIT, etag: false },
         async ({ params, request }) => {
           const path = (params as Record<string, string>)._splat ?? '';
           const file = await readParticleFile(path, request.headers.get('accept-encoding') ?? '');

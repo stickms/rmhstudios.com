@@ -17,25 +17,28 @@
 import { imagePath, parseCached, type SceneEmbed } from '@/lib/tf2-hud/scene/build';
 import type { KvNode } from '@/lib/tf2-hud/kv/types';
 import { activeEntries, propsOf } from '@/lib/tf2-hud/kv/props';
-import type { DrawOp, Scene } from '@/lib/tf2-hud/scene/types';
+import type { Scene } from '@/lib/tf2-hud/scene/types';
 import { screenScale, type Rect } from '@/lib/tf2-hud/layout/geometry';
-import { pickFont, resolveColor } from '@/lib/tf2-hud/scheme/scheme';
+import { pickFont } from '@/lib/tf2-hud/scheme/scheme';
 import { blockProps } from '../custom-hud/block-props';
 import type { SceneSource } from '../custom-hud/scene';
+import { lineWidthOf } from '@/lib/tf2-hud/scene/paint';
 import { backgroundImage, GAME_MENU_FILE, MAIN_MENU_FILE, parseGameMenu } from '../menus/game-menu';
 import { at, build, newFill, targetsOf, text, type Common, type Fill, type FlowScene, type FlowTarget } from './flow-scene';
+import type { PanelShow } from '../../render/panels/panel-stage';
+import { fillRankPanel, RANK_FILES, rankBadge, withSegments, type RankType } from './rank';
+import { POPUP_FILE, popupFile, type PopupItem } from './popup';
 import { shapeCondition, type MenuLook } from './holiday';
 
 const ui = (name: string) => `resource/ui/${name}.res`;
-export const RANK_FILE = ui('pvpcasualrankpanel');
-const RANK_BASE_FILE = ui('pvprankpanel');
 export const FRIEND_FILE = ui('steamfriendpanel');
 export const ADS_FILE = ui('econ/cyclingadcontainer');
 export const AD_FILE = ui('econ/itemaddefault');
 /** The `button_kv` buttons, in a file of their own (never read from disk). */
 const ENTRIES_FILE = ui('_rmh_mainmenu_entries');
+/** The menu a press opens (vgui `Menu`), likewise. */
 
-export const MAIN_MENU_FILES: readonly string[] = [RANK_FILE, RANK_BASE_FILE, FRIEND_FILE, ADS_FILE, AD_FILE];
+export const MAIN_MENU_FILES: readonly string[] = [...RANK_FILES, FRIEND_FILE, ADS_FILE, AD_FILE];
 
 /** `CCyclingAdContainerPanel`: how long an item stays (seconds). */
 export const AD_SECONDS = 10;
@@ -58,7 +61,17 @@ export interface MainMenuInput extends Common {
   /** The news panel is open. */
   news: MenuNews | null;
   hasImage?: (path: string) => boolean | undefined;
+  /** The badge was pressed: how it answers (`medal_clicked`). */
+  medal?: PanelShow['play'];
+  /** Whose rank the panel shows (`tf_mainmenu_match_panel_type`). */
+  rank?: RankType;
+  /** The menu opened over the screen. */
+  popup?: MenuPopup | null;
 }
+
+
+/** What the rank's gear opens, or a friend: with the button it hangs from. */
+export type MenuPopup = { kind: 'rank'; at: string } | { kind: 'friend'; at: string; friend: number };
 
 /* ───────────────────────── sample account ───────────────────────── */
 
@@ -81,8 +94,6 @@ const STATUS: Readonly<Record<Status, readonly [token: string, words: string, co
   away: ['TF_Friends_Away', 'Away', 'ProgressBarBlue'],
   offline: ['TF_Friends_Offline', 'Offline', 'QuestMap_InactiveGrey'],
 };
-/** A Casual level part way through its XP: level 27 is the second badge step (1,250 XP a level). */
-const RANK = { level: 27, xp: 20_625, from: 20_000, to: 21_250 };
 const SAMPLE_PRICE = '$2.49';
 
 /* ───────────────────────── words ───────────────────────── */
@@ -279,64 +290,6 @@ function fillAd(input: MainMenuInput, fill: Fill): void {
 
 /* ───────────────────────── rank and friends ───────────────────────── */
 
-function fillRank({ source }: MainMenuInput, fill: Fill): void {
-  const xp = (n: number) => `${n} ${text(source, 'TF_Units_XP', 'xp')}`;
-  const vars = {
-    name: '',
-    desc1: text(source, 'TF_Matchmaking_HeaderCasual', 'Casual'),
-    desc2: text(source, 'TF_Competitive_LevelTier1', 'Level: %s1', RANK.level),
-    current_xp: xp(RANK.xp),
-    next_level_xp: xp(RANK.to),
-  };
-  const menu = source.readText(MAIN_MENU_FILE) ?? '';
-  for (const name of ['RankPanel', 'RankModelPanel']) {
-    const p = blockProps(menu, source, name);
-    if (!p) continue;
-    const on = (key: string, fallback: boolean) => (p.bool(key, fallback) ? '1' : '0');
-    fill.gate.set(at(MAIN_MENU_FILE, name), true);
-    fill.embeds.set(at(MAIN_MENU_FILE, name), [
-      {
-        file: RANK_FILE,
-        vars,
-        panels: {
-          bgpanel: { visible: on('show_progress', true) },
-          modelcontainer: { visible: on('show_model', true) },
-          namelabel: { visible: on('show_name', true) },
-          descline2: { visible: on('show_type', true) },
-          // The badge is a 3D model the HUD's files do not have: the flat one of the same game, the size the
-          // model is in its panel (half of it).
-          rankmodel: { controlname: 'ImagePanel', image: 'competitive/competitive_badge_rank002', scaleimage: '1', tall: 'p0.06' },
-          medalbutton: { command: '' },
-        },
-      },
-    ]);
-  }
-  fill.progress.set(at(RANK_FILE, 'ContinuousProgressBar'), (RANK.xp - RANK.from) / (RANK.to - RANK.from));
-  fill.progress.set(at(RANK_BASE_FILE, 'ContinuousProgressBar'), (RANK.xp - RANK.from) / (RANK.to - RANK.from));
-  for (const n of ['NoGCMessage', 'NoGCImage', 'RankBorder']) fill.gate.set(at(MAIN_MENU_FILE, n), false);
-}
-
-/** The rank's bar is a mask of ten: `SetSegmentInfo( wide / 10 - 1, 2 )` draws only the two-pixel gaps. */
-function withSegments({ source }: MainMenuInput, scene: Scene): Scene {
-  return {
-    ...scene,
-    nodes: scene.nodes.map((n) => {
-      if (!n.shown || n.control.toLowerCase() !== 'progressbar' || !/pvp\w*rankpanel/i.test(n.file)) return n;
-      const props = blockProps(source.readText(n.file) ?? '', source, n.keyPath[n.keyPath.length - 1] ?? '');
-      const fill = resolveColor(source.scheme, props?.get('fgcolor_override')) ?? { r: 20, g: 20, b: 20, a: 180 };
-      const gap = Math.trunc(n.rect.w / 10) - 1;
-      const count = gap > 0 ? Math.trunc(n.rect.w / (gap + 2)) : 0;
-      const ops: DrawOp[] = Array.from({ length: count }, (_, i) => ({
-        t: 'rect',
-        rect: { x: n.rect.x + gap + i * (gap + 2), y: n.rect.y, w: 2, h: n.rect.h },
-        fill,
-        radius: 0,
-      }));
-      return { ...n, ops };
-    }),
-  };
-}
-
 function fillFriends({ source }: MainMenuInput, fill: Fill): void {
   const menu = source.readText(MAIN_MENU_FILE) ?? '';
   const list = blockProps(menu, source, 'SteamFriendsList');
@@ -369,6 +322,26 @@ function fillFriends({ source }: MainMenuInput, fill: Fill): void {
     }),
   );
 }
+
+/* ───────────────────────── a press's menu ───────────────────────── */
+
+/** `CSteamFriendPanel::OnCommand` and `open_rank_type_menu`: what the menu lists, each with its command. */
+export function popupItems(source: SceneSource, popup: MenuPopup): PopupItem[] {
+  const item = (token: string, words: string, command: string) => ({ label: text(source, token, words), command });
+  if (popup.kind === 'rank')
+    return [
+      item('TF_Matchmaking_HeaderCasual', 'Casual', 'view_match_rank_casual'),
+      item('TF_Matchmaking_HeaderCompetitive', 'Competitive', 'view_match_rank_comp'),
+    ];
+  const { status } = FRIENDS[popup.friend] ?? FRIENDS[0];
+  return [
+    ...(status === 'tf2' ? [item('TF_Friends_JoinParty', 'Join party', 'context_joinparty')] : []),
+    item('TF_Friends_InviteParty', 'Invite to party', 'context_inviteparty'),
+    item('TF_Friends_SendMessage', 'Send message', 'context_sendmessage'),
+  ];
+}
+
+export const friendName = (i: number): string => FRIENDS[i]?.name ?? '';
 
 /* ───────────────────────── the screen ───────────────────────── */
 
@@ -419,21 +392,31 @@ export function buildMainMenu(input: MainMenuInput): FlowScene | null {
   root('TFCharacterImage', { image: look.character ?? '' });
   show('TFCharacterImage', !inGame && !!look.character);
 
-  fillRank(input, fill);
+  for (const name of ['RankPanel', 'RankModelPanel']) fillRankPanel(input, fill, MAIN_MENU_FILE, name, input.rank);
+  for (const n of ['NoGCMessage', 'NoGCImage', 'RankBorder']) fill.gate.set(at(MAIN_MENU_FILE, n), false);
   fillFriends(input, fill);
   fillAd(input, fill);
   const entries = menuEntries(input, menu, fill);
-  const from: Common = entries.file
-    ? { ...input, source: { ...source, readText: (p) => (p === ENTRIES_FILE ? entries.file! : source.readText(p)) } }
-    : input;
   // The top-level Background only: its image is the holiday's, or the console background of any other day.
   const backdrop: Record<string, string> = {
     visible: inGame ? '0' : '1',
     ...(holiday ? {} : { image: backgroundImage(input.background, screen) }),
   };
-  let scene = build(from, entries.file ? [MAIN_MENU_FILE, ENTRIES_FILE] : [MAIN_MENU_FILE], fill, (file, path) =>
-    file === MAIN_MENU_FILE && path.length === 2 && path[1].toLowerCase() === 'background' ? backdrop : undefined,
-  );
+  const draw = (popup: string | null) => {
+    const made = new Map([
+      [ENTRIES_FILE, entries.file],
+      [POPUP_FILE, popup],
+    ]);
+    const from: Common = { ...input, source: { ...source, readText: (p) => made.get(p) ?? source.readText(p) } };
+    const files = [MAIN_MENU_FILE, ...[...made].flatMap(([name, file]) => (file ? [name] : []))];
+    return build(from, files, fill, (file, path) =>
+      file === MAIN_MENU_FILE && path.length === 2 && path[1].toLowerCase() === 'background' ? backdrop : undefined,
+    );
+  };
+  let scene = draw(null);
+  const { popup } = input;
+  const opener = popup && scene.nodes.find((n) => n.id === popup.at)?.rect;
+  if (popup && opener) scene = draw(popupFile(input, popupItems(input.source, popup), opener));
   scene = withSegments(input, scene);
 
   // The arrows come out while the pointer is on the item; without one they are still buttons, just not drawn.
@@ -445,7 +428,8 @@ export function buildMainMenu(input: MainMenuInput): FlowScene | null {
     t.minor = t.file === FRIEND_FILE;
     if (t.minor) {
       const i = friendAt(targets, t);
-      t.label = FRIENDS[i]?.name ?? '';
+      t.label = friendName(i);
+      t.action = { kind: 'command', command: `open_menu ${i}` };
     } else if (!/\p{L}{2,}/u.test(t.label)) t.label = nameOf(source, entries.tooltips, owner, t);
   }
   if (!onAd)
@@ -457,7 +441,7 @@ export function buildMainMenu(input: MainMenuInput): FlowScene | null {
   const tipOwner = tip && (scene.nodes.find((n) => n.id === tip.id)?.keyPath[1] ?? '').toLowerCase();
   if (tip && tipOwner && (TOOLTIPS[tipOwner] || entries.tooltips.has(tipOwner)))
     scene = withTooltip(input, scene, nameOf(source, entries.tooltips, tipOwner, tip), tip.rect);
-  return { scene, targets };
+  return { scene, targets, shows: { rankmodel: { ...rankBadge(input.rank), play: input.medal } } };
 }
 
 const friendAt = (targets: readonly FlowTarget[], t: FlowTarget) => targets.filter((o) => o.file === FRIEND_FILE).indexOf(t);
@@ -485,7 +469,10 @@ function withTooltip(input: MainMenuInput, scene: Scene, words: string, by: Rect
   const label = blockProps(source.readText(MAIN_MENU_FILE) ?? '', source, 'TipLabel');
   const scale = screenScale(screen);
   const px = pickFont(source.scheme, label?.get('font') ?? 'HudFontSmallBold', screen.h)?.px ?? 14 * scale;
-  const wide = Math.ceil((words.length * px * 0.58) / scale);
+  const font = pickFont(source.scheme, label?.get('font') ?? 'HudFontSmallBold', screen.h);
+  // The measure is a guess until the font has loaded: never under half a letter's height a letter.
+  const drawn = font ? lineWidthOf(words, { fontName: font.def.name, px: font.px, weight: font.def.weight }) : 0;
+  const wide = Math.ceil(Math.max(drawn * 1.04, words.length * px * 0.5) / scale) + 2;
   const pad = label?.num('xpos', 20) ?? 20;
   const w = wide + pad * 2;
   const h = (label?.num('tall', 30) ?? 30) + (label?.num('ypos', 5) ?? 5) * 2;

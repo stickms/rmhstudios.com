@@ -437,11 +437,15 @@ const ALLOW = new Set<string>([
   // The browser TF2 / Half-Life 2 / Portal clients' ONE frame loop (`GameLoop`). Every
   // part of a running game — input, simulation/command ticks, rendering, audio, the
   // HUD — rides this callback; nothing else in lib/tf2-game or components/tf2-game
-  // calls rAF. Bounded by mount: the client's `dispose()` (the play page's unmount)
+  // calls rAF but the menus' 3D models, below. Bounded by mount: the client's `dispose()` (the play page's unmount)
   // calls `stop()`, which cancels the pending frame and unsubscribes from visibility.
   // It also schedules NOTHING while the tab is hidden (resuming with a zero-length
   // frame), and the jelly material is off for the whole run (`markGamePlaying`).
   'lib/tf2-game/client/loop.ts',
+  // The 3D models in TF2's menus (the rank's medal, the team and class rooms, the class). Runs only while one of
+  // the screen's models plays an animation that moves it; a model at rest, or the Still motion setting, asks for no
+  // further frame. `dispose()` (the screen's unmount) cancels the pending one and frees the models.
+  'lib/tf2-game/render/panels/scene-painter.ts',
   // Adaptive Intelligence index: the neuron-count ruler. Not a loop and not idle: a scroll or resize event requests
   // ONE frame (a second event while it is pending requests nothing), the frame reads the section headings and writes
   // the odometer and marker, and requests no successor. The effect cleanup removes the listeners and cancels the

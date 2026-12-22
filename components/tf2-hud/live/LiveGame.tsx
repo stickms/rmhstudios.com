@@ -29,6 +29,9 @@ import Tf2LoadingScreen from '@/components/tf2-game/menus/Tf2LoadingScreen';
 import { useMenuSource } from '@/components/tf2-game/menus/use-menu-source';
 import { HudProvider } from '@/components/tf2-game/use-hud';
 import type { Picked } from '@/lib/tf2-game/client/custom-hud/drawn';
+import type { HudArt } from '@/components/tf2-game/flow/SceneScreen';
+import type { MenuView } from '@/lib/tf2-game/client/flow/menu-screens';
+import type { TfClass } from '@/lib/tf2-loadout/catalog-types';
 import type { FlowRequest } from '@/lib/tf2-game/client/flow/flow-state';
 import type { HudMvmPhase } from '@/lib/tf2-game/client/hud-state';
 import { createHudStore } from '@/lib/tf2-game/client/hud-store';
@@ -40,20 +43,30 @@ import { findTf2LocalMap } from '@/lib/tf2-game/data/maps';
 import type { HudTestKind } from '@/lib/tf2-game/server/match-host';
 import { blockProps } from '@/lib/tf2-game/client/custom-hud/block-props';
 import { toggleFullscreen } from '@/lib/shared/platform';
-import { toast } from '@/lib/toast';
 import { panelContext } from '@/lib/tf2-hud/ai-context';
 import { propsFromMap } from '@/lib/tf2-hud/kv/props';
 import { useTf2HudPrefs } from '@/lib/tf2-hud/prefs';
 import { useEditor } from '@/lib/tf2-hud/store';
 import { Modal } from '../ui';
 import LiveBar from './LiveBar';
-import LiveMenu from './LiveMenu';
+import { PaneNote, say } from './say';
+import LiveMenu, { MenuScreens, openPage } from './LiveMenu';
 import LiveStage, { type StageAspect } from './LiveStage';
 import PickLayer from './PickLayer';
 import { publishedTestMaps } from './test-map';
 import { useLiveHud } from './use-live-hud';
 
 const subscribeNoop = () => () => {};
+
+/** The buttons that open a web page in TF2 (`CHudMainMenuOverride`, `CSteamWorkshopDialog`, `CStorePage`). */
+const WEB_PAGES: Readonly<Record<string, string>> = {
+  watch_stream: 'https://www.twitch.tv/directory/category/team-fortress-2',
+  view_newuser_forums: 'https://steamcommunity.com/app/440/discussions/',
+  marketplace: 'https://steamcommunity.com/market/search?appid=440',
+  browse: 'https://steamcommunity.com/workshop/browse?appid=440',
+  learn_more: 'https://www.teamfortress.com/contribute/',
+  view_legal_agreement: 'https://steamcommunity.com/workshop/workshoplegalagreement/?appid=440',
+};
 
 interface Match {
   kind: HudTestKind;
@@ -92,11 +105,11 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const start = useCallback(
-    async (kind: HudTestKind) => {
+    async (kind: HudTestKind, on?: string) => {
       const have = maps.length ? maps : await publishedTestMaps();
-      const chosen = map && have.includes(map) ? map : have[0];
+      const chosen = on && have.includes(on) ? on : map && have.includes(map) ? map : have[0];
       if (!chosen) {
-        toast.error(t('live-no-map', { defaultValue: 'No test map could be loaded. Check your connection and try again.' }));
+        say(t('live-no-map', { defaultValue: 'No test map could be loaded. Check your connection and try again.' }), 'error');
         return;
       }
       setPhase(null);
@@ -129,7 +142,7 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
   const { send } = flow;
   const note = useCallback(
     (what: 'quit' | 'mode') =>
-      toast.info(
+      say(
         what === 'quit'
           ? t('live-quit-note', { defaultValue: 'Quit closes the game in TF2. Switch to Design to leave the live game.' })
           : t('live-mode-note', { defaultValue: 'The live test plays Casual and Mann vs. Machine.' }),
@@ -139,8 +152,11 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
   const onCommand = (c: string, inMatch?: (command: MenuCommand) => void) => {
     if (c === 'openoptionsdialog') (inMatch ?? setOptions)('options');
     else if (c === 'opentf2options') (inMatch ?? setOptions)('advanced');
+    else if (WEB_PAGES[c]) openPage(WEB_PAGES[c]);
+    // The Workshop's Load Test Map: `map itemtest`.
+    else if (c === 'itemtest') void start('casual', 'itemtest');
     else if (menuCommand(c) === 'find') send({ kind: 'find' });
-    else toast.info(t('live-command-note', { defaultValue: 'In TF2 this button runs “{{command}}”. The live test has no screen for it.', command: c }));
+    else say(t('live-command-note', { defaultValue: 'In TF2 this button runs “{{command}}”. The live test has no screen for it.', command: c }));
   };
   const onRequest = (r: FlowRequest) => {
     if (r === 'quit') note('quit');
@@ -212,6 +228,7 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
           art={art}
           flow={flow}
           inGame
+          players={api.players}
           onCommand={(c) => onCommand(c, api.command)}
           onQuit={() => note('quit')}
           onRequest={(r) => {
@@ -221,6 +238,7 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
           }}
         />
       ) : null,
+    loadoutLayer: (cls, close) => (art ? <ClassLoadout art={art} cls={cls} onClose={close} onCommand={onCommand} /> : null),
   };
 
   return (
@@ -245,6 +263,7 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
         onFullscreen={canFullscreen ? () => root.current && void toggleFullscreen(root.current) : undefined}
       />
       <LiveStage aspect={aspect}>
+        <PaneNote />
         {session && match && live ? (
           <GameCanvas
             key={match.run}
@@ -300,5 +319,31 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
         </Modal>
       </HudProvider>
     </div>
+  );
+}
+
+/** A class's loadout opened from the class menu: Back goes there, the tabs to the rest of the items. */
+function ClassLoadout({
+  art,
+  cls,
+  onClose,
+  onCommand,
+}: {
+  art: HudArt;
+  cls: TfClass;
+  onClose: () => void;
+  onCommand: (command: string) => void;
+}) {
+  const [view, setView] = useState<MenuView>({ kind: 'items' });
+  return (
+    <MenuScreens
+      art={art}
+      inGame
+      view={view}
+      onView={(next) => (next ? setView(next) : onClose())}
+      start={cls}
+      onLeaveLoadout={onClose}
+      onCommand={onCommand}
+    />
   );
 }

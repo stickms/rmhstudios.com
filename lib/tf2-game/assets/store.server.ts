@@ -22,7 +22,8 @@ export interface GameAssetFile {
  * load is several hundred immutable files — HL2's d1_trainstation_01 is ~240 textures, ~200
  * model GLBs and its sounds — so the shared 'read' policy (120/min) throttled a single player
  * mid-load. Shared by the games' routes (tf2, hl2, portal, csgo), which a level change can hit
- * together.
+ * together, and by the TF2 HUD editor's files (its live mode opens with some 550 of the HUD base) and the
+ * hub's icons, models, war paints and particles: refused, a texture is a black hole in a menu.
  */
 export const GAME_ASSET_RATE_LIMIT = { limit: 2400, windowMs: 60_000, prefix: 'game-assets' } as const;
 

@@ -6,12 +6,14 @@
  * diff). Concurrent requests for the same file share one fetch.
  */
 
+import { fetchFile } from '@/lib/core/fetch-file';
 import { decodeUtf8 } from '../util/sha1';
 import type { BaseIndex } from './types';
 
 export interface BaseLoader {
   manifest(): Promise<unknown>;
-  file(path: string): Promise<Uint8Array>;
+  /** `sha1`: its content as the manifest names it, so a browser can keep it for good. */
+  file(path: string, sha1?: string): Promise<Uint8Array>;
   /** A file the manifest lacks, from the copy that ships with the site; undefined when that lacks it too. */
   bundled?(path: string): Promise<Uint8Array | undefined>;
 }
@@ -26,7 +28,7 @@ const encodePath = (path: string): string => path.split('/').map(encodeURICompon
 // answers for the manifest also serves every file.
 let root: Promise<string> | undefined;
 function baseRoot(): Promise<string> {
-  root ??= fetch(`${LIVE_BASE_URL}/manifest.json`)
+  root ??= fetchFile(`${LIVE_BASE_URL}/manifest.json`)
     .then((res) => (res.ok ? LIVE_BASE_URL : BASE_URL))
     .catch(() => BASE_URL);
   return root;
@@ -34,12 +36,13 @@ function baseRoot(): Promise<string> {
 
 export const browserLoader: BaseLoader = {
   async manifest() {
-    const res = await fetch(`${await baseRoot()}/manifest.json`);
+    const res = await fetchFile(`${await baseRoot()}/manifest.json`);
     if (!res.ok) throw new Error(`Base manifest failed (${res.status})`);
     return res.json();
   },
-  async file(path) {
-    const res = await fetch(`${await baseRoot()}/${encodePath(path)}`);
+  async file(path, sha1) {
+    const from = await baseRoot();
+    const res = await fetchFile(`${from}/${encodePath(path)}${sha1 && from === LIVE_BASE_URL ? `?v=${sha1.slice(0, 12)}` : ''}`);
     if (!res.ok) throw new Error(`Base file ${path} failed (${res.status})`);
     return new Uint8Array(await res.arrayBuffer());
   },
@@ -95,6 +98,8 @@ export class BaseCache {
       this.index = parseManifest(raw);
       return this.index;
     });
+    // One that failed is asked for again by the next reader.
+    this.indexPromise.catch(() => (this.indexPromise = undefined));
     return this.indexPromise;
   }
 
@@ -120,7 +125,7 @@ export class BaseCache {
     let p = this.inflight.get(path);
     if (!p) {
       p = this.loader
-        .file(path)
+        .file(path, this.index?.files.get(path)?.sha1)
         .then((b) => {
           this.bytes.set(path, b);
         })

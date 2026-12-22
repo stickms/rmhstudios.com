@@ -58,6 +58,11 @@ export interface BorderOp {
   scale: number;
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export interface ImageOp {
   t: 'image';
   rect: Rect;
@@ -93,6 +98,31 @@ export interface ImageOp {
   angle?: number;
   /** 0–1: draw only this share of the circle, clockwise from the top (`CTFProgressBar`: the round timer's ring). */
   pie?: number;
+  /** A speech bubble's tail: the picture's right edge drawn to a point, as this triangle (tip, bottom, top). */
+  tail?: readonly [Point, Point, Point];
+  /** An item's inventory picture in a panel of its own (`CEmbeddedItemModelPanel::Paint`): see `ITEM_BAND`. */
+  item?: boolean;
+}
+
+/**
+ * The model a `CModelPanel` or `CBaseModelPanel` shows, as its file writes it: the camera stands at the
+ * origin looking along +X and the model is placed in front of it.
+ */
+export interface ModelSpec {
+  /** Lower-case path (`models/vgui/ui_team01.mdl`); empty when the game's code picks it. */
+  model: string;
+  fov: number;
+  /** `CModelPanel` keeps the vertical field of view of a 4:3 panel; `CBaseModelPanel` takes `fov` as it is, across. */
+  wideFov: boolean;
+  origin: readonly [number, number, number];
+  angles: readonly [number, number, number];
+  skin: number;
+  spotlight: boolean;
+  /** A `lights` block's directional light: its direction and colour. */
+  light?: { direction: readonly [number, number, number]; color: readonly [number, number, number] };
+  /** The model's animations by the name the menu's code plays them with; `plays` is the one it starts on. */
+  sequences: Readonly<Record<string, string>>;
+  plays?: string;
 }
 
 /** Content that only exists at runtime (3D models, avatars, lists). */
@@ -100,6 +130,8 @@ export interface DynamicOp {
   t: 'dynamic';
   rect: Rect;
   label: string;
+  /** What the file says of the 3D model this panel draws (`model-spec.ts`). */
+  model?: ModelSpec;
 }
 
 export interface OutlineOp {
