@@ -106,7 +106,7 @@ is
 never
 committed.
 The
-`tf2-assets-sync`
+`steam-asset-sync`
 workflow
 converts
 it
@@ -8012,7 +8012,7 @@ stream).
 ## Game assets
 
 The
-`tf2-assets-sync`
+`steam-asset-sync`
 workflow
 converts
 the
@@ -8062,7 +8062,7 @@ there.
 | `portal-maps`, `portal-models` | `portal-game/maps/`, `portal-game/mdl/`, `portal-game/tex/` | `build-maps.ts --game portal`, `models.py --search portal,hl2` (Portal: First Slice, app 410)        | `maps/index.json`, `mdl/index.json` |
 | `hl2-sounds`, `portal-sounds`  | `hl2-game/snd/`, `portal-game/snd/`                         | `sound-list.py --game hl2\|portal` → `sounds.py --game hl2\|portal` (ffmpeg)                         | `snd/index.json`                    |
 | `hl2-menu`, `portal-menu`      | `hl2-game/menu/`, `portal-game/menu/`                       | `menu_ui.py --game hl2\|portal`: GameUI's files, console backgrounds, chapter pictures, fonts, words | `menu/index.json`                   |
-| `csgo-*` (five channels)       | `csgo-game/<kind>/`, shared `csgo-game/tex/`                | `csgo-assets-sync.yml` (app 740), see [CS:GO (Dust II)](#csgo-dust-ii)                               | each kind's `index.json`            |
+| `csgo-*` (five channels)       | `csgo-game/<kind>/`, shared `csgo-game/tex/`                | the `csgo` job (app 740), see [CS:GO (Dust II)](#csgo-dust-ii)                                       | each kind's `index.json`            |
 
 **Playable
 characters
@@ -8890,21 +8890,8 @@ Portal's).
 they
 come
 from.**
-`.github/workflows/csgo-assets-sync.yml`
-—
-separate
-from
-`tf2-assets-sync.yml`
-so
-that
-job
-keeps
-its
-time
-and
-disk
-budget
-—
+The `csgo` job of `.github/workflows/steam-asset-sync.yml` — a job of its own, so that the other
+games keep their time and disk budget; **Run workflow** can run either side alone (`games`) —
 downloads
 the
 CS:GO

@@ -10,7 +10,7 @@
 # (docs/testing.md) and these tests are about how the games play. Tests that
 # need real game files read a Steam install from TF2_ROOT / HL2_ROOT /
 # PORTAL_ROOT and skip here, where no install exists; the asset sync job
-# (tf2-assets-sync.yml) runs the pipeline against real installs.
+# (steam-asset-sync.yml) runs the pipeline against real installs.
 #
 # Path-filtered so unrelated PRs don't pay for it. The filter is the engine
 # project's inputs: its own directories, the core project it imports

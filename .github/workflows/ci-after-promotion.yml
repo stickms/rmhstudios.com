@@ -6,7 +6,7 @@
 #   - deploy.yml cancels in progress, so a later push (a docs-only one included) would cancel the run and leave a
 #     promoted tree never fully tested. Here every commit has its own concurrency group and nothing is cancelled.
 #   - its result is not the deploy's. A failure here turns main red; it does not stop or roll back the release, and
-#     it does not make the deploy run fail, which tf2-assets-sync.yml and csgo-assets-sync.yml (they run after a
+#     it does not make the deploy run fail, which steam-asset-sync.yml (it runs after a
 #     successful deploy) and dora-metrics.yml (change failure rate) read.
 #
 # `decide` reruns deploy.yml `changes`'s classification and promotion with the same inputs and environment, so it

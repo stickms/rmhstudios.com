@@ -3672,7 +3672,6 @@ lib/prepaint/generated.ts
 /.github/workflows/candidate-image.yml
 /.github/workflows/ci-checks.yml
 /.github/workflows/compose-validate.yml
-/.github/workflows/csgo-assets-sync.yml
 /.github/workflows/deploy.yml
 /.github/workflows/dora-metrics.yml
 /.github/workflows/epic-tests.yml
@@ -3683,7 +3682,7 @@ lib/prepaint/generated.ts
 /.github/workflows/release-status.yml
 /.github/workflows/senior-review.yml
 /.github/workflows/synthetic-perf.yml
-/.github/workflows/tf2-assets-sync.yml
+/.github/workflows/steam-asset-sync.yml
 /.github/workflows/tf2-game-tests.yml
 /.github/workflows/web-ci.yml
 /pnpm-workspace.yaml

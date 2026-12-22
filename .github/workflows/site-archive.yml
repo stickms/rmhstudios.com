@@ -11,7 +11,7 @@
 # explicit: the `force` input.
 #
 # Runs when the archive scripts or the version list change on main, and by hand. Needs the same S3_* repository
-# secrets as csgo-assets-sync.yml; without them it reports that and stops.
+# secrets as steam-asset-sync.yml; without them it reports that and stops.
 name: site-archive
 
 on:

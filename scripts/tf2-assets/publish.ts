@@ -1,6 +1,6 @@
 /**
  * Publish converted TF2 assets to the site's object storage, uploading only
- * what changed. Used by `.github/workflows/tf2-assets-sync.yml`; the Python
+ * what changed. Used by `.github/workflows/steam-asset-sync.yml`; the Python
  * steps (`convert.py`, `hud.py`) do the conversion, this does the bucket side.
  *
  *   publish.ts check

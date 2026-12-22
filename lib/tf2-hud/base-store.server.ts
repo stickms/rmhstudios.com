@@ -1,6 +1,6 @@
 /**
  * The HUD editor's base files as published by the TF2 asset sync
- * (`scripts/tf2-assets`, `.github/workflows/tf2-assets-sync.yml`): the game's own
+ * (`scripts/tf2-assets`, `.github/workflows/steam-asset-sync.yml`): the game's own
  * panels, schemes, materials and textures under `tf2-hud-base/` in object
  * storage, stored Brotli-compressed. This module only serves what is there;
  * when nothing has been published the editor falls back to the copy shipped in

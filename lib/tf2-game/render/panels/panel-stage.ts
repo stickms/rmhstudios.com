@@ -67,7 +67,7 @@ export interface PanelShow {
   fallback?: { image: string; tall: number };
 }
 
-/** The published models, and beside them the menus' shapes alone (the job `menu-shapes` of tf2-assets-sync.yml). */
+/** The published models, and beside them the menus' shapes alone (the job `menu-shapes` of steam-asset-sync.yml). */
 const SHAPES_INDEX = 'mdl/menu-shapes.json';
 
 const camera = new PerspectiveCamera();
