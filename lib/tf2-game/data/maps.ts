@@ -3,7 +3,7 @@
  * against, and the list the server browser and the create-match menu offer.
  *
  * A map here is a promise that its package exists in object storage (built by
- * the `tf2-assets-sync` workflow from a Steam install) and that the simulation
+ * the `steam-asset-sync` workflow from a Steam install) and that the simulation
  * implements its mode. Add a map by adding a row; the hub refuses anything else,
  * so a client cannot ask a match worker to fetch an arbitrary key.
  *

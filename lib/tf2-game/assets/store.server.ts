@@ -1,6 +1,6 @@
 /**
  * Read the browser game's converted assets from object storage (`<game>-game/…`,
- * written by the `game-*` channels of .github/workflows/tf2-assets-sync.yml).
+ * written by the `game-*` channels of .github/workflows/steam-asset-sync.yml).
  *
  * Same contract as the loadout's particle files (lib/tf2-loadout/particles.server.ts):
  * files go through the shared stored-file cache and are served as stored — still

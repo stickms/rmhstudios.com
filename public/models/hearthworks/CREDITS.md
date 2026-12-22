@@ -8,11 +8,11 @@ project's own asset channels in Cloudflare R2, the same ones the Source-engine g
 The models, meshes, skeletons, textures and animation sequences are **Valve's** (Half-Life 2 and Team Fortress 2,
 (c) Valve Corporation). They reach the site this way:
 
-- GitHub Actions workflow `.github/workflows/tf2-assets-sync.yml` downloads the retail games with **SteamCMD**
+- GitHub Actions workflow `.github/workflows/steam-asset-sync.yml` downloads the retail games with **SteamCMD**
   (TF2 = Steam app 440, Half-Life 2 = app 219 as named in `docs/tf2-game.md`), converts the models with
   `scripts/tf2-game/models.py` to glTF (a mesh GLB with its WebP textures, plus an anim pack GLB holding every Source
   sequence of the model as a glTF animation) and publishes them to R2 under `tf2-game/mdl/`, `hl2-game/mdl/` and the
-  shared `tex/`. (`csgo-assets-sync.yml`, app 740, builds the `csgo-game/` channel the same way; Hearthworks uses no
+  shared `tex/`. (Its `csgo` job, app 740, builds the `csgo-game/` channel the same way; Hearthworks uses no
   CS:GO model.)
 - The site serves them from `https://cdn.rmhstudios.com/<game>-game/...` and from the same-origin route
   `/api/<game>-game/assets/<kind>/<file>` (`lib/tf2-game/assets/`). Hearthworks fetches them from the route when a

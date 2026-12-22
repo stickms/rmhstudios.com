@@ -8,7 +8,7 @@ so the game is complete with no model at all.
 
 **No model data lives in this repository.** The characters are Valve's (Half-Life 2, Team Fortress 2). They are loaded
 at run time from the site's own asset channels in Cloudflare R2 (`hl2-game/mdl/`, `tf2-game/mdl/`, ...), the ones the
-Source games on this site already use (docs/tf2-game.md "Game assets" and "Models"), which `tf2-assets-sync.yml` builds
+Source games on this site already use (docs/tf2-game.md "Game assets" and "Models"), which `steam-asset-sync.yml` builds
 from retail installs downloaded with SteamCMD. `features/hearthworks/engine/skins/models.manifest.json` (bundled into
 the app, not fetched: `/models/` is an R2-hosted static directory and the app origin serves nothing there) only says
 which model, which skin and which sequences. Credits and provenance: `public/models/hearthworks/CREDITS.md`.

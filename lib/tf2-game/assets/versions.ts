@@ -4,13 +4,13 @@
  * Every channel is one prefix with its own `_state.json` (written by
  * `scripts/tf2-assets/publish.ts push`), gated by the Steam build id and its builder
  * version: bump a channel's `builder` when its converter's output changes for the same
- * game files, and the next `tf2-assets-sync` run rebuilds that channel once. The workflow
+ * game files, and the next `steam-asset-sync` run rebuilds that channel once. The workflow
  * reads these numbers (`scripts/tf2-game/storage-report.ts builders`), so they live here
  * only.
  *
  * Layout: `<game>-game/<kind>/…` — `tf2-game/`, `hl2-game/` (Half-Life 2 demo),
- * `portal-game/` (Portal: First Slice) and `csgo-game/` (CS:GO's de_dust2, built by its own
- * workflow, .github/workflows/csgo-assets-sync.yml): same kinds, same serving code, one shared
+ * `portal-game/` (Portal: First Slice) and `csgo-game/` (CS:GO's de_dust2, built by a
+ * job of its own in the same workflow, `csgo`): same kinds, same serving code, one shared
  * storage budget. The model and map channels publish at the game root (`mdl/…`, `maps/…` and the
  * `tex/…` they share); the others under their own kind.
  */
@@ -129,8 +129,8 @@ export const GAME_ASSET_CHANNELS = {
     script: 'scripts/tf2-game/sounds.py',
   },
   // Counter-Strike: Global Offensive (dedicated server, Steam app 740, anonymous): de_dust2 only,
-  // default loadouts, no weapon finishes / stickers / agents. Its own workflow
-  // (.github/workflows/csgo-assets-sync.yml) gates these on app 740's build.
+  // default loadouts, no weapon finishes / stickers / agents. Its own job, `csgo`
+  // in .github/workflows/steam-asset-sync.yml, gates these on app 740's build.
   'csgo-maps': {
     game: 'csgo',
     kind: 'maps',

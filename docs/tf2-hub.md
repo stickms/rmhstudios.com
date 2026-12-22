@@ -836,7 +836,7 @@ is
 uploaded
 by
 hand.
-`.github/workflows/tf2-assets-sync.yml`
+`.github/workflows/steam-asset-sync.yml`
 runs
 daily,
 after
@@ -847,7 +847,7 @@ on
 demand
 (Actions
 →
-tf2-assets-sync
+steam-asset-sync
 →
 Run
 workflow),
@@ -922,15 +922,10 @@ TF2
 (free
 to
 add).
-Use
-a
-dedicated
-account
-with
-Steam
-Guard
-off;
-the
+Use a dedicated account. If it has the Steam Guard mobile authenticator, set `STEAM_SHARED_SECRET` as well: the
+`shared_secret` of its `.maFile` (the whole file works too). Every signed-in download goes through
+`scripts/tf2-game/steam-download.sh`, which makes a new Steam Guard code from it for each attempt (`steam_guard.py`).
+The
 credentials
 exist
 only
@@ -961,7 +956,11 @@ Actions):
 `S3_BUCKET`,
 `S3_REGION`,
 `STEAM_USER`,
-`STEAM_PASS`
+`STEAM_PASS`,
+and
+`STEAM_SHARED_SECRET`
+where
+needed
 (no
 Steam
 API
