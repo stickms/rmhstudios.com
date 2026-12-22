@@ -127,7 +127,7 @@ function SteamTopBar({ pendingTrades }: { pendingTrades?: number }) {
         className="stm-logo"
         aria-label={t('steam-home', { defaultValue: 'RMH Studios home' })}
       >
-        <img src="/favicon.svg" alt="" width={36} height={36} />
+        <img suppressHydrationWarning src="/favicon.svg" alt="" width={36} height={36} />
         <span>RMH Studios</span>
       </Link>
 
@@ -170,7 +170,7 @@ function SteamTopBar({ pendingTrades }: { pendingTrades?: number }) {
         <nav className="stm-drawer-panel" aria-label={t('steam-nav', { defaultValue: 'Main' })}>
           <div className="stm-drawer-head">
             <Link to="/" className="stm-logo" onClick={() => setOpen(false)}>
-              <img src="/favicon.svg" alt="" width={36} height={36} />
+              <img suppressHydrationWarning src="/favicon.svg" alt="" width={36} height={36} />
               <span>RMH Studios</span>
             </Link>
             <button

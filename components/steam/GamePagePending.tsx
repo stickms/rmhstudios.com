@@ -5,11 +5,14 @@ import { useSession } from '@/components/Providers';
 import { RadialLoader } from '@/components/ui/radial-loader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apps, games } from '@/lib/catalog';
-import { hueFromString } from '@/lib/builds/curated';
+import { getCuratedBuild, hueFromString } from '@/lib/builds/curated';
 import { isOffSite } from '@/lib/games/library';
+import { storeStatus } from '@/lib/games/store';
 import { CommunityNav } from './CommunityNav';
 import { GameHero, GamePlayBar, PlayLabel } from './GameHero';
+import { StoreFrame } from './StoreFrame';
 import { StoreNav } from './StoreNav';
+import { AboutTitle, PlayBox, StoreTitleTop } from './StoreTitleTop';
 
 /** A title's catalog entry, the way the hub's loader finds it: games first (unlisted ones too), then visible apps. */
 export function catalogTitle(id: string | undefined) {
@@ -376,4 +379,45 @@ export function TradesPending() {
 /** A page whose title comes from its loader (a thread, a trade, a profile): the title waits with the rest. */
 export function CommunityPending() {
   return <SteamWebPending nav="community" />;
+}
+
+/** `/games/store/$gameId`: the first screen, the Play box and "About" are catalog data; the pictures and the score wait. */
+export function StoreTitlePending() {
+  const { t } = useTranslation('games-hub');
+  const { gameId } = useParams({ strict: false }) as { gameId?: string };
+  const build = gameId ? getCuratedBuild(gameId) : undefined;
+  const card = build ? { ...build, logoUrl: build.logoUrl ?? null, players: 0, rating: null } : null;
+  return (
+    <StoreFrame ownHeading pending>
+      <span role="status" className="stm-sr">
+        {t('steam-store-loading', { defaultValue: 'Loading the Store…' })}
+      </span>
+      {build && card ? (
+        <article className="stm-title">
+          <StoreTitleTop
+            card={card}
+            status={storeStatus(build.status)}
+            agg={null}
+            shots={
+              <div className="stm-shots" aria-hidden>
+                <Skeleton className="stm-shot-main" />
+                <div className="stm-shot-strip" />
+              </div>
+            }
+          />
+          <div className="stm-title-acts">
+            <Link to="/games/$gameId" params={{ gameId: card.id }} className="stm-btn">
+              {t('steam-view-library', { defaultValue: 'View in your library' })}
+            </Link>
+          </div>
+          <div className="stm-title-cols">
+            <div className="stm-title-main">
+              <PlayBox card={card} />
+              <AboutTitle card={card} text={build.longDescription || build.description} />
+            </div>
+          </div>
+        </article>
+      ) : null}
+    </StoreFrame>
+  );
 }

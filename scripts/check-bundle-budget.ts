@@ -628,7 +628,10 @@ const BUDGETS = {
   // parser in lib/home-widgets.ts), the sidebar slot keys the toolbox's sub-items, the account menu mounts at idle, and
   // /explore's validateSearch reads `section`. /tools/crop adds one route record and /tools/image (gone in #2278)
   // removes one. The editor, the crop tool and the previews stay lazy page chunks.
-  entryRaw: 868_400,
+  // Store pages (2026-12-22): entry RAISED 868,400 -> 870,200 B (+1,800, OPT-01, named in the PR body) for the
+  // /games/store/$gameId route record and its page chunk's preload list. A plain `vite build` measured 869,525 B; the
+  // head text is built on the server (lib/games/store-title-head.server.ts) and the pending view shares GamePagePending.
+  entryRaw: 870_200,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -756,7 +759,9 @@ const BUDGETS = {
   // named in the PR body) for the same entry bytes; CI measured 1062.1 KB against 1060.3 KB.
   // Sidebar groups, Explore section views and the cropper (2026-12-18): critical path RAISED 1,088,200 -> 1,090,400 B
   // raw (+2,200, OPT-01, named in the PR body) for the same entry bytes; CI measured 1064.0 KB against 1062.7 KB.
-  criticalPathRaw: 1_090_400, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // Store pages (2026-12-22): critical path RAISED 1,090,400 -> 1,092,200 B raw (+1,800, OPT-01, named in the PR body)
+  // for the same entry bytes; a plain `vite build` measured 1065.8 KB.
+  criticalPathRaw: 1_092_200, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,

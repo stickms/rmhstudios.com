@@ -6,13 +6,15 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, params, hash, children }: { to: string; params?: { gameId?: string }; hash?: string; children: ReactNode }) => (
     <a href={`${to.replace('$gameId', params?.gameId ?? '')}${hash ? `#${hash}` : ''}`}>{children}</a>
   ),
+  lazyRouteComponent: () => () => null,
   useLocation: () => '/games/store/altair',
   useNavigate: () => () => {},
   useSearch: () => ({}),
   useParams: () => ({ gameId: 'altair' }),
 }));
 
-import { StoreTitlePage, StoreTitlePending, type StoreTitleData } from '../StoreTitlePage';
+import { StoreTitlePending } from '../GamePagePending';
+import { StoreTitlePage, type StoreTitleData } from '../StoreTitlePage';
 
 const card: StoreTitleData['card'] = {
   id: 'altair',
