@@ -313,8 +313,8 @@ export function PlaylistsColumn({
                   ? t('playlists-search-empty-desc-name', {
                       defaultValue: 'Try a different playlist name.',
                     })
-                  : t('playlists-empty-desc-rmhtube', {
-                      defaultValue: 'Save videos from an RMHTube room to start a playlist.',
+                  : t('playlists-empty-desc-rmhtube-v2', {
+                      defaultValue: 'Save videos from an RMH Tube room to start a playlist.',
                     })
               }
             />

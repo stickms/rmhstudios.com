@@ -33,7 +33,6 @@ export interface HubPayload {
   /** Apps share the namespace (`/games/$gameId`) but have no reviews or guides. */
   kind: 'game' | 'app';
   title: string;
-  cta: string;
   description: string;
   tags: string[];
   playHref: string;
@@ -112,7 +111,6 @@ const fetchHub = createServerFn({ method: 'GET' })
       gameId,
       kind,
       title: entry.title,
-      cta: entry.cta,
       description: entry.description,
       tags: entry.tags,
       playHref: entry.href,

@@ -69,7 +69,8 @@ const PUBLIC = new Set<string>([
 
 // `definePage<LoaderData>(` counts too: a page whose head reads typed loader
 // data names the type argument, and it is the same helper.
-const HEAD_HELPER = /\b(buildMeta|definePage|gameRouteHead|appRouteHead|appHubHead)(<[\w, ]+>)?\(/;
+// `storeTitleHead` calls buildMeta with the title's card on the server, and the route returns what it built.
+const HEAD_HELPER = /\b(buildMeta|definePage|gameRouteHead|appRouteHead|appHubHead|storeTitleHead)(<[\w, ]+>)?\(/;
 
 /**
  * A layout: `route.tsx`, or `x.tsx` next to an `x/` directory. Its page is the
@@ -89,7 +90,7 @@ function violation(file: string, path: string): string | null {
   const src = readFileSync(file, 'utf8');
   if (!/component:/.test(src) || isLayout(file)) return null; // a redirect stub or a layout renders no page of its own
   if (!HEAD_HELPER.test(src)) return 'head() does not go through buildMeta';
-  if (/\bgameRouteHead\(|\bappRouteHead\(|\bappHubHead\(/.test(src)) return null; // catalog cards
+  if (/\bgameRouteHead\(|\bappRouteHead\(|\bappHubHead\(|\bstoreTitleHead\(/.test(src)) return null; // catalog cards
   const namesCard = /\bogCardPath\(|\bogCard:|\bimage:\s/.test(src);
   if (path.includes('$')) return namesCard ? null : 'a page about one thing does not name its own card';
   if (namesCard || path === '/') return null;

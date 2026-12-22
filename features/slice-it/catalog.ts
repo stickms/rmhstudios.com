@@ -8,7 +8,6 @@ const entry: GameInfo = {
   longDescription:
     'Test your reflexes as you slice through beat sequences and dodge obstacles in a vibrant, neon-soaked environment. Feature-rich with global leaderboards, multiplayer lobbies, and support for custom track uploads.',
   href: '/slice-it',
-  cta: 'Play Now',
   isSteam: false,
   gradient: 'from-(--neon-cyan) to-(--neon-blue)',
   iconName: 'Music',

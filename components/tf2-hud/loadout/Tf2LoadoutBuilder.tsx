@@ -106,11 +106,11 @@ export default function Tf2LoadoutBuilder({ initialClass, loadoutId }: { initial
   return (
     <div className="app-page flex min-h-dvh flex-col bg-app-bg text-app-text lg:h-dvh lg:overflow-hidden">
       <Tf2Header
-        title={t('loadout-title', {
-          defaultValue: 'Loadout Builder',
+        title={t('loadout-title-v2', {
+          defaultValue: 'TF2 Loadout Previewer',
         })}
-        backLabel={t('tf2-hub', {
-          defaultValue: 'TF2 Hub',
+        backLabel={t('tf2-menu', {
+          defaultValue: 'Team Fortress 2',
         })}
         backHref="/tf2"
         rightActions={

@@ -132,7 +132,7 @@ export function WatchParty() {
       </ul>
 
       <p className="wt-together">
-        <Link to="/rmhtube">{t('watch.together', { defaultValue: 'Watch together on RMHTube' })}</Link>
+        <Link to="/rmhtube">{t('watch.together-v2', { defaultValue: 'Watch together on RMH Tube' })}</Link>
       </p>
     </div>
   );

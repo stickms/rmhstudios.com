@@ -72,7 +72,7 @@ function isLayout(file: string): boolean {
 }
 
 /** Helpers that always set a title. */
-const TITLE_HELPER = /\b(buildMeta|definePage|noindexHead|gameRouteHead|appRouteHead|appHubHead)(<[\w, ]+>)?\(/;
+const TITLE_HELPER = /\b(buildMeta|definePage|noindexHead|gameRouteHead|appRouteHead|appHubHead|storeTitleHead)(<[\w, ]+>)?\(/;
 
 /** The source of the `head:` property's value, by bracket matching (strings are skipped whole). */
 export function headBlock(src: string): string {

@@ -1,31 +1,21 @@
 import { useMemo } from 'react';
-import {
-  Link,
-  getRouteApi,
-} from '@tanstack/react-router';
-import { ChevronDown } from 'lucide-react';
+import { Link, getRouteApi } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { listCuratedBuilds } from '@/lib/builds/curated';
-import {
-  filterRail,
-  groupRail,
-} from '@/lib/games/library';
+import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
+import { filterRail, groupRail, splitByKind } from '@/lib/games/library';
 import { CAPSULE_SIZES, TitleArt } from './TitleArt';
 import { capsuleTilt } from './tilt';
 import { FriendActivity } from './FriendActivity';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const layoutApi =
-  getRouteApi(
-    '/games/_library',
-  );
+const layoutApi = getRouteApi('/games/_library');
 const indexApi = getRouteApi('/games/_library/');
 
 const SHELF_SIZE = 8;
 
 /**
- * Home, as Steam's Library opens: a "Recent Games" shelf of cover art, then "All
- * Games" as a grid of the whole catalog.
+ * Home, as Steam's Library opens: a "Recent Games" shelf of cover art, then the whole catalog as two grids, Games and
+ * Apps, the same two sections the list beside it has.
  */
 export function LibraryHomePage() {
   const { recentIds, signedIn } = layoutApi.useLoaderData();
@@ -62,171 +52,54 @@ export function LibraryHomeView({
   /** The member's recents are still on their way: hold the "Recent Games" shelf's place with still capsules. */
   recentsPending?: boolean;
 }) {
-  const {
-    t,
-  } =
-    useTranslation(
-      'games-hub',
-    );
+  const { t } = useTranslation('games-hub');
 
-  const {
-    recent,
-    all,
-  } =
-    useMemo(() => {
-      const filtered =
-        filterRail(
-          listCuratedBuilds(),
-          {
-            kind,
-            search:
-              '',
-          },
-        );
-      const {
-        recent:
-          r,
-        rest,
-      } =
-        groupRail(
-          filtered,
-          recentIds,
-        );
-      return {
-        recent:
-          r.slice(
-            0,
-            SHELF_SIZE,
-          ),
-        all: [
-          ...r,
-          ...rest,
-        ].sort(
-          (
-            a,
-            b,
-          ) =>
-            a.title.localeCompare(
-              b.title,
-            ),
-        ),
-      };
-    }, [
-      kind,
-      recentIds,
-    ]);
+  const { recent, games, apps } = useMemo(() => {
+    const shown = filterRail(listCuratedBuilds(), { kind, search: '' });
+    return {
+      recent: groupRail(shown, recentIds).recent.slice(0, SHELF_SIZE),
+      ...splitByKind([...shown].sort((a, b) => a.title.localeCompare(b.title))),
+    };
+  }, [kind, recentIds]);
 
   return (
     <div>
-      <h1 className="stm-sr">
-        {t(
-          'steam-home-title',
-          {
-            defaultValue:
-              'Games and apps',
-          },
-        )}
-      </h1>
+      <h1 className="stm-sr">{t('steam-home-title', { defaultValue: 'Games and apps' })}</h1>
 
       {recentsPending ? (
         <section aria-labelledby="stm-recent" aria-busy="true">
           <h2 id="stm-recent" className="stm-shelf-head">
             {t('steam-recent-games', { defaultValue: 'Recent Games' })}
-            <ChevronDown aria-hidden size={14} />
           </h2>
           <CapsulesSkeleton count={SHELF_SIZE} />
         </section>
-      ) : recent.length >
-      0 ? (
+      ) : recent.length > 0 ? (
         <section aria-labelledby="stm-recent">
-          <h2
-            id="stm-recent"
-            className="stm-shelf-head"
-          >
-            {t(
-              'steam-recent-games',
-              {
-                defaultValue:
-                  'Recent Games',
-              },
-            )}
-            <ChevronDown
-              aria-hidden
-              size={
-                14
-              }
-            />
+          <h2 id="stm-recent" className="stm-shelf-head">
+            {t('steam-recent-games', { defaultValue: 'Recent Games' })}
           </h2>
-          <Capsules
-            items={
-              recent
-            }
-          />
+          <Capsules items={recent} />
         </section>
       ) : null}
 
       <FriendActivity signedIn={signedIn} initial={friends} initialAt={friendsAt} />
 
-      <section aria-labelledby="stm-all">
-        <h2
-          id="stm-all"
-          className="stm-shelf-head"
-        >
-          {kind ===
-          'app'
-            ? t(
-                'steam-all-apps',
-                {
-                  defaultValue:
-                    'All Apps',
-                },
-              )
-            : kind ===
-                'game'
-              ? t(
-                  'steam-all-games',
-                  {
-                    defaultValue:
-                      'All Games',
-                  },
-                )
-              : t(
-                  'steam-all-titles',
-                  {
-                    defaultValue:
-                      'All Games & Apps',
-                  },
-                )}
-          <span className="stm-count">
-            (
-            {
-              all.length
-            }
-            )
-          </span>
-          <span
-            className="stm-count"
-            style={{
-              marginInlineStart:
-                'auto',
-            }}
-          >
-            {t(
-              'steam-sort-az',
-              {
-                defaultValue:
-                  'Sorted A to Z',
-              },
-            )}
-          </span>
-        </h2>
-        <Capsules
-          items={
-            all
-          }
-        />
-      </section>
+      <CatalogShelf id="stm-all-games" title={t('steam-section-games', { defaultValue: 'Games' })} items={games} />
+      <CatalogShelf id="stm-all-apps" title={t('steam-section-apps', { defaultValue: 'Apps' })} items={apps} />
     </div>
+  );
+}
+
+/** One half of the catalog: Steam's shelf heading (the name, how many, a rule to the end) over a grid of covers. */
+function CatalogShelf({ id, title, items }: { id: string; title: string; items: CuratedBuild[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="stm-shelf-head">
+        {title} <span className="stm-count">({items.length})</span>
+      </h2>
+      <Capsules items={items} />
+    </section>
   );
 }
 
@@ -249,53 +122,17 @@ function CapsulesSkeleton({ count }: { count: number }) {
   );
 }
 
-function Capsules({
-  items,
-}: {
-  items: ReturnType<
-    typeof listCuratedBuilds
-  >;
-}) {
+function Capsules({ items }: { items: CuratedBuild[] }) {
   return (
     <ul className="stm-capsules">
-      {items.map(
-        (
-          b,
-        ) => (
-          <li
-            key={
-              b.id
-            }
-          >
-            <Link
-              to="/games/$gameId"
-              params={{
-                gameId:
-                  b.id,
-              }}
-              className="stm-capsule"
-              {...capsuleTilt}
-            >
-              <TitleArt
-                build={
-                  b
-                }
-                width={
-                  240
-                }
-                height={
-                  360
-                } sizes={CAPSULE_SIZES}
-              />
-              <span className="stm-capsule-name">
-                {
-                  b.title
-                }
-              </span>
-            </Link>
-          </li>
-        ),
-      )}
+      {items.map((b) => (
+        <li key={b.id}>
+          <Link to="/games/$gameId" params={{ gameId: b.id }} className="stm-capsule" {...capsuleTilt}>
+            <TitleArt build={b} width={240} height={360} sizes={CAPSULE_SIZES} />
+            <span className="stm-capsule-name">{b.title}</span>
+          </Link>
+        </li>
+      ))}
     </ul>
   );
 }

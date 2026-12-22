@@ -8,7 +8,6 @@ const entry: GameInfo = {
   longDescription:
     'A suite of seven daily brain games. Toggle lights in Lights Out, solve crime scenarios in Alibi, rank items in Spectrum, spot the odd one out in Outcast, build word chains in Chainlink, detect lies in Impostor, and turn a glass globe to find sets in GlobeSet. Share your results with friends and compete for the best scores.',
   href: '/daily',
-  cta: "Play Today's Puzzles",
   isSteam: false,
   gradient: 'from-violet-500 to-pink-500',
   iconName: 'Puzzle',

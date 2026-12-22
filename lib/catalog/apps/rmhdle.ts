@@ -9,7 +9,6 @@ const entry: AppInfo = {
     'A daily 5-letter word game tailored for the RMH ecosystem. Join the community on Discord to share your streaks, compete with others, and guess secret terms from RMH history.',
   href: 'https://discord.gg/ZdfhdAKVSf',
   status: 'Discord Game',
-  cta: 'Play on Discord',
   isSteam: false,
   gradient: 'from-[#5865F2] to-[#404EED]',
   iconName: 'Brain',

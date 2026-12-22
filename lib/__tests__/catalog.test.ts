@@ -191,7 +191,7 @@ describe('catalog schema', () => {
   });
 
   it('rejects a missing required field', () => {
-    const { cta: _cta, ...withoutCta } = games[0];
-    expect(gameEntrySchema.safeParse(withoutCta).success).toBe(false);
+    const { href: _href, ...withoutHref } = games[0];
+    expect(gameEntrySchema.safeParse(withoutHref).success).toBe(false);
   });
 });

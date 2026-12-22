@@ -424,6 +424,6 @@ function LobbyPage() {
 }
 
 export const Route = createFileRoute('/rmhbox/$lobbyId')({
-  head: () => noindexHead('RMHBox Lobby'),
+  head: () => noindexHead('RMH Box Lobby'),
   component: LobbyPage,
 });

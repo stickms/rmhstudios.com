@@ -8,7 +8,6 @@ const entry: AppInfo = {
   longDescription:
     'RMH Type is a competitive typing platform. Practice solo to improve your WPM, or create a room to race friends on the same passage simultaneously. Track your progress on the global leaderboard and climb the ranks.',
   href: '/rmhtype',
-  cta: 'Start Typing',
   isSteam: false,
   gradient: 'from-emerald-500 via-teal-500 to-cyan-600',
   iconName: 'Keyboard',

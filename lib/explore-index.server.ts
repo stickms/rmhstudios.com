@@ -10,8 +10,8 @@ import { getBlogPosts } from '@/lib/sidebar-data';
 import { variantUrl } from '@/lib/images/variants.gen';
 import { exploreStats, layoutExploreIndex, type ExploreIndexModel, type IndexLeafInput } from '@/lib/explore-index';
 
-const listed = <T extends { unlisted?: boolean; hidden?: boolean }>(entries: T[]) =>
-  entries.filter((e) => !e.unlisted && !e.hidden);
+const listed = <T extends { unlisted?: boolean; hidden?: boolean; service?: boolean }>(entries: T[]) =>
+  entries.filter((e) => !e.unlisted && !e.hidden && !e.service);
 
 /** The first line of a post, short enough for a label. */
 function postTitle(content: string | undefined): string {

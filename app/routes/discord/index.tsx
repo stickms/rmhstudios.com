@@ -68,7 +68,7 @@ interface ActivityGameOption {
  * its own lazy import above — nothing else in this route changes.
  */
 const ACTIVITY_GAMES: readonly ActivityGameOption[] = [
-  { id: 'rmhbox', title: 'RMHBox', players: '2–8', icon: '📦' },
+  { id: 'rmhbox', title: 'RMH Box', players: '2–8', icon: '📦' },
   { id: 'slice-it', title: 'Slice It!', players: '1–8', icon: '🎵' },
   { id: 'lights-out', title: 'Lights Out', players: '1–10', icon: '💡' },
   { id: 'vibes', title: 'RMH Vibes', players: '1–25', icon: '✨' },

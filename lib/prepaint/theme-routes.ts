@@ -23,6 +23,8 @@ export const THEME_EXCLUDED_ROUTES = [
   // library, so one prefix covers the tree; a page left under `_site` with a
   // `/games…` URL would need an entry in THEME_EXCLUDED_EXCEPTIONS.
   '/games',
+  // The library's Arcade tab: the same shell and palette at a URL of its own.
+  '/arcade',
   // Discord Activities — the gateway picker, RMHbox and Lights Out, each in
   // Discord's own palette. Full-screen games like every other entry here, but in
   // no catalog because they only make sense inside Discord's iframe. Unlisted,

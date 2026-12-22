@@ -60,7 +60,7 @@ export function buildReadme(meta: HudMeta, scope: ExportScope, baseCommit?: stri
     '   e.g. Steam/steamapps/common/Team Fortress 2/tf/custom/<this folder>.',
     '2. Restart TF2 (or type "hud_reloadscheme" in the console).',
     scope === 'changed' ? '\nThis archive contains only the files changed from the TF2 Default base HUD.\n' : '',
-    'Made with RMH TF2 HUD Editor.',
+    'Made with TF2 HUD Editor.',
     baseCommit ? `Base HUD: TF2 Default (${baseCommit}).` : '',
     'The base HUD files come with the licence in the LICENSE file; see it for the terms that apply to this HUD.',
     '',

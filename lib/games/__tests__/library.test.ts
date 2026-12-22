@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CuratedBuild } from '@/lib/builds/curated';
-import { filterRail, groupRail, heroSource, isOffSite } from '@/lib/games/library';
+import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
+import { filterRail, groupRail, heroSource, isOffSite, splitByKind } from '@/lib/games/library';
 
 const build = (
   over: Partial<CuratedBuild> & {
@@ -14,7 +14,6 @@ const build = (
   thumbnailUrl: null,
   bannerUrl: null,
   href: `/${over.id}`,
-  cta: 'Play',
   tags: [],
   kind: 'game',
   hue: 10,
@@ -144,5 +143,36 @@ describe('isOffSite', () => {
     expect(isOffSite('//cdn.example.com/x')).toBe(true);
     expect(isOffSite('/altair')).toBe(false);
     expect(isOffSite('/rmhtube/abc')).toBe(false);
+  });
+});
+
+describe('splitByKind', () => {
+  it('sorts titles into games and apps and keeps the order it was given', () => {
+    const { games, apps } = splitByKind(items);
+    expect(games.map((b) => b.id)).toEqual(['zeta', 'alpha']);
+    expect(apps.map((b) => b.id)).toEqual(['beta']);
+  });
+
+  it('puts every listed title in exactly one of the two', () => {
+    const listed = listCuratedBuilds();
+    const { games, apps } = splitByKind(listed);
+    expect(games.length + apps.length).toBe(listed.length);
+    expect(games.length).toBeGreaterThan(0);
+    expect(apps.length).toBeGreaterThan(0);
+  });
+});
+
+describe('what the library lists', () => {
+  it('leaves services to /services', () => {
+    const ids = listCuratedBuilds().map((b) => b.id);
+    expect(ids).not.toContain('rmhhomes');
+    expect(ids).not.toContain('rmexchange');
+  });
+
+  it('lists Team Fortress 2, its HUD editor and its loadout previewer as titles of their own', () => {
+    const byId = new Map(listCuratedBuilds().map((b) => [b.id, b]));
+    expect([byId.get('rmh-tf2')?.kind, byId.get('rmh-tf2')?.href]).toEqual(['game', '/tf2/play']);
+    expect([byId.get('rmh-tf2-hud')?.kind, byId.get('rmh-tf2-hud')?.href]).toEqual(['app', '/tf2/hud-editor']);
+    expect([byId.get('rmh-tf2-loadout')?.kind, byId.get('rmh-tf2-loadout')?.href]).toEqual(['app', '/tf2/loadout']);
   });
 });

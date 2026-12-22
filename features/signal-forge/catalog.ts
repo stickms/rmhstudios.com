@@ -12,7 +12,6 @@ const entry: GameInfo = {
     'Climb three acts of a living forge with a deck of waveform cards. Every turn the signal plays a short phrase: cards that land on it hit harder and build Heat, and finishing the phrase fires a Forge Burst at everything in the room. Bank Heat for a bigger Burst or vent it for Block. Play to a beat in Timed mode, or take your time in Steady mode. Over a hundred cards, elites and two bosses per act, relics, events, ten Ascension levels, achievements and a leaderboard.',
   href: '/signal-forge',
   status: 'Playable',
-  cta: 'Enter the Forge',
   isSteam: false,
   gradient: 'from-orange-400 to-cyan-400',
   iconName: 'AudioWaveform',

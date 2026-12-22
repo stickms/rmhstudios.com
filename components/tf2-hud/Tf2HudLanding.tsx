@@ -93,8 +93,8 @@ export default function Tf2HudLanding() { const fmt = useLocaleFormat();
     <div className="app-page min-h-dvh bg-app-bg text-app-text">
       <Tf2Header
         heading={false}
-        title="RMH TF2 HUD Editor"
-        backLabel={t('tf2-hub', { defaultValue: 'TF2 Hub' })}
+        title="TF2 HUD Editor"
+        backLabel={t('tf2-menu', { defaultValue: 'Team Fortress 2' })}
         backHref="/tf2"
       />
       <main className="mx-auto w-full max-w-5xl px-4 pb-16">

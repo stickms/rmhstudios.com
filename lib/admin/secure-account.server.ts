@@ -399,7 +399,7 @@ async function strings(result: SecureAccountResult): Promise<{
 function changedList(r: SecureAccountResult): string {
   const parts: string[] = [];
   if (r.groups.includes('sessions')) parts.push('signed out of every device');
-  if (r.groups.includes('tokens')) parts.push('API keys and RMHCode sign-ins revoked');
+  if (r.groups.includes('tokens')) parts.push('API keys and RMH Code sign-ins revoked');
   if (r.groups.includes('webhooks')) parts.push('webhooks disabled with new secrets');
   if (r.groups.includes('calendar')) parts.push('calendar link replaced');
   return parts.join(', ');

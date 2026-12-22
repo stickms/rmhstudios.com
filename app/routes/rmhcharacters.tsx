@@ -19,7 +19,7 @@ import rmhcharactersCss from '@features/rmhcharacters/ui/rmhcharacters.css?url';
 function RmhCharactersPage() {
   return (
     <RmhCharactersShell>
-      <GameErrorBoundary gameName="RMHCharacters">
+      <GameErrorBoundary gameName="RMH Dungeons & Finders">
         <RmhCharactersApp />
       </GameErrorBoundary>
     </RmhCharactersShell>

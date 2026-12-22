@@ -28,7 +28,7 @@ export default function RmhTubeHeader({ reportRoomId, reportIsHost, rightActions
           {reportRoomId && <ReportRoomButton roomId={reportRoomId} isHost={reportIsHost ?? false} variant="icon" />}
         </>
       }
-      title="RmhTube"
+      title="RMH Tube"
       status={status}
     />
   );

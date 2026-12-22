@@ -158,8 +158,8 @@ export default function PartyPage() {
     <div className="app-page">
       <div className="border-b border-app-border">
         <RmhTubeHeader
-          backLabel={t('back', {
-            defaultValue: 'RMHTube',
+          backLabel={t('back-v2', {
+            defaultValue: 'RMH Tube',
           })}
           backHref="/rmhtube"
         />
@@ -225,8 +225,8 @@ export default function PartyPage() {
                 </>
               )}
               <Link to="/rmhtube" className="text-sm underline">
-                {t('back-landing', {
-                  defaultValue: 'Back to RMHTube',
+                {t('back-landing-v2', {
+                  defaultValue: 'Back to RMH Tube',
                 })}
               </Link>
             </div>

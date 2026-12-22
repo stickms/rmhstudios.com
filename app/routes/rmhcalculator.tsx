@@ -29,7 +29,7 @@ export const Route = createFileRoute('/rmhcalculator')({
   beforeLoad: () => checkAuth(),
   head: () => ({
     meta: buildMeta({
-      title: 'RMHCalculator',
+      title: 'RMH Calculator',
       description:
         'A scientific and graphing calculator. A reasoning model computes every answer and plots every curve, with its working shown as it goes.',
       path: '/rmhcalculator',

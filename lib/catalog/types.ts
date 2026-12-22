@@ -47,7 +47,6 @@ const catalogEntryShape = {
   href: z.string().min(1),
   /** Free-text badge ("Playable", "Beta", …). Absent means no badge. */
   status: z.string().min(1).optional(),
-  cta: z.string().min(1),
   isSteam: z.boolean(),
 
   // Homepage card styling
@@ -76,6 +75,12 @@ const catalogEntryShape = {
   authGate: z.boolean(),
   /** Hidden from the public index but reachable by direct link. */
   unlisted: z.boolean().optional(),
+  /**
+   * A service rather than a game or an app: listed on `/services` (`components/hubs/identities.ts` SERVICES) and left
+   * out of the games library, its store and the build shelves. It stays searchable, indexed and playable by link, which
+   * is what `unlisted` would take away.
+   */
+  service: z.boolean().optional(),
 } as const;
 
 /**

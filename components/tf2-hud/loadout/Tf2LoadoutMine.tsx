@@ -106,8 +106,8 @@ export default function Tf2LoadoutMine() {
         title={t('my-loadouts', {
           defaultValue: 'My loadouts',
         })}
-        backLabel={t('loadout-builder', {
-          defaultValue: 'Loadout Builder',
+        backLabel={t('loadout-previewer', {
+          defaultValue: 'TF2 Loadout Previewer',
         })}
         backHref="/tf2/loadout"
       />

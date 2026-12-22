@@ -110,7 +110,7 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     },
     // s11-16 rmhtube-subtitles
     'rmhtube-subtitles': {
-      label: t('store-rmhtube-subtitles', { ns: 'device-data', defaultValue: 'RMHTube subtitles' }),
+      label: t('store-rmhtube-subtitles-v2', { ns: 'device-data', defaultValue: 'RMH Tube subtitles' }),
       hint: t('store-rmhtube-subtitles-hint', {
         ns: 'device-data',
         defaultValue: 'The subtitle language and size you chose for watch parties',

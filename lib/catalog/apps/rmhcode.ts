@@ -3,13 +3,12 @@ import type { AppInfo } from '../types';
 const entry: AppInfo = {
   id: 'rmhcode',
   order: 70,
-  title: 'rmhcode',
+  title: 'RMH Code',
   description: 'An AI coding assistant. Build with Claude and publish to User Builds.',
   longDescription:
-    'rmhcode is a CLI wrapper around Claude Code with RMH integrations. Sign in with your rmhstudios.com account, build projects with AI assistance, and publish your creations to the User Builds showcase.',
+    'RMH Code is a CLI wrapper around Claude Code with RMH integrations. Sign in with your rmhstudios.com account, build projects with AI assistance, and publish your creations to the User Builds showcase.',
   href: '/rmhcode',
   status: 'Beta',
-  cta: 'Get Started',
   isSteam: false,
   gradient: 'from-violet-500 via-purple-500 to-fuchsia-600',
   iconName: 'Terminal',

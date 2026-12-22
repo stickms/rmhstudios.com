@@ -38,7 +38,7 @@ export interface ExportFile {
 }
 
 export const EXPORTS: Record<ExportFormat, { label: string; systems: Character['system'][] }> = {
-  native: { label: 'RMHCharacters JSON', systems: ['dnd5e', 'pf2e'] },
+  native: { label: 'RMH Dungeons & Finders JSON', systems: ['dnd5e', 'pf2e'] },
   foundry: { label: 'Foundry VTT actor', systems: ['dnd5e', 'pf2e'] },
   pathbuilder: { label: 'Pathbuilder 2e JSON', systems: ['pf2e'] },
   markdown: { label: 'Markdown sheet', systems: ['dnd5e', 'pf2e'] },
@@ -94,7 +94,7 @@ export async function importText(text: string): Promise<ImportResult> {
     json = JSON.parse(text);
   } catch {
     throw new ImportError(
-      'That file is not JSON. Import reads RMHCharacters, Foundry VTT, Pathbuilder 2e and D&D Beyond JSON.',
+      'That file is not JSON. Import reads RMH Dungeons & Finders, Foundry VTT, Pathbuilder 2e and D&D Beyond JSON.',
     );
   }
   const done = async (list: (Character | null)[], source: string): Promise<ImportResult> => {
@@ -104,11 +104,11 @@ export async function importText(text: string): Promise<ImportResult> {
   };
   if (isObj(json) && json.format === NATIVE_FORMAT) {
     if (Array.isArray(json.characters))
-      return done(json.characters.slice(0, 200).map(normalizeCharacter), 'RMHCharacters roster');
-    return done([normalizeCharacter(json.character)], 'RMHCharacters');
+      return done(json.characters.slice(0, 200).map(normalizeCharacter), 'RMH Dungeons & Finders roster');
+    return done([normalizeCharacter(json.character)], 'RMH Dungeons & Finders');
   }
   if (isObj(json) && (json.system === 'dnd5e' || json.system === 'pf2e') && 'schemaVersion' in json)
-    return done([normalizeCharacter(json)], 'RMHCharacters');
+    return done([normalizeCharacter(json)], 'RMH Dungeons & Finders');
   if (isPathbuilder(json)) return done([importPathbuilder(json, await loadPf2e())], 'Pathbuilder 2e');
   if (isFoundryActor(json)) {
     return foundrySystemOf(json) === 'pf2e'

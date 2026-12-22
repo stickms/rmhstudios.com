@@ -160,6 +160,7 @@
 @source not "../lib/fashion";
 @source not "../lib/loft";
 @source not "../lib/homes";
+@source not "../lib/quests";
 @source not "../lib/rmhladder";
 /* Steam ids and Web API reads: only RMH Deadlock (a full-screen route) imports them. */
 @source not "../lib/steam";

@@ -65,8 +65,8 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/deeplink/open-problems` | — | public | `app/routes/deeplink/open-problems.tsx` |
 | `/deeplink/overview` | — | public | `app/routes/deeplink/overview.tsx` |
 | `/design` | Spatial Minimalism | public | `app/routes/design.tsx` |
-| `/discord` | RMHBox | public | `app/routes/discord/index.tsx` |
+| `/discord` | RMH Box | public | `app/routes/discord/index.tsx` |
 | `/discord/lights-out` | — | public | `app/routes/discord/lights-out.tsx` |
-| `/discord/rmhbox` | RMHBox — RMH Studios | public | `app/routes/discord/rmhbox.tsx` |
+| `/discord/rmhbox` | RMH Box — RMH Studios | public | `app/routes/discord/rmhbox.tsx` |
 | `/dream-rift` | — | public | `app/routes/dream-rift.tsx` |
 | `/dunesday` | Dunesday | public | `app/routes/dunesday.tsx` |

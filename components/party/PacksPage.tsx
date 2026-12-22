@@ -362,8 +362,8 @@ export function PacksPage() {
 
   return (
     <PageLayout
-      title={t('packs-title', {
-        defaultValue: 'RMHBox prompt packs',
+      title={t('packs-title-v2', {
+        defaultValue: 'RMH Box prompt packs',
       })}
       description={t('page-desc', {
         ns: 'more-packs',

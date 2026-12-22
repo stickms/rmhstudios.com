@@ -22,7 +22,7 @@ const html = renderToStaticMarkup(
 
 describe('Roster loading', () => {
   it('draws the header and its buttons', () => {
-    expect(html).toContain('RMHCharacters');
+    expect(html).toContain('RMH Dungeons &amp; Finders');
     expect(html).toContain('New D&amp;D 5e character');
     expect(html).toContain('Parties');
     expect(html).toContain('Exit');

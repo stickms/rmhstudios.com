@@ -1,9 +1,8 @@
 /**
- * The TF2 Hub menu: pick the HUD editor or the loadout builder, or head to the
- * workshop where both kinds of creation are shared.
+ * The Team Fortress 2 menu at `/tf2`: the game, the HUD editor, the loadout previewer, and the workshop where HUDs and
+ * loadouts are shared. The three are separate titles in the library; this page is the way between them.
  *
- * The logo already says Team Fortress 2, so it sits inside the heading and the heading
- * adds only "Hub" beneath it; together they read "Team Fortress 2 Hub".
+ * The logo says Team Fortress 2, so it is the heading.
  */
 
 import { Link } from '@tanstack/react-router';
@@ -33,29 +32,29 @@ export default function Tf2HubLanding() {
     {
       to: '/tf2/hud-editor',
       icon: LayoutDashboard,
-      title: t('hub-hud-title', {
-        defaultValue: 'HUD Editor',
+      title: t('hub-hud-title-v2', {
+        defaultValue: 'TF2 HUD Editor',
       }),
       body: t('hub-hud-body', {
         defaultValue:
           'Edit every .res file with a live, resolution-accurate preview. Test health, ammo and class states, diff against the default HUD, then download a ready-to-install zip.',
       }),
-      cta: t('hub-hud-cta', {
-        defaultValue: 'Open the HUD Editor',
+      cta: t('hub-hud-cta-v2', {
+        defaultValue: 'Open the editor',
       }),
     },
     {
       to: '/tf2/loadout',
       icon: Shirt,
-      title: t('hub-loadout-title', {
-        defaultValue: 'Loadout Builder',
+      title: t('hub-loadout-title-v2', {
+        defaultValue: 'TF2 Loadout Previewer',
       }),
       body: t('hub-loadout-body', {
         defaultValue:
           'Plan weapons, cosmetics, paints, unusual effects and taunts for every class from the game’s live item list. Keep a loadout per class and share your favourites.',
       }),
-      cta: t('hub-loadout-cta', {
-        defaultValue: 'Open the Loadout Builder',
+      cta: t('hub-loadout-cta-v2', {
+        defaultValue: 'Open the previewer',
       }),
     },
   ] as const;
@@ -64,7 +63,7 @@ export default function Tf2HubLanding() {
     <div className="app-page min-h-dvh bg-app-bg text-app-text">
       <Tf2Header
         heading={false}
-        title="RMH TF2 Hub"
+        title="Team Fortress 2"
         backLabel={t('apps', {
           defaultValue: 'Apps',
         })}
@@ -74,14 +73,11 @@ export default function Tf2HubLanding() {
         <section className="py-10 text-center sm:py-16">
           <h1 className="tf2hud-title text-5xl text-app-text sm:text-7xl">
             <Tf2Logo
-              className="mb-2 h-20 sm:h-24"
+              className="h-20 sm:h-24"
               label={t('game-name', {
                 defaultValue: 'Team Fortress 2',
               })}
             />
-            {t('hub-hero-word', {
-              defaultValue: 'Hub',
-            })}
           </h1>
         </section>
 

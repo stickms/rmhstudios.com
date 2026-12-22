@@ -70,13 +70,13 @@ export default function PlayerStatsPage({ userId }: { userId: string }) {
           {t('not-found-title', { defaultValue: 'Player not found' })}
         </h2>
         <p className="mt-1 text-sm text-app-text-muted">
-          {t('not-found-body', { defaultValue: 'There is no RMHBox player at this address.' })}
+          {t('not-found-body-v2', { defaultValue: 'There is no RMH Box player at this address.' })}
         </p>
         <Link
           to="/rmhbox"
           className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-app-accent underline"
         >
-          {t('back-to-rmhbox', { defaultValue: 'Back to RMHBox' })}
+          {t('back-to-rmhbox-v2', { defaultValue: 'Back to RMH Box' })}
         </Link>
       </div>
     );
@@ -93,7 +93,7 @@ export default function PlayerStatsPage({ userId }: { userId: string }) {
     body = (
       <div className={cn('py-8', arrival)}>
         <h2 className="text-lg font-semibold text-app-text">
-          {t('empty-title', { defaultValue: 'No RMHBox matches yet' })}
+          {t('empty-title-v2', { defaultValue: 'No RMH Box matches yet' })}
         </h2>
         <Link
           to="/rmhbox"

@@ -25,7 +25,7 @@ export const Route = createFileRoute('/tf2/workshop')({
       jsonLdScript([
         breadcrumbSchema([
           { name: 'Apps', path: '/apps' },
-          { name: 'RMH TF2 Hub', path: '/tf2' },
+          { name: 'Team Fortress 2', path: '/tf2' },
           { name: 'Workshop', path: PATH },
         ]),
       ]),
@@ -37,7 +37,7 @@ export const Route = createFileRoute('/tf2/workshop')({
 function WorkshopRoute() {
   const { type } = Route.useSearch();
   return (
-    <GameErrorBoundary gameName="RMH TF2 Workshop">
+    <GameErrorBoundary gameName="TF2 Workshop">
       <Tf2Workshop type={type} />
     </GameErrorBoundary>
   );

@@ -60,7 +60,7 @@ export function EditorFrame({
   ];
 
   const exportLabel: Record<ExportFormat, string> = {
-    native: t('export.native', { defaultValue: 'RMHCharacters JSON' }),
+    native: t('export.native-v2', { defaultValue: 'RMH Dungeons & Finders JSON' }),
     foundry: t('export.foundry', { defaultValue: 'Foundry VTT actor JSON' }),
     pathbuilder: t('export.pathbuilder', { defaultValue: 'Pathbuilder 2e JSON' }),
     markdown: t('export.markdown', { defaultValue: 'Markdown sheet' }),
@@ -170,9 +170,9 @@ export function EditorFrame({
           <DialogHeader>
             <DialogTitle>{t('export.title', { defaultValue: 'Export character' })}</DialogTitle>
             <DialogDescription>
-              {t('export.body', {
+              {t('export.body-v2', {
                 defaultValue:
-                  'Choose a format. RMHCharacters JSON keeps everything; Foundry exports also carry a full copy so they import back losslessly.',
+                  'Choose a format. RMH Dungeons & Finders JSON keeps everything; Foundry exports also carry a full copy so they import back losslessly.',
               })}
             </DialogDescription>
           </DialogHeader>

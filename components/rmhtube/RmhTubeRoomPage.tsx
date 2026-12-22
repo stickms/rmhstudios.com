@@ -194,7 +194,7 @@ export default function RmhTubeRoomPage() {
     setMediaMeta({
       title: mediaTitle,
       artist: mediaRoomName,
-      album: 'RMHTube',
+      album: 'RMH Tube',
       artwork: mediaArt,
     });
     setMediaHandlers(

@@ -166,7 +166,7 @@ export default function RMHboxHeader({ context = 'landing', title, backHref, bac
   const showTimer = timerInfo !== null;
   const isHost = !!(lobby && lobby.hostUserId === lobby.myUserId);
 
-  const displayTitle = title ?? 'RMHbox';
+  const displayTitle = title ?? 'RMH Box';
 
   const statusIcon =
     connectionStatus === 'connected' ? (

@@ -232,6 +232,8 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmh-shake-ok',
       'rmh-motion-ok',
       'rmh-soft-render',
+      // Which headings are folded in the /games sidebar (components/steam/LibraryList.tsx).
+      'rmh-library-folds',
       'rmh-layout-',
       'rmh:haptics:',
       'rmh:keyboard-prefs',

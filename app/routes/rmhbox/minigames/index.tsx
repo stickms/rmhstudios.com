@@ -128,11 +128,11 @@ export const Route = createFileRoute('/rmhbox/minigames/')({
   // question someone asks before deciding to open a party game at all.
   head: () => ({
     meta: buildMeta({
-      title: 'RMHbox minigames | RMH Studios',
+      title: 'RMH Box minigames | RMH Studios',
       // No count here: reading it from the registry put the whole registry in
       // every page's entry chunk, because head() is part of the route definition.
       description:
-        'Every RMHbox minigame, with leaderboards and match history for each.',
+        'Every RMH Box minigame, with leaderboards and match history for each.',
       path: '/rmhbox/minigames',
     }),
     links: [buildCanonical('/rmhbox/minigames')],

@@ -50,8 +50,11 @@ const OPTIMIZED_IMAGE = resolve(ROOT, 'components/ui/OptimizedImage.tsx');
  * 2026-12-01: LOWERED 16,700 -> 11,800 B. A row now stores how many rungs its master has instead of the list (the rungs
  * are always the first N of the generator's WIDTHS), which took the manifest from 17,443 B (with the new 480 rung) to
  * 10,818 B. About 1 KB of headroom again, roughly ten more pictures.
+ *
+ * 2026-12-22: RAISED 11,800 -> 12,000 B (OPT-01 line in scripts/check-bundle-budget.ts). RMH TF2 Hub became three
+ * listed titles, and the two new ones bring a card, banner and logo each: six rows, 11,828 B with them.
  */
-const MANIFEST_BYTE_BUDGET = 11_800;
+const MANIFEST_BYTE_BUDGET = 12_000;
 
 /**
  * Rows one top-level folder of public/images/ may add. `games/` is the largest
@@ -63,7 +66,8 @@ const FOLDER_ROW_CAP = 40;
 const GRANDFATHERED_FOLDERS: Record<string, number> = {
   // 121: RMexcHange's library card (2026-12-04), a catalog card like the rest.
   // 124: MJify's card, banner and logo (2026-12-06), the same three rows every listed app has (its icon is not a row).
-  games: 124,
+  // 130: Team Fortress 2 and TF2 Loadout Previewer (2026-12-22), the same three rows each.
+  games: 130,
 };
 
 /** Folders excluded from the manifest because their rows would cost every page. */

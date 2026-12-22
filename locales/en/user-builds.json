@@ -2,6 +2,7 @@
   "back-to-builds": "Back to Builds",
   "back-to-my-builds": "Back to My Builds",
   "cli-description": "You can also publish builds directly from the terminal with rmhcode.",
+  "cli-description-v2": "You can also publish builds directly from the terminal with RMH Code.",
   "create-build": "Create Build",
   "delete": "Delete",
   "delete-confirm": "Delete \"{{title}}\"? This cannot be undone.",

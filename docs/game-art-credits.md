@@ -869,3 +869,24 @@ hex nut around the trace. No photographs, scans or third-party images. The fonts
 glyphs and relic tokens) is drawn as inline SVG in `features/signal-forge/ui/art/` and `ui/*.tsx`. Regenerate with
 `node scripts/game-art/signal-forge.mjs` (`PW_CHROMIUM=<path>` if Playwright's own browser build is missing), then
 `pnpm images:variants`.
+
+---
+
+## New names and the TF2 split (2026-12-22)
+
+Made by `scripts/game-art/renames-2026-12.mjs`. No photograph, scan or third-party image was added, and no picture on an
+existing card changed: a relettered card is the shipped file with its old title painted out and the new one set over it.
+
+| Asset | Font(s) used (SIL OFL 1.1) | Changes |
+|---|---|---|
+| `rmhbox`, `rmhcode`, `rmhtube`, `rmhcalculator` cards | Titan One, Unbounded, Limelight, Unbounded | Title only: "RMH Box", "RMH Code", "RMH Tube", "RMH Calculator" |
+| `rmhbox`, `rmhcode`, `rmhtube`, `rmhcalculator` logos | as above | New wordmarks in the old ones' colours; the play triangle is redrawn SVG |
+| `rmhcharacters` card, banner, icon, logo | Cinzel, IBM Plex Mono | "RMH Dungeons & Finders": original vector art, a d20 over a drawn dungeon map |
+| `rmh-tf2-hud` card, banner, logo | Holtwood One SC, Teko | "TF2 HUD Editor": title, small line and the five tiles on the card, the kill-feed plate on the banner |
+| `rmh-tf2-loadout` card, banner, icon, logo | Holtwood One SC, Teko | "TF2 Loadout Previewer": original vector art, a top hat on a hatter's block with an unusual effect |
+| `rmh-tf2` card, banner, icon, logo | Holtwood One SC, Teko | "Team Fortress 2": original vector art, a rocket in a sight. No Valve art, logo or screenshot |
+
+Unbounded and Holtwood One SC are vendored with their licences in `scripts/game-art/fonts/` (from the `@fontsource`
+packages); the others are the self-hosted copies in `components/shared/game-fonts/`. Regenerate with
+`node scripts/game-art/renames-2026-12.mjs` (`--only <path part>` for some of them, `CHROMIUM_PATH` for a browser
+outside Playwright's own), then `pnpm images:variants`.

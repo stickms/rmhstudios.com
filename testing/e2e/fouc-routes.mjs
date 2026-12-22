@@ -238,6 +238,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'content',
     why: 'A catalog id and a real card index, so the card page renders its empty market.',
   },
+  '/games/store/$gameId': {
+    path: '/games/store/hearthworks',
+    fidelity: 'content',
+    why: 'A catalog id, so the store page renders with its screenshots, copy and features.',
+  },
   '/games/hub/$gameId/': {
     path: '/games/hub/hearthworks',
     fidelity: 'content',

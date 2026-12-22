@@ -49,7 +49,7 @@ function DiscordRMHboxPage() {
         <ArrivalSuspense
             fallback={
                 <div className="min-h-dvh bg-[#1a1a2e] flex items-center justify-center">
-                    <div role="status" className="text-[#b5bac1]">{t("loading-rmhbox", { defaultValue: "Loading RMHBox..." })}</div>
+                    <div role="status" className="text-[#b5bac1]">{t("loading-rmhbox-v2", { defaultValue: "Loading RMH Box..." })}</div>
                 </div>
             }
         >
@@ -60,7 +60,7 @@ function DiscordRMHboxPage() {
 
 export const Route = createFileRoute('/discord/rmhbox')({
     head: () => ({
-        meta: [{ title: 'RMHBox — RMH Studios' }],
+        meta: [{ title: 'RMH Box — RMH Studios' }],
         links: [
             { rel: 'stylesheet', href: washFontsCss },
             { rel: 'stylesheet', href: rmhboxCss },

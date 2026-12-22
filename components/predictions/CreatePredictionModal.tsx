@@ -112,8 +112,8 @@ export function CreatePredictionModal({ open, onClose, onCreated }: Props) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={160}
-              placeholder={t('title-placeholder', {
-                defaultValue: 'Will RMHbox hit 1,000 daily players by August?',
+              placeholder={t('title-placeholder-v2', {
+                defaultValue: 'Will RMH Box hit 1,000 daily players by August?',
               })}
             />
           </div>

@@ -12,7 +12,6 @@ const entry: AppInfo = {
   bannerPath: '/images/games/banners/rmhstrategies.webp',
   logoPath: '/images/games/logos/rmhstrategies.webp',
   status: 'Beta',
-  cta: 'Enter the Coalition',
   isSteam: false,
   gradient: 'from-orange-500 via-amber-500 to-red-600',
   iconName: 'Shield',

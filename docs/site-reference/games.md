@@ -13,8 +13,8 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 | | Route | Status | Auth | Tags |
 | --- | ----- | ------ | ---- | ---- |
 | **Hearthworks** | [`/hearthworks`](https://rmhstudios.com/hearthworks) | Early access | — | `City Builder` `Farming` `Cooking` `Relaxing` |
-| **RMHbox** | [`/rmhbox`](https://rmhstudios.com/rmhbox) | Playable | required | `Multiplayer` `Party` `Minigames` |
-| **Altair** | [`/altair`](https://rmhstudios.com/altair) | — | required | `Deckbuilder` `Roguelike` `Strategy` |
+| **RMH Box** | [`/rmhbox`](https://rmhstudios.com/rmhbox) | Playable | required | `Multiplayer` `Party` `Minigames` |
+| **Altair** | [`/altair`](https://rmhstudios.com/altair) | — | required | `Action` `Roguelike` `Multiplayer` |
 | **Daily Puzzles** | [`/daily`](https://rmhstudios.com/daily) | — | — | `Puzzle` `Daily` `Brain Games` |
 | **Versecraft** | [`/versecraft`](https://rmhstudios.com/versecraft) | — | — | `Visual Novel` `AI-Generated` `Romance` `Poetry` |
 | **Slice It!** | [`/slice-it`](https://rmhstudios.com/slice-it) | — | required | `Arcade` `Rhythm` `Action` |
@@ -32,6 +32,7 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 | **Dream Rift** | [`/dream-rift`](https://rmhstudios.com/dream-rift) | — | — | `Bullet Hell` `Multiplayer` `Danmaku` `Pixel Art` |
 | **Gabriel's Horn** | [`/gabriels-horn`](https://rmhstudios.com/gabriels-horn) | Playable | required | `Multiplayer` `Card Game` `Bluffing` `Party` |
 | **Nightrail** | [`/nightrail`](https://rmhstudios.com/nightrail) | Playable | required | `Arcade` `Racing` `3D` `Trick Scoring` |
+| **Team Fortress 2** | [`/tf2/play`](https://rmhstudios.com/tf2/play) | Beta | — | `Valve` `FPS` `Multiplayer` `Beta` |
 | **Half-Life 2** | [`/half-life-2`](https://rmhstudios.com/half-life-2) | Beta | — | `Valve` `FPS` `Single-player` `Beta` |
 | **Portal** | [`/portal`](https://rmhstudios.com/portal) | Beta | — | `Valve` `FPS` `Single-player` `Beta` |
 | **Counter-Strike: Global Offensive** | [`/csgo`](https://rmhstudios.com/csgo) | Beta | — | `Valve` `FPS` `Multiplayer` `Beta` |
@@ -40,11 +41,11 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 
 ### Hearthworks
 
-Found a town on a floating island. Lay roads, raise cottages and market stalls, plant and harvest crops, cook what you grow and sell it to your neighbours. Everything lives in one world: plan it from an isometric bird’s-eye view, and soon walk it on foot, build machines to automate the work, hire helpers, and play with friends.
+Found a town on a floating island. Lay roads, raise cottages and market stalls, plant and harvest crops, cook what you grow and sell it to your neighbours. Everything lives in one world: plan it from an isometric bird’s-eye view or walk it on foot, build machines to automate the work, hire helpers, and play with friends.
 
 **Route:** `/hearthworks` · **Catalog id:** `hearthworks` · **Status:** Early access · **Sign-in:** not required
 
-### RMHbox
+### RMH Box
 
 Create or join a lobby, vote on minigames, and compete with friends in real-time. Features 16+ unique minigames across word, trivia, action, and creative categories with live leaderboards and match history.
 
@@ -52,7 +53,7 @@ Create or join a lobby, vote on minigames, and compete with friends in real-time
 
 ### Altair
 
-Navigate Outpost 13, a reality-glitched mining station overrun by "Echoes." Use your neural link to piece together fragmented memories, manage cryo-sickness, and survive the shadows in this narrative-heavy survival experience.
+A top-down auto-battler set on Outpost 13, a reality-glitched mining station overrun by "Echoes." Your weapons fire on their own; you move, collect experience and choose one of three upgrades at each level. Evolve weapons with the right items, beat the bosses, and spend the coins you bring back on permanent upgrades. Eight classes, 20-minute runs or 10-minute Double Time, solo or online with up to four players.
 
 **Route:** `/altair` · **Catalog id:** `altair` · **Sign-in:** required
 
@@ -142,7 +143,7 @@ A narrative pixel-art metroidvania set inside a decaying casino. Explore six int
 
 ### Dream Rift
 
-A vertical bullet-hell shoot-’em-up: weave a tiny pinpoint hitbox through dense, beautiful danmaku curtains, graze bullets for score, bomb to survive, and capture each boss’s spell cards before the timer runs out. Four playable dreamers — the shrine maiden Reika, the star-thief witch Mira, the tideglass diviner Aoi and void-walker Nyx — each with a distinct shot type. Three stages with mid-bosses, animated bosses and a synced story, a driving techno soundtrack, and Nico Nico–style scrolling comments. Play solo, or create public/private lobbies for up to four-player co-op with forgiving client-authoritative netcode (lag never kills you). Fixed-aspect, fair-by-design, with full mobile touch controls.
+A vertical bullet-hell shoot-’em-up: weave a tiny pinpoint hitbox through dense, beautiful danmaku curtains, graze bullets for score, bomb to survive, and capture each boss’s spell cards before the timer runs out. Five playable dreamers, Reika, Mira, Aoi, Midori and Hikari, each with a distinct shot type. Three stages with mid-bosses, animated bosses and a synced story, a driving techno soundtrack, and Nico Nico–style scrolling comments. Play solo, or create public/private lobbies for up to four-player co-op with forgiving client-authoritative netcode (lag never kills you). Fixed-aspect, fair-by-design, with full mobile touch controls.
 
 **Route:** `/dream-rift` · **Catalog id:** `dream-rift` · **Sign-in:** not required
 
@@ -157,6 +158,12 @@ Three dice are rolled at the start of your turn and everyone at the table can se
 You run night freight on a self-propelling courier train, and it will not slow down for you. Every bend scrubs speed off the railhead unless you drift it, so the game is less about going faster than about refusing to give back what you already have. Switch between parallel rails to thread barriers, oncoming freight and holes in the deck; charge a jump to clear the gaps, and spend the airtime flicking through eight tricks — but land with the rotation unfinished and the combo you were protecting is gone. Grind the edge rails to glue combos together, bank them at checkpoints, and get your crates to the end of five runs: the harbor at dusk, a neon ward, a viaduct in the rain, the tunnels under the city, and a skybridge above the clouds.
 
 **Route:** `/nightrail` · **Catalog id:** `nightrail` · **Status:** Playable · **Sign-in:** required
+
+### Team Fortress 2
+
+Team Fortress 2 on a clean-room browser engine. Join a server or host your own room with bots on the games hub, or practise offline against bots that run on your own machine, with every class, the stock arsenal and the classic maps. Keyboard and mouse, gamepad or touch.
+
+**Route:** `/tf2/play` · **Catalog id:** `rmh-tf2` · **Status:** Beta · **Sign-in:** not required
 
 ### Half-Life 2
 

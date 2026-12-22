@@ -34,7 +34,7 @@ const PARTY_GAMES: {
     {
       id: 'rmhbox',
       label:
-        'RMHBox',
+        'RMH Box',
     },
     {
       id: 'synapse-storm',

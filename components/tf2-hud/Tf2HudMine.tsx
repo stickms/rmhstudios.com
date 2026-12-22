@@ -86,7 +86,7 @@ export default function Tf2HudMine() {
         title={t('my-huds', {
           defaultValue: 'My HUDs',
         })}
-        backLabel="RMH TF2 HUD Editor"
+        backLabel="TF2 HUD Editor"
         backHref="/tf2/hud-editor"
       />
       <main className="mx-auto w-full max-w-5xl space-y-10 px-4 py-8">

@@ -202,7 +202,7 @@ export default function Tf2HudDetail({ slug, token }: { slug?: string; token?: s
   return (
     <div className="app-page min-h-dvh bg-app-bg text-app-text">
       <Tf2Header
-        title={detail?.title ?? 'RMH TF2 HUD Editor'}
+        title={detail?.title ?? 'TF2 HUD Editor'}
         backLabel={t('workshop', {
           defaultValue: 'HUD Workshop',
         })}

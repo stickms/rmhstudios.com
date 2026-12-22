@@ -68,7 +68,6 @@ Standard pages, rendered inside the sidebar shell.
 | `/admin/webhooks` | Webhooks \| Admin | admin | `app/routes/_site/admin/webhooks.tsx` |
 | `/advent` | — | public | `app/routes/_site/advent.tsx` |
 | `/analytics` | Creator Analytics | public | `app/routes/_site/analytics.tsx` |
-| `/arcade` | redirects to `/compete?tab=leaderboard` | public | `app/routes/_site/arcade.tsx` |
 
 ## Full-screen
 
@@ -97,3 +96,4 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/altair` | — | public | `app/routes/altair/index.tsx` |
 | `/altair/multiplayer` | — | sign-in | `app/routes/altair/multiplayer/index.tsx` |
 | `/altair/multiplayer/:lobbyId` | — | sign-in | `app/routes/altair/multiplayer/$lobbyId.tsx` |
+| `/arcade` | Arcade | public | `app/routes/arcade.tsx` |

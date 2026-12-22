@@ -173,8 +173,9 @@ export const SIDEBAR_NAV: NavItem[] = [
   },
   // RMexcHange is not a place here (owner, 2026-12-15: "remove 'rmhexchange' out of the main sidebar and out of the
   // globe, and keep it in services"). It had a pin next to Predictions from 2026-12-04; it is now a listing on the
-  // /services hub (components/hubs/identities.ts SERVICES) and stays in the Games & Apps catalog. A saved Layout that
-  // still names /rmexchange drops it when parsed (lib/home-widgets.ts SIDEBAR_NAV_IDS).
+  // /services hub (components/hubs/identities.ts SERVICES), and its catalog entry is a `service`, which the library and
+  // store leave out (owner, 2026-12-22). A saved Layout that still names /rmexchange drops it when parsed
+  // (lib/home-widgets.ts SIDEBAR_NAV_IDS).
   {
     id: '/developer',
     href: '/developer',

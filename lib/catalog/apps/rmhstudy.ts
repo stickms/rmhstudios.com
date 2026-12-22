@@ -8,7 +8,6 @@ const entry: AppInfo = {
   longDescription:
     'RMH Study brings the Pomodoro technique to a social setting. Create a study room, invite friends, and stay focused together with synced timers. Track your focus time, set session goals, climb the study leaderboard, and drill solo with flashcard decks and an AI tutor.',
   href: '/rmhstudy',
-  cta: 'Start Studying',
   isSteam: false,
   gradient: 'from-amber-500 via-orange-500 to-rose-500',
   iconName: 'BookOpen',

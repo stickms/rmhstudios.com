@@ -1,4 +1,6 @@
-# RMH TF2 Hub
+# Team Fortress 2 on RMH Studios
+
+The library lists three titles: **Team Fortress 2** (`rmh-tf2`, `/tf2/play`), **TF2 HUD Editor** (`rmh-tf2-hud`, `/tf2/hud-editor`) and **TF2 Loadout Previewer** (`rmh-tf2-loadout`, `/tf2/loadout`). Until 2026-12-22 they were one entry, "RMH TF2 Hub"; the HUD editor kept its id, and with it the playtime, favorites and reviews. `/tf2` is the menu that links the three.
 
 One
 app,
@@ -18,7 +20,7 @@ shell
 
 | Route                                                           | What                                                                 |
 | --------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `/tf2`                                                          | The hub menu (`Tf2HubLanding`).                                      |
+| `/tf2`                                                          | The menu page (`Tf2HubLanding`).                                     |
 | `/tf2/hud-editor` (`/editor`, `/mine`, `/h/:slug`, `/s/:token`) | The HUD Editor — see [`tf2-hud-editor.md`](tf2-hud-editor.md).       |
 | `/tf2/loadout` (`/mine`, `/l/:slug`)                            | The loadout builder, your saved loadouts, and a shared loadout.      |
 | `/tf2/workshop?type=huds\|loadouts`                             | The RMH Studios workshop: community HUDs and loadouts, one tab each. |

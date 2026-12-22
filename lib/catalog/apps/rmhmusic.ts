@@ -10,7 +10,6 @@ const entry: AppInfo = {
     'RMH Music teaches piano and guitar from the first note. Pick an instrument and play into a microphone, a MIDI keyboard, your computer keyboard or the on-screen keys; the app calibrates the delay of your input and hears what you play. The path has lessons for reading notes on the staff with spaced-repetition flashcards, finding notes on the fretboard and the keyboard, matching a pitch you see or hear, telling intervals and chords apart by ear, playing a chord, and keeping time with a metronome and rhythm exercises. Your progress is saved to your account. It is a Beta and more lessons are still to come.',
   href: '/rmhmusic',
   status: 'Beta',
-  cta: 'Start Learning',
   isSteam: false,
   gradient: 'from-purple-500 via-violet-500 to-indigo-600',
   iconName: 'Music',

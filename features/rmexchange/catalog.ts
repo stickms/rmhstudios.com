@@ -9,7 +9,6 @@ const entry: AppInfo = {
     'RMexcHange is a simulated stock and crypto exchange in play money. Twenty parody stocks and three RMH cryptos trade against a real limit order book kept liquid by five competing market-making firms. Trade from a TradingView-style screen or from code through the REST and WebSocket API, and climb the monthly leaderboard by return. RMHUSD cannot be bought, sold or turned into RMH Coins.',
   href: '/rmexchange',
   status: 'Beta',
-  cta: 'Open RMexcHange',
   isSteam: false,
   gradient: 'from-emerald-600 via-slate-700 to-rose-600',
   iconName: 'ChartCandlestick',
@@ -21,6 +20,7 @@ const entry: AppInfo = {
   logoPath: '/images/games/logos/rmexchange.webp',
   iconPath: '/images/games/icons/rmexchange.webp',
   authGate: false,
+  service: true,
   // Full-screen top-level route drawn in the --site-* tokens (Steel), so keep the site theme class applied.
   usesSiteTheme: true,
 };

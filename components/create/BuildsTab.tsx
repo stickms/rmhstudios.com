@@ -84,7 +84,10 @@ export function CuratedBuildsTab({
         description: b.description,
         coverUrl: b.thumbnailUrl,
         tags: b.tags,
-        cta: b.cta,
+        cta:
+          b.kind === 'game'
+            ? t('build-play', { defaultValue: 'Play' })
+            : t('build-launch', { defaultValue: 'Launch' }),
         badge:
           b.status ||
           (b.kind === 'game'

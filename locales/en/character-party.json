@@ -19,6 +19,7 @@
   "join.invalidTitle": "This invitation does not work",
   "join.loading": "Opening the invitation…",
   "join.noCharacters": "You have no character for this game yet. Make one in RMHCharacters, then open the link again.",
+  "join.noCharacters-v2": "You have no character for this game yet. Make one in RMH Dungeons & Finders, then open the link again.",
   "join.pick": "Character to bring",
   "join.sees": "What the party sees",
   "join.seesBody": "Everyone in the party sees your character’s name, class and level, armor class, hit points, conditions, Perception, speed and initiative bonus. They never see your portrait, notes, backstory, inventory or money. You can leave at any time.",

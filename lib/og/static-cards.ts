@@ -61,12 +61,12 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'A social-first home for original games, creative tools, music, learning, and the people making them.',
     stats: [
       {
-        value: '23',
+        value: '24',
         label: 'games',
         lead: true,
       },
       {
-        value: '17',
+        value: '18',
         label: 'apps',
       },
       {
@@ -83,7 +83,7 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Party games, puzzles, roguelikes and 3D — multiplayer where it matters, no download anywhere.',
     stats: [
       {
-        value: '23',
+        value: '24',
         label: 'to play',
         lead: true,
       },
@@ -97,7 +97,7 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Watch videos with friends, learn piano, study, write code.',
     stats: [
       {
-        value: '17',
+        value: '18',
         label: 'apps',
         lead: true,
       },
@@ -378,9 +378,9 @@ export const STATIC_CARDS: StaticCard[] = [
   {
     path: '/rmhbox-packs',
     file: 'rmhbox-packs',
-    eyebrow: 'RMHBox prompt packs',
+    eyebrow: 'RMH Box prompt packs',
     title: 'Write the prompts. Play them tonight.',
-    subtitle: 'Community-made Wit-War prompt packs to share by code and play in an RMHBox lobby.',
+    subtitle: 'Community-made Wit-War prompt packs to share by code and play in an RMH Box lobby.',
   },
   {
     path: '/kaikaidebtcounter',
@@ -511,7 +511,7 @@ export const STATIC_CARDS: StaticCard[] = [
   {
     path: '/tf2/loadout',
     file: 'tf2-loadout',
-    eyebrow: 'TF2 Loadout Builder',
+    eyebrow: 'TF2 Loadout Previewer',
     title: 'Plan every class.',
     subtitle: 'Weapons, cosmetics, paints, unusuals and taunts.',
   },
@@ -611,7 +611,7 @@ export const STATIC_CARDS: StaticCard[] = [
   {
     path: '/rmhbox',
     file: 'rmhbox',
-    eyebrow: 'RMHbox',
+    eyebrow: 'RMH Box',
     title: 'Every minigame, in one lobby.',
     subtitle: 'Leaderboards and match history for each.',
     art: '/images/games/rmhbox.webp',
@@ -619,7 +619,7 @@ export const STATIC_CARDS: StaticCard[] = [
   {
     path: '/rmhcalculator',
     file: 'rmhcalculator',
-    eyebrow: 'RMHCalculator',
+    eyebrow: 'RMH Calculator',
     title: 'Answers with the working shown.',
     subtitle: 'A scientific and graphing calculator.',
     art: '/images/games/rmhcalculator.webp',

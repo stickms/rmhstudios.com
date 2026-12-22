@@ -8,7 +8,6 @@ const entry: GameInfo = {
   longDescription:
     'Twenty-four sources of joy, four hundred trophies, and four minigames that keep running while the tab is shut: a garden that grows overnight, a market that moves without you, a choir of saints, and a book of prayers that sometimes go wrong. Catch halos, invite the Rapture and let its Sinners fatten while you sleep, and give the whole temple back for Grace when you are ready to climb again. Hundreds of hours, on a curve that has been play-tested for a decade.',
   href: '/temple-of-joy',
-  cta: 'Enter the Temple',
   isSteam: false,
   gradient: 'from-amber-500 to-yellow-300',
   iconName: 'Sun',

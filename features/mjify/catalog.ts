@@ -9,7 +9,6 @@ const entry: AppInfo = {
     'MJify rearranges the pixels of any picture into Marlon Jack, cell by cell, and plays the move back as a morph you can reverse, draw into or save as a GIF. Pick a preset or bring an image of your own. It also runs on the site itself: leave a page alone for a while and its center starts to marlonjackify.',
   href: '/mjify',
   status: 'New',
-  cta: 'Open MJify',
   isSteam: false,
   // Every class here and in `color` is one another card already puts in the site sheet, so the card adds none.
   gradient: 'from-amber-700 via-slate-700 to-stone-600',

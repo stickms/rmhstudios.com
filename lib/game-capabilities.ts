@@ -283,6 +283,18 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     accessibility: ['remappable-input'],
     descriptors: ['violence'],
   },
+  // Team Fortress 2 (lib/tf2-game): games-hub rooms, a member-hosted room, or offline against bots.
+  'rmh-tf2': {
+    genre: ['shooter'],
+    players: ['single', 'online-versus'],
+    input: { supported: ['keyboard', 'mouse', 'gamepad', 'touch'], required: [] },
+    sessionMinutes: [10, 45],
+    engine: 'webgl',
+    demanding: true,
+    save: 'none',
+    accessibility: ['remappable-input'],
+    descriptors: ['violence'],
+  },
   'neon-driftway': {
     genre: ['racing', 'arcade'],
     players: ['single', 'online-versus'],

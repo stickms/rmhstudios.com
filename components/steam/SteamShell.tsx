@@ -10,10 +10,17 @@ import { useSession } from '@/components/Providers';
  * The logo is the RMH Studios mark and goes home. Not pinned to either edge: the
  * page scrolls as a document, which is also what lets mobile Safari collapse its bars.
  */
-export function SteamShell({ children }: { children: React.ReactNode }) {
+export function SteamShell({
+  children,
+  pendingTrades,
+}: {
+  children: React.ReactNode;
+  /** The count of trade offers waiting, for a page outside `/games` (whose own loader supplies it there). */
+  pendingTrades?: number;
+}) {
   return (
     <div className="steam">
-      <SteamTopBar />
+      <SteamTopBar pendingTrades={pendingTrades} />
       <div className="stm-body">{children}</div>
       <SteamBottomBar />
     </div>
@@ -47,14 +54,14 @@ export function steamTabFor(pathname: string): 'store' | 'library' | 'community'
 
 type SteamNavItem = { to: '/games/store' | '/games' | '/games/market' | '/arcade'; id: ReturnType<typeof steamTabFor>; label: string };
 
-function SteamTopBar() {
+function SteamTopBar({ pendingTrades }: { pendingTrades?: number }) {
   const { t } = useTranslation('games-hub');
   const pathname = useLocation({ select: (l) => l.pathname });
   const { data: session } = useSession();
   const tab = steamTabFor(pathname);
-  // Offers waiting for the viewer, from the /games route loader (absent on error pages).
-  const pending =
-    useMatch({ from: '/games', shouldThrow: false })?.loaderData?.pendingTrades ?? 0;
+  // Offers waiting for the viewer: from the page, or from the /games route loader (absent on error pages).
+  const games = useMatch({ from: '/games', shouldThrow: false })?.loaderData?.pendingTrades;
+  const pending = pendingTrades ?? games ?? 0;
   const user = session?.user as
     | { id: string; name?: string | null; image?: string | null; handle?: string | null }
     | undefined;
@@ -120,7 +127,7 @@ function SteamTopBar() {
         className="stm-logo"
         aria-label={t('steam-home', { defaultValue: 'RMH Studios home' })}
       >
-        <img src="/favicon.svg" alt="" width={36} height={36} />
+        <img suppressHydrationWarning src="/favicon.svg" alt="" width={36} height={36} />
         <span>RMH Studios</span>
       </Link>
 
@@ -163,7 +170,7 @@ function SteamTopBar() {
         <nav className="stm-drawer-panel" aria-label={t('steam-nav', { defaultValue: 'Main' })}>
           <div className="stm-drawer-head">
             <Link to="/" className="stm-logo" onClick={() => setOpen(false)}>
-              <img src="/favicon.svg" alt="" width={36} height={36} />
+              <img suppressHydrationWarning src="/favicon.svg" alt="" width={36} height={36} />
               <span>RMH Studios</span>
             </Link>
             <button

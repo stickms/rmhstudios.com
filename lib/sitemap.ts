@@ -195,19 +195,10 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     changefreq: 'monthly',
     priority: 0.4,
   },
-  // The TF2 Hub's tools and its workshop (HUDs + loadouts) — a public, regularly changing listing. (`/tf2` itself is the app root, so `catalogRoutes()` emits it.)
+  // The TF2 menu and its workshop (HUDs + loadouts), a public, regularly changing listing. The game, the HUD editor and
+  // the loadout previewer (`/tf2/play`, `/tf2/hud-editor`, `/tf2/loadout`) are catalog entries: `catalogRoutes()` emits them.
   {
-    loc: '/tf2/play',
-    changefreq: 'monthly',
-    priority: 0.7,
-  },
-  {
-    loc: '/tf2/hud-editor',
-    changefreq: 'monthly',
-    priority: 0.6,
-  },
-  {
-    loc: '/tf2/loadout',
+    loc: '/tf2',
     changefreq: 'monthly',
     priority: 0.6,
   },
@@ -490,6 +481,14 @@ export function catalogRoutes(): SitemapEntry[] {
       changefreq: 'weekly',
       priority: 0.6,
     });
+    // Its store page: screenshots, features and reviews. A service is on /services and has none.
+    if (!g.service) {
+      entries.push({
+        loc: `/games/store/${g.id}`,
+        changefreq: 'weekly',
+        priority: 0.5,
+      });
+    }
     // Its patch notes; an app, or a title played elsewhere, has none.
     if (!isOffSite(g.href)) {
       entries.push({
@@ -513,6 +512,13 @@ export function catalogRoutes(): SitemapEntry[] {
       changefreq: 'weekly',
       priority: 0.6,
     });
+    if (!a.service) {
+      entries.push({
+        loc: `/games/store/${a.id}`,
+        changefreq: 'weekly',
+        priority: 0.5,
+      });
+    }
     entries.push({
       loc: `/builds/${a.id}`,
       changefreq: 'monthly',
@@ -933,6 +939,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/library/$slug': 'content',
   '/library/albums/$albumId': 'content',
   '/games/$gameId': 'pages', // from the catalog, not the DB
+  '/games/store/$gameId': 'pages', // one title's store page, from the catalog, not the DB
   '/rmh-research/fields/$fieldId': 'pages', // the 26 OpenAlex fields (lib/rmh-research/sitemap.ts), not the DB
   '/deadlock/player/$accountId': null, // any Deadlock account, read live from the community API; too many to list
   '/deadlock/match/$matchId': null, // any Deadlock match, read live; too many to list

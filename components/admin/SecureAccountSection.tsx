@@ -93,8 +93,8 @@ export function SecureAccountSection({
           defaultValue: 'Sign out everywhere',
         });
       case 'tokens':
-        return t('group-tokens', {
-          defaultValue: 'Revoke API keys and RMHCode sign-ins',
+        return t('group-tokens-v2', {
+          defaultValue: 'Revoke API keys and RMH Code sign-ins',
         });
       case 'webhooks':
         return t('group-webhooks', {
@@ -120,9 +120,9 @@ export function SecureAccountSection({
           defaultValue: 'API keys revoked: {{count}}',
         });
       case 'rmhCodeTokens':
-        return t('result-rmhcode', {
+        return t('result-rmhcode-v2', {
           count: l.count,
-          defaultValue: 'RMHCode sign-ins revoked: {{count}}',
+          defaultValue: 'RMH Code sign-ins revoked: {{count}}',
         });
       case 'webhooks':
         return t('result-webhooks', {
@@ -187,7 +187,7 @@ export function SecureAccountSection({
           {[
             t('count-sessions', { defaultValue: 'Signed-in sessions' }),
             t('count-api-keys', { defaultValue: 'API keys' }),
-            t('count-rmhcode', { defaultValue: 'RMHCode sign-ins' }),
+            t('count-rmhcode-v2', { defaultValue: 'RMH Code sign-ins' }),
             t('count-webhooks', { defaultValue: 'Enabled webhooks' }),
             t('count-calendar', { defaultValue: 'Calendar link' }),
           ].map((label, i) => (
@@ -227,8 +227,8 @@ export function SecureAccountSection({
             </li>
             <li className="t-body flex justify-between border-b border-site-border py-2">
               <span>
-                {t('count-rmhcode', {
-                  defaultValue: 'RMHCode sign-ins',
+                {t('count-rmhcode-v2', {
+                  defaultValue: 'RMH Code sign-ins',
                 })}
               </span>
               <span className="t-meta">{fmt.number(preview.rmhCodeTokens)}</span>

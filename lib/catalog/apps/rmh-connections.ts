@@ -9,7 +9,6 @@ const entry: AppInfo = {
     'Group sixteen community-themed items into four categories. A daily test of your RMH knowledge, featuring characters, memes, and historical events from across the community.',
   // The on-site grids (the Connections tab of /daily), not the Discord server.
   href: '/daily?tab=connections',
-  cta: 'Play',
   isSteam: false,
   gradient: 'from-[#7289da] to-[#5865F2]',
   iconName: 'Rocket',
