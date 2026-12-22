@@ -1,4 +1,6 @@
-/** Client-safe shapes for the games Store front. */
+/** Client-safe shapes for the games Store front and its title pages. */
+
+import type { AchievementTier } from '@/lib/achievements/catalog';
 
 export type StoreCard = {
   id: string;
@@ -35,6 +37,28 @@ export type StoreData = {
   results: StoreCard[] | null;
   tag: string | null;
   q: string | null;
+};
+
+/** One screenshot on a title's store page: 1280x720, with a 240x135 copy for the strip. */
+export type StoreShot = {
+  src: string;
+  thumb: string;
+  alt: string;
+};
+
+/** What a title's store page shows besides reviews and patch notes (`/games/store/{id}`). */
+export type StoreTitle = {
+  card: StoreCard;
+  longDescription: string;
+  /** "Early access", "Beta" and so on; null when there is nothing a reader would not expect. */
+  status: string | null;
+  shots: StoreShot[];
+  /** From the developers, and the key features; null for a title with no store copy yet. */
+  copy: { note: string; features: string[] } | null;
+  /** The title's achievements by name, without anyone's progress. */
+  achievements: { id: string; name: string; tier: AchievementTier; target: number }[];
+  similar: StoreCard[];
+  alsoPlayed: AlsoPlayed[];
 };
 
 export type AlsoPlayed = {

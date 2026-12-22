@@ -6,7 +6,7 @@ const entry: AppInfo = {
   title: 'RMH Ladder',
   description: 'Verified internships, new-grad programs and early-career roles, from official sources.',
   longDescription:
-    'RMH Ladder automatically checks official company job boards every four hours, filters for verified early-career opportunities, and helps you save roles, track applications, and compare your resume with the jobs that fit.',
+    'RMH Ladder automatically checks official company job boards twice a day, filters for verified early-career opportunities, and helps you save roles, track applications, and compare your resume with the jobs that fit.',
   href: '/rmhladder',
   status: 'Beta',
   isSteam: false,

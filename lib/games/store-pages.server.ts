@@ -1,10 +1,10 @@
 /**
- * DRAFT, not used by any page yet: the text for a store page per title (a note from the developers and the key
- * features). Server-only, because the text of forty titles would otherwise ride with every page that reads the catalog.
+ * What a title's store page (`/games/store/{id}`) says beyond its catalog entry: a note from the developers and the key
+ * features. Server-only, because the text of forty titles would otherwise ride with every page that reads the catalog;
+ * the loader sends one title's. In English, like the catalog's own descriptions.
  *
- * Not checked in full against the code. Known to need support or removal before anything shows it: RMH Box on a shared
- * screen, Altair's memories and cryo-sickness, and Studio's drum machine. The honesty rule of
- * `lib/game-capabilities.ts` applies: every line has to state something the title does today.
+ * Every line states something the title does today (the honesty rule of `lib/game-capabilities.ts`). The screenshots are
+ * in `store-shots.server.ts`. `lib/games/__tests__/store-pages.test.ts` holds the parity with the catalog.
  */
 
 export type StorePageCopy = {
@@ -16,16 +16,18 @@ export type StorePageCopy = {
 export const STORE_PAGES: Record<string, StorePageCopy> = {
   // ── Games ──
   altair: {
-    note: 'Altair is a story told through a deck. The memories you recover on Outpost 13 are the cards you play, so the choices about what to keep and what to leave behind are the plot as much as the strategy.',
+    note: 'Your weapons fire on their own, so the only thing you steer is yourself. Stay alive long enough to evolve one weapon and a run changes shape. Coins you bring back buy upgrades that last.',
     features: [
-      'Explore Outpost 13, a mining station overrun by Echoes',
-      'Build a deck from the memories you recover',
-      'Watch your cryo-sickness: staying longer finds more and costs more',
-      'Play alone, or with up to four people online',
+      'Weapons that fire by themselves and evolve with the right item',
+      'Pick one of three upgrades at every level',
+      'Eight classes, three of them open from the start',
+      'A 20-minute run, or 10 minutes in Double Time',
+      'A shop between runs for permanent upgrades, and a bestiary to fill',
+      'Play alone, or online with up to four',
     ],
   },
   csgo: {
-    note: 'This is Dust II, rebuilt on our own browser engine. Start with offline practice against bots to get a feel for the movement, then host a match and send friends the link.',
+    note: 'This is Dust II, rebuilt on our own browser engine. Start with offline practice against bots to get a feel for the movement, then sign in to host a match for friends.',
     features: [
       'Bomb defusal with freeze time, a buy period and the money system, first to 16',
       'Deathmatch with instant respawns and free weapons',
@@ -56,7 +58,7 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
   'dream-rift': {
     note: 'Your hitbox is one small point. Once you trust that, the curtains stop looking impossible. Spell practice lets you repeat one pattern until you can read it.',
     features: [
-      'Four playable dreamers, each with a distinct shot',
+      'Five playable dreamers, each with a distinct shot',
       'Three stages with mid-bosses, bosses and spell cards to capture',
       'Graze bullets for score and bomb when you have to',
       'Online co-op for up to four, where lag never costs you a life',
@@ -84,16 +86,17 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
     ],
   },
   hearthworks: {
-    note: 'Hearthworks is in early access. Planning a town from above works today; walking it on foot, machines and hired helpers are what we are building next.',
+    note: 'Hearthworks is in early access, so some of it is still rough. Start with one road, a few fields and a kitchen. When the harvest gets too big to pick by hand, let a machine or a hired helper do it.',
     features: [
       'Lay roads and raise cottages and market stalls on a floating island',
       'Plant, harvest, cook and sell to your neighbours',
-      'Plan everything from a bird’s-eye view',
+      'Plan the town from above, or walk through it on foot',
+      'Auto-harvesters and hired helpers for the routine work',
       'Build alone or together with friends',
     ],
   },
   'house-always-wins': {
-    note: 'The deeper in debt you are, the stranger the casino gets. That is the difficulty setting: pay it down for a steadier world, or leave it and see what changes.',
+    note: 'The deeper in debt you are, the stranger the casino gets. Pay it down for a steadier world, or leave it and see what changes.',
     features: [
       'Six connected wings, from the Lobby to the Vault',
       'Three abilities to unlock: a double jump, a dash and a wall climb',
@@ -162,13 +165,13 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
     ],
   },
   rmhbox: {
-    note: 'Open it on a shared screen and let everyone join from their phone. The minigames are short, so a round is a good way to find out which kind your group likes.',
+    note: 'Create a lobby, share the code and let the group vote. Word, trivia, action and creative games are all in the list, so try one of each to find out what your group likes.',
     features: [
-      'More than sixteen minigames: word, trivia, action and creative',
+      'Word, trivia, action and creative minigames',
       'Join with a code or a link',
       'Vote for what to play next',
       'Live scores, and a history of your matches',
-      'Prompt packs made by other players',
+      'Write your own prompt pack and share its code',
     ],
   },
   'signal-forge': {
@@ -191,7 +194,7 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
     ],
   },
   'synapse-storm': {
-    note: 'Cards arrive faster than you can finish them, on purpose. Solve the one that is about to expire, not the one that looks easy.',
+    note: 'The storm is meant to get ahead of you. Solve the challenge that is about to expire, not the one that looks easy.',
     features: [
       'Reaction, memory, pattern, spatial and math challenges at once',
       'Keep a streak to multiply your score',
@@ -200,7 +203,7 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
     ],
   },
   'temple-of-joy': {
-    note: 'The temple keeps going when the tab is shut. Check in once a day or leave it open all afternoon; both are good ways to play.',
+    note: 'The temple keeps going when the tab is shut. Visit once a day or leave it open all afternoon.',
     features: [
       'Twenty-four sources of joy and four hundred trophies',
       'A garden, a market, a choir of saints and a book of prayers',
@@ -209,7 +212,7 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
     ],
   },
   vega: {
-    note: 'Place the Synapse and the Suppressor early and save the expensive instruments for the boss waves. Calling a wave early is worth points once your corridor holds.',
+    note: 'The board waits for you between waves, so take your time placing. Once your corridor holds, calling a wave early is worth points.',
     features: [
       'Eight instruments with three tiers each',
       'Specimens that armour, cloak, shield, split and heal',
@@ -219,7 +222,7 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
     ],
   },
   velum2099: {
-    note: 'The city is different every time. Learn to lose the police first: a delivery you finish with a tail is one you will not get paid for.',
+    note: 'The city is generated, and so is the radio. Learn to shake off the police early: get boxed in and you are busted.',
     features: [
       'Courier runs through a generated city',
       'Drift physics and a combo multiplier for quick drops',
@@ -249,16 +252,16 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
 
   // ── Apps ──
   dunesday: {
-    note: 'Pick how many nights a week you have, and the planner does the arithmetic. Your calendar can subscribe to the schedule, so it updates when you move a night.',
+    note: 'Set the pace you watch at and the planner lays out the nights. The plan can go to your calendar, an RSS reader or a Discord channel.',
     features: [
       'Every MCU film and series, plus Dune, night by night',
       'Subscribe by calendar, RSS or Discord',
-      'Move a night and the rest follows',
+      'Set a heavier or lighter evening for each day of the week',
       'An assistant to talk the plan over with',
     ],
   },
   mjify: {
-    note: 'Nothing is painted over: the picture you get is made only of the pixels you put in. High-contrast images come out best.',
+    note: 'The result is made by moving the pixels of your picture, cell by cell. Bring an image of your own, or start with a preset.',
     features: [
       'Rearrange any picture into Marlon Jack',
       'Play the change forwards or in reverse',
@@ -289,9 +292,9 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
     note: 'Pick a class, dress it and turn it around. The item list refreshes itself when the game updates, so new items show up without a new version from us.',
     features: [
       'Weapons, cosmetics, paints, unusual effects and taunts',
-      'A 3D model you can turn',
+      'A model you can turn and check from every side',
       'All nine classes, with a saved loadout for each',
-      'Share a loadout with a link',
+      'Share your favourites in the TF2 Workshop',
     ],
   },
   rmhcalculator: {
@@ -301,6 +304,7 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
       'Read the reasoning behind each answer',
       'Graphs plotted point by point',
       'Reasoner for accuracy, Chat for speed',
+      'A notebook that works out one line at a time, on your device',
     ],
   },
   rmhcharacters: {
@@ -314,9 +318,11 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
     ],
   },
   rmhcode: {
-    note: 'RMH Code runs in your terminal. Sign in with your RMH Studios account, build something, and publish it to User Builds from the same place.',
+    note: 'RMH Code runs in your terminal and works with the AI provider you already use. Sign in with your RMH Studios account, build something, and publish it to User Builds from the same place.',
     features: [
       'A command-line tool for building with an AI assistant',
+      'Works with Claude, Codex or Gemini',
+      'A tmux workspace for longer sessions',
       'Sign in with your RMH Studios account',
       'Publish to User Builds when you are done',
     ],
@@ -324,7 +330,7 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
   rmhladder: {
     note: 'We read company job boards directly and check that a role is really early-career before it is listed. Save the ones you like and the tracker takes it from there.',
     features: [
-      'Official company job boards, checked every four hours',
+      'Official company job boards, checked twice a day',
       'Filters for verified early-career roles',
       'Track each application',
       'Compare your resume with a job',
@@ -365,6 +371,7 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
       'Solo practice with your speed and accuracy',
       'Races on the same passage',
       'A leaderboard for everyone',
+      'Touch-typing lessons for each part of the keyboard',
       'Your progress over time',
     ],
   },

@@ -3784,6 +3784,417 @@ html[dir='rtl'] .stm-drawer-panel {
   padding: 8px 0 0;
 }
 
+/* ─── Store: one title's page ─────────────────────────────────────────────── */
+
+.stm-title {
+  padding-top: 16px;
+}
+.stm-trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #9fb4c8;
+  font-size: 13px;
+}
+.stm-trail li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.stm-trail svg {
+  width: 13px;
+  height: 13px;
+}
+.stm-trail a:hover {
+  color: var(--stm-bright);
+}
+.stm-title-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 4px 0 12px;
+}
+.stm-title-top h1 {
+  min-width: 0;
+  margin: 0;
+  color: var(--stm-bright);
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 400;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* The first screen: the pictures, and what the title is at a glance. */
+.stm-stage {
+  display: grid;
+  gap: 16px;
+  padding: 0 0 16px;
+  background: rgba(10, 18, 28, 0.55);
+}
+.stm-shots,
+.stm-glance {
+  min-width: 0;
+}
+.stm-shot-main {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  background: #000000;
+  border: 0;
+  border-radius: 0;
+  outline-offset: -3px;
+}
+.stm-shot-main img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stm-shot-zoom {
+  position: absolute;
+  inset-block-end: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--stm-bright);
+}
+.stm-shot-zoom svg {
+  width: 16px;
+  height: 16px;
+}
+.stm-shot-strip {
+  display: flex;
+  gap: 4px;
+  min-height: 74px;
+  margin: 0;
+  padding: 4px 0 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #4f6b88 transparent;
+}
+.stm-shot-strip li {
+  flex: none;
+}
+.stm-shot-strip button {
+  display: block;
+  width: 120px;
+  padding: 2px;
+  background: none;
+  border: 0;
+  outline-offset: -2px;
+}
+/* The chosen one is told by its full light and its white frame; the rest are held back. */
+.stm-shot-strip button[aria-current='true'] {
+  background: var(--stm-bright);
+}
+.stm-shot-strip img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.stm-shot-strip button:not([aria-current='true']):not(:hover) img {
+  opacity: 0.7;
+}
+.stm-glance {
+  padding-inline: 12px;
+}
+.stm-glance-text {
+  margin: 10px 0 14px;
+  color: #c6d4df;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.stm-facts {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  font-size: 13px;
+}
+.stm-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.stm-facts dt {
+  color: #9fb4c8;
+}
+.stm-facts dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--stm-text);
+  overflow-wrap: anywhere;
+}
+.steam .stm-facts a {
+  color: var(--stm-link);
+}
+.stm-facts a:hover {
+  text-decoration: underline;
+}
+.stm-verdict {
+  color: var(--stm-bright);
+  font-weight: 600;
+}
+.stm-glance-h {
+  margin: 14px 0 6px;
+  color: #9fb4c8;
+  font-size: 13px;
+  font-weight: 400;
+}
+.stm-taglinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stm-taglinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  background: rgba(103, 193, 245, 0.2);
+  border-radius: var(--stm-radius);
+  font-size: 12px;
+}
+.steam .stm-taglinks a {
+  color: #a9dcfb;
+}
+.steam .stm-taglinks a:hover {
+  background: var(--stm-blue-ink);
+  color: var(--stm-bright);
+}
+.stm-title-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+/* The Play box: the button hangs over the box's foot, as Steam's does. */
+.stm-buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 32px;
+  padding: 16px;
+  background: linear-gradient(to right, #2f4a63, #3f5f7d);
+  border-radius: 3px;
+}
+.stm-buy h2 {
+  margin: 0;
+  color: var(--stm-bright);
+  font-size: 20px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.stm-buy p {
+  margin: 4px 0 0;
+  color: #d5e0ea;
+  font-size: 13px;
+}
+.stm-buy-act {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: #000000;
+  border-radius: 3px;
+}
+.stm-buy-act > span {
+  padding: 0 14px;
+  color: var(--stm-bright);
+  font-size: 14px;
+}
+.stm-buy-act .stm-btn-play {
+  min-height: 40px;
+  padding-inline: 24px;
+  font-size: 15px;
+}
+
+.stm-title-cols {
+  display: grid;
+  gap: 0 32px;
+  align-items: start;
+}
+.stm-title-main,
+.stm-title-side {
+  min-width: 0;
+}
+.stm-block {
+  margin: 0 0 28px;
+}
+.stm-block > h2 {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(103, 193, 245, 0.35);
+  color: var(--stm-bright);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.stm-block > p {
+  max-width: 72ch;
+  margin: 0;
+  color: #c6d4df;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.stm-features {
+  max-width: 72ch;
+  margin: 0;
+  padding-inline-start: 20px;
+  list-style: disc;
+  color: #c6d4df;
+  font-size: 15px;
+  line-height: 1.6;
+}
+/* These words are English in every language, so they carry dir="auto"; this lines them up with their own start. */
+.stm-block > p,
+.stm-features,
+.stm-glance-text {
+  text-align: start;
+}
+.stm-features li + li {
+  margin-top: 4px;
+}
+.stm-store-ach {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px 0;
+  list-style: none;
+}
+.stm-store-ach li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+.stm-store-ach span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stm-links {
+  margin: 0;
+  padding: 8px 16px 0;
+  list-style: none;
+}
+.stm-links a {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+.steam .stm-links a {
+  color: var(--stm-link);
+}
+.stm-links a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 600px) {
+  .stm-glance {
+    padding-inline: 16px;
+  }
+}
+@media (min-width: 900px) {
+  /* The strip and the facts share the picture's height, so the two halves end together. */
+  .stm-stage[data-shots] {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 324px);
+    padding: 0;
+  }
+  .stm-stage[data-shots] .stm-glance {
+    padding: 0 0 12px;
+    padding-inline-end: 16px;
+  }
+  .stm-stage:not([data-shots]) .stm-glance {
+    max-width: 560px;
+    padding-top: 16px;
+  }
+}
+@media (min-width: 1000px) {
+  .stm-title-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 324px);
+  }
+}
+@media (max-width: 599px) {
+  /* On a phone the picture runs edge to edge, as the store's app does. */
+  .stm-stage {
+    margin-inline: calc(-1 * clamp(12px, 3vw, 24px));
+  }
+  .stm-buy-act {
+    width: 100%;
+  }
+  .stm-buy-act .stm-btn-play {
+    flex: 1;
+  }
+}
+
+/* A screenshot at full size. */
+.stm-shot-view {
+  width: min(1280px, calc(100vw - 24px), calc((100dvh - 96px) * 16 / 9));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  background: var(--stm-header);
+  border: 0;
+  color: var(--stm-text);
+}
+.stm-shot-view::backdrop {
+  background: rgba(0, 0, 0, 0.85);
+}
+.stm-shot-view > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.stm-shot-view-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.stm-shot-view-bar p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.stm-shot-view-n {
+  margin-inline-end: 6px;
+  color: var(--stm-bright);
+  font-weight: 600;
+}
+.stm-shot-view-bar .stm-btn {
+  flex: none;
+  padding: 0 12px;
+}
+
 /* ─── Touch ───────────────────────────────────────────────────────────────── */
 
 /* On a touch screen every control here is a 44px target (design.md section 1): the sidebar's rows, favourites, search
@@ -3814,7 +4225,22 @@ html[dir='rtl'] .stm-drawer-panel {
   .stm-storebar-links a,
   .stm-listtabs button,
   .stm-narrow a,
-  .stm-seeall {
+  .stm-seeall,
+  .stm-taglinks a,
+  .stm-links a,
+  .stm-facts a,
+  .stm-buy-act .stm-btn-play {
+    min-height: 44px;
+  }
+  .stm-facts a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+  .stm-trail a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
     min-height: 44px;
   }
   .stm-search,

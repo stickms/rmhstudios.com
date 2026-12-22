@@ -1,6 +1,7 @@
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState } from 'react';
 import { Award, Star, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Link, useLocation } from '@tanstack/react-router';
 import { toast } from '@/lib/toast';
 import { useTranslation } from 'react-i18next';
 import { REVIEW_BODY_MAX, type RatingAgg, type ReviewView } from '@/lib/games/reviews';
@@ -17,6 +18,7 @@ import {
 } from '@/lib/games/reviews.contract';
 import { PersonAvatar } from './SteamPeople';
 import { RemovedByModerator, ReportItemButton } from './ReportItem';
+import { useReviewLabels } from './review-labels';
 
 function Stars({
   value,
@@ -66,6 +68,7 @@ export function SteamReviews({
 }) {
   const { t } = useTranslation('games-hub');
   const refusalText = useRefusalText();
+  const pathname = useLocation({ select: (l) => l.pathname });
   const [reviews, setReviews] = useState(initialReviews);
   const [agg, setAgg] = useState(initialAgg);
   const mine = reviews.find((r) => r.isMine);
@@ -122,13 +125,7 @@ export function SteamReviews({
 
   const ratingLabel = t('rating', { defaultValue: 'Rating' });
   const label = summaryLabel(agg.positive ?? 0, agg.count);
-  const labelText = {
-    'very-positive': t('steam-rev-very-positive', { defaultValue: 'Very Positive' }),
-    'mostly-positive': t('steam-rev-mostly-positive', { defaultValue: 'Mostly Positive' }),
-    mixed: t('steam-rev-mixed', { defaultValue: 'Mixed' }),
-    'mostly-negative': t('steam-rev-mostly-negative', { defaultValue: 'Mostly Negative' }),
-    'very-negative': t('steam-rev-very-negative', { defaultValue: 'Very Negative' }),
-  } as const;
+  const labelText = useReviewLabels();
 
   async function award(review: ReviewView, awardId: string) {
     try {
@@ -195,7 +192,13 @@ export function SteamReviews({
             ) : null}
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className="stm-card-note">
+          <Link to="/login" search={{ callbackURL: pathname }} className="stm-btn">
+            {t('steam-review-signin', { defaultValue: 'Sign in to write a review' })}
+          </Link>
+        </div>
+      )}
 
       {reviews.length > 1 ? (
         <div className="stm-card-note stm-sort" role="group" aria-label={t('reviews-sort', { defaultValue: 'Sort reviews' })}>

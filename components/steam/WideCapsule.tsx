@@ -35,7 +35,14 @@ export function WideArt({
             suppressHydrationWarning
           />
           {build.logoUrl ? (
-            <img className="stm-wide-logo" src={build.logoUrl} alt="" loading="lazy" decoding="async" />
+            <img
+              className="stm-wide-logo"
+              src={build.logoUrl}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              suppressHydrationWarning
+            />
           ) : null}
         </>
       ) : (
@@ -65,7 +72,7 @@ export function CapsuleChip({ card }: { card: Pick<StoreCard, 'rating'> }) {
 /** One wide capsule in a store shelf: the art, the chip under it at the end, and the name for anyone who needs it read. */
 export function WideCapsule({ card, sizes }: { card: StoreCard; sizes: string }) {
   return (
-    <Link to="/games/$gameId" params={{ gameId: card.id }} className="stm-widecap">
+    <Link to="/games/store/$gameId" params={{ gameId: card.id }} className="stm-widecap">
       <WideArt build={card} sizes={sizes} />
       <span className="stm-widecap-foot">
         <span className="stm-widecap-name">{card.title}</span>

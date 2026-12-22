@@ -43,5 +43,6 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/games/shop` | — | public | `app/routes/games/shop.tsx` |
 | `/games/slice-it` | Slice It! — charts, records and uploaders | public | `app/routes/games/_library/slice-it.tsx` |
 | `/games/store` | Store — games and apps | public | `app/routes/games/store.tsx` |
+| `/games/store/:gameId` | — | public | `app/routes/games/store_.$gameId.tsx` |
 | `/games/trades` | — | public | `app/routes/games/trades.index.tsx` |
 | `/games/trades/new/:id` | — | public | `app/routes/games/trades.new.$id.tsx` |

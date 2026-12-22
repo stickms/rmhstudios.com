@@ -98,3 +98,32 @@ export function rankFeatured(
     .slice(0, limit)
     .map((x) => x.it);
 }
+
+/**
+ * "More like this": the titles that share tags with one, best match first. A tag few titles carry says more than one
+ * that many do, so each shared tag counts for one over the number of titles that have it; "Beta" is a state, not a kind,
+ * and counts for nothing. Titles that share no tag are left out.
+ */
+export function moreLikeThis(items: readonly StoreItem[], id: string, limit = 8): StoreItem[] {
+  const self = items.find((it) => it.id === id);
+  if (!self) return [];
+  const count = new Map(tagCounts(items).map((t) => [t.tag.toLowerCase(), t.count]));
+  const tags = new Set(self.tags.map((t) => t.toLowerCase()).filter((t) => t !== 'beta'));
+  const score = (it: StoreItem) =>
+    it.tags.reduce((n, raw) => {
+      const tag = raw.toLowerCase();
+      return tags.has(tag) ? n + 1 / (count.get(tag) ?? 1) : n;
+    }, 0);
+  return items
+    .filter((it) => it.id !== id)
+    .map((it, order) => ({ it, order, s: score(it) }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s || a.order - b.order)
+    .slice(0, limit)
+    .map((x) => x.it);
+}
+
+/** The status a store page mentions ("Beta", "New"). "Playable" is what a reader already expects, so it is left out. */
+export function storeStatus(status: string | undefined): string | null {
+  return status && status !== 'Playable' ? status : null;
+}

@@ -103,13 +103,26 @@ const SOURCE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
  * scripts/gen-login-painting.ts at the widths the page asks for, 320 / 800 / 1600), chosen by a <picture> element on
  * /login only. They are not run through the variant ladder, and their manifest rows would sit in the client entry on
  * every page of the site and put it over the bundle budget.
+ * `screens/` holds the store pages' screenshots at the two sizes they are drawn at (scripts/game-art/store-shots.mjs),
+ * shown by plain <img>s on `/games/store/{id}` only.
  * `games/icons/` is the exception to `icons`: the catalog's 1024x1024 squircle app icons (about 180 KB each) are drawn
  * at 56-72 px in the home feed's release pools, so they take the variant ladder. Their rows go to a manifest of their
  * own, `lib/images/icon-variants.gen.ts`, which only the server's feed timeline imports: it sends each release the
  * 160w file, so the 39 rows never reach the client entry (lib/__tests__/image-manifest-entry-cost.test.ts).
  */
 const INCLUDED = new Set([join('games', 'icons')]);
-const EXCLUDED = ['_variants', 'og', 'social', 'icons', 'brand', 'site-history', 'medschools', 'login', 'rmhladder'];
+const EXCLUDED = [
+  '_variants',
+  'og',
+  'social',
+  'icons',
+  'brand',
+  'site-history',
+  'medschools',
+  'login',
+  'rmhladder',
+  'screens',
+];
 
 /** A source small enough that a 320w variant would not save anything. */
 const MIN_SOURCE_WIDTH = 400;

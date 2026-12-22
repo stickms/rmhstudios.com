@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearch } from '@tanstack/react-router';
 import { Check, Star, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import { storeCategories } from '@/lib/games/store-categories';
 import type { StoreCard, StoreData } from '@/lib/games/store-types';
 import { OptimizedImage } from '@/components/ui/OptimizedImage';
 import { StoreCarousel } from './StoreCarousel';
-import { StoreNav } from './StoreNav';
+import { Shelf, StoreFrame } from './StoreFrame';
 import { TitleArt } from './TitleArt';
 import { CapsuleChip, WideArt, WideCapsule } from './WideCapsule';
 
@@ -18,57 +18,6 @@ const TALL_SIZES = '(max-width: 767px) 72vw, 390px';
 const WIDE_SIZES_3 = '(max-width: 767px) 135vw, 660px';
 const WIDE_SIZES_4 = '(max-width: 767px) 135vw, 490px';
 const ROW_SIZES = '300px';
-
-/**
- * The Store's chrome: the store bar with its search, and the column under it. None of it waits for the loader, so the
- * pending page draws the same frame and a search never takes the search box away while its results load.
- */
-function StoreFrame({ children, pending = false }: { children: ReactNode; pending?: boolean }) {
-  const { t } = useTranslation('games-hub');
-  return (
-    <div
-      className="stm-web stm-store"
-      aria-busy={pending || undefined}
-      data-route-pending={pending ? '' : undefined}
-    >
-      <StoreNav />
-      <main className="stm-col">
-        <h1 className="stm-sr">{t('steam-nav-store', { defaultValue: 'Store' })}</h1>
-        {children}
-      </main>
-    </div>
-  );
-}
-
-/** A shelf: a bold heading, an optional grey "See all" at the end, and what it holds. `panel` boxes it, as Steam does. */
-function Shelf({
-  id,
-  title,
-  note,
-  all,
-  panel = false,
-  children,
-}: {
-  id: string;
-  title: string;
-  note?: string;
-  all?: ReactNode;
-  panel?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section className="stm-shelf" data-panel={panel || undefined} aria-labelledby={id}>
-      <div className="stm-shelf-top">
-        <div>
-          <h2 id={id}>{title}</h2>
-          {note ? <p>{note}</p> : null}
-        </div>
-        {all}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function SeeAll({ kind }: { kind: 'game' | 'app' }) {
   const { t } = useTranslation('games-hub');
@@ -86,7 +35,7 @@ function StoreRow({ card, pending = false }: { card: StoreCard; pending?: boolea
   const { t } = useTranslation('games-hub');
   return (
     <li>
-      <Link to="/games/$gameId" params={{ gameId: card.id }} className="stm-srow">
+      <Link to="/games/store/$gameId" params={{ gameId: card.id }} className="stm-srow">
         <WideArt build={card} sizes={ROW_SIZES} />
         <span className="stm-srow-body">
           <span className="stm-srow-name">{card.title}</span>
@@ -298,7 +247,7 @@ export function StorePage({ data }: { data: StoreData }) {
       <Shelf id="stm-store-featured" title={featured}>
         <StoreCarousel label={featured} per={3}>
           {data.featured.map((c, i) => (
-            <Link key={c.id} to="/games/$gameId" params={{ gameId: c.id }} className="stm-tall">
+            <Link key={c.id} to="/games/store/$gameId" params={{ gameId: c.id }} className="stm-tall">
               <TallArt card={c} first={i === 0} />
               <span className="stm-tall-foot">
                 <span className="stm-widecap-name">{c.title}</span>

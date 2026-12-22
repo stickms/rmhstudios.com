@@ -1,27 +1,44 @@
 /** Data for the games Store front and "Players also played". */
 
 import { prisma } from '@/lib/prisma.server';
-import { listCuratedBuilds } from '@/lib/builds/curated';
+import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { getRatingAggs } from '@/lib/games/meta.server';
 import { trendingTitles } from '@/lib/games/trending.server';
 import {
   MIN_REVIEWS_TO_RANK,
   filterStore,
+  moreLikeThis,
   rankFeatured,
+  storeStatus,
   tagCounts,
   type StoreItem,
 } from '@/lib/games/store';
-import type { AlsoPlayed, StoreCard, StoreData } from '@/lib/games/store-types';
+import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
+import { achievementsForTitle } from '@/lib/games/achievement-groups';
+import { STORE_PAGES } from '@/lib/games/store-pages.server';
+import { storeShots } from '@/lib/games/store-shots.server';
+import type { AlsoPlayed, StoreCard, StoreData, StoreTitle } from '@/lib/games/store-types';
+
+function toItem(b: CuratedBuild): StoreItem {
+  return { id: b.id, title: b.title, description: b.description, tags: b.tags, kind: b.kind };
+}
+
+function toCard(b: CuratedBuild, players: number, rating: { average: number; count: number } | undefined): StoreCard {
+  return {
+    ...toItem(b),
+    thumbnailUrl: b.thumbnailUrl,
+    bannerUrl: b.bannerUrl,
+    logoUrl: b.logoUrl ?? null,
+    hue: b.hue,
+    href: b.href,
+    players,
+    rating: rating && rating.count > 0 ? { average: rating.average, count: rating.count } : null,
+  };
+}
 
 export async function getStore(q: { tag?: string; q?: string }): Promise<StoreData> {
   const builds = listCuratedBuilds();
-  const items: StoreItem[] = builds.map((b) => ({
-    id: b.id,
-    title: b.title,
-    description: b.description,
-    tags: b.tags,
-    kind: b.kind,
-  }));
+  const items: StoreItem[] = builds.map(toItem);
   const [trend, ratings] = await Promise.all([
     trendingTitles(),
     getRatingAggs(builds.filter((b) => b.kind === 'game').map((b) => b.id)),
@@ -35,22 +52,7 @@ export async function getStore(q: { tag?: string; q?: string }): Promise<StoreDa
   const card = (it: StoreItem): StoreCard => {
     const known = cards.get(it.id);
     if (known) return known;
-    const b = byId.get(it.id)!;
-    const r = rated.get(it.id);
-    const made: StoreCard = {
-      id: b.id,
-      title: b.title,
-      description: b.description,
-      tags: b.tags,
-      kind: b.kind,
-      thumbnailUrl: b.thumbnailUrl,
-      bannerUrl: b.bannerUrl,
-      logoUrl: b.logoUrl ?? null,
-      hue: b.hue,
-      href: b.href,
-      players: players.get(b.id) ?? 0,
-      rating: r ? { average: r.average, count: r.count } : null,
-    };
+    const made = toCard(byId.get(it.id)!, players.get(it.id) ?? 0, rated.get(it.id));
     cards.set(it.id, made);
     return made;
   };
@@ -83,6 +85,36 @@ export async function getStore(q: { tag?: string; q?: string }): Promise<StoreDa
     results: searching ? filterStore(items, q).map(card) : null,
     tag: q.tag?.trim() || null,
     q: q.q?.trim() || null,
+  };
+}
+
+/** One title's store page; null for a title the Store does not list. */
+export async function getStoreTitle(id: string): Promise<StoreTitle | null> {
+  const builds = listCuratedBuilds();
+  const build = builds.find((b) => b.id === id);
+  if (!build) return null;
+  const byId = new Map(builds.map((b) => [b.id, b]));
+  const similar = moreLikeThis(builds.map(toItem), id).map((it) => byId.get(it.id)!);
+  const shown = [build, ...similar];
+  const [trend, ratings, alsoPlayed] = await Promise.all([
+    trendingTitles(),
+    getRatingAggs(shown.filter((b) => b.kind === 'game').map((b) => b.id)),
+    getAlsoPlayed(id),
+  ]);
+  const players = new Map(trend.map((t) => [t.gameId, t.players]));
+  const [card, ...rest] = shown.map((b) => toCard(b, players.get(b.id) ?? 0, ratings[b.id]));
+  return {
+    card: card!,
+    longDescription: build.longDescription || build.description,
+    status: storeStatus(build.status),
+    shots: storeShots(id),
+    copy: Object.hasOwn(STORE_PAGES, id) ? STORE_PAGES[id]! : null,
+    achievements: achievementsForTitle(
+      id,
+      ACHIEVEMENTS.filter((a) => !a.secret),
+    ).map((a) => ({ id: a.id, name: a.name, tier: a.tier, target: a.target })),
+    similar: rest,
+    alsoPlayed,
   };
 }
 

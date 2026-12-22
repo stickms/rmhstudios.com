@@ -14,7 +14,7 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 | --- | ----- | ------ | ---- | ---- |
 | **Hearthworks** | [`/hearthworks`](https://rmhstudios.com/hearthworks) | Early access | — | `City Builder` `Farming` `Cooking` `Relaxing` |
 | **RMH Box** | [`/rmhbox`](https://rmhstudios.com/rmhbox) | Playable | required | `Multiplayer` `Party` `Minigames` |
-| **Altair** | [`/altair`](https://rmhstudios.com/altair) | — | required | `Deckbuilder` `Roguelike` `Strategy` |
+| **Altair** | [`/altair`](https://rmhstudios.com/altair) | — | required | `Action` `Roguelike` `Multiplayer` |
 | **Daily Puzzles** | [`/daily`](https://rmhstudios.com/daily) | — | — | `Puzzle` `Daily` `Brain Games` |
 | **Versecraft** | [`/versecraft`](https://rmhstudios.com/versecraft) | — | — | `Visual Novel` `AI-Generated` `Romance` `Poetry` |
 | **Slice It!** | [`/slice-it`](https://rmhstudios.com/slice-it) | — | required | `Arcade` `Rhythm` `Action` |
@@ -41,7 +41,7 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 
 ### Hearthworks
 
-Found a town on a floating island. Lay roads, raise cottages and market stalls, plant and harvest crops, cook what you grow and sell it to your neighbours. Everything lives in one world: plan it from an isometric bird’s-eye view, and soon walk it on foot, build machines to automate the work, hire helpers, and play with friends.
+Found a town on a floating island. Lay roads, raise cottages and market stalls, plant and harvest crops, cook what you grow and sell it to your neighbours. Everything lives in one world: plan it from an isometric bird’s-eye view or walk it on foot, build machines to automate the work, hire helpers, and play with friends.
 
 **Route:** `/hearthworks` · **Catalog id:** `hearthworks` · **Status:** Early access · **Sign-in:** not required
 
@@ -53,7 +53,7 @@ Create or join a lobby, vote on minigames, and compete with friends in real-time
 
 ### Altair
 
-Navigate Outpost 13, a reality-glitched mining station overrun by "Echoes." Use your neural link to piece together fragmented memories, manage cryo-sickness, and survive the shadows in this narrative-heavy survival experience.
+A top-down auto-battler set on Outpost 13, a reality-glitched mining station overrun by "Echoes." Your weapons fire on their own; you move, collect experience and choose one of three upgrades at each level. Evolve weapons with the right items, beat the bosses, and spend the coins you bring back on permanent upgrades. Eight classes, 20-minute runs or 10-minute Double Time, solo or online with up to four players.
 
 **Route:** `/altair` · **Catalog id:** `altair` · **Sign-in:** required
 
@@ -143,7 +143,7 @@ A narrative pixel-art metroidvania set inside a decaying casino. Explore six int
 
 ### Dream Rift
 
-A vertical bullet-hell shoot-’em-up: weave a tiny pinpoint hitbox through dense, beautiful danmaku curtains, graze bullets for score, bomb to survive, and capture each boss’s spell cards before the timer runs out. Four playable dreamers — the shrine maiden Reika, the star-thief witch Mira, the tideglass diviner Aoi and void-walker Nyx — each with a distinct shot type. Three stages with mid-bosses, animated bosses and a synced story, a driving techno soundtrack, and Nico Nico–style scrolling comments. Play solo, or create public/private lobbies for up to four-player co-op with forgiving client-authoritative netcode (lag never kills you). Fixed-aspect, fair-by-design, with full mobile touch controls.
+A vertical bullet-hell shoot-’em-up: weave a tiny pinpoint hitbox through dense, beautiful danmaku curtains, graze bullets for score, bomb to survive, and capture each boss’s spell cards before the timer runs out. Five playable dreamers, Reika, Mira, Aoi, Midori and Hikari, each with a distinct shot type. Three stages with mid-bosses, animated bosses and a synced story, a driving techno soundtrack, and Nico Nico–style scrolling comments. Play solo, or create public/private lobbies for up to four-player co-op with forgiving client-authoritative netcode (lag never kills you). Fixed-aspect, fair-by-design, with full mobile touch controls.
 
 **Route:** `/dream-rift` · **Catalog id:** `dream-rift` · **Sign-in:** not required
 

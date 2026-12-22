@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { GameTracker } from '@/components/arcade/GameTracker';
 import { HowToPlay } from '@/components/games/HowToPlay';
 import { NightrailTrickBoard } from '@/components/games/NightrailTrickBoard';
+import { getCuratedBuild } from '@/lib/builds/curated';
 import type { LibraryExtras } from '@/lib/games/detail-types';
 import { formatLastPlayed, formatPlaytime } from '@/lib/games/format-playtime';
 import { isOffSite } from '@/lib/games/library';
@@ -23,7 +24,7 @@ import { SteamCommunity, SteamFriends } from './SteamPeople';
 import { SteamReviews } from './SteamReviews';
 import { ReplayBoard } from '@/components/replays/ReplayBoard';
 import type { BoardReplay } from '@/lib/game/replay-library';
-import { TitleArt } from './TitleArt';
+import { AlsoPlayedCard } from './AlsoPlayedCard';
 import { PersonalBests, type PersonalBestsData } from './PersonalBests';
 
 export type { PersonalBestsData };
@@ -69,6 +70,8 @@ export function GamePage({ data }: { data: GamePageData }) {
   const { extras } = data;
   const isGame = data.kind === 'game';
   const offSite = isOffSite(data.playHref);
+  // An unlisted title has a library page but none in the Store.
+  const inStore = !!getCuratedBuild(data.gameId);
   const done = extras.achievements.filter((a) => a.unlocked).length;
   const total = extras.achievements.length;
   const last = formatLastPlayed(extras.activity?.lastPlayedAt ?? null);
@@ -160,6 +163,11 @@ export function GamePage({ data }: { data: GamePageData }) {
         <Link to="/games/hub/$gameId" params={{ gameId: data.gameId }}>
           {t('steam-hub-heading', { defaultValue: 'Community Hub' })}
         </Link>
+        {inStore ? (
+          <Link to="/games/store/$gameId" params={{ gameId: data.gameId }}>
+            {t('steam-store-page', { defaultValue: 'Store page' })}
+          </Link>
+        ) : null}
         <a href="#community">{t('steam-community', { defaultValue: 'Community' })}</a>
       </nav>
 
@@ -221,23 +229,7 @@ export function GamePage({ data }: { data: GamePageData }) {
             </ul>
           </section>
           {isGame ? <PlayingThisGame gameId={data.gameId} caps={capabilitiesFor(data.gameId)} /> : null}
-          {data.alsoPlayed.length > 0 ? (
-            <section className="stm-card" aria-labelledby="stm-also-h">
-              <h2 id="stm-also-h" className="stm-card-head">
-                {t('steam-also-played', { defaultValue: 'Players also played' })}
-              </h2>
-              <ul className="stm-people">
-                {data.alsoPlayed.map((a) => (
-                  <li key={a.id}>
-                    <Link to="/games/$gameId" params={{ gameId: a.id }} className="stm-person">
-                      <TitleArt build={{ title: a.title, thumbnailUrl: a.thumbnailUrl, hue: a.hue }} width={32} height={32} className="stm-art-sm" />
-                      <span className="stm-person-name">{a.title}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+          <AlsoPlayedCard titles={data.alsoPlayed} to="/games/$gameId" />
           {offSite ? null : <SteamFriends friends={extras.friends} signedIn={data.signedIn} kind={data.kind} />}
           <SteamCommunity communities={extras.communities} topPlayers={offSite ? [] : extras.topPlayers} />
         </aside>

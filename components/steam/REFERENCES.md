@@ -12,3 +12,6 @@ came from these sites.
   green button that is the only green on a card.
 - [Steam search](https://store.steampowered.com/search/): took the result row (small wide picture, title, tags) and the
   "narrow by tag" column beside the results.
+- [A game's page on the Steam Store](https://store.steampowered.com/app/620/): took, for `/games/store/{id}`, the order
+  of the page (name, pictures beside the facts, the box with the button, about, reviews), the strip of small screenshots
+  under the large one, and the narrow column at the side for how it plays, achievements and links.

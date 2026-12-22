@@ -96,7 +96,7 @@ RMH Strategies is the unified platform layer for the RMH ecosystem. Earn XP acro
 
 ### RMH Ladder
 
-RMH Ladder automatically checks official company job boards every four hours, filters for verified early-career opportunities, and helps you save roles, track applications, and compare your resume with the jobs that fit.
+RMH Ladder automatically checks official company job boards twice a day, filters for verified early-career opportunities, and helps you save roles, track applications, and compare your resume with the jobs that fit.
 
 **Route:** `/rmhladder` · **Catalog id:** `rmhladder` · **Status:** Beta · **Sign-in:** not required
 
