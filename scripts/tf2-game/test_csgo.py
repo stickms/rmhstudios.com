@@ -566,16 +566,20 @@ class Ui(unittest.TestCase):
 @unittest.skipUnless(yaml, "PyYAML not installed")
 class Workflow(unittest.TestCase):
     def test_parses_and_runs_every_channel(self):
-        path = os.path.join(HERE, "..", "..", ".github", "workflows", "csgo-assets-sync.yml")
+        path = os.path.join(HERE, "..", "..", ".github", "workflows", "steam-asset-sync.yml")
         with open(path) as fh:
             text = fh.read()
         doc = yaml.safe_load(text)
+        text = text[text.index("\n  csgo:\n"):text.index("\n  menu-shapes:\n")]
         on = doc.get("on", doc.get(True))
         self.assertIn("workflow_dispatch", on)
         self.assertIn("schedule", on)
         self.assertEqual(on["workflow_run"]["workflows"], ["deploy"])
-        self.assertEqual(doc["concurrency"]["group"], "csgo-assets-sync")
-        steps = doc["jobs"]["sync"]["steps"]
+        # Every job waits only for itself: a long TF2 rebuild does not hold CS:GO up.
+        self.assertNotIn("concurrency", doc)
+        groups = [job["concurrency"]["group"] for job in doc["jobs"].values()]
+        self.assertEqual(len(set(groups)), len(doc["jobs"]))
+        steps = doc["jobs"]["csgo"]["steps"]
         names = [s.get("name", "") for s in steps]
         self.assertTrue(any("Download CS:GO" in n for n in names))
         self.assertIn("+login anonymous", text)

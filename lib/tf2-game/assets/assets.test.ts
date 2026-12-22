@@ -234,9 +234,12 @@ describe('CS:GO', () => {
 describe('channels and the sync workflow', () => {
   const read = (name: string) =>
     readFileSync(path.resolve(import.meta.dirname, `../../../.github/workflows/${name}`), 'utf8');
-  const workflow = read('tf2-assets-sync.yml');
-  // CS:GO runs in its own workflow, so the TF2 job keeps its time and disk budget.
-  const csgoWorkflow = read('csgo-assets-sync.yml');
+  const file = read('steam-asset-sync.yml');
+  // CS:GO is a job of its own, so the TF2 job keeps its time and disk budget.
+  const csgoAt = file.indexOf('\n  csgo:\n');
+  const shapesAt = file.indexOf('\n  menu-shapes:\n');
+  const workflow = file.slice(0, csgoAt);
+  const csgoWorkflow = file.slice(csgoAt, shapesAt);
   const workflowOf = (game: GameId) => (game === 'csgo' ? csgoWorkflow : workflow);
 
   it('gates and pushes every channel with its builder version from versions.ts', () => {
@@ -283,7 +286,7 @@ describe('channels and the sync workflow', () => {
   });
 
   it('publishes the menus’ shapes beside the full models, under names of their own', () => {
-    const job = workflow.slice(workflow.indexOf('\n  menu-shapes:'));
+    const job = file.slice(shapesAt);
     // The free server's files: no login, and no secret but the bucket's.
     expect(job).toContain('+login anonymous +app_update 232250');
     expect(job).not.toMatch(/STEAM_(USER|PASS)/);

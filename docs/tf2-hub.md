@@ -834,7 +834,7 @@ is
 uploaded
 by
 hand.
-`.github/workflows/tf2-assets-sync.yml`
+`.github/workflows/steam-asset-sync.yml`
 runs
 daily,
 after
@@ -845,7 +845,7 @@ on
 demand
 (Actions
 →
-tf2-assets-sync
+steam-asset-sync
 →
 Run
 workflow),
