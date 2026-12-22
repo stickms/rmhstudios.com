@@ -1,7 +1,10 @@
 /**
  * ffmpeg.wasm for the file tools, loaded on first use and served from this site (never a CDN: SR6). The core is about
- * 31 MB of WebAssembly (about 10 MB compressed over the wire), fetched once with a progress report and then kept by the
+ * 28 MB of WebAssembly (about 10 MB compressed over the wire), fetched once with a progress report and then kept by the
  * browser's cache, since its file name carries a content hash. It runs in a Web Worker, so the page stays responsive.
+ *
+ * It comes in two builds. A browser with JavaScript Promise Integration gets the one made for it, which is faster and
+ * 2 MB less to download; the others, and one that fails to start it, get the standard build.
  *
  * One instance runs one job at a time. Cancelling terminates the worker; so does any failed run, because a failed run
  * can leave the instance unusable (measured 2026-12-18: the next run on it crashed). The next job loads a fresh one,
@@ -9,12 +12,14 @@
  */
 // Imported with the tool, not on first use: these are a small class and three addresses. As lazy chunks, one that failed
 // to load made the site's stale-build recovery reload the page, and the visitor's files went with it.
-import coreURL from '@ffmpeg/core?url';
-import wasmAssetURL from '@ffmpeg/core/wasm?url';
+import standardCoreURL from '@ffmpeg/core?url';
+import jspiCoreURL from '@ffmpeg/core/jspi?url';
+import jspiWasmURL from '@ffmpeg/core/jspi/wasm?url';
+import standardWasmURL from '@ffmpeg/core/wasm?url';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import classWorkerURL from '@ffmpeg/ffmpeg/worker?worker&url';
 import { DownloadError, download, type LoadProgress } from '@/lib/toolbox/convert/download';
-import { classifyFailure, logTail, parseProbe, progressSeconds, type FfmpegFailure, type ProbeInfo } from '@/lib/toolbox/convert/ffmpeg-log';
+import { classifyFailure, logTail, parseProbe, type FfmpegFailure, type ProbeInfo } from '@/lib/toolbox/convert/ffmpeg-log';
 import { inputName, type FfmpegPlan } from '@/lib/toolbox/convert/ffmpeg-args';
 
 export class FfmpegError extends Error {
@@ -35,6 +40,15 @@ export type { LoadProgress };
 /** Starting takes about a second; a worker that has said nothing for this long never will (its errors are not relayed). */
 const START_TIMEOUT_MS = 60_000;
 
+interface Core {
+  js: string;
+  wasm: string;
+}
+const STANDARD: Core = { js: standardCoreURL, wasm: standardWasmURL };
+const JSPI: Core = { js: jspiCoreURL, wasm: jspiWasmURL };
+/** The build in use, chosen on the first load. */
+let core: Core | null = null;
+
 let instance: Promise<FFmpeg> | null = null;
 let current: FFmpeg | null = null;
 /** Stops the download or start in progress. */
@@ -42,17 +56,19 @@ let loading: AbortController | null = null;
 let wasmBlobUrl: string | null = null;
 let logLines: string[] = [];
 let lineListener: ((line: string) => void) | null = null;
+/** Told the seconds of output written so far, a few times a second. */
+let timeListener: ((seconds: number) => void) | null = null;
 
 /** The WebAssembly as a blob URL, fetched once with progress. */
-async function wasmUrl(signal: AbortSignal, onProgress?: (p: LoadProgress) => void): Promise<string> {
+async function wasmUrl(url: string, signal: AbortSignal, onProgress?: (p: LoadProgress) => void): Promise<string> {
   if (wasmBlobUrl) return wasmBlobUrl;
-  const chunks = await download(wasmAssetURL, { signal, onProgress });
+  const chunks = await download(url, { signal, onProgress });
   wasmBlobUrl = URL.createObjectURL(new Blob(chunks as BlobPart[], { type: 'application/wasm' }));
   return wasmBlobUrl;
 }
 
 /** Start `ff`, or throw: when it reports an error, when `signal` aborts, and when it never answers. */
-async function startFfmpeg(ff: FFmpeg, wasmURL: string, signal: AbortSignal): Promise<void> {
+async function startFfmpeg(ff: FFmpeg, coreURL: string, wasmURL: string, signal: AbortSignal): Promise<void> {
   const stop = new AbortController();
   const abort = () => stop.abort();
   signal.addEventListener('abort', abort);
@@ -81,28 +97,49 @@ export function loadFfmpeg(onProgress?: (p: LoadProgress) => void): Promise<FFmp
   const controller = new AbortController();
   const { signal } = controller;
   loading = controller;
-  instance = (async () => {
+  const start = async (chosen: Core): Promise<FFmpeg> => {
     let ff: FFmpeg | null = null;
     try {
       // The worker loads its two scripts itself and reports nothing when one is missing. Fetching them here first puts
       // them in the browser's cache, with the same second tries, and tells a dropped connection from an old page.
       const [wasmURL] = await Promise.all([
-        wasmUrl(signal, onProgress),
+        wasmUrl(chosen.wasm, signal, onProgress),
         download(classWorkerURL, { signal }),
-        download(coreURL, { signal }),
+        download(chosen.js, { signal }),
       ]);
       ff = new FFmpeg();
       ff.on('log', ({ message }) => {
-        logLines.push(message);
+        // The progress lines arrive together at the end, joined by carriage returns: keep the last of them.
+        const line = message.slice(message.lastIndexOf('\r') + 1);
+        logLines.push(line);
         if (logLines.length > 400) logLines = logLines.slice(-200);
-        lineListener?.(message);
+        lineListener?.(line);
       });
-      await startFfmpeg(ff, wasmURL, signal);
+      ff.on('progress', ({ time }) => timeListener?.(time / 1_000_000));
+      await startFfmpeg(ff, chosen.js, wasmURL, signal);
+      return ff;
+    } catch (err) {
+      ff?.terminate();
+      throw err;
+    }
+  };
+  instance = (async () => {
+    try {
+      core ??= 'Suspending' in WebAssembly ? JSPI : STANDARD;
+      let ff: FFmpeg;
+      try {
+        ff = await start(core);
+      } catch (err) {
+        if (core === STANDARD || signal.aborted || err instanceof DownloadError) throw err;
+        core = STANDARD;
+        if (wasmBlobUrl) URL.revokeObjectURL(wasmBlobUrl);
+        wasmBlobUrl = null;
+        ff = await start(core);
+      }
       current = ff;
       return ff;
     } catch (err) {
       const failure = loadError(err, signal.aborted);
-      ff?.terminate();
       instance = null;
       // Stop the other downloads.
       controller.abort();
@@ -156,8 +193,9 @@ export async function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: R
   let duration = plan.span ?? opts.duration ?? null;
   lineListener = (line) => {
     if (duration == null) duration = parseProbe(line).duration;
-    const t = progressSeconds(line);
-    if (t != null && duration && duration > 0) opts.onProgress?.(Math.min(1, t / duration));
+  };
+  timeListener = (seconds) => {
+    if (duration && duration > 0 && seconds >= 0) opts.onProgress?.(Math.min(1, seconds / duration));
   };
   const written: string[] = [];
   try {
@@ -200,6 +238,7 @@ export async function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: R
     throw new FfmpegError(classifyFailure(`${logLines.join('\n')}\n${String(err)}`), `${logTail(logLines)}\n${String(err)}`);
   } finally {
     lineListener = null;
+    timeListener = null;
   }
 }
 

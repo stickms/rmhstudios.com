@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyFailure, clockToSeconds, logTail, parseProbe, progressSeconds } from '@/lib/toolbox/convert/ffmpeg-log';
+import { classifyFailure, clockToSeconds, logTail, parseProbe } from '@/lib/toolbox/convert/ffmpeg-log';
 
 const BANNER = `Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'input.mp4':
   Metadata:
@@ -31,15 +31,14 @@ describe('reading the ffmpeg log', () => {
     expect(parseProbe(MP3_WITH_COVER)).toEqual({ duration: 180, width: null, height: null, hasVideo: false, hasAudio: true, hdr: null });
   });
 
-  it('reads progress, ignoring the negative time before the first frame', () => {
-    expect(progressSeconds('frame=  120 fps= 30 q=28.0 size=     256kB time=00:00:04.00 bitrate= 524.3kbits/s speed=1.0x')).toBe(4);
-    expect(progressSeconds('size=       0kB time=-00:00:00.02 bitrate=N/A')).toBeNull();
-    expect(progressSeconds('nothing here')).toBeNull();
-  });
-
   it('puts a failure into a reason the page can explain', () => {
     expect(classifyFailure("Stream map '0:a:0' matches no streams.")).toBe('no-audio');
     expect(classifyFailure("Stream map '0:v:0' matches no streams.")).toBe('no-video');
+    // FFmpeg 9 leaves the stream out of that line and names it in the next.
+    const missing = (stream: string) =>
+      `Stream map '' matches no streams.\nTo ignore this, add a trailing '?' to the map.\nFailed to set value '${stream}' for option 'map': Invalid argument`;
+    expect(classifyFailure(missing('0:a:0'))).toBe('no-audio');
+    expect(classifyFailure(missing('0:v:0'))).toBe('no-video');
     expect(classifyFailure('Cannot enlarge memory arrays')).toBe('memory');
     expect(classifyFailure('Could not find tag for codec vp8 in stream #0, codec not currently supported in container')).toBe('copy-unsupported');
     expect(classifyFailure('input.mp4: Invalid data found when processing input')).toBe('unreadable');
