@@ -108,7 +108,8 @@
     "lint:types": "node scripts/check-type-aware-lint.mjs",
     "lint:types:update": "node scripts/check-type-aware-lint.mjs --update",
     "lint:config": "node scripts/gen-oxlintrc.mjs",
-    "typecheck": "pnpm run gen:code && node .github/scripts/tsc-memory-guard.mjs -- node node_modules/typescript/bin/tsc -b --singleThreaded && node .github/scripts/check-declaration-imports.mjs",
+    "typecheck": "pnpm run gen:code && pnpm run typecheck:build",
+    "typecheck:build": "pnpm exec tsx scripts/typecheck-projects.ts && node .github/scripts/tsc-memory-guard.mjs -- node node_modules/typescript/bin/tsc -b .cache/typecheck/tsconfig.json --checkers 2 --builders 1 && node .github/scripts/check-declaration-imports.mjs",
     "typecheck:engine": "node node_modules/typescript/bin/tsc -b tsconfig.engine.json",
     "typecheck:strict": "node scripts/typecheck-strict.mjs"
   },

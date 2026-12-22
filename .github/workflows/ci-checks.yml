@@ -64,11 +64,12 @@ jobs:
       # files that did not change, and a change to the generated Prisma client (any edit to prisma/schema)
       # makes TypeScript recheck most of the projects. Until 2026-12-07 the site was one program of ~12,000 files; a
       # cold run passed 13.6 GB on 2026-12-06, and when it exhausted the runner, the runner stopped answering and GitHub
-      # held the job ~25 minutes before ending it (web-ci run 47702922401). Since then `tsc -b` builds six projects
-      # (tsconfig.json), one program at a time; the largest, the site, peaks near 11 GB cold. Every run stays
-      # single-threaded under a Go memory limit, and .github/scripts/tsc-memory-guard.mjs stops tsc while the runner
-      # still has 1 GB free, so a run that outgrows the runner fails in minutes with an annotation, and every run logs
-      # its peak memory. A normal incremental run is far smaller and faster than that.
+      # held the job ~25 minutes before ending it (web-ci run 47702922401). Since then `tsc -b` builds several projects,
+      # one program at a time: tsconfig.json's six, with the site split in two at the router
+      # (scripts/typecheck-projects.ts), which peaks near 10 GB cold with two checkers. The Go memory limit must stay
+      # above what the largest program holds: at 6 GiB the collector ran without a pause and took 73% of the job's CPU
+      # (2026-12-22). .github/scripts/tsc-memory-guard.mjs sets it, and stops tsc while the runner still has 1 GB free, so
+      # a run that outgrows the runner fails in minutes with an annotation, and every run logs its peak memory.
       # A pull request's first push restores main's newest entry; every later push restores the entry its own last
       # passing push saved, so it rechecks only what changed since then and not the whole diff against main again. An
       # entry a pull request saves lives in its own cache scope (refs/pull/N/merge), which no other pull request and
@@ -106,10 +107,9 @@ jobs:
           else
             echo "::warning::No typecheck cache was restored: this run checks the whole project."
           fi
-          GOMEMLIMIT=6GiB GOGC=25 node .github/scripts/tsc-memory-guard.mjs -- \
-            node node_modules/typescript/bin/tsc -b --singleThreaded
-          # The projects see each other through these declarations; an import in them that does not resolve is `any`.
-          node .github/scripts/check-declaration-imports.mjs .cache/tsc
+          # Split the site, build under the guard, then check that every import in the declarations resolves: the projects
+          # see each other through those, and an import that does not resolve is `any`.
+          pnpm run typecheck:build
       # About 7 MB an entry. Only a passing run saves, so a run the memory guard stopped never leaves its partial
       # build info for the next push. A pull request keeps one entry at a time: web-ci's prune-typecheck-cache deletes
       # the ones this save supersedes, and pr-cache-cleanup.yml deletes the last when the pull request closes, so pull

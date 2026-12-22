@@ -138,6 +138,30 @@ and an import in one that does not resolve from the root (a dependency's depende
 is `any` under `skipLibCheck`, silently: `pnpm typecheck` and CI run `.github/scripts/check-declaration-imports.mjs`
 after the build, and `.npmrc` hoists the two TanStack packages the route types name.
 
+**Since 2026-12-22 the build splits the site at the router.** The typecheck was the last job to finish on 27 of the 45
+pull-request commits before that date, and its step took over 3 minutes on 32 of them although its cache was restored.
+Any file that names `@tanstack/react-router` depends, to TypeScript, on every file that augments it, the route tree
+included, and the route tree on every page. So a changed export anywhere under a page rechecks the site. Three things
+made that recheck slow:
+
+- _The route tree's declarations._ TypeScript spelled each inferred route type out in full, 7.6 MB of it, and emitting
+  them took longer than checking the site. `scripts/gen-route-tree.ts` now names each type instead (0.6 MB). A tree Vite
+  wrote has no names; the next `pnpm gen:routes` adds them.
+- _The Go memory limit._ It was 6 GiB, below what the site program holds, so the garbage collector never stopped. It is
+  10 GiB, with two checkers.
+- _One program._ About 2,100 of the site's 4,500 files never reach the router, through any import at any depth, so they
+  mean the same without the route tree. `scripts/typecheck-projects.ts` derives that half from the imports on every run
+  and builds it first as the project `ui`. The configs it writes are in `.cache/typecheck`, not in git: a file that
+  starts to use `<Link>` moves to the site by itself, with its importers. `tsconfig.json` still lists the six committed
+  projects for editors, Vite and oxlint.
+
+Measured on the 15 GB cloud box, alone:
+
+| Run                                               | Before           | After           |
+| ------------------------------------------------- | ---------------- | --------------- |
+| cold                                              | stopped at 12 GB | 154 s · 10.3 GB |
+| a 71-file TF2 change (`f69d6595..545bc2a6`), warm | 285 s · 8.7 GB   | 97 s · 10.3 GB  |
+
 A bare `tsc --noEmit` at the root checks nothing and exits 0, because the root `tsconfig.json` has no files of its own.
 `lib/__tests__/tsconfig-projects.test.ts` fails if a script, workflow or contributor document tells anyone to run it.
 
