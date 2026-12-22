@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -266,6 +266,20 @@ describe('channels and the sync workflow', () => {
         `--prefix ${prefix} \\\n            --state-key ${prefix}_state.json`,
       );
     }
+  });
+
+  it('signs in to Steam only through the script that can answer Steam Guard', () => {
+    const dir = path.resolve(import.meta.dirname, '../../../.github/workflows');
+    let downloads = 0;
+    for (const file of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
+      const text = readFileSync(path.join(dir, file), 'utf8');
+      for (const [, account] of text.matchAll(/\+login\s+(\S+)/g)) expect(account, file).toBe('anonymous');
+      for (const step of text.split(/\n(?= +- (?:name|uses):)/).filter((s) => s.includes('steam-download.sh'))) {
+        downloads++;
+        expect(step, file).toContain('STEAM_SHARED_SECRET: ${{ secrets.STEAM_SHARED_SECRET }}');
+      }
+    }
+    expect(downloads).toBe(3);
   });
 
   it('publishes the menus’ shapes beside the full models, under names of their own', () => {

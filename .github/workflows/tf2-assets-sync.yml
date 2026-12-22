@@ -43,7 +43,10 @@ name: tf2-assets-sync
 #                            add); the Half-Life 2 demo (219) and Portal: First Slice
 #                            (410) are free apps in every account's base package.
 #                            Valve's texture files are not downloadable anonymously.
-#                            Use a dedicated account with Steam Guard off.
+#                            Use a dedicated account.
+#   STEAM_SHARED_SECRET      only for an account with the Steam Guard mobile authenticator: the
+#                            `shared_secret` of its .maFile (or the whole file). The sign-in code is
+#                            made from it (scripts/tf2-game/steam_guard.py), as rmhstudios/ttt does.
 #
 # The job `menu-shapes` publishes the 3D models of TF2's menus (the Casual medal, the team and class rooms)
 # without their textures, from the free dedicated server (app 232250, anonymous login), so that the menus have
@@ -205,15 +208,10 @@ jobs:
 
       - name: Download Team Fortress 2
         if: steps.gate.outputs.tf2 == 'true'
+        env:
+          STEAM_SHARED_SECRET: ${{ secrets.STEAM_SHARED_SECRET }}
         run: |
-          for i in 1 2 3; do
-            "$HOME/steamcmd/steamcmd.sh" +force_install_dir /mnt/tf2 +login "$STEAM_USER" "$STEAM_PASS" +app_update 440 validate +quit \
-              > "$HOME/steam.log" 2>&1 || true
-            grep -i -E 'success|error|fail|guard' "$HOME/steam.log" | grep -v -i password | tail -5
-            [ -f /mnt/tf2/tf/tf2_textures_000.vpk ] && break
-            echo "attempt $i did not finish; retrying"; sleep 30
-          done
-          [ -f /mnt/tf2/tf/tf2_textures_000.vpk ] || { echo "::error::Texture archives missing — does the Steam account own TF2?"; exit 1; }
+          scripts/tf2-game/steam-download.sh 440 /mnt/tf2 tf/tf2_textures_000.vpk
           du -sh /mnt/tf2 | cat
 
       - name: Python tools
@@ -373,15 +371,10 @@ jobs:
         if: steps.gate.outputs.hl2 == 'true'
         continue-on-error: true
         timeout-minutes: 20
+        env:
+          STEAM_SHARED_SECRET: ${{ secrets.STEAM_SHARED_SECRET }}
         run: |
-          for i in 1 2 3; do
-            "$HOME/steamcmd/steamcmd.sh" +force_install_dir /mnt/hl2 +login "$STEAM_USER" "$STEAM_PASS" +app_update "$HL2_APP" validate +quit \
-              > "$HOME/steam-hl2.log" 2>&1 || true
-            grep -i -E 'success|error|fail|guard' "$HOME/steam-hl2.log" | grep -v -i password | tail -5
-            [ -f /mnt/hl2/hl2/hl2_textures_dir.vpk ] && break
-            echo "attempt $i did not finish; retrying"; sleep 30
-          done
-          [ -f /mnt/hl2/hl2/hl2_textures_dir.vpk ] || { echo "::error::Half-Life 2 demo texture archives missing"; exit 1; }
+          scripts/tf2-game/steam-download.sh "$HL2_APP" /mnt/hl2 hl2/hl2_textures_dir.vpk
           du -sh /mnt/hl2 | cat
 
       - name: HL2 maps — BSP, materials and textures, prop hulls
@@ -452,15 +445,10 @@ jobs:
         if: steps.gate.outputs.portal == 'true'
         continue-on-error: true
         timeout-minutes: 20
+        env:
+          STEAM_SHARED_SECRET: ${{ secrets.STEAM_SHARED_SECRET }}
         run: |
-          for i in 1 2 3; do
-            "$HOME/steamcmd/steamcmd.sh" +force_install_dir /mnt/portal +login "$STEAM_USER" "$STEAM_PASS" +app_update "$PORTAL_APP" validate +quit \
-              > "$HOME/steam-portal.log" 2>&1 || true
-            grep -i -E 'success|error|fail|guard' "$HOME/steam-portal.log" | grep -v -i password | tail -5
-            [ -f /mnt/portal/portal/portal_pak_dir.vpk ] && [ -f /mnt/portal/hl2/hl2_textures_dir.vpk ] && break
-            echo "attempt $i did not finish; retrying"; sleep 30
-          done
-          [ -f /mnt/portal/portal/portal_pak_dir.vpk ] || { echo "::error::Portal First Slice archives missing"; exit 1; }
+          scripts/tf2-game/steam-download.sh "$PORTAL_APP" /mnt/portal portal/portal_pak_dir.vpk hl2/hl2_textures_dir.vpk
           du -sh /mnt/portal | cat
 
       - name: Portal maps — BSP, materials and textures, prop hulls
