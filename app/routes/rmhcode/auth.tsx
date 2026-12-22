@@ -88,7 +88,7 @@ function AuthContent() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full">
           <div className="text-center">
             <div className="flex justify-center mb-4"><div className="p-4 rounded-site bg-site-bg-subtle border border-site-border"><Terminal className="w-8 h-8 text-site-accent" /></div></div>
-            <h1 className="text-xl font-semibold text-site-text mb-2">{t("sign-in-to-authorize", { defaultValue: "Sign in to authorize rmhcode" })}</h1>
+            <h1 className="text-xl font-semibold text-site-text mb-2">{t("sign-in-to-authorize-v2", { defaultValue: "Sign in to authorize RMH Code" })}</h1>
             <p className="text-sm text-site-text-muted mb-6">{t("sign-in-description", { defaultValue: "You need to sign in to your RMH account to authorize the CLI." })}</p>
             <Link to={loginUrl}><Button variant="default" className="w-full">{t("sign-in-to-continue", { defaultValue: "Sign In to Continue" })}</Button></Link>
           </div>
@@ -104,8 +104,8 @@ function AuthContent() {
           <div className="text-center">
             <X className="w-12 h-12 text-site-danger mx-auto mb-4" />
             <h1 className="text-xl font-semibold text-site-text mb-2">{t("invalid-auth-request", { defaultValue: "Invalid Authorization Request" })}</h1>
-            <p className="text-sm text-site-text-muted mb-6">{t("invalid-auth-request-description", { defaultValue: "This page should be opened from the rmhcode CLI. Missing required parameters." })}</p>
-            <Link to="/rmhcode"><Button variant="default">{t("go-to-rmhcode", { defaultValue: "Go to rmhcode" })}</Button></Link>
+            <p className="text-sm text-site-text-muted mb-6">{t("invalid-auth-request-description-v2", { defaultValue: "This page should be opened from the RMH Code CLI. Missing required parameters." })}</p>
+            <Link to="/rmhcode"><Button variant="default">{t("go-to-rmhcode-v2", { defaultValue: "Go to RMH Code" })}</Button></Link>
           </div>
         </motion.div>
       </div>
@@ -119,7 +119,7 @@ function AuthContent() {
           <div className="text-center">
             <div className="flex justify-center mb-4"><Check className="w-8 h-8 text-site-success" /></div>
             <h1 className="text-xl font-semibold text-site-text mb-2">{t("authorization-successful", { defaultValue: "Authorization Successful!" })}</h1>
-            <p className="text-sm text-site-text-muted">{t("redirecting", { defaultValue: "Redirecting back to rmhcode CLI..." })}</p>
+            <p className="text-sm text-site-text-muted">{t("redirecting-v2", { defaultValue: "Redirecting back to RMH Code CLI..." })}</p>
           </div>
         </motion.div>
       </div>
@@ -132,7 +132,7 @@ function AuthContent() {
         <div>
           <div className="flex items-center gap-4 mb-6">
             <div className="p-4 rounded-site bg-site-bg-subtle border border-site-border"><Terminal className="w-8 h-8 text-site-accent" /></div>
-            <div><h1 className="text-xl font-semibold text-site-text">{t("authorize-rmhcode", { defaultValue: "Authorize rmhcode" })}</h1><p className="text-sm text-site-text-muted">{t("cli-requesting-access", { defaultValue: "CLI is requesting access to your account" })}</p></div>
+            <div><h1 className="text-xl font-semibold text-site-text">{t("authorize-rmhcode-v2", { defaultValue: "Authorize RMH Code" })}</h1><p className="text-sm text-site-text-muted">{t("cli-requesting-access", { defaultValue: "CLI is requesting access to your account" })}</p></div>
           </div>
           <div className="p-4 surface-field rounded-site-sm mb-6">
             <div className="flex items-center gap-3">
@@ -141,7 +141,7 @@ function AuthContent() {
             </div>
           </div>
           <div className="mb-6">
-            <h2 className="text-sm font-medium text-site-text mb-3 flex items-center gap-2"><Shield className="w-4 h-4 text-site-accent" />{t("permissions-heading", { defaultValue: "This will allow rmhcode to:" })}</h2>
+            <h2 className="text-sm font-medium text-site-text mb-3 flex items-center gap-2"><Shield className="w-4 h-4 text-site-accent" />{t("permissions-heading-v2", { defaultValue: "This will allow RMH Code to:" })}</h2>
             <ul className="space-y-2 text-sm text-site-text-muted">
               <li className="flex items-center gap-2"><Check className="w-4 h-4 text-site-success" />{t("perm-account-info", { defaultValue: "Access your account information" })}</li>
               <li className="flex items-center gap-2"><Check className="w-4 h-4 text-site-success" />{t("perm-user-builds", { defaultValue: "Create and manage your User Builds" })}</li>
@@ -185,7 +185,7 @@ function RmhCodeAuthPage() {
 }
 
 export const Route = createFileRoute('/rmhcode/auth')({
-  head: () => noindexHead('RMHCode Sign-in'),
+  head: () => noindexHead('RMH Code sign-in'),
   validateSearch: (search: Record<string, unknown>) => ({
     callback: (search.callback as string) || '',
     session: (search.session as string) || '',

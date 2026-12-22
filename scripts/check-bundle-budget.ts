@@ -291,6 +291,10 @@ const BUDGETS = {
   // entry. Measured on a plain `vite build`: entry 710,273 B on the parent commit (27 B under the old line) ->
   // 710,525 B. Each raised line keeps the feature's bytes plus about 750 B of headroom.
   //
+  // Team Fortress 2 and TF2 Loadout Previewer (2026-12-22): the image-variant manifest line
+  // (lib/__tests__/image-manifest-entry-cost.test.ts) RAISED 11,800 -> 12,000 B (OPT-01 line). RMH TF2 Hub was split
+  // into three listed titles, and each new one has the card, banner and logo every listed game has: six manifest rows,
+  // about 0.4 KB of the client entry before compression. No budget below changed.
   // RMHCharacters (2026-11-19): the image-variant manifest line (lib/__tests__/image-manifest-entry-cost.test.ts)
   // RAISED 16,400 -> 16,700 B (OPT-01 line). The feature that bought the bytes is RMHCharacters, the D&D 5e and
   // Pathfinder 2e character builder at /rmhcharacters: its catalog card, banner and logo are three manifest rows

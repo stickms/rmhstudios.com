@@ -42,7 +42,7 @@ export function systemLabels(t: TFunction): Record<string, string> {
     ride_request: t('system-label-ride_request', { ns: 'feed', defaultValue: 'New ride request' }),
     ride_message: t('system-label-ride_message', { ns: 'feed', defaultValue: 'Ride message' }),
     ladder_job: t('system-label-ladder_job', { ns: 'feed', defaultValue: 'RMH Ladder' }),
-    rmhtube_party: t('system-label-rmhtube_party', { ns: 'feed', defaultValue: 'RMHTube' }),
+    rmhtube_party: t('system-label-rmhtube_party-v2', { ns: 'feed', defaultValue: 'RMH Tube' }),
     moderation: t('system-label-moderation', { ns: 'feed', defaultValue: 'Site moderation' }),
     strike: t('system-label-strike', { ns: 'feed', defaultValue: 'Site moderation' }),
     report_outcome: t('system-label-report_outcome', { ns: 'feed', defaultValue: 'Safety' }),

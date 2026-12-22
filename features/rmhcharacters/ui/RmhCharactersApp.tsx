@@ -83,9 +83,9 @@ export default function RmhCharactersApp() {
           <SignedOutPrompt
             icon={ScrollText}
             title={t('signin.title', { defaultValue: 'Sign in to build your characters' })}
-            description={t('signin.body', {
+            description={t('signin.body-v2', {
               defaultValue:
-                'RMHCharacters builds and runs D&D 5e (2024) and Pathfinder 2e (Remaster) characters, with a rules advisor you can ask anything. Characters are saved to your account, so they open on any device.',
+                'RMH Dungeons & Finders builds and runs D&D 5e (2024) and Pathfinder 2e (Remaster) characters, with a rules advisor you can ask anything. Characters are saved to your account, so they open on any device.',
             })}
             callbackURL={code ? `/rmhcharacters?party=${code}` : '/rmhcharacters'}
           />

@@ -39,8 +39,8 @@ export default function Tf2Workshop({ type }: { type: WorkshopType }) {
         title={t('workshop-title', {
           defaultValue: 'TF2 Workshop',
         })}
-        backLabel={t('tf2-hub', {
-          defaultValue: 'TF2 Hub',
+        backLabel={t('tf2-menu', {
+          defaultValue: 'Team Fortress 2',
         })}
         backHref="/tf2"
       />

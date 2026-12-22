@@ -103,6 +103,7 @@ import neonDriftway from './games/neon-driftway';
 import portal from './games/portal';
 import csgo from './games/csgo';
 import rmhbox from './games/rmhbox';
+import rmhTf2 from './games/rmh-tf2';
 import templeOfJoy from './games/temple-of-joy';
 import velum2099 from './games/velum2099';
 import versecraft from './games/versecraft';
@@ -111,6 +112,7 @@ import versecraft from './games/versecraft';
 import dunesday from './apps/dunesday';
 import rmhConnections from './apps/rmh-connections';
 import rmhTf2Hud from './apps/rmh-tf2-hud';
+import rmhTf2Loadout from './apps/rmh-tf2-loadout';
 import rmhcalculator from './apps/rmhcalculator';
 import rmhcode from './apps/rmhcode';
 import rmhdle from './apps/rmhdle';
@@ -144,6 +146,7 @@ const GAME_MODULES: readonly GameInfo[] = [
   portal,
   csgo,
   rmhbox,
+  rmhTf2,
   synapseStorm,
   templeOfJoy,
   velum2099,
@@ -160,6 +163,7 @@ const APP_MODULES: readonly AppInfo[] = [
   dunesday,
   rmhConnections,
   rmhTf2Hud,
+  rmhTf2Loadout,
   rmhcalculator,
   rmhcode,
   rmhdle,

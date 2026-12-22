@@ -30,10 +30,14 @@ export async function getStore(q: { tag?: string; q?: string }): Promise<StoreDa
   const rated = new Map(Object.entries(ratings).filter(([, r]) => r.count > 0));
 
   const byId = new Map(builds.map((b) => [b.id, b]));
+  // One card object per title: the shelves share them, and the loader's serializer writes a shared object once.
+  const cards = new Map<string, StoreCard>();
   const card = (it: StoreItem): StoreCard => {
+    const known = cards.get(it.id);
+    if (known) return known;
     const b = byId.get(it.id)!;
     const r = rated.get(it.id);
-    return {
+    const made: StoreCard = {
       id: b.id,
       title: b.title,
       description: b.description,
@@ -41,14 +45,22 @@ export async function getStore(q: { tag?: string; q?: string }): Promise<StoreDa
       kind: b.kind,
       thumbnailUrl: b.thumbnailUrl,
       bannerUrl: b.bannerUrl,
+      logoUrl: b.logoUrl ?? null,
       hue: b.hue,
       href: b.href,
       players: players.get(b.id) ?? 0,
       rating: r ? { average: r.average, count: r.count } : null,
     };
+    cards.set(it.id, made);
+    return made;
   };
+  const shelf = (kind: StoreItem['kind']) =>
+    items
+      .filter((i) => i.kind === kind)
+      .sort((a, b) => (players.get(b.id) ?? 0) - (players.get(a.id) ?? 0) || a.title.localeCompare(b.title))
+      .map(card);
 
-  const featured = rankFeatured(items, { players, ratings: rated }, 5).map(card);
+  const featured = rankFeatured(items, { players, ratings: rated }, 12).map(card);
   const trending = items
     .filter((i) => (players.get(i.id) ?? 0) > 0)
     .sort((a, b) => (trend.findIndex((t) => t.gameId === a.id) - trend.findIndex((t) => t.gameId === b.id)))
@@ -65,6 +77,8 @@ export async function getStore(q: { tag?: string; q?: string }): Promise<StoreDa
     featured,
     trending,
     topRated,
+    games: shelf('game'),
+    apps: shelf('app'),
     tags: tagCounts(items).slice(0, 30),
     results: searching ? filterStore(items, q).map(card) : null,
     tag: q.tag?.trim() || null,

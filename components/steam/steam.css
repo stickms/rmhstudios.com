@@ -54,15 +54,21 @@
   /* A count beside a heading, on the raised shelf rows as well as the pane: --stm-muted is 3.82:1 on --stm-raised, this
      is 5.61:1 there and 4.58:1 on --stm-hover. */
   --stm-count-ink: #acb2b8;
-  --stm-green-top: #75b022;
-  --stm-green-bottom: #588a1b;
-  --stm-green-hover-top: #8ed629;
-  --stm-green-hover-bottom: #6aa621;
-  --stm-green-ink: #d2efa9;
+  /* The client's Play button runs lime to emerald; these are its two hues, dark enough for white words: 4.93:1 at the
+     start and 5.43:1 at the end (the client's own #70d61d is 1.87:1). Hover is 6.1:1 and 6.9:1. */
+  --stm-green-start: #37800f;
+  --stm-green-end: #017a45;
+  --stm-green-hover-start: #30700d;
+  --stm-green-hover-end: #01683b;
+  /* Steam's discount chip: lime words on moss, 7.6:1. Ours holds a rating. */
+  --stm-chip-green: #4c6b22;
+  --stm-chip-lime: #d6f5a0;
   --stm-danger: #d94126;
   --stm-gold: #e4c441;
 
   --stm-radius: 2px;
+  /* The store's column: 1200px, as store.steampowered.com sets it. Every page outside the library uses it. */
+  --stm-col: 1200px;
   --stm-header-h: 56px;
   /* The bottom bar's height, which it keeps pinned (below) and the sticky sidebar leaves room for. */
   --stm-bottom-h: calc(40px + env(safe-area-inset-bottom));
@@ -184,10 +190,9 @@
 .stm-nav a {
   display: flex;
   align-items: center;
-  border-bottom: 3px solid transparent;
-  padding-top: 3px;
+  position: relative;
   color: #dcdedf;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -196,9 +201,17 @@
 .stm-nav a:hover {
   color: var(--stm-bright);
 }
+/* The open tab: Steam's blue word with a bar right under it (6.0:1 on the header). */
 .stm-nav a[data-tab-current='true'] {
-  color: var(--stm-bright);
-  border-bottom-color: var(--stm-blue);
+  color: var(--stm-blue);
+}
+.stm-nav a[data-tab-current='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% + 13px);
+  height: 3px;
+  background: var(--stm-blue);
 }
 
 .stm-user {
@@ -501,12 +514,36 @@ html.ios-webkit .steam {
 }
 .stm-list h2 {
   margin: 0;
-  padding: 12px 12px 4px;
-  color: var(--stm-muted);
+  padding: 8px 0 0;
   font-size: 12px;
+}
+/* A section heading folds its list, as the client's do: the sign, the name, how many. */
+.stm-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  color: var(--stm-count-ink);
   font-weight: 600;
   letter-spacing: 0.08em;
+  text-align: start;
   text-transform: uppercase;
+}
+.stm-fold:hover {
+  color: var(--stm-bright);
+}
+.stm-fold svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.stm-fold span {
+  color: var(--stm-muted);
+  font-weight: 400;
 }
 .stm-list ul {
   margin: 0;
@@ -629,11 +666,22 @@ html.ios-webkit .steam {
   font-size: 16px;
   font-weight: 400;
 }
+/* The client's shelf heading: the name, how many, and a hairline that runs to the end of the pane. */
 .stm-shelf-head {
   min-height: 32px;
   padding: 0 24px;
-  background: var(--stm-raised);
-  margin: 20px 0 0;
+  margin: 16px 0 0;
+  color: var(--stm-bright);
+  font-weight: 500;
+}
+.stm-shelf-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--stm-line), transparent);
+}
+html[dir='rtl'] .stm-shelf-head::after {
+  background: linear-gradient(to left, var(--stm-line), transparent);
 }
 .stm-count {
   color: var(--stm-count-ink);
@@ -645,10 +693,10 @@ html.ios-webkit .steam {
 
 .stm-capsules {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 20px 16px;
   margin: 0;
-  padding: 16px 24px 24px;
+  padding: 12px 24px 24px;
   list-style: none;
 }
 .stm-capsule {
@@ -748,19 +796,15 @@ html.ios-webkit .steam {
 .stm-btn-play {
   min-height: 46px;
   padding: 0 40px;
-  background: linear-gradient(to bottom, var(--stm-green-top) 5%, var(--stm-green-bottom) 95%);
-  color: var(--stm-green-ink);
+  background: linear-gradient(90deg, var(--stm-green-start) 0%, var(--stm-green-end) 100%);
+  color: var(--stm-bright);
   font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .stm-btn-play:hover {
-  background: linear-gradient(
-    to bottom,
-    var(--stm-green-hover-top) 5%,
-    var(--stm-green-hover-bottom) 95%
-  );
+  background: linear-gradient(90deg, var(--stm-green-hover-start) 0%, var(--stm-green-hover-end) 100%);
   color: var(--stm-bright);
 }
 .stm-btn-play svg {
@@ -1472,7 +1516,7 @@ button.stm-star {
 .stm-web {
   flex: 1;
   min-width: 0;
-  background: linear-gradient(to bottom, var(--stm-web-bg-2) 0, var(--stm-web-bg) 220px) var(--stm-web-bg);
+  background: linear-gradient(to bottom, #2a4a6b 0, #1f3550 180px, var(--stm-web-bg) 560px) var(--stm-web-bg);
   padding-bottom: 40px;
 }
 .stm-subnav {
@@ -1511,7 +1555,7 @@ button.stm-star {
   gap: 20px;
   align-items: start;
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--stm-col);
   margin-inline: auto;
   padding: 24px clamp(12px, 3vw, 24px) 0;
 }
@@ -1582,7 +1626,7 @@ button.stm-star {
   align-items: center;
   gap: 16px;
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--stm-col);
   margin-inline: auto;
   padding: 24px clamp(12px, 3vw, 24px) 0;
 }
@@ -1608,7 +1652,7 @@ button.stm-star {
   flex-wrap: wrap;
   gap: 24px;
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--stm-col);
   margin-inline: auto;
   padding: 28px clamp(12px, 3vw, 24px) 0;
 }
@@ -1791,7 +1835,7 @@ button.stm-star {
 /* Trading cards and inventory */
 .stm-web-single {
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--stm-col);
   margin-inline: auto;
   padding: 24px clamp(12px, 3vw, 24px) 0;
 }
@@ -2355,95 +2399,954 @@ button.stm-star {
   gap: 6px;
 }
 
-/* Store front */
-.stm-store-search {
-  margin: 0 0 12px;
+/* ─── Store: the bar, the shelves, the results ────────────────────────────── */
+
+/* The store's own row under the top bar: links at the start, the search field with its blue button at the end. */
+.stm-storebar {
+  background: linear-gradient(to bottom, #1c2c42, #213750);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
 }
-.stm-store-search label {
-  position: relative;
-  display: block;
-}
-.stm-store-search svg {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 10px;
-  transform: translateY(-50%);
-  color: var(--stm-muted);
-  pointer-events: none;
-}
-.stm-store-search .stm-input {
-  width: 100%;
-  padding-inline-start: 34px;
-}
-.stm-tagchips {
+.stm-storebar-in {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 16px;
-}
-.stm-tagchips a {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 10px;
-  background: rgba(103, 193, 245, 0.2);
-  color: #67c1f5;
+  gap: 8px 24px;
+  width: 100%;
+  max-width: calc(var(--stm-col) + 2 * clamp(12px, 3vw, 24px));
+  min-height: 46px;
+  margin-inline: auto;
+  padding: 6px clamp(12px, 3vw, 24px);
+}
+.stm-storebar-links {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stm-storebar-links::-webkit-scrollbar {
+  display: none;
+}
+.stm-storebar-links a {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
   border-radius: var(--stm-radius);
-  font-size: 13px;
+  color: #e5e5e5;
+  font-size: 14px;
+  white-space: nowrap;
 }
-.stm-tagchips a span {
-  color: var(--stm-muted);
-  font-size: 12px;
+.stm-storebar-links a:first-child {
+  margin-inline-start: -12px;
 }
-.stm-tagchips a:hover,
-.stm-tagchips a[aria-current='page'] {
-  background: rgba(103, 193, 245, 0.4);
+.stm-storebar-links a:hover {
+  background: rgba(255, 255, 255, 0.1);
   color: var(--stm-bright);
 }
-.stm-store-hero {
+.stm-storebar-links a[aria-current='page'] {
+  color: var(--stm-bright);
+  font-weight: 600;
+}
+.stm-storebar-search {
   display: flex;
-  flex-wrap: wrap;
-  gap: 20px 28px;
-  padding: 14px;
+  flex: 0 1 400px;
+  min-width: 0;
 }
-.stm-store-hero-art {
-  width: 200px;
-  max-width: 100%;
+.stm-storebar-search label {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.stm-storebar-search input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  background: #35475c;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-inline-end: 0;
+  border-radius: 0;
+  color: var(--stm-bright);
+  font: inherit;
+}
+/* 5.6:1 on the field. */
+.stm-storebar-search input::placeholder {
+  color: #c3cdd8;
+  font-style: italic;
+}
+.stm-storebar-search:has(input:focus-visible) {
+  outline: 2px solid var(--stm-blue);
+  outline-offset: 1px;
+}
+.stm-storebar-search input:focus-visible {
+  outline: none;
+}
+.stm-storebar-search button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: #1a7fd4;
+  border: 0;
+  color: var(--stm-bright);
 }
-.stm-store-hero-art img,
-.stm-store-hero-art .stm-art {
+.stm-storebar-search button:hover {
+  background: var(--stm-blue-ink);
+}
+.stm-storebar-search button svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 767px) {
+  .stm-storebar-in {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stm-storebar-search {
+    flex: none;
+  }
+}
+
+.stm-col {
+  width: 100%;
+  max-width: calc(var(--stm-col) + 2 * clamp(12px, 3vw, 24px));
+  margin-inline: auto;
+  padding: 0 clamp(12px, 3vw, 24px);
+}
+
+/* A shelf: the bold heading, the grey "See all" at the end. The panel ones sit in a lighter blue box. */
+.stm-shelf {
+  margin: 0;
+  padding: 32px 0 0;
+}
+.stm-shelf[data-panel] {
+  margin-top: 32px;
+  padding: 20px 16px 12px;
+  background: rgba(62, 99, 150, 0.32);
+  border-radius: 3px;
+}
+.stm-shelf-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 12px;
+}
+.stm-shelf-top h2 {
+  margin: 0;
+  color: var(--stm-bright);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.stm-shelf-top p {
+  margin: 2px 0 0;
+  color: #b8c6d6;
+  font-size: 15px;
+}
+.stm-seeall {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 26px;
+  padding: 0 14px;
+  background: #c9ccd1;
+  border-radius: var(--stm-radius);
+}
+/* Dark words on the grey: 12.6:1. `.steam a` sets the ink of every link to inherit, hence the longer selector. */
+.steam .stm-seeall {
+  color: #1b1e23;
+  font-size: 13px;
+  font-weight: 600;
+}
+.stm-seeall:hover {
+  background: #ffffff;
+}
+
+/* The paged shelf. The track is a snapping scroller; `--stm-per` boxes make a page. */
+.stm-car {
+  --stm-per: 3;
+  --stm-car-gap: 16px;
+  position: relative;
+}
+.stm-car[data-per='4'] {
+  --stm-per: 4;
+  --stm-car-gap: 12px;
+}
+.stm-car-track {
+  display: flex;
+  gap: var(--stm-car-gap);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+.stm-car-track::-webkit-scrollbar {
+  display: none;
+}
+.stm-car-track > li {
+  flex: 0 0 calc((100% - (var(--stm-per) - 1) * var(--stm-car-gap)) / var(--stm-per));
+  min-width: 0;
+  scroll-snap-align: start;
+}
+/* The arrows stand in the margin beside the column, as Steam's do, once there is room for them there. */
+.stm-car-arrow {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(50% - 14px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 72px;
+  padding: 0;
+  transform: translateY(-50%);
+  background: rgba(16, 27, 37, 0.82);
+  border: 0;
+  color: #e5e8eb;
+}
+.stm-car-arrow[data-side='back'] {
+  inset-inline-start: 0;
+}
+.stm-car-arrow[data-side='next'] {
+  inset-inline-end: 0;
+}
+.stm-car-arrow:hover {
+  background: rgba(16, 27, 37, 0.95);
+  color: var(--stm-bright);
+}
+.stm-car-arrow[disabled] {
+  visibility: hidden;
+}
+.stm-car-arrow svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 2.5;
+}
+.stm-car-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+}
+.stm-car-dots span {
+  width: 15px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+.stm-car-dots span[data-on='true'] {
+  background: var(--stm-bright);
+}
+@media (hover: hover) and (min-width: 768px) {
+  .stm-car-arrow {
+    display: inline-flex;
+  }
+}
+@media (min-width: 1330px) {
+  .stm-car-arrow {
+    background: none;
+  }
+  .stm-car-arrow:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .stm-car-arrow[data-side='back'] {
+    inset-inline-start: -56px;
+  }
+  .stm-car-arrow[data-side='next'] {
+    inset-inline-end: -56px;
+  }
+  .stm-shelf[data-panel] .stm-car-arrow[data-side='back'] {
+    inset-inline-start: -72px;
+  }
+  .stm-shelf[data-panel] .stm-car-arrow[data-side='next'] {
+    inset-inline-end: -72px;
+  }
+}
+@media (max-width: 1023px) {
+  .stm-car[data-per='4'] {
+    --stm-per: 3;
+  }
+}
+/* On a phone the next capsule shows its edge, which is what says the row can be swiped. */
+@media (max-width: 767px) {
+  .stm-car,
+  .stm-car[data-per='4'] {
+    --stm-car-gap: 10px;
+  }
+  .stm-car-track > li {
+    flex-basis: 78%;
+  }
+  .stm-car:has(.stm-tall) .stm-car-track > li {
+    flex-basis: 70%;
+  }
+}
+
+/* Capsules: tall (the portrait card) and wide (the banner with the wordmark on it), each over a black foot. */
+.stm-tall,
+.stm-widecap {
+  display: block;
+  outline-offset: -2px;
+}
+.stm-tall .stm-art {
   width: 100%;
   height: auto;
   aspect-ratio: 2 / 3;
+  border-radius: 0;
+}
+.stm-tall-foot,
+.stm-widecap-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+}
+.stm-widecap-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #dfe6ee;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stm-tall:hover .stm-widecap-name,
+.stm-widecap:hover .stm-widecap-name {
+  color: var(--stm-bright);
+}
+.stm-tall:hover .stm-art,
+.stm-widecap:hover .stm-wide,
+.stm-cat:hover {
+  box-shadow: inset 0 0 0 2px var(--stm-bright);
+  filter: brightness(1.08);
+}
+.stm-chip {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  height: 28px;
+  background: #000000;
+  color: var(--stm-bright);
+  font-size: 14px;
+}
+.stm-chip-price {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+}
+.stm-chip-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  background: var(--stm-chip-green);
+  color: var(--stm-chip-lime);
+  font-weight: 600;
+}
+.stm-chip-rating svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+.stm-wide {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--stm-raised);
+}
+.stm-wide .stm-wide-img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
-.stm-store-hero-body {
+/* Shade under the wordmark, so it reads on any banner. */
+.stm-wide:has(.stm-wide-logo)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.12) 70%);
+}
+.stm-wide-logo {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 8%;
+  inset-block-end: 10%;
+  width: 84%;
+  height: 44%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+/* A category tile: a title's banner under the category's own hue, solid enough at the foot for white words. */
+.stm-cat {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  outline-offset: -2px;
+  background: hsl(var(--stm-cat-hue) 60% 24%);
+}
+.stm-cat img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stm-cat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    hsl(var(--stm-cat-hue) 65% 18%) 12%,
+    hsl(var(--stm-cat-hue) 65% 24% / 0.86) 40%,
+    hsl(var(--stm-cat-hue) 60% 40% / 0.12) 90%
+  );
+}
+.stm-cat-name {
+  position: relative;
+  z-index: 1;
+  padding: 0 10px 14px;
+  color: var(--stm-bright);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* The paired banners between shelves. */
+.stm-promos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 28px;
+}
+.stm-promo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 92px;
+  padding: 16px 20px;
+  border: 1px solid;
+}
+.stm-promo[data-tone='arcade'] {
+  background: linear-gradient(100deg, #0f1f0a, #1d4310);
+  border-color: #3f7a1f;
+}
+.stm-promo[data-tone='points'] {
+  background: linear-gradient(100deg, #1d1030, #40206a);
+  border-color: #7648b8;
+}
+.stm-promo-over,
+.stm-promo-name {
+  display: block;
+}
+.stm-promo-over {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.stm-promo[data-tone='arcade'] .stm-promo-over {
+  color: #b6ee6a;
+}
+.stm-promo[data-tone='points'] .stm-promo-over {
+  color: #d9b8ff;
+}
+.stm-promo-name {
+  margin-top: 2px;
+  color: var(--stm-bright);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.stm-promo-act {
+  flex: none;
+  padding: 9px 16px;
+  color: #11160d;
+  font-size: 13px;
+  font-weight: 700;
+}
+.stm-promo[data-tone='arcade'] .stm-promo-act {
+  background: #8fe03a;
+}
+.stm-promo[data-tone='points'] .stm-promo-act {
+  background: #d0aaff;
+}
+.stm-promo:hover .stm-promo-act {
+  background: var(--stm-bright);
+}
+@media (max-width: 767px) {
+  .stm-promos {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+/* The tabbed list, and the rows it shares with the results page. */
+.stm-lists {
+  margin-top: 40px;
+}
+.stm-listtabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stm-listtabs::-webkit-scrollbar {
+  display: none;
+}
+.stm-listtabs button {
+  min-height: 36px;
+  padding: 0 16px;
+  background: transparent;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  color: var(--stm-link);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.stm-listtabs button:hover {
+  color: var(--stm-bright);
+}
+.stm-listtabs button[aria-pressed='true'] {
+  background: #2a475e;
+  color: var(--stm-bright);
+  font-weight: 600;
+}
+.stm-listtabs + .stm-srows {
+  padding: 8px;
+  background: #2a475e;
+}
+.stm-srows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stm-srow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 69px;
+  padding-inline-end: 14px;
+  outline-offset: -2px;
+  background: #17222f;
+}
+.stm-srow:hover {
+  background: #33566f;
+}
+.stm-srow .stm-wide {
+  width: 184px;
+  flex: none;
+  aspect-ratio: 184 / 69;
+}
+.stm-srow-body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 10px;
-  min-width: 240px;
+  gap: 3px;
+  min-width: 0;
 }
-.stm-store-hero-body h3 {
+.stm-srow-name {
+  overflow: hidden;
+  color: #d5dde5;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stm-srow-tags {
+  overflow: hidden;
+  color: #8fa3b5;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stm-srow-stats {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: #a9bccd;
+  font-size: 12px;
+}
+.stm-srow-stats svg {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 4px;
+  vertical-align: -2px;
+}
+.stm-srow-price {
+  flex: none;
+  min-width: 44px;
+  color: var(--stm-bright);
+  font-size: 14px;
+  text-align: end;
+}
+.stm-srow:hover .stm-srow-name,
+.stm-srow:hover .stm-srow-tags,
+.stm-srow:hover .stm-srow-stats {
+  color: var(--stm-bright);
+}
+@media (max-width: 767px) {
+  .stm-srow {
+    gap: 10px;
+    padding-inline-end: 10px;
+  }
+  .stm-srow .stm-wide {
+    width: 124px;
+    aspect-ratio: 124 / 69;
+  }
+  .stm-srow-name {
+    font-size: 14px;
+  }
+  .stm-srow-stats {
+    display: none;
+  }
+}
+
+/* Results: the rows, and "Narrow by tag" beside them. */
+.stm-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px 12px;
+  align-items: start;
+  padding-top: 24px;
+}
+.stm-narrow {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.stm-narrow h2 {
+  margin: 0;
+  padding: 6px 10px;
+  background: #2f4459;
+  color: #dfe6ee;
+  font-size: 13px;
+  font-weight: 500;
+}
+.stm-narrow ul {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+.stm-narrow a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+  padding: 0 8px;
+  outline-offset: -2px;
+  color: #a9c3d8;
+  font-size: 13px;
+}
+.stm-narrow a:hover {
+  background: rgba(103, 193, 245, 0.16);
+  color: var(--stm-bright);
+}
+.stm-narrow a[aria-current] {
+  background: #2f6f96;
+  color: var(--stm-bright);
+}
+.stm-narrow a[aria-current] .stm-count {
+  color: var(--stm-bright);
+}
+.stm-narrow .stm-count {
+  margin-inline-start: auto;
+}
+.stm-tick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1px solid #7f9bb3;
+  border-radius: var(--stm-radius);
+}
+.stm-tick svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 899px) {
+  .stm-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ─── Arcade (/arcade) ────────────────────────────────────────────────────── */
+
+.stm-arcade {
+  background: linear-gradient(to bottom, #1f3550 280px, var(--stm-web-bg) 720px) var(--stm-web-bg);
+}
+.stm-arc-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(240px, 38vh, 340px);
+  overflow: hidden;
+  background: #101b25;
+}
+.stm-arc-hero > .stm-col {
+  position: relative;
+  z-index: 1;
+  padding-block: 32px 24px;
+}
+.stm-arc-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.stm-arc-backdrop .stm-wide {
+  height: 100%;
+  aspect-ratio: auto;
+}
+/* Two shades: one from the text's side, one that lets the banner end in the page's own blue. */
+.stm-arc-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, #1f3550 0, rgba(31, 53, 80, 0) 55%),
+    linear-gradient(90deg, rgba(11, 20, 32, 0.92) 0, rgba(11, 20, 32, 0.72) 45%, rgba(11, 20, 32, 0.2) 100%);
+}
+html[dir='rtl'] .stm-arc-backdrop::after {
+  background:
+    linear-gradient(to top, #1f3550 0, rgba(31, 53, 80, 0) 55%),
+    linear-gradient(270deg, rgba(11, 20, 32, 0.92) 0, rgba(11, 20, 32, 0.72) 45%, rgba(11, 20, 32, 0.2) 100%);
+}
+@media (max-width: 767px) {
+  .stm-arc-backdrop .stm-wide:nth-child(n + 2) {
+    display: none;
+  }
+}
+.stm-arc-hero h1 {
   margin: 0;
   color: var(--stm-bright);
-  font-size: 24px;
-  font-weight: 300;
+  font-size: clamp(34px, 5vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
 }
-.stm-store-hero-body p {
-  margin: 0;
+.stm-arc-hero h1 span {
+  display: block;
+  margin-bottom: 4px;
+  color: #b6ee6a;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
-.stm-store-hero-body .stm-tags {
-  padding: 0;
+.stm-arc-hero p {
+  max-width: 52ch;
+  margin: 10px 0 0;
+  color: #dfe6ee;
+  font-size: 16px;
 }
-.stm-store-hero-actions {
+.stm-arc-hero-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 18px;
 }
+.stm-arc-hero-row .stm-arc-clock {
+  margin: 0;
+  color: #dfe6ee;
+  font-size: 14px;
+}
+.stm-arc-clock span {
+  color: var(--stm-bright);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stm-arc-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 308px;
+  gap: 24px 16px;
+  align-items: start;
+  padding-top: 24px;
+}
+@media (max-width: 999px) {
+  .stm-arc-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.stm-arc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stm-arc-card {
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding-inline-end: 20px;
+  background: rgba(13, 22, 33, 0.55);
+}
+.stm-arc-art {
+  display: block;
+  outline-offset: -2px;
+}
+.stm-arc-body h3 {
+  margin: 0;
+  color: var(--stm-bright);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.stm-arc-reward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  color: #b8c6d6;
+}
+.stm-arc-reward > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.stm-arc-reward svg,
+.stm-arc-reward .stm-arc-coin {
+  width: 14px;
+  height: 14px;
+}
+.stm-arc-reward svg {
+  color: var(--stm-link);
+}
+.stm-arc-card .stm-bar {
+  background: #3a4b5e;
+}
+.stm-arc-card .stm-ach-progress {
+  max-width: none;
+  color: #b8c6d6;
+  font-variant-numeric: tabular-nums;
+}
+.stm-arc-act .stm-btn-play {
+  min-height: 44px;
+  padding: 0 28px;
+  font-size: 15px;
+}
+.stm-arc-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #a4d007;
+}
+.stm-arc-done svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 767px) {
+  .stm-arc-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0 0 14px;
+  }
+  .stm-arc-body,
+  .stm-arc-act {
+    padding-inline: 14px;
+  }
+  .stm-arc-act .stm-btn-play {
+    width: 100%;
+  }
+}
+
+/* A side box, as the store page's right column has. */
+.stm-box {
+  margin: 0 0 12px;
+  padding: 16px;
+  background: rgba(13, 22, 33, 0.55);
+}
+.stm-box h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--stm-bright);
+  font-size: 16px;
+  font-weight: 600;
+}
+.stm-box p {
+  margin: 0 0 12px;
+  color: #c6d4df;
+}
+.stm-box p:last-child {
+  margin-bottom: 0;
+}
+.stm-box .stm-tags {
+  padding: 0 0 14px;
+}
+.stm-box > .stm-btn {
+  width: 100%;
+}
+.stm-box .stm-arc-streak {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  color: var(--stm-bright);
+  font-size: 26px;
+  font-weight: 700;
+}
+.stm-arc-streak svg {
+  width: 26px;
+  height: 26px;
+  color: #ffb14a;
+}
+.stm-arc-ratings {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.stm-arc-ratings li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+}
+.stm-arc-ratings li > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stm-arc-ratings strong {
+  color: var(--stm-bright);
+}
+
 .stm-inline-icon {
   display: inline-block;
   vertical-align: -2px;
@@ -2591,7 +3494,14 @@ html[dir='rtl'] .stm-drawer-panel {
 .stm-person,
 .stm-thread,
 .stm-activity-row,
-.stm-tagchips a,
+.stm-storebar-links a,
+.stm-listtabs button,
+.stm-narrow a,
+.stm-srow,
+.stm-seeall,
+.stm-fold,
+.stm-car-arrow,
+.stm-promo-act,
 .stm-star,
 .stm-helpful,
 .stm-fav,
@@ -2650,7 +3560,7 @@ html[dir='rtl'] .stm-drawer-panel {
 
 .stm-shop {
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--stm-col);
   margin-inline: auto;
   padding: 24px clamp(12px, 3vw, 24px) 0;
 }
@@ -2900,9 +3810,21 @@ html[dir='rtl'] .stm-drawer-panel {
     min-width: 44px;
     justify-content: center;
   }
+  .stm-fold,
+  .stm-storebar-links a,
+  .stm-listtabs button,
+  .stm-narrow a,
+  .stm-seeall {
+    min-height: 44px;
+  }
   .stm-search,
-  .stm-kinds button {
+  .stm-kinds button,
+  .stm-storebar-search input,
+  .stm-storebar-search button {
     height: 44px;
+  }
+  .stm-storebar-search button {
+    width: 44px;
   }
   .stm-fav {
     width: 44px;

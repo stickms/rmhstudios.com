@@ -30,7 +30,7 @@ export const Route = createFileRoute('/tf2/hud-editor/editor')({
 function EditorRoute() {
   const search = Route.useSearch();
   return (
-    <GameErrorBoundary gameName="RMH TF2 HUD Editor">
+    <GameErrorBoundary gameName="TF2 HUD Editor">
       <Tf2HudEditor {...search} />
     </GameErrorBoundary>
   );

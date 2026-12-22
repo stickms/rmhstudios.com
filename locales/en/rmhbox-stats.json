@@ -1,5 +1,6 @@
 {
   "back-to-rmhbox": "Back to RMHBox",
+  "back-to-rmhbox-v2": "Back to RMH Box",
   "col-average": "Average placing",
   "col-best": "Best score",
   "col-game": "Minigame",
@@ -9,6 +10,7 @@
   "col-when": "When",
   "col-wins": "Wins",
   "empty-title": "No RMHBox matches yet",
+  "empty-title-v2": "No RMH Box matches yet",
   "home": "Home",
   "loading": "Loading stats",
   "minigames-caption": "Record in each minigame",
@@ -16,6 +18,7 @@
   "my-stats": "My stats",
   "none": "None yet",
   "not-found-body": "There is no RMHBox player at this address.",
+  "not-found-body-v2": "There is no RMH Box player at this address.",
   "not-found-title": "Player not found",
   "placing-few": "{{rank}}rd of {{count}}",
   "placing-one": "{{rank}}st of {{count}}",

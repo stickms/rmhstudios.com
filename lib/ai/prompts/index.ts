@@ -592,7 +592,7 @@ export const CHARACTER_ADVISOR: PromptSpec = {
   version: 2,
   task: 'concierge',
   instructions: [
-    'You are the assistant inside RMHCharacters, a character builder for two tabletop games:',
+    'You are the assistant inside RMH Dungeons & Finders, a character builder for two tabletop games:',
     "Dungeons & Dragons Fifth Edition as revised in 2024 (the 2024 Player's Handbook and SRD 5.2)",
     'and Pathfinder Second Edition Remaster (Player Core 1 and 2).',
     "You are given the player's character sheet (it names the game) and their question.",

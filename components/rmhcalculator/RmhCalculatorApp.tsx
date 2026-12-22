@@ -168,7 +168,7 @@ export function RmhCalculatorApp() {
           <header className="rmhcalc-rail">
             <div className="rmhcalc-rail__brand">
               <CalcMark />
-              <h1 className="rmhcalc-rail__name">RMHCalculator</h1>
+              <h1 className="rmhcalc-rail__name">RMH Calculator</h1>
             </div>
             <div className="rmhcalc-rail__tabs">
               <Tabs

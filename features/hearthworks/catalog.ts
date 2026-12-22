@@ -9,7 +9,6 @@ const entry: GameInfo = {
     'Found a town on a floating island. Lay roads, raise cottages and market stalls, plant and harvest crops, cook what you grow and sell it to your neighbours. Everything lives in one world: plan it from an isometric bird’s-eye view, and soon walk it on foot, build machines to automate the work, hire helpers, and play with friends.',
   href: '/hearthworks',
   status: 'Early access',
-  cta: 'Start Building',
   isSteam: false,
   gradient: 'from-sky-300 to-teal-300',
   iconName: 'House',

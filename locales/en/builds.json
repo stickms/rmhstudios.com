@@ -2,6 +2,8 @@
   "badge-app": "App",
   "badge-game": "Game",
   "build-details": "Build details",
+  "build-launch": "Launch",
+  "build-play": "Play",
   "empty-curated": "No builds match that search.",
   "empty-user-no-builds": "No user builds yet — be the first to submit one.",
   "empty-user-search": "No user builds match that search.",

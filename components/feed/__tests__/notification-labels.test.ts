@@ -37,7 +37,11 @@ describe('system notification labels', () => {
   it('gives every entity type its own key, in the feed namespace', () => {
     const { t, calls } = recordingT();
     const labels = systemLabels(t);
-    expect(calls.map((c) => c.key)).toEqual(Object.keys(labels).map((entity) => `system-label-${entity}`));
+    // RMH Tube's label was reworded (the name gained its space), and changed English takes a new key.
+    const reworded = new Set(['rmhtube_party']);
+    expect(calls.map((c) => c.key)).toEqual(
+      Object.keys(labels).map((entity) => `system-label-${entity}${reworded.has(entity) ? '-v2' : ''}`),
+    );
     expect(new Set(calls.map((c) => c.ns))).toEqual(new Set(['feed']));
   });
 
@@ -53,7 +57,7 @@ describe('system notification labels', () => {
       ride_request: 'New ride request',
       ride_message: 'Ride message',
       ladder_job: 'RMH Ladder',
-      rmhtube_party: 'RMHTube',
+      rmhtube_party: 'RMH Tube',
       moderation: 'Site moderation',
       strike: 'Site moderation',
       report_outcome: 'Safety',

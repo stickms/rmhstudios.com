@@ -8,6 +8,8 @@ export type StoreCard = {
   kind: 'game' | 'app';
   thumbnailUrl: string | null;
   bannerUrl: string | null;
+  /** The title as a wordmark, drawn over the banner; null shows the banner alone. */
+  logoUrl: string | null;
   hue: number;
   href: string;
   /** Distinct players over the last two weeks (public players only). */
@@ -22,6 +24,9 @@ export type StoreData = {
   featured: StoreCard[];
   trending: StoreCard[];
   topRated: StoreCard[];
+  /** Every game, and every app: most played first, then by title. */
+  games: StoreCard[];
+  apps: StoreCard[];
   tags: {
     tag: string;
     count: number;

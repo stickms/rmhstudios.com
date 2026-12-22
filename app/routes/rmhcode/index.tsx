@@ -72,7 +72,7 @@ function RmhCodePage() {
     { icon: Boxes, title: t("feature-user-builds-title", { defaultValue: "User Builds Showcase" }), description: t("feature-user-builds-desc", { defaultValue: "Publish your creations to the community showcase with a single command." }) },
     { icon: Shield, title: t("feature-rmh-account-title", { defaultValue: "RMH Account Integration" }), description: t("feature-rmh-account-desc", { defaultValue: "Sign in with your rmhstudios.com account via browser or token flow." }) },
     { icon: GitBranch, title: t("feature-github-repo-title", { defaultValue: "GitHub Auto-Repo" }), description: t("feature-github-repo-desc", { defaultValue: "Create a GitHub repo, push code, and publish a build in one step with --create-repo." }) },
-    { icon: Layout, title: t("feature-tmux-title", { defaultValue: "Tmux Workspace" }), description: t("feature-tmux-desc", { defaultValue: "Launch a 3-pane tmux session with rmhcode and a shell, auto-installing tmux if needed." }) },
+    { icon: Layout, title: t("feature-tmux-title", { defaultValue: "Tmux Workspace" }), description: t("feature-tmux-desc-v2", { defaultValue: "Launch a 3-pane tmux session with RMH Code and a shell, auto-installing tmux if needed." }) },
     { icon: Layers, title: t("feature-mcp-title", { defaultValue: "MCP Integrations" }), description: t("feature-mcp-desc", { defaultValue: "Bundled DeepWiki and GitHub MCP servers for docs and repo interaction." }) },
   ];
 
@@ -85,7 +85,7 @@ function RmhCodePage() {
   ];
 
   const providers = [
-    { name: 'Claude (default)', flag: '--provider claude', requires: 'Included with rmhcode' },
+    { name: 'Claude (default)', flag: '--provider claude', requires: 'Included with RMH Code' },
     { name: 'OpenAI Codex', flag: '--provider codex', requires: 'npm install -g @openai/codex' },
     { name: 'Google Gemini', flag: '--provider gemini', requires: 'npm install -g @google/gemini-cli' },
   ];
@@ -127,7 +127,7 @@ function RmhCodePage() {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
             <div className="flex justify-center mb-8">
               <div className="relative w-64 h-80 md:w-80 md:h-[28rem] overflow-hidden">
-                <img src="/images/games/rmhcode.webp" alt="rmhcode" className="object-cover w-full h-full" loading="lazy" />
+                <img src="/images/games/rmhcode.webp" alt="RMH Code" className="object-cover w-full h-full" loading="lazy" />
               </div>
             </div>
             <h1 className="text-4xl md:text-5xl font-bold text-site-text mb-4 font-display">
@@ -225,7 +225,7 @@ function RmhCodePage() {
         <motion.div {...inViewProps} className="rule-section">
           <div>
             <h2 className="text-lg font-semibold text-site-text mb-2 flex items-center gap-2"><Key className="w-5 h-5 text-site-accent" />{t("cli-auth-title", { defaultValue: "CLI Authentication" })}</h2>
-            <p className="text-sm text-site-text-muted mb-6">{t("cli-auth-desc", { defaultValue: "Generate a token to link rmhcode with your RMH account, or use the browser login flow." })}</p>
+            <p className="text-sm text-site-text-muted mb-6">{t("cli-auth-desc-v2", { defaultValue: "Generate a token to link RMH Code with your RMH account, or use the browser login flow." })}</p>
             {/* One placeholder for both waits (the session, then the generator's chunk): the token panel's own shape. It
                 used to be a pulsing bar, then the full-viewport black game sheet inside this column. */}
             {isPending ? (<TokenGeneratorSkeleton />) : session ? (<ArrivalSuspense fallback={<TokenGeneratorSkeleton />}><TokenGenerator /></ArrivalSuspense>) : (
@@ -261,7 +261,7 @@ function RmhCodePage() {
         <motion.div {...inViewProps} className="rule-section">
           <div>
             <h2 className="text-lg font-semibold text-site-text mb-4 flex items-center gap-2"><Globe className="w-5 h-5 text-site-accent" />{t("ai-providers-heading", { defaultValue: "AI Providers" })}</h2>
-            <p className="text-sm text-site-text-muted mb-4">{t("ai-providers-desc", { defaultValue: "rmhcode supports multiple AI coding backends. By default, it uses Claude." })}</p>
+            <p className="text-sm text-site-text-muted mb-4">{t("ai-providers-desc-v2", { defaultValue: "RMH Code supports multiple AI coding backends. By default, it uses Claude." })}</p>
             <div className="surface-field rounded-site-sm overflow-x-auto mb-4">
               <table className="w-full text-sm">
                 <thead><tr className="border-b border-site-border bg-site-surface-hover"><th className="text-left py-2.5 px-4 font-medium text-site-text">{t("col-provider", { defaultValue: "Provider" })}</th><th className="text-left py-2.5 px-4 font-medium text-site-text">{t("col-flag", { defaultValue: "Flag" })}</th><th className="text-left py-2.5 px-4 font-medium text-site-text">{t("col-requires", { defaultValue: "Requires" })}</th></tr></thead>
@@ -320,7 +320,7 @@ function RmhCodePage() {
         <motion.div {...inViewProps} className="rule-section">
           <div>
             <h2 className="text-lg font-semibold text-site-text mb-4 flex items-center gap-2"><Layers className="w-5 h-5 text-site-accent" />{t("mcp-heading", { defaultValue: "MCP Integrations" })}</h2>
-            <p className="text-sm text-site-text-muted mb-4">{t("mcp-desc", { defaultValue: "rmhcode comes with bundled MCP (Model Context Protocol) servers that are automatically configured during installation." })}</p>
+            <p className="text-sm text-site-text-muted mb-4">{t("mcp-desc-v2", { defaultValue: "RMH Code comes with bundled MCP (Model Context Protocol) servers that are automatically configured during installation." })}</p>
             <div className="grid md:grid-cols-2 gap-4">
               <div className="p-4 surface-field rounded-site-sm"><h3 className="font-semibold text-site-text mb-1">DeepWiki</h3><p className="text-sm text-site-text-muted">{t("deepwiki-desc", { defaultValue: "AI-powered documentation for any public GitHub repository." })}</p></div>
               <div className="p-4 surface-field rounded-site-sm"><h3 className="font-semibold text-site-text mb-1">GitHub MCP</h3><p className="text-sm text-site-text-muted">{t("github-mcp-desc", { defaultValue: "Interact with GitHub issues, pull requests, and repositories directly from the CLI." })}</p></div>
@@ -346,7 +346,7 @@ function RmhCodePage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-lg font-semibold text-site-text mb-1 flex items-center gap-2"><Boxes className="w-5 h-5 text-site-accent" />{t("browse-builds-heading", { defaultValue: "Browse User Builds" })}</h2>
-                  <p className="text-sm text-site-text-muted">{t("browse-builds-desc", { defaultValue: "Explore projects created by the community with rmhcode" })}</p>
+                  <p className="text-sm text-site-text-muted">{t("browse-builds-desc-v2", { defaultValue: "Explore projects created by the community with RMH Code" })}</p>
                 </div>
                 <ExternalLink className="w-5 h-5 text-site-text-muted group-hover:text-site-accent transition-colors" />
               </div>

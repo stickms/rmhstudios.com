@@ -48,6 +48,11 @@ export function groupRail(
   };
 }
 
+/** The two sections every list of titles is sorted into, by the catalog's own kind. Order within each is kept. */
+export function splitByKind(items: readonly CuratedBuild[]): { games: CuratedBuild[]; apps: CuratedBuild[] } {
+  return { games: items.filter((b) => b.kind === 'game'), apps: items.filter((b) => b.kind === 'app') };
+}
+
 export type HeroSource = {
   kind: 'banner' | 'cropped-card' | 'tile';
   src: string | null;

@@ -8,7 +8,6 @@ const entry: GameInfo = {
   longDescription:
     'Every playthrough is generated from a seed: a unique anime cast, setting, and a multi-act, character-driven story you steer through choices and poem-writing. Prompt the kind of experience you want or roll the dice, deepen bonds with the cast, and share your seed so anyone can replay your exact version.',
   href: '/versecraft',
-  cta: 'Play Now',
   isSteam: false,
   gradient: 'from-amber-700 to-purple-800',
   iconName: 'Feather',

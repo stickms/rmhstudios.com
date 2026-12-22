@@ -8,7 +8,6 @@ const entry: GameInfo = {
   longDescription:
     'Survive waves of enemies in a dark arena. Collect void shards that orbit you as a shield and score multiplier. Activate Focus for bullet-time. Dash to dodge. Detonate your shard ring for a devastating Void Burst. Boss fights every 5 waves.',
   href: '/void-breaker',
-  cta: 'Play',
   isSteam: false,
   gradient: 'from-orange-500 to-pink-600',
   iconName: 'Crosshair',

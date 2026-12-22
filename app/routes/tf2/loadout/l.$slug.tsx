@@ -15,7 +15,7 @@ export const Route = createFileRoute('/tf2/loadout/l/$slug')({
 function DetailRoute() {
   const { slug } = Route.useParams();
   return (
-    <GameErrorBoundary gameName="RMH TF2 Loadout Builder">
+    <GameErrorBoundary gameName="TF2 Loadout Previewer">
       <Tf2LoadoutDetail slug={slug} />
     </GameErrorBoundary>
   );

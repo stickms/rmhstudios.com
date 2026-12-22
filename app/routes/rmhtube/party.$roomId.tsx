@@ -10,11 +10,11 @@ export const Route = createFileRoute('/rmhtube/party/$roomId')({
   head: () => ({
     meta: [
       ...buildMeta({
-        title: 'RMHTube watch party | RMH Studios',
-        description: 'A scheduled watch party on RMHTube: when it starts, who is going, and a link to join.',
+        title: 'RMH Tube watch party | RMH Studios',
+        description: 'A scheduled watch party on RMH Tube: when it starts, who is going, and a link to join.',
         path: '/rmhtube',
         image: ogCardPath('app', 'rmhtube'),
-        imageAlt: 'RMHTube on RMH Studios.',
+        imageAlt: 'RMH Tube on RMH Studios.',
       }),
       {
         name: 'robots',

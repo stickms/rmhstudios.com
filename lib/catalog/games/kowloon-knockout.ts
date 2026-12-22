@@ -8,7 +8,6 @@ const entry: GameInfo = {
   longDescription:
     'Step into the neon-lit rooftops of Kowloon, 1997, and brawl in a fully animated 3D arena with a retro pixel-art filter. Pick from nine fighter classes and choose your look: the animated Y-Bot or a Source-engine character from Team Fortress 2, Counter-Strike or Half-Life 2, all moving with the same boxing animations. Master devastating combos and counter-strikes, then battle the CPU solo or take up to four players online in free-for-all or 2v2 teams — built for phones too, with touch controls and a layout that fits any screen.',
   href: '/kowloon-knockout',
-  cta: 'Fight Now',
   isSteam: false,
   gradient: 'from-pink-500 to-purple-600',
   iconName: 'Swords',

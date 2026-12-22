@@ -85,8 +85,8 @@ export function ImportDialog({
         <DialogHeader>
           <DialogTitle>{t('import.title', { defaultValue: 'Import characters' })}</DialogTitle>
           <DialogDescription>
-            {t('import.formats', {
-              defaultValue: 'Reads RMHCharacters, Foundry VTT (dnd5e and pf2e), Pathbuilder 2e and D&D Beyond JSON.',
+            {t('import.formats-v2', {
+              defaultValue: 'Reads RMH Dungeons & Finders, Foundry VTT (dnd5e and pf2e), Pathbuilder 2e and D&D Beyond JSON.',
             })}
           </DialogDescription>
         </DialogHeader>

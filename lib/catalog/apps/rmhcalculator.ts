@@ -3,13 +3,12 @@ import type { AppInfo } from '../types';
 const entry: AppInfo = {
   id: 'rmhcalculator',
   order: 100,
-  title: 'RMHCalculator',
+  title: 'RMH Calculator',
   description: 'A graphing and scientific calculator with live reasoning, graphs included.',
   longDescription:
-    'RMHCalculator is a graphing and scientific calculator. Every scientific evaluation and every plotted graph point is computed by the model, which also decides how to frame and plot each curve for good accuracy. Watch its reasoning stream live, and switch between Reasoner for maximum accuracy and Chat for faster answers.',
+    'RMH Calculator is a graphing and scientific calculator. Every scientific evaluation and every plotted graph point is computed by the model, which also decides how to frame and plot each curve for good accuracy. Watch its reasoning stream live, and switch between Reasoner for maximum accuracy and Chat for faster answers.',
   href: '/rmhcalculator',
   status: 'Beta',
-  cta: 'Open Calculator',
   isSteam: false,
   gradient: 'from-indigo-500 via-blue-500 to-cyan-500',
   iconName: 'Calculator',

@@ -9,7 +9,7 @@ import { formatLastPlayed, formatPlaytime } from '@/lib/games/format-playtime';
 import { isOffSite } from '@/lib/games/library';
 import type { GuideSummary, RatingAgg, ReviewView } from '@/lib/games/reviews';
 import type { TrickView } from '@/lib/trick-week/trick-week';
-import { GameHero } from './GameHero';
+import { GameHero, PlayLabel } from './GameHero';
 import { SteamAchievements } from './SteamAchievements';
 import { CollectionMenu } from './CollectionMenu';
 import { SteamCards } from './SteamCards';
@@ -35,7 +35,6 @@ export type GamePageData = {
   gameId: string;
   kind: 'game' | 'app';
   title: string;
-  cta: string;
   description: string;
   tags: string[];
   playHref: string;
@@ -104,7 +103,7 @@ export function GamePage({ data }: { data: GamePageData }) {
           {...(offSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         >
           <Play aria-hidden />
-          {data.cta || t('play', { defaultValue: 'Play' })}
+          <PlayLabel kind={data.kind} />
         </a>
         <CollectionMenu gameId={data.gameId} />
         {data.updates ? (

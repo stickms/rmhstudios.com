@@ -36,7 +36,7 @@ function PipOverlay({ gameStatus }: { gameStatus: string | null }) {
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#1a1a2e] select-none">
             <div className="flex flex-col items-center gap-2">
                 <Gamepad2 className="w-10 h-10 text-[#5865f2]" />
-                <span className="text-white font-bold text-base tracking-wide">RMHBox</span>
+                <span className="text-white font-bold text-base tracking-wide">RMH Box</span>
                 {gameStatus && (
                     <span className="text-[#b5bac1] text-xs text-center max-w-30 leading-tight">
                         {gameStatus}
@@ -64,7 +64,7 @@ function LobbyBrowser({ connectionStatus, onCreateLobby, onJoinLobby }: LobbyBro
             <div className="text-center pt-2 pb-1">
                 <div className="flex items-center justify-center gap-2">
                     <Gamepad2 className="w-6 h-6 text-app-accent" />
-                    <h1 className="text-2xl font-bold text-app-text">RMHBox</h1>
+                    <h1 className="text-2xl font-bold text-app-text">RMH Box</h1>
                 </div>
                 <p className="text-xs text-app-text-muted mt-1">{t("party-games-tagline", { defaultValue: "Party games for Discord" })}</p>
             </div>

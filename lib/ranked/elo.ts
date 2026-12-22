@@ -41,7 +41,7 @@ export const RANKED_GAMES: {
   },
   {
     id: 'rmhbox',
-    name: 'RMHBox',
+    name: 'RMH Box',
   },
   {
     id: 'signal-forge',

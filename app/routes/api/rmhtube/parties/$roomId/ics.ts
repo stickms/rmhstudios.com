@@ -22,7 +22,7 @@ export const Route = createFileRoute('/api/rmhtube/parties/$roomId/ics')({
           const roomId = roomIdFromParams(params);
           const party = roomId ? await partyForCalendar(roomId) : null;
           if (!party) return refusalResponse('NOT_FOUND');
-          const ics = eventToICS(partyToIcsEvent(party, SITE_URL, 'RMHTube watch party'));
+          const ics = eventToICS(partyToIcsEvent(party, SITE_URL, 'RMH Tube watch party'));
           return new Response(ics, {
             headers: {
               'Content-Type': 'text/calendar; charset=utf-8',

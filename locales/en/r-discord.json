@@ -9,6 +9,7 @@
   "gateway-title": "What are we playing?",
   "loading-game": "Loading game...",
   "loading-rmhbox": "Loading RMHBox...",
+  "loading-rmhbox-v2": "Loading RMH Box...",
   "presence-browsing-vibes": "Browsing vibes",
   "presence-hosted-by": "Hosted by {{name}}",
   "presence-playing-vibe": "Playing {{title}}",

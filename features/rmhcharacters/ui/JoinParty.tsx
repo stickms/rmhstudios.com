@@ -129,9 +129,9 @@ export function JoinParty({
         <h2 className="text-lg font-semibold text-app-text">{t('join.bring', { defaultValue: 'Your character' })}</h2>
         {own.length === 0 ? (
           <p className="text-sm text-app-text-muted">
-            {t('join.noCharacters', {
+            {t('join.noCharacters-v2', {
               defaultValue:
-                'You have no character for this game yet. Make one in RMHCharacters, then open the link again.',
+                'You have no character for this game yet. Make one in RMH Dungeons & Finders, then open the link again.',
             })}
           </p>
         ) : (

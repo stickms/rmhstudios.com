@@ -109,17 +109,19 @@ export function GameHero({ title, image, bannerUrl, logoUrl, hue }: GameHeroProp
   );
 }
 
-/** The green Play bar under the hero, for pages that have no stats to show beside it. */
-export function GamePlayBar({ href, label }: { href: string; label: string }) {
+/** What the green button says: Play for a game, Launch for an app, for every title alike (Steam's own two words). */
+export function PlayLabel({ kind }: { kind: 'game' | 'app' }) {
   const { t } = useTranslation('games-hub');
+  return kind === 'app' ? t('steam-launch', { defaultValue: 'Launch' }) : t('play', { defaultValue: 'Play' });
+}
+
+/** The green Play bar under the hero, for pages that have no stats to show beside it. */
+export function GamePlayBar({ href, kind }: { href: string; kind: 'game' | 'app' }) {
   return (
     <div className="stm-actionbar">
       <a className="stm-btn stm-btn-play" href={href}>
         <Play aria-hidden />
-        {label ||
-          t('play', {
-            defaultValue: 'Play',
-          })}
+        <PlayLabel kind={kind} />
       </a>
     </div>
   );

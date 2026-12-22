@@ -170,7 +170,7 @@ export function extractJson(raw: string): unknown {
 function computeSystemPrompt(angleMode: AngleMode): string {
   const angle = angleMode === 'deg' ? 'DEGREES' : 'RADIANS';
   return [
-    'You are the calculation engine for RMHCalculator, a scientific calculator.',
+    'You are the calculation engine for RMH Calculator, a scientific calculator.',
     'You perform ALL arithmetic yourself, exactly and to full precision — the app does no math of its own and trusts your answer verbatim.',
     `Angle mode is ${angle}: interpret sin, cos, tan and their inverses accordingly.`,
     'Support + - * / ^, parentheses, % (percent or modulo as written), factorial (!), and functions: sin cos tan asin acos atan sinh cosh tanh sqrt cbrt root ln log log2 exp abs floor ceil round sign min max gcd lcm nCr nPr. Support constants pi, e, tau, phi. Interpret implicit multiplication (e.g. 2pi, 3(4)).',
@@ -270,7 +270,7 @@ async function* computeUncached(args: {
 function graphSystemPrompt(angleMode: AngleMode, sampleCount: number): string {
   const angle = angleMode === 'deg' ? 'DEGREES' : 'RADIANS';
   return [
-    'You are the graphing engine for RMHCalculator.',
+    'You are the graphing engine for RMH Calculator.',
     'You compute EVERY plotted point yourself, exactly and to full precision — the app does no math and only draws the points you return. Sample each function densely and accurately.',
     `Angle mode is ${angle} for trig. Support the same functions and constants as a scientific calculator; the variable is x.`,
     'Instructions:',

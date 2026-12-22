@@ -73,6 +73,7 @@
   "pack-meta_other": "{{count}} prompts by {{author}}",
   "packs-desc": "Write your own Wit-War prompts, share the code, and the host picks it in the lobby game settings.",
   "packs-title": "RMHBox prompt packs",
+  "packs-title-v2": "RMH Box prompt packs",
   "pad-a": "Button A",
   "pad-b": "Button B",
   "pad-closed": "The screen closed the session.",

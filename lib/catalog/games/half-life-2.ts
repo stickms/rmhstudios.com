@@ -9,7 +9,6 @@ const entry: GameInfo = {
     'Step off the train into City 17. The Half-Life 2 demo’s two Point Insertion maps run on an independent browser engine: Source-accurate movement, rigid-body physics you can pick up and throw, scripted sequences, doors and lifts, soundscapes and closed captions. Your progress is saved at each level start, so Continue picks up where you left off. Keyboard and mouse, gamepad or touch.',
   href: '/half-life-2',
   status: 'Beta',
-  cta: 'Play Now',
   isSteam: false,
   gradient: 'from-orange-500 to-stone-800',
   iconName: 'Atom',

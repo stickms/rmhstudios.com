@@ -8,7 +8,6 @@ const entry: GameInfo = {
   longDescription:
     'Juggle a storm of micro-challenges. Stay sharp. See how long your mind can keep up before the load becomes too great.',
   href: '/synapse-storm',
-  cta: 'Enter the Storm',
   isSteam: false,
   gradient: 'from-cyan-500 to-pink-500',
   iconName: 'Zap',

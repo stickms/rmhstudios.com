@@ -8,7 +8,7 @@ import { apps, games } from '@/lib/catalog';
 import { hueFromString } from '@/lib/builds/curated';
 import { isOffSite } from '@/lib/games/library';
 import { CommunityNav } from './CommunityNav';
-import { GameHero, GamePlayBar } from './GameHero';
+import { GameHero, GamePlayBar, PlayLabel } from './GameHero';
 import { StoreNav } from './StoreNav';
 
 /** A title's catalog entry, the way the hub's loader finds it: games first (unlisted ones too), then visible apps. */
@@ -118,7 +118,7 @@ export function PendingGamePage({ gameId }: { gameId: string }) {
           {...(offSite ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         >
           <Play aria-hidden />
-          {entry.cta || t('play', { defaultValue: 'Play' })}
+          <PlayLabel kind={kind} />
         </a>
         {signedIn ? (
           // The collection menu reads the library's collections; until they are here it is the button, inert.
@@ -287,7 +287,7 @@ export function SliceItPending() {
         logoUrl={entry.logoPath ?? null}
         hue={hueFromString(entry.id)}
       />
-      <GamePlayBar href={entry.href} label={entry.cta} />
+      <GamePlayBar href={entry.href} kind="game" />
       <div className="stm-pane-page">
         <ul className="stm-people" aria-hidden>
           {Array.from({ length: 6 }, (_, i) => (

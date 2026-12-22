@@ -129,9 +129,11 @@
   "ep.bulk": "Bulk {{b}} / {{e}}",
   "ep.subtitle": "Level {{level}} {{heritage}} {{ancestry}} {{klass}}",
   "export.body": "Choose a format. RMHCharacters JSON keeps everything; Foundry exports also carry a full copy so they import back losslessly.",
+  "export.body-v2": "Choose a format. RMH Dungeons & Finders JSON keeps everything; Foundry exports also carry a full copy so they import back losslessly.",
   "export.foundry": "Foundry VTT actor JSON",
   "export.markdown": "Markdown sheet",
   "export.native": "RMHCharacters JSON",
+  "export.native-v2": "RMH Dungeons & Finders JSON",
   "export.pathbuilder": "Pathbuilder 2e JSON",
   "export.title": "Export character",
   "import.choose": "Choose file",
@@ -141,6 +143,7 @@
   "import.dropZone": "File drop area",
   "import.failed": "That file could not be read.",
   "import.formats": "Reads RMHCharacters, Foundry VTT (dnd5e and pf2e), Pathbuilder 2e and D&D Beyond JSON.",
+  "import.formats-v2": "Reads RMH Dungeons & Finders, Foundry VTT (dnd5e and pf2e), Pathbuilder 2e and D&D Beyond JSON.",
   "import.paste": "Or paste JSON here",
   "import.pasteAction": "Import pasted JSON",
   "import.title": "Import characters",
@@ -269,6 +272,7 @@
   "s5.temp": "Temporary HP",
   "s5.tracker": "Hit point tracker",
   "signin.body": "RMHCharacters builds and runs D&D 5e (2024) and Pathfinder 2e (Remaster) characters, with a rules advisor you can ask anything. Characters are saved to your account, so they open on any device.",
+  "signin.body-v2": "RMH Dungeons & Finders builds and runs D&D 5e (2024) and Pathfinder 2e (Remaster) characters, with a rules advisor you can ask anything. Characters are saved to your account, so they open on any device.",
   "signin.title": "Sign in to build your characters",
   "sp.armorPenalty": "armor {{n}}",
   "sp.bulk": "Bulk",
@@ -334,5 +338,6 @@
   "tab.sheet": "Sheet",
   "tab.spells": "Spells",
   "tab.story": "Story",
-  "title": "RMHCharacters"
+  "title": "RMHCharacters",
+  "title-v2": "RMH Dungeons & Finders"
 }

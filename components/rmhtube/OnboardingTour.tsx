@@ -18,7 +18,7 @@ export default function OnboardingTour() {
 
   const TOUR_STEPS = [
     {
-      title: t("tour-welcome-title", { defaultValue: "Welcome to RmhTube!" }),
+      title: t("tour-welcome-title-v2", { defaultValue: "Welcome to RMH Tube" }),
       description: t("tour-welcome-desc", { defaultValue: "Watch videos together in real-time with friends. The host controls playback and everyone stays in sync." }),
       icon: '🎬',
     },

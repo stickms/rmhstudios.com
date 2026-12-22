@@ -18,7 +18,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/rings` | Webrings | public | `app/routes/_site/rings/index.tsx` |
 | `/rings/:slug` | Webring | public | `app/routes/_site/rings/$slug.tsx` |
 | `/rmexchange/trade/:id` | — | public | `app/routes/_site/rmexchange.trade.$id.tsx` |
-| `/rmhbox-packs` | RMHBox Prompt Packs | public | `app/routes/_site/rmhbox-packs.tsx` |
+| `/rmhbox-packs` | RMH Box Prompt Packs | public | `app/routes/_site/rmhbox-packs.tsx` |
 | `/roadmap` | Roadmap & requests | public | `app/routes/_site/roadmap.tsx` |
 
 ## Full-screen
@@ -122,10 +122,10 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/topics` | Papers on a topic \| RMH Research | public | `app/routes/rmh-research/topics.tsx` |
 | `/rmhbox` | — | sign-in | `app/routes/rmhbox/index.tsx` |
 | `/rmhbox/:lobbyId` | — | sign-in | `app/routes/rmhbox/$lobbyId.tsx` |
-| `/rmhbox/minigames` | RMHbox minigames | sign-in | `app/routes/rmhbox/minigames/index.tsx` |
+| `/rmhbox/minigames` | RMH Box minigames | sign-in | `app/routes/rmhbox/minigames/index.tsx` |
 | `/rmhbox/minigames/:minigameId/history` | — | sign-in | `app/routes/rmhbox/minigames/$minigameId/history.tsx` |
 | `/rmhbox/players/:userId` | — | sign-in | `app/routes/rmhbox/players.$userId.tsx` |
-| `/rmhcalculator` | RMHCalculator | sign-in | `app/routes/rmhcalculator.tsx` |
+| `/rmhcalculator` | RMH Calculator | sign-in | `app/routes/rmhcalculator.tsx` |
 | `/rmhcharacters` | — | public | `app/routes/rmhcharacters.tsx` |
 | `/rmhcode` | — | public | `app/routes/rmhcode/index.tsx` |
 | `/rmhcode/auth` | — | public | `app/routes/rmhcode/auth.tsx` |
@@ -167,7 +167,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmhstudy/planner` | — | sign-in | `app/routes/rmhstudy/planner.tsx` |
 | `/rmhtube` | — | sign-in | `app/routes/rmhtube/index.tsx` |
 | `/rmhtube/:roomId` | — | sign-in | `app/routes/rmhtube/$roomId.tsx` |
-| `/rmhtube/party/:roomId` | RMHTube watch party | sign-in | `app/routes/rmhtube/party.$roomId.tsx` |
+| `/rmhtube/party/:roomId` | RMH Tube watch party | sign-in | `app/routes/rmhtube/party.$roomId.tsx` |
 | `/rmhtype` | — | sign-in | `app/routes/rmhtype/index.tsx` |
 | `/rmhtype/:roomId` | — | sign-in | `app/routes/rmhtype/$roomId.tsx` |
 | `/rmhtype/challenges` | — | sign-in | `app/routes/rmhtype/challenges.tsx` |

@@ -195,19 +195,10 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     changefreq: 'monthly',
     priority: 0.4,
   },
-  // The TF2 Hub's tools and its workshop (HUDs + loadouts) — a public, regularly changing listing. (`/tf2` itself is the app root, so `catalogRoutes()` emits it.)
+  // The TF2 menu and its workshop (HUDs + loadouts), a public, regularly changing listing. The game, the HUD editor and
+  // the loadout previewer (`/tf2/play`, `/tf2/hud-editor`, `/tf2/loadout`) are catalog entries: `catalogRoutes()` emits them.
   {
-    loc: '/tf2/play',
-    changefreq: 'monthly',
-    priority: 0.7,
-  },
-  {
-    loc: '/tf2/hud-editor',
-    changefreq: 'monthly',
-    priority: 0.6,
-  },
-  {
-    loc: '/tf2/loadout',
+    loc: '/tf2',
     changefreq: 'monthly',
     priority: 0.6,
   },

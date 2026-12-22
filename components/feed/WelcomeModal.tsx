@@ -28,7 +28,7 @@ export function WelcomeModal() {
 
  const STEPS = [
  { icon: STEP_ICONS[0], title: t('welcome-title', { defaultValue:'Welcome to RMH Studios'}), body: t('welcome-body', { defaultValue:'Games, apps, and a social feed — all in one place. Here are a few things to try.'}), to: STEP_TOS[0] },
- { icon: STEP_ICONS[1], title: t('play-title', { defaultValue:'Play something'}), body: t('play-body', { defaultValue:'Jump into RMHBox party games, daily puzzles, or any of our original titles — right in your browser.'}), to: STEP_TOS[1], cta: t('play-cta', { defaultValue:'Browse games'}) },
+ { icon: STEP_ICONS[1], title: t('play-title', { defaultValue:'Play something'}), body: t('play-body-v2', { defaultValue:'Jump into RMH Box party games, daily puzzles, or any of our original titles, right in your browser.'}), to: STEP_TOS[1], cta: t('play-cta', { defaultValue:'Browse games'}) },
  { icon: STEP_ICONS[2], title: t('search-title', { defaultValue:'Find your people'}), body: t('search-body', { defaultValue:'Search posts, builds, and people, then follow creators to fill your feed.'}), to: STEP_TOS[2], cta: t('search-cta', { defaultValue:'Open search'}) },
  { icon: STEP_ICONS[3], title: t('profile-title', { defaultValue:'Make it yours'}), body: t('profile-body', { defaultValue:'Set a display name, avatar, and bio so others can recognise you.'}), to: STEP_TOS[3], cta: t('profile-cta', { defaultValue:'Edit profile'}) },
  ];

@@ -30,7 +30,6 @@ export type CuratedBuild = {
   iconUrl?: string | null;
   /** Where the build actually lives (the playable/usable page). */
   href: string;
-  cta: string;
   tags: string[];
   kind: CuratedKind;
   status?: string;
@@ -47,12 +46,12 @@ export function hueFromString(s: string): number {
 
 let CACHE: CuratedBuild[] | null = null;
 
-/** All visible curated builds (games first, then apps), in source order. */
+/** All visible curated builds (games first, then apps), in source order. Services live on `/services`, not here. */
 export function listCuratedBuilds(): CuratedBuild[] {
   if (CACHE) return CACHE;
 
   const fromGames: CuratedBuild[] = games
-    .filter((g) => !g.unlisted)
+    .filter((g) => !g.unlisted && !g.service)
     .map((g) => ({
       id: g.id,
       slug: g.id,
@@ -64,7 +63,6 @@ export function listCuratedBuilds(): CuratedBuild[] {
       logoUrl: g.logoPath ?? null,
       iconUrl: g.iconPath ?? null,
       href: g.href,
-      cta: g.cta,
       tags: g.tags,
       kind: 'game' as const,
       status: g.status,
@@ -72,7 +70,7 @@ export function listCuratedBuilds(): CuratedBuild[] {
     }));
 
   const fromApps: CuratedBuild[] = apps
-    .filter((a) => !a.hidden && !a.unlisted)
+    .filter((a) => !a.hidden && !a.unlisted && !a.service)
     .map((a) => ({
       id: a.id,
       slug: a.id,
@@ -84,7 +82,6 @@ export function listCuratedBuilds(): CuratedBuild[] {
       logoUrl: a.logoPath ?? null,
       iconUrl: a.iconPath ?? null,
       href: a.href,
-      cta: a.cta,
       tags: a.tags,
       kind: 'app' as const,
       status: a.status,

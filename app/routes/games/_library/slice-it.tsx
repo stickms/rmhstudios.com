@@ -92,7 +92,7 @@ function SliceItHubPage() {
               logoUrl={entry.logoPath ?? null}
               hue={hueFromString(entry.id)}
             />
-            <GamePlayBar href={entry.href} label={entry.cta} />
+            <GamePlayBar href={entry.href} kind="game" />
           </>
         ) : undefined
       }

@@ -24,12 +24,12 @@ export const Route = createFileRoute('/rmhbox/players/$userId')({
     loaderData?.indexable && loaderData.name
       ? {
           meta: buildMeta({
-            title: `${loaderData.name} on RMHBox`,
-            description: `${loaderData.name}'s RMHBox record: games played, wins and streaks.`,
+            title: `${loaderData.name} on RMH Box`,
+            description: `${loaderData.name}'s RMH Box record: games played, wins and streaks.`,
             path: `/rmhbox/players/${params.userId}`,
           }),
         }
-      : noindexHead('RMHBox player'),
+      : noindexHead('RMH Box player'),
   component: PlayerStatsRoute,
 });
 

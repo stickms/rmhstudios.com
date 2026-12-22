@@ -8,7 +8,6 @@ const entry: GameInfo = {
   longDescription:
     'Run courier deliveries through the neon-lit streets of a procedurally generated cyberpunk city — pick up cargo, race it to the drop-off before the timer runs out, and bank credits with a combo multiplier. Cause chaos and the police give chase: shake them off to escape, or get boxed in and busted. Features drift physics, an on-screen joystick for mobile play, rain effects, procedural lo-fi/jazz radio, engine sound synthesis, and a full VHS post-processing pipeline.',
   href: '/velum2099',
-  cta: 'Drive Now',
   isSteam: false,
   gradient: 'from-cyan-500 to-purple-600',
   iconName: 'Car',

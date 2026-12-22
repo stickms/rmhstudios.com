@@ -29,7 +29,6 @@ function game(over: Partial<GameInfo>): GameInfo {
     description: 'A game.',
     longDescription: 'A game, longer.',
     href: '/g',
-    cta: 'Play',
     isSteam: false,
     gradient: 'x',
     iconName: 'Gamepad2',

@@ -23,7 +23,7 @@ export const Route = createFileRoute('/tf2/loadout/')({
   }),
   head: () => ({
     meta: buildMeta({
-      title: 'TF2 Loadout Builder | RMH Studios',
+      title: 'TF2 Loadout Previewer | RMH Studios',
       description: 'Build a loadout for every TF2 class: weapons, cosmetics, paints, unusuals, taunts.',
       path: PATH,
     }),
@@ -35,7 +35,7 @@ export const Route = createFileRoute('/tf2/loadout/')({
 function BuilderRoute() {
   const search = Route.useSearch();
   return (
-    <GameErrorBoundary gameName="RMH TF2 Loadout Builder">
+    <GameErrorBoundary gameName="TF2 Loadout Previewer">
       <Tf2LoadoutBuilder
         // A different target is a different builder: re-mount rather than patch state.
         key={search.id ?? 'new'}

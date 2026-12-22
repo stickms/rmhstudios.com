@@ -10,7 +10,6 @@ const entry: GameInfo = {
     'Specimens crawl a corridor of tissue toward the containment door. Between waves the board waits while you place and upgrade eight instruments, from the Synapse and the Suppressor to the Lobotomizer and the Biobank, each with three tiers. Every wave brings a mix of specimens that armour, cloak, shield, regenerate, split and heal, and every fifth wave a boss. Three wards to hold, a score built from waves cleared, clean holds and early calls, and an overtime that runs to wave 100 for the ones who reach containment.',
   href: '/vega',
   status: 'Playable',
-  cta: 'Begin intake',
   isSteam: false,
   gradient: 'from-green-500 to-emerald-700',
   iconName: 'BrainCircuit',

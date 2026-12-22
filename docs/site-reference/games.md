@@ -13,7 +13,7 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 | | Route | Status | Auth | Tags |
 | --- | ----- | ------ | ---- | ---- |
 | **Hearthworks** | [`/hearthworks`](https://rmhstudios.com/hearthworks) | Early access | — | `City Builder` `Farming` `Cooking` `Relaxing` |
-| **RMHbox** | [`/rmhbox`](https://rmhstudios.com/rmhbox) | Playable | required | `Multiplayer` `Party` `Minigames` |
+| **RMH Box** | [`/rmhbox`](https://rmhstudios.com/rmhbox) | Playable | required | `Multiplayer` `Party` `Minigames` |
 | **Altair** | [`/altair`](https://rmhstudios.com/altair) | — | required | `Deckbuilder` `Roguelike` `Strategy` |
 | **Daily Puzzles** | [`/daily`](https://rmhstudios.com/daily) | — | — | `Puzzle` `Daily` `Brain Games` |
 | **Versecraft** | [`/versecraft`](https://rmhstudios.com/versecraft) | — | — | `Visual Novel` `AI-Generated` `Romance` `Poetry` |
@@ -32,6 +32,7 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 | **Dream Rift** | [`/dream-rift`](https://rmhstudios.com/dream-rift) | — | — | `Bullet Hell` `Multiplayer` `Danmaku` `Pixel Art` |
 | **Gabriel's Horn** | [`/gabriels-horn`](https://rmhstudios.com/gabriels-horn) | Playable | required | `Multiplayer` `Card Game` `Bluffing` `Party` |
 | **Nightrail** | [`/nightrail`](https://rmhstudios.com/nightrail) | Playable | required | `Arcade` `Racing` `3D` `Trick Scoring` |
+| **Team Fortress 2** | [`/tf2/play`](https://rmhstudios.com/tf2/play) | Beta | — | `Valve` `FPS` `Multiplayer` `Beta` |
 | **Half-Life 2** | [`/half-life-2`](https://rmhstudios.com/half-life-2) | Beta | — | `Valve` `FPS` `Single-player` `Beta` |
 | **Portal** | [`/portal`](https://rmhstudios.com/portal) | Beta | — | `Valve` `FPS` `Single-player` `Beta` |
 | **Counter-Strike: Global Offensive** | [`/csgo`](https://rmhstudios.com/csgo) | Beta | — | `Valve` `FPS` `Multiplayer` `Beta` |
@@ -44,7 +45,7 @@ Found a town on a floating island. Lay roads, raise cottages and market stalls, 
 
 **Route:** `/hearthworks` · **Catalog id:** `hearthworks` · **Status:** Early access · **Sign-in:** not required
 
-### RMHbox
+### RMH Box
 
 Create or join a lobby, vote on minigames, and compete with friends in real-time. Features 16+ unique minigames across word, trivia, action, and creative categories with live leaderboards and match history.
 
@@ -157,6 +158,12 @@ Three dice are rolled at the start of your turn and everyone at the table can se
 You run night freight on a self-propelling courier train, and it will not slow down for you. Every bend scrubs speed off the railhead unless you drift it, so the game is less about going faster than about refusing to give back what you already have. Switch between parallel rails to thread barriers, oncoming freight and holes in the deck; charge a jump to clear the gaps, and spend the airtime flicking through eight tricks — but land with the rotation unfinished and the combo you were protecting is gone. Grind the edge rails to glue combos together, bank them at checkpoints, and get your crates to the end of five runs: the harbor at dusk, a neon ward, a viaduct in the rain, the tunnels under the city, and a skybridge above the clouds.
 
 **Route:** `/nightrail` · **Catalog id:** `nightrail` · **Status:** Playable · **Sign-in:** required
+
+### Team Fortress 2
+
+Team Fortress 2 on a clean-room browser engine. Join a server or host your own room with bots on the games hub, or practise offline against bots that run on your own machine, with every class, the stock arsenal and the classic maps. Keyboard and mouse, gamepad or touch.
+
+**Route:** `/tf2/play` · **Catalog id:** `rmh-tf2` · **Status:** Beta · **Sign-in:** not required
 
 ### Half-Life 2
 

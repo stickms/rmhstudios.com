@@ -61,6 +61,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
   'components/steam/GamePagePending.tsx':
     'the library and Steam web pages pending views (route pendingComponents); the router swaps each for its page, whose hero and frame are the same',
   'components/steam/StorePage.tsx': 'StorePending, the route pendingComponent; the router swaps it for StorePage with the same frame',
+  'components/steam/ArcadePage.tsx':
+    'ArcadePending, the route pendingComponent; the router swaps it for ArcadePage with the same frame and the same challenges',
   'components/steam/HubPage.tsx': 'HubPending, the route pendingComponent; the router swaps it for HubPage with the same frame',
   'components/steam/CardMarketPage.tsx':
     'CardMarketPending, the route pendingComponent; the router swaps it for CardMarketPage with the same frame',

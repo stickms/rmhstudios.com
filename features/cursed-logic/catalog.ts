@@ -15,7 +15,6 @@ const entry: GameInfo = {
     'Something has got into the terminal. Seven rogue Protocols stand between you and NULL//ROOT, each with its own habits: the Warden blocks, the Mimic copies you, the Liar’s tells point the wrong way, the Oracle counters whatever you do most. Each round you pick one of three stances and a command (Strike, Block, Prepare or Probe) while the Protocol commits in secret and shows a tell that may be a bluff. A run is nine duels across five sectors with your Integrity carried between them, a free script and a black market after each sector, round mutations, clash minigames and optional Pacts that raise your score. Starts with a short training duel.',
   href: '/cursed-logic',
   status: 'Playable',
-  cta: 'Duel the Protocol',
   isSteam: false,
   gradient: 'from-lime-400 to-violet-500',
   iconName: 'Swords',

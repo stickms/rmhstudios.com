@@ -8,7 +8,6 @@ const entry: GameInfo = {
   longDescription:
     'Navigate Outpost 13, a reality-glitched mining station overrun by "Echoes." Use your neural link to piece together fragmented memories, manage cryo-sickness, and survive the shadows in this narrative-heavy survival experience.',
   href: '/altair',
-  cta: 'Play Now',
   isSteam: false,
   gradient: 'from-(--neon-purple) to-(--neon-pink)',
   iconName: 'Brain',

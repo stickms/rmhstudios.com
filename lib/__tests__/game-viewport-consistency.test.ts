@@ -346,6 +346,7 @@ const GAME_DIRS: Record<string, string[]> = {
   'half-life-2': ['components/sp-game', 'components/tf2-game'],
   portal: ['components/sp-game', 'components/tf2-game'],
   csgo: ['components/csgo-game', 'components/tf2-game'],
+  'rmh-tf2': ['components/tf2-game'],
 };
 
 function catalogGameIds(): string[] {

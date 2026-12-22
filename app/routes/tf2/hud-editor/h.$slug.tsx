@@ -15,7 +15,7 @@ export const Route = createFileRoute('/tf2/hud-editor/h/$slug')({
 function DetailRoute() {
   const { slug } = Route.useParams();
   return (
-    <GameErrorBoundary gameName="RMH TF2 HUD Editor">
+    <GameErrorBoundary gameName="TF2 HUD Editor">
       <Tf2HudDetail slug={slug} />
     </GameErrorBoundary>
   );

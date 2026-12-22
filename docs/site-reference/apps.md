@@ -12,19 +12,20 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 
 | | Route | Status | Auth | Tags |
 | --- | ----- | ------ | ---- | ---- |
-| **RMHTube** | [`/rmhtube`](https://rmhstudios.com/rmhtube) | — | required | `Watch Party` `Real-time` `Beta` |
+| **RMH Tube** | [`/rmhtube`](https://rmhstudios.com/rmhtube) | — | required | `Watch Party` `Real-time` `Beta` |
 | **RMH Type** | [`/rmhtype`](https://rmhstudios.com/rmhtype) | — | required | `Typing` `Multiplayer` `Competitive` `Beta` |
 | **RMH Music** | [`/rmhmusic`](https://rmhstudios.com/rmhmusic) | Beta | required | `Music` `Learning` `Piano` `Guitar` `MIDI` `Beta` |
 | **RMH Study** | [`/rmhstudy`](https://rmhstudios.com/rmhstudy) | — | required | `Pomodoro` `Study` `Productivity` `Beta` |
-| **RMH TF2 Hub** | [`/tf2`](https://rmhstudios.com/tf2) | — | — | `TF2` `HUD` `Loadout` `Beta` |
+| **TF2 HUD Editor** | [`/tf2/hud-editor`](https://rmhstudios.com/tf2/hud-editor) | — | — | `TF2` `HUD` `Editor` `Beta` |
+| **TF2 Loadout Previewer** | [`/tf2/loadout`](https://rmhstudios.com/tf2/loadout) | — | — | `TF2` `Loadout` `3D` `Beta` |
 | **RMH Studio** | [`/studio`](https://rmhstudios.com/studio) | — | required | `DAW` `Music Production` `Beta` |
-| **rmhcode** | [`/rmhcode`](https://rmhstudios.com/rmhcode) | Beta | required | `AI` `CLI` `Developer Tools` `Beta` |
+| **RMH Code** | [`/rmhcode`](https://rmhstudios.com/rmhcode) | Beta | required | `AI` `CLI` `Developer Tools` `Beta` |
 | **RMH Strategies** | [`/strategies`](https://rmhstudios.com/strategies) | Beta | required | `Puzzles` `Community` `Reputation` `Beta` |
 | **RMH Ladder** | [`/rmhladder`](https://rmhstudios.com/rmhladder) | Beta | — | `Careers` `Jobs` `Early Career` `AI` `Beta` |
-| **RMHCalculator** | [`/rmhcalculator`](https://rmhstudios.com/rmhcalculator) | Beta | required | `Calculator` `Graphing` `AI` `Beta` |
+| **RMH Calculator** | [`/rmhcalculator`](https://rmhstudios.com/rmhcalculator) | Beta | required | `Calculator` `Graphing` `AI` `Beta` |
 | **RMHHomes** | [`/homes`](https://rmhstudios.com/homes) | Beta | required | `Housing` `Search` `Maps` `Beta` |
 | **Dunesday** | [`/dunesday`](https://rmhstudios.com/dunesday) | New | — | `Planner` `Movies` `AI` |
-| **RMHCharacters** | [`/rmhcharacters`](https://rmhstudios.com/rmhcharacters) | Beta | required | `Tabletop` `D&D` `Pathfinder` `AI` `Beta` |
+| **RMH Dungeons & Finders** | [`/rmhcharacters`](https://rmhstudios.com/rmhcharacters) | Beta | required | `Tabletop` `D&D` `Pathfinder` `AI` `Beta` |
 | **RMexcHange** | [`/rmexchange`](https://rmhstudios.com/rmexchange) | Beta | — | `Trading` `Simulation` `API` `Beta` |
 | **MJify** | [`/mjify`](https://rmhstudios.com/mjify) | New | — | `Image` `Morph` `Tool` `New` |
 
@@ -39,9 +40,9 @@ Reachable by URL but deliberately absent from the browse pages — hidden games 
 
 ## Detail
 
-### RMHTube
+### RMH Tube
 
-RMHTube is a real-time watch party platform. Create a room, share the code, and watch YouTube, Twitch, or direct videos in perfect sync with friends. Queue up media, vote to skip, react live, and chat — all powered by WebSocket magic.
+RMH Tube is a real-time watch party platform. Create a room, share the code, and watch YouTube, Twitch, or direct videos in perfect sync with friends. Queue up media, vote to skip, react live, and chat — all powered by WebSocket magic.
 
 **Route:** `/rmhtube` · **Catalog id:** `rmhtube` · **Sign-in:** required
 
@@ -63,11 +64,17 @@ RMH Study brings the Pomodoro technique to a social setting. Create a study room
 
 **Route:** `/rmhstudy` · **Catalog id:** `rmhstudy` · **Sign-in:** required
 
-### RMH TF2 Hub
+### TF2 HUD Editor
 
-RMH TF2 Hub brings Team Fortress 2 to the browser. Play is the game itself on a clean-room engine: join a server or host your own room with bots on the games hub, or practise offline against bots that run on your own machine, with every class, the stock arsenal and the classic maps. The HUD Editor starts from the TF2 Default HUD, a community HUD or an uploaded zip, then lets you edit every .res file with a code editor and a visual inspector while a resolution-accurate canvas shows where each panel lands; test any page with adjustable health, ammo, class and round state, validate fonts, colours and textures, and download a ready-to-install zip. The Loadout Builder plans weapons, cosmetics, paints, unusual effects and taunts for every class from the game’s own item list, which refreshes itself when the game updates. Save loadouts per class, and share HUDs and loadouts in the RMH TF2 Workshop.
+TF2 HUD Editor starts from the TF2 default HUD, a community HUD or an uploaded zip, then lets you edit every .res file with a code editor and a visual inspector while a resolution-accurate canvas shows where each panel lands. Test any page with adjustable health, ammo, class and round state, validate fonts, colours and textures, run the game live with your HUD on it, and download a ready-to-install zip. Share finished HUDs in the TF2 Workshop.
 
-**Route:** `/tf2` · **Catalog id:** `rmh-tf2-hud` · **Sign-in:** not required
+**Route:** `/tf2/hud-editor` · **Catalog id:** `rmh-tf2-hud` · **Sign-in:** not required
+
+### TF2 Loadout Previewer
+
+TF2 Loadout Previewer plans weapons, cosmetics, paints, unusual effects and taunts for every class from the game’s own item list, which refreshes itself when the game updates. Turn the model to check it from every side, save a loadout per class, and share your favourites in the TF2 Workshop.
+
+**Route:** `/tf2/loadout` · **Catalog id:** `rmh-tf2-loadout` · **Sign-in:** not required
 
 ### RMH Studio
 
@@ -75,9 +82,9 @@ RMH Studio is a fully-featured digital audio workstation that runs entirely in y
 
 **Route:** `/studio` · **Catalog id:** `studio` · **Sign-in:** required
 
-### rmhcode
+### RMH Code
 
-rmhcode is a CLI wrapper around Claude Code with RMH integrations. Sign in with your rmhstudios.com account, build projects with AI assistance, and publish your creations to the User Builds showcase.
+RMH Code is a CLI wrapper around Claude Code with RMH integrations. Sign in with your rmhstudios.com account, build projects with AI assistance, and publish your creations to the User Builds showcase.
 
 **Route:** `/rmhcode` · **Catalog id:** `rmhcode` · **Status:** Beta · **Sign-in:** required
 
@@ -93,9 +100,9 @@ RMH Ladder automatically checks official company job boards every four hours, fi
 
 **Route:** `/rmhladder` · **Catalog id:** `rmhladder` · **Status:** Beta · **Sign-in:** not required
 
-### RMHCalculator
+### RMH Calculator
 
-RMHCalculator is a graphing and scientific calculator. Every scientific evaluation and every plotted graph point is computed by the model, which also decides how to frame and plot each curve for good accuracy. Watch its reasoning stream live, and switch between Reasoner for maximum accuracy and Chat for faster answers.
+RMH Calculator is a graphing and scientific calculator. Every scientific evaluation and every plotted graph point is computed by the model, which also decides how to frame and plot each curve for good accuracy. Watch its reasoning stream live, and switch between Reasoner for maximum accuracy and Chat for faster answers.
 
 **Route:** `/rmhcalculator` · **Catalog id:** `rmhcalculator` · **Status:** Beta · **Sign-in:** required
 
@@ -111,9 +118,9 @@ Every MCU film and series plus Dune, scheduled night by night before 18 Dec 2026
 
 **Route:** `/dunesday` · **Catalog id:** `dunesday` · **Status:** New · **Sign-in:** not required
 
-### RMHCharacters
+### RMH Dungeons & Finders
 
-RMHCharacters is a character creator and sheet for Dungeons & Dragons Fifth Edition (the 2024 rules) and Pathfinder Second Edition (Remaster). It computes every number from the rules, walks you through species or ancestry, background, class, abilities, feats and spells, tracks hit points, slots and conditions at the table, and levels you up with a preview of what each level grants. Ask the advisor what to take next. Characters import from and export to Foundry VTT, Pathbuilder 2e, D&D Beyond and Markdown, and print as a PDF sheet.
+RMH Dungeons & Finders is a character creator and sheet for Dungeons & Dragons Fifth Edition (the 2024 rules) and Pathfinder Second Edition (Remaster). It computes every number from the rules, walks you through species or ancestry, background, class, abilities, feats and spells, tracks hit points, slots and conditions at the table, and levels you up with a preview of what each level grants. Ask the advisor what to take next. Characters import from and export to Foundry VTT, Pathbuilder 2e, D&D Beyond and Markdown, and print as a PDF sheet.
 
 **Route:** `/rmhcharacters` · **Catalog id:** `rmhcharacters` · **Status:** Beta · **Sign-in:** required
 

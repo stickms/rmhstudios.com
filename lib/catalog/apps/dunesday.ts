@@ -11,7 +11,6 @@ const entry: AppInfo = {
     'Every MCU film and series plus Dune, scheduled night by night before 18 Dec 2026 — with calendar, RSS, Discord and an AI buddy.',
   href: '/dunesday',
   status: 'New',
-  cta: 'Plan my marathon',
   isSteam: false,
   gradient: 'from-sky-400 via-cyan-400 to-amber-300',
   iconName: 'Clapperboard',

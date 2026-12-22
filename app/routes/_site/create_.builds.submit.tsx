@@ -136,9 +136,9 @@ function SubmitBuildContent() {
               {t('prefer-the-cli', { defaultValue: 'Prefer the CLI?' })}
             </h2>
             <p className="text-sm text-site-text-muted">
-              {t('cli-description', {
+              {t('cli-description-v2', {
                 defaultValue:
-                  'You can also publish builds directly from the terminal with rmhcode.',
+                  'You can also publish builds directly from the terminal with RMH Code.',
               })}
             </p>
             <code className="surface-field block rounded-site-sm px-3 py-2 font-mono text-sm text-site-accent">

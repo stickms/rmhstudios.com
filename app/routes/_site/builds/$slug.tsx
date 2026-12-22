@@ -154,7 +154,9 @@ function BuildPage() {
         <div>
           <Button asChild variant="default" size="lg">
             <Link to={build.href}>
-              {build.cta}
+              {games.some((g) => g.id === build.id)
+                ? t('official-play', { defaultValue: 'Play' })
+                : t('official-launch', { defaultValue: 'Launch' })}
               <ExternalLink aria-hidden />
             </Link>
           </Button>

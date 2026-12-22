@@ -123,7 +123,7 @@ export function partyToIcsEvent(party: PartyCalendarInput, origin: string, fallb
     description: party.description,
     startsAt: party.scheduledFor,
     endsAt: new Date(start + CALENDAR_DURATION_MS),
-    location: `RMHTube room ${party.roomId}`,
+    location: `RMH Tube room ${party.roomId}`,
     url: `${origin}${partyPath(party.roomId)}`,
     canceledAt: party.closedAt,
     // A calendar replaces a held copy only when SEQUENCE rises: the row's updatedAt, in seconds, only ever grows.
