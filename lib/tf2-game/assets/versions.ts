@@ -46,7 +46,8 @@ export const GAME_ASSET_CHANNELS = {
     kind: 'mdl',
     // 2: textures with an alpha channel above the size cap scale colour and alpha apart (models.py `fit`).
     // 3: characters carry their ragdoll (the .phy's solids and joint limits, ragdoll.py) in `ragdoll`.
-    builder: 3,
+    // 4: the models TF2's menus show (model-list.py MENUS) join the list.
+    builder: 4,
     env: 'TF2_GAME_BUILDER_MODELS',
     script: 'scripts/tf2-game/models.py',
   },

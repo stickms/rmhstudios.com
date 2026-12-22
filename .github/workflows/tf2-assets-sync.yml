@@ -45,6 +45,11 @@ name: tf2-assets-sync
 #                            Valve's texture files are not downloadable anonymously.
 #                            Use a dedicated account with Steam Guard off.
 #
+# The job `menu-shapes` publishes the 3D models of TF2's menus (the Casual medal, the team and class rooms)
+# without their textures, from the free dedicated server (app 232250, anonymous login), so that the menus have
+# them while the TF2 login does not work. It runs once: its gate names no Steam build. The full models replace
+# them in the page as soon as `game-models` has published them.
+#
 # Which Half-Life 2 / Portal depots (optional repository VARIABLES, Settings → Variables):
 #   HL2_STEAM_APP      219 (default: the free Half-Life 2 demo) or 220 (retail Half-Life 2)
 #   PORTAL_STEAM_APP   410 (default: the free Portal: First Slice) or 400 (retail Portal)
@@ -158,7 +163,7 @@ jobs:
           force=""; [ "${{ inputs.force }}" = "true" ] && force="--force"
           pnpm exec tsx scripts/tf2-assets/publish.ts gate --as models --state-key tf2-models/_state.json --build "$build" $force
           pnpm exec tsx scripts/tf2-assets/publish.ts gate --as hud --state-key tf2-hud-base/_state.json --build "$build" --builder 2 $force
-          pnpm exec tsx scripts/tf2-assets/publish.ts gate --as icons --state-key tf2-icons/_state.json --build "$build" --builder 1 $force
+          pnpm exec tsx scripts/tf2-assets/publish.ts gate --as icons --state-key tf2-icons/_state.json --build "$build" --builder 2 $force
           pnpm exec tsx scripts/tf2-assets/publish.ts gate --as paintkits --state-key tf2-paintkits/_state.json --build "$build" --builder 1 $force
           pnpm exec tsx scripts/tf2-assets/publish.ts gate --as particles --state-key tf2-particles/_state.json --build "$build" --builder 1 $force
           # The browser game's channels; builder versions from lib/tf2-game/assets/versions.ts.
@@ -698,3 +703,68 @@ jobs:
       - name: Clean up
         if: always()
         run: sudo rm -rf /mnt/work /mnt/tf2 /mnt/hl2 /mnt/portal "$HOME/Steam" "$HOME/.steam" "$HOME/steamcmd" appinfo.txt 2>/dev/null || true
+
+  menu-shapes:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      S3_BUCKET: ${{ secrets.S3_BUCKET }}
+      S3_REGION: ${{ secrets.S3_REGION }}
+      S3_FORCE_PATH_STYLE: 'false'
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          ready=true
+          for v in S3_ENDPOINT S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_BUCKET; do [ -n "${!v}" ] || ready=false; done
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.cfg.outputs.ready == 'true'
+      - uses: ./.github/actions/setup-deps
+        if: steps.cfg.outputs.ready == 'true'
+
+      - name: Gate — published already?
+        id: gate
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          force=""; [ "${{ inputs.force }}" = "true" ] && force="--force"
+          pnpm exec tsx scripts/tf2-assets/publish.ts gate --state-key tf2-game/mdl/_menu-shapes-state.json --build shapes --builder 1 $force
+
+      - uses: ./.github/actions/install-steamcmd
+        if: steps.gate.outputs.run == 'true'
+
+      - name: Download the free dedicated server
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo mkdir -p /mnt/tf2ds /mnt/work && sudo chown "$USER" /mnt/tf2ds /mnt/work
+          for i in 1 2 3; do
+            "$HOME/steamcmd/steamcmd.sh" +force_install_dir /mnt/tf2ds +login anonymous +app_update 232250 +quit > "$HOME/steam.log" 2>&1 || true
+            grep -i -E 'success|error|fail' "$HOME/steam.log" | tail -5
+            grep -q "Success! App '232250' fully installed" "$HOME/steam.log" && break
+            echo "attempt $i did not finish; retrying"; sleep 30
+          done
+          [ -f /mnt/tf2ds/tf/tf2_misc_dir.vpk ] || { echo "::error::The dedicated server did not download"; exit 1; }
+
+      - name: Convert the menus' models
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          pip install --quiet vpk numpy pillow srctools==2.6.2
+          python3 -B scripts/tf2-game/model-list.py --root /mnt/tf2ds --menus --out /mnt/work/menus.list
+          python3 -B scripts/tf2-game/models.py --root /mnt/tf2ds --list /mnt/work/menus.list --out /mnt/work/shapes \
+            --index mdl/menu-shapes.json
+
+      - name: Upload (index last)
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          pnpm exec tsx scripts/tf2-assets/publish.ts push --dir /mnt/work/shapes --prefix tf2-game/ \
+            --state-key tf2-game/mdl/_menu-shapes-state.json --build shapes --builder 1 --index mdl/menu-shapes.json
+
+      - name: Clean up
+        if: always() && steps.gate.outputs.run == 'true'
+        run: sudo rm -rf /mnt/work /mnt/tf2ds "$HOME/Steam" "$HOME/.steam" "$HOME/steamcmd" 2>/dev/null || true

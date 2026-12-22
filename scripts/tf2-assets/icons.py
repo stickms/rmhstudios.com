@@ -3,7 +3,8 @@
     icons.py --root <game install> --manifest icon-manifest.json --out <dir> [--state state.json]
 
 `icon-manifest.json` comes from scripts/tf2-models/model-manifest.ts (one
-`{id, icon, file}` per item: the `materials/<icon>.vtf` texture). Each becomes a
+`{id, icon, file}` per item: the `materials/<icon>.vtf` texture). The game's
+large copy of it (`<icon>_large`) is used where there is one. Each becomes a
 small WebP named `<file>`; only icons whose source texture changed since
 `--state` are written, and `wanted.json` lists them all.
 """
@@ -19,8 +20,9 @@ import srctex
 from vpkfs import GameFS
 
 # Bump when the output for the same texture would change.
-ICONS_VERSION = 1
-MAX_SIDE = 192
+ICONS_VERSION = 2
+# Two pixels to one on the largest tile that shows them.
+MAX_SIDE = 256
 
 
 def main():
@@ -43,7 +45,8 @@ def main():
 
     wanted, failed, written, reasons = {}, [], 0, {}
     for item in items:
-        vtf = fs.read("materials/" + item["icon"].lower() + ".vtf")
+        base = "materials/" + item["icon"].lower()
+        vtf = fs.read(base + "_large.vtf") or fs.read(base + ".vtf")
         if vtf is None:
             failed.append(item["file"])
             reasons["texture not in the game files"] = reasons.get("texture not in the game files", 0) + 1

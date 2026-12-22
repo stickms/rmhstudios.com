@@ -6,10 +6,11 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { apiError, defineHandler, ifNoneMatchMatches } from '@/lib/api/handler.server';
 import { readAnimIndex, readModel } from '@/lib/tf2-loadout/models.server';
+import { GAME_ASSET_RATE_LIMIT } from '@/lib/tf2-game/assets/store.server';
 
 export const route = apiRoute('/api/tf2-loadout/models/$id', {
   GET: defineHandler(
-    { auth: 'none', rateLimit: 'read', etag: false },
+    { auth: 'none', rateLimit: GAME_ASSET_RATE_LIMIT, etag: false },
     async ({ params, request }) => {
       if (params.id === 'anims.json') {
         const index = await readAnimIndex();

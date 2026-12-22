@@ -264,6 +264,15 @@ describe('HUD-driven menus sit exactly where the editor previews their file', ()
     expect(open(fresh, 'random')).toMatchObject({ tips: [], loadout: false });
   });
 
+  it('gives each team button its 3D door, shut where the team cannot be joined', () => {
+    const doors = (state: HudState) => buildMenu({ kind: 'team', state, source: sourceOf(HUDS[0]), screen: SCREENS[0] }).doors!;
+    const open = doors(matchState());
+    expect(open.map((d) => d.model).sort()).toEqual(['autodoor', 'bluedoor', 'reddoor', 'spectate']);
+    expect(open.filter((d) => d.shut)).toEqual([]);
+    const robots = doors({ ...matchState(), mvm: {} as HudState['mvm'] });
+    expect(robots.filter((d) => d.shut).map((d) => d.model)).toEqual(['bluedoor']);
+  });
+
   it('has a way out of the team menu only for somebody on a team', () => {
     const s = matchState();
     const out = (team: number) =>

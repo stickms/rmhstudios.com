@@ -1,10 +1,10 @@
 """Write the default model list for the game's model channel (input to `models.py --list`).
 
-    python3 scripts/tf2-game/model-list.py --root <tf2 install> [--out model-list.txt] [--no-gibs]
+    python3 scripts/tf2-game/model-list.py --root <tf2 install> [--out model-list.txt] [--no-gibs | --menus]
 
 The list: the 9 class bodies and first-person arms, every stock weapon's model (items_game.txt defindex
 0-30 and the stock sapper, 735, `model_player`, prefabs resolved) plus the first-person-only spy watch and
-disguise kit, the stock projectiles, every Engineer building (levels, blueprints, lights, mini/"heavy"
+disguise kit, the models TF2's menus show (`--menus`: only those), the stock projectiles, every Engineer building (levels, blueprints, lights, mini/"heavy"
 variants, sappers and their gibs), health and ammo pickups, the CTF flag, and the player gibs. Map props
 are appended later by the map pipeline through the same list. Only paths that exist in the install are
 written, so the list is safe to feed straight to the converter.
@@ -41,6 +41,23 @@ FIXED = [
     "models/items/medkit_small.mdl", "models/items/medkit_medium.mdl", "models/items/medkit_large.mdl",
     "models/items/ammopack_small.mdl", "models/items/ammopack_medium.mdl", "models/items/ammopack_large.mdl",
     "models/flag/briefcase.mdl",
+]
+# What TF2's menus draw in 3D: the Casual and Competitive medals, the rooms and doors of team and class select, the screen behind
+# the message of the day (the `CModelPanel` and `CBaseModelPanel` panels of the HUD's .res files).
+MENUS = [
+    "models/vgui/12v12_badge.mdl",
+    "models/vgui/competitive_badge.mdl",
+    "models/vgui/ui_team01.mdl",
+    "models/vgui/ui_team01_blue.mdl",
+    "models/vgui/ui_team01_red.mdl",
+    "models/vgui/ui_team01_random.mdl",
+    "models/vgui/ui_team01_spectate.mdl",
+    "models/vgui/ui_arena01.mdl",
+    "models/vgui/ui_arenadoor01.mdl",
+    "models/vgui/ui_class01.mdl",
+    "models/vgui/ui_welcome01_screen.mdl",
+    "models/vgui/versus_doors.mdl",
+    "models/class_menu/random_class_icon.mdl",
 ]
 # buildables that are not part of stock play (reskinned sappers, holiday variants)
 BUILDABLE_SKIP = re.compile(r"/(sd_|breadmonster|p2rec|sapper_xmas)|_animations\.mdl$")
@@ -80,7 +97,7 @@ def default_list(fs, gibs=True):
     want = ["models/player/%s.mdl" % c for c in CLASSES]
     want += ["models/weapons/c_models/c_%s_arms.mdl" % c for c in CLASSES]
     want += stock_weapon_models(fs)
-    want += FIXED
+    want += FIXED + MENUS
     want += sorted(n for n in names if n.startswith("models/buildables/") and not BUILDABLE_SKIP.search(n))
     if gibs:
         want += sorted(n for n in names if re.match(r"models/player/gibs/[a-z]+gib\d+\.mdl$", n))
@@ -97,8 +114,14 @@ def main(argv=None):
     ap.add_argument("--root", required=True)
     ap.add_argument("--out", default="-")
     ap.add_argument("--no-gibs", action="store_true")
+    ap.add_argument("--menus", action="store_true", help="only the models TF2's menus show")
     args = ap.parse_args(argv)
-    paths = default_list(GameFS(args.root), gibs=not args.no_gibs)
+    fs = GameFS(args.root)
+    if args.menus:
+        names = set(fs.names("models/", ".mdl"))
+        paths = [p for p in MENUS if p in names]
+    else:
+        paths = default_list(fs, gibs=not args.no_gibs)
     text = "".join(p + "\n" for p in paths)
     if args.out == "-":
         sys.stdout.write(text)

@@ -291,6 +291,9 @@ function missingTexture(g: CanvasRenderingContext2D, r: ImageOp['rect']) {
   g.restore();
 }
 
+/** The share of an item's square picture its panels show, about the middle (`image_inventory_size`: 128x82). */
+const ITEM_BAND = 82 / 128;
+
 function drawImage(g: CanvasRenderingContext2D, op: ImageOp, images: ImageStore, hideMissing = false) {
   const tex = images.get(op.path);
   if (tex === undefined) return; // still loading: draw nothing this frame
@@ -360,6 +363,25 @@ function drawImage(g: CanvasRenderingContext2D, op: ImageOp, images: ImageStore,
     g.rect(x, y, w, h);
     g.clip();
     g.drawImage(src, 0, 0, img.width * frac, img.height, x, op.rect.y, tex.width * frac, tex.height);
+  } else if (op.tail) {
+    const [tip, low, high] = op.tail;
+    g.beginPath();
+    g.moveTo(tip.x, tip.y);
+    g.lineTo(low.x, low.y);
+    g.lineTo(high.x, high.y);
+    g.closePath();
+    g.clip();
+    // The left edge runs from `high` down to `low`; its middle goes across to the tip.
+    const down = { x: low.x - high.x, y: low.y - high.y };
+    g.transform(tip.x - high.x - down.x / 2, tip.y - high.y - down.y / 2, down.x, down.y, high.x, high.y);
+    g.drawImage(src, 0, 0, 1, 1);
+  } else if (op.item) {
+    // The picture's middle band fills the panel's height; what is left over at its sides is cut off.
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    const side = h / ITEM_BAND;
+    g.drawImage(src, x + (w - side) / 2, y + (h - side) / 2, side, side);
   } else if (op.angle) {
     g.translate(x + w / 2, y + h / 2);
     g.rotate((op.angle * Math.PI) / 180);

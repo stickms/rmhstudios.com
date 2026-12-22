@@ -4,6 +4,7 @@
  * requests, so dragging the seed slider only pays for the composite.
  */
 
+import { fetchFile } from '@/lib/core/fetch-file';
 import { compose, fromRgba, kitTextureUrl, kitUrl, texturesOf, toRgba, type KitScript, type Raster } from './warpaint';
 
 export interface PaintRequest {
@@ -50,13 +51,13 @@ function remember<T>(cache: Map<string, Promise<T>>, key: string, make: () => Pr
 
 const loadScript = (name: string) =>
   remember(scripts, name, async () => {
-    const res = await fetch(kitUrl(name)).catch(() => null);
+    const res = await fetchFile(kitUrl(name)).catch(() => null);
     return res?.ok ? ((await res.json()) as KitScript) : null;
   });
 
 const loadRaster = (path: string) =>
   remember(rasters, path, async () => {
-    const res = await fetch(kitTextureUrl(path)).catch(() => null);
+    const res = await fetchFile(kitTextureUrl(path)).catch(() => null);
     if (!res?.ok) return null;
     // `none`: the group maps hold ids, which a colour conversion would change.
     const bitmap = await createImageBitmap(await res.blob(), {

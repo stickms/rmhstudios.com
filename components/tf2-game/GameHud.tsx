@@ -29,14 +29,14 @@
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { HudGame } from '@/lib/tf2-game/client/hud-state';
+import type { HudGame, HudScoreRow } from '@/lib/tf2-game/client/hud-state';
 import type { HudStore } from '@/lib/tf2-game/client/hud-store';
 import type { GameSettings } from '@/lib/tf2-game/client/settings';
 import { CLASS_MENU_ORDER, TF_CLASS_ENGINEER, TF_CLASS_SPY, enemyTeam } from '@/lib/tf2-game/core/constants';
 import { slotOf, type ImpulseAction } from '@/lib/tf2-game/client/input/actions';
 import type { HudTestKind } from '@/lib/tf2-game/server/match-host';
-import type { TeamChoice } from '@/lib/tf2-game/net/events';
-import { keyLabel } from '@/lib/tf2-game/client/input/keyboard-mouse';
+import type { ClassChoice, TeamChoice } from '@/lib/tf2-game/net/events';
+import { keyLabel, releasePointer } from '@/lib/tf2-game/client/input/keyboard-mouse';
 import { pushImpulse, type InputState } from '@/lib/tf2-game/client/input/input-state';
 import { detectTouchFirst } from '@/lib/tf2-game/client/input/touch';
 import { layoutOverrides } from '@/lib/tf2-game/client/custom-hud/layout';
@@ -69,6 +69,7 @@ import type { MenuCommand, MenuEntry } from '@/lib/tf2-game/client/menus/game-me
 import NetNotices from './NetNotices';
 import './tf2-game.css';
 import { ArrivalSuspense } from '@/components/ui/arrive';
+import type { TfClass } from '@/lib/tf2-loadout/catalog-types';
 
 // The HUD picker and the HUD editor load when first opened.
 const HudPauseView = lazy(() => import('./custom-hud/HudPauseView'));
@@ -84,19 +85,21 @@ export type HudMenu =
   | { kind: 'motd' }
   | { kind: 'mapinfo' }
   | { kind: 'team' }
-  | { kind: 'class' }
+  /** `cls`: the class picked out, back from its loadout. */
+  | { kind: 'class'; cls?: ClassChoice }
   | { kind: 'voice'; menu: 0 | 1 | 2 }
   | { kind: 'chat'; team: boolean }
-  /** `menu`, `settings`, or a pause view's id (`hud`, …). */
-  | { kind: 'pause'; view: string };
+  /** `menu`, `settings`, or a pause view's id (`hud`, …). `cls`: the class whose loadout it is, from the class menu. */
+  | { kind: 'pause'; view: string; cls?: ClassChoice };
 
 /** The HUD editor's live mode: the match is there to look at the HUD in (server/hud-test.ts). */
 export interface LiveTest {
   kind: HudTestKind;
   map: JoinMap;
-  /** The matchmaking dashboard TF2 keeps over the Esc menu. */
   /** The menu behind Esc, in place of this game's own. */
-  escLayer: (api: { resume: () => void; disconnect: () => void; command: (c: MenuCommand) => void }) => ReactNode;
+  escLayer: (api: { resume: () => void; disconnect: () => void; command: (c: MenuCommand) => void; players: readonly HudScoreRow[] }) => ReactNode;
+  /** One class's loadout, opened from the class menu (`EditLoadoutButton`). */
+  loadoutLayer: (cls: TfClass, close: () => void) => ReactNode;
 }
 
 export interface GameHudProps {
@@ -226,6 +229,19 @@ function HudBody({
     if (menu.kind === 'none' && joinOpen) setDismissedJoin(true);
     setMenu(NONE);
   }, [menu.kind, joinOpen, joining, advanceJoin]);
+  // Esc is TF2's own menu whatever screen is up, and closing it goes back to that screen.
+  const behindEsc = useRef<HudMenu>(NONE);
+  const openEsc = useCallback(() => {
+    behindEsc.current = menu.kind === 'team' || menu.kind === 'class' ? menu : NONE;
+    setMenu({ kind: 'pause', view: 'menu' });
+  }, [menu]);
+  const resume = useCallback(() => {
+    setMenu(behindEsc.current);
+    behindEsc.current = NONE;
+  }, []);
+  const loadoutOf = shown.kind === 'pause' && shown.cls !== 'random' ? shown.cls : undefined;
+  // From the class menu, closing it goes back there (`CTFClassMenu::OnEconUIClosed`).
+  const leaveLoadout = useCallback(() => setMenu(loadoutOf ? { kind: 'class', cls: loadoutOf } : { kind: 'pause', view: 'menu' }), [loadoutOf]);
 
   // The developer console (console/Console.tsx): it has the keys while open; the pause menu opens it.
   const consoleOpen = useConsoleOpen(store, game);
@@ -238,6 +254,26 @@ function HudBody({
     input.pdaOpen = pda !== null;
     input.suspended = shown.kind === 'chat' || shown.kind === 'pause' || editorOpen || consoleOpen;
   }, [input, shown.kind, pda, editorOpen, consoleOpen]);
+
+  // A screen that is clicked has the mouse; the game takes it back when the last one closes. (Where the browser
+  // wants a click for that, the game asks for one.)
+  const choosing = tf2 && !!local && !dismissedJoin && (local.team === 0 || (local.team >= 2 && local.cls === 0));
+  const cursor =
+    choosing ||
+    shown.kind === 'motd' ||
+    shown.kind === 'mapinfo' ||
+    shown.kind === 'team' ||
+    shown.kind === 'class' ||
+    shown.kind === 'pause' ||
+    editorOpen ||
+    consoleOpen;
+  const hadCursor = useRef(false);
+  useEffect(() => {
+    if (touch || !input) return;
+    if (cursor) releasePointer();
+    else if (hadCursor.current) onCapture?.();
+    hadCursor.current = cursor;
+  }, [cursor, touch, input, onCapture]);
 
   // The pause menu, or the HUD editor over the match: offline play stops, online play goes on.
   // Single-player also pauses while the developer console is up, as Source does.
@@ -321,6 +357,9 @@ function HudBody({
     [shown, pda, store, disguiseTeam, hudTeamKeys, pickTeam, local?.engineer, input],
   );
 
+  const toEscMenu = useCallback(() => setMenu({ kind: 'pause', view: 'menu' }), []);
+  // Options and the console are windows over TF2's menu: closing one leaves the menu.
+  const leavePause = live && shown.kind === 'pause' && shown.view !== 'menu' ? toEscMenu : resume;
   // Impulses from the input layer (keyboard, gamepad, touch).
   useEffect(() => {
     return store.onImpulse((a: ImpulseAction) => {
@@ -328,8 +367,10 @@ function HudBody({
       if (editorOpen) return;
       const slot = slotOf(a);
       if (a === 'menu') {
-        if (shown.kind !== 'none') close();
-        else setMenu({ kind: 'pause', view: 'menu' });
+        if (loadoutOf) leaveLoadout();
+        else if (shown.kind === 'pause') leavePause();
+        else if (shown.kind === 'voice' || shown.kind === 'chat') close();
+        else openEsc();
         return;
       }
       if (shown.kind === 'pause' || shown.kind === 'chat') return;
@@ -377,7 +418,7 @@ function HudBody({
           break;
       }
     });
-  }, [store, shown, pda, tf2, close, pickMenuItem, editorOpen, openSelect, pickedClass, currentTeam]);
+  }, [store, shown, pda, tf2, close, leavePause, openEsc, loadoutOf, leaveLoadout, pickMenuItem, editorOpen, openSelect, pickedClass, currentTeam]);
 
   // Keys with no binding action: 0 (cancel; the stand-in class menu's random class) and - (the disguise kit's team) while a menu has the keys.
   useEffect(() => {
@@ -470,7 +511,7 @@ function HudBody({
     (c: MenuCommand) => {
       switch (c) {
         case 'resume':
-          setMenu(NONE);
+          resume();
           break;
         case 'editor':
           setMenu(NONE);
@@ -500,9 +541,8 @@ function HudBody({
           break;
       }
     },
-    [setEditorOpen, devConsole, onDisconnect, openSelect],
+    [setEditorOpen, devConsole, onDisconnect, openSelect, resume],
   );
-  const toEscMenu = useCallback(() => setMenu({ kind: 'pause', view: 'menu' }), []);
   const escMenuOpen = tf2 && shown.kind === 'pause' && shown.view === 'menu';
   const loadoutOpen = tf2 && shown.kind === 'pause' && shown.view === 'loadout';
 
@@ -559,7 +599,7 @@ function HudBody({
       else if (a.kind === 'class') {
         store.send({ kind: 'class', cls: a.cls });
         setMenu(NONE);
-      } else if (a.kind === 'loadout') setMenu({ kind: 'pause', view: 'loadout' });
+      } else if (a.kind === 'loadout') setMenu({ kind: 'pause', view: 'loadout', cls: a.cls });
       else close();
     },
     [store, close, pickTeam],
@@ -645,6 +685,7 @@ function HudBody({
           kind="class"
           state={state}
           team={local.team >= 2 ? local.team : 2}
+          start={shown.cls}
           fallbackTokens={hudFallbackTokens}
           onAction={onHudMenu}
           onClose={close}
@@ -670,19 +711,21 @@ function HudBody({
           inGame
           entries={escEntries}
           onCommand={onEscCommand}
-          onBack={() => setMenu(NONE)}
+          onBack={resume}
           title={t('paused', { defaultValue: 'Paused' })}
           subscribeImpulses={store.onImpulse as (fn: (a: string) => void) => () => void}
         />
       ) : null}
-      {escMenuOpen && live ? live.escLayer({ resume: () => setMenu(NONE), disconnect: onDisconnect, command: onEscCommand }) : null}
+      {escMenuOpen && live ? live.escLayer({ resume, disconnect: onDisconnect, command: onEscCommand, players: state.scoreboard }) : null}
       {customHud && shown.kind === 'motd' ? <Motd art={customHud} onNext={close} /> : null}
       {customHud && mapPage && shown.kind === 'mapinfo' ? (
         <MapInfo art={customHud} map={mapPage} onNext={close} onBack={live ? () => setJoinStep('motd') : close} />
       ) : null}
-      {loadoutOpen ? (
+      {loadoutOpen && loadoutOf && live ? (
+        live.loadoutLayer(loadoutOf, leaveLoadout)
+      ) : loadoutOpen ? (
         <ArrivalSuspense fallback={<p className="tf2m-loadout-note">{t('hud_loading', { defaultValue: 'Loading…' })}</p>}>
-          <LoadoutPauseView onClose={toEscMenu} />
+          <LoadoutPauseView onClose={leaveLoadout} />
         </ArrivalSuspense>
       ) : null}
       <PauseMenu
@@ -691,7 +734,7 @@ function HudBody({
         game={game}
         settings={settings}
         onSettings={onSettingsChange}
-        onResume={() => setMenu(NONE)}
+        onResume={leavePause}
         onChangeTeam={tf2 ? () => openSelect('team') : undefined}
         onChangeClass={tf2 && local && local.team >= 2 ? () => openSelect('class') : undefined}
         onDisconnect={onDisconnect}

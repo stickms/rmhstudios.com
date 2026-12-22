@@ -9,7 +9,8 @@
  * Bytes are fetched on demand (`setEnsure`) since the base ships hundreds of
  * textures that no single page needs. Each result is decoded once and cached;
  * a texture that cannot be found or decoded is remembered as missing (drawn as
- * the engine's pink/black checkerboard) until `invalidate`.
+ * the engine's pink/black checkerboard) until `invalidate`. One whose bytes could not be fetched is not
+ * missing: it is asked for again a little later.
  */
 
 import { decodeUtf8 } from '../util/sha1';
@@ -35,6 +36,8 @@ export interface Texture {
 
 const DIRECT_EXTENSIONS = ['png', 'jpg', 'jpeg', 'vtf'] as const;
 const MAX_PATCH_DEPTH = 4;
+/** How long after a failed fetch a texture is asked for again. */
+const ASK_AGAIN = 5000;
 
 /** Bake the material's colour/alpha rules into the pixels so drawing is a plain blit. */
 export function applyMaterial(data: Uint8ClampedArray, info: MaterialInfo | null): void {
@@ -96,17 +99,26 @@ export class ImageStore {
     if (this.cache.has(path)) return this.cache.get(path);
     if (!this.ready) return undefined;
     if (!this.pending.has(path)) {
-      const p = this.resolve(path).then((tex) => {
-        this.cache.set(path, tex);
-        this.pending.delete(path);
-        this.onChange();
-      });
+      const p = this.resolve(path).then(
+        (tex) => {
+          this.cache.set(path, tex);
+          this.pending.delete(path);
+          this.onChange();
+        },
+        () => {
+          // Not told apart from "still loading" by whoever draws it; the repaint asks again.
+          setTimeout(() => {
+            this.pending.delete(path);
+            this.onChange();
+          }, ASK_AGAIN);
+        },
+      );
       this.pending.set(path, p);
     }
     return undefined;
   }
 
-  /** Bytes for a project path, fetching on demand. Material paths are case-insensitive in the engine; the base is lower-case. */
+  /** Bytes for a project path, fetching on demand; throws when they could not be fetched. Material paths are case-insensitive in the engine; the base is lower-case. */
   private async bytes(path: string): Promise<Uint8Array | undefined> {
     const candidates = path === path.toLowerCase() ? [path] : [path, path.toLowerCase()];
     for (const p of candidates) {
@@ -114,15 +126,18 @@ export class ImageStore {
       if (have) return have;
     }
     if (!this.ensure) return undefined;
+    let failed: { error: unknown } | null = null;
     for (const p of candidates) {
       try {
         await this.ensure([p]);
-      } catch {
+      } catch (error) {
+        failed = { error };
         continue;
       }
       const got = this.lookup(p);
       if (got) return got;
     }
+    if (failed) throw failed.error;
     return undefined;
   }
 

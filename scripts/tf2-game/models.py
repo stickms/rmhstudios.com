@@ -1178,6 +1178,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--state", help="the channel's published state (publish.ts state)")
     ap.add_argument("--prev-index", help="the published mdl/index.json: a model that fails keeps its old entry")
+    ap.add_argument("--index", default="mdl/index.json", help="the index's name (a second list in the same folder)")
     ap.add_argument("--search", default="tf,hl2", help="game directories in priority order")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--force", action="store_true")
@@ -1223,7 +1224,7 @@ def main(argv=None):
         if (n + 1) % 100 == 0:
             print("models", n + 1, "/", len(paths), flush=True)
     body = json.dumps(finite(index), separators=(",", ":"), sort_keys=True).encode()
-    write(args.out, "mdl/index.json", body, wanted)
+    write(args.out, args.index, body, wanted)
     save_json(os.path.join(args.out, "wanted.json"), wanted)
     save_json(os.path.join(args.out, "failed.json"), failed)
     seen = sorted(set(UNTEXTURED))

@@ -40,6 +40,11 @@ installServerFnRetry();
 // stay on the compositor between loops (see lib/animation-iteration-guard.ts).
 installAnimationIterationGuard();
 
+// Zod tries `new Function` once to see whether it may compile its schemas. The site's policy refuses it (lib/csp), so
+// each page that parses anything logged a policy error. This is zod's own global setting, read when a schema is made;
+// zod itself stays out of this bundle.
+Object.assign(globalThis, { __zod_globalConfig: { jitless: true } });
+
 startTransition(() => {
   hydrateRoot(
     document,

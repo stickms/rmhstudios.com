@@ -4275,8 +4275,8 @@ and
   - condition overlays, scope, crosshair, damage numbers and wedges (`view-elements.ts`).
 
   A texture the asset sync has not published yet draws nothing in game. The chat entry stays a real text field.
-- **Known differences from TF2:** 3D parts inside a panel are skipped, every weapon has the default crosshair, and there
-  are no avatars, killstreaks, votes, Eureka menu or chat filters. A payload track shows no hills, and the arena win
+- **Known differences from TF2:** 3D parts inside a panel are drawn in the menus and skipped in the in-game HUD, every
+  weapon has the default crosshair, and there are no avatars, killstreaks, running votes, Eureka menu or chat filters. A payload track shows no hills, and the arena win
   panel's stats are not networked.
 - **Menus
   follow

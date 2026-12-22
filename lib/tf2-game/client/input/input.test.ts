@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IN_ATTACK,
   IN_ATTACK2,
@@ -26,7 +26,7 @@ import {
   setHeld,
 } from './input-state';
 import { dragToLook, floatingOrigin, isTouchFirst, knobOffset, stickVector } from './touch';
-import { keyLabel } from './keyboard-mouse';
+import { KeyboardMouseInput, keyLabel, releasePointer } from './keyboard-mouse';
 
 const settings = defaultSettings('tf2');
 const angles = () => ({
@@ -83,6 +83,54 @@ describe('key bindings', () => {
     expect(keyLabel('Digit7')).toBe('7');
     expect(slotOf('slot4')).toBe(4);
     expect(slotOf('lastinv')).toBe(0);
+  });
+});
+
+describe('Esc while the mouse is captured', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** A page the browser takes the pointer back from: it never sees that Esc as a key. */
+  const page = () => {
+    const doc = Object.assign(new EventTarget(), { pointerLockElement: null as unknown, focused: true, hasFocus: () => doc.focused, exitPointerLock: () => lose() });
+    const lose = () => {
+      doc.pointerLockElement = null;
+      doc.dispatchEvent(new Event('pointerlockchange'));
+    };
+    const win = new EventTarget();
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', win);
+    const target = new EventTarget() as HTMLElement;
+    const state = createInputState();
+    const input = new KeyboardMouseInput({ target, state, getSettings: () => ({ keybinds: defaultKeybinds('tf2'), rawInput: true }) });
+    input.attach();
+    const take = () => {
+      doc.pointerLockElement = target;
+      doc.dispatchEvent(new Event('pointerlockchange'));
+    };
+    const key = () => win.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code: 'Escape', repeat: false }));
+    return { doc, state, take, lose, key, menus: () => drainImpulses(state).filter((a) => a === 'menu').length };
+  };
+
+  it('opens the menu when the browser ends the capture, once', () => {
+    const p = page();
+    p.take();
+    p.lose();
+    // Some browsers hand the page the key as well.
+    p.key();
+    expect(p.menus()).toBe(1);
+  });
+
+  it('does nothing when the page let go itself, another window took over, or a menu is open', () => {
+    const p = page();
+    p.take();
+    releasePointer();
+    p.take();
+    p.doc.focused = false;
+    p.lose();
+    p.doc.focused = true;
+    p.take();
+    p.state.suspended = true;
+    p.lose();
+    expect(p.menus()).toBe(0);
   });
 });
 

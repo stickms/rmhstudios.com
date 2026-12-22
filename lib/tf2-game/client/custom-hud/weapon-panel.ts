@@ -82,11 +82,11 @@ export function weaponElement(env: ElementEnv): HudElement | null {
             },
           });
         if (icons[i]) {
-          const side = at.h;
           ops.push({
             t: 'image',
-            rect: { x: at.x + Math.trunc((at.w - side) / 2), y: at.y + units(env, 5) - Math.trunc(units(env, 5) / 2), w: side, h: side },
+            rect: { ...at, y: at.y + units(env, 5) - Math.trunc(units(env, 5) / 2) },
             path: itemIconPath(w.defindex),
+            item: true,
           });
         }
         ops.push(...nameOps(env, w.name, at));

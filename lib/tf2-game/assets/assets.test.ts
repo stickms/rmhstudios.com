@@ -268,6 +268,23 @@ describe('channels and the sync workflow', () => {
     }
   });
 
+  it('publishes the menus’ shapes beside the full models, under names of their own', () => {
+    const job = workflow.slice(workflow.indexOf('\n  menu-shapes:'));
+    // The free server's files: no login, and no secret but the bucket's.
+    expect(job).toContain('+login anonymous +app_update 232250');
+    expect(job).not.toMatch(/STEAM_(USER|PASS)/);
+    expect(job).toContain('--index mdl/menu-shapes.json');
+    expect(job).not.toContain('mdl/_state.json');
+    expect(isSafeGameAssetPath('mdl/menu-shapes.json')).toBe(true);
+    const list = readFileSync(path.resolve(import.meta.dirname, '../../../scripts/tf2-game/model-list.py'), 'utf8');
+    const base = path.resolve(import.meta.dirname, '../../../public/tf2-hud/base/resource/ui');
+    for (const file of ['teammenu.res', 'classselection.res']) {
+      const models = [...readFileSync(path.join(base, file), 'latin1').matchAll(/"modelname"\s+"(models\/[^"]+)"/gi)].map((m) => m[1].toLowerCase());
+      expect(models.length, file).toBeGreaterThan(0);
+      for (const model of models) expect(list, file).toContain(model);
+    }
+  });
+
   it('keeps every state key distinct and under its game prefix', () => {
     const keys = Object.values(GAME_ASSET_CHANNELS).map(channelStateKey);
     expect(new Set(keys).size).toBe(keys.length);

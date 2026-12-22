@@ -44,6 +44,7 @@ import type { HudStore } from '@/lib/tf2-game/client/hud-store';
 import { devConsoleEnabled, type GameSettings } from '@/lib/tf2-game/client/settings';
 import type { InputState } from '@/lib/tf2-game/client/input/input-state';
 import { releaseAll } from '@/lib/tf2-game/client/input/input-state';
+import { releasePointer } from '@/lib/tf2-game/client/input/keyboard-mouse';
 import { mouseCode } from '@/lib/tf2-game/client/input/actions';
 import { detectTouchFirst } from '@/lib/tf2-game/client/input/touch';
 import { commonPrefix } from '@/lib/tf2-game/console/core';
@@ -203,7 +204,7 @@ export default function Console({ game, store, input, settings, onSettingsChange
       con.releaseKeys();
       if (input) releaseAll(input);
       returnFocus.current = document.activeElement;
-      if (document.pointerLockElement) document.exitPointerLock();
+      releasePointer();
       inputRef.current?.focus({ preventScroll: true });
     } else {
       setEditing(null);
