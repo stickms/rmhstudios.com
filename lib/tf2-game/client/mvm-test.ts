@@ -12,13 +12,23 @@ import type { HudMvm, HudMvmEnemy, HudMvmPhase } from './hud-state';
 export const MVM_PHASES: readonly HudMvmPhase[] = ['setup', 'wave', 'tank', 'complete'];
 
 /** How long each part lasts when nobody holds it (seconds). */
-export const MVM_PHASE_SECONDS: Readonly<Record<HudMvmPhase, number>> = { setup: 20, wave: 45, tank: 25, complete: 12 };
+export const MVM_PHASE_SECONDS: Readonly<Record<HudMvmPhase, number>> = { setup: 20, wave: 45, tank: 25, complete: 16 };
 /** A robot falls on its own this often (seconds), so the bar moves without a shot. */
 const ATTRITION_SECONDS = 2.5;
 const CREDITS_PER_ROBOT = 25;
 const START_CREDITS = 400;
 const WAVE_BONUS = 100;
 const TANK_CREDITS = 500;
+const MISSED = 75;
+/** Spies come in this far into the wave, and one of them is found every few seconds. */
+const SPIES_AT = 8;
+const SPY_SECONDS = 4;
+/** The bomb: how long its carrier takes to the next upgrade, and how long it lies about after the last. */
+const UPGRADE_SECONDS = 10;
+const BOMB_LOOP = UPGRADE_SECONDS * 3 + 8;
+const BOMB_DOWN = 5;
+/** The tank's last seconds at the hatch. */
+const ALARM_SECONDS = 8;
 
 interface WaveDef {
   enemies: readonly HudMvmEnemy[];
@@ -30,7 +40,7 @@ const WAVES: readonly WaveDef[] = [
     enemies: [
       { icon: 'scout', count: 14, kind: 'normal' },
       { icon: 'soldier', count: 8, kind: 'normal' },
-      { icon: 'spy', count: 4, kind: 'support' },
+      { icon: 'spy', count: 4, kind: 'mission' },
     ],
   },
   {
@@ -39,7 +49,7 @@ const WAVES: readonly WaveDef[] = [
       { icon: 'medic', count: 4, kind: 'normal' },
       { icon: 'pyro', count: 12, kind: 'normal' },
       { icon: 'demo', count: 8, kind: 'normal', crit: true },
-      { icon: 'spy', count: 4, kind: 'support' },
+      { icon: 'spy', count: 4, kind: 'mission' },
     ],
   },
   {
@@ -48,8 +58,8 @@ const WAVES: readonly WaveDef[] = [
       { icon: 'heavy', count: 10, kind: 'normal' },
       { icon: 'scout', count: 16, kind: 'normal' },
       { icon: 'demo', count: 8, kind: 'normal' },
-      { icon: 'pyro', count: 6, kind: 'support' },
-      { icon: 'spy', count: 4, kind: 'support' },
+      { icon: 'pyro', count: 6, kind: 'support', limited: true },
+      { icon: 'spy', count: 4, kind: 'mission' },
     ],
   },
 ];
@@ -125,7 +135,13 @@ export class MvmTest {
     let gone = between ? 0 : this.fallen(waveAge, total);
     const remaining = total - gone;
     // They fall in the order the icons are listed.
+    const spies = Math.floor((waveAge - SPIES_AT) / SPY_SECONDS);
+    const bomb = waveAge % BOMB_LOOP;
+    const carried = bomb < BOMB_LOOP - BOMB_DOWN;
     const enemies = def.enemies.map((e) => {
+      if (e.kind === 'mission' && !between) return { ...e, count: spies < 0 ? 0 : Math.max(0, e.count - spies) };
+      // Limited support is out for the middle of the wave.
+      if (e.limited) return { ...e, active: !between && waveAge > 15 && waveAge < 40 };
       if (!counted(e)) return { ...e };
       const lost = Math.min(e.count, gone);
       gone -= lost;
@@ -140,11 +156,21 @@ export class MvmTest {
       total,
       credits: this.credits,
       worldCredits: this.phase === 'wave' || this.phase === 'tank' ? 25 * (1 + (Math.floor(age / 4) % 5)) : 0,
+      missed: this.phase === 'tank' || this.phase === 'complete' ? MISSED : 0,
+      ...(between
+        ? {}
+        : {
+            spiesAge: spies < 0 ? null : waveAge - SPIES_AT,
+            bombCarried: carried,
+            bombAlarm: this.phase === 'tank' && length - loop < ALARM_SECONDS,
+            bombLevel: carried ? Math.min(3, Math.floor(bomb / UPGRADE_SECONDS)) : 0,
+            bombUpgrade: carried ? (bomb % UPGRADE_SECONDS) / UPGRADE_SECONDS : 0,
+          }),
       startsIn: this.phase === 'setup' ? Math.max(0, length - loop) : null,
       bosses: this.phase === 'tank' ? [{ icon: 'tank', health: Math.max(0.02, 1 - loop / length) }] : [],
       summary:
         this.phase === 'complete'
-          ? { collected: total * CREDITS_PER_ROBOT - 75, missed: 75, bonus: WAVE_BONUS, age: loop }
+          ? { collected: total * CREDITS_PER_ROBOT - MISSED, missed: MISSED, bonus: WAVE_BONUS, age: loop }
           : null,
     };
   }

@@ -38,7 +38,8 @@ from srctex import parse_vmt, texture_path
 
 KEEP_SCRIPTS = ["scripts/hudlayout.res", "scripts/hudanimations_manifest.txt",
                 "scripts/hudanimations_tf.txt", "scripts/mod_textures.txt"]
-KEEP_MATERIAL_DIRS = ["vgui", "hud", "console", "logo"]
+# sprites/obj_icons: the control points' icons, which only code names (custom-hud/control-points.ts).
+KEEP_MATERIAL_DIRS = ["vgui", "hud", "console", "logo", "sprites/obj_icons"]
 TEXT_EXT = re.compile(r"\.(res|txt|menu)$", re.I)
 IMAGE_KEYS = re.compile(
     r'"(?:image|icon|fg_image|bg_image|image_default|image_armed|image_selected|teambg_\d+|iconimage|texture|texturename|material|image_[a-z]+)"\s+"([^"\n]+)"', re.I)
@@ -55,12 +56,28 @@ HL2_MENU_FILES = ["scripts/kb_act.lst"]
 ENGINE_LANGUAGE_PREFIXES = ["valve", "gameui"]
 # resource/ files no HUD reads: closed captions and the war paint / item names.
 SKIP_RESOURCE = re.compile(r"^resource/(?:closecaption_|subtitles_|tf_proto_obj_defs_)", re.I)
-BASE_VERSION = 4  # bump when the selection above changes
+# What the game's code draws over the view (lib/tf2-game/client/custom-hud/view-elements.ts): no HUD file names them.
+SCREEN_OVERLAYS = ["imcookin", "invuln_overlay_red", "invuln_overlay_blue", "jarate_overlay", "milk_screen",
+                   "bleed_overlay", "stealth_overlay", "gas_overlay", "dodge_overlay"]
+SHEET_FILES = re.compile(r'"file"\s+"([^"\n]+)"', re.I)
+BASE_VERSION = 5  # bump when the selection above changes
 
 
 def wanted_resource(name):
     """Whether a file under resource/ belongs in the HUD base."""
     return not SKIP_RESOURCE.match(name)
+
+
+def kept_materials(fs):
+    """Every material in the folders the HUD draws from."""
+    return {n for d in KEEP_MATERIAL_DIRS for n in fs.all_names("materials/%s/" % d, ".vmt")}
+
+
+def code_materials(mod_textures):
+    """The materials only code names: the sheets of mod_textures.txt (crosshairs, icons) and the screen overlays."""
+    sheets = {norm(["materials"] + m.group(1).lower().replace("\\", "/").split("/")) + ".vmt"
+              for m in SHEET_FILES.finditer(mod_textures)}
+    return sheets | {"materials/effects/%s.vmt" % n for n in SCREEN_OVERLAYS}
 
 
 def language_files():
@@ -199,10 +216,8 @@ def main():
             files["hl2/" + n] = data
     for n in fs.all_names("scripts/screens/"):
         take(n)
-    vmts = set()
-    for d in KEEP_MATERIAL_DIRS:
-        for n in fs.all_names("materials/%s/" % d, ".vmt"):
-            vmts.add(n)
+    vmts = code_materials(files.get("scripts/mod_textures.txt", b"").decode("utf-8", "ignore"))
+    vmts |= kept_materials(fs)
     named = set()
     for n, data in list(files.items()):
         if TEXT_EXT.search(n):

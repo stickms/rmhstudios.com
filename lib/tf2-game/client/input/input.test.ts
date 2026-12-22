@@ -202,6 +202,14 @@ describe('buildUserCmd', () => {
     pushImpulse(s, 'slot3');
     expect(drainImpulses(s)).toEqual(['slot3']);
     expect(buildUserCmd(s, angles(), settings).weaponSelect).toBe(0);
+    // A PDA's menu has the number keys only: the last weapon and the wheel still put it away.
+    s.pdaOpen = true;
+    pushImpulse(s, 'slot3');
+    expect(s.weaponSelect).toBe(0);
+    pushImpulse(s, 'lastinv');
+    expect(s.weaponStep).toBe('last');
+    s.weaponStep = null;
+    s.pdaOpen = false;
     s.menuOpen = false;
     s.suspended = true;
     setHeld(s, 'key', 'attack', true);

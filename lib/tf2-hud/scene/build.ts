@@ -18,6 +18,7 @@ import { ALPHA_KEY } from '../anim/style';
 import { placeholderFor } from '../placeholders';
 import type { CondEnv } from '../scheme/cond';
 import { borderOf, pickFont, resolveColor, type Rgba, type Scheme } from '../scheme/scheme';
+import { lineWidthOf } from './paint';
 import type { DrawOp, FitFont, HAlign, ImageOp, PanelNode, Scene, TextOp, VAlign } from './types';
 
 export interface SceneContext {
@@ -90,6 +91,8 @@ export const FILL_KEY = '_rmh_fill_y';
 /** Scene-only keys like it: a compass's heading in degrees, and how much of the timer's ring is left (0–1). */
 export const ANGLE_KEY = '_rmh_angle';
 export const RING_KEY = '_rmh_ring';
+/** Scene-only: what the game's code has put in a text box or shows as a drop-down's choice. */
+export const TEXT_KEY = '_rmh_text';
 
 /* ───────────────────────── parse cache ───────────────────────── */
 
@@ -238,7 +241,8 @@ export function kindOf(control: string): Kind {
 
 /* ───────────────────────── helpers ───────────────────────── */
 
-const ROUNDED_RADIUS = 8; // virtual units, scaled
+/** `Panel::GetCornerTextureSize`: half of 8 virtual units, at least the corner texture's own 8 pixels. */
+const cornerRadius = (scale: number) => Math.max(8, Math.trunc(Math.trunc(8 * scale) / 2));
 
 /** Resolve a materials path as `ImagePanel` does: rooted at `materials/vgui/`. */
 export function imagePath(raw: string): string {
@@ -357,23 +361,32 @@ function fitFonts(ctx: SceneContext, label: KvNode): FitFont[] | undefined {
   return names.length ? names.map((n) => fontOf(ctx, n)) : undefined;
 }
 
-function textOp(ctx: SceneContext, props: Props, rect: Rect, text: string, color: Rgba): TextOp {
+/** `wide` of a button's text inset when its file gives none (`Button::ApplySettings`), in virtual units. */
+const BUTTON_INSET = 6;
+
+function textOp(ctx: SceneContext, props: Props, rect: Rect, text: string, color: Rgba, button = false): TextOp {
   const scale = screenScale(ctx.screen);
   const { h, v } = parseAlignment(props.get('textalignment'));
-  const proportionalInset = props.bool('use_proportional_insets', false);
-  const insetScale = proportionalInset ? scale : 1;
+  const proportional = props.bool('use_proportional_insets', false);
   const centerWrap = props.bool('centerwrap', false);
+  const insetX = props.has('textinsetx')
+    ? Math.trunc(props.num('textinsetx', 0) * (proportional ? scale : 1))
+    : button
+      ? Math.trunc(BUTTON_INSET * scale)
+      : 0;
+  const insetY = props.num('textinsety', 0);
   return {
     t: 'text',
     rect,
-    text,
+    text: props.bool('allcaps', false) ? text.toUpperCase() : text,
     color,
     ...fontOf(ctx, props.get('font')),
-    align: centerWrap ? 'center' : h,
+    align: h,
     valign: v,
     wrap: props.bool('wrap', false) || centerWrap,
-    insetX: props.num('textinsetx', 0) * insetScale,
-    insetY: props.num('textinsety', 0) * insetScale,
+    ...(centerWrap ? { centerWrap } : {}),
+    insetX,
+    insetY: proportional ? Math.ceil(insetY * scale - 1e-6) : Math.trunc(insetY),
   };
 }
 
@@ -390,13 +403,15 @@ function opsFor(
 ): DrawOp[] {
   const ops: DrawOp[] = [];
   const scale = screenScale(ctx.screen);
-  const bgType = props.num('paintbackgroundtype', 0);
-  const radius = bgType === 2 ? ROUNDED_RADIUS * scale : 0;
+  const border = borderOf(ctx.scheme, props.get('border_default') ?? props.get('border') ?? (kind === 'button' ? 'ButtonBorder' : undefined));
+  // The panel's border says how its background is filled (`Panel::SetBorder`), over the panel's own key.
+  const bgType = border ? border.backgroundType : props.num('paintbackgroundtype', 0);
+  const radius = bgType === 2 ? cornerRadius(scale) : 0;
 
   // Background
   const bg =
     kind === 'button'
-      ? colorProp(ctx, props, 'defaultbgcolor_override', 'bgcolor_override')
+      ? (colorProp(ctx, props, 'defaultbgcolor_override', 'bgcolor_override') ?? resolveColor(ctx.scheme, 'Button.BgColor'))
       : colorProp(ctx, props, 'bgcolor_override');
   if (bg && bg.a > 0 && props.bool('paintbackground', true)) {
     ops.push({
@@ -417,8 +432,9 @@ function opsFor(
   }
 
   // Border
-  const border = borderOf(ctx.scheme, props.get('border') ?? props.get('border_default'));
-  if (border?.image) {
+  if (!props.bool('paintborder', true)) {
+    // Its colours and shape still apply above; the lines do not draw.
+  } else if (border?.image) {
     // A scalable-image border (vgui ScalableImageBorder) paints its nine-slice texture over the panel.
     const path = imagePath(border.image.name);
     images.add(path);
@@ -430,6 +446,7 @@ function opsFor(
         src: border.image.srcCorner,
         draw: [Math.trunc(border.image.drawCorner[0] * scale), Math.trunc(border.image.drawCorner[1] * scale)],
       },
+      ...(border.image.color ? { tint: resolveColor(ctx.scheme, border.image.color) ?? { r: 0, g: 0, b: 0, a: 0 } } : {}),
     });
   } else if (border) {
     const colors = (layers: typeof border.left) =>
@@ -497,7 +514,11 @@ function opsFor(
               ],
             }
           : undefined;
-      // ImagePanel `rotation`: 1 clockwise, 2 anticlockwise, 3 upside down.
+      const scaled = props.bool('scaleimage', false) || control.toLowerCase() === 'scalableimagepanel';
+      const tileAll = props.bool('tileimage', false);
+      const across = props.bool('tilehorizontally', tileAll);
+      const down = props.bool('tilevertically', tileAll);
+      const tile = scaled || !(across || down) ? undefined : across && down ? 'both' : across ? 'x' : 'y';
       const turn = props.num('rotation', 0);
       const rotate = turn === 1 || turn === 2 || turn === 3 ? turn : undefined;
       // CTFArrowPanel's picture is the code's: a compass, grey until a flag gives it a team.
@@ -505,7 +526,8 @@ function opsFor(
       const angle = props.num(ANGLE_KEY, 0);
       addImage(classImage ?? teamImage ?? props.get('image') ?? props.get('icon') ?? compass, {
         tint: colorProp(ctx, props, 'drawcolor'),
-        native: !props.bool('scaleimage', false) && !nine,
+        native: !scaled && !tile && !nine,
+        ...(tile && !nine ? { tile } : {}),
         ...(nine ? { nine } : {}),
         ...(rotate ? { rotate } : {}),
         ...(angle ? { angle } : {}),
@@ -560,20 +582,27 @@ function opsFor(
       if (raw !== undefined && raw !== '') {
         const color =
           colorProp(ctx, props, 'defaultfgcolor_override', 'fgcolor_override', 'fgcolor') ??
+          (kind === 'button' ? resolveColor(ctx.scheme, 'Button.TextColor') : undefined) ??
           resolveColor(ctx.scheme, 'Label.TextColor') ??
           WHITE;
-        ops.push(textOp(ctx, props, rect, substitute(ctx, raw), color));
+        ops.push(textOp(ctx, props, rect, substitute(ctx, raw), color, kind === 'button'));
       }
       break;
     }
     case 'check':
     case 'radio': {
       const box = Math.min(rect.h, 14 * scale);
+      const gap = 4 * scale;
+      // The box is the first of the label's two images: both move with its alignment.
+      const words = props.get('labeltext') ?? props.get('text');
+      const label = words ? textOp(ctx, props, rect, substitute(ctx, words), colorProp(ctx, props, 'fgcolor_override', 'fgcolor') ?? WHITE) : undefined;
+      const room = rect.w - box - gap - (label ? lineWidthOf(label.text, label) : 0);
+      const shift = !label || label.align === 'left' ? 0 : Math.max(0, label.align === 'right' ? room : room / 2);
       const by = rect.y + (rect.h - box) / 2;
       ops.push({
         t: 'outline',
         rect: {
-          x: rect.x,
+          x: rect.x + shift,
           y: by,
           w: box,
           h: box,
@@ -586,26 +615,24 @@ function opsFor(
         },
         dashed: false,
       });
-      const raw = props.get('labeltext') ?? props.get('text');
-      if (raw) {
-        const color = colorProp(ctx, props, 'fgcolor_override', 'fgcolor') ?? WHITE;
-        ops.push(
-          textOp(
-            ctx,
-            props,
-            {
-              ...rect,
-              x: rect.x + box + 4 * scale,
-              w: rect.w - box - 4 * scale,
-            },
-            substitute(ctx, raw),
-            color,
-          ),
-        );
-      }
+      if (label) ops.push({ ...label, align: 'left', rect: { ...rect, x: rect.x + shift + box + gap, w: rect.w - shift - box - gap } });
       break;
     }
     case 'input': {
+      const words = props.get(TEXT_KEY);
+      if (words !== undefined) {
+        // What the game has put in the box: one line, centred down it, 3 pixels in (TextEntry's DRAW_OFFSET_X).
+        const color = colorProp(ctx, props, 'fgcolor_override', 'fgcolor') ?? resolveColor(ctx.scheme, 'TextEntry.TextColor') ?? WHITE;
+        const arrow = control.toLowerCase() === 'combobox' ? Math.round(rect.h * 0.8) : 0;
+        const line = { valign: 'middle', insetX: 3, insetY: 0 } as const;
+        if (words) ops.push({ ...textOp(ctx, props, { ...rect, w: rect.w - arrow }, words, color), ...line, align: 'left' });
+        if (arrow) {
+          // ComboBoxButton's Marlett arrow.
+          const at = { ...rect, x: rect.x + rect.w - arrow, w: arrow };
+          ops.push({ ...textOp(ctx, props, at, '\u25be', color), ...line, align: 'center', insetX: 0 });
+        }
+        break;
+      }
       ops.push({
         t: 'outline',
         rect,
@@ -700,6 +727,16 @@ export function embeddedFileFor(control: string | undefined, name: string): stri
   return (control ? EMBEDDED_BY_CONTROL[control.toLowerCase()] : undefined) ?? EMBEDDED_BY_NAME[name.toLowerCase()];
 }
 
+/**
+ * The class of a panel the game's code makes itself, whose block names none (the main menu's `TFCharacterImage`
+ * has its `ControlName` commented out): told from the keys only that class reads.
+ */
+function madeByCode(name: string, props: Props): string {
+  if (props.has('labeltext')) return props.has('command') ? 'CExButton' : 'Label';
+  if (/^avatar/i.test(name)) return 'CAvatarImagePanel';
+  return props.has('scaleimage') || props.has('image') ? 'ImagePanel' : 'Panel';
+}
+
 /** The `ControlName` of a block, read without building its props. */
 function controlOf(e: KvNode, env: CondEnv): string | undefined {
   for (const c of activeEntries(e, env)) {
@@ -722,6 +759,27 @@ export function embeddedFilesOf(text: string, env: CondEnv): string[] {
   };
   if (top?.children) walk(activeEntries(top, env), 0);
   return [...out];
+}
+
+/** One file's panels, and where the file is in the list being drawn. */
+interface PaintGroup {
+  z: number;
+  order: number;
+}
+
+const PLAYER_CLASS_FILE = 'resource/ui/hudplayerclass.res';
+const PLAYER_HEALTH_FILE = 'resource/ui/hudplayerhealth.res';
+const DISGUISE_STATUS_FILE = 'resource/ui/disguisestatuspanel.res';
+
+/**
+ * The order files paint in: their frame's `zpos`, then the list's order. The class and health panels are children of
+ * `HudPlayerStatus`, so their `zpos` counts only between themselves: `DisguiseStatus`, an element made after it, is
+ * over both.
+ */
+export function paintOrder(files: readonly string[], groups: readonly PaintGroup[]): (a: PaintGroup, b: PaintGroup) => number {
+  const player = groups.filter((g) => files[g.order] === PLAYER_CLASS_FILE || files[g.order] === PLAYER_HEALTH_FILE);
+  const zOf = (g: PaintGroup) => (g.z >= 0 && files[g.order] === DISGUISE_STATUS_FILE ? Math.max(g.z, ...player.map((p) => p.z + 0.5)) : g.z);
+  return (a, b) => zOf(a) - zOf(b) || a.order - b.order;
 }
 
 export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
@@ -871,6 +929,8 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
       alpha: number;
       /** The file loaded into the panel by the game's code, when this is one (`SceneContext.embeds`). */
       embed?: SceneEmbed;
+      /** What an image button gives its `SubImage` panel (`CExImageButton`): its colour and picture. */
+      subImage?: Readonly<Record<string, string>>;
       /** The scene's variables with the embed's own over them. */
       vars?: ReadonlyMap<string, string>;
     }
@@ -878,7 +938,9 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
     const withRuntime = (own: Props, host: Host, keyPath: readonly string[]): Props => {
       const injected = ctx.overridesFor?.(host.file, keyPath);
       const set = host.embed?.panels?.[keyPath[keyPath.length - 1]?.toLowerCase() ?? ''];
-      let props = injected === undefined ? own : mergeProps(own, propsFromMap(injected));
+      const sub = host.subImage && keyPath[keyPath.length - 1]?.toLowerCase() === 'subimage' ? host.subImage : undefined;
+      let props = sub ? mergeProps(own, propsFromMap(sub)) : own;
+      if (injected !== undefined) props = mergeProps(props, propsFromMap(injected));
       if (set) props = mergeProps(props, propsFromMap(set));
       return props;
     };
@@ -894,15 +956,12 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
       const origin = e ? origins.get(e) : undefined;
       const keyPath = isFrame ? frameKeyPath : (origin?.path ?? [...host.keyPath, name]);
       const settled = isFrame ? ownProps : withRuntime(ownProps, host, keyPath);
-      // A block without a class belongs to a panel the code makes; one with a command and words is a button.
-      const control =
-        settled.get('controlname') ??
-        (e ? (settled.has('command') && settled.has('labeltext') ? 'CExButton' : 'Panel') : 'HudElement');
+      const control = settled.get('controlname') ?? (e ? madeByCode(name, settled) : 'HudElement');
       const baseId = `${inFile}#${name}`;
       const dup = seen.get(baseId) ?? 0;
       seen.set(baseId, dup + 1);
       const id = dup ? `${baseId}~${dup}` : baseId;
-      const props = ctx.armedId === id ? armedProps(settled, SCHEME_ARMED) : settled;
+      const props = ctx.armedId === id && kindOf(control) === 'button' ? armedProps(settled, SCHEME_ARMED) : settled;
       const visible = props.bool('visible', true);
       let shown = visible || ctx.showHidden;
       // The game decides what is on screen for this class/weapon (unless the author asked to see everything).
@@ -999,6 +1058,17 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
           h: local.h,
         };
         const clip = host.clip ? intersect(host.clip, abs) : abs;
+        let subImage: Record<string, string> | undefined;
+        if (kindOf(node.control) === 'button' && nested.some((c) => c.key.text.toLowerCase() === 'subimage')) {
+          const button = withRuntime(ownProps, host, node.keyPath);
+          const armed = ctx.armedId === node.id;
+          const color = button.get(armed ? 'image_armedcolor' : 'image_drawcolor');
+          const picture = (armed ? button.get('image_armed') : undefined) ?? button.get('image_default');
+          subImage = { ...(color ? { drawcolor: color } : {}), ...(picture ? { image: picture } : {}) };
+          // The picture belongs to the panel inside, not over the whole button.
+          const own = picture && !button.get('image') ? imagePath(button.get('image_default') ?? '') : undefined;
+          if (own) node.ops = node.ops.filter((o) => o.t !== 'image' || o.path !== own || o.nine);
+        }
         const kids = nested.length
           ? place(
               nested,
@@ -1016,6 +1086,7 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
                 alpha: node.alpha ?? 1,
                 embed: host.embed,
                 vars: host.vars,
+                subImage,
               },
             )
           : [];
@@ -1147,7 +1218,7 @@ export function buildScene(ctx: SceneContext, files: readonly string[]): Scene {
     });
   });
 
-  groups.sort((a, b) => a.z - b.z || a.order - b.order);
+  groups.sort(paintOrder(files, groups));
   const out: PanelNode[] = groups.flatMap((g) => g.nodes);
   return {
     screen: ctx.screen,

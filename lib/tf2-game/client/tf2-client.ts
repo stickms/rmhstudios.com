@@ -84,7 +84,7 @@ import { modelLoaderFor } from '../render/bounded-gltf-loader';
 import { bearingTo, buildHudState, HudEventLog, hudSourceFromSnapshot, playerLookup, type HudSource } from './hud-adapter';
 import type { HudCommand, HudStore } from './hud-store';
 import { zoomSensitivityScale, type GameSettings } from './settings';
-import { buildUserCmd, drainImpulses, heldButtons, applyLook, type WeaponContext } from './input';
+import { buildUserCmd, drainImpulses, heldButtons, applyLook, type InputState, type WeaponContext } from './input';
 import { InputSender } from './net/input';
 import { InterpolationBuffer, RenderClock } from './net/interpolation';
 import { Prediction, type PredictedEffect, type PredictedSound } from './net/prediction';
@@ -96,9 +96,15 @@ import { P2P_SNAPSHOT_MAX_BYTES } from '../net/p2p/wire';
 import type { PeerConnection, PeerRow } from '../net/p2p/control';
 import type { P2pHostPayload, P2pHostedPayload } from '../net/p2p/signal';
 import type { SeatInfo } from '../net/p2p/host-session';
-import type { HudAdmin, HudGame, HudMvmPhase, HudNotice, HudState, HudTarget } from './hud-state';
+import type { HudAdmin, HudGame, HudMvmPhase, HudNotice, HudState, HudTarget, HudWeaponSlot } from './hud-state';
 import { MVM_PHASE_SECONDS, MvmTest } from './mvm-test';
-import { findTarget } from './target-id';
+import { findTarget, headOf, secondTarget } from './target-id';
+import { motionStill } from '@/lib/core/motion-still';
+import { projectPoint } from './project';
+import { placeCallers, placeHurts, placeNumbers } from './world-hud';
+import { MeterBeeps } from './item-meters';
+import { BuildingBeeps } from './building-beeps';
+import { selectable, WeaponSelection } from './weapon-selection';
 import { loadItemCatalog } from './item-catalog';
 import { FixedStep, GameLoop, type FrameInfo } from './loop';
 import {
@@ -1479,8 +1485,18 @@ export class Tf2Client implements GameClient {
       now: this.clientNow,
       localEntity: local,
       lookup: playerLookup(src),
+      positionOf: this.positionOf,
+      eye: this.eye,
+      sees: (p) => !this.occlusion(p, this.eye),
     });
   }
+
+  /** The eye the last frame was drawn from. */
+  private eye: Vec3 = { x: 0, y: 0, z: 0 };
+  private positionOf = (id: number): Vec3 | null => {
+    const r = this.records.get(id) ?? (id === this.snap.localEntity ? this.snap.localPlayer() : null);
+    return r ? { x: num(r, 'ox'), y: num(r, 'oy'), z: num(r, 'oz') } : null;
+  };
 
   private hudSource(): HudSource {
     return hudSourceFromSnapshot(this.snap, this.serverTime);
@@ -1492,6 +1508,10 @@ export class Tf2Client implements GameClient {
     const t = this.transport;
     if (c.kind === 'disconnect') {
       this.opts.callbacks.onExit?.();
+      return;
+    }
+    if (c.kind === 'notify') {
+      this.log.notify({ text: c.text, fallback: c.fallback, icon: c.icon, team: c.team }, this.clientNow);
       return;
     }
     if (!t) return;
@@ -1634,12 +1654,15 @@ export class Tf2Client implements GameClient {
     const joining = !!me && (team === TEAM_UNASSIGNED || (team >= 2 && num(me, 'cls') === 0));
     if ((joining || input.cursor) && this.inputCore.km.locked) this.inputCore.km.unlock();
 
+    if (this.game === 'tf2') this.chooseWeapon(input, alive);
+
     // Spectator / death buttons (spec_next, spec_mode).
     const buttons = heldButtons(input);
     const pressed = buttons & ~this.lastButtons;
     this.lastButtons = buttons;
     if (!alive && !input.menuOpen && !input.suspended) {
-      if (pressed & (IN_ATTACK | IN_ATTACK2)) this.view.nextTarget(this.viewFrameTargets());
+      // spec_next on attack, spec_prev on attack2.
+      if (pressed & (IN_ATTACK | IN_ATTACK2)) this.view.nextTarget(this.viewFrameTargets(), !(pressed & IN_ATTACK));
       if (spectator && pressed & IN_JUMP) this.view.cycleMode();
     }
 
@@ -1799,7 +1822,24 @@ export class Tf2Client implements GameClient {
         });
       }
       if (this.game === 'tf2') {
-        state.target = this.hudTarget(view.origin, view.angles, alive);
+        this.addTargets(state, view.origin, view.angles, alive, cam.camera);
+        const at = { eye: view.origin, angles: view.angles, vfov: cam.camera.fov, aspect: cam.camera.aspect };
+        this.eye = { ...view.origin };
+        if (state.damageNumbers.length) state.damageNumbers = placeNumbers(state.damageNumbers, at, state.now, motionStill());
+        if (state.hurts) state.hurts = placeHurts(state.hurts, view.angles.y);
+        if (this.log.calls.length)
+          state.callers = placeCallers({
+            calls: this.log.calls,
+            players: this.renderStates.flatMap((p) => (isPlayerType(p.type) ? [{ id: p.id, record: p.fields }] : [])),
+            me: this.snap.localPlayer(),
+            view: at,
+            now: this.clientNow,
+            blocked: this.occlusion,
+          });
+        if (state.local) state.local.conditions.invis = this.invis;
+        this.hudSlots = selectable(state.local?.slots ?? [], state.local?.cls ?? 0);
+        state.weaponSelection = this.selection.update(alive, state.local?.cls ?? 0, this.hudSlots, state.now);
+        this.hudSounds(state);
         this.addMvmTest(state, looking);
       }
       const links = this.transport?.links?.();
@@ -1827,7 +1867,78 @@ export class Tf2Client implements GameClient {
     this.console?.frame();
   }
 
-  /** The player under the crosshair (client/target-id.ts); while dead or watching, the watched player's own panel is up. */
+  private readonly selection = new WeaponSelection();
+  /** The weapons the row shows, as of the last HUD update. */
+  private hudSlots: HudWeaponSlot[] = [];
+  /** `hud_fastswitch 0`: slot keys and the wheel move through the row, the fire buttons take the marked weapon. */
+  private chooseWeapon(input: InputState, alive: boolean): void {
+    const row = this.selection;
+    // A pad's and a finger's switch, and one already chosen here, go straight through.
+    if (!alive || this.settings.fastSwitch || (input.weaponQuick && (input.weaponSelect || input.weaponStep))) {
+      row.close();
+      return;
+    }
+    const play = (name: string | null) => {
+      if (name) this.audio?.emit({ name, entity: this.snap.localEntity });
+    };
+    if (input.weaponSelect) play(row.press({ slot: input.weaponSelect - 1 }, this.hudSlots, this.clientNow));
+    else if (input.weaponStep === 'next' || input.weaponStep === 'prev')
+      play(row.press({ step: input.weaponStep === 'next' ? 1 : -1 }, this.hudSlots, this.clientNow));
+    input.weaponSelect = 0;
+    if (input.weaponStep !== 'last') input.weaponStep = null;
+    if (!row.isOpen || input.menuOpen !== !!input.pdaOpen || input.suspended || !(heldButtons(input) & (IN_ATTACK | IN_ATTACK2))) return;
+    // The button is swallowed: it fires only when pressed again.
+    for (const held of Object.values(input.held)) {
+      held.delete('attack');
+      held.delete('attack2');
+    }
+    const { select, sound } = row.confirm(this.hudSlots);
+    play(sound);
+    if (select) {
+      input.weaponSelect = select;
+      input.weaponQuick = true;
+    }
+  }
+
+  private readonly meterBeeps = new MeterBeeps();
+  private readonly buildingBeeps = new BuildingBeeps();
+  /** What the HUD's panels sound themselves: a meter that is full again, a building in trouble. */
+  private hudSounds(state: HudState): void {
+    const l = state.local;
+    const names = [
+      ...this.meterBeeps.update(this.snap.localEntity, !!l?.alive, l?.meters.items ?? []),
+      ...this.buildingBeeps.update(l?.alive ? (l.engineer ?? null) : null, state.now),
+    ];
+    for (const name of names) this.audio?.emit({ name, entity: this.snap.localEntity });
+  }
+
+  /** The target IDs: who is under the crosshair, whom the player heals (or who heals him), and the icon over a head. */
+  private addTargets(
+    state: HudState,
+    eye: Vec3,
+    angles: Vec3,
+    alive: boolean,
+    camera: { fov: number; aspect: number },
+  ): void {
+    const me = this.snap.localPlayer();
+    const taunting = state.local?.conditions.taunting === true;
+    const main = taunting ? null : this.hudTarget(eye, angles, alive);
+    const players = this.renderStates.flatMap((p) =>
+      isPlayerType(p.type) ? [{ id: p.id, record: p.fields }] : [],
+    );
+    const second =
+      taunting || !alive
+        ? null
+        : secondTarget(this.snap.localEntity, me, players, (id) => this.snap.roster.get(id)?.name);
+    if (second) state.target2 = second;
+    // The two never show the same player: the one being healed keeps to the lower panel.
+    state.target = main && second?.id === main.id ? null : main;
+    const over = state.target ?? null;
+    const p = over && !over.object ? players.find((q) => q.id === over.id) : undefined;
+    if (over && p && num(me, 'team') >= 2)
+      over.head = projectPoint({ eye, angles, vfov: camera.fov, aspect: camera.aspect }, headOf(p));
+  }
+
   private hudTarget(eye: Vec3, angles: Vec3, alive: boolean): HudTarget | null {
     const me = this.snap.localPlayer();
     const team = num(me, 'team');
@@ -1840,12 +1951,18 @@ export class Tf2Client implements GameClient {
       localId: this.snap.localEntity,
       localTeam: team,
       localCls: num(me, 'cls'),
+      local: me,
       players: this.renderStates.flatMap((p) => (isPlayerType(p.type) ? [{ id: p.id, record: p.fields }] : [])),
+      buildings: this.renderStates.flatMap((p) =>
+        p.type === 'sentrygun' || p.type === 'dispenser' || p.type === 'teleporter'
+          ? [{ id: p.id, type: p.type, record: p.fields }]
+          : [],
+      ),
       nameOf: (id) => this.snap.roster.get(id)?.name,
       blocked: this.occlusion,
       anyone: test,
     });
-    // A Medic's charge is private to them; a HUD test shows a sample so the data line has something to say.
+    // A HUD test shows a sample charge, so the data line has something to say.
     if (test && target?.cls === TF_CLASS_MEDIC) target.uber = (this.clientNow / 20) % 1;
     return target;
   }
@@ -2072,8 +2189,8 @@ export class Tf2Client implements GameClient {
     };
   }
 
-  /** The next living player after `after`: teammates first (mp_forcecamera), anyone when spectating. */
-  private pickTarget(after: number, team: number): number {
+  /** The next living player after `after` (`back`: before it): teammates first (mp_forcecamera), anyone when spectating. */
+  private pickTarget(after: number, team: number, back = false): number {
     const ids: number[] = [];
     for (const s of this.renderStates) {
       if (!isPlayerType(s.type) || s.id === this.snap.localEntity) continue;
@@ -2083,13 +2200,14 @@ export class Tf2Client implements GameClient {
     }
     if (!ids.length) return -1;
     ids.sort((a, b) => a - b);
+    if (back) return ids.findLast((id) => id < after) ?? ids[ids.length - 1];
     return ids.find((id) => id > after) ?? ids[0];
   }
 
   private viewFrameTargets() {
     const me = this.snap.localPlayer();
     return {
-      pickTarget: (after: number) => this.pickTarget(after, num(me, 'team')),
+      pickTarget: (after: number, back?: boolean) => this.pickTarget(after, num(me, 'team'), back),
     } as Parameters<ViewController['nextTarget']>[0];
   }
 

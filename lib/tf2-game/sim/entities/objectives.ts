@@ -11,6 +11,7 @@
  */
 
 import { TEAM_UNASSIGNED, TF_CLASS_SCOUT, TF_TEAM_BLUE, TF_TEAM_RED } from '../../core/constants';
+import { vec3 } from '../../core/vec';
 import { Entity } from '../entity';
 import { registerEntityClass } from '../entity-registry';
 import type { NetRecord, NetSchema } from '../net-schema';
@@ -391,6 +392,14 @@ export class ObjectiveResourceEntity extends Entity {
     out.blueRole = o.teamRole[TF_TEAM_BLUE];
     out.arenaCapEnableAt = o.arenaCapEnableTime;
     out.requiredObserverTarget = o.requiredObserverTarget;
+    for (const [side, team] of [['red', TF_TEAM_RED], ['blue', TF_TEAM_BLUE]] as const) {
+      // CTFHudFlagObjectives takes the last enabled zone of the carrier's team.
+      const zone = o.zones.findLast((z) => !z.removed && z.team === team && !z.disabled);
+      const at = zone?.worldSpaceCenter(vec3());
+      out[`${side}Zone`] = !!at;
+      out[`${side}ZoneX`] = at?.x ?? 0;
+      out[`${side}ZoneY`] = at?.y ?? 0;
+    }
   }
 }
 

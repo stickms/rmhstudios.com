@@ -35,12 +35,14 @@ import type { GameSettings } from '@/lib/tf2-game/client/settings';
 import { CLASS_MENU_ORDER, TF_CLASS_ENGINEER, TF_CLASS_SPY, enemyTeam } from '@/lib/tf2-game/core/constants';
 import { slotOf, type ImpulseAction } from '@/lib/tf2-game/client/input/actions';
 import type { HudTestKind } from '@/lib/tf2-game/server/match-host';
-import type { InputState } from '@/lib/tf2-game/client/input/input-state';
+import type { TeamChoice } from '@/lib/tf2-game/net/events';
+import { keyLabel } from '@/lib/tf2-game/client/input/keyboard-mouse';
+import { pushImpulse, type InputState } from '@/lib/tf2-game/client/input/input-state';
 import { detectTouchFirst } from '@/lib/tf2-game/client/input/touch';
 import { layoutOverrides } from '@/lib/tf2-game/client/custom-hud/layout';
 import { PC_ENV } from '@/lib/tf2-hud/scheme/cond';
 import { defaultLayout, hudScale, mergeLayout, TF2_LAYOUT, touchOverrides, type HudLayout, type HudScreen } from './hud-layout';
-import { HudProvider, NO_INSETS, safeScreen, useHudState, type HudInsets } from './use-hud';
+import { HudProvider, NO_INSETS, safeScreen, useHudContext, useHudState, type HudInsets } from './use-hud';
 import Tf2Hud from './tf2/Tf2Hud';
 import Scoreboard from './tf2/Scoreboard';
 import { ClassMenu, TeamMenu, TEAM_MENU_KEYS, classForMenuKey } from './tf2/SelectMenus';
@@ -51,9 +53,14 @@ import PauseMenu, { type PauseView } from './shared/PauseMenu';
 import CustomHudLayer, { hudTokens } from './custom-hud/CustomHudLayer';
 import CustomHudMenu from './custom-hud/CustomHudMenu';
 import { teamMenuHotkeys, type MenuAction } from '@/lib/tf2-game/client/custom-hud/menus';
-import { useHudChoice } from './custom-hud/hud-choice';
+import { hudFits, menusFit, useHudChoice } from './custom-hud/hud-choice';
+import type { HudUi } from '@/lib/tf2-game/client/custom-hud/elements';
+import { withFallbackTokens } from '@/lib/tf2-game/client/custom-hud/renderer';
+import { VOICE_TOKENS } from '@/lib/tf2-game/client/hud-adapter';
+import { useVoiceMenus } from './strings';
 import TouchOverlay, { type TouchAction } from './touch/TouchOverlay';
 import Console, { useConsoleEntry, useConsoleOpen } from './console/Console';
+import { findTf2LocalMap } from '@/lib/tf2-game/data/maps';
 import ServerAdminView from './ServerAdminView';
 import { MapInfo, Motd, type JoinMap } from './flow/JoinScreens';
 import GameMenu from './menus/GameMenu';
@@ -88,7 +95,8 @@ export interface LiveTest {
   kind: HudTestKind;
   map: JoinMap;
   /** The matchmaking dashboard TF2 keeps over the Esc menu. */
-  escLayer: (api: { resume: () => void; disconnect: () => void }) => ReactNode;
+  /** The menu behind Esc, in place of this game's own. */
+  escLayer: (api: { resume: () => void; disconnect: () => void; command: (c: MenuCommand) => void }) => ReactNode;
 }
 
 export interface GameHudProps {
@@ -145,32 +153,57 @@ function HudBody({
   const [touchScores, setTouchScores] = useState(false);
   const local = state.local;
   const tf2 = game === 'tf2';
-  const customHud = useHudChoice((s) => (tf2 ? s.active : null));
+  const { screen, safe } = useHudContext();
+  const hudArea = safeScreen(screen, safe);
+  const chosenHud = useHudChoice((s) => (tf2 ? s.active : null));
+  const customHud = chosenHud && hudFits(chosenHud, touch, hudArea) ? chosenHud : null;
+  // Until the first HUD is ready nothing stands in for it: the DOM panels are for when it cannot be drawn at all.
+  const hudLoading = useHudChoice((s) => tf2 && !s.active && s.pending !== null);
+  const voiceMenus = useVoiceMenus();
   // A HUD's own team menu marks its number keys (`&3` on BLU in TF2's file); otherwise the game's 1–4.
   const hudTeamKeys = useMemo(() => {
     const keys = customHud?.menus.has('team') ? teamMenuHotkeys(customHud.source) : null;
     return keys && keys.size ? keys : null;
   }, [customHud]);
+  const classFromHud = !!customHud?.menus.has('class');
   const editorOpen = useHudChoice((s) => tf2 && s.editorOpen);
   const editorUsed = useHudChoice((s) => tf2 && s.editorKey !== null);
   const setEditorOpen = useHudChoice((s) => s.setEditorOpen);
 
   // A HUD test joins as a server is joined: the message of the day, the map's page, then the menus below.
   const [joinStep, setJoinStep] = useState<'motd' | 'mapinfo' | null>(live ? 'motd' : null);
-  const joining = live && joinStep && customHud ? joinStep : null;
+  // Any other match shows the map's page alone, once per map: this game has no message of the day to show.
+  const mapName = state.match.map;
+  const [seenMap, setSeenMap] = useState('');
+  const mapPage = useMemo<JoinMap | null>(() => {
+    if (live) return live.map;
+    const known = findTf2LocalMap(mapName);
+    const words = customHud?.source.strings;
+    if (!known || !words) return null;
+    const hasWords = words.has(`${mapName}_description`) || words.has('default_ctf_description');
+    return hasWords ? { name: known.name, title: known.title, mode: known.mode } : null;
+  }, [live, mapName, customHud]);
+  const arriving = !live && mapPage && seenMap !== mapName && !!local && (local.team === 0 || (local.team >= 2 && local.cls === 0));
+  const joining = !customHud ? null : live ? joinStep : arriving ? 'mapinfo' : null;
   const advanceJoin = useCallback(() => {
-    if (joinStep === 'motd') setJoinStep('mapinfo');
+    if (!live) setSeenMap(mapName);
+    else if (joinStep === 'motd') setJoinStep('mapinfo');
     else {
       setJoinStep(null);
       // Mann vs. Machine has no team menu: the players are RED.
       if (live?.kind === 'mvm') store.send({ kind: 'team', team: 'red' });
     }
-  }, [joinStep, live, store]);
+  }, [joinStep, live, mapName, store]);
 
   // The join flow: no team → team menu; a team but no class → class menu (until dismissed).
   const joinMenu: HudMenu | null =
     joining ? { kind: joining } : tf2 && local && !dismissedJoin ? (local.team === 0 ? { kind: 'team' } : local.team >= 2 && local.cls === 0 ? { kind: 'class' } : null) : null;
   const shown: HudMenu = menu.kind !== 'none' ? menu : (joinMenu ?? NONE);
+  // Past the map's page once a join menu is up without it, so turning a phone does not bring it over the menu.
+  const pastMapPage = !live && !hudLoading && !joining && joinMenu !== null;
+  useEffect(() => {
+    if (pastMapPage) setSeenMap(mapName);
+  }, [pastMapPage, mapName]);
 
   // PDA menus follow the active weapon: the Engineer's build (slot 3) / destroy (slot 4) PDAs, the Spy's disguise kit (slot 3).
   const pda: 'build' | 'destroy' | 'disguise' | null =
@@ -202,6 +235,7 @@ function HudBody({
   useEffect(() => {
     if (!input) return;
     input.menuOpen = shown.kind === 'motd' || shown.kind === 'mapinfo' || shown.kind === 'voice' || shown.kind === 'team' || shown.kind === 'class' || pda !== null;
+    input.pdaOpen = pda !== null;
     input.suspended = shown.kind === 'chat' || shown.kind === 'pause' || editorOpen || consoleOpen;
   }, [input, shown.kind, pda, editorOpen, consoleOpen]);
 
@@ -214,6 +248,51 @@ function HudBody({
 
   const disguiseTeam = local ? (disguiseFriendly ? local.team : enemyTeam(local.team)) : 2;
 
+  // CTFTeamMenu and CTFClassMenu stay shut for the losers of a won round and once the match is over.
+  const winner = state.match.win?.team;
+  const menusLocked =
+    state.match.roundState === 'game_over' ||
+    (state.match.roundState === 'team_win' && !!local && local.team >= 2 && local.team !== winner);
+  const openSelect = useCallback(
+    (kind: 'team' | 'class') => {
+      if (!menusLocked) return setMenu({ kind });
+      setMenu(NONE);
+      store.send({
+        kind: 'notify',
+        text: kind === 'team' ? '#TF_CantChangeTeamNow' : '#TF_CantChangeClassNow',
+        fallback:
+          kind === 'team'
+            ? t('hudtok_tf_cantchangeteamnow', { defaultValue: "You can't change team at this time." })
+            : t('hudtok_tf_cantchangeclassnow', { defaultValue: "You can't change class at this time." }),
+        icon: 'ico_notify_flag_moving',
+        team: local?.team ?? 0,
+      });
+    },
+    [menusLocked, store, local?.team, t],
+  );
+  const currentTeam = local?.team ?? 0;
+  const pickedClass = (local?.desiredCls ?? local?.cls ?? 0) > 0;
+  // HandleCommand_JoinTeam: joining a team asks for a class, once the server has put you on it.
+  const teamAsked = useRef(false);
+  const pickTeam = useCallback(
+    (team: TeamChoice) => {
+      const on = team === 'red' ? 2 : team === 'blue' ? 3 : team === 'spectator' ? 1 : 0;
+      setMenu(NONE);
+      if (on === currentTeam && on) return;
+      store.send({ kind: 'team', team });
+      teamAsked.current = team !== 'spectator';
+      setDismissedJoin(false);
+    },
+    [store, currentTeam],
+  );
+  useEffect(() => {
+    if (!teamAsked.current || currentTeam < 2) return;
+    teamAsked.current = false;
+    openSelect('class');
+    // Only a change of team asks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTeam]);
+
   const pickMenuItem = useCallback(
     (n: number) => {
       if (shown.kind === 'voice') {
@@ -221,12 +300,7 @@ function HudBody({
         setMenu(NONE);
       } else if (shown.kind === 'team') {
         const choice = hudTeamKeys ? hudTeamKeys.get(n) : TEAM_MENU_KEYS[n - 1];
-        if (choice) {
-          store.send({ kind: 'team', team: choice });
-          // As TF2 does (HandleCommand_JoinTeam shows the team's class panel): joining a team asks for a class.
-          setMenu(choice === 'spectator' ? NONE : { kind: 'class' });
-          setDismissedJoin(false);
-        }
+        if (choice) pickTeam(choice);
       } else if (shown.kind === 'class') {
         const cls = classForMenuKey(n);
         if (cls) {
@@ -236,12 +310,15 @@ function HudBody({
       } else if (pda === 'build' || pda === 'destroy') {
         const slot = BUILD_SLOTS[n - 1];
         if (slot) store.send({ kind: 'build', action: pda, objectType: slot.objectType, objectMode: slot.objectMode });
+        // `destroy <type> <mode>; lastinv`: one building, and the PDA is away again.
+        const b = slot && local?.engineer?.[slot.kind];
+        if (pda === 'destroy' && b?.exists && !b.sapped && input) pushImpulse(input, 'lastinv', true);
       } else if (pda === 'disguise') {
         const cls = CLASS_MENU_ORDER[n - 1];
         if (cls) store.send({ kind: 'disguise', cls, team: disguiseTeam });
       }
     },
-    [shown, pda, store, disguiseTeam, hudTeamKeys],
+    [shown, pda, store, disguiseTeam, hudTeamKeys, pickTeam, local?.engineer, input],
   );
 
   // Impulses from the input layer (keyboard, gamepad, touch).
@@ -278,11 +355,14 @@ function HudBody({
         case 'medic':
           store.send({ kind: 'voice', menu: 0, item: 0 });
           break;
+        // The key that opened a menu closes it, once there is a class or a team to go back to.
         case 'changeclass':
-          setMenu({ kind: 'class' });
+          if (shown.kind !== 'class') openSelect('class');
+          else if (pickedClass) close();
           break;
         case 'changeteam':
-          setMenu({ kind: 'team' });
+          if (shown.kind !== 'team') openSelect('team');
+          else if (currentTeam) close();
           break;
         case 'taunt':
           store.send({ kind: 'extra', command: 'taunt', args: [] });
@@ -297,21 +377,24 @@ function HudBody({
           break;
       }
     });
-  }, [store, shown, pda, tf2, close, pickMenuItem, editorOpen]);
+  }, [store, shown, pda, tf2, close, pickMenuItem, editorOpen, openSelect, pickedClass, currentTeam]);
 
-  // Keys with no binding action: 0 (cancel / random class) and - (the disguise kit's team) while a menu has the keys.
+  // Keys with no binding action: 0 (cancel; the stand-in class menu's random class) and - (the disguise kit's team) while a menu has the keys.
   useEffect(() => {
     if (shown.kind === 'none' && !pda) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
       if (e.code === 'Digit0') {
-        if (shown.kind === 'class') pickMenuItem(0);
+        if (shown.kind === 'class' && !classFromHud) pickMenuItem(0);
+        else if (shown.kind === 'class' && pickedClass) close();
         else if (shown.kind === 'voice') setMenu(NONE);
-      } else if (e.code === 'Minus' && pda === 'disguise') setDisguiseFriendly((v) => !v);
+        // slot10 puts a PDA away.
+        else if (pda && input) pushImpulse(input, 'lastinv');
+      } else if (pda === 'disguise' && (e.code === 'Minus' || settings.keybinds.reload?.includes(e.code))) setDisguiseFriendly((v) => !v);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [shown.kind, pda, pickMenuItem]);
+  }, [shown.kind, pda, pickedClass, classFromHud, pickMenuItem, close, input, settings.keybinds.reload]);
 
   const scoresHeld =
     forceScores ||
@@ -394,10 +477,8 @@ function HudBody({
           setEditorOpen(true);
           break;
         case 'team':
-          setMenu({ kind: 'team' });
-          break;
         case 'class':
-          setMenu({ kind: 'class' });
+          openSelect(c);
           break;
         case 'console':
           setMenu(NONE);
@@ -419,29 +500,69 @@ function HudBody({
           break;
       }
     },
-    [setEditorOpen, devConsole, onDisconnect],
+    [setEditorOpen, devConsole, onDisconnect, openSelect],
   );
   const toEscMenu = useCallback(() => setMenu({ kind: 'pause', view: 'menu' }), []);
   const escMenuOpen = tf2 && shown.kind === 'pause' && shown.view === 'menu';
   const loadoutOpen = tf2 && shown.kind === 'pause' && shown.view === 'loadout';
 
-  // Menus a custom HUD restyles (it ships their .res) are drawn from it, as in TF2; the rest stay the game's.
-  const hudMenus = customHud?.menus;
+  // Menus are drawn from the HUD's files, the game's own included; the DOM menus stand in when those cannot load.
+  const hudMenus = customHud && menusFit(customHud, touch, hudArea) ? customHud.menus : undefined;
   const hudFallbackTokens = useMemo(() => hudTokens(t), [t]);
+  const hudStrings = useMemo(
+    () => (customHud ? withFallbackTokens(customHud.source, hudFallbackTokens).strings : hudFallbackTokens),
+    [customHud, hudFallbackTokens],
+  );
+  const scoresOpen = tf2 && scoresHeld && shown.kind === 'none';
+  // What is open over the game that the HUD's canvas draws or makes room for.
+  const chatMode = shown.kind === 'chat' ? (shown.team ? 'team' : 'all') : null;
+  const voiceMenu = shown.kind === 'voice' && !touch ? shown.menu : null;
+  const voiceLines = voiceMenu === null ? '' : voiceMenus[voiceMenu].items.join('\n');
+  // UTIL_ReplaceKeyBindings: the key each action is on, for the HUD's hints. A finger has no keys.
+  const keyNames = useMemo(
+    () =>
+      touch
+        ? null
+        : new Map(
+            Object.entries(settings.keybinds).flatMap(([action, codes]) => (codes?.[0] ? [[action, keyLabel(codes[0])] as const] : [])),
+          ),
+    [touch, settings.keybinds],
+  );
+  // CHudCrosshair::ShouldDraw knows nothing of the PDAs: only a menu over the game hides it.
+  const crosshairOff = shown.kind !== 'none' && shown.kind !== 'chat' && shown.kind !== 'voice';
+  const hudUi = useMemo<HudUi>(
+    () => ({
+      keys: keyNames,
+      view: { crosshair: crosshairOff ? null : settings.crosshair, damageNumbers: settings.damageNumbers },
+      pda: pda && !touch ? { kind: pda, team: disguiseTeam } : null,
+      scores: scoresOpen,
+      chat: chatMode,
+      menu:
+        voiceMenu === null
+          ? null
+          : [
+              ...voiceLines.split('\n').map((text, i) => ({ token: Object.values(VOICE_TOKENS)[voiceMenu * 8 + i], text })),
+              { token: 'Cancel', text: t('menu_cancel', { defaultValue: 'Cancel' }) },
+            ],
+    }),
+    [scoresOpen, chatMode, voiceMenu, voiceLines, keyNames, t, crosshairOff, settings.crosshair, settings.damageNumbers, pda, touch, disguiseTeam],
+  );
+  // CHudMenu closes itself after five seconds without a pick (`MENU_SELECTION_TIMEOUT`); a finger gets longer.
+  useEffect(() => {
+    if (voiceMenu === null) return;
+    const id = window.setTimeout(() => setMenu((m) => (m.kind === 'voice' ? NONE : m)), 5000);
+    return () => window.clearTimeout(id);
+  }, [voiceMenu]);
   const onHudMenu = useCallback(
     (a: MenuAction) => {
-      if (a.kind === 'team') {
-        store.send({ kind: 'team', team: a.team });
-        // As TF2 does: joining a team asks for a class.
-        setMenu(a.team === 'spectator' ? NONE : { kind: 'class' });
-        setDismissedJoin(false);
-      } else if (a.kind === 'class') {
+      if (a.kind === 'team') pickTeam(a.team);
+      else if (a.kind === 'class') {
         store.send({ kind: 'class', cls: a.cls });
         setMenu(NONE);
       } else if (a.kind === 'loadout') setMenu({ kind: 'pause', view: 'loadout' });
       else close();
     },
-    [store, close],
+    [store, close, pickTeam],
   );
 
   return (
@@ -450,10 +571,13 @@ function HudBody({
         <Tf2Hud
           state={state}
           hideCrosshair={(shown.kind !== 'none' && shown.kind !== 'chat') || pda !== null}
-          custom={!!customHud}
-          customBuildings={customHud?.drawsBuildings}
-          customSpectator={customHud?.drawsSpectator}
-          customLayer={customHud ? <CustomHudLayer hud={customHud} store={store} /> : null}
+          custom={!!customHud || hudLoading}
+          customBuildings={customHud?.drawsBuildings ?? hudLoading}
+          customSpectator={customHud?.drawsSpectator ?? hudLoading}
+          customLayer={customHud ? <CustomHudLayer hud={customHud} store={store} ui={hudUi} /> : null}
+          locked={scoresOpen}
+          strings={hudStrings}
+          readText={customHud?.source.readText}
         />
       ) : null}
       {game === 'hl2' && state.hl2 ? <Hl2Hud hl2={state.hl2} alive={(state.hl2.health ?? 0) > 0} /> : null}
@@ -481,17 +605,20 @@ function HudBody({
         <Chat
           lines={state.chat}
           now={state.now}
-          input={shown.kind === 'chat' ? (shown.team ? 'team' : 'all') : null}
+          input={chatMode}
+          hud={customHud}
+          hidden={scoresOpen}
+          strings={hudStrings}
           onSend={(text, teamOnly) => store.send({ kind: 'chat', text, teamOnly })}
           onClose={() => setMenu(NONE)}
           touch={touch}
         />
       ) : null}
-      {tf2 && shown.kind === 'voice' ? <VoiceMenu menu={shown.menu} onPick={(i) => pickMenuItem(i + 1)} onClose={() => setMenu(NONE)} /> : null}
-      {tf2 && local && pda && local.engineer && pda !== 'disguise' ? (
+      {tf2 && shown.kind === 'voice' ? <VoiceMenu menu={shown.menu} drawn={!!customHud && !touch} onPick={(i) => pickMenuItem(i + 1)} onClose={() => setMenu(NONE)} /> : null}
+      {tf2 && local && pda && local.engineer && pda !== 'disguise' && (touch || !customHud) ? (
         <BuildMenu engineer={local.engineer} team={local.team} destroy={pda === 'destroy'} onPick={(i) => pickMenuItem(i + 1)} onClose={() => {}} touch={touch} />
       ) : null}
-      {tf2 && local && pda === 'disguise' ? (
+      {tf2 && local && pda === 'disguise' && (touch || !customHud) ? (
         <DisguiseMenu
           disguiseTeam={disguiseTeam}
           onPick={(cls) => store.send({ kind: 'disguise', cls, team: disguiseTeam })}
@@ -500,8 +627,8 @@ function HudBody({
           touch={touch}
         />
       ) : null}
-      {tf2 && scoresHeld && shown.kind === 'none' ? (
-        customHud && hudMenus?.has('scoreboard') ? (
+      {scoresOpen ? (
+        customHud?.menus.has('scoreboard') ? (
           <CustomHudMenu hud={customHud} kind="scoreboard" state={state} fallbackTokens={hudFallbackTokens} onAction={onHudMenu} onClose={close} />
         ) : (
           <Scoreboard rows={state.scoreboard} match={state.match} localTeam={local?.team ?? 0} />
@@ -537,7 +664,7 @@ function HudBody({
       {settings.showFps ? (
         <span className="tf2g-fps">{t('fps', { defaultValue: '{{n}} fps', n: Math.round(state.fps) })}</span>
       ) : null}
-      {escMenuOpen ? (
+      {escMenuOpen && !live ? (
         <GameMenu
           source={menuSource}
           inGame
@@ -548,10 +675,10 @@ function HudBody({
           subscribeImpulses={store.onImpulse as (fn: (a: string) => void) => () => void}
         />
       ) : null}
-      {escMenuOpen && live ? live.escLayer({ resume: () => setMenu(NONE), disconnect: onDisconnect }) : null}
+      {escMenuOpen && live ? live.escLayer({ resume: () => setMenu(NONE), disconnect: onDisconnect, command: onEscCommand }) : null}
       {customHud && shown.kind === 'motd' ? <Motd art={customHud} onNext={close} /> : null}
-      {customHud && live && shown.kind === 'mapinfo' ? (
-        <MapInfo art={customHud} map={live.map} onNext={close} onBack={() => setJoinStep('motd')} />
+      {customHud && mapPage && shown.kind === 'mapinfo' ? (
+        <MapInfo art={customHud} map={mapPage} onNext={close} onBack={live ? () => setJoinStep('motd') : close} />
       ) : null}
       {loadoutOpen ? (
         <ArrivalSuspense fallback={<p className="tf2m-loadout-note">{t('hud_loading', { defaultValue: 'Loading…' })}</p>}>
@@ -565,8 +692,8 @@ function HudBody({
         settings={settings}
         onSettings={onSettingsChange}
         onResume={() => setMenu(NONE)}
-        onChangeTeam={tf2 ? () => setMenu({ kind: 'team' }) : undefined}
-        onChangeClass={tf2 && local && local.team >= 2 ? () => setMenu({ kind: 'class' }) : undefined}
+        onChangeTeam={tf2 ? () => openSelect('team') : undefined}
+        onChangeClass={tf2 && local && local.team >= 2 ? () => openSelect('class') : undefined}
         onDisconnect={onDisconnect}
         onBackToMenu={tf2 ? toEscMenu : undefined}
         views={
@@ -636,12 +763,13 @@ export default function GameHud(props: GameHudProps) {
   useEffect(() => {
     if (game === 'tf2') useHudChoice.getState().init();
   }, [game]);
-  const customHud = useHudChoice((s) => (game === 'tf2' ? s.active : null));
+  const inner = safeScreen(screen, safe);
+  const chosenHud = useHudChoice((s) => (game === 'tf2' ? s.active : null));
+  const customHud = chosenHud && hudFits(chosenHud, touch, inner) ? chosenHud : null;
   const hudLayout = useMemo(
     () => (customHud ? layoutOverrides(customHud.files.readText, PC_ENV, Object.keys(TF2_LAYOUT)) : null),
     [customHud],
   );
-  const inner = safeScreen(screen, safe);
   const value = useMemo(
     () => {
       const own = layout ?? defaultLayout(game);

@@ -23,6 +23,7 @@ import {
   embeddedFilesOf,
   HUD_LAYOUT_FILE,
   layoutFileFor,
+  paintOrder,
   parseCached,
   type SceneContext,
 } from '@/lib/tf2-hud/scene/build';
@@ -33,6 +34,8 @@ import type { Scheme } from '@/lib/tf2-hud/scheme/scheme';
 import type { AnimSnapshot, StyleFor } from '@/lib/tf2-hud/anim/style';
 import type { TestState } from '@/lib/tf2-hud/fixtures';
 import type { Bindings } from './bindings';
+import { Brush, intersection, layerNodes } from './draw';
+import type { HudElement } from './elements';
 
 /** What a panel file reads, worked out once per file text. */
 interface FileInfo {
@@ -84,6 +87,8 @@ export interface FrameInput {
   test: TestState;
   vars: ReadonlyMap<string, string>;
   bindings: Bindings;
+  /** What the game's code paints itself, with no panel file (elements.ts). */
+  elements?: readonly HudElement[];
   screen: Screen;
   styleFor?: StyleFor;
   anim?: AnimSnapshot;
@@ -129,6 +134,22 @@ export interface SceneResult {
 }
 
 const EMPTY: ReadonlySet<string> = new Set();
+
+/**
+ * The file a scene path is read from. Two panels of the game can load one file (two item meters, the main and
+ * the secondary target ID); each is drawn under a path of its own: a numbered folder, or the element's name.
+ */
+const SHARED_FILES: Readonly<Record<string, string>> = {
+  'resource/ui/csecondarytargetid.res': 'resource/ui/targetid.res',
+};
+export const realFile = (path: string): string => SHARED_FILES[path] ?? path.replace(/\/~\d+\//, '/');
+/** The health pulses run on the player's own cross, never on one a target ID shows (`SetAllowAnimations( false )`). */
+const ownPulsesOnly =
+  (style: StyleFor): StyleFor =>
+  (file, name, props) =>
+    file.endsWith('/spectatorguihealth.res') ? props : style(file, name, props);
+
+const withSharedFiles = (s: SceneSource): SceneSource => ({ ...s, readText: (p) => s.readText(realFile(p)) });
 
 const union = (a: Rect | null, b: Rect | null): Rect | null => {
   if (!a) return b;
@@ -218,19 +239,52 @@ export function clearOfReserve(
   return Math.min(0, Math.max(dy, -bounds.y));
 }
 
+/** `scene` with what the code draws over its panels (`Bindings.draw`), each after everything inside its panel. */
+function withDrawings(scene: Scene, file: string, bindings: Bindings, brush: Brush): { nodes: PanelNode[]; images: string[] } {
+  const { draw } = bindings;
+  if (!draw) return scene;
+  const images = new Set(scene.images);
+  const nodes = [...scene.nodes];
+  // Last first, so the panels still to do keep their places.
+  for (let i = scene.nodes.length - 1; i >= 0; i--) {
+    const n = scene.nodes[i];
+    if (!n.shown) continue;
+    const drawing = draw(n.isFrame ? file : n.file, (n.keyPath[n.keyPath.length - 1] ?? '').toLowerCase());
+    if (!drawing) continue;
+    const inside = new Set([n.id]);
+    let end = i + 1;
+    for (; end < scene.nodes.length && inside.has(scene.nodes[end].parentId ?? ''); end++) {
+      const at = scene.nodes[end];
+      if (drawing.under && at.parentId === n.id && at.name.toLowerCase() === drawing.under) break;
+      inside.add(at.id);
+    }
+    const clip = n.clip ? intersection(n.clip, n.rect) : n.rect;
+    const drawn = layerNodes(n, drawing.layers(n.rect, brush), clip);
+    for (const d of drawn) for (const o of d.ops) if (o.t === 'image') images.add(o.path);
+    nodes.splice(end, 0, ...drawn);
+  }
+  return { nodes, images: [...images] };
+}
+
 export class InGameScene {
   private raw = new Map<string, Raw>();
   private cache = new Map<string, Built>();
   private lastFiles: readonly string[] = [];
+  private elements = new Map<string, Built>();
   private layoutNames = new Map<string, string[]>();
 
-  constructor(private source: SceneSource) {}
+  private source: SceneSource;
+
+  constructor(source: SceneSource) {
+    this.source = withSharedFiles(source);
+  }
 
   /** A different HUD (or scheme, language, platform): everything is rebuilt next time. */
   setSource(source: SceneSource): void {
-    this.source = source;
+    this.source = withSharedFiles(source);
     this.raw.clear();
     this.cache.clear();
+    this.elements.clear();
     this.layoutNames.clear();
     this.lastFiles = [];
   }
@@ -239,6 +293,7 @@ export class InGameScene {
   invalidate(): void {
     this.raw.clear();
     this.cache.clear();
+    this.elements.clear();
   }
 
   private contextFor(input: FrameInput): SceneContext {
@@ -261,7 +316,7 @@ export class InGameScene {
         playerClass: input.test.playerClass,
         team: input.test.team,
       },
-      styleFor: input.styleFor,
+      styleFor: input.styleFor && ownPulsesOnly(input.styleFor),
       overridesFor: input.bindings.overridesFor,
       embeds: input.bindings.embeds,
       conditions: input.bindings.conditions,
@@ -280,16 +335,26 @@ export class InGameScene {
       input.test.progress,
       text.length,
       b.conditions && [...b.conditions].join(),
+      b.conditionsFor?.(file)?.join(),
     ];
+    const own = b.varsFor?.(file);
+    // What the game sets on the frame, when only hudlayout.res has a block for it.
+    for (const name of this.layoutNamesOf(file)) {
+      const o = b.overridesFor(file, [info.root, name]);
+      if (o) parts.push(JSON.stringify(o));
+      parts.push(b.gate(file, name));
+    }
     const read = (f: string, i: FileInfo) => {
-      for (const v of i.vars) parts.push(b.vars?.get(v) ?? input.vars.get(v));
+      for (const v of i.vars) parts.push(own?.get(v) ?? b.vars?.get(v) ?? input.vars.get(v));
       for (const n of i.names) {
-        parts.push(b.gate(f, n), b.progressFor(f, n));
+        parts.push(b.gate(f, n, file), b.progressFor(f, n));
         const e = b.embeds?.(f, n);
         if (e) parts.push(JSON.stringify(e));
+        const d = b.draw?.(f, n);
+        if (d) parts.push(d.key);
       }
       for (const p of i.keyPaths) {
-        const o = b.overridesFor(f, p);
+        const o = b.overridesFor(f, p, file);
         if (o) parts.push(JSON.stringify(o));
       }
     };
@@ -303,14 +368,32 @@ export class InGameScene {
     }
     const anim = input.anim;
     if (anim && anim.size) {
-      let names = this.layoutNames.get(file);
-      if (!names) this.layoutNames.set(file, (names = layoutNamesFor(this.source, file)));
-      for (const n of [...info.names, ...names]) {
+      for (const n of [...info.names, ...this.layoutNamesOf(file)]) {
         const v = anim.get(n);
         if (v) parts.push(n, JSON.stringify(v));
       }
     }
     return parts.join('\u0001');
+  }
+
+  /** The context for one panel: its own dialog variables, and what the panels loaded into it are told. */
+  private contextOf(file: string, ctx: SceneContext, input: FrameInput): SceneContext {
+    const b = input.bindings;
+    const own = b.varsFor?.(file);
+    const more = b.conditionsFor?.(file);
+    return {
+      ...ctx,
+      ...(more ? { conditions: new Set([...(ctx.conditions ?? []), ...more]) } : {}),
+      gate: (f, n) => b.gate(f, n, file),
+      overridesFor: (f, keyPath) => b.overridesFor(f, keyPath, file),
+      ...(own ? { vars: new Map([...ctx.vars, ...own]) } : {}),
+    };
+  }
+
+  private layoutNamesOf(file: string): readonly string[] {
+    let names = this.layoutNames.get(file);
+    if (!names) this.layoutNames.set(file, (names = layoutNamesFor(this.source, file)));
+    return names;
   }
 
   build(input: FrameInput): SceneResult {
@@ -320,6 +403,7 @@ export class InGameScene {
       if (r && r.w > 0 && r.h > 0) dirty.push(r);
     };
     let rebuilt = 0;
+    const brush = new Brush(this.source, input.screen);
     const kept = new Set(input.files);
     for (const f of this.lastFiles) {
       if (!kept.has(f)) mark(this.cache.get(f)?.bounds ?? null);
@@ -338,7 +422,7 @@ export class InGameScene {
       const rawKey = this.keyFor(file, text, input);
       let raw = this.raw.get(file);
       if (!raw || raw.key !== rawKey) {
-        const scene = buildScene(ctx, [file]);
+        const scene = withDrawings(buildScene(this.contextOf(file, ctx, input), [file]), file, input.bindings, brush);
         raw = {
           key: rawKey,
           nodes: scene.nodes,
@@ -381,7 +465,30 @@ export class InGameScene {
       for (const i of built.images) images.add(i);
     });
     this.lastFiles = [...input.files];
-    groups.sort((a, b) => a.z - b.z || a.order - b.order);
+    const drawn = new Set<string>();
+    (input.elements ?? []).forEach((e, i) => {
+      drawn.add(e.id);
+      let built = this.elements.get(e.id);
+      if (!built || built.key !== e.key) {
+        let nodes = e.build();
+        const dy = e.clear ? clearOfReserve(boundsOf(nodes), input.reserve, input.screen) : 0;
+        if (dy) nodes = translateNodes(nodes, dy);
+        const paths = nodes.flatMap((n) => n.ops.flatMap((o) => (o.t === 'image' ? [o.path] : [])));
+        mark(built?.bounds ?? null);
+        built = { key: e.key, z: e.z, nodes, images: paths, bounds: boundsOf(nodes) };
+        mark(built.bounds);
+        this.elements.set(e.id, built);
+        rebuilt++;
+      }
+      groups.push({ z: built.z, order: input.files.length + i, nodes: built.nodes });
+      for (const p of built.images) images.add(p);
+    });
+    for (const [id, built] of this.elements) {
+      if (drawn.has(id)) continue;
+      mark(built.bounds);
+      this.elements.delete(id);
+    }
+    groups.sort(paintOrder(input.files, groups));
     return {
       scene: {
         screen: input.screen,

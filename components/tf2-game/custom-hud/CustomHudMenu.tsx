@@ -48,22 +48,21 @@ function inputKey(kind: HudMenuKind, state: HudState, team: number | undefined):
   const rows = state.scoreboard
     .map(
       (r) =>
-        `${r.id}:${r.name}:${r.team}:${r.cls}:${r.score}:${r.kills}:${r.deaths}:${r.assists}:${r.ping}:${+r.dead}:${+r.bot}:${+r.dominated}:${+r.nemesis}`,
+        `${r.id}:${r.name}:${r.team}:${r.cls}:${r.score}:${r.kills}:${r.deaths}:${r.assists}:${r.ping}:${+r.dead}:${+r.bot}:${+r.dominated}:${+r.nemesis}:${r.dominating ?? 0}:${r.stats ? Object.values(r.stats).join() : ''}`,
     )
     .join('|');
-  const clock = m.timer ? Math.ceil(m.timer.remaining) : -1;
+  const clock = m.mapTimeLeft === null || m.mapTimeLeft === undefined ? -1 : Math.floor(m.mapTimeLeft);
   return [
     kind,
     team,
     l?.team,
     l?.cls,
+    l?.desiredCls,
     l?.name,
     m.map,
+    m.server,
     m.redScore,
     m.blueScore,
-    m.redFlagCaps,
-    m.blueFlagCaps,
-    m.mode,
     clock,
     state.mvm ? JSON.stringify(state.mvm) : '',
     rows,
@@ -135,6 +134,8 @@ export default function CustomHudMenu({
     [inner.w, inner.h],
   );
   const [hover, setHover] = useState<string | null>(null);
+  // The class menu keeps the last class pointed at (CTFClassMenu::SelectClass); Enter and Space confirm it.
+  const [selected, setSelected] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [images, imageArrived] = useReducer((n: number) => n + 1, 0);
@@ -152,11 +153,12 @@ export default function CustomHudMenu({
         source,
         screen: menuScreen,
         hover,
+        selected,
         team,
       }),
     // `key` stands for the parts of `state` the menu reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kind, key, source, menuScreen, hover, team],
+    [kind, key, source, menuScreen, hover, selected, team],
   );
 
   // What it draws, for the HUD editor's panel picker.
@@ -262,6 +264,12 @@ export default function CustomHudMenu({
       data-hud={hud.hud.meta.name}
       role={interactive ? 'region' : undefined}
       aria-label={interactive ? title : undefined}
+      onKeyDownCapture={(e) => {
+        // CTFTeamMenu: Space joins whichever team needs a player, whatever is focused. Enter picks the focused door.
+        if (kind !== 'team' || e.key !== ' ' || e.repeat) return;
+        e.preventDefault();
+        onAction({ kind: 'team', team: 'auto' });
+      }}
     >
       {/* The HUD's own menus draw their backdrop (a 3D room in TF2); a dim stands in for the world behind. */}
       <div className="tf2g-dim" aria-hidden="true" />
@@ -281,7 +289,7 @@ export default function CustomHudMenu({
                 type="button"
                 className="tf2g-custom-menu-btn"
                 data-menu-item
-                data-current={target.current}
+                data-current={target.preselected ?? target.current}
                 data-missing={missing ? true : undefined}
                 aria-current={target.current ? 'true' : undefined}
                 aria-label={n !== null ? `${name} (${n})` : name}
@@ -293,9 +301,15 @@ export default function CustomHudMenu({
                   height: target.rect.h,
                 }}
                 onClick={() => onAction(target.action)}
-                onPointerEnter={() => setHover(target.name)}
+                onPointerEnter={(e) => {
+                  setHover(target.name);
+                  if (target.action.kind === 'class') e.currentTarget.focus({ preventScroll: true });
+                }}
                 onPointerLeave={() => setHover((h) => (h === target.name ? null : h))}
-                onFocus={() => setHover(target.name)}
+                onFocus={() => {
+                  setHover(target.name);
+                  if (target.action.kind === 'class') setSelected(target.name);
+                }}
                 onBlur={() => setHover((h) => (h === target.name ? null : h))}
               >
                 {/* Shown only where the HUD's picture for this button is missing (CSS), so it still reads. */}

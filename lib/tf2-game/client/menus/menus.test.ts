@@ -3,7 +3,7 @@
  *
  *  - Options ↔ cvar sync: every control of the Options dialog, for every game, reads and writes its
  *    console variable — a value set in the dialog is what the console's cvar shows, and a value typed in
- *    the console is what the dialog shows; the fixed ones are the console's fixed cvars;
+ *    the console is what the dialog shows;
  *  - the key list from kb_act.lst (titles, rows this game can bind, empty sections dropped, the
  *    fallback list) and rebinding conflicts (a key taken off the action that had it, reserved keys);
  *  - TF2's Advanced Options script (cfg/user_default.scr) and what of it is shown;
@@ -31,11 +31,9 @@ import { parseScheme } from '@/lib/tf2-hud/scheme/scheme';
 import type { Scene } from '@/lib/tf2-hud/scene/types';
 import { ConsoleCore } from '../../console/core';
 import { ConsoleFiles } from '../../console/files';
-import { GameConsole } from '../../console/game-console';
 import { readSettingsCvar, registerSettingsCvars, settingsCvarDef, settingsCvarNames } from '../../console/settings-cvars';
 import type { SceneSource } from '../custom-hud/scene';
 import type { HudGame } from '../hud-state';
-import { createHudStore } from '../hud-store';
 import { defaultKeybinds } from '../input/actions';
 import { defaultSettings, mouseToDegrees, type GameSettings } from '../settings';
 import { planQuality, type DeviceInfo } from '../quality';
@@ -58,7 +56,6 @@ import {
   advancedControl,
   controlRange,
   controlValue,
-  FIXED_CVARS,
   hasOptionCvar,
   OPTION_CONTROLS,
   OPTIONS_TABS,
@@ -137,7 +134,7 @@ describe('Options dialog ↔ console variables', () => {
     const controls = [
       ...OPTIONS_TABS.flatMap((tab) => [...tabControls(game, tab), ...tabControls(game, tab, true)]),
       ...(game === 'tf2' ? ADVANCED_FALLBACK.filter((i) => i.type !== 'category' && hasOptionCvar(game, i.cvar)).map((i) => advancedControl(game, i)) : []),
-    ].filter((c) => c.kind !== 'unavailable' && c.kind !== 'fixed');
+    ].filter((c) => c.kind !== 'unavailable');
     expect(controls.length).toBeGreaterThan(game === 'tf2' ? 40 : 30);
     for (const c of controls) {
       // Every control is backed by a settings cvar of this game.
@@ -157,14 +154,10 @@ describe('Options dialog ↔ console variables', () => {
     }
   });
 
-  it('the fixed controls are the console’s fixed cvars', () => {
-    const con = new GameConsole(createHudStore({ game: 'tf2' }), 'tf2', { storage: null });
-    for (const [name, value] of Object.entries(FIXED_CVARS)) {
-      const cv = con.core.cvar(name)!;
-      expect(cv.string).toBe(value);
-      expect(cv.min).toBe(cv.max);
-    }
-    expect(OPTION_CONTROLS.filter((c) => c.kind === 'fixed').every((c) => c.cvar in FIXED_CVARS)).toBe(true);
+  it('Fast weapon switch is off until ticked, as in TF2', () => {
+    const fast = OPTION_CONTROLS.find((c) => c.cvar === 'hud_fastswitch')!;
+    expect(controlValue('tf2', defaultSettings('tf2'), fast)).toBe(false);
+    expect(setControl('tf2', defaultSettings('tf2'), fast, true).fastSwitch).toBe(true);
   });
 
   it('Reverse mouse is m_pitch’s sign; the m_pitch slider keeps it', () => {
@@ -350,7 +343,7 @@ describe('TF2 Advanced Options (user_default.scr)', () => {
       ['#TF_OptionCategory_Combat', ['cl_autoreload', 'hud_fastswitch']],
       ['#TF_OptionCategory_HUD', ['viewmodel_fov']],
     ]);
-    expect(advancedControl('tf2', { cvar: 'hud_fastswitch', type: 'bool', prompt: '#x' }).kind).toBe('fixed');
+    expect(advancedControl('tf2', { cvar: 'hud_fastswitch', type: 'bool', prompt: '#x' }).kind).toBe('toggle');
     expect(advancedControl('tf2', { cvar: 'viewmodel_fov', type: 'slider', prompt: '#x', min: 54, max: 70 }).kind).toBe('slider');
     expect(parseUserScr('garbage')).toEqual([]);
   });

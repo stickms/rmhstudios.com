@@ -347,6 +347,9 @@ export function PayloadPanel({ match }: { match: HudMatch }) {
   );
 }
 
+/** The flags without their countdown, which would be read out every second. */
+const still = (match: HudMatch): HudMatch => ({ ...match, flags: match.flags.map((f) => ({ ...f, returnsIn: null })) });
+
 /** Everything objective-related, composed per mode. */
 export default function ObjectiveStatus({
   match,
@@ -355,20 +358,32 @@ export default function ObjectiveStatus({
 }: {
   match: HudMatch;
   team: number;
-  /** A HUD's canvas draws the round timer, the King of the Hill clocks and the flag panel from its files. */
+  /** A HUD's canvas draws all of it from its files: this is only read out. */
   custom?: boolean;
 }) {
   const style = usePanelStyle('HudObjectiveStatus');
+  const parts = (
+    <>
+      <RoundTimer match={match} team={team} />
+      {match.mode === 'pl' ? <PayloadPanel match={match} /> : null}
+      {match.mode === 'ctf' ? <FlagPanel match={custom ? still(match) : match} localTeam={team} /> : null}
+      {match.mode !== 'pl' && match.mode !== 'ctf' ? <ControlPoints points={match.controlPoints} /> : null}
+    </>
+  );
+  if (custom)
+    return (
+      <div className="sr-only">
+        {parts}
+        <KothClocks match={match} />
+      </div>
+    );
   if (!style) return null;
   return (
     <>
       <div className="tf2g-panel" style={style}>
-        {custom ? null : <RoundTimer match={match} team={team} />}
-        {match.mode === 'pl' ? <PayloadPanel match={match} /> : null}
-        {match.mode === 'ctf' && !custom ? <FlagPanel match={match} localTeam={team} /> : null}
-        {match.mode !== 'pl' && match.mode !== 'ctf' ? <ControlPoints points={match.controlPoints} /> : null}
+        {parts}
       </div>
-      {custom ? null : <KothClocks match={match} />}
+      <KothClocks match={match} />
     </>
   );
 }

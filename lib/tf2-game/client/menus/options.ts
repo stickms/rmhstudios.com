@@ -21,7 +21,7 @@ import { parseCached } from '@/lib/tf2-hud/scene/build';
 import type { KvNode } from '@/lib/tf2-hud/kv/types';
 import type { CondEnv } from '@/lib/tf2-hud/scheme/cond';
 import type { HudGame } from '../hud-state';
-import type { GameSettings } from '../settings';
+import { TEXTURE_CROSSHAIRS, type GameSettings } from '../settings';
 import { readSettingsCvar, settingsCvarDef, settingsCvarNames, writeSettingsCvar } from '../../console/settings-cvars';
 import type { ScrItem } from './advanced-options';
 
@@ -54,6 +54,8 @@ export const OPTIONS_FILES = {
 } as const;
 
 export interface OptionChoice {
+  /** Only in these games. */
+  games?: readonly HudGame[];
   value: string;
   /** A `#Token` for the label, when the game has one. */
   token?: string;
@@ -66,14 +68,13 @@ export interface OptionControl {
   tab: OptionsTab;
   /** Behind the page's "Advanced…" button. */
   advanced?: boolean;
-  /** The console variable behind it (settings-backed, or a fixed console one for `fixed`). */
+  /** The console variable behind it (settings-backed). */
   cvar: string;
   /**
-   * `toggle` a check box (on = `on`, default "1"); `slider` a range; `select` a list; `fixed` shown
-   * checked and disabled (the only mode this game has: `hud_fastswitch`); `unavailable` shown disabled
-   * with a note (no cvar behind it: the game has no such feature yet).
+   * `toggle` a check box (on = `on`, default "1"); `slider` a range; `select` a list; `unavailable`
+   * shown disabled with a note (no cvar behind it: the game has no such feature yet).
    */
-  kind: 'toggle' | 'slider' | 'select' | 'fixed' | 'unavailable';
+  kind: 'toggle' | 'slider' | 'select' | 'unavailable';
   on?: string;
   off?: string;
   /** CCvarNegateCheckButton: checked while the cvar is negative (`m_pitch`). */
@@ -128,7 +129,7 @@ export const OPTION_CONTROLS: readonly OptionControl[] = [
     tab: 'keyboard',
     advanced: true,
     cvar: 'hud_fastswitch',
-    kind: 'fixed',
+    kind: 'toggle',
     res: { file: F.keyboardAdvanced, field: 'FastSwitchCheck' },
     key: 'opt_fastswitch',
     fallback: 'Fast weapon switch',
@@ -294,6 +295,8 @@ export const OPTION_CONTROLS: readonly OptionControl[] = [
     key: 'hud_crosshair',
     fallback: 'Crosshair',
     choices: [
+      { value: 'default', key: 'ch_default', fallback: 'Default', games: ['tf2'] },
+      ...TEXTURE_CROSSHAIRS.filter((c) => c !== 'default').map((c) => ({ value: c, key: `ch_${c}`, fallback: `Crosshair ${c.slice(-1)}`, games: ['tf2'] as const })),
       { value: 'cross', key: 'ch_cross', fallback: 'Cross' },
       { value: 'cross-dot', key: 'ch_cross_dot', fallback: 'Cross and dot' },
       { value: 'dot', key: 'ch_dot', fallback: 'Dot' },
@@ -328,9 +331,6 @@ export const OPTION_CONTROLS: readonly OptionControl[] = [
   { id: 'touch_haptics', tab: 'touch', cvar: 'touch_haptics', kind: 'toggle', key: 'touch_haptics', fallback: 'Vibration' },
 ];
 
-/** Console cvars the dialog shows as fixed (checked, disabled): their only value in this game. */
-export const FIXED_CVARS: Readonly<Record<string, string>> = { hud_fastswitch: '1' };
-
 /** Without the game's `user_default.scr`: the TF2 Advanced Options this game has, in the script's order. */
 export const ADVANCED_FALLBACK: readonly ScrItem[] = [
   { cvar: 'category2', type: 'category', prompt: '#TF_OptionCategory_Combat' },
@@ -363,20 +363,19 @@ export function tabControls(game: HudGame, tab: OptionsTab, advanced = false): O
       c.tab === tab &&
       !!c.advanced === advanced &&
       (!c.games || c.games.includes(game)) &&
-      (c.kind === 'unavailable' || c.kind === 'fixed' || have.has(c.cvar)),
+      (c.kind === 'unavailable' || have.has(c.cvar)),
   );
 }
 
-/** Whether an advanced-options entry's cvar is one this game has (settings-backed or fixed). */
+/** Whether an advanced-options entry's cvar is one this game has (settings-backed). */
 export function hasOptionCvar(game: HudGame, cvar: string): boolean {
-  return cvar in FIXED_CVARS || settingsCvarNames(game).includes(cvar);
+  return settingsCvarNames(game).includes(cvar);
 }
 
 /** A control for one TF2 Advanced Options entry (its cvar must pass `hasOptionCvar`). */
 export function advancedControl(game: HudGame, item: ScrItem): OptionControl {
   const own = ADVANCED_LABELS[item.cvar] ?? { key: 'opt_advanced_item', fallback: item.cvar };
   const base = { id: `adv:${item.cvar}`, tab: 'multiplayer' as const, advanced: true, cvar: item.cvar, token: item.prompt, tooltipToken: item.tooltip, key: own.key, fallback: own.fallback };
-  if (item.cvar in FIXED_CVARS) return { ...base, kind: 'fixed' };
   const def = settingsCvarDef(game, item.cvar);
   if (item.type === 'list' && item.items?.length) {
     return {
@@ -402,7 +401,6 @@ export function controlRange(game: HudGame, c: OptionControl): { min: number; ma
 /** The value a control shows, read through the console variable. */
 export function controlValue(game: HudGame, s: GameSettings, c: OptionControl): string | number | boolean {
   if (c.kind === 'unavailable') return false;
-  if (c.kind === 'fixed') return true;
   const raw = readSettingsCvar(game, s, c.cvar) ?? '';
   if (c.kind === 'toggle') {
     if (c.negate) return Number(raw) < 0;
@@ -417,7 +415,7 @@ export function controlValue(game: HudGame, s: GameSettings, c: OptionControl): 
 
 /** The settings after the player sets a control, written through the console variable. */
 export function setControl(game: HudGame, s: GameSettings, c: OptionControl, value: string | number | boolean): GameSettings {
-  if (c.kind === 'unavailable' || c.kind === 'fixed') return s;
+  if (c.kind === 'unavailable') return s;
   const cur = Number(readSettingsCvar(game, s, c.cvar) ?? 0);
   if (c.kind === 'toggle') {
     const on = !!value;

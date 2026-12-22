@@ -12,6 +12,8 @@
 
 import type { ReactNode } from 'react';
 import type { HudState } from '@/lib/tf2-game/client/hud-state';
+import { respawnText } from '@/lib/tf2-game/client/custom-hud/death-panels';
+import { notificationText } from '@/lib/tf2-game/client/custom-hud/hud-elements';
 import { AmmoPanel, ItemEffectMeter, MedicCharge, StickyCharge } from './AmmoPanel';
 import { Crosshair, DamageNumbers, ScopeOverlay } from './Crosshair';
 import EngineerStatus from './EngineerStatus';
@@ -21,6 +23,8 @@ import ObjectiveStatus from './ObjectiveStatus';
 import TargetId from './TargetId';
 import { CenterMessages, DisguiseStatus, FreezeCam, RespawnPanel, WinPanel } from './RoundPanels';
 
+const noText = () => undefined;
+
 export default function Tf2Hud({
   state,
   hideCrosshair,
@@ -28,8 +32,17 @@ export default function Tf2Hud({
   customBuildings = false,
   customSpectator = false,
   customLayer = null,
+  locked = false,
+  readText,
+  strings,
 }: {
   state: HudState;
+  /** The HUD's language strings, the game's own stand-ins under them. */
+  strings: ReadonlyMap<string, string>;
+  /** The HUD's files: a prebuilt notification's words are in its own. */
+  readText?: (path: string) => string | undefined;
+  /** The scoreboard is up: it hides every HUD element (`LockRenderGroup`). */
+  locked?: boolean;
   hideCrosshair: boolean;
   /** A custom HUD's canvas draws the `.res`-defined panels. */
   custom?: boolean;
@@ -44,13 +57,22 @@ export default function Tf2Hud({
   const zoomed = !!local?.alive && local.conditions.zoomed;
   const team = local?.team ?? 0;
   const dead = !!local && !local.alive && local.team >= 2;
+  const note = state.notification;
+  const notice = note ? { id: note.id, text: notificationText(note, { strings, readText: readText ?? noText }) } : null;
+  if (locked)
+    return (
+      <>
+        {customLayer}
+        <KillFeed entries={state.killfeed} strings={strings} srOnly />
+      </>
+    );
   return (
     <>
-      {zoomed ? <ScopeOverlay charge={local?.meters.sniperCharge ?? null} /> : null}
+      {zoomed && !custom ? <ScopeOverlay charge={local?.meters.sniperCharge ?? null} /> : null}
       {customLayer}
       {state.mvm ? null : <ObjectiveStatus match={state.match} team={team} custom={custom} />}
-      <KillFeed entries={state.killfeed} />
-      <CenterMessages messages={state.center} />
+      <KillFeed entries={state.killfeed} strings={strings} srOnly={custom} />
+      <CenterMessages messages={state.center} notice={notice} strings={strings} drawn={custom} />
       {custom && !customBuildings && local?.engineer && local.alive && local.team >= 2 ? (
         <EngineerStatus engineer={local.engineer} team={local.team} />
       ) : null}
@@ -65,12 +87,17 @@ export default function Tf2Hud({
           {local.engineer && local.alive ? <EngineerStatus engineer={local.engineer} team={local.team} /> : null}
         </>
       ) : null}
-      {local ? <RespawnPanel local={local} freeze={!!state.freezecam} srOnly={custom && customSpectator} /> : null}
+      {local ? <RespawnPanel local={local} text={respawnText(state, strings)} freeze={!!state.freezecam} srOnly={custom && customSpectator} /> : null}
       {!custom && dead && state.freezecam ? <FreezeCam freeze={state.freezecam} /> : null}
       {!custom && state.target ? <TargetId target={state.target} /> : null}
       {!custom && state.match.win ? <WinPanel win={state.match.win} /> : null}
-      {local?.alive && !zoomed ? <DamageNumbers numbers={state.damageNumbers} /> : null}
-      <Crosshair hidden={hideCrosshair || zoomed || !local?.alive || local.conditions.taunting} />
+      {custom && state.match.win ? (
+        <div className="sr-only">
+          <WinPanel win={{ ...state.match.win, nextRoundIn: null }} />
+        </div>
+      ) : null}
+      {!custom && local?.alive && !zoomed ? <DamageNumbers numbers={state.damageNumbers} /> : null}
+      <Crosshair drawn={custom} hidden={hideCrosshair || zoomed || !local?.alive || local.conditions.taunting} />
     </>
   );
 }

@@ -27,7 +27,8 @@ import {
   TF_CLASS_SPY,
   TF_TEAM_BLUE,
 } from '../../core/constants';
-import { formatClock, type HudLocalPlayer, type HudState } from '../hud-state';
+import type { HudLocalPlayer, HudState } from '../hud-state';
+import { clockText } from './objective';
 
 /** ETFClass → the editor's class id. */
 export const CLASS_ID: Readonly<Record<number, Tf2Class>> = {
@@ -57,7 +58,7 @@ export function weaponFor(local: HudLocalPlayer, cls: Tf2Class): string {
   // An unlock with a meter of its own (client/item-meters.ts) shows the editor's meter for it.
   const item = m.items?.find((i) => ITEM_METER_WEAPONS[i.kind]);
   if (item) return ITEM_METER_WEAPONS[item.kind];
-  if (cls === 'medic') return 'medigun';
+  if (cls === 'medic') return m.medigunType === 3 ? 'vaccinator' : 'medigun';
   if (cls === 'demoman' && m.stickyCount !== null) return 'stickies';
   if (cls === 'spy' && m.cloak !== null) return 'cloak';
   return `stock-${cls}`;
@@ -111,11 +112,11 @@ export function eventsFor(state: HudState): string[] {
 /** The round clock the editor's `roundSeconds` stands for: the main timer, or the running KOTH clock. */
 export function roundSecondsOf(state: HudState): number {
   const m = state.match;
-  if (m.timer) return Math.max(0, Math.ceil(m.timer.remaining));
+  if (m.timer) return Math.max(0, Math.floor(m.timer.remaining));
   if (m.koth) {
     const running =
       m.koth.active === TF_TEAM_BLUE ? m.koth.blue : m.koth.active ? m.koth.red : Math.max(m.koth.red, m.koth.blue);
-    return Math.max(0, Math.ceil(running));
+    return Math.max(0, Math.floor(running));
   }
   return 0;
 }
@@ -157,6 +158,8 @@ export function toTestState(state: HudState): TestState {
     maxHealth: local.maxHealth,
     ammoClip: clip,
     ammoReserve: reserve,
+    maxClip: ammo.kind === 'clip' ? ammo.maxClip : 0,
+    maxReserve: ammo.kind === 'none' ? 0 : ammo.maxReserve,
     metal: eng?.metal ?? 0,
     charge: pct(local.meters.uber),
     playerName: local.name,
@@ -169,13 +172,6 @@ export function toTestState(state: HudState): TestState {
   };
 }
 
-const WIN_REASON: Readonly<Record<number, string>> = {
-  1: 'captured all control points',
-  2: 'captured the enemy intelligence',
-  3: 'defended until time ran out',
-  4: 'killed the enemy team',
-};
-
 /**
  * The editor's `%variable%` table for a test state, plus what only the live game knows. Keys are
  * lower-case, as `substituteLabel` looks them up.
@@ -185,14 +181,14 @@ export function liveVars(state: HudState, test: TestState = toTestState(state)):
   const local = state.local;
   const m = state.match;
   if (local?.respawnIn !== null && local?.respawnIn !== undefined)
-    vars.set('respawntime', String(Math.max(0, Math.ceil(local.respawnIn))));
+    vars.set('respawntime', String(Math.max(0, Math.trunc(local.respawnIn))));
   if (m.timer) {
-    vars.set('timer', formatClock(m.timer.remaining));
-    vars.set('timeleft', formatClock(m.timer.remaining));
+    vars.set('timer', clockText(m.timer.remaining));
+    vars.set('timeleft', clockText(m.timer.remaining));
   }
   if (m.koth) {
-    vars.set('redtimer', formatClock(m.koth.red));
-    vars.set('bluetimer', formatClock(m.koth.blue));
+    vars.set('redtimer', clockText(m.koth.red));
+    vars.set('bluetimer', clockText(m.koth.blue));
   }
   const fc = state.freezecam;
   if (fc) {
@@ -206,20 +202,6 @@ export function liveVars(state: HudState, test: TestState = toTestState(state)):
     // The watched player's target ID (CSpectatorTargetID): name, and no extra line.
     vars.set('targetname', spec.name);
     vars.set('targetdata', '');
-  }
-  const win = m.win;
-  if (win) {
-    const red = win.team === 2;
-    vars.set('winningteamlabel', win.team === 0 ? 'STALEMATE' : red ? 'RED WINS!' : 'BLU WINS!');
-    vars.set('advancingteamlabel', '');
-    vars.set(
-      'winreasonlabel',
-      win.team === 0 ? '' : `${red ? 'RED' : 'BLU'} ${WIN_REASON[win.reason] ?? 'won the round'}`,
-    );
-    vars.set('detailslabel', '');
-    vars.set('topplayerslabel', win.top.length ? 'TOP PLAYERS THIS ROUND' : '');
-    vars.set('redteamscore', String(win.redScore));
-    vars.set('blueteamscore', String(win.blueScore));
   }
   vars.set('redteamname', 'RED');
   vars.set('blueteamname', 'BLU');

@@ -40,6 +40,8 @@ export interface BorderLayer {
 
 export interface BorderDef {
   inset: [number, number, number, number];
+  /** How a panel with this border fills its background (2: rounded corners). */
+  backgroundType: number;
   left: BorderLayer[];
   right: BorderLayer[];
   top: BorderLayer[];
@@ -52,6 +54,8 @@ export interface BorderDef {
     name: string;
     srcCorner: [number, number];
     drawCorner: [number, number];
+    /** `color`: what the texture is multiplied by. */
+    color?: string;
   };
 }
 
@@ -181,9 +185,11 @@ export function parseScheme(text: string, env: CondEnv): Scheme {
       const inset = (kvChild(b, 'inset')?.value?.text ?? '0 0 0 0').split(/\s+/).map((n) => Number.parseFloat(n) || 0);
       const num = (k: string) => Number.parseFloat(kvChild(b, k)?.value?.text ?? '') || 0;
       const imageName = kvChild(b, 'image')?.value?.text;
+      const color = kvChild(b, 'color')?.value?.text;
       const scalable = (kvChild(b, 'bordertype')?.value?.text ?? '').toLowerCase() === 'scalable_image';
       scheme.borders.set(lower(b.key.text), {
         inset: [inset[0] ?? 0, inset[1] ?? 0, inset[2] ?? 0, inset[3] ?? 0],
+        backgroundType: num('backgroundtype'),
         left: parseLayers(kvChild(b, 'Left')),
         right: parseLayers(kvChild(b, 'Right')),
         top: parseLayers(kvChild(b, 'Top')),
@@ -194,6 +200,7 @@ export function parseScheme(text: string, env: CondEnv): Scheme {
                 name: imageName,
                 srcCorner: [num('src_corner_width'), num('src_corner_height')] as [number, number],
                 drawCorner: [num('draw_corner_width'), num('draw_corner_height')] as [number, number],
+                ...(color ? { color } : {}),
               },
             }
           : {}),
@@ -283,7 +290,7 @@ export function pickFont(scheme: Scheme, name: string | undefined, screenH: numb
     }
     return {
       def,
-      px: Math.max(1, def.tall * (screenH / 480)),
+      px: Math.max(1, Math.trunc(def.tall * (screenH / 480) + 1e-6)),
     };
   }
   const last = defs[defs.length - 1];

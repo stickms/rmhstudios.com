@@ -1074,6 +1074,29 @@
   border-radius: var(--tf2g-radius);
   background: rgb(0 0 0 / 0.7);
 }
+/* Over the canvas's chat, where the HUD's files put the entry (`ChatInputLine`). */
+.tf2g-chat-input[data-drawn] {
+  position: absolute;
+  pointer-events: auto;
+  gap: 2px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  text-shadow: 1px 1px 0 rgb(0 0 0 / 0.9);
+}
+.tf2g-chat-input[data-drawn] :is(label, input) {
+  height: 100%;
+  padding: 0 2px;
+  background: rgb(0 0 0 / 0.5);
+  line-height: 1.2;
+}
+.tf2g-chat-input[data-drawn] label {
+  display: flex;
+  align-items: center;
+}
+.tf2g-hud:not([data-touch='true']) .tf2g-chat-input[data-drawn] input {
+  font-size: inherit;
+}
 .tf2g-chat-input label {
   white-space: nowrap;
   color: var(--tf2g-tan-light);

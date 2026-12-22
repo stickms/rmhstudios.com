@@ -39,6 +39,9 @@ export interface TestState {
   maxHealth: number;
   ammoClip: number;
   ammoReserve: number;
+  /** What the weapon in hand can hold (absent: the class's own; 0 and 0 for one without ammo). */
+  maxClip?: number;
+  maxReserve?: number;
   metal: number;
   /** Medic ubercharge / generic meter, 0–100. */
   charge: number;

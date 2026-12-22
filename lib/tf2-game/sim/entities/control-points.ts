@@ -598,6 +598,11 @@ export class TeamControlPoint extends MapEntity {
     out.group = this.group;
     out.warnOnCap = this.warnOnCap;
     out.trackDistance = this.trackDistance;
+    const look = this.teamData[this.ownerTeam];
+    out.icon = look?.icon ?? '';
+    out.overlay = look?.overlay ?? '';
+    out.mayCapRed = teamMayCapturePoint(this.world, TF_TEAM_RED, this.pointIndex);
+    out.mayCapBlue = teamMayCapturePoint(this.world, TF_TEAM_BLUE, this.pointIndex);
   }
 }
 
@@ -736,10 +741,19 @@ export class TriggerAreaCapture extends BaseTrigger {
     super.startTouch(other);
     if (this.passesTriggerFilters(other) && this.point) {
       this.owningTeam = this.point.ownerTeam;
+      if (other.isPlayer()) (other as unknown as Player).capArea = this.point.pointIndex;
       this.inStartTouch = true;
       this.captureThink();
       this.inStartTouch = false;
     }
+  }
+
+  /** SDK: CTriggerAreaCapture::EndTouch. */
+  override endTouch(other: Entity): void {
+    super.endTouch(other);
+    if (!other.isPlayer()) return;
+    const player = other as unknown as Player;
+    if (player.capArea === this.point?.pointIndex) player.capArea = -1;
   }
 
   /** SDK: CTriggerAreaCapture::CaptureThink. */
@@ -1479,6 +1493,26 @@ export class TeamControlPointMaster extends MapEntity {
     let n = 0;
     for (const r of this.controlPointRounds) if (r.isPlayable()) n++;
     return n;
+  }
+
+  /** SDK: CTeamControlPointMaster::CalcNumRoundsRemaining — parts still to win if `team` keeps winning them. */
+  calcNumRoundsRemaining(team: number): number {
+    if (this.controlPointRounds.length === 0) return 0;
+    const owned = new Set(this.controlPoints.filter((p) => p.ownerTeam === team));
+    let remaining = 0;
+    while (owned.size < this.controlPoints.length) {
+      const next = this.controlPointRounds.find((r) => {
+        const owners = new Set(r.controlPoints.map((p) => (owned.has(p) ? team : p.ownerTeam)));
+        const owner = owners.size === 1 ? [...owners][0] : -1;
+        return owner < TF_TEAM_RED || r.invalidCapWinner === 1 || owner === r.invalidCapWinner;
+      });
+      const before = owned.size;
+      next?.controlPoints.forEach((p) => owned.add(p));
+      // A part that adds no point would be counted for ever.
+      if (owned.size === before) break;
+      remaining++;
+    }
+    return remaining;
   }
 
   /** SDK: CTeamControlPointMaster::GetControlPointRoundToPlay. */

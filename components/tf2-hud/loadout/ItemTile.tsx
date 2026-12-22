@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Ghost } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { rarityBackground } from '@/lib/tf2-loadout/rarity';
-import { iconUrl, qualityAccent, type CatalogItem, type CatalogPaint } from '@/lib/tf2-loadout/catalog-types';
+import { iconUrl, syncedIconUrl, qualityAccent, type CatalogItem, type CatalogPaint } from '@/lib/tf2-loadout/catalog-types';
 import { cn } from '@/lib/utils';
 
 function initials(name: string): string {
@@ -25,9 +25,9 @@ export function ItemIcon({ item, className }: { item: CatalogItem; className?: s
   // a path for it; then initials.
   // A decorated weapon has no icon of its own in the game files: it shows its base weapon's.
   const sources = [
-    `/api/tf2-loadout/icons/${item.id}`,
+    syncedIconUrl(item.id),
     iconUrl(item),
-    item.sk ? `/api/tf2-loadout/icons/${item.sk.base}` : null,
+    item.sk ? syncedIconUrl(item.sk.base) : null,
   ].filter((u): u is string => !!u);
   // Per item, so a recycled tile starts over with the first source.
   const [attempt, setAttempt] = useState({

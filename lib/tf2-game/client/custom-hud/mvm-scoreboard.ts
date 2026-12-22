@@ -11,7 +11,8 @@ import { buildScene, imagePath, parseCached } from '@/lib/tf2-hud/scene/build';
 import type { DrawOp, PanelNode, TextOp } from '@/lib/tf2-hud/scene/types';
 import { pickFont, resolveColor, type Rgba } from '@/lib/tf2-hud/scheme/scheme';
 import { CLASS_NAMES, TF_TEAM_RED } from '../../core/constants';
-import { baseContext, blockProps, localize, MENU_FILES, MVM_SCOREBOARD_FILE, portraitOverride, scoreboardVars, type MenuInput, type MenuResult } from './menus';
+import { blockProps } from './block-props';
+import { baseContext, localize, MENU_FILES, MVM_SCOREBOARD_FILE, portraitOverride, scoreboardVars, type MenuInput, type MenuResult } from './menus';
 import { mvmBindings } from './mvm';
 
 const TAN: Rgba = { r: 235, g: 226, b: 202, a: 255 };

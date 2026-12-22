@@ -30,19 +30,19 @@ import { resolvePage } from '@/lib/tf2-hud/pages';
 import type { Scene } from '@/lib/tf2-hud/scene/types';
 import { PC_ENV } from '@/lib/tf2-hud/scheme/cond';
 import { parseScheme } from '@/lib/tf2-hud/scheme/scheme';
-import { textContent } from '@/lib/tf2-hud/project/model';
 import { SCENARIOS } from '@/components/tf2-game/preview/sample-states';
+import { SCORE_STATS, type ScoreStat } from '../../net/protocol';
 import type { HudScoreRow, HudState } from '../hud-state';
 import { liveVars, toTestState } from './adapter';
 import { bindingsFor, inGameFiles } from './bindings';
 import {
   buildMenu,
   classPortraitFor,
-  customisedMenus,
   localize,
   MENU_FILES,
   menuAction,
   readMenuText,
+  scoreboardVars,
   SPECTATOR_FILE,
   SPECTATOR_TARGET_FILE,
   teamMenuHotkeys,
@@ -193,8 +193,8 @@ describe('HUD-driven menus sit exactly where the editor previews their file', ()
       return op?.t === 'text' ? op.text : undefined;
     };
     expect(text('resource/ui/scoreboard.res#BlueTeamScore')).toBe(String(state.match.blueScore));
-    expect(text('resource/ui/scoreboard.res#RedTeamPlayerCount')).toBe('7 Players');
-    expect(text('resource/ui/scoreboard.res#Spectators')).toBe('1 Spectator: Watcher');
+    expect(text('resource/ui/scoreboard.res#RedTeamPlayerCount')).toBe('7 players');
+    expect(text('resource/ui/scoreboard.res#Spectators')).toBe('1 spectator: Watcher');
     const red = scene.nodes.filter(
       (n) => n.control === 'SectionedListPanelRow' && n.parentId?.endsWith('RedPlayerList'),
     );
@@ -214,6 +214,61 @@ describe('HUD-driven menus sit exactly where the editor previews their file', ()
     expect(aliveText?.t === 'text' && aliveText.color).toEqual({ r: 255, g: 64, b: 64, a: 255 });
     // The ping column has a bot's icon for bots.
     expect(dead.ops.some((o) => o.t === 'image' && o.path.includes('scoreboard_ping_bot_red_d'))).toBe(true);
+  });
+
+  it('orders equal scores like TF2, fills the stats and says how long the map has', () => {
+    const s = matchState();
+    const stats = Object.fromEntries(SCORE_STATS.map((k, i) => [k, i + 1])) as Record<ScoreStat, number>;
+    const state: HudState = {
+      ...s,
+      match: { ...s.match, map: 'koth_harvest_final', server: 'My server', mapTimeLeft: 754.9 },
+      scoreboard: [
+        row({ id: 1, name: 'Tester', team: 2, cls: 3, score: 5, isLocal: true, stats }),
+        row({ id: 4, name: 'Low', team: 2, score: 5 }),
+        row({ id: 7, name: 'High', team: 2, score: 5 }),
+        row({ id: 9, name: 'Best', team: 2, score: 6, dominating: 3 }),
+      ],
+    };
+    const { scene } = buildMenu({ kind: 'scoreboard', state, source: sourceOf(HUDS[0]), screen: SCREENS[0] });
+    // Equal scores: the later player slot first (TFPlayerSortFunc).
+    const red = scene.nodes.filter((n) => n.control === 'SectionedListPanelRow' && n.parentId?.endsWith('RedPlayerList'));
+    expect(red.map((n) => n.name)).toEqual(['Best', 'High', 'Low', 'Tester']);
+    expect(red[0].ops.some((o) => o.t === 'image' && o.path.includes('leaderboard_dom3'))).toBe(true);
+    const vars = scoreboardVars(state, new Map());
+    expect([vars.get('captures'), vars.get('damage')]).toEqual([String(stats.captures), String(stats.damage)]);
+    expect([vars.get('server'), vars.get('servertime'), vars.get('servertimeleft')]).toEqual(['Server: My server', '12:34', 'Server map time left: 12:34']);
+    const left = (mapTimeLeft: number | null) => scoreboardVars({ ...state, match: { ...state.match, mapTimeLeft } }, new Map()).get('servertime');
+    expect([left(3725), left(0), left(null)]).toEqual(['1:02:05', 'Map change on round end...', 'No time limit']);
+  });
+
+  it('opens the class menu on the Heavy, then on the class last pointed at, with its tips', () => {
+    const s = matchState();
+    const fresh: HudState = { ...s, local: { ...s.local!, cls: 0, desiredCls: 0 } };
+    const strings = new Map([
+      ['classtips_6_count', '2'],
+      ['classtips_6_1', 'Spin up'],
+      ['classtips_6_2', 'Eat'],
+      ['classtips_7_count', '1'],
+      ['classtips_7_1', 'Burn'],
+    ]);
+    const open = (state: HudState, selected?: string) => {
+      const menu = buildMenu({ kind: 'class', state, source: sourceOf(HUDS[0], strings), screen: SCREENS[0], team: 2, selected });
+      const tips = menu.scene.nodes.filter((n) => n.shown && n.name === 'TipLabel').flatMap((n) => n.ops.flatMap((o) => (o.t === 'text' ? [o.text] : [])));
+      const first = menu.targets.find((t) => t.preselected)?.action;
+      return { tips, first: first?.kind === 'class' ? first.cls : null, loadout: menu.targets.some((t) => t.action.kind === 'loadout') };
+    };
+    expect(open(fresh)).toEqual({ tips: ['Spin up', 'Eat'], first: 'heavy', loadout: true });
+    expect(open(fresh, 'pyro').tips).toEqual(['Burn']);
+    expect(open(s).first).toBe('soldier');
+    // A random class has no loadout to edit.
+    expect(open(fresh, 'random')).toMatchObject({ tips: [], loadout: false });
+  });
+
+  it('has a way out of the team menu only for somebody on a team', () => {
+    const s = matchState();
+    const out = (team: number) =>
+      buildMenu({ kind: 'team', state: { ...s, local: { ...s.local!, team } }, source: sourceOf(HUDS[0]), screen: SCREENS[0] }).targets.some((t) => t.action.kind === 'close');
+    expect([out(0), out(2)]).toEqual([false, true]);
   });
 
   it('gives the team and class buttons their TF2 commands, hotkeys and the current choice', () => {
@@ -256,7 +311,7 @@ describe('HUD-driven menus sit exactly where the editor previews their file', ()
     expect(soldier.current).toBe(true);
     expect(cls.targets.some((t) => t.action.kind === 'loadout')).toBe(true);
     expect(cls.targets.some((t) => t.action.kind === 'close')).toBe(true);
-    // Hovering a class arms it with its team picture (CTFClassMenu), the rest stay inactive.
+    // The class pointed at keeps its team picture (CTFClassMenu::SelectClass), the rest stay inactive.
     const hovered = buildMenu({
       kind: 'class',
       state,
@@ -264,10 +319,11 @@ describe('HUD-driven menus sit exactly where the editor previews their file', ()
       screen: SCREENS[0],
       team: 3,
       hover: 'medic',
+      selected: 'medic',
     });
     const img = (name: string) =>
       hovered.scene.nodes
-        .find((n) => n.id === `resource/ui/classselection.res#${name}`)
+        .find((n) => n.name === 'SubImage' && n.parentId === `resource/ui/classselection.res#${name}`)
         ?.ops.find((o) => o.t === 'image');
     expect(img('medic')?.t === 'image' && img('medic')!.path).toBe(
       'materials/vgui/class_sel_sm_medic_blu',
@@ -298,18 +354,6 @@ describe('HUD-driven menus sit exactly where the editor previews their file', ()
     expect(menuAction('openloadout')).toEqual({ kind: 'loadout' });
     expect(menuAction('resetclass')).toBeNull();
     expect(menuAction('select 99')).toBeNull();
-  });
-
-  it('restyles only the menus whose file the HUD ships', () => {
-    const overlay = new Map([
-      [MENU_FILES.scoreboard, textContent('"x"{}')],
-      [MENU_FILES.team, null],
-      [SPECTATOR_FILE, textContent('"x"{}')],
-    ]);
-    const c = customisedMenus(overlay);
-    expect([...c.menus]).toEqual(['scoreboard']);
-    expect(c.spectator).toBe(true);
-    expect(customisedMenus(new Map()).menus.size).toBe(0);
   });
 });
 
@@ -350,7 +394,8 @@ describe('the spectator GUI of a HUD that restyles it', () => {
       const op = scene.nodes.find((n) => n.id === id && n.shown)?.ops.find((o) => o.t === 'text');
       return op?.t === 'text' ? op.text : undefined;
     };
-    expect(text('resource/ui/spectator.res#ReinforcementsLabel')).toBe('Respawn in: 8 seconds');
+    // UpdateReinforcements: `(int)flNextRespawn` of 7.2 s.
+    expect(text('resource/ui/spectator.res#ReinforcementsLabel')).toBe('Respawn in: 7 seconds');
     expect(text(`${SPECTATOR_TARGET_FILE}#TargetNameLabel`)).toBe('Watched');
     // The watched player's health, from the health panel the target ID loads at run time.
     expect(text('resource/ui/spectatorguihealth.res#PlayerStatusHealthValue')).toBe('75');

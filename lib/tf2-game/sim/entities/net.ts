@@ -48,6 +48,12 @@ export const NET_CONTROL_POINT = registerNetSchema(192, 'control_point', [
   f('warnOnCap', 'u8'),
   /** Payload: the point's place along the track, 0…1 (SetTrainPathDistance), −1 when not on a track. */
   f('trackDistance', 'f32'),
+  /** The owner's HUD icon and the letter over it (team_icon_*, team_overlay_*), as material paths. */
+  f('icon', 'str'),
+  f('overlay', 'str'),
+  /** TeamMayCapturePoint: the points before it are the team's. */
+  f('mayCapRed', 'bool'),
+  f('mayCapBlue', 'bool'),
 ]);
 
 /** team_round_timer (DT_TeamRoundTimer). Remaining = paused ? timeRemaining : endTime − curtime. */
@@ -120,6 +126,13 @@ export const NET_OBJECTIVE = registerNetSchema(196, 'objective_resource', [
   f('blueRole', 'u8'),
   f('arenaCapEnableAt', 'f32'),
   f('requiredObserverTarget', 'i16'),
+  /** Each team's func_capturezone, for its flag carrier's compass. */
+  f('redZone', 'bool'),
+  f('redZoneX', 'coord'),
+  f('redZoneY', 'coord'),
+  f('blueZone', 'bool'),
+  f('blueZoneX', 'coord'),
+  f('blueZoneY', 'coord'),
 ]);
 
 /** prop_dynamic / prop_physics: the model plus its animation state (the client plays `sequence` from `animStart`). */

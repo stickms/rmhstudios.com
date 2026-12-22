@@ -1,6 +1,6 @@
 /**
  * Which HUD animation events the game would start as the player's numbers change: the overheal pulse, the
- * dying pulse, the low-ammo pulse, the Über-ready pulse, the flash when hit. Each "pulse" event loops until its
+ * dying pulse, the low-ammo pulse, the Über-ready pulse, the damage dealt. Each "pulse" event loops until its
  * `…Stop` event runs, so entering a state fires the pulse and leaving it fires the stop.
  */
 
@@ -14,11 +14,14 @@ interface Flags {
   charged: boolean;
 }
 
+/** `hud_healthdeathwarning` (`CTFHudPlayerHealth::OnThink`): below this share of full health the cross pulses. */
+export const HEALTH_WARNING = 0.49;
+
 function flags(s: TestState): Flags {
   const alive = s.health > 0;
   return {
     overheal: alive && s.health > s.maxHealth,
-    dying: alive && s.health <= s.maxHealth * 0.25,
+    dying: alive && s.health < s.maxHealth * HEALTH_WARNING,
     lowAmmo: alive && lowAmmo(s),
     charged: alive && s.playerClass === 'medic' && s.charge >= 100,
   };
@@ -47,6 +50,7 @@ export function animationEvents(prev: TestState | null, next: TestState): string
     if (!before[flag] && after[flag]) out.push(start);
     else if (before[flag] && !after[flag]) out.push(stop);
   }
-  if (prev && next.health < prev.health && next.health > 0) out.push('DamagedPlayer');
+  // `CDamageAccountPanel` starts it when the player hurts somebody, never when he is hurt.
+  if (prev && next.events.includes('damage') && !prev.events.includes('damage')) out.push('DamagedPlayer');
   return out;
 }

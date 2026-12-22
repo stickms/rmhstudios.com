@@ -18,10 +18,23 @@
 .tf2f-screen[data-cover] {
   pointer-events: auto;
 }
+/* Focused by script only, so that Escape and the arrow keys reach it; its buttons draw their own ring. */
+.tf2f-screen[data-cover]:focus {
+  outline: none;
+}
 .tf2f-canvas {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+.tf2f-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tf2f-overlay > * {
+  position: absolute;
 }
 .tf2f-hit {
   position: absolute;
@@ -36,6 +49,7 @@
   outline-offset: 1px;
 }
 .tf2f-screen .tf2f-list {
+  z-index: 1000;
   right: 16px;
   left: auto;
   justify-content: safe center;

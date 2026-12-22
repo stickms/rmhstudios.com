@@ -212,8 +212,11 @@ interface GameMenuItem {
   label?: string;
   command?: string;
   subimage?: string;
+  tooltip?: string;
   onlyInGame: boolean;
   onlyAtMenu: boolean;
+  /** Only in VR, or while a replay plays. */
+  special: boolean;
 }
 
 /** gamemenu.res's entries, in order (an entry without a command is a spacer). */
@@ -233,8 +236,10 @@ export function parseGameMenu(text: string | undefined, env: SceneSource['env'])
         label: p.get('label'),
         command: p.get('command'),
         subimage: p.get('subimage'),
+        tooltip: p.get('tooltip'),
         onlyInGame: p.bool('onlyingame', false),
         onlyAtMenu: p.bool('onlyatmenu', false),
+        special: p.bool('onlywhenvrenabled', false) || p.bool('onlyinreplay', false),
       };
     });
 }
@@ -308,7 +313,7 @@ function armedOverrides(p: Props): Record<string, string> {
     out.defaultbgcolor_override = bg;
     out.bgcolor_override = bg;
   }
-  if (border) out.border = border;
+  if (border) out.border_default = border;
   return out;
 }
 
@@ -527,10 +532,10 @@ export function buildGameMenu(input: GameMenuInput): GameMenuResult | null {
       if (isSubButton && item) out.labeltext = item.label;
       if ((isSubButton || isOwnButton) && armed && buttonProps) Object.assign(out, armedOverrides(buttonProps));
       if ((isSubButton || isOwnButton) && buttonProps && input.hasImage) {
-        const name = out.border ?? buttonProps.get('border') ?? buttonProps.get('border_default');
+        const name = out.border_default ?? buttonProps.get('border_default') ?? buttonProps.get('border');
         const art = borderOf(src.scheme, name)?.image;
         if (art && input.hasImage(imagePath(art.name)) === false) {
-          out.border = '';
+          out.border_default = '';
           out.paintbackground = '1';
           out.defaultbgcolor_override = armed ? 'TanDark' : 'TanLight';
         }

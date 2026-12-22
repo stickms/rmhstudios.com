@@ -27,7 +27,7 @@ export interface MaterialInfo {
   /** `$alpha`, 0–1. */
   alpha: number;
   additive: boolean;
-  /** Texture alpha is used (`$translucent`, or `$alphatest`). Otherwise the texture is drawn opaque. */
+  /** Texture alpha is used (`$translucent`, `$vertexalpha`, which blends too, or `$alphatest`). Otherwise the texture is drawn opaque. */
   usesAlpha: boolean;
   alphatest: boolean;
   alphaRef: number;
@@ -109,7 +109,7 @@ export function materialInfo(doc: VmtDoc, params: Map<string, string> = doc.para
     color: parseColorParam(params.get('$color')),
     alpha: Number.isFinite(alpha) && params.has('$alpha') ? Math.max(0, Math.min(1, alpha)) : 1,
     additive: truthy(params.get('$additive')),
-    usesAlpha: truthy(params.get('$translucent')) || alphatest,
+    usesAlpha: truthy(params.get('$translucent')) || truthy(params.get('$vertexalpha')) || alphatest,
     alphatest,
     alphaRef: Number.isFinite(ref) && params.has('$alphatestreference') ? ref : 0.7,
     frame: Number.isFinite(frame) && frame > 0 ? Math.floor(frame) : 0,

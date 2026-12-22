@@ -206,6 +206,14 @@ export function useOptionStrings(): Readonly<Record<string, string>> {
       hud_crosshair: t('hud_crosshair', {
         defaultValue: 'Crosshair',
       }),
+      ch_default: t('ch_default', { defaultValue: 'Default' }),
+      ch_crosshair1: t('ch_numbered', { defaultValue: 'Crosshair {{n}}', n: 1 }),
+      ch_crosshair2: t('ch_numbered', { defaultValue: 'Crosshair {{n}}', n: 2 }),
+      ch_crosshair3: t('ch_numbered', { defaultValue: 'Crosshair {{n}}', n: 3 }),
+      ch_crosshair4: t('ch_numbered', { defaultValue: 'Crosshair {{n}}', n: 4 }),
+      ch_crosshair5: t('ch_numbered', { defaultValue: 'Crosshair {{n}}', n: 5 }),
+      ch_crosshair6: t('ch_numbered', { defaultValue: 'Crosshair {{n}}', n: 6 }),
+      ch_crosshair7: t('ch_numbered', { defaultValue: 'Crosshair {{n}}', n: 7 }),
       ch_cross: t('ch_cross', {
         defaultValue: 'Cross',
       }),

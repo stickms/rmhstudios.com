@@ -171,6 +171,17 @@ Design is offered.
   tours, missions) → a ten-second queue → match ready → loading → message of the day → the map's page → team → class.
   Mann vs. Machine skips the team menu, as TF2 does. **Skip the wait** ends the queue early. Esc in a match brings the
   matchmaking dashboard back over the Esc menu, so another queue can be tested from inside a match.
+- **The main menu is TF2's own** (`lib/tf2-game/client/flow/main-menu.ts`): the background and character of the day
+  (`holiday.ts`), the casual rank, the featured item, friends, news, tooltips and the entries of `gamemenu.res`, each
+  placed by the HUD's file. Every button opens the screen it opens in TF2 (`menu-screens.ts`, `other-screens.ts`): Items
+  with the backpack, crafting, catalog, trading, stats and each class's loadout; the Shop with its cart; Contracts,
+  Replays, Workshop, Achievements, Commentary, the bug reporter and Quit. The class loadout changes this device's real
+  loadout, worn from the next spawn.
+- **The loading screen** (`loading-screen.ts`) is `statsummary.res` with the map's card, photo and authors, and over it
+  the engine's loading dialog. The engine's own dialogs are laid out in pixels in `sourcescheme.res`, not on the HUD's
+  480 lines (`engine-dialog.ts`).
+- **Account data is a sample.** A browser has no Steam account: the friends, rank, prices, leaderboards, career numbers
+  and backpack are made up, and the buttons that need Steam or Valve's servers say so instead of opening.
 - **The match** (`lib/tf2-game/server/hud-test.ts`) never ends: one friendly and one enemy bot stand in front of the
   player, for target ID, damage numbers and the kill feed. It opens on `itemtest` when that map package is published, else
   on the first published map of `components/tf2-hud/live/test-map.ts`; the bar can name another.
@@ -197,6 +208,10 @@ Design is offered.
   `lib/tf2-hud/assets/distance-field.ts` bakes that into the texture once, when it loads. The masks are `$detail`
   textures: `scripts/tf2-assets/hud.py` selects them from base version 4, and `project/base.ts` reads a mask an older sync
   lacks from the bundled copy.
+- **VGUI's own rules** (`scene/build.ts`, tested in `scene-widgets.test.ts`): a button's text inset, a border's
+  background type and rounded corners, tiled and nine-slice pictures, tick boxes that move with their label, what the game
+  puts in a text box, and the class of a block that names none. `paintOrder` is the order files paint in; the game and the
+  editor share it.
 
 ## Play mode
 

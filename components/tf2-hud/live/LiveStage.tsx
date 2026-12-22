@@ -39,6 +39,13 @@ export default function LiveStage({
   if (aspect !== 'fill' && w / Math.max(1, h) > r) w = Math.floor(h * r);
   // TF2 has no upright screen: narrower than 4:3, a HUD's menus run off both sides.
   else h = Math.min(h, Math.floor(w / Math.max(r, RATIO['4:3'])));
+  // Real screens are a multiple of 8 lines tall, where TF2's rounding leaves no seam between a HUD's bands
+  // (420 + 60 of 480 units); at 698 lines the game too would show a line of the background under the footer.
+  if (aspect !== 'fill' && h >= 480) {
+    const lines = h - (h % 8);
+    w = Math.floor((w * lines) / h);
+    h = lines;
+  }
   // A phone's finger needs the buttons at their real size.
   const k = aspect === 'fill' || h < 1 ? 1 : Math.min(1, h / MIN_LINES);
   return (

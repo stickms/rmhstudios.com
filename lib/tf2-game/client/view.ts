@@ -445,7 +445,7 @@ export interface ViewFrame {
   /** Look up a player by id. */
   player(id: number): ViewTarget | null;
   /** Someone to watch while dead / spectating (a living teammate, then anyone). */
-  pickTarget(after: number): number;
+  pickTarget(after: number, back?: boolean): number;
   fov: number;
   thirdPerson: boolean;
   trace: WallTrace;
@@ -518,8 +518,8 @@ export class ViewController {
     this.specMode = this.specMode === 'roaming' ? 'chase' : this.specMode === 'chase' ? 'ineye' : 'roaming';
   }
 
-  nextTarget(f: ViewFrame): void {
-    this.target = f.pickTarget(this.target);
+  nextTarget(f: ViewFrame, back = false): void {
+    this.target = f.pickTarget(this.target, back);
   }
 
   update(f: ViewFrame): ViewResult {

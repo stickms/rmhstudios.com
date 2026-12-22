@@ -7,6 +7,7 @@
 import { useTranslation } from 'react-i18next';
 import type { CrosshairStyle } from '@/lib/tf2-game/client/settings';
 import type { HudDamageNumber } from '@/lib/tf2-game/client/hud-state';
+import { isTextureCrosshair } from '@/lib/tf2-game/client/settings';
 import { useHudContext } from '../use-hud';
 
 export function CrosshairGlyph({ style, color, size }: { style: CrosshairStyle; color: string; size: number }) {
@@ -25,7 +26,7 @@ export function CrosshairGlyph({ style, color, size }: { style: CrosshairStyle; 
   );
   return (
     <svg className="tf2g-crosshair" width={s} height={s} viewBox={`0 0 ${s} ${s}`} aria-hidden="true">
-      {style === 'cross' || style === 'cross-dot' ? (
+      {style !== 'circle' && style !== 'dot' ? (
         <>
           {lines('rgb(0 0 0 / 0.55)', 3.5)}
           {lines(color, 1.6)}
@@ -47,10 +48,10 @@ export function CrosshairGlyph({ style, color, size }: { style: CrosshairStyle; 
   );
 }
 
-export function Crosshair({ hidden }: { hidden: boolean }) {
+export function Crosshair({ hidden, drawn = false }: { hidden: boolean; /** The HUD's canvas draws TF2's own marks. */ drawn?: boolean }) {
   const { settings } = useHudContext();
-  if (hidden) return null;
   const ch = settings.crosshair;
+  if (hidden || (drawn && isTextureCrosshair(ch.style))) return null;
   return <CrosshairGlyph style={ch.style} color={ch.color} size={Math.round(32 * ch.scale)} />;
 }
 

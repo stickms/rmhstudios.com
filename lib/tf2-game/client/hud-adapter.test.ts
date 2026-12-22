@@ -33,6 +33,7 @@ import {
   TELEPORTER_STATE_READY,
   TF_FLAGINFO_DROPPED,
   TF_FLAGINFO_STOLEN,
+  adaptEngineer,
   bearingTo,
   type HudEntity,
   type HudSource,
@@ -250,6 +251,17 @@ describe('local player', () => {
     expect(local.meters.uberDeployed).toBe(true);
   });
 
+  it('a blueprint is not a building yet; a carried one still is', () => {
+    const p = playerRecord({ team: TF_TEAM_RED, cls: TF_CLASS_ENGINEER, lifeState: 0 });
+    const sentry = (over: NetRecord): HudEntity => ({
+      id: 40,
+      type: 'sentrygun',
+      record: { ...createNetRecord(NET_SENTRYGUN), owner: LOCAL, placing: true, ...over },
+    });
+    expect(adaptEngineer(p, [sentry({})], LOCAL).sentry.exists).toBe(false);
+    expect(adaptEngineer(p, [sentry({ carried: true })], LOCAL).sentry.exists).toBe(true);
+  });
+
   it('builds the Engineer panel from owned buildings', () => {
     const p = playerRecord({
       team: TF_TEAM_RED,
@@ -433,7 +445,7 @@ describe('match', () => {
       pushers: 2,
       receding: false,
     });
-    expect(m.payloads[0].checkpoints).toEqual([
+    expect(m.payloads[0].checkpoints).toMatchObject([
       {
         at: 0.3,
         captured: false,
@@ -498,7 +510,7 @@ describe('match', () => {
         now: 1,
       },
     ).match;
-    expect(m.koth).toEqual({
+    expect(m.koth).toMatchObject({
       red: 95,
       blue: 30,
       active: TF_TEAM_BLUE,
@@ -547,25 +559,26 @@ describe('match', () => {
       winReason: 3,
       blueScore: 1,
       stateEndsAt: 110,
+      stateEnteredAt: 98,
+      winLimit: 5,
+      roundComplete: true,
+      scoreAdded: true,
     };
+    const score = (n: number) => ({ score: n, kills: 6, deaths: 1, assists: 0, pingMs: 0 });
+    const log = new HudEventLog();
+    // The round began with five points on the board for the Heavy, and four for us on the losing team.
+    log.trackScores(source({ scores: new Map([[5, score(5)], [LOCAL, score(4)]]) }));
+    log.onEvent(
+      { type: 'flag', kind: 'captured', player: 5, team: TF_TEAM_RED, flag: 80 },
+      { localEntity: LOCAL, now: 0.5, lookup: () => ({ name: 'Bot Heavy', team: TF_TEAM_BLUE }) } as never,
+    );
     const m = buildHudState(
       source({
         rules,
         entities: [flag, flag2, heavy],
-        scores: new Map([
-          [
-            5,
-            {
-              score: 12,
-              kills: 6,
-              deaths: 1,
-              assists: 0,
-              pingMs: 0,
-            },
-          ],
-        ]),
+        scores: new Map([[5, score(12)], [LOCAL, score(40)]]),
       }),
-      new HudEventLog(),
+      log,
       {
         now: 1,
       },
@@ -584,12 +597,16 @@ describe('match', () => {
     expect(m.win).toMatchObject({
       team: TF_TEAM_BLUE,
       blueScore: 1,
+      // The panel opens with the scores from before the win.
+      blueScoreBefore: 0,
       nextRoundIn: 10,
+      since: 2,
+      cappers: ['Bot Heavy'],
+      roundComplete: true,
     });
-    expect(m.win?.top[0]).toMatchObject({
-      name: 'Bot Heavy',
-      score: 12,
-    });
+    expect(m.winLimit).toBe(5);
+    // Points of this round, and only the winning team's players (CTFGameRules::SendWinPanelInfo).
+    expect(m.win?.top).toMatchObject([{ name: 'Bot Heavy', score: 7 }]);
   });
 });
 
@@ -644,7 +661,8 @@ describe('event log', () => {
     const s = buildHudState(src, log, {
       now: 10.5,
     });
-    expect(s.killfeed).toHaveLength(1);
+    // The kill, then a domination's own line (CTFHudDeathNotice::AddAdditionalMsg).
+    expect(s.killfeed).toHaveLength(2);
     expect(s.killfeed[0]).toMatchObject({
       attacker: {
         name: 'Me',
@@ -660,15 +678,15 @@ describe('event log', () => {
     });
     expect(s.cues.killSeq).toBe(1);
     expect(s.scoreboard.find((r) => r.id === 5)?.dominated).toBe(true);
-    // Local entries last 10 s, others 6 s.
-    expect(
-      buildHudState(src, log, {
-        now: 19,
-      }).killfeed,
-    ).toHaveLength(1);
+    // The local player's lines last twice hud_deathnotice_time (DeathNoticeItem::GetExpiryTime): 12 s.
     expect(
       buildHudState(src, log, {
         now: 21,
+      }).killfeed,
+    ).toHaveLength(2);
+    expect(
+      buildHudState(src, log, {
+        now: 23,
       }).killfeed,
     ).toHaveLength(0);
   });
@@ -676,8 +694,13 @@ describe('event log', () => {
   it('opens the freeze cam on the local death and closes it on respawn', () => {
     const log = new HudEventLog();
     log.onEvent(death(LOCAL, 5, TF_DEATH_DOMINATION), ctx(20));
+    // The death cam comes first (TF_DEATH_ANIMATION_TIME, 2 s).
     let s = buildHudState(src, log, {
-      now: 20.1,
+      now: 21.9,
+    });
+    expect(s.freezecam).toBeNull();
+    s = buildHudState(src, log, {
+      now: 22.1,
     });
     expect(s.freezecam).toMatchObject({
       killerName: 'Bot Heavy',

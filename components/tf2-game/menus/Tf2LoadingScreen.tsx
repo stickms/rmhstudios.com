@@ -1,83 +1,65 @@
 /**
- * TF2's loading screen: the menu's own backdrop (a console background from chapterbackgrounds.txt and
- * the logo, painted from the HUD files like the main menu) with the loading dialog over it in TF2's
- * colours and type — the map, the progress bar, the stage under way, and one of the game's tips
- * (`#Tip_<class>_<n>` from its localisation).
+ * TF2's loading screen, drawn from the HUD's own files as the game fills them
+ * (lib/tf2-game/client/flow/loading-screen.ts): the map's card with its photo and who made it, a tip, and the
+ * engine's loading box in the corner. A plain bar stands in until the files are there.
  */
 
-import { useMemo } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { buildLoading } from '@/lib/tf2-game/client/flow/loading-screen';
+import type { LoadStage } from '@/lib/tf2-game/client/game-client';
+import { TF2_MAPS } from '@/lib/tf2-game/data/maps';
+import SceneScreen, { type SceneScreenProps } from '../flow/SceneScreen';
 import type { LoadingView } from '../GameCanvas';
-import GameMenu from './GameMenu';
-import { useMenuSource } from './use-menu-source';
+import { gameText, useMenuSource } from './use-menu-source';
 
-const NO_ENTRIES: never[] = [];
-const noop = () => {};
-/** One tip per page, like the game's one per load. */
-const tipPick = Math.random();
+/** One tip per load, like the game's. */
+const roll = () => Math.random();
 
-export default function Tf2LoadingScreen({ view }: { view: LoadingView }) {
+export default function Tf2LoadingScreen({ view, map, mvm = false }: { view: LoadingView; map?: string; mvm?: boolean }) {
   const { t } = useTranslation('c-tf2-game');
   const source = useMenuSource('tf2');
-  const tip = useMemo(() => {
-    const strings = source?.source.strings;
-    if (!strings) return null;
-    // Class tips only; a tip that names a key binding (%+attack%) would print the placeholder.
-    const tips = [...strings.entries()]
-      .filter(([k, v]) => /^tip_[1-9]_\d+$/.test(k) && !v.includes('%'))
-      .map(([, v]) => v);
-    return tips.length ? tips[Math.floor(tipPick * tips.length) % tips.length] : null;
-  }, [source]);
-  const stage = view.stages.find((s) => !s.done);
-  const pct = Math.round(view.fraction * 100);
+  const [pick] = useState(roll);
+  const info = TF2_MAPS.find((m) => (map ? m.name === map : m.title === view.title));
+  const name = map ?? info?.name ?? null;
+  const mode = info?.mode ?? null;
+  const { title, fraction, onCancel } = view;
+  const id = view.stages.find((s) => !s.done)?.id;
+  // The words of the engine's own steps (gameui_<language>.txt), for the nearest of this loader's.
+  const words: Partial<Record<LoadStage, readonly [token: string, words: string]>> = {
+    connect: ['#LoadingProgress_BeginConnect', t('load_connect', { defaultValue: 'Establishing connection to server...' })],
+    map: ['#LoadingProgress_LoadMap', t('load_world', { defaultValue: 'Loading world...' })],
+    textures: ['#LoadingProgress_PrecacheWorld', t('load_init_world', { defaultValue: 'Initializing world...' })],
+  };
+  const [token, english] = (id && words[id]) ?? [
+    '#LoadingProgress_LoadResources',
+    t('load_resources', { defaultValue: 'Loading resources...' }),
+  ];
+  const stage = gameText(source, token, english);
+  const build = useCallback<SceneScreenProps['build']>(
+    (b) => buildLoading({ ...b, map: name, title, mode, mvm, fraction, stage, pick }) ?? { scene: { screen: b.screen, nodes: [], images: [] }, targets: [] },
+    [name, title, mode, mvm, fraction, stage, pick],
+  );
+  const pct = Math.round(fraction * 100);
+  const loading = t('play_loading', { defaultValue: 'Loading' });
   return (
     <div className="tf2-load">
-      <div className="tf2-load-backdrop" aria-hidden inert>
-        <GameMenu source={source} inGame={false} entries={NO_ENTRIES} onCommand={noop} title="" />
-      </div>
-      <section
-        className="tf2-load-dialog"
-        aria-label={t('play_loading', {
-          defaultValue: 'Loading',
-        })}
-      >
-        <p className="tf2-load-eyebrow">
-          {t('play_loading', {
-            defaultValue: 'Loading',
-          })}
-        </p>
-        <h2 className="tf2hud-title tf2-load-map">{view.title}</h2>
-        <span
-          className="tf2g-play-bar"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-          aria-valuetext={stage?.label}
-        >
-          <span
-            style={{
-              width: `${pct}%`,
-            }}
-          />
+      <p
+        className="sr-only"
+        role="progressbar"
+        aria-label={`${loading} ${title}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        aria-valuetext={stage}
+      />
+      {source ? (
+        <SceneScreen art={source} build={build} onAction={onCancel} onBack={onCancel} title={loading} z={5} cover />
+      ) : (
+        <span className="tf2g-play-bar tf2-load-wait" aria-hidden="true">
+          <span style={{ width: `${pct}%` }} />
         </span>
-        <p className="tf2-load-stage">{stage?.label ?? ''}</p>
-        {tip ? (
-          <p className="tf2-load-tip">
-            <span className="tf2-load-tip-label">
-              {t('play_tip', {
-                defaultValue: 'Tip',
-              })}
-            </span>{' '}
-            {tip}
-          </p>
-        ) : null}
-        <button type="button" className="tf2g-play-button tf2g-play-button-quiet" onClick={view.onCancel}>
-          {t('play_cancel', {
-            defaultValue: 'Cancel',
-          })}
-        </button>
-      </section>
+      )}
     </div>
   );
 }

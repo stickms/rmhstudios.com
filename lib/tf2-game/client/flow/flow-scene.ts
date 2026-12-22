@@ -23,7 +23,8 @@ import type { Props } from '@/lib/tf2-hud/kv/props';
 import { screenScale, type Rect, type Screen } from '@/lib/tf2-hud/layout/geometry';
 import { pickFont, resolveColor, type Rgba } from '@/lib/tf2-hud/scheme/scheme';
 import type { Tf2Mode } from '../../data/maps';
-import { baseContext, blockProps, localize } from '../custom-hud/menus';
+import { blockProps } from '../custom-hud/block-props';
+import { baseContext, localize } from '../custom-hud/menus';
 import type { SceneSource } from '../custom-hud/scene';
 import { emptyHudState } from '../hud-state';
 import {
@@ -47,6 +48,7 @@ const PANEL_FILE: Readonly<Record<FlowPanel, string>> = {
   'mvm-modes': ui('matchmakingdashboardmvmmodeselect'),
   mvm: ui('matchmakingdashboardmvmcriteria'),
 };
+const PARTY_FILE = ui('dashboardpartymember');
 const PLAYLIST_FILE = ui('matchmakingplaylist');
 const PLAYLIST_ENTRY_FILE = ui('mainmenuplaylistentry');
 const CASUAL_FILE = ui('matchmakingcasualcriteria');
@@ -60,6 +62,7 @@ export const MAP_INFO_FILE = ui('mapinfomenu');
 export const FLOW_FILES: readonly string[] = [
   DASHBOARD_FILE,
   ...Object.values(PANEL_FILE),
+  PARTY_FILE,
   PLAYLIST_FILE,
   PLAYLIST_ENTRY_FILE,
   CASUAL_FILE,
@@ -83,9 +86,11 @@ export interface FlowTarget {
   rect: Rect;
   /** Its words, as drawn; '' for a picture button. */
   label: string;
-  action: FlowAction | { kind: 'request'; request: FlowRequest };
+  action: FlowAction | { kind: 'request'; request: FlowRequest } | { kind: 'command'; command: string };
   /** A tick box: its state. */
   checked?: boolean;
+  /** One of many alike (a friend, a backpack cell): a phone's list of buttons leaves it out. */
+  minor?: boolean;
 }
 
 export interface FlowScene {
@@ -93,7 +98,7 @@ export interface FlowScene {
   targets: FlowTarget[];
 }
 
-interface Common {
+export interface Common {
   source: SceneSource;
   screen: Screen;
   /** The button under the pointer or with focus (its target id). */
@@ -102,7 +107,7 @@ interface Common {
 
 /* ───────────────────────── words ───────────────────────── */
 
-const MODE_WORDS: Readonly<Record<Tf2Mode, { token: string; name: string; desc: string; image: string }>> = {
+export const MODE_WORDS: Readonly<Record<Tf2Mode, { token: string; name: string; desc: string; image: string }>> = {
   cp_ad: { token: 'Gametype_AttackDefense', name: 'Attack / Defense', desc: 'Take turns capturing enemy points and stopping the enemy from capturing yours.', image: 'attackdefend' },
   ctf: { token: 'Gametype_CTF', name: 'Capture the Flag', desc: "Steal the enemy's intelligence and get it back to your base!", image: 'ctf' },
   cp: { token: 'Gametype_CP', name: 'Control Points', desc: 'Capture and defend a series of control points. Capture them all to win!', image: 'cp' },
@@ -112,7 +117,7 @@ const MODE_WORDS: Readonly<Record<Tf2Mode, { token: string; name: string; desc: 
 };
 
 /** The English of the game's tokens these screens add at run time, under its localisation. */
-const text = (s: SceneSource, token: string, fallback: string, ...args: (string | number)[]) =>
+export const text = (s: SceneSource, token: string, fallback: string, ...args: (string | number)[]) =>
   localize(s.strings, token, fallback, ...args);
 
 export const matchName = (s: SceneSource, kind: 'casual' | 'mvm') =>
@@ -122,19 +127,37 @@ export const matchName = (s: SceneSource, kind: 'casual' | 'mvm') =>
 
 /* ───────────────────────── building ───────────────────────── */
 
-type Runtime = Readonly<Record<string, string>>;
+export type Runtime = Readonly<Record<string, string>>;
 
 /** What the code sets on a panel, by file and lower-case name. */
-interface Fill {
+export interface Fill {
   gate: Map<string, boolean>;
+  /** By name (`at(file, 'SubButton')`), or by path where a name repeats (`at(file, 'QuestLogButton/SubButton')`). */
   set: Map<string, Runtime>;
   embeds: Map<string, readonly SceneEmbed[]>;
   vars: Map<string, string>;
+  /** How far a progress bar is filled (0–1). */
+  progress: Map<string, number>;
+  /** The `if_*` blocks that apply (`LoadControlSettings`' conditions). */
+  conditions: ReadonlySet<string>;
 }
-const newFill = (): Fill => ({ gate: new Map(), set: new Map(), embeds: new Map(), vars: new Map() });
-const at = (file: string, name: string) => `${file}#${name.toLowerCase()}`;
+export const newFill = (): Fill => ({
+  gate: new Map(),
+  set: new Map(),
+  embeds: new Map(),
+  vars: new Map(),
+  progress: new Map(),
+  conditions: new Set(),
+});
+export const at = (file: string, name: string) => `${file}#${name.toLowerCase()}`;
 
-function build(input: Common, files: readonly string[], fill: Fill): Scene {
+export function build(
+  input: Common,
+  files: readonly string[],
+  fill: Fill,
+  /** Keys for one panel by its whole path, over the ones set by name. */
+  setAt?: (file: string, path: readonly string[]) => Runtime | undefined,
+): Scene {
   const ctx = baseContext(
     {
       state: emptyHudState(),
@@ -146,13 +169,17 @@ function build(input: Common, files: readonly string[], fill: Fill): Scene {
   );
   ctx.armedId = input.hover;
   ctx.gate = (f, n) => fill.gate.get(at(f, n));
-  ctx.overridesFor = (f, path) => fill.set.get(at(f, path[path.length - 1] ?? ''));
+  ctx.overridesFor = (f, path) =>
+    setAt?.(f, path) ??
+    (path.length > 2 ? fill.set.get(at(f, path.slice(1).join('/'))) : undefined) ?? fill.set.get(at(f, path[path.length - 1] ?? ''));
+  ctx.conditions = fill.conditions;
+  ctx.progressFor = (f, n) => fill.progress.get(at(f, n));
   ctx.embeds = (f, n) => fill.embeds.get(at(f, n));
   return buildScene(ctx, files);
 }
 
 /** A line or a paragraph the panel's code writes (`RichText`, list rows), in the panel's own font. */
-function textOp(
+export function textOp(
   input: Common,
   rect: Rect,
   words: string,
@@ -203,7 +230,7 @@ const wordsOf = (scene: Scene, n: PanelNode) => {
 };
 
 /** The scene's buttons that do something, in drawing order. */
-function targetsOf(scene: Scene, screen: Screen, actionOf: (n: PanelNode, command: string) => FlowTarget['action'] | null): FlowTarget[] {
+export function targetsOf(scene: Scene, screen: Screen, actionOf: (n: PanelNode, command: string) => FlowTarget['action'] | null): FlowTarget[] {
   const out: FlowTarget[] = [];
   for (const n of scene.nodes) {
     if (!n.shown || !n.command) continue;
@@ -216,7 +243,7 @@ function targetsOf(scene: Scene, screen: Screen, actionOf: (n: PanelNode, comman
   return out;
 }
 
-const request = (r: FlowRequest): FlowTarget['action'] => ({ kind: 'request', request: r });
+export const request = (r: FlowRequest): FlowTarget['action'] => ({ kind: 'request', request: r });
 
 /* ── the dashboard ── */
 
@@ -244,6 +271,7 @@ export function buildDashboard(input: DashboardInput): FlowScene {
   // UpdateFindAGameButton: out of the way while a side panel is open, or a queue runs.
   fill.gate.set(at(DASHBOARD_FILE, 'FindAGameButton'), !panels.length);
   placeButtons(input, fill);
+  fillParty(fill);
   fill.gate.set(at(DASHBOARD_FILE, 'QueueContainer'), !!flow.queue);
   if (flow.queue) {
     fill.set.set(at(DASHBOARD_FILE, 'QueueContainer'), { ypos: '0' });
@@ -293,7 +321,7 @@ export function buildDashboard(input: DashboardInput): FlowScene {
     show('JoiningLabel', f.joining);
   }
 
-  let scene = build(input, files, fill);
+  let scene = withPartyLine(input, build(input, files, fill));
   if (panels.includes('mvm')) scene = withMvmLists(input, scene);
   if (panels.includes('casual')) scene = withTicks(input, scene);
   const activeFile = panels.length ? PANEL_FILE[panels[panels.length - 1]] : null;
@@ -384,6 +412,54 @@ function placeButtons({ source, inGame }: DashboardInput, fill: Fill): void {
   const play = wide(inGame ? 'DisconnectButton' : 'QuitButton') + wide('FindAGameButton') + 1;
   fill.set.set(at(DASHBOARD_FILE, 'FindAGameButton'), { xpos: `r${play}` });
   fill.set.set(at(DASHBOARD_FILE, 'ResumeButton'), { xpos: `r${play + wide('ResumeButton') + 1}` });
+}
+
+/** `CDashboardPartyMember`: the player alone in the first of six slots. */
+function fillParty(fill: Fill): void {
+  for (let slot = 0; slot < 6; slot++) {
+    const me = slot === 0;
+    const off = { visible: '0' };
+    fill.embeds.set(at(DASHBOARD_FILE, `PartySlot${slot}`), [
+      {
+        file: PARTY_FILE,
+        panels: {
+          // A stand-in for the player's picture on Steam.
+          avatar: me ? { controlname: 'ImagePanel', image: 'class_portraits/all_class', scaleimage: '1' } : off,
+          leadericon: off,
+          bannedicon: off,
+          outofdateicon: off,
+          offlineicon: off,
+          statusdimmer: off,
+          spinner: off,
+        },
+      },
+    ]);
+  }
+}
+
+/** `PostChildPaint`: a line in the member's colour along the bottom of a taken slot. */
+function withPartyLine(input: Common, scene: Scene): Scene {
+  const color = resolveColor(input.source.scheme, 'PartyMember1');
+  if (!color) return scene;
+  const nodes: PanelNode[] = [];
+  let slot: PanelNode | undefined;
+  const line = () => {
+    if (!slot?.shown) return;
+    const r = slot.rect;
+    const y = r.y + r.h - Math.trunc(screenScale(input.screen)) - 1;
+    nodes.push({ ...slot, id: `${slot.id}/line`, parentId: slot.id, ops: [{ t: 'rect', rect: { x: r.x + 1, y, w: r.w - 2, h: 2 }, fill: color, radius: 0 }] });
+  };
+  for (const n of scene.nodes) {
+    // After the slot's own children.
+    if (slot && n.parentId !== slot.id && n.file !== PARTY_FILE) {
+      line();
+      slot = undefined;
+    }
+    nodes.push(n);
+    if (n.file === DASHBOARD_FILE && (n.keyPath[n.keyPath.length - 1] ?? '').toLowerCase() === 'partyslot0') slot = n;
+  }
+  line();
+  return { ...scene, nodes };
 }
 
 /* ── the side panels ── */
@@ -650,7 +726,7 @@ export function buildMapInfo(input: MapInfoInput): FlowScene {
 }
 
 /** `CExRichText`: the words its code inserts. */
-function withParagraph(input: Common, scene: Scene, file: string, name: string, words: string): Scene {
+export function withParagraph(input: Common, scene: Scene, file: string, name: string, words: string): Scene {
   const props = blockProps(input.source.readText(file) ?? '', input.source, name);
   const key = name.toLowerCase();
   return {

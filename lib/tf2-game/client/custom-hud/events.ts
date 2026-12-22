@@ -1,9 +1,8 @@
 /**
  * The HUD animation events (`scripts/hudanimations_*.txt`) the game starts as
  * the match changes — so a custom HUD's own animations play in game: the
- * health flash when hit, the overheal and low-health pulses, the low-ammo
- * pulse, Über ready, the metal counter's flash, the disguise fade, the KOTH
- * clock highlight, overtime.
+ * overheal and low-health pulses, the low-ammo pulse, Über ready, the damage
+ * dealt, the disguise fade, the labels under the round clock.
  *
  * The player-number events are the editor's own (`animationEvents`, the same
  * triggers its Play mode uses), run on the adapted test states; the rest come
@@ -12,10 +11,26 @@
 
 import { animationEvents } from '@/lib/tf2-hud/play/anim-events';
 import type { TestState } from '@/lib/tf2-hud/fixtures';
-import type { HudState } from '../hud-state';
+import { TF_CLASS_MEDIC } from '../../core/constants';
+import type { HudLocalPlayer, HudState } from '../hud-state';
+import { clockTags } from './objective';
 
-/** Seconds a timer must jump up by to count as time added (a capture's bonus), not rounding. */
-const TIMER_ADDED = 2;
+/** The label under the clock pulses for as long as it is up (`CTFHudTimeStatus::SetExtraTimePanels`). */
+const TAG_PULSE = [
+  ['overtime', 'OvertimeLabelPulseRed'],
+  ['suddendeath', 'SuddenDeathLabelPulseRed'],
+] as const;
+
+/** A race's cart close to the end flashes behind (`CTFHudEscort::UpdateAlarmAnimations`). */
+const cartAlarm = ({ match: m }: HudState): boolean => m.payloads.length > 1 && m.payloads.some((p) => p.alarm);
+
+/** Events to stop: what they pulse is gone. */
+export function hudAnimStops(prev: { state: HudState } | null, next: { state: HudState }): string[] {
+  if (!prev) return [];
+  const before = clockTags(prev.state);
+  const now = clockTags(next.state);
+  return TAG_PULSE.filter(([tag]) => before.has(tag) && !now.has(tag)).map(([, event]) => event);
+}
 
 export function hudAnimEvents(
   prev: {
@@ -27,55 +42,37 @@ export function hudAnimEvents(
     test: TestState;
   },
 ): string[] {
-  const out = animationEvents(prev?.test ?? null, next.test);
-  if (!prev) return out;
-  const a = prev.state;
+  // The editor stands in for these with its own switches; here the match says when.
+  const out = animationEvents(prev?.test ?? null, next.test).filter((e) => e !== 'DamagedPlayer' && !e.startsWith('HudMedicCharged'));
+  const a = prev?.state ?? null;
   const b = next.state;
-
-  const la = a.local;
+  const la = a?.local ?? null;
   const lb = b.local;
-  if (la && lb && la.id === lb.id && lb.alive) {
-    // CHudAccountPanel: metal gained / spent.
-    const ma = la.engineer?.metal;
-    const mb = lb.engineer?.metal;
-    if (ma !== undefined && mb !== undefined && ma !== mb)
-      out.push(mb > ma ? 'AccountMoneyAdded' : 'AccountMoneyRemoved');
-    // The Spy's disguise panel.
-    const da = la.conditions.disguised || la.conditions.disguising;
-    const db = lb.conditions.disguised || lb.conditions.disguising;
-    if (!da && db) out.push('HudSpyDisguiseFadeIn');
-    else if (da && !db) out.push('HudSpyDisguiseFadeOut');
-    else if (db && la.conditions.disguiseClass !== lb.conditions.disguiseClass) out.push('HudSpyDisguiseChanged');
-    // A building of ours got sapped.
-    const sapped = (s: HudState) =>
-      !!s.local?.engineer &&
-      ['sentry', 'dispenser', 'entrance', 'exit'].some((k) => s.local!.engineer![k as 'sentry'].sapped);
-    if (!sapped(a) && sapped(b)) out.push('SpyWarningFlash');
-    else if (sapped(a) && !sapped(b)) out.push('SpyWarningFlashEnd');
-  }
+  // CTFHudPlayerClass::Reset, on every spawn, and its fade as a disguise comes, changes or goes.
+  const masked = (l: HudLocalPlayer | null) => (l?.alive && l.conditions.disguised ? l.conditions : null);
+  const ma = masked(la);
+  const mb = masked(lb);
+  if (lb?.alive && la && !la.alive) out.push('HudSpyDisguiseHide');
+  if (mb && (!ma || ma.disguiseClass !== mb.disguiseClass || ma.disguiseTeam !== mb.disguiseTeam)) out.push('HudSpyDisguiseFadeIn');
+  else if (ma && !mb && lb?.alive) out.push('HudSpyDisguiseFadeOut');
+  // CHudElementMedicCharge: ready, and for as long as it is being spent.
+  const charged = (l: HudLocalPlayer | null) => !!l?.alive && l.cls === TF_CLASS_MEDIC && ((l.meters.uber ?? 0) >= 1 || l.meters.uberDeployed);
+  if (charged(lb) !== charged(la)) out.push(charged(lb) ? 'HudMedicCharged' : 'HudMedicChargedStop');
+  if (!prev || !a) return out;
+  // CDamageAccountPanel: somebody was hurt by the player (not the player himself).
+  const dealt = (s: HudState) => s.damageNumbers.reduce((id, d) => Math.max(id, d.id), -1);
+  if (dealt(b) > dealt(a)) out.push('DamagedPlayer');
 
-  // Picking up / losing the intelligence.
-  const carryA = a.match.flags.some((f) => f.carriedByLocal);
-  const carryB = b.match.flags.some((f) => f.carriedByLocal);
-  if (!carryA && carryB) out.push('FlagOutline');
-  else if (carryA && !carryB) out.push('FlagOutlineHide');
+  // The flag flies up to the panel when it is picked up, and again when it is lost.
+  const carries = (st: HudState) => st.match.flags.some((f) => f.carriedByLocal);
+  if (carries(a) !== carries(b)) out.push('FlagOutline');
 
-  // The round clock: time added, overtime.
-  const ta = a.match.timer;
-  const tb = b.match.timer;
-  if (ta && tb && tb.remaining - ta.remaining >= TIMER_ADDED) out.push('TimerIncrement');
-  if (tb?.overtime && !ta?.overtime) out.push('OvertimeShow');
+  const before = clockTags(a);
+  const now = clockTags(b);
+  for (const [tag, event] of TAG_PULSE) if (now.has(tag) && !before.has(tag)) out.push(event);
 
-  // King of the Hill: the clock that runs changes hands.
-  const ka = a.match.koth?.active ?? 0;
-  const kb = b.match.koth?.active ?? 0;
-  if (ka !== kb) out.push(kb ? 'ActiveTimerHighlight' : 'ActiveTimerDim');
-
-  // Payload: the cart starts rolling back.
-  const recA = a.match.payloads.some((p) => p.receding);
-  const recB = b.match.payloads.some((p) => p.receding);
-  if (!recA && recB) out.push('HudCartAlarmPulse');
-  else if (recA && !recB) out.push('HudCartAlarmPulseStop');
+  if (!cartAlarm(a) && cartAlarm(b)) out.push('HudCartAlarmPulse');
+  else if (cartAlarm(a) && !cartAlarm(b)) out.push('HudCartAlarmPulseStop');
 
   return out;
 }

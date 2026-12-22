@@ -11,6 +11,7 @@
 
 import { type TestState, type Tf2Class, TF2_CLASSES } from './fixtures';
 import { lowAmmo } from './play/ammo';
+import { HEALTH_WARNING } from './play/anim-events';
 import { clamp01 } from '@/lib/core/math';
 
 export interface WeaponDef {
@@ -319,7 +320,7 @@ export function gateFor(s: TestState): (file: string, name: string) => boolean |
     }
     // The game switches these on while the state they flag lasts; the HUD's animations pulse them.
     if (base === 'hudplayerhealth' && n === 'playerstatushealthbonusimage') {
-      return s.health > s.maxHealth || (s.health > 0 && s.health <= s.maxHealth * 0.25);
+      return s.health > s.maxHealth || (s.health > 0 && s.health < s.maxHealth * HEALTH_WARNING);
     }
     // CTFHudPlayerHealth loaded into the freeze cam / a target ID: a player's health shows the player
     // background, a building's (SetBuilding) the building one — never both.
@@ -330,9 +331,9 @@ export function gateFor(s: TestState): (file: string, name: string) => boolean |
       return s.health > 0 && lowAmmo(s);
     }
     if (base === 'hudplayerclass') {
-      // The Spy's disguise portrait and the "carrying" banner only show in their situations.
+      // The Spy's disguise portrait; the banner is for a weapon picked up from somebody else, not for the flag.
       if (n === 'playerstatusspyimage') return cls === 'spy';
-      if (n === 'carryingweapon') return events.has('flag');
+      if (n === 'carryingweapon') return false;
     }
     if (base === 'hudaccountpanel') return cls === 'engineer';
     if (base === 'disguisestatuspanel') return cls === 'spy';

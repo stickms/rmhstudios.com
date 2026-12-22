@@ -19,18 +19,19 @@
  * panel like the HUD (scene.ts). Pure: tested in custom-hud.test.ts.
  */
 
-import { buildScene, imagePath, parseCached, type SceneContext } from '@/lib/tf2-hud/scene/build';
+import { buildScene, imagePath, parseCached, type SceneContext, type SceneEmbed } from '@/lib/tf2-hud/scene/build';
 import type { ImageOp, PanelNode, Scene, TextOp } from '@/lib/tf2-hud/scene/types';
 import { activeEntries, propsFromMap, propsOf, type Props } from '@/lib/tf2-hud/kv/props';
-import type { KvNode } from '@/lib/tf2-hud/kv/types';
 import { screenScale, type Rect, type Screen } from '@/lib/tf2-hud/layout/geometry';
 import { pickFont, resolveColor, type Rgba } from '@/lib/tf2-hud/scheme/scheme';
 import { armedStyle } from '@/lib/tf2-hud/play/style';
-import type { Overlay } from '@/lib/tf2-hud/project/types';
 import { CLASS_NAMES, TF_TEAM_BLUE, TF_TEAM_RED } from '../../core/constants';
 import type { ClassChoice, TeamChoice } from '../../net/events';
-import { formatClock, type HudScoreRow, type HudState } from '../hud-state';
+import { SCORE_STATS } from '../../net/protocol';
+import { findTf2LocalMap } from '../../data/maps';
+import type { HudScoreRow, HudState } from '../hud-state';
 import { CLASS_ID, teamOf } from './adapter';
+import { blockProps } from './block-props';
 import type { SceneSource } from './scene';
 
 const ui = (name: string) => `resource/ui/${name}.res`;
@@ -57,27 +58,16 @@ export const SPECTATOR_TARGET_FILE = ui('cspectatortargetid');
 /** What `scoreboard.res` loads into its `MvMScoreboard` panel (mvm-scoreboard.ts). */
 export const MVM_SCOREBOARD_FILE = ui('mvmscoreboard');
 
-export const MENU_SOURCE_FILES: readonly string[] = [...Object.values(MENU_FILES), MVM_SCOREBOARD_FILE, SPECTATOR_FILE, TARGET_ID_FILE];
+/** What the class menu loads into its `ClassTipsPanel`: the list, and one of these a tip. */
+const TIPS_LIST_FILE = ui('classtipslist');
+const TIPS_ITEM_FILE = ui('classtipsitem');
+
+export const MENU_SOURCE_FILES: readonly string[] = [...Object.values(MENU_FILES), MVM_SCOREBOARD_FILE, TIPS_LIST_FILE, TIPS_ITEM_FILE, SPECTATOR_FILE, TARGET_ID_FILE];
 
 /** `readText` with the virtual files the menus use. */
 export function readMenuText(readText: (path: string) => string | undefined) {
   return (path: string): string | undefined =>
     path === SPECTATOR_TARGET_FILE ? readText(TARGET_ID_FILE) : readText(path);
-}
-
-/** Which menus (and whether the spectator GUI) a HUD restyles: those whose file it ships. */
-export function customisedMenus(overlay: Overlay): {
-  menus: ReadonlySet<HudMenuKind>;
-  spectator: boolean;
-} {
-  const menus = new Set<HudMenuKind>();
-  for (const [kind, file] of Object.entries(MENU_FILES) as [HudMenuKind, string][]) {
-    if (overlay.get(file)) menus.add(kind);
-  }
-  return {
-    menus,
-    spectator: !!overlay.get(SPECTATOR_FILE),
-  };
 }
 
 /* ───────────────────────── strings ───────────────────────── */
@@ -185,6 +175,8 @@ export interface MenuTarget {
   hotkey?: number;
   /** The team or class the player is on now. */
   current: boolean;
+  /** The class menu opens on this one (your own, or the Heavy before you have one). */
+  preselected?: boolean;
   /** Its image (to tell when it is missing: the UI then labels the button). */
   image?: string;
 }
@@ -196,6 +188,8 @@ export interface MenuInput {
   screen: Screen;
   /** The block name of the button under the pointer / with focus. */
   hover?: string | null;
+  /** The class menu's class: the last one pointed at or focused (`CTFClassMenu::SelectClass`). */
+  selected?: string | null;
   /** The class menu's team (the player's, or RED before they have one). */
   team?: number;
 }
@@ -218,11 +212,11 @@ const CLASS_HOTKEY: Readonly<Record<string, number>> = {
   pyro: 3,
   demoman: 4,
   heavy: 5,
+  heavyweapons: 5,
   engineer: 6,
   medic: 7,
   sniper: 8,
   spy: 9,
-  random: 0,
 };
 /** `class_sel_sm_<name>_*` texture names. */
 const CLASS_SEL: Readonly<Record<string, string>> = {
@@ -231,6 +225,7 @@ const CLASS_SEL: Readonly<Record<string, string>> = {
   pyro: 'pyro',
   demoman: 'demo',
   heavy: 'heavy',
+  heavyweapons: 'heavy',
   engineer: 'engineer',
   medic: 'medic',
   sniper: 'sniper',
@@ -265,6 +260,7 @@ export function baseContext(input: Pick<MenuInput, 'state' | 'source' | 'screen'
       playerClass: cls ?? 'scout',
       team: teamOf(team),
     },
+    armedId: input.hover ? `${input.file}#${input.hover}` : null,
     styleFor: armedStyle(
       input.hover
         ? {
@@ -274,28 +270,6 @@ export function baseContext(input: Pick<MenuInput, 'state' | 'source' | 'screen'
         : null,
     ),
   };
-}
-
-/** The props of a block by its name below the file's top block (first match, any depth). */
-export function blockProps(text: string, source: Pick<SceneSource, 'env' | 'minmode'>, name: string): Props | undefined {
-  const top = parseCached(text).roots.find((n) => n.children);
-  const want = name.toLowerCase();
-  const find = (entries: readonly KvNode[]): KvNode | undefined => {
-    for (const e of entries) {
-      if (!e.children) continue;
-      if (e.key.text.toLowerCase() === want) return e;
-      const hit = find(activeEntries(e, source.env));
-      if (hit) return hit;
-    }
-    return undefined;
-  };
-  const block = top?.children ? find(activeEntries(top, source.env)) : undefined;
-  return block
-    ? propsOf(block, {
-        env: source.env,
-        minmode: source.minmode,
-      })
-    : undefined;
 }
 
 /** The buttons of a built menu that do something here. */
@@ -314,7 +288,9 @@ function targetsOf(
     const props = blockProps(text, source, key);
     const action = menuAction(props?.get('command'));
     if (!action) continue;
-    const image = n.ops.find((o): o is ImageOp => o.t === 'image')?.path;
+    // An image button's picture is on the `SubImage` panel inside it.
+    const picture = scene.nodes.find((c) => c.parentId === n.id && c.name.toLowerCase() === 'subimage');
+    const image = [...n.ops, ...(picture?.ops ?? [])].find((o): o is ImageOp => o.t === 'image')?.path;
     out.push({
       id: n.id,
       name: key,
@@ -411,24 +387,27 @@ function buildTeamMenu(input: MenuInput): MenuResult {
     ['bluecount', String(count(rows, TF_TEAM_BLUE))],
     ['redcount', String(count(rows, TF_TEAM_RED))],
   ]);
+  const now = input.state.local?.team ?? 0;
   const ctx = baseContext({ ...input, file }, vars);
   // Highlander / teams-full notices are switched on by the server's rules, which this game never sets.
   ctx.gate = (f, name) => {
     if (f !== file) return undefined;
     const n = name.toLowerCase();
     if (n.startsWith('highlander') || n.startsWith('teamsfull')) return false;
+    // Nothing to go back to before the first pick (CTFTeamMenu::Update).
+    if (n === 'cancelbutton') return now !== 0;
     return undefined;
   };
   const scene = buildScene(ctx, [file]);
   const text = ctx.readText(file) ?? '';
-  const now = input.state.local?.team ?? 0;
   const targets = targetsOf(scene, file, text, input.source, (a) =>
     a.kind === 'team'
       ? (a.team === 'blue' && now === TF_TEAM_BLUE) ||
         (a.team === 'red' && now === TF_TEAM_RED) ||
         (a.team === 'spectator' && now === 1)
       : false,
-  );
+    // Mann vs. Machine's robots have the BLU door to themselves; no server here limits the teams otherwise.
+  ).filter((t) => !(input.state.mvm && t.action.kind === 'team' && t.action.team === 'blue'));
   for (const t of targets) {
     if (t.action.kind !== 'team') continue;
     const node = scene.nodes.find((n) => n.id === t.id);
@@ -456,6 +435,45 @@ function buildTeamMenu(input: MenuInput): MenuResult {
 
 /* ── class menu (CTFClassMenu) ── */
 
+/** The menu's classes, left to right. */
+const CLASS_ORDER = ['scout', 'soldier', 'pyro', 'demoman', 'heavy', 'engineer', 'medic', 'sniper', 'spy'] as const;
+const plainClass = (name: string): string => (name.toLowerCase() === 'heavyweapons' ? 'heavy' : name.toLowerCase());
+
+/** `PanelListPanel`: its buffer between rows (units), its scrollbar and the margin beside it. */
+const TIPS_BUFFER = 5;
+const TIPS_BAR = 29;
+
+/** The class's tips (`CTFClassTipsPanel::SetClass`): the ones with words of their own, not Mann vs. Machine's. */
+function classTips(
+  ctx: SceneContext,
+  source: SceneSource,
+  screen: Screen,
+  cls: string,
+): readonly SceneEmbed[] | undefined {
+  const id = (CLASS_NAMES as readonly string[]).indexOf(cls);
+  const item = ctx.readText(TIPS_ITEM_FILE);
+  if (id <= 0 || item === undefined) return undefined;
+  const list = blockProps(ctx.readText(TIPS_LIST_FILE) ?? '', source, 'ClassTipsListPanel');
+  const w = (list?.num('wide', 235) ?? 235) - TIPS_BUFFER - TIPS_BAR / screenScale(screen);
+  const block = blockProps(item, source, 'ClassTipsItemPanel');
+  const h = block?.num('tall', 30) ?? 30;
+  // The words stretch with the row (`autoResize 3`).
+  const wide = (blockProps(item, source, 'TipLabel')?.num('wide', 140) ?? 140) + w - (block?.num('wide', 160) ?? 160);
+  const out: SceneEmbed[] = [];
+  const count = Number(source.strings.get(`classtips_${id}_count`)) || 0;
+  for (let i = 1; i <= count; i++) {
+    const words = source.strings.get(`classtips_${id}_${i}`);
+    if (!words) continue;
+    const icon = source.strings.get(`classtips_${id}_${i}_icon`)?.replace(/^\/|\.vmt$/g, '');
+    out.push({
+      file: TIPS_ITEM_FILE,
+      at: { x: TIPS_BUFFER, y: TIPS_BUFFER + out.length * (h + TIPS_BUFFER), w, h },
+      panels: { classtipsitempanel: { wide: String(w) }, tiplabel: { labeltext: words, wide: String(wide) }, tipicon: icon ? { image: icon } : { visible: '0' } },
+    });
+  }
+  return out;
+}
+
 /** `CLASS_COUNT_IMAGES`. */
 const CLASS_COUNT_IMAGES = 11;
 
@@ -470,7 +488,7 @@ function buildClassMenu(input: MenuInput): MenuResult {
     if (!name) continue;
     const n = rows.filter((r) => r.team === team && r.cls === cls).length;
     // numScout … numSpy: blank when nobody plays it (CTFClassMenu::UpdateNumClassLabels).
-    vars.set(`num${name}`, n ? String(n) : '');
+    vars.set(`num${name}`, n && local?.team !== 1 ? String(n) : '');
   }
   const ctx = baseContext({ ...input, file }, vars);
   ctx.player = {
@@ -478,11 +496,15 @@ function buildClassMenu(input: MenuInput): MenuResult {
     team: teamOf(team),
   };
   // Who else is on the team, one portrait each, and the words above them (CTFClassMenu::UpdateClassCounts).
-  const mates = CLASS_NAMES.flatMap((name, cls) =>
-    name ? rows.filter((r) => r.team === team && r.cls === cls && !r.isLocal).map(() => name) : [],
+  // in the menu's own order (`g_ClassDefinesRemap`).
+  const mates = CLASS_ORDER.flatMap((name) =>
+    rows.filter((r) => r.team === team && CLASS_NAMES[r.cls] === name && !r.isLocal).map(() => name),
   ).slice(0, CLASS_COUNT_IMAGES);
   // Picking for the first time there is nothing to go back to, and the title stands where Cancel would (Update).
-  const picked = (local?.cls ?? 0) > 0;
+  const mine = CLASS_NAMES[local?.desiredCls || local?.cls || 0] ?? '';
+  const picked = mine !== '';
+  // SelectClass: the class last pointed at stays picked out; the menu opens on yours, or the Heavy.
+  const chosen = plainClass(input.selected ?? '') || mine || 'heavy';
   ctx.gate = (f, name) => {
     if (f !== file) return undefined;
     const n = name.toLowerCase();
@@ -493,21 +515,21 @@ function buildClassMenu(input: MenuInput): MenuResult {
     if (n.startsWith('countimage')) return Number(n.slice('countimage'.length)) < mates.length;
     // MvM upgrades, the first-run explanation and the 3D model are not this game's.
     if (n.startsWith('mvmupgradeimage') || n === 'startexplanation') return false;
-    if (n === 'localplayerimage' || n === 'localplayerbg' || n === 'tfplayermodel') return false;
-    if (n === 'classtipspanel' || n === 'classhighlightpanel') return false;
+    if (n === 'localplayerimage' || n === 'localplayerbg') return picked && (local?.team ?? 0) >= 2;
+    if (n === 'tfplayermodel' || n === 'classhighlightpanel') return false;
+    if (n === 'editloadoutbutton') return chosen !== 'random';
     return undefined;
   };
-  // The hovered (and current) class shows its team-coloured picture, as CTFClassMenu arms its buttons.
-  const lit = (name: string) => {
-    const n = name.toLowerCase();
-    if (input.hover?.toLowerCase() === n) return true;
-    return !input.hover && CLASS_NAMES[local?.cls ?? 0] === n;
-  };
+  // The chosen class shows its team-coloured picture (`SetImageSelected`).
+  const lit = (name: string) => plainClass(name) === chosen;
+  ctx.embeds = (f, name) =>
+    f === file && name.toLowerCase() === 'classtipspanel' ? classTips(ctx, input.source, input.screen, chosen) : undefined;
   ctx.overridesFor = (f, keyPath) => {
     if (f !== file) return undefined;
     const own = keyPath[keyPath.length - 1]?.toLowerCase() ?? '';
     // `SizeToContents`: as wide as its words.
     if (own === 'countlabel') return { wide: '300' };
+    if (own === 'localplayerimage') return { image: `class_sel_sm_${CLASS_SEL[mine]}_${teamName}` };
     if (own.startsWith('countimage')) {
       const mate = mates[Number(own.slice('countimage'.length))];
       return mate ? { image: `class_sel_sm_${CLASS_SEL[mate]}_${teamName}` } : undefined;
@@ -529,8 +551,8 @@ function buildClassMenu(input: MenuInput): MenuResult {
   };
   const scene = buildScene(ctx, [file]);
   const text = ctx.readText(file) ?? '';
-  const mine = CLASS_NAMES[local?.cls ?? 0];
   const targets = targetsOf(scene, file, text, input.source, (a) => a.kind === 'class' && a.cls === mine);
+  for (const t of targets) t.preselected = t.action.kind === 'class' && t.action.cls === (mine || 'heavy');
   return {
     scene,
     targets,
@@ -577,73 +599,111 @@ const CLASS_LEADERBOARD: Readonly<Record<string, string>> = {
   demoman: 'demo',
 };
 
+/** `GetMapDisplayName`: the name TF2 shows for a map file. */
+export function mapDisplayName(map: string): string {
+  const known = findTf2LocalMap(map);
+  if (known) return known.title;
+  return map
+    .toLowerCase()
+    .replace(/_final1?$/, '')
+    .replace(/^(cp|tc|pl|ad|sd|rd|pd|ctf|plr|koth|pass|mvm|arena)_/, '')
+    .replaceAll('_', ' ');
+}
+
+/** `UpdateServerTimeLeft`: the map's time limit, in words (`servertimeleft`) or alone (`servertime`). */
+function timeLeft(state: HudState, strings: ReadonlyMap<string, string>, alone: boolean): string {
+  const left = state.match.mapTimeLeft;
+  const [suffix, before] = alone ? ['New', ''] : ['', 'Server map time left: '];
+  if (left === undefined || left === null)
+    return localize(strings, `Scoreboard_NoTimeLimit${suffix}`, `${before}No time limit`);
+  const t = Math.floor(left);
+  if (t <= 0)
+    return localize(
+      strings,
+      `Scoreboard_ChangeOnRoundEnd${suffix}`,
+      alone ? 'Map change on round end...' : '(Map change on round end...) Server map time left: 00:00',
+    );
+  const two = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(t / 3600);
+  const min = two(Math.floor((t % 3600) / 60));
+  return h
+    ? localize(strings, `Scoreboard_TimeLeft${suffix}`, `${before}%s1:%s2:%s3`, h, min, two(t % 60))
+    : localize(strings, `Scoreboard_TimeLeftNoHours${suffix}`, `${before}%s1:%s2`, min, two(t % 60));
+}
+
 /** The scoreboard's numbers as TF2 sets them (`UpdateTeamInfo`, `UpdatePlayerDetails`, `UpdateSpectatorList`). */
 export function scoreboardVars(state: HudState, strings: ReadonlyMap<string, string>): Map<string, string> {
   const rows = state.scoreboard;
   const m = state.match;
   const me = rows.find((r) => r.isLocal);
-  const ctf = m.mode === 'ctf';
   const players = (n: number) =>
     n === 1
-      ? localize(strings, 'TF_ScoreBoard_Player', '%s1 Player', n)
-      : localize(strings, 'TF_ScoreBoard_Players', '%s1 Players', n);
+      ? localize(strings, 'TF_ScoreBoard_Player', '%s1 player', n)
+      : localize(strings, 'TF_ScoreBoard_Players', '%s1 players', n);
   const spectators = rows.filter((r) => r.team < 2);
   const vars = new Map<string, string>([
     ['blueteamname', localize(strings, 'TF_BlueTeam_Name', 'BLU')],
     ['redteamname', localize(strings, 'TF_RedTeam_Name', 'RED')],
-    ['blueteamscore', String(ctf ? m.blueFlagCaps : m.blueScore)],
-    ['redteamscore', String(ctf ? m.redFlagCaps : m.redScore)],
+    ['blueteamscore', String(m.blueScore)],
+    ['redteamscore', String(m.redScore)],
     ['blueteamplayercount', players(count(rows, TF_TEAM_BLUE))],
     ['redteamplayercount', players(count(rows, TF_TEAM_RED))],
-    ['server', ''],
-    ['mapname', m.map],
-    ['servertime', m.timer ? formatClock(m.timer.remaining) : ''],
-    ['servertimeleft', m.timer ? formatClock(m.timer.remaining) : ''],
+    ['server', m.server ? localize(strings, 'Scoreboard_Server', 'Server: %s1', m.server) : ''],
+    ['mapname', mapDisplayName(m.map)],
+    ['servertime', timeLeft(state, strings, true)],
+    ['servertimeleft', timeLeft(state, strings, false)],
     ['gametype', ''],
     ['waitingtoplay', ''],
     [
       'spectators',
       spectators.length
         ? spectators.length === 1
-          ? localize(strings, 'ScoreBoard_Spectator', '%s1 Spectator: %s2', 1, spectators[0].name)
+          ? localize(strings, 'ScoreBoard_Spectator', '%s1 spectator: %s2', 1, spectators[0].name)
           : localize(
               strings,
               'ScoreBoard_Spectators',
-              '%s1 Spectators: %s2',
+              '%s1 spectators: %s2',
               spectators.length,
               spectators.map((s) => s.name).join(', '),
             )
         : '',
     ],
     ['playername', me?.name ?? state.local?.name ?? ''],
-    ['playerscore', me ? localize(strings, 'TF_ScoreBoard_Points', '%s1 points', me.score) : ''],
+    ['playerscore', me
+        ? me.score === 1
+          ? localize(strings, 'TF_ScoreBoard_Point', '%s1 point', 1)
+          : localize(strings, 'TF_ScoreBoard_Points', '%s1 points', me.score)
+        : ''],
     ['kills', String(me?.kills ?? 0)],
     ['deaths', String(me?.deaths ?? 0)],
     ['assists', String(me?.assists ?? 0)],
   ]);
-  for (const k of [
-    'destruction',
-    'captures',
-    'defenses',
-    'dominations',
-    'revenge',
-    'healing',
-    'invulns',
-    'teleports',
-    'headshots',
-    'backstabs',
-    'bonus',
-    'support',
-    'damage',
-  ])
-    vars.set(k, '0');
-  vars.set('dominations', String(rows.filter((r) => r.dominated).length));
+  for (const k of SCORE_STATS) vars.set(k, String(me?.stats?.[k] ?? 0));
   return vars;
 }
 
-/** Players in a team's list, best first (the game sorts by score, then by name). */
-const sortRows = (rows: readonly HudScoreRow[]) =>
-  [...rows].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+/** `TFPlayerSortFunc`: by score, the later slot first between equals. */
+const sortRows = (rows: readonly HudScoreRow[]) => [...rows].sort((a, b) => b.score - a.score || b.id - a.id);
+
+/** The local player's stat labels (`LocalPlayerStatsPanel`), by the number each shows: green once it has one. */
+const STAT_LABEL: Readonly<Record<string, string>> = {
+  kills: 'kills',
+  deaths: 'deaths',
+  assists: 'assists',
+  destruction: 'destruction',
+  captures: 'captures',
+  defenses: 'defenses',
+  domination: 'dominations',
+  revenge: 'revenge',
+  healing: 'healing',
+  invuln: 'invulns',
+  teleports: 'teleports',
+  headshots: 'headshots',
+  backstabs: 'backstabs',
+  bonus: 'bonus',
+  support: 'support',
+  damage: 'damage',
+};
 
 function rowText(
   base: Omit<TextOp, 'rect' | 'text' | 'align'>,
@@ -666,11 +726,21 @@ function pingIcon(r: HudScoreRow, team: number): string | null {
   return r.ping < 125 ? 'low' : r.ping < 200 ? 'med' : r.ping < 275 ? 'high' : 'very_high';
 }
 
+/** `SectionedListPanel::COLUMN_DATA_INDENT` and `COLUMN_DATA_GAP`, in real pixels. */
+const COLUMN_INDENT = 6;
+const COLUMN_GAP = 2;
+/** The images of the list, resized to 13 by 13 units (`ApplySchemeSettings`). */
+const LIST_ICON = 13;
+/** `SCOREBOARD_DOMINATION_ICONS` - 1. */
+const MAX_DOM_ICON = 16;
+/** `SectionedListPanel.OutOfFocusSelectedBgColor`, what the scheme has where it names none. */
+const SELECTED_ROW: Rgba = { r: 255, g: 255, b: 255, a: 32 };
+
 /**
- * The rows the game puts in a `SectionedListPanel`: per player, the avatar column (left empty: no Steam
- * avatars here), name, domination mark, class icon, score and ping, in the widths the dialog's own keys
- * give (`avatar_width`, `spacer`, `nemesis_width`, `class_width`, `score_width`, `ping_width`; the name
- * takes what is left), one row per `linespacing` and `linegap`, under the section's header line.
+ * The rows the game puts in a `SectionedListPanel` (`InitPlayerList`, `UpdatePlayerList`): medal, avatar
+ * (both empty: no medals or Steam avatars here), name, killstreak (none here), how many players he
+ * dominates, whether you and he dominate each other, score, class and ping, in the widths the dialog's
+ * own keys give; the name takes what is left. One row per `linespacing` and `linegap`, under the header.
  */
 function listRows(
   list: PanelNode,
@@ -684,15 +754,22 @@ function listRows(
   const s = input.source;
   const scale = screenScale(input.screen);
   const px = (key: string, d: number) => Math.trunc(dialog.num(key, d) * scale);
-  const avatar = px('avatar_width', 28);
+  const medal = px('medal_column_width', 15);
+  const avatar = px('avatar_width', 34);
   const spacer = px('spacer', 5);
-  const nemesis = px('nemesis_width', 15);
-  const classW = px('class_width', 15);
-  const scoreW = px('score_width', 25);
-  const pingW = px('ping_width', 15);
+  const streak = px('killstreak_width', 20) + px('killstreak_image_width', 20);
+  const nemesis = px('nemesis_width', 20);
+  const classW = px('class_width', 20);
+  const scoreW = px('score_width', 35);
+  const pingW = px('ping_width', 23);
   const lineH = Math.max(1, Math.trunc((listProps?.num('linespacing', 18) ?? 18) * scale));
   const lineGap = Math.trunc((listProps?.num('linegap', 0) ?? 0) * scale);
-  const nameW = Math.max(0, list.rect.w - avatar - spacer - nemesis - classW - scoreW - pingW - spacer);
+  // Only a first column of words is indented, and this one is the medal's: the room kept for it stays at the end.
+  const nameX = list.rect.x + medal + avatar + spacer;
+  const nameW = Math.max(
+    0,
+    list.rect.w - 2 * COLUMN_INDENT - medal - avatar - spacer - streak - 2 * nemesis - scoreW - classW - pingW - spacer,
+  );
   const font = pickFont(s.scheme, 'Default', input.screen.h);
   const fg = ROW_TEXT[team] ?? {
       r: 235,
@@ -700,12 +777,7 @@ function listRows(
       b: 202,
       a: 255,
     };
-  const selected = resolveColor(s.scheme, 'TanDarker') ?? {
-    r: 46,
-    g: 43,
-    b: 42,
-    a: 255,
-  };
+  const selected = resolveColor(s.scheme, 'SectionedListPanel.OutOfFocusSelectedBgColor') ?? SELECTED_ROW;
   const text: Omit<TextOp, 'rect' | 'text' | 'align'> = {
     t: 'text',
     color: fg,
@@ -732,7 +804,7 @@ function listRows(
   const top = headY + headH;
   const white = rgb(255, 255, 255);
   const head = { ...text, color: white, fontName: small?.def.name ?? 'Verdana', px: headPx, weight: small?.def.weight ?? 0 };
-  const right = list.rect.x + list.rect.w - pingW;
+  const scoreX = nameX + nameW + streak + 2 * nemesis;
   const out: PanelNode[] = [
     {
       ...list,
@@ -745,13 +817,13 @@ function listRows(
       ops: [
         rowText(
           head,
-          { x: list.rect.x + avatar + spacer, y: headY, w: nameW, h: headH },
+          { x: nameX, y: headY, w: nameW, h: headH },
           localize(s.strings, 'TF_Scoreboard_Name', 'Name'),
           'left',
         ),
         rowText(
           head,
-          { x: right - spacer - scoreW * 2, y: headY, w: scoreW * 2, h: headH },
+          { x: scoreX - scoreW, y: headY, w: scoreW * 2, h: headH },
           localize(s.strings, 'TF_Scoreboard_Score', 'Score'),
           'right',
         ),
@@ -768,7 +840,7 @@ function listRows(
     const y = top + i * (lineH + lineGap);
     const bottom = list.rect.y + list.rect.h;
     if (y >= bottom) return;
-    let x = list.rect.x + avatar + spacer;
+    let x = nameX;
     const cell = (w: number): Rect => {
       const c = {
         x,
@@ -794,43 +866,33 @@ function listRows(
           w: list.rect.w,
           h: lineH,
         },
-        fill: {
-          ...selected,
-          a: 200,
-        },
+        fill: selected,
         radius: 0,
       });
-    ops.push(rowText(t, cell(nameW), r.name, 'left'));
-    const mark = cell(nemesis);
-    if (r.nemesis || r.dominated) {
-      const path = imagePath(r.nemesis ? '../hud/leaderboard_nemesis' : '../hud/leaderboard_dominated');
+    const image = (at: Rect, name: string, align: 'left' | 'center' | 'right') => {
+      const path = imagePath(`../hud/${name}${r.dead ? '_d' : ''}`);
       images.add(path);
-      ops.push({
-        t: 'image',
-        rect: square(mark),
-        path,
-      });
-    }
-    const clsCell = cell(classW);
-    const clsName = CLASS_NAMES[r.cls];
-    if (clsName && (showClass || r.isLocal)) {
-      const path = imagePath(`../hud/leaderboard_class_${CLASS_LEADERBOARD[clsName] ?? clsName}${r.dead ? '_d' : ''}`);
-      images.add(path);
-      ops.push({
-        t: 'image',
-        rect: square(clsCell),
-        path,
-      });
-    }
+      const size = Math.trunc(LIST_ICON * scale);
+      const h = Math.min(size, lineH);
+      const spare = align === 'center' ? (at.w - size) / 2 : align === 'right' ? at.w - size : 0;
+      ops.push({ t: 'image', rect: { x: at.x + Math.trunc(spare), y: y + Math.trunc((lineH - h) / 2), w: size, h }, path });
+    };
+    const nameCell = cell(nameW);
+    ops.push(rowText(t, { ...nameCell, w: Math.max(0, nameW - COLUMN_GAP) }, r.name, 'left'));
+    x += streak;
+    const doms = Math.min(MAX_DOM_ICON, r.dominating ?? 0);
+    const domCell = cell(nemesis);
+    if (doms > 0) image(domCell, `leaderboard_dom${doms}`, 'center');
+    const nemesisCell = cell(nemesis);
+    if (r.nemesis) image(nemesisCell, 'leaderboard_nemesis', 'center');
+    else if (r.dominated) image(nemesisCell, 'leaderboard_dominated', 'center');
     ops.push(rowText(t, cell(scoreW), String(r.score), 'right'));
-    cell(spacer);
-    const pingCell = cell(pingW);
+    const classCell = cell(classW);
+    const clsName = CLASS_NAMES[r.cls];
+    if (clsName && (showClass || r.isLocal))
+      image(classCell, `leaderboard_class_${CLASS_LEADERBOARD[clsName] ?? clsName}`, 'right');
     const ping = pingIcon(r, team);
-    if (ping) {
-      const path = imagePath(`../hud/scoreboard_ping_${ping}${r.dead ? '_d' : ''}`);
-      images.add(path);
-      ops.push({ t: 'image', rect: square(pingCell), path });
-    }
+    if (ping) image(cell(pingW), `scoreboard_ping_${ping}`, 'right');
     out.push({
       id: `${list.id}/row${r.id}`,
       file: list.file,
@@ -855,16 +917,6 @@ function listRows(
   });
   return out;
 }
-
-const square = (r: Rect): Rect => {
-  const s = Math.min(r.w, r.h);
-  return {
-    x: r.x + (r.w - s) / 2,
-    y: r.y + (r.h - s) / 2,
-    w: s,
-    h: s,
-  };
-};
 
 function intersectRect(a: Rect, b: Rect): Rect {
   const x = Math.max(a.x, b.x);
@@ -901,8 +953,20 @@ function buildScoreboard(input: MenuInput): MenuResult {
     if (n === 'classimage') return !!local && local.cls > 0 && local.team >= 2;
     return undefined;
   };
-  ctx.overridesFor = (f, keyPath) =>
-    f === file ? portraitOverride(state, keyPath[keyPath.length - 1] ?? '') : undefined;
+  const [hasLimit, team] = [(state.match.mapTimeLeft ?? 0) >= 1, ROW_TEXT[local?.team ?? 0]];
+  ctx.overridesFor = (f, keyPath) => {
+    if (f !== file) return undefined;
+    const own = keyPath[keyPath.length - 1] ?? '';
+    const n = own.toLowerCase();
+    if (n === 'servertimeleftvalue') return { font: hasLimit ? 'ScoreboardMediumSmall' : 'ScoreboardVerySmall' };
+    // `UpdatePlayerDetails`: your name and the rule under it in your team's colour, the stats you have in green.
+    if (team && n === 'playernamelabel') return { fgcolor_override: `${team.r} ${team.g} ${team.b} 255` };
+    if (team && n === 'horizontalline') return { fillcolor: `${team.r} ${team.g} ${team.b} 255` };
+    const stat = STAT_LABEL[n];
+    if (stat && keyPath.some((k) => k.toLowerCase() === 'localplayerstatspanel'))
+      return { fgcolor_override: Number(vars.get(stat)) > 0 ? '0 255 0 255' : '255 255 255 255' };
+    return portraitOverride(state, own);
+  };
   const scene = buildScene(ctx, [file]);
   const text = ctx.readText(file) ?? '';
   const top = parseCached(text).roots.find((n) => n.children);

@@ -88,8 +88,9 @@ describe('target ID', () => {
   it('shows name, charge and health on the target’s team colour, centred', () => {
     const { named } = draw(playing({ target: target() }));
     expect(textOf(named('targetnamelabel')[0])).toBe('Friendly Bot');
-    expect(textOf(named('targetdatalabel')[0])).toBe('ÜberCharge: 42%');
-    expect(textOf(named('playerstatushealthvalue', 'spectatorguihealth')[0])).toBe('120');
+    // CTargetID prints a Medic's charge for the player's own team (#TF_playerid_mediccharge); the health
+    // number stands beside a building only (CTargetID::DrawHealthIcon); a player's floats over his head.
+    expect(textOf(named('targetdatalabel')[0])).toContain('42%');
     const bg = named('targetidbg')[0];
     expect(imageOf(bg)).toContain('color_panel_red');
     expect(Math.abs(bg.rect.x + bg.rect.w / 2 - screen.w / 2)).toBeLessThan(4);
@@ -121,14 +122,15 @@ describe('round timer and flags', () => {
       },
     });
 
-  it('draws the time, its ring and the setup tag, and nothing else of the match HUD', () => {
+  it('draws the time and the setup tag in the match bar, whose file hides the ring', () => {
     const { named, shown } = draw(ctf());
     expect(textOf(named('timepanelvalue')[0])).toBe('1:15');
-    expect(named('timepanelprogressbar')[0].ops).toMatchObject([{ t: 'image' }, { t: 'image', pie: 0.25 }]);
-    expect(imageOf(named('timepanelbg')[0])).toContain('timepanel_red_bg');
     expect(named('setuplabel')).toHaveLength(1);
     expect(named('overtimelabel')).toHaveLength(0);
-    expect(named('teamstatus').concat(named('roundcounter'))).toHaveLength(0);
+    // `if_match` of hudobjectivetimepanel.res; a HUD without the block keeps the ring (round.test.ts).
+    expect(named('timepanelprogressbar').concat(named('timepanelbg'))).toHaveLength(0);
+    // The game draws the whole bar, not only its clock (CTFHudMatchStatus).
+    expect(named('teamstatus')).toHaveLength(1);
     expect(shown.find((n) => n.name === 'TimePanelValue')?.file).toBe('resource/ui/hudmatchstatus.res');
   });
 

@@ -16,6 +16,37 @@ function decode(view: DataView, start: number, length: number, utf16: boolean): 
   return out;
 }
 
+/** A face's cell above and below the baseline, in ems. */
+export interface FontCell {
+  ascent: number;
+  descent: number;
+}
+
+/**
+ * The face's cell as Windows measures it (`OS/2` `usWinAscent`/`usWinDescent`, over `unitsPerEm`). The
+ * engine creates fonts with a positive height, which GDI takes as the height of this cell, not of the em.
+ */
+export function readFontCell(bytes: Uint8Array): FontCell | undefined {
+  try {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const base = v.getUint32(0) === 0x74746366 ? v.getUint32(12) : 0;
+    const tables = new Map<string, number>();
+    for (let i = 0; i < v.getUint16(base + 4); i++) {
+      const rec = base + 12 + i * 16;
+      tables.set(decode(v, rec, 4, false), v.getUint32(rec + 8));
+    }
+    const head = tables.get('head');
+    const os2 = tables.get('OS/2');
+    if (head === undefined || os2 === undefined) return undefined;
+    const em = v.getUint16(head + 18);
+    const ascent = v.getUint16(os2 + 74) / em;
+    const descent = v.getUint16(os2 + 76) / em;
+    return em > 0 && ascent + descent > 0 ? { ascent, descent } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function readFontNames(bytes: Uint8Array): string[] {
   try {
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

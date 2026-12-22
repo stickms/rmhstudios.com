@@ -7,17 +7,26 @@
  * (`gateFor` / `progressFor` in lib/tf2-hud/game-state.ts, from a TestState);
  * the in-game HUD starts from exactly those answers and only adds what the
  * live game knows and the editor's fixtures cannot (the ammo panel's clip vs.
- * no-clip labels, the KOTH clocks' values, the win panel's top players, the
- * carried-flag icon…). `.res` values are only ever read as data.
+ * no-clip labels, the round's clocks and win panel in round.ts …). `.res` values are only ever read as data.
  */
 
-import { currentWeapon, gateFor, progressFor } from '@/lib/tf2-hud/game-state';
-import { FILL_KEY, HUD_LAYOUT_FILE, type SceneEmbed } from '@/lib/tf2-hud/scene/build';
+import { gateFor, progressFor } from '@/lib/tf2-hud/game-state';
+import { FILL_KEY, type SceneEmbed } from '@/lib/tf2-hud/scene/build';
 import type { TestState } from '@/lib/tf2-hud/fixtures';
-import { formatClock, type HudBuilding, type HudConditions, type HudState, type HudTarget } from '../hud-state';
-import { blockProps, localize, SPECTATOR_FILE, SPECTATOR_TARGET_FILE } from './menus';
-import { flagBindings, FLAG_FILE, OBJECTIVE_EMBEDDED_FILES, timerBindings, TIMER_FILE } from './objective';
+import type { HudState } from '../hud-state';
+import { SPECTATOR_FILE, SPECTATOR_TARGET_FILE } from './menus';
+import { deathBindings } from './death-panels';
+import type { HudMoments } from './moments';
+import { ROUND_EMBEDDED_FILES, ROUND_FILES, roundHud } from './round';
 import { mvmBindings, MVM_CURRENCY_FILE, MVM_EMBEDDED_FILES, MVM_STATUS_FILE } from './mvm';
+import { fileProps, meterBindings, METER_FILES, meterPanels } from './item-meter-panels';
+import { buildingBindings, SAPPER_FILE } from './building-panels';
+import { bonusImage, DISGUISE_FILE, healthPanel, MEDIC_FILE, playerBindings, showsCharge } from './player-panels';
+import { HEAD_FILE, TARGET2_FILE, TARGET_FILE, targetBindings } from './target-panels';
+import { iconDrawing, iconOverride } from './icon-panels';
+import { PDA_FILES, pdaBindings, pdaFile } from './pda-menus';
+import type { HudPda } from './elements';
+import type { Drawing } from './draw';
 import type { SceneSource } from './scene';
 
 const ui = (name: string) => `resource/ui/${name}.res`;
@@ -31,8 +40,6 @@ export const ENGINEER_FILES = [
   ui('hud_obj_tele_entrance'),
   ui('hud_obj_tele_exit'),
 ] as const;
-export const KOTH_FILE = ui('hudobjectivekothtimepanel');
-export const WIN_FILE = ui('winpanel');
 /**
  * The freeze cam's card. Its `FreezePanelHealth` (`CTFFreezePanelHealth`) loads
  * `freezepanelkillerhealth.res` into itself at run time; the scene builder nests it there
@@ -44,12 +51,9 @@ export const EMBEDDED_INGAME_FILES: readonly string[] = [
   ui('freezepanelkillerhealth'),
   ui('spectatorguihealth'),
   ...MVM_EMBEDDED_FILES,
-  ...OBJECTIVE_EMBEDDED_FILES,
+  ...PDA_FILES.slice(3),
+  ...ROUND_EMBEDDED_FILES,
 ];
-export const MEDIC_FILE = ui('hudmediccharge');
-export const DISGUISE_FILE = ui('disguisestatuspanel');
-/** `CMainTargetID`: whoever is under the crosshair. */
-export const TARGET_FILE = ui('targetid');
 
 /** Every file the in-game HUD can draw (the loader fetches these up front, so switching class never waits). */
 export const ALL_INGAME_FILES: readonly string[] = [
@@ -57,16 +61,16 @@ export const ALL_INGAME_FILES: readonly string[] = [
   ...ENGINEER_FILES,
   MEDIC_FILE,
   DISGUISE_FILE,
-  ui('huddemomanpipes'),
-  ui('huditemeffectmeter_spy'),
-  KOTH_FILE,
-  TIMER_FILE,
-  FLAG_FILE,
-  WIN_FILE,
+  SAPPER_FILE,
+  ...METER_FILES,
+  ...ROUND_FILES,
   ...FREEZE_FILES,
   TARGET_FILE,
+  TARGET2_FILE,
+  HEAD_FILE,
   MVM_STATUS_FILE,
   MVM_CURRENCY_FILE,
+  ...PDA_FILES.slice(0, 3),
 ];
 
 /**
@@ -86,6 +90,10 @@ export interface InGameOptions {
    * Drawn only for a HUD that customises `spectator.res`; otherwise the game's own respawn text stays.
    */
   spectator?: boolean;
+  /** When things happened, for the panels that stay a while. */
+  moments?: HudMoments;
+  /** The PDA menu that is up. */
+  pda?: HudPda | null;
 }
 
 export function inGameFiles(
@@ -97,7 +105,6 @@ export function inGameFiles(
 ): string[] {
   const out: string[] = [];
   const local = state.local;
-  const m = state.match;
   const playing = !!local && local.team >= 2 && local.cls > 0;
   if (playing && local) {
     if (local.alive) {
@@ -106,29 +113,28 @@ export function inGameFiles(
         out.push(ENGINEER_FILES[0]);
         if (opts.buildings) out.push(...ENGINEER_FILES.slice(1));
       }
-      if (test.playerClass === 'medic') out.push(MEDIC_FILE);
+      if (showsCharge(local)) out.push(MEDIC_FILE);
       // The disguise panel is up while disguised (the editor shows it for any Spy).
-      if (test.playerClass === 'spy' && (local.conditions.disguised || local.conditions.disguising))
-        out.push(DISGUISE_FILE);
-      const meter = currentWeapon(test)?.meter;
-      if (meter) out.push(ui(meter));
+      if (test.playerClass === 'spy' && local.conditions.disguised) out.push(DISGUISE_FILE);
+      if (opts.buildings && local.sapper) out.push(SAPPER_FILE);
+      out.push(...meterPanels(local).files);
     }
   }
-  if (state.mvm) {
+  // Both leave the freeze cam's picture alone; the credits stay up while dead.
+  if (state.mvm && !state.freezecam) {
+    if (playing) out.push(MVM_CURRENCY_FILE);
     out.push(MVM_STATUS_FILE);
-    if (playing && local?.alive) out.push(MVM_CURRENCY_FILE);
   }
-  if (local?.alive && state.target) out.push(TARGET_FILE);
-  if (m.mode === 'koth' && m.koth) out.push(KOTH_FILE);
-  if (timerBindings(state)) out.push(TIMER_FILE);
-  if (flagBindings(state)) out.push(FLAG_FILE);
+  if (local?.alive || (local && local.team < 2)) out.push(...targetBindings(state, NO_STRINGS, undefined).files);
+  out.push(...roundHud(state, { moments: opts.moments }).files);
   if (playing && local && !local.alive && state.freezecam) out.push(...FREEZE_FILES);
   // CTFSpectatorGUI: while dead (after the freeze cam) or watching as a spectator.
   if (opts.spectator && local && (!local.alive || local.team < 2) && !(playing && state.freezecam)) {
     out.push(SPECTATOR_FILE);
     if (local.spectating) out.push(SPECTATOR_TARGET_FILE);
   }
-  if (m.win) out.push(WIN_FILE);
+  const menu = pdaFile(state, opts.pda);
+  if (menu) out.push(menu);
   return [...new Set(out)];
 }
 
@@ -138,45 +144,49 @@ const baseOf = (file: string): string =>
     .replace(/\.res$/i, '')
     .toLowerCase();
 
-const BUILDING_FILE: Readonly<Record<string, 'sentry' | 'dispenser' | 'entrance' | 'exit'>> = {
-  hud_obj_sentrygun: 'sentry',
-  hud_obj_dispenser: 'dispenser',
-  hud_obj_tele_entrance: 'entrance',
-  hud_obj_tele_exit: 'exit',
-};
+const NO_STRINGS: ReadonlyMap<string, string> = new Map();
+const METER_BASES: ReadonlySet<string> = new Set(METER_FILES.map(baseOf));
 
 export interface Bindings {
-  gate: (file: string, name: string) => boolean | undefined;
+  /** `host`: the file `file` is loaded into, when it is a panel's own (a health cross). */
+  gate: (file: string, name: string, host?: string) => boolean | undefined;
   progressFor: (file: string, name: string) => number | undefined;
   /**
    * What the game sets on a panel at run time (by its key path in its file): a label's text, the image
    * its code draws (the health cross and its fill). Undefined keeps the file's own keys.
    */
-  overridesFor: (file: string, keyPath: readonly string[]) => Readonly<Record<string, string>> | undefined;
+  overridesFor: (file: string, keyPath: readonly string[], host?: string) => Readonly<Record<string, string>> | undefined;
   /** Panel files the game loads into a panel (the wave's robot icons, the tanks). */
   embeds?: (file: string, name: string) => readonly SceneEmbed[] | undefined;
   /** `%variables%` on top of the live ones. */
   vars?: ReadonlyMap<string, string>;
+  /** One file's own variables (its panel's dialog variables), over all others. */
+  varsFor?: (file: string) => ReadonlyMap<string, string> | undefined;
   /** The `if_…` blocks that apply. */
   conditions?: ReadonlySet<string>;
+  /** Those of one file only. */
+  conditionsFor?: (file: string) => readonly string[] | undefined;
+  /** What the game's code paints over a panel of a file (draw.ts). */
+  draw?: (file: string, name: string) => Drawing | undefined;
 }
 
 /** What the layouts the code computes read: the HUD's files, and how wide a text is in virtual units. */
 export interface BindingsSource {
   source: SceneSource;
   measure?: (text: string, font: string | undefined) => number;
+  /** The canvas, for the places the code computes in real pixels. */
+  screen?: { w: number; h: number };
+  /** Still motion: nothing flashes. */
+  still?: boolean;
+  /** When things happened (moments.ts). */
+  moments?: HudMoments;
+  /** The key bound to each action, as the HUD names it; null on touch. */
+  keys?: ReadonlyMap<string, string> | null;
+  /** The PDA menu that is up. */
+  pda?: HudPda | null;
 }
-
-/** Without a canvas to measure on (tests): about half an em per letter at the target ID's size. */
-const roughWidth = (text: string) => text.length * 5;
 
 const frac = (n: number, d: number) => (d > 0 ? Math.max(0, Math.min(1, n / d)) : 0);
-
-function buildingOf(state: HudState, file: string): HudBuilding | undefined {
-  const kind = BUILDING_FILE[baseOf(file)];
-  const eng = state.local?.engineer;
-  return kind && eng ? eng[kind] : undefined;
-}
 
 export function bindingsFor(
   state: HudState,
@@ -184,83 +194,50 @@ export function bindingsFor(
   strings: ReadonlyMap<string, string> = new Map(),
   src?: BindingsSource,
 ): Bindings {
-  const mvm = src ? mvmBindings(state, src.source) : null;
-  const timer = timerBindings(state);
-  const flags = flagBindings(state);
-  const target = state.target ?? null;
-  const targetBox = target && src ? targetLayout(target, strings, src) : null;
+  const mvm = src ? mvmBindings(state, src.source, undefined, src) : null;
+  const round = roundHud(state, { ...src, strings });
+  const meters = meterBindings(state, src?.source);
+  const buildings = buildingBindings(state, src?.source, src?.screen, src?.still);
+  const player = playerBindings(state, src?.source, src?.screen, src?.still);
+  const targets = targetBindings(state, strings, src);
+  const death = deathBindings(state, strings, src);
+  const pda = pdaBindings(state, src?.pda, src?.keys);
   const gate = gateFor(test);
   const progress = progressFor(test);
   const local = state.local;
-  const m = state.match;
   const ammoKind = local?.ammo.kind ?? 'none';
-  const carrying = m.flags.some((f) => f.carriedByLocal);
-  const win = m.win;
 
   return {
     embeds: (file, name) =>
-      mvm?.embeds(file, name) ?? timer?.embeds(file, name.toLowerCase()) ?? flags?.embeds(file, name.toLowerCase()),
-    vars: mvm || flags ? new Map([...(mvm?.vars ?? []), ...(flags?.vars ?? [])]) : undefined,
-    conditions: flags?.conditions ?? (mvm ? new Set(['if_mvm']) : undefined),
-    gate(file, rawName) {
+      mvm?.embeds(file, name) ?? round.embeds(file, name.toLowerCase()) ?? pda.embeds(file, name.toLowerCase()),
+    vars: new Map([...(mvm?.vars ?? []), ...round.vars]),
+    varsFor: (file) => meters.vars(file) ?? buildings.vars(file) ?? player.vars(file) ?? pda.vars(file),
+    draw: (file, name) => buildings.draw(file, name) ?? mvm?.draw(file, name) ?? round.draw(file, name) ?? iconDrawing(src?.source, file, name),
+    conditions: new Set([...(mvm ? ['if_mvm'] : []), ...round.conditions]),
+    conditionsFor: round.conditionsFor,
+    gate(file, rawName, host = file) {
       const base = baseOf(file);
       const n = rawName.toLowerCase();
       const own = mvm?.gate(file, rawName);
       if (own !== undefined) return own;
-      const objective = timer?.gate(file, n) ?? flags?.gate(file, n);
+      const objective = round.gate(file, n);
       if (objective !== undefined) return objective;
-      if (base === 'targetid') {
-        // The element itself, then its parts: the health cross, no avatar, ammo, streak or move prompt.
-        if (n.startsWith('targetidbg_spec')) return false;
-        if (n === 'ammoicon' || n === 'killstreakicon' || n === 'moveablesubpanel' || n === 'avatarimage') return false;
-        if (n === 'cmaintargetid' || n.startsWith('target') || n === 'spectatorguihealth') return !!target;
-      }
+      if (METER_BASES.has(base)) return meters.gate(file, n);
+      const part =
+        pda.gate(file, n) ??
+        buildings.gate(file, n) ?? targets.gate(file, n) ?? healthGate(host, n) ?? player.gate(file, n, host) ?? death.gate(file, n);
+      if (part !== undefined) return part;
       if (base === 'hudcurrencyaccount' && n === 'currencystatuspanel') return !!mvm;
-      if (
-        base === 'hudplayerhealth' &&
-        n.startsWith('playerstatus') &&
-        !n.startsWith('playerstatushealth') &&
-        n !== 'playerstatusmaxhealthvalue'
-      ) {
-        // The condition icons are all "visible" in the file; the game shows the ones that apply.
-        const c = local?.conditions;
-        const on = CONDITION_ICONS[n];
-        return !!c && on !== undefined && c[on] === true;
-      }
-      if (base === 'hudplayerclass') {
-        // The Spy's portrait is his disguise; the 3D class model (cl_hud_playerclass_use_playermodel) is not drawn here.
-        if (n === 'playerstatusspyimage') return test.playerClass === 'spy' && !!local?.conditions.disguised;
-        if (n === 'playerstatusspyoutlineimage') return test.playerClass === 'spy' && !!local?.conditions.disguising;
-        if (n === 'classmodelpanel' || n === 'classmodelpanelbg') return false;
-      }
       if (base === 'hudammoweapons') {
         // CTFHudWeaponAmmo: a clip weapon shows clip + reserve, a reserve-only weapon one number, melee nothing.
         if (ammoKind === 'none') return false;
         if (n.startsWith('ammoinclip') || n.startsWith('ammoinreserve')) return ammoKind === 'clip';
         if (n.startsWith('ammonoclip')) return ammoKind === 'reserve-only';
       }
-      if (base === 'hudobjectiveflagpanel') {
-        if (n === 'carriedimage' || n === 'outlineimage') return carrying;
-        if (n === 'speccarriedimage' || n === 'poisonicon' || n === 'poisontimelabel' || n === 'captureflag')
-          return false;
-      }
-      if (base === 'hudobjectivekothtimepanel' && n === 'activetimerbg') return !!m.koth?.active;
-      if (base === 'freezepanel_basic') {
-        const fc = state.freezecam;
-        if (n === 'nemesissubpanel') return !!fc?.dominated;
-        if (n === 'screenshotpanel' || n === 'itempanel') return false;
-        // The killer's health: a player's or a building's (CTFFreezePanel::ShowSnapshotPanel), none for the world.
-        if (n === 'freezepanelhealth') return !!fc && (fc.kind === 'player' || fc.kind === 'object');
-      }
       if (base === 'freezepanelkillerhealth') {
         const building = state.freezecam?.kind === 'object';
         if (n === 'buildingstatushealthimagebg') return building;
         if (n === 'playerstatushealthimagebg') return !building;
-      }
-      if (base === 'spectator') {
-        // Tips, the buy-back counter and the killer's item card need data this game does not have.
-        if (n === 'tiplabel' || n === 'buybacklabel' || n === 'itempanel') return false;
-        if (n === 'reinforcementslabel') return !!local && local.team >= 2 && !local.alive && local.respawnIn !== null;
       }
       if (base === 'cspectatortargetid') {
         // CSpectatorTargetID: the watched player's team background and health; no avatar, item or streak.
@@ -273,41 +250,27 @@ export function bindingsFor(
         if (n === 'spectatorguihealth') return !!spec;
         if (n === 'ammoicon' || n === 'killstreakicon' || n === 'moveablesubpanel' || n === 'avatarimage') return false;
       }
-      if (base === 'winpanel' && win) {
-        const row = /^(?:killstreak)?player(\d)/.exec(n);
-        if (row && !n.startsWith('killstreak')) return Number(row[1]) <= win.top.length;
-        if (n.startsWith('killstreak')) return false;
-        if (n.startsWith('advancingteamlabel')) return false;
-      }
-      const b = buildingOf(state, file);
-      if (b) {
-        if (n === 'notbuiltpanel') return !b.exists;
-        if (n === 'builtpanel') return b.exists;
-      }
       return gate(file, rawName);
     },
     progressFor(file, rawName) {
       const n = rawName.toLowerCase();
-      const b = buildingOf(state, file);
-      if (b) {
-        if (n.includes('health')) return frac(b.health, b.maxHealth);
-        if (n.includes('upgrade')) return frac(b.upgradeMetal, b.upgradeMetalRequired);
-        if (n.includes('build') || n.includes('construct')) return b.buildProgress;
-        if (n.includes('ammo') || n.includes('shell')) return frac(b.shells, b.maxShells);
-        if (n.includes('rocket')) return frac(b.rockets, b.maxRockets);
-        if (n.includes('metal')) return frac(b.metal, 400);
-        if (n.includes('charge') || n.includes('recharge')) return b.charge;
-      }
+      const meter = meters.progress(file, n) ?? buildings.progress(file, n) ?? player.progress(file, n) ?? round.progress(file, n);
+      if (meter !== undefined) return meter;
       return progress(file, rawName);
     },
-    overridesFor(file, keyPath): Readonly<Record<string, string>> | undefined {
+    overridesFor(file, keyPath, host = file): Readonly<Record<string, string>> | undefined {
       const base = baseOf(file);
       const n = keyPath[keyPath.length - 1]?.toLowerCase() ?? '';
-      const own = mvm?.overrides(file, n);
+      const own = mvm?.overrides(file, n) ??
+        meters.overrides(file, n) ??
+        buildings.overrides(file, n) ??
+        targets.overrides(file, n) ??
+        healthOverrides(file, host, n) ??
+        player.overrides(file, n, host) ??
+        death.overrides(file, n);
       if (own) return own;
-      const time = timer?.text(file, n);
-      if (time !== undefined) return { labeltext: time };
-      if (base === 'targetid' && targetBox?.[n]) return targetBox[n];
+      const objective = round.overrides(file, n, keyPath[keyPath.length - 2]?.toLowerCase() ?? '');
+      if (objective) return objective;
       // CTFHealthPanel: the health cross the code fills from the bottom (hud/health_color), grey when dead.
       if (n === 'playerstatushealthimage') {
         const fc = state.freezecam;
@@ -317,8 +280,6 @@ export function bindingsFor(
             ? [fc.killerHealth, fc.killerMaxHealth]
             : base === 'spectatorguihealth' && spec
               ? [spec.health, spec.maxHealth]
-              : base === 'spectatorguihealth' && target
-                ? [target.health, target.maxHealth]
               : [local?.alive ? local.health : 0, local?.maxHealth ?? 1];
         if (health <= 0)
           return {
@@ -333,125 +294,37 @@ export function bindingsFor(
       }
       const text = textFor(file, keyPath);
       return text === undefined
-        ? undefined
+        ? iconOverride(src?.source, file, n)
         : {
             labeltext: text,
           };
     },
   };
 
+  function healthGate(host: string, n: string): boolean | undefined {
+    const t = targets.health(host);
+    if (!t) return undefined;
+    if (n === 'playerstatushealthbonusimage') return !t.h.building && !!bonusImage(t.h, undefined, t.block, 1);
+    if (n === 'playerstatushealthimagebg') return t.h.health > 0;
+    if (n === 'buildingstatushealthimagebg') return t.h.health > 0 && !!t.h.building;
+    return undefined;
+  }
+
+  function healthOverrides(file: string, host: string, n: string) {
+    const t = host !== file ? targets.health(host) : undefined;
+    return t && healthPanel(t.h, t.block, n, src?.source && fileProps(src.source, file, 'PlayerStatusHealthBonusImage'), src?.screen);
+  }
+
   function textFor(file: string, keyPath: readonly string[]): string | undefined {
     const base = baseOf(file);
     const n = keyPath[keyPath.length - 1]?.toLowerCase() ?? '';
-    const parent = keyPath[keyPath.length - 2]?.toLowerCase() ?? '';
-    if (base === 'spectator') {
-      // CTFSpectatorGUI::UpdateReinforcements / the map name, through the game's own strings.
-      if (n === 'reinforcementslabel' && local?.respawnIn !== null && local?.respawnIn !== undefined) {
-        const secs = Math.max(0, Math.ceil(local.respawnIn));
-        return secs <= 0
-          ? localize(strings, 'game_respawntime_now', 'Prepare to respawn')
-          : secs === 1
-            ? localize(strings, 'game_respawntime_in_sec', 'Respawn in: 1 second')
-            : localize(strings, 'game_respawntime_in_secs', 'Respawn in: %s1 seconds', secs);
-      }
-      if (n === 'maplabel') return localize(strings, 'Spec_Map', 'Map: %s1', m.map);
-    }
-    if (base === 'hudobjectivekothtimepanel' && n === 'timepanelvalue' && m.koth) {
-      if (parent === 'bluetimer') return formatClock(m.koth.blue);
-      if (parent === 'redtimer') return formatClock(m.koth.red);
-    }
-    if (base === 'winpanel' && win) {
-      const row = /^player(\d)(name|class|score)$/.exec(n);
-      const p = row ? win.top[Number(row[1]) - 1] : undefined;
-      if (row && p) {
-        if (row[2] === 'name') return p.name;
-        if (row[2] === 'score') return String(p.score);
-        return CLASS_LABEL[p.cls] ?? '';
-      }
-    }
     if (n === 'playerstatushealthvalue') {
       // The health panels loaded into the freeze cam (the killer) and a target ID (who is watched).
       const fc = state.freezecam;
       if (base === 'freezepanelkillerhealth' && fc) return String(Math.max(0, fc.killerHealth));
       const spec = local?.spectating;
       if (base === 'spectatorguihealth' && spec && !local?.alive) return String(Math.max(0, spec.health));
-      if (base === 'spectatorguihealth' && target) return String(target.health);
-    }
-    const b = buildingOf(state, file);
-    if (b && b.exists) {
-      if (n === 'kills' || n === 'killslabel' || n === 'sentrykills') return String(b.kills);
-      if (n === 'ammo' || n === 'shells') return String(b.shells);
-      if (n === 'rockets') return String(b.rockets);
     }
     return undefined;
   }
 }
-
-/** The target ID's data line (`GetTargetIDDataString`): a Medic's charge. */
-export function targetData(target: HudTarget, strings: ReadonlyMap<string, string>): string {
-  if (target.uber === null) return '';
-  const pct = Math.floor(target.uber * 100);
-  return localize(strings, 'TF_playerid_mediccharge', 'ÜberCharge: %s1%', pct);
-}
-
-/**
- * `CTargetID::PerformLayout`: the panel is as wide as the health cross and the longer of its two lines,
- * the lines start past the cross, and the whole is centred. `hudlayout.res` gives only the height, so the
- * frame stays and what is inside it is centred in it.
- */
-function targetLayout(
-  target: HudTarget,
-  strings: ReadonlyMap<string, string>,
-  { source, measure = roughWidth }: BindingsSource,
-): Readonly<Record<string, Readonly<Record<string, string>>>> {
-  const text = source.readText(TARGET_FILE) ?? '';
-  const prop = (name: string) => blockProps(text, source, name);
-  const layout = blockProps(source.readText(HUD_LAYOUT_FILE) ?? '', source, 'CMainTargetID');
-  const data = targetData(target, strings);
-  const healthW = prop('SpectatorGUIHealth')?.num('wide', 32) ?? 32;
-  const lines = Math.max(
-    measure(target.name, prop('TargetNameLabel')?.get('font')),
-    data ? measure(data, prop('TargetDataLabel')?.get('font')) : 0,
-  );
-  const wide = Math.ceil(5 + 10 + healthW + lines);
-  const left = Math.round(((layout?.num('wide', 252) ?? 252) - wide) / 2);
-  const tall = layout?.num('tall', 35) ?? 35;
-  const labelX = String(left + 8 + healthW);
-  const team = target.team === 3 ? 'blu' : 'red';
-  const bg = prop('TargetIDBG');
-  // CTFImagePanel::SetBGTeam: the target's team picks the picture, not the player's.
-  const image = bg?.get(target.team === 3 ? 'teambg_3' : 'teambg_2') ?? `../hud/color_panel_${team}`;
-  return {
-    targetidbg: {
-      xpos: String(left),
-      wide: String(wide),
-      tall: String(tall),
-      image,
-      teambg_2: image,
-      teambg_3: image,
-    },
-    spectatorguihealth: { xpos: String(left + (prop('SpectatorGUIHealth')?.num('xpos', 3) ?? 3)), visible: '1' },
-    targetnamelabel: { xpos: labelX, labeltext: target.name },
-    targetdatalabel: { xpos: labelX, labeltext: data },
-  };
-}
-
-/** hudplayerhealth.res condition icons → the condition that shows each (the rest never apply in this game). */
-const CONDITION_ICONS: Readonly<Record<string, keyof HudConditions>> = {
-  playerstatusbleedimage: 'bleeding',
-  playerstatusmilkimage: 'milked',
-  playerstatusmarkedfordeathimage: 'markedForDeath',
-  playerstatusslowed: 'stunned',
-};
-
-const CLASS_LABEL: Readonly<Record<number, string>> = {
-  1: 'Scout',
-  2: 'Sniper',
-  3: 'Soldier',
-  4: 'Demoman',
-  5: 'Medic',
-  6: 'Heavy',
-  7: 'Pyro',
-  8: 'Spy',
-  9: 'Engineer',
-};

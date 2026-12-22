@@ -290,6 +290,8 @@ export class Player extends Entity implements AttributeOwner {
   deathTime = -1000;
   /** When the rules will respawn this player (0 = not scheduled). */
   respawnAt = 0;
+  /** Index of the control point whose capture area he stands in (entities/control-points.ts), or -1. */
+  capArea = -1;
   observerMode = OBS_MODE_NONE;
   observerTarget: number = NO_ENTITY;
 
@@ -1567,14 +1569,23 @@ export class Player extends Entity implements AttributeOwner {
     out.carriedFlag = this.carriedFlag;
     out.observerMode = this.observerMode;
     out.observerTarget = this.observerTarget;
+    let uber = 0;
+    for (const g of this.weapons) {
+      const level = (g as { chargeLevel?: unknown } | null)?.chargeLevel;
+      if (typeof level === 'number') uber = Math.floor(level * 100 + 1e-6);
+    }
+    out.uber = uber;
+    out.healTarget = this.healTarget;
     out.items = this.items;
     // Private block.
     for (let i = 1; i < TF_AMMO_COUNT; i++) out[AMMO_FIELDS[i]] = this.ammo[i];
     out.lastSlot = this.lastSlot;
     out.respawnAt = this.respawnAt;
+    out.desiredClass = this.desiredClass;
     out.nextRegenAt = this.nextRegenTime;
     for (let i = 0; i < 4; i++) out[METER_FIELDS[i]] = this.meters[i];
     out.blastJump = this.blastJumpState;
+    out.capArea = this.capArea;
     out.unlockState = packUnlockNet(this);
     out.loadoutPending = this.loadoutPending;
     out.inSpawnRoom = this.inRespawnRoom();

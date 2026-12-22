@@ -165,6 +165,9 @@ export class GameRules {
   readonly teamRespawnWaveTimes = [-1, -1, -1, -1];
   /** Set by setWinningTeam: next PREROUND cleans the map up (m_bForceMapReset). */
   forceMapReset = true;
+  /** The last win scored a round, and how many parts of the map its winners still have to take ("teamplay_win_panel"). */
+  scoreAdded = false;
+  roundsRemaining = 0;
   /** Map time started (ResetMapTime). */
   mapStartTime = 0;
   inSetup = false;
@@ -366,7 +369,9 @@ export class GameRules {
     if (override !== undefined) this.forceMapReset = override;
     this.winningTeam = team;
     this.winReason = reason;
-    if (!dontAddScore && forceMapReset && team !== TEAM_UNASSIGNED) this.teamScores[team] += TEAMPLAY_ROUND_WIN_SCORE;
+    this.roundsRemaining = 0;
+    this.scoreAdded = !dontAddScore && forceMapReset && team !== TEAM_UNASSIGNED;
+    if (this.scoreAdded) this.teamScores[team] += TEAMPLAY_ROUND_WIN_SCORE;
     this.transition(GR_STATE_TEAM_WIN);
     this.world.events.push({
       type: 'round',
@@ -612,6 +617,10 @@ export class GameRules {
     out.inSetup = this.inSetup;
     out.inOvertime = this.inOvertime;
     out.mode = this.mode?.name ?? '';
+    out.winLimit = this.options.winLimit;
+    out.roundComplete = this.forceMapReset || this.gameOver;
+    out.roundsRemaining = this.roundsRemaining;
+    out.scoreAdded = this.scoreAdded;
     this.mode?.writeNet?.(out);
   }
 

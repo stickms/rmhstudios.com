@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { addDrawn } from '@/lib/tf2-game/client/custom-hud/drawn';
+import type { HudUi } from '@/lib/tf2-game/client/custom-hud/elements';
 import { CustomHudRenderer, type PreparedHud } from '@/lib/tf2-game/client/custom-hud/renderer';
 import type { HudStore } from '@/lib/tf2-game/client/hud-store';
 import type { Rect } from '@/lib/tf2-hud/layout/geometry';
@@ -89,10 +90,55 @@ export function hudTokens(t: TFunction): Map<string, string> {
     ['building_hud_sentry_kills_assists', t('hudtok_kills', { defaultValue: 'Kills' })],
     ['building_hud_tele_charging', t('hudtok_charging', { defaultValue: 'Charging…' })],
     ['building_hud_tele_times_used', t('hudtok_times_used', { defaultValue: 'Times used' })],
+    // The kill feed.
+    ['msg_captured', t('hudtok_msg_captured', { defaultValue: 'captured' })],
+    ['msg_captured_multiple', t('hudtok_msg_captured', { defaultValue: 'captured' })],
+    ['msg_defended', t('hudtok_msg_defended', { defaultValue: 'defended' })],
+    ['msg_dominating', t('hudtok_msg_dominating', { defaultValue: 'is DOMINATING' })],
+    ['msg_revenge', t('hudtok_msg_revenge', { defaultValue: 'got REVENGE on' })],
+    ['msg_pickedupflag', t('hudtok_msg_picked_up', { defaultValue: 'picked up the intelligence' })],
+    ['msg_capturedflag', t('hudtok_msg_captured_flag', { defaultValue: 'captured the intelligence' })],
+    ['msg_defendedflag', t('hudtok_msg_defended_flag', { defaultValue: 'defended the intelligence' })],
+    ['deathmsg_suicide', t('hudtok_death_suicide', { defaultValue: 'bid farewell, cruel world' })],
+    ['deathmsg_assistedsuicide', t('hudtok_death_finished', { defaultValue: 'finished off' })],
+    ['deathmsg_assistedsuicide_multiple', t('hudtok_death_finished', { defaultValue: 'finished off' })],
+    ['deathmsg_fall', t('hudtok_death_fall', { defaultValue: 'fell to a clumsy, painful death' })],
+    ['tf_object_dispenser', t('building_dispenser', { defaultValue: 'Dispenser' })],
+    ['tf_object_tele', t('hudtok_teleporter', { defaultValue: 'Teleporter' })],
+    ['tf_object_sentry', t('building_sentry', { defaultValue: 'Sentry Gun' })],
+    ['tf_object_sapper', t('hudtok_electro_sapper', { defaultValue: 'Electro Sapper' })],
+    // Notifications and warnings.
+    ['game_respawntime_now', t('hudtok_respawn_now', { defaultValue: 'Prepare to respawn' })],
+    ['game_respawntime_in_sec', t('hudtok_respawn_in_one', { defaultValue: 'Respawn in: 1 second' })],
+    ['game_respawntime_in_secs', t('hudtok_respawn_in_secs', { defaultValue: 'Respawn in: %s1 seconds' })],
+    ['game_respawntime_next_round', t('hudtok_respawn_next_round', { defaultValue: 'Respawn in: Wait for next round' })],
+    ['game_respawntime_stalemate', t('hudtok_respawn_stalemate', { defaultValue: 'No respawning in Sudden Death' })],
+    ['tf_arena_norespawning', t('hudtok_respawn_arena', { defaultValue: 'No respawning in Arena Mode' })],
+    ['freezepanel_killer_dead', t('hudtok_killed_by_late', { defaultValue: 'You were killed by the late' })],
+    ['freezepanel_nemesis', t('hudtok_killed_again_by', { defaultValue: 'You were killed again by' })],
+    ['freezepanel_nemesis_dead', t('hudtok_killed_again_by_late', { defaultValue: 'You were killed again by the late' })],
+    ['freezepanel_killerobject', t('hudtok_killed_by_object', { defaultValue: 'You were killed by the %objectkiller% of' })],
+    ['freezepanel_killerobject_dead', t('hudtok_killed_by_object_late', { defaultValue: 'You were killed by the %objectkiller% of the late' })],
+    ['tf_newnemesis', t('hudtok_new_nemesis', { defaultValue: 'New Nemesis' })],
+    ['tf_freezenemesis', t('hudtok_nemesis', { defaultValue: 'Nemesis' })],
+    ['tf_gotrevenge', t('hudtok_got_revenge', { defaultValue: 'Revenge' })],
+    ['tf_cantchangeteamnow', t('hudtok_tf_cantchangeteamnow', { defaultValue: "You can't change team at this time." })],
+    ['tf_cantchangeclassnow', t('hudtok_tf_cantchangeclassnow', { defaultValue: "You can't change class at this time." })],
+    ['tf_not_enough_resources', t('hudtok_no_metal', { defaultValue: 'Not enough metal' })],
+    ['tf_ctf_wrong_goal', t('hudtok_wrong_goal', { defaultValue: 'Take the ENEMY INTELLIGENCE back to YOUR BASE.' })],
+    ['tf_ctf_no_tele', t('hudtok_no_tele', { defaultValue: 'You cannot TELEPORT with the INTELLIGENCE' })],
+    ['tf_ctf_playerteampickup', t('hudtok_ours_took', { defaultValue: 'Your team TOOK the ENEMY INTELLIGENCE' })],
+    ['tf_ctf_playerteamdrop', t('hudtok_ours_dropped', { defaultValue: 'Your team DROPPED the ENEMY INTELLIGENCE' })],
+    ['tf_ctf_playerteamreset', t('hudtok_ours_returned', { defaultValue: 'Your INTELLIGENCE was RETURNED' })],
+    ['tf_ctf_playerteamcapture', t('hudtok_ours_captured', { defaultValue: 'Your team CAPTURED the ENEMY INTELLIGENCE' })],
+    ['tf_ctf_otherteampickup', t('hudtok_theirs_took', { defaultValue: 'Your INTELLIGENCE has been TAKEN' })],
+    ['tf_ctf_otherteamdrop', t('hudtok_theirs_dropped', { defaultValue: 'Your INTELLIGENCE has been DROPPED' })],
+    ['tf_ctf_otherteamreset', t('hudtok_theirs_returned', { defaultValue: 'The ENEMY INTELLIGENCE was RETURNED' })],
+    ['tf_ctf_otherteamcapture', t('hudtok_theirs_captured', { defaultValue: 'Your INTELLIGENCE was CAPTURED' })],
   ]);
 }
 
-export default function CustomHudLayer({ hud, store }: { hud: PreparedHud; store: HudStore }) {
+export default function CustomHudLayer({ hud, store, ui }: { hud: PreparedHud; store: HudStore; ui: HudUi }) {
   const { t } = useTranslation('c-tf2-game');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<CustomHudRenderer | null>(null);
@@ -153,6 +199,10 @@ export default function CustomHudLayer({ hud, store }: { hud: PreparedHud; store
     r.setHud(hud);
     r.update(store.getSnapshot(), true);
   }, [hud, store, tokens]);
+
+  useEffect(() => {
+    rendererRef.current?.setUi(ui);
+  }, [ui]);
 
   // What the canvas shows, for screen readers (health and ammo, as the default HUD announces them).
   const local = useSyncExternalStore(

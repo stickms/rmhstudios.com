@@ -122,6 +122,7 @@ export default function PlayerViewer({
   animation,
   onAnimationChange,
   team: teamProp,
+  bare,
   className,
 }: {
   cls: string;
@@ -139,6 +140,8 @@ export default function PlayerViewer({
   /** An animation picked from the list: it plays instead of the taunt. */
   animation?: string | null;
   onAnimationChange?: (clip: string | null) => void;
+  /** Fills its place without a frame of its own (over a drawn screen). */
+  bare?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation('c-tf2-hud');
@@ -217,9 +220,11 @@ export default function PlayerViewer({
         aria-label={t('model-view', {
           defaultValue: '3D model viewer',
         })}
-        className={cn(
-          'h-72 overflow-hidden rounded-app border border-app-border bg-app-bg sm:h-80 lg:h-[clamp(13rem,34dvh,20rem)]',
-        )}
+        className={
+          bare
+            ? 'min-h-0 flex-1 overflow-hidden'
+            : 'h-72 overflow-hidden rounded-app border border-app-border bg-app-bg sm:h-80 lg:h-[clamp(13rem,34dvh,20rem)]'
+        }
       >
         {content}
       </div>

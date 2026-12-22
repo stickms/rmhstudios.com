@@ -20,6 +20,7 @@ import {
   RESOLUTION_SCALE_RANGE,
   type DetailLevel,
   SENSITIVITY_RANGE,
+  TEXTURE_CROSSHAIRS,
   VIEWMODEL_FOV_RANGE,
   ZOOM_SENSITIVITY_RATIO_RANGE,
   type CrosshairStyle,
@@ -41,7 +42,7 @@ interface Mapping {
   write(s: GameSettings, cv: ConVar): GameSettings;
 }
 
-const CROSSHAIR_STYLES: readonly CrosshairStyle[] = ['cross', 'cross-dot', 'dot', 'circle'];
+const CROSSHAIR_STYLES: readonly CrosshairStyle[] = [...TEXTURE_CROSSHAIRS, 'cross', 'cross-dot', 'dot', 'circle'];
 const QUALITY: readonly QualityTier[] = ['auto', 'low', 'medium', 'high'];
 /** A detail knob's cvar values, as Source numbers them (0 high … 2 low), plus `auto` (the Quality tier). */
 const DETAIL_VALUES = ['auto', '0', '1', '2'] as const;
@@ -80,7 +81,7 @@ function withChannel(s: GameSettings, i: 0 | 1 | 2, v: number): GameSettings {
 function mappings(game: HudGame): Mapping[] {
   const fov = FOV_RANGE[game];
   /** The last crosshair style that was not 'none' (so `crosshair 0; crosshair 1` gets it back). */
-  let lastStyle: CrosshairStyle = 'cross';
+  let lastStyle: CrosshairStyle = game === 'tf2' ? 'default' : 'cross';
   const vol = (key: keyof GameSettings['volume'], name: string, help: string): Mapping => ({
     def: {
       name,
@@ -519,6 +520,19 @@ function mappings(game: HudGame): Mapping[] {
       write: (s, cv) => ({
         ...s,
         autoReload: cv.bool,
+      }),
+    },
+    {
+      def: {
+        name: 'hud_fastswitch',
+        type: 'bool',
+        help: 'Switch weapons at once, without the fire button to confirm.',
+      },
+      games: ['tf2'],
+      read: (s) => s.fastSwitch,
+      write: (s, cv) => ({
+        ...s,
+        fastSwitch: cv.bool,
       }),
     },
     {
