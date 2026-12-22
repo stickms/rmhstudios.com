@@ -126,7 +126,7 @@ function TouchButton({
         last.current = { x: e.clientX, y: e.clientY };
         tick();
         if (spec.hold) setHeld(input, 'touch', spec.hold, true);
-        if (spec.impulse) pushImpulse(input, spec.impulse);
+        if (spec.impulse) pushImpulse(input, spec.impulse, true);
         spec.onPress?.();
       }}
       onPointerMove={(e) => {

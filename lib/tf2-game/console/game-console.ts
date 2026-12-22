@@ -231,15 +231,17 @@ export class GameConsole {
       flags: FCVAR_CLIENTDLL,
       help: 'Draw your position, angles and speed.',
     });
-    this.core.registerCvar({
-      name: 'hud_fastswitch',
-      type: 'int',
-      default: 1,
-      min: 1,
-      max: 1,
-      flags: FCVAR_ARCHIVE | FCVAR_CLIENTDLL,
-      help: 'Weapon selection switches at once (the only mode this game has).',
-    });
+    if (this.game !== 'tf2') {
+      this.core.registerCvar({
+        name: 'hud_fastswitch',
+        type: 'int',
+        default: 1,
+        min: 1,
+        max: 1,
+        flags: FCVAR_ARCHIVE | FCVAR_CLIENTDLL,
+        help: 'Weapon selection switches at once (the only mode this game has).',
+      });
+    }
     this.registerServerProxies();
     this.registerClientCommands();
   }

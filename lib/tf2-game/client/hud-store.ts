@@ -56,6 +56,15 @@ export type HudCommand =
       command: string;
       args: ReadonlyArray<number | string | boolean>;
     }
+  /** A notice of the client's own on the HUD (`CHudNotificationPanel::SetupNotifyCustom`). */
+  | {
+      kind: 'notify';
+      /** A `#Token`, and what to say without a language file. */
+      text: string;
+      fallback: string;
+      icon: string;
+      team: number;
+    }
   | {
       kind: 'disconnect';
     }

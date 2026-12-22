@@ -15,6 +15,7 @@ import { loadDraft } from '@/lib/tf2-hud/local-drafts';
 import { contentBytes } from '@/lib/tf2-hud/project/model';
 import { baseCache } from '@/lib/tf2-hud/project/base-cache';
 import { DEFAULT_META, type HudMeta, type Overlay } from '@/lib/tf2-hud/project/types';
+import { itemIconBytes } from './item-icons';
 import type { HudSelection } from './selection';
 
 export interface LoadedHud {
@@ -43,6 +44,18 @@ export class HudLoadError extends Error {
   }
 }
 
+/**
+ * Materials of the game's that the texture store cannot read as they are, as ones it can. The rifle's charge
+ * beside the scope multiplies two textures; the second (the bars and the "100%") is drawn by itself and lit by
+ * view-elements.ts.
+ */
+const BUILT_IN: ReadonlyMap<string, Uint8Array> = new Map(
+  ['sniperscope_numbers2', 'sniperscope_numbers3'].map((n) => [
+    `materials/hud/${n}_lit.vmt`,
+    new TextEncoder().encode(`"UnlitGeneric"\n{\n"$basetexture" "HUD/${n}"\n"$additive" "1"\n}\n`),
+  ]),
+);
+
 /** Read a HUD's files: the author's overlay first, then the shared base cache. */
 export class HudFiles {
   constructor(readonly overlay: Overlay) {}
@@ -58,7 +71,7 @@ export class HudFiles {
     const o = this.overlay.get(path);
     if (o === null) return undefined;
     if (o) return contentBytes(o);
-    return baseCache.getBytes(path);
+    return BUILT_IN.get(path) ?? itemIconBytes(path) ?? baseCache.getBytes(path);
   };
 
   /** Font files the HUD ships (registered under their internal and `CustomFontFiles` names). */

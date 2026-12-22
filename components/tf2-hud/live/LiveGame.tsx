@@ -19,13 +19,11 @@ import '@/lib/csgo-game/client/register-profile';
 import '@/components/tf2-game/register-session';
 import '@/components/tf2-game/tf2-game.css';
 import { useSession } from '@/components/Providers';
-import Dashboard from '@/components/tf2-game/flow/Dashboard';
 import { useFlow } from '@/components/tf2-game/flow/use-flow';
 import GameCanvas from '@/components/tf2-game/GameCanvas';
 import type { LiveTest } from '@/components/tf2-game/GameHud';
 import { useHudChoice } from '@/components/tf2-game/custom-hud/hud-choice';
 import { defaultLayout } from '@/components/tf2-game/hud-layout';
-import GameMenu from '@/components/tf2-game/menus/GameMenu';
 import OptionsDialog from '@/components/tf2-game/menus/OptionsDialog';
 import Tf2LoadingScreen from '@/components/tf2-game/menus/Tf2LoadingScreen';
 import { useMenuSource } from '@/components/tf2-game/menus/use-menu-source';
@@ -35,12 +33,12 @@ import type { FlowRequest } from '@/lib/tf2-game/client/flow/flow-state';
 import type { HudMvmPhase } from '@/lib/tf2-game/client/hud-state';
 import { createHudStore } from '@/lib/tf2-game/client/hud-store';
 import { detectTouchFirst } from '@/lib/tf2-game/client/input/touch';
-import type { MenuCommand, MenuEntry } from '@/lib/tf2-game/client/menus/game-menu';
+import { menuCommand, type MenuCommand } from '@/lib/tf2-game/client/menus/game-menu';
 import { loadSettings, saveSettings, type GameSettings } from '@/lib/tf2-game/client/settings';
 import { createTf2Client, type Tf2Client, type Tf2Session } from '@/lib/tf2-game/client/tf2-client';
 import { findTf2LocalMap } from '@/lib/tf2-game/data/maps';
 import type { HudTestKind } from '@/lib/tf2-game/server/match-host';
-import { blockProps } from '@/lib/tf2-game/client/custom-hud/menus';
+import { blockProps } from '@/lib/tf2-game/client/custom-hud/block-props';
 import { toggleFullscreen } from '@/lib/shared/platform';
 import { toast } from '@/lib/toast';
 import { panelContext } from '@/lib/tf2-hud/ai-context';
@@ -49,6 +47,7 @@ import { useTf2HudPrefs } from '@/lib/tf2-hud/prefs';
 import { useEditor } from '@/lib/tf2-hud/store';
 import { Modal } from '../ui';
 import LiveBar from './LiveBar';
+import LiveMenu from './LiveMenu';
 import LiveStage, { type StageAspect } from './LiveStage';
 import PickLayer from './PickLayer';
 import { publishedTestMaps } from './test-map';
@@ -127,32 +126,21 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
     () => ({ store, layout: defaultLayout('tf2'), screen: { w: 1280, h: 720 }, settings }),
     [store, settings],
   );
-  const entries = useMemo<MenuEntry[]>(
-    () => [
-      { command: 'find', token: '#MMenu_FindAGame', text: t('live-find', { defaultValue: 'Find a game' }), image: 'glyph_multiplayer' },
-      { command: 'loadout', token: '#MMenu_CharacterSetup', text: t('live-items', { defaultValue: 'Items' }), image: 'glyph_items' },
-      { command: 'options', token: '#GameUI_GameMenu_Options', text: t('live-options', { defaultValue: 'Options' }), image: 'glyph_options' },
-      { command: 'advanced', token: '#MMenu_Tooltip_AdvOptions', text: t('live-advanced', { defaultValue: 'Advanced options' }), image: 'glyph_options' },
-    ],
-    [t],
-  );
   const { send } = flow;
   const note = useCallback(
-    (what: 'quit' | 'items' | 'mode') =>
+    (what: 'quit' | 'mode') =>
       toast.info(
-        what === 'items'
-          ? t('live-items-note', { defaultValue: 'Start a match first. Its Esc menu opens the loadout.' })
-          : what === 'quit'
-            ? t('live-quit-note', { defaultValue: 'Quit closes the game in TF2. Switch to Design to leave the live game.' })
-            : t('live-mode-note', { defaultValue: 'The live test plays Casual and Mann vs. Machine.' }),
+        what === 'quit'
+          ? t('live-quit-note', { defaultValue: 'Quit closes the game in TF2. Switch to Design to leave the live game.' })
+          : t('live-mode-note', { defaultValue: 'The live test plays Casual and Mann vs. Machine.' }),
       ),
     [t],
   );
-  const onMenu = (c: MenuCommand) => {
-    if (c === 'find') send({ kind: 'find' });
-    else if (c === 'options' || c === 'advanced') setOptions(c);
-    else if (c === 'loadout') note('items');
-    else if (c === 'quit') note('quit');
+  const onCommand = (c: string, inMatch?: (command: MenuCommand) => void) => {
+    if (c === 'openoptionsdialog') (inMatch ?? setOptions)('options');
+    else if (c === 'opentf2options') (inMatch ?? setOptions)('advanced');
+    else if (menuCommand(c) === 'find') send({ kind: 'find' });
+    else toast.info(t('live-command-note', { defaultValue: 'In TF2 this button runs “{{command}}”. The live test has no screen for it.', command: c }));
   };
   const onRequest = (r: FlowRequest) => {
     if (r === 'quit') note('quit');
@@ -220,10 +208,12 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
     },
     escLayer: (api) =>
       art ? (
-        <Dashboard
+        <LiveMenu
           art={art}
           flow={flow}
           inGame
+          onCommand={(c) => onCommand(c, api.command)}
+          onQuit={() => note('quit')}
           onRequest={(r) => {
             if (r === 'resume') api.resume();
             else if (r === 'disconnect') api.disconnect();
@@ -269,15 +259,12 @@ export default function LiveGame({ onShowCode }: { onShowCode: () => void }) {
               return c;
             }}
             onExit={leave}
-            loadingScreen={(view) => <Tf2LoadingScreen view={view} />}
+            loadingScreen={(view) => <Tf2LoadingScreen view={view} map={match.map} mvm={match.kind === 'mvm'} />}
           />
         ) : ready && art ? (
-          <>
-            <div className="absolute inset-0" inert={flow.state.panels.length > 0 || !!found}>
-              <GameMenu source={source} inGame={false} entries={entries} onCommand={onMenu} title={t('live-menu', { defaultValue: 'Main menu' })} />
-            </div>
-            <Dashboard art={art} flow={flow} inGame={false} onRequest={onRequest} />
-          </>
+          <HudProvider value={hud}>
+            <LiveMenu art={art} flow={flow} inGame={false} onRequest={onRequest} onCommand={onCommand} onQuit={() => note('quit')} />
+          </HudProvider>
         ) : (
           <p role="status" className="flex h-full items-center justify-center text-sm text-app-text-muted">
             {t('live-status-loading', { defaultValue: 'Loading your HUD…' })}

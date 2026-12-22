@@ -63,7 +63,29 @@ export interface ScoreRow {
   deaths: number;
   assists: number;
   pingMs: number;
+  /** How many players this one dominates now. */
+  dominating?: number;
+  /** The receiving client's own row: its numbers in `SCORE_STATS` order. */
+  stats?: readonly number[];
 }
+
+/** What the scoreboard lists for the local player, beside the score row's own numbers. */
+export const SCORE_STATS = [
+  'destruction',
+  'captures',
+  'defenses',
+  'dominations',
+  'revenge',
+  'healing',
+  'invulns',
+  'teleports',
+  'headshots',
+  'backstabs',
+  'bonus',
+  'support',
+  'damage',
+] as const;
+export type ScoreStat = (typeof SCORE_STATS)[number];
 
 export type ReliableMessage =
   | {
@@ -80,6 +102,8 @@ export type ReliableMessage =
   | {
       kind: 'scores';
       rows: ScoreRow[];
+      /** Server time the map's time limit runs out, 0 without a limit. */
+      mapEndsAt: number;
     };
 
 export interface DecodedReliable {
@@ -143,8 +167,9 @@ export class ReliableWriter {
     }
   }
 
-  scores(rows: readonly ScoreRow[]): void {
+  scores(rows: readonly ScoreRow[], mapEndsAt = 0): void {
     const w = this.head(MSG_SCORES);
+    w.writeVarUint(Math.max(0, Math.round(mapEndsAt)));
     w.writeVarUint(rows.length);
     for (const r of rows) {
       w.writeVarUint(r.entity);
@@ -153,6 +178,9 @@ export class ReliableWriter {
       w.writeVarUint(r.deaths);
       w.writeVarUint(r.assists);
       w.writeVarUint(Math.min(9999, Math.max(0, Math.round(r.pingMs))));
+      w.writeVarUint(r.dominating ?? 0);
+      w.writeBit(!!r.stats);
+      if (r.stats) for (let i = 0; i < SCORE_STATS.length; i++) w.writeVarUint(Math.max(0, Math.round(r.stats[i] ?? 0)));
     }
   }
 
@@ -223,6 +251,7 @@ export function decodeReliable(bytes: Uint8Array, table: ClientStringTable): Dec
         break;
       }
       case MSG_SCORES: {
+        const mapEndsAt = r.readVarUint();
         const n = r.readVarUint();
         if (n > 64) return null;
         const rows: ScoreRow[] = [];
@@ -234,11 +263,14 @@ export function decodeReliable(bytes: Uint8Array, table: ClientStringTable): Dec
             deaths: r.readVarUint(),
             assists: r.readVarUint(),
             pingMs: r.readVarUint(),
+            dominating: r.readVarUint(),
+            ...(r.readBit() ? { stats: SCORE_STATS.map(() => r.readVarUint()) } : {}),
           });
         }
         messages.push({
           kind: 'scores',
           rows,
+          mapEndsAt,
         });
         break;
       }

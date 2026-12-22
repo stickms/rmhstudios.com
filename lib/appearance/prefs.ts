@@ -92,12 +92,7 @@ export const JELLY_MOTION_LEVELS = ['lively', 'still'] as const;
 export type JellyMotion = (typeof JELLY_MOTION_LEVELS)[number];
 export const DEFAULT_JELLY_MOTION: JellyMotion = 'lively';
 
-/** True while `html[data-jelly-motion='still']`: the visitor stopped ambient motion (WCAG 2.2.2). */
-export function motionStill(
-  doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
-): boolean {
-  return doc?.documentElement.getAttribute('data-jelly-motion') === 'still';
-}
+export { motionStill } from '@/lib/core/motion-still';
 
 export function isJellyMotion(v: unknown): v is JellyMotion {
   return typeof v === 'string' && (JELLY_MOTION_LEVELS as readonly string[]).includes(v);

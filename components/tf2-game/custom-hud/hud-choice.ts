@@ -9,8 +9,9 @@
  * is picked up when it is the one in use.
  */
 
+import { orFallback } from '@/lib/errors/settle';
 import { create } from 'zustand';
-import { prepareHud, type PreparedHud } from '@/lib/tf2-game/client/custom-hud/renderer';
+import { canDraw, prepareHud, type PreparedHud } from '@/lib/tf2-game/client/custom-hud/renderer';
 import {
   DEFAULT_SELECTION,
   DRAFT_CHANNEL,
@@ -27,7 +28,7 @@ export type HudChoiceError = 'missing' | 'forbidden' | 'network';
 export interface HudChoiceState {
   /** What the player picked (the active HUD once it has loaded). */
   selection: HudSelection;
-  /** The custom HUD drawn now; null = the game's own (default) HUD. */
+  /** The HUD drawn now, the game's own included; null while the first one loads, or when its files cannot (the DOM panels stand in). */
   active: PreparedHud | null;
   /** The selection being loaded, if any. */
   pending: string | null;
@@ -61,6 +62,19 @@ export interface HudChoiceState {
   clearError(): void;
 }
 
+/** A class button is 50 of the HUD's 480 units wide; a finger needs 44 px. */
+const CLASS_BUTTON = 50 / 480;
+
+/** The stock HUD on a phone: portrait has no room for a 4:3 HUD, so the page's own panels, made for it, stand in. */
+export function hudFits(hud: PreparedHud, touch: boolean, screen: { w: number; h: number }): boolean {
+  return !(touch && hud.hud.selection.kind === 'default' && screen.w < screen.h);
+}
+
+/** The stock team and class menus, unless their buttons are too small for a finger. A HUD of the player's keeps its own. */
+export function menusFit(hud: PreparedHud, touch: boolean, screen: { h: number }): boolean {
+  return !(touch && hud.hud.selection.kind === 'default' && screen.h * CLASS_BUTTON < 44);
+}
+
 let started = false;
 let seq = 0;
 
@@ -75,6 +89,7 @@ export const useHudChoice = create<HudChoiceState>((set, get) => {
     const previous = hud.live && active?.hud.live && selectionKey(active.hud.selection) === selectionKey(hud.selection) ? active : null;
     const prepared = await prepareHud(hud, { previous });
     if (ticket !== seq) return false;
+    if (!canDraw(prepared)) throw new HudLoadError('network', 'The base HUD files did not load');
     set({
       active: prepared,
       pending: null,
@@ -95,11 +110,9 @@ export const useHudChoice = create<HudChoiceState>((set, get) => {
     init() {
       if (started || typeof window === 'undefined') return;
       started = true;
-      const stored = loadSelection();
-      if (stored.kind !== 'default')
-        void get().choose(stored, {
-          persist: false,
-        });
+      void get().choose(loadSelection(), {
+        persist: false,
+      });
       try {
         const channel = new BroadcastChannel(DRAFT_CHANNEL);
         channel.onmessage = (e: MessageEvent) => {
@@ -119,15 +132,6 @@ export const useHudChoice = create<HudChoiceState>((set, get) => {
       const ticket = ++seq;
       const key = selectionKey(selection);
       if (opts.persist !== false) saveSelection(selection);
-      if (selection.kind === 'default') {
-        set({
-          selection,
-          active: null,
-          pending: null,
-          error: null,
-        });
-        return true;
-      }
       set({
         selection,
         pending: key,
@@ -138,12 +142,20 @@ export const useHudChoice = create<HudChoiceState>((set, get) => {
         if (ticket !== seq) return false;
         return await swapIn(hud, ticket);
       } catch (e) {
-        if (ticket === seq)
-          set({
-            pending: null,
-            error: errorOf(e),
-          });
-        return false;
+        if (ticket !== seq) return false;
+        // The game's own HUD has the DOM panels to fall back on: nothing went wrong that the player can fix.
+        const own = selection.kind === 'default';
+        set({
+          pending: null,
+          error: own ? null : errorOf(e),
+          ...(own ? { active: null } : {}),
+        });
+        // A HUD of the player's that will not load leaves the last one up; with none, the game's own.
+        if (!own && !get().active) {
+          const base = await orFallback(async () => prepareHud(await loadHud(DEFAULT_SELECTION), { previous: null }), null, { source: 'tf2-hud:default' });
+          if (base && canDraw(base) && ticket === seq) set({ active: base });
+        }
+        return own;
       }
     },
 

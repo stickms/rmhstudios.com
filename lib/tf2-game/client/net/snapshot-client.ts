@@ -82,6 +82,8 @@ export class SnapshotClient {
   hello: HelloMessage | null = null;
   readonly roster = new Map<number, RosterEntry>();
   readonly scores = new Map<number, ScoreRow>();
+  /** Server time the map's time limit runs out, 0 without one. */
+  mapEndsAt = 0;
   readonly stats: SnapshotClientStats = {
     snapshots: 0,
     snapshotBytes: 0,
@@ -144,6 +146,7 @@ export class SnapshotClient {
           }
           break;
         case 'scores':
+          this.mapEndsAt = m.mapEndsAt;
           for (const r of m.rows) this.scores.set(r.entity, r);
           break;
         default:

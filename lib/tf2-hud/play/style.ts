@@ -24,6 +24,8 @@ export function armedProps(props: Props, scheme?: { fg: string; bg: string }): P
     over.defaultbgcolor_override = bg;
     over.bgcolor_override = bg;
   }
+  const border = props.get('border_armed');
+  if (border) over.border_default = border;
   return Object.keys(over).length ? mergeProps(props, propsFromMap(over)) : props;
 }
 

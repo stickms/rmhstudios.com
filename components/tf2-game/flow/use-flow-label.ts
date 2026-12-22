@@ -47,6 +47,8 @@ export function useFlowLabel(): (target: FlowTarget) => string {
           return t('menu_close', { defaultValue: 'Close' });
         case 'return':
           return t('flow_back', { defaultValue: 'Back' });
+        case 'command':
+          return target.label || target.name;
         case 'started':
         case 'tick':
           return '';

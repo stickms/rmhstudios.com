@@ -15,6 +15,8 @@
  * 3 BLU); classes are ETFClass (1 Scout … 9 Engineer).
  */
 
+import type { ScoreStat } from '../net/protocol';
+
 export type HudGame = 'tf2' | 'hl2' | 'portal' | 'csgo';
 
 /** Which ammo display a weapon uses (CTFHudWeaponAmmo). */
@@ -27,6 +29,17 @@ export interface HudWeaponSlot {
   /** English item name from the game data (the HUD may localize by defindex). */
   name: string;
   active: boolean;
+  /** Nothing left to fire (`!CanBeSelected`). */
+  empty?: boolean;
+}
+
+/** `CHudWeaponSelection`: the row of weapons while one is being chosen. */
+export interface HudWeaponSelection {
+  /** Loadout slot (0-based) of the marked one. */
+  selected: number;
+  weapons: HudWeaponSlot[];
+  /** Running through the row by itself after a change of class: no numbers. */
+  demo: boolean;
 }
 
 export interface HudAmmo {
@@ -62,11 +75,26 @@ export interface HudMeters {
    * drink / lunch box recharge, rage, hype, the shield charge, heads, revenge crits, the bow's draw …
    */
   items: HudItemMeter[];
+  /** A Demoman wears a shield (`IsShieldEquipped`): the pipes panel shows its charge. */
+  shieldEquipped?: boolean;
+  /** The active weapon's charge-up (`ITFChargeUpWeapon`: the stickybomb launcher, the Loose Cannon), 0…1; absent with any other. */
+  chargeUp?: number | null;
+  /** The medigun's charge type (`set_charge_type`: 0 stock, 1 Kritzkrieg, 2 Quick-Fix, 3 Vaccinator). */
+  medigunType?: number;
+  /** The Vaccinator's selected resistance (0 bullet, 1 blast, 2 fire). */
+  resistType?: number;
+  /** The entity a medigun heals, -1 for none. */
+  healTarget?: number;
 }
 
 /** One unlock item meter. */
 export interface HudItemMeter {
-  /** What it measures (picks the editor meter: jarate, bonk, cleaver, sandvich, buff-banner, gas-passer, phlog, sodapopper, shield, eyelander, huntsman, pomson, raygun, crits, pressure, fuse). */
+  /**
+   * What it measures; `client/custom-hud/item-meter-panels.ts` picks the panel file by it: cloak, ball, jarate,
+   * bonk (the drinks, Mad Milk), cleaver, sandvich, razorback, gas-passer, buff-banner, phlog, focus, crikey,
+   * sodapopper, eyelander, airstrike, bazaar, organs, spycicle, crits, revolver, mangler, raygun, pomson,
+   * killstreak, rocketpack; and with panels of their own, huntsman (the bow) and shield.
+   */
   kind: string;
   /** The SDK's label token (GetEffectLabelText). */
   label: string;
@@ -74,6 +102,14 @@ export interface HudItemMeter {
   value: number;
   /** A count instead of / as well as the bar (heads, crits). */
   count?: number;
+  /** The count reads as a percentage (`ShowPercentSymbol`). */
+  percent?: boolean;
+  /** The bar flashes red (`ShouldFlash`: rage, hype or focus full or draining). */
+  flash?: boolean;
+  /** Fully recharged plays a sound (`ShouldBeep`). */
+  beep?: boolean;
+  /** `GetProgressBarColor` when it is not white, "r g b a". */
+  color?: string;
 }
 
 export interface HudConditions {
@@ -95,6 +131,20 @@ export interface HudConditions {
   markedForDeath: boolean;
   overhealed: boolean;
   stunned: boolean;
+  /** The TF_COND_* in effect, of those the HUD shows (status icons, screen overlays). */
+  active?: readonly number[];
+  /** How invisible the Spy is, 0…1 (`GetPercentInvisible`). */
+  invis?: number;
+  /** Who a disguised Spy reads as (the disguise panel). */
+  disguise?: HudDisguise | null;
+}
+
+/** `CDisguiseStatus`: the disguise's name, health and weapon. */
+export interface HudDisguise {
+  name: string;
+  health: number;
+  maxHealth: number;
+  weaponName: string;
 }
 
 export type HudBuildingKind = 'sentry' | 'dispenser' | 'entrance' | 'exit';
@@ -126,6 +176,22 @@ export interface HudBuilding {
   charge: number;
   ready: boolean;
   linked: boolean;
+  /** Teleporter: TELEPORTER_STATE_RECHARGING, and how often it was used. */
+  recharging?: boolean;
+  timesUsed?: number;
+  /** Sentry assists (the kills are `kills`). */
+  assists?: number;
+  /** `IsMiniBuilding`: no level badge. */
+  mini?: boolean;
+}
+
+/** The Spy's sapper panel: the building it sits on, and its own health (0…1). */
+export interface HudSapper {
+  kind: HudBuildingKind;
+  level: number;
+  health: number;
+  maxHealth: number;
+  own: number;
 }
 
 export interface HudEngineer {
@@ -139,6 +205,8 @@ export interface HudEngineer {
 
 /** Who the camera follows while dead or spectating. */
 export interface HudSpectatorTarget {
+  /** Through his eyes, not from behind. */
+  inEye?: boolean;
   id: number;
   name: string;
   team: number;
@@ -151,6 +219,23 @@ export interface HudSpectatorTarget {
 export interface HudTarget extends HudSpectatorTarget {
   /** A Medic's ÜberCharge, 0…1; null for anyone else. */
   uber: number | null;
+  /** Overheal cap (1.5 × max when left out). */
+  maxBuffed?: number;
+  /** A disguised friendly Spy: what he is disguised as. */
+  disguisedAs?: { cls: number; enemy: boolean };
+  /** A building instead of a player (`name` is its builder). */
+  object?: HudTargetObject;
+  /** Why the second target ID is up: the player heals them, or they heal the player. */
+  heals?: 'target' | 'healer';
+  /** Where the health icon over the target's head is, 0…1 across and down; null off screen. */
+  head?: { x: number; y: number } | null;
+}
+
+export interface HudTargetObject {
+  kind: HudBuildingKind;
+  level: number;
+  upgradeMetal: number;
+  upgradeMetalRequired: number;
 }
 
 /** One robot type of a wave (the wave bar's icons, `CWaveStatusPanel`). */
@@ -161,6 +246,9 @@ export interface HudMvmEnemy {
   kind: 'normal' | 'miniboss' | 'support' | 'mission';
   /** Always crits: the icon has the crit background. */
   crit?: boolean;
+  /** Support that runs out: its icon stays up during the wave while some of it is alive (`active`). */
+  limited?: boolean;
+  active?: boolean;
 }
 
 /** Between waves, a wave under way, and the summary after it. */
@@ -185,6 +273,17 @@ export interface HudMvm {
   bosses: { icon: string; health: number }[];
   /** Where the bomb is while a wave runs, like a flag's `bearing`. */
   bombBearing?: number;
+  /** False while it lies on the ground; true when not said. */
+  bombCarried?: boolean;
+  /** It is close to the hatch (`GetMannVsMachineAlarmStatus`). */
+  bombAlarm?: boolean;
+  /** The carrier's upgrades: how many it has, and the way to the next, 0…1. */
+  bombLevel?: number;
+  bombUpgrade?: number;
+  /** Credits of this wave that were left to disappear. */
+  missed?: number;
+  /** Seconds since Spies came in, for the light that warns of them. */
+  spiesAge?: number | null;
   /** The wave-complete card; `age` is seconds since it came up. */
   summary: { collected: number; missed: number; bonus: number; age: number } | null;
 }
@@ -195,6 +294,8 @@ export interface HudLocalPlayer {
   team: number;
   /** 0 before a class is picked. */
   cls: number;
+  /** The class picked for the next spawn. */
+  desiredCls?: number;
   alive: boolean;
   health: number;
   maxHealth: number;
@@ -207,6 +308,8 @@ export interface HudLocalPlayer {
   meters: HudMeters;
   conditions: HudConditions;
   engineer: HudEngineer | null;
+  /** The Spy's sapper while one of his is placed. */
+  sapper?: HudSapper | null;
   /** Seconds until respawn while dead, null when alive or not scheduled. */
   respawnIn: number | null;
   spectating: HudSpectatorTarget | null;
@@ -214,6 +317,8 @@ export interface HudLocalPlayer {
   items?: string;
   /** A loadout chosen for this class waits for the next respawn or resupply. */
   loadoutPending?: boolean;
+  /** The control point whose capture area he stands in, -1 for none. */
+  capArea?: number;
   /** In the team's own respawn room: a new loadout goes on at once. */
   inSpawnRoom?: boolean;
 }
@@ -240,6 +345,8 @@ export interface HudTimer {
   overtime: boolean;
   /** Seconds the timer counts from, for the progress ring (0 when unknown). */
   length: number;
+  /** Which timer entity it is: another one's time is not time added. */
+  id?: number;
 }
 
 export interface HudKothTimers {
@@ -247,6 +354,9 @@ export interface HudKothTimers {
   blue: number;
   /** The team whose clock is running (0 for none). */
   active: number;
+  redLength?: number;
+  blueLength?: number;
+  overtime?: boolean;
 }
 
 export interface HudControlPoint {
@@ -266,6 +376,19 @@ export interface HudControlPoint {
   unlocksIn: number | null;
   /** Payload: place along the track, 0…1; null for ordinary points. */
   trackPosition: number | null;
+  /** The owner's icon and the letter over it, as material paths (`team_icon_*`, `team_overlay_*`). */
+  icon?: string;
+  overlay?: string;
+  /** Teams that may ever take it (`TeamCanCapPoint`). */
+  canCapRed?: boolean;
+  canCapBlue?: boolean;
+  /** Teams that have the points before it (`TeamMayCapturePoint`); they may when not said. */
+  mayCapRed?: boolean;
+  mayCapBlue?: boolean;
+  /** Payload races: whose track it is on, 0 RED's, 1 BLU's. */
+  group?: number;
+  /** Part of the stage being played (`IsInMiniRound`). */
+  inMiniRound?: boolean;
 }
 
 export type HudFlagStatus = 'home' | 'stolen' | 'dropped';
@@ -277,6 +400,10 @@ export interface HudFlag {
   carrierName: string;
   /** The local player is carrying it. */
   carriedByLocal: boolean;
+  /** What its carrier sees (`CCaptureFlag::GetHudIcon`), a path as in the panel files. */
+  icon?: string;
+  /** The entity carrying it, -1 for none. */
+  carrierId?: number;
   /** Seconds until a dropped flag returns. */
   returnsIn: number | null;
   /** Where it is from the player's view, in degrees clockwise from straight ahead (the flag panel's compass). */
@@ -289,14 +416,21 @@ export interface HudPayload {
   progress: number;
   /** Players pushing (0–3+ speed levels show as cappers). */
   pushers: number;
-  /** Receding back toward the last checkpoint. */
+  /** Rolling back toward the last checkpoint. */
   receding: boolean;
+  /** -1 rolling back, 0 standing, 1–3 pushed. */
+  speedLevel?: number;
+  /** Seconds until it starts rolling back, null when it will not. */
+  recedeIn?: number | null;
+  /** Close to the end (`CTeamTrainWatcher`'s alarm, two-cart maps). */
+  alarm?: boolean;
   /** Pushers present but an enemy is contesting. */
   blocked: boolean;
   /** Checkpoint positions along the track, 0…1, and whether passed. */
   checkpoints: Array<{
     at: number;
     captured: boolean;
+    owner?: number;
   }>;
 }
 
@@ -307,7 +441,17 @@ export interface HudWinPanel {
   reason: number;
   redScore: number;
   blueScore: number;
-  /** The round's top players by score (up to 3). */
+  /** The scores the panel opens with, before the win's point is added two seconds in. */
+  redScoreBefore?: number;
+  blueScoreBefore?: number;
+  /** False when only one part of the map was won. */
+  roundComplete?: boolean;
+  roundsRemaining?: number;
+  /** Seconds since the round was won. */
+  since?: number;
+  /** Whoever made the winning capture. */
+  cappers?: string[];
+  /** The winning team's best players this round (up to 3), without those who scored nothing. */
   top: Array<{
     name: string;
     team: number;
@@ -332,8 +476,29 @@ export interface HudMatch {
   controlPoints: HudControlPoint[];
   flags: HudFlag[];
   payloads: HudPayload[];
+  /** Payload: the points along the tracks. */
+  trackPoints?: HudControlPoint[];
   win: HudWinPanel | null;
   map: string;
+  /** mp_winlimit, 0 for none. */
+  winLimit?: number;
+  /** Waiting for players (GR_STATE_STARTGAME). */
+  waiting?: boolean;
+  /** `team_control_point_master`'s caplayout: the points' rows. */
+  capLayout?: string;
+  playingMiniRounds?: boolean;
+  /** What each team is to do (`#Token`), and its role: 0 none, 1 defenders, 2 attackers. */
+  goals?: { red: string; blue: string; redRole: number; blueRole: number };
+  /** Where the local team's capture zone is, like a flag's `bearing`. */
+  captureBearing?: number;
+  /** Arena: seconds until the point can be taken. */
+  arenaCapIn?: number;
+  /** The server's name. */
+  server?: string;
+  /** Seconds to the map's time limit; null without one. */
+  mapTimeLeft?: number | null;
+  /** WINREASON_* the stalemate was called for. */
+  stalemateReason?: number;
 }
 
 export interface HudScoreRow {
@@ -354,12 +519,22 @@ export interface HudScoreRow {
   /** Peer-to-peer matches: share of this human's packets lost on the way to the host (0…1). */
   loss?: number;
   dead: boolean;
+  /** For the match bar's portraits. */
+  health?: number;
+  maxHealth?: number;
+  respawnIn?: number | null;
+  /** A Spy playing dead: everyone else's HUD takes him for dead. */
+  feigning?: boolean;
   bot: boolean;
   isLocal: boolean;
   /** The local player dominates this player. */
   dominated: boolean;
   /** This player dominates the local player. */
   nemesis: boolean;
+  /** How many players this one dominates now. */
+  dominating?: number;
+  /** The local player's own numbers, by the scoreboard's variable. */
+  stats?: Readonly<Partial<Record<ScoreStat, number>>>;
 }
 
 export interface HudKillParty {
@@ -387,6 +562,16 @@ export interface HudKillEntry {
   involvesLocal: boolean;
   /** An object (building) kill rather than a player death. */
   object?: boolean;
+  /** The feed's icon (kill-icons.ts; `scripts/mod_textures.txt` without the `d_`), or none for a row with only words. */
+  deathIcon?: string;
+  /** Words beside the icon, as a `#Token`: "captured", "is DOMINATING", "bid farewell, cruel world!". */
+  info?: string;
+  /** Nobody else is credited: the words follow the name instead of coming before it. */
+  selfInflicted?: boolean;
+  /** Whoever captured a point, when the row has no killer. */
+  cappers?: string[];
+  /** Stands in the victim's place (a point's name, a `#Token` for a building, with its owner in brackets), or `''` for nothing. */
+  subject?: string;
 }
 
 export interface HudChatLine {
@@ -399,6 +584,23 @@ export interface HudChatLine {
   dead: boolean;
   /** Server / game messages without a speaker. */
   system: boolean;
+  /** A voice command's subtitle: its `#Token` without the `#` (`text` is the English). */
+  voice?: string;
+}
+
+/** The strip of `NotificationPanel`: one at a time, the newest. */
+export interface HudNotification {
+  id: number;
+  at: number;
+  /** A prebuilt one: its file under `resource/ui/notifications/` without the team (`notify_your_flag_taken`). */
+  file?: string;
+  /** Words (or a `#Token`) of one the map or the game made up. */
+  text?: string;
+  /** What to say when no language file has its token. */
+  fallback?: string;
+  icon?: string;
+  /** Whose colours the strip wears; a black strip without one. */
+  team?: number;
 }
 
 export interface HudDamageNumber {
@@ -417,6 +619,39 @@ export interface HudDamageNumber {
     y: number;
     z: number;
   } | null;
+}
+
+/** A hit on the player, for the wedge that points at where it came from. */
+export interface HudHurt {
+  id: number;
+  at: number;
+  amount: number;
+  /** Towards the damage, in the world (level, a little noisy as in TF2). */
+  dir: { x: number; y: number };
+  /** Degrees clockwise from straight ahead, as the player looks now. */
+  angle: number;
+}
+
+/** A teammate who called for a Medic and is out of the player's sight. */
+export interface HudCaller {
+  id: number;
+  /** 0…1 across and down when he is in front but behind something; null when off the screen. */
+  screen: { x: number; y: number } | null;
+  /** Degrees clockwise from straight ahead. */
+  angle: number;
+  /** 1 near, 0.5 from 2000 units on. */
+  scale: number;
+  /** Health lost, 0…1. */
+  hurt: number;
+  burning: boolean;
+  bleeding: boolean;
+}
+
+/** Metal gained or spent (`CHudAccountPanel`'s rising numbers). */
+export interface HudAccountDelta {
+  id: number;
+  at: number;
+  amount: number;
 }
 
 /** Monotonic counters the audio layer watches to play the hit / kill sounds. */
@@ -438,6 +673,13 @@ export interface HudFreezeCam {
   dominated: boolean;
   revenge: boolean;
   at: number;
+  killerId?: number;
+  /** The killer dominates the player. */
+  nemesis?: boolean;
+  /** The killer (or the building's owner) is dead himself. */
+  killerDead?: boolean;
+  /** A round is won: the panel makes room for the win panel. */
+  raised?: boolean;
 }
 
 export interface HudCaption {
@@ -522,9 +764,14 @@ export interface HudState {
   killfeed: HudKillEntry[];
   chat: HudChatLine[];
   damageNumbers: HudDamageNumber[];
+  hurts?: HudHurt[];
+  weaponSelection?: HudWeaponSelection | null;
+  callers?: HudCaller[];
+  metalDeltas?: HudAccountDelta[];
   cues: HudCues;
   freezecam: HudFreezeCam | null;
   center: HudCenterMessage[];
+  notification?: HudNotification | null;
   captions: HudCaption[];
   hl2: HudHl2 | null;
   portal: HudPortal | null;
@@ -541,6 +788,8 @@ export interface HudState {
   cs?: HudCs | null;
   /** The player under the crosshair whose name TF2 shows, or null. */
   target?: HudTarget | null;
+  /** `CSecondaryTargetID`: whom the Medic heals, or who heals the player. */
+  target2?: HudTarget | null;
   /** Mann vs. Machine's part of the HUD (a HUD test's scripted mission). */
   mvm?: HudMvm | null;
 }

@@ -28,7 +28,19 @@ export type DetailLevel = 'auto' | 'low' | 'medium' | 'high';
 export const DETAIL_LEVELS: readonly DetailLevel[] = ['auto', 'low', 'medium', 'high'];
 /** `mat_forceaniso` levels (0 = the Quality tier's). */
 export const ANISOTROPY_LEVELS: readonly number[] = [0, 1, 2, 4, 8, 16];
-export type CrosshairStyle = 'cross' | 'dot' | 'circle' | 'cross-dot' | 'none';
+/** `default` is the weapon's own mark and `crosshairN` one of `materials/vgui/crosshairs` (`cl_crosshair_file`). */
+export const TEXTURE_CROSSHAIRS = [
+  'default',
+  'crosshair1',
+  'crosshair2',
+  'crosshair3',
+  'crosshair4',
+  'crosshair5',
+  'crosshair6',
+  'crosshair7',
+] as const;
+export type CrosshairStyle = 'cross' | 'dot' | 'circle' | 'cross-dot' | 'none' | (typeof TEXTURE_CROSSHAIRS)[number];
+export const isTextureCrosshair = (style: string): boolean => (TEXTURE_CROSSHAIRS as readonly string[]).includes(style);
 
 export interface GameSettings {
   version: 1;
@@ -106,6 +118,8 @@ export interface GameSettings {
   devConsole: 'auto' | 'on' | 'off';
   /** `cl_autoreload`. */
   autoReload: boolean;
+  /** `hud_fastswitch` (TF2): a slot key switches at once, without the fire button to confirm. */
+  fastSwitch: boolean;
   gamepad: {
     /** Degrees per second at full right-stick deflection. */
     lookSpeed: number;
@@ -220,8 +234,9 @@ export function defaultSettings(game: HudGame): GameSettings {
     showFps: false,
     captions: game !== 'tf2',
     crosshair: {
-      style: 'cross',
-      color: 'rgb(200 255 200)',
+      style: game === 'tf2' ? 'default' : 'cross',
+      // cl_crosshair_red, green and blue are 200.
+      color: game === 'tf2' ? 'rgb(200 200 200)' : 'rgb(200 255 200)',
       scale: 1,
     },
     hitSound: game === 'tf2',
@@ -229,6 +244,7 @@ export function defaultSettings(game: HudGame): GameSettings {
     reducedFlashing: false,
     devConsole: 'auto',
     autoReload: true,
+    fastSwitch: false,
     gamepad: {
       lookSpeed: 220,
       deadzone: 0.15,
@@ -325,7 +341,7 @@ export function sanitizeSettings(raw: unknown, game: HudGame): GameSettings {
     showFps: boolOr(raw.showFps, d.showFps),
     captions: boolOr(raw.captions, d.captions),
     crosshair: {
-      style: oneOf(ch.style, ['cross', 'dot', 'circle', 'cross-dot', 'none'] as const, d.crosshair.style),
+      style: oneOf(ch.style, ['cross', 'dot', 'circle', 'cross-dot', 'none', ...TEXTURE_CROSSHAIRS] as const, d.crosshair.style),
       color: typeof ch.color === 'string' && RGB_RE.test(ch.color) ? ch.color : d.crosshair.color,
       scale: numIn(ch.scale, 0.5, 3, d.crosshair.scale),
     },
@@ -334,6 +350,7 @@ export function sanitizeSettings(raw: unknown, game: HudGame): GameSettings {
     reducedFlashing: boolOr(raw.reducedFlashing, d.reducedFlashing),
     devConsole: oneOf(raw.devConsole, ['auto', 'on', 'off'] as const, d.devConsole),
     autoReload: boolOr(raw.autoReload, d.autoReload),
+    fastSwitch: boolOr(raw.fastSwitch, d.fastSwitch),
     gamepad: {
       lookSpeed: numIn(gp.lookSpeed, 30, 720, d.gamepad.lookSpeed),
       deadzone: numIn(gp.deadzone, 0, 0.6, d.gamepad.deadzone),

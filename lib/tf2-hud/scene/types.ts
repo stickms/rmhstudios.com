@@ -26,6 +26,8 @@ export interface TextOp {
   align: HAlign;
   valign: VAlign;
   wrap: boolean;
+  /** `centerwrap`: every wrapped line is centred. A plain wrapped label's lines start at the left. */
+  centerWrap?: boolean;
   insetX: number;
   insetY: number;
   /** `CAutoFittingLabel`: the fonts of its `fonts` list, largest first; the first that fits the width is used. */
@@ -71,6 +73,8 @@ export interface ImageOp {
    * stretching to it. This is what an `ImagePanel` does unless `scaleImage` is set.
    */
   native?: boolean;
+  /** Repeat the texture at its own size: over the panel (`tileImage`), or along one axis only. */
+  tile?: 'both' | 'x' | 'y';
   /**
    * A nine-slice (a scalable-image border): `src` corner size in texels, `draw` corner size in pixels;
    * the corners keep their size, the edges and the centre stretch.
@@ -79,7 +83,11 @@ export interface ImageOp {
     src: [number, number];
     draw: [number, number];
   };
-  /** An ImagePanel's `rotation`: 1 a quarter turn clockwise, 2 anticlockwise, 3 upside down. */
+  /**
+   * An ImagePanel's `rotation`. 1: the picture's bottom goes to the right; 2: to the left; 3: to the top. (The
+   * SDK's names turn the texture's coordinates, so its CLOCKWISE_90 turns the picture the other way: the
+   * dashboard's side panels shade their left edge with 2 and their right edge with 1.)
+   */
   rotate?: 1 | 2 | 3;
   /** Turned by any angle, in degrees clockwise (`CTFArrowPanel`: the compass towards a flag). */
   angle?: number;

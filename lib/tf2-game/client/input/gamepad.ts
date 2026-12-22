@@ -172,10 +172,10 @@ export function applyGamepad(
     const heldAction = map.held[i];
     if (heldAction) setHeld(state, 'pad', heldAction, down && !nav && !state.suspended);
     if (down && !was) {
-      if (nav) pushImpulse(state, nav);
+      if (nav) pushImpulse(state, nav, true);
       else {
         const imp = map.press[i];
-        if (imp) pushImpulse(state, imp);
+        if (imp) pushImpulse(state, imp, true);
       }
     }
   }

@@ -27,8 +27,9 @@ export const RESERVE_MAX: Record<Tf2Class, number> = {
   spy: 24,
 };
 
-/** Whether a class is running low on ammo (a quarter of a clip, or of the reserve for classes with no clip). */
+/** `CTFHudWeaponAmmo::OnThink`: what is left, clip and reserve together, is under 40% of all the weapon can hold. */
 export function lowAmmo(s: TestState): boolean {
-  const clip = CLIP_SIZE[s.playerClass];
-  return clip > 0 ? s.ammoClip <= Math.max(1, Math.floor(clip / 4)) : s.ammoReserve <= RESERVE_MAX[s.playerClass] / 5;
+  const clip = s.maxClip ?? CLIP_SIZE[s.playerClass];
+  const reserve = s.maxReserve ?? RESERVE_MAX[s.playerClass];
+  return (clip > 0 ? s.ammoClip : 0) + s.ammoReserve < Math.round((clip + reserve) * 0.4);
 }

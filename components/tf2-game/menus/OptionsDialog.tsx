@@ -243,20 +243,14 @@ export default function OptionsDialog({
   const control = (c: OptionControl) => {
     const { label, tooltip } = labelOf(c);
     const v = controlValue(game, settings, c);
-    if (c.kind === 'toggle' || c.kind === 'fixed' || c.kind === 'unavailable') {
+    if (c.kind === 'toggle' || c.kind === 'unavailable') {
       return (
         <OptionRow key={c.id} label={label} tooltip={tooltip}>
           <label className="flex min-w-0 items-center gap-2 text-sm text-app-text" data-cvar={c.cvar || undefined}>
             <Toggle label={label} checked={v === true} disabled={c.kind !== 'toggle'} onChange={(on) => set(c, on)} />
             <span className="min-w-0">{label}</span>
           </label>
-          {c.kind === 'fixed' ? (
-            <span className="text-xs text-app-text-dim">
-              {t('opt_fixed', {
-                defaultValue: 'Always on in this game',
-              })}
-            </span>
-          ) : c.kind === 'unavailable' ? (
+          {c.kind === 'unavailable' ? (
             <span className="text-xs text-app-text-dim">
               {t('opt_unavailable', {
                 defaultValue: 'Not in this game yet',
@@ -288,7 +282,7 @@ export default function OptionsDialog({
         <span className="min-w-0 text-sm text-app-text">{label}</span>
         <div data-cvar={c.cvar} className="min-w-36">
           <SelectField value={String(v)} onChange={(e) => set(c, e.target.value)} aria-label={label}>
-            {(c.choices ?? []).map((ch) => (
+            {(c.choices ?? []).filter((ch) => !ch.games || ch.games.includes(game)).map((ch) => (
               <option key={ch.value} value={ch.value}>
                 {choiceLabel(ch)}
               </option>

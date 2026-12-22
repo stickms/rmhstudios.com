@@ -40,7 +40,8 @@ export interface LoadoutMatch {
   state: HudState;
 }
 
-export function useLoadoutEditor(idx: CatalogIndex, match: LoadoutMatch | null) {
+/** `start`: the class to open with; absent, the one being played. */
+export function useLoadoutEditor(idx: CatalogIndex, match: LoadoutMatch | null, start?: TfClass) {
   const { t } = useTranslation('c-tf2-game');
   const { t: th } = useTranslation('c-tf2-hud');
   const { data: session } = useSession();
@@ -48,10 +49,10 @@ export function useLoadoutEditor(idx: CatalogIndex, match: LoadoutMatch | null) 
   const local = match?.state.local ?? null;
   const playing = local && local.cls > 0 ? (CLASS_NAMES[local.cls] as TfClass) : null;
 
-  const [cls, setCls] = useState<TfClass>(playing ?? 'scout');
+  const [cls, setCls] = useState<TfClass>(start ?? playing ?? 'scout');
   const draftOrStock = (c: TfClass): LoadoutSlots =>
     hasDraft(c) ? withSupportedOptions(catalog, loadDraft(c)) : stockLoadout(catalog, c);
-  const [slots, setSlots] = useState<LoadoutSlots>(() => draftOrStock(playing ?? 'scout'));
+  const [slots, setSlots] = useState<LoadoutSlots>(() => draftOrStock(start ?? playing ?? 'scout'));
   const [selected, setSelected] = useState<LoadoutSlotKey | null>(null);
   const [heldSlot, setHeldSlot] = useState<HeldSlot | null>(null);
   const [sent, setSent] = useState<{

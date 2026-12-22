@@ -11,7 +11,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { varsFromState, type TestState } from '@/lib/tf2-hud/fixtures';
 import { gateFor, progressFor } from '@/lib/tf2-hud/game-state';
-import { buildScene, type SceneContext } from '@/lib/tf2-hud/scene/build';
+import { buildScene, paintOrder, type SceneContext } from '@/lib/tf2-hud/scene/build';
 import type { Scene } from '@/lib/tf2-hud/scene/types';
 import { PC_ENV } from '@/lib/tf2-hud/scheme/cond';
 import { parseScheme } from '@/lib/tf2-hud/scheme/scheme';
@@ -28,6 +28,7 @@ import {
   emptyEngineer,
   emptyHudState,
   emptyMeters,
+  formatClock,
   type HudLocalPlayer,
   type HudState,
 } from '../hud-state';
@@ -35,6 +36,7 @@ import { CLASS_ID, eventsFor, liveVars, toTestState, weaponFor } from './adapter
 import { bindingsFor, inGameFiles } from './bindings';
 import { hudAnimEvents } from './events';
 import { layoutOverrides } from './layout';
+import { roundHud } from './round';
 import { applySampleEdits, SAMPLE_HUDS } from './sample-huds';
 import { clearOfReserve, InGameScene, isStacked, type SceneSource } from './scene';
 import {
@@ -105,11 +107,13 @@ describe('toTestState', () => {
       maxHealth: 150,
       ammoClip: 30,
       ammoReserve: 120,
+      maxClip: 40,
+      maxReserve: 150,
       metal: 0,
       charge: 62,
       redScore: 2,
       blueScore: 5,
-      roundSeconds: 272,
+      roundSeconds: 271,
       playerName: 'Tester',
       currency: 0,
       progress: (271.3 / 600) * 100,
@@ -189,7 +193,7 @@ describe('toTestState', () => {
         },
       }),
     );
-    expect(koth.roundSeconds).toBe(65);
+    expect(koth.roundSeconds).toBe(64);
   });
 
   it('events: recent damage, carrying the flag, stalemate', () => {
@@ -246,12 +250,11 @@ describe('toTestState', () => {
       { alive: false, respawnIn: 4.2 },
     );
     const v = liveVars(s);
-    expect(v.get('respawntime')).toBe('5');
+    // The game cuts 4.2 s to whole seconds.
+    expect(v.get('respawntime')).toBe('4');
     expect(v.get('killername')).toBe('Heavy');
     expect(v.get('nemesisname')).toBe('Heavy');
     expect(v.get('redtimer')).toBe('1:01');
-    expect(v.get('winningteamlabel')).toBe('BLU WINS!');
-    expect(v.get('blueteamscore')).toBe('2');
     expect(v.get('health')).toBe('0');
   });
 });
@@ -264,29 +267,36 @@ describe('hudAnimEvents', () => {
     const a = state({}, { health: 120 });
     const b = state({}, { health: 30 });
     expect(hudAnimEvents(pair(a), pair(b))).toEqual(
-      expect.arrayContaining(['HudHealthDyingPulse', 'DamagedPlayer']),
+      expect.arrayContaining(['HudHealthDyingPulse']),
     );
-    const engA = emptyEngineer();
-    const engB = { ...emptyEngineer(), metal: 25 };
-    engA.metal = 200;
-    expect(
-      hudAnimEvents(
-        pair(state({}, { cls: 9, engineer: engA })),
-        pair(state({}, { cls: 9, engineer: engB })),
-      ),
-    ).toContain('AccountMoneyRemoved');
+    // CDamageAccountPanel starts DamagedPlayer for the damage the player deals, not for his own.
+    const dealt = state({ damageNumbers: [{ id: 1, at: 0, amount: 30, crit: 0, screen: null, world: null }] }, { health: 120 });
+    expect(hudAnimEvents(pair(a), pair(dealt))).toEqual(['DamagedPlayer']);
+    expect(hudAnimEvents(pair(a), pair(b))).not.toContain('DamagedPlayer');
+    // The metal panel's numbers are drawn by the code (view-elements.ts); no event of TF2's scripts goes with them.
     const disg = emptyConditions();
     disg.disguised = true;
     expect(
       hudAnimEvents(pair(state({}, { cls: 8 })), pair(state({}, { cls: 8, conditions: disg }))),
     ).toContain('HudSpyDisguiseFadeIn');
+    // Another disguise fades in anew, a spawn hides the old one, and a full charge pulses while it is spent too.
+    const other = state({}, { cls: 8, conditions: { ...disg, disguiseClass: 5 } });
+    expect(hudAnimEvents(pair(state({}, { cls: 8, conditions: disg })), pair(other))).toEqual(['HudSpyDisguiseFadeIn']);
+    expect(hudAnimEvents(null, pair(other))).toContain('HudSpyDisguiseFadeIn');
+    expect(hudAnimEvents(pair(state({}, { cls: 8, alive: false })), pair(state({}, { cls: 8 })))).toContain('HudSpyDisguiseHide');
+    const medic = (uber: number, uberDeployed: boolean, cls = 5) =>
+      pair(state({}, { cls, meters: { ...emptyMeters(), uber, uberDeployed } }));
+    expect(hudAnimEvents(medic(0.9, false), medic(1, false))).toContain('HudMedicCharged');
+    expect(hudAnimEvents(medic(1, false), medic(0.5, true))).toEqual([]);
+    expect(hudAnimEvents(medic(0.1, true), medic(0, false))).toContain('HudMedicChargedStop');
     const kothA = state({
       match: { ...emptyHudState().match, koth: { red: 1, blue: 1, active: 0 } },
     });
     const kothB = state({
       match: { ...emptyHudState().match, koth: { red: 1, blue: 1, active: 2 } },
     });
-    expect(hudAnimEvents(pair(kothA), pair(kothB))).toContain('ActiveTimerHighlight');
+    // The panels do these two themselves: the running clock's colour and the added seconds.
+    expect(hudAnimEvents(pair(kothA), pair(kothB))).toEqual([]);
     const t1 = state({
       match: {
         ...emptyHudState().match,
@@ -299,7 +309,7 @@ describe('hudAnimEvents', () => {
         timer: { remaining: 130, setup: false, paused: false, overtime: false, length: 600 },
       },
     });
-    expect(hudAnimEvents(pair(t1), pair(t2))).toContain('TimerIncrement');
+    expect(hudAnimEvents(pair(t1), pair(t2))).toEqual([]);
   });
   it('nothing changes, nothing fires', () => {
     const a = state();
@@ -446,6 +456,8 @@ function editorScene(
   test: TestState,
   files: readonly string[],
   screen: { w: number; h: number },
+  // What the match loads the round's files with: their `if_match`-style blocks and the panels in panels.
+  round = roundHud(emptyHudState()),
 ): Scene {
   const src = sourceOf(hud);
   const ctx: SceneContext = {
@@ -460,11 +472,20 @@ function editorScene(
     vars: varsFromState(test),
     strings: new Map(),
     progress: test.progress / 100,
-    gate: gateFor(test),
+    gate: (file, name) => round.gate(file, name.toLowerCase()) ?? gateFor(test)(file, name),
     progressFor: progressFor(test),
     player: { playerClass: test.playerClass, team: test.team },
+    embeds: (file, name) => round.embeds(file, name.toLowerCase()),
+    // The round's own code moves panels too: the cart along its track, the two King of the Hill clocks.
+    overridesFor: (file, path) => round.overrides(file, path.at(-1)!.toLowerCase(), path.at(-2)?.toLowerCase() ?? ''),
   };
-  return buildScene(ctx, files);
+  // Each file with its own blocks, in the order their frames paint in.
+  const own = (f: string) => new Set([...round.conditions, ...(round.conditionsFor(f) ?? [])]);
+  const scenes = files.map((f) => buildScene({ ...ctx, conditions: own(f) }, [f]));
+  const z = (s: Scene) => s.nodes.find((n) => n.isFrame)?.z ?? 0;
+  const groups = scenes.map((s, order) => ({ z: z(s), order, nodes: s.nodes }));
+  const nodes = groups.sort(paintOrder(files, groups)).flatMap((g) => g.nodes);
+  return { screen, images: [], nodes };
 }
 
 function inGame(
@@ -501,8 +522,16 @@ describe('in-game panels sit exactly where the editor previews them', () => {
           const s = make();
           const game = inGame(hud, s, screen).scene;
           // The editor's renderer on the same files, as its preview builds them for the same test state.
-          const editor = editorScene(hud, toTestState(s), inGameFiles(s, toTestState(s)), screen);
-          const byId = new Map(editor.nodes.map((n) => [n.id, n]));
+          const editor = editorScene(hud, toTestState(s), inGameFiles(s, toTestState(s)), screen, roundHud(s));
+          // A file loaded into several panels (the two King of the Hill clocks) has its panels once in each.
+          const seen = new Map<string, number>();
+          const byId = new Map<string, Scene['nodes'][number]>();
+          for (const n of editor.nodes) {
+            const nth = seen.get(n.id) ?? 0;
+            seen.set(n.id, nth + 1);
+            byId.set(nth ? `${n.id} ${nth}` : n.id, n);
+          }
+          seen.clear();
           expect(game.nodes.length).toBeGreaterThan(0);
           // The one deliberate difference: the Engineer's building panels stack (the game's status
           // container) where the editor previews each file at its own origin.
@@ -518,7 +547,9 @@ describe('in-game panels sit exactly where the editor previews them', () => {
           ) => r && { ...r, y: r.y + (stackOffset.get(file) ?? 0) };
           let compared = 0;
           for (const n of game.nodes) {
-            const e = byId.get(n.id);
+            const nth = seen.get(n.id) ?? 0;
+            seen.set(n.id, nth + 1);
+            const e = byId.get(nth ? `${n.id} ${nth}` : n.id);
             if (!e) continue;
             compared++;
             const file = n.id.slice(0, n.id.indexOf('#'));
@@ -528,12 +559,15 @@ describe('in-game panels sit exactly where the editor previews them', () => {
               clip: shifted(e.clip, file),
             });
           }
-          expect(compared).toBe(game.nodes.length);
+          // The rest is what code draws inside a panel (portraits, round lights, checkpoints).
+          const drawn = game.nodes.filter((n) => /\/\d+$/.test(n.id));
+          expect(game.nodes.filter((n) => !byId.has(n.id) && !drawn.includes(n)).map((n) => n.id)).toEqual([]);
+          expect(compared).toBe(game.nodes.length - drawn.length);
           // Same paint order as the editor for the panels both draw.
           const order = editor.nodes
             .map((n) => n.id)
             .filter((id) => game.nodes.some((g) => g.id === id));
-          expect(game.nodes.map((n) => n.id)).toEqual(order);
+          expect(game.nodes.filter((n) => !drawn.includes(n)).map((n) => n.id)).toEqual(order);
         });
       }
     }
@@ -619,12 +653,12 @@ describe('incremental rebuilds', () => {
       text: String(s.local!.health),
     });
     const koth = nodes
-      .filter((n) => n.name === 'TimePanelValue')
+      .filter((n) => n.name === 'TimePanelValue' && n.shown)
       .sort((a, b) => a.rect.x - b.rect.x)
       .map((n) => n.ops.find((o) => o.t === 'text'));
     expect(koth.map((o) => (o && o.t === 'text' ? o.text : ''))).toEqual([
-      `${Math.floor(Math.ceil(s.match.koth!.blue) / 60)}:${String(Math.ceil(s.match.koth!.blue) % 60).padStart(2, '0')}`,
-      `${Math.floor(Math.ceil(s.match.koth!.red) / 60)}:${String(Math.ceil(s.match.koth!.red) % 60).padStart(2, '0')}`,
+      formatClock(Math.floor(s.match.koth!.blue)),
+      formatClock(Math.floor(s.match.koth!.red)),
     ]);
   });
 });

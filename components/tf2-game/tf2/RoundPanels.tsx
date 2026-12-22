@@ -7,6 +7,7 @@
 
 import { useTranslation } from 'react-i18next';
 import type { HudCenterMessage, HudFreezeCam, HudLocalPlayer, HudWinPanel } from '@/lib/tf2-game/client/hud-state';
+import { localize } from '@/lib/tf2-game/client/custom-hud/menus';
 import { classPortraitPath, useHudTexture } from '../hud-textures';
 import { useClassNames, useTeamNames, useWinReason } from '../strings';
 import { usePanelStyle } from '../use-hud';
@@ -14,10 +15,13 @@ import { HealthCross } from './HealthPanel';
 
 export function RespawnPanel({
   local,
+  text,
   freeze,
   srOnly = false,
 }: {
   local: HudLocalPlayer;
+  /** When he comes back, in the game's words (`respawnText`). */
+  text: string | null;
   freeze: boolean;
   /** A custom HUD's spectator GUI shows these: keep them for screen readers only. */
   srOnly?: boolean;
@@ -26,23 +30,10 @@ export function RespawnPanel({
   const teams = useTeamNames();
   const classNames = useClassNames();
   if (local.alive || local.team < 2) return null;
-  const s = local.respawnIn === null ? null : Math.ceil(local.respawnIn);
   return (
     <>
       <div className={srOnly ? 'sr-only' : 'tf2g-respawn tf2g-shadow'} role="status" aria-live="polite">
-        {s === null
-          ? t('respawn_wait', {
-              defaultValue: 'Waiting to respawn',
-            })
-          : s <= 0
-            ? t('respawn_now', {
-                defaultValue: 'Prepare to respawn',
-              })
-            : t('respawn_in', {
-                count: s,
-                defaultValue_one: 'Respawn in: {{count}} second',
-                defaultValue: 'Respawn in: {{count}} seconds',
-              })}
+        {text}
       </div>
       {local.spectating && !freeze ? (
         <div className={srOnly ? 'sr-only' : `tf2g-spectating tf2g-team-${local.spectating.team} tf2g-shadow`}>
@@ -144,19 +135,47 @@ export function DisguiseStatus({ local }: { local: HudLocalPlayer }) {
   );
 }
 
-export function CenterMessages({ messages }: { messages: HudCenterMessage[] }) {
+/** A message's words: a `#Token` read from the HUD's strings (never shown raw when they have it). */
+const messageText = (text: string, strings: ReadonlyMap<string, string>): string =>
+  text.startsWith('#') ? localize(strings, text.slice(1), text.slice(1).replace(/^TF_|_/g, ' ').trim()) : text;
+
+export function CenterMessages({
+  messages,
+  notice,
+  strings,
+  drawn = false,
+}: {
+  messages: HudCenterMessage[];
+  /** The notification strip's words, or none. */
+  notice: { id: number; text: string } | null;
+  strings: ReadonlyMap<string, string>;
+  /** The HUD's canvas shows the centre print and the notification: they stay here for screen readers. */
+  drawn?: boolean;
+}) {
   const style = usePanelStyle('HudTeamGoal');
-  if (!style || messages.length === 0) return null;
+  const onCanvas = messages.filter((m) => drawn && m.kind === 'center').map((m) => ({ id: m.id, text: m.text }));
+  if (drawn && notice) onCanvas.push(notice);
+  const shown: { id: number; text: string; kind: string }[] = messages.filter((m) => !drawn || m.kind !== 'center');
+  if (!drawn && notice) shown.push({ ...notice, kind: 'announce' });
   return (
-    <div className="tf2g-panel" style={style}>
-      <div className="tf2g-center" role="status" aria-live="polite">
-        {messages.map((m) => (
-          <div key={m.id} className="tf2g-center-msg tf2g-shadow" data-kind={m.kind}>
-            {m.text}
-          </div>
+    <>
+      <div className="sr-only" role="status" aria-live="polite">
+        {onCanvas.map((m) => (
+          <p key={m.id}>{messageText(m.text, strings)}</p>
         ))}
       </div>
-    </div>
+      {style && shown.length ? (
+        <div className="tf2g-panel" style={style}>
+          <div className="tf2g-center" role="status" aria-live="polite">
+            {shown.map((m) => (
+              <div key={m.id} className="tf2g-center-msg tf2g-shadow" data-kind={m.kind}>
+                {messageText(m.text, strings)}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 

@@ -7,7 +7,7 @@
  * It paints when what it shows changes (a press, a hover, an edit of the file, a texture arriving): no loop.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { detectTouchFirst } from '@/lib/tf2-game/client/input/touch';
 import type { FlowScene, FlowTarget } from '@/lib/tf2-game/client/flow/flow-scene';
 import type { SceneSource } from '@/lib/tf2-game/client/custom-hud/scene';
@@ -57,6 +57,8 @@ export interface SceneScreenProps {
   focusFirst?: boolean;
   /** The menu behind this one lists that button already, so a phone's list leaves it out. */
   listedBehind?: (action: FlowTarget['action']) => boolean;
+  /** Page pieces over the picture (an item's icon, a 3D model), placed from the scene. Not pressable. */
+  overlay?: (built: FlowScene) => ReactNode;
   /** What it says, for screen readers (the canvas is a picture of it). */
   text?: string;
   className?: string;
@@ -73,6 +75,7 @@ export default function SceneScreen({
   onBack,
   focusFirst = false,
   listedBehind,
+  overlay,
   text,
   className,
 }: SceneScreenProps) {
@@ -118,6 +121,13 @@ export default function SceneScreen({
     [art, build, screen, hover, hasImage],
   );
   const targets = built?.targets ?? [];
+  // The buttons stay where they are in the page, top to bottom as first seen, while pointing at one repaints
+  // the picture in another order: moving a button under a press would lose the click.
+  const [places] = useState(() => new Map<string, number>());
+  for (const t of targets) if (!places.has(t.id)) places.set(t.id, Math.round(t.rect.y) * 1e5 + t.rect.x);
+  const placed = targets
+    .map((t, above) => ({ t, above }))
+    .sort((a, b) => (places.get(a.t.id) ?? 0) - (places.get(b.t.id) ?? 0));
   const own = listedBehind ? targets.filter((t) => !listedBehind(t.action)) : targets;
   const list = touch && own.some((t) => t.rect.h < TOUCH_TARGET || t.rect.w < TOUCH_TARGET);
 
@@ -127,16 +137,21 @@ export default function SceneScreen({
     if (focusFirst && ready && root && !isTyping(root))
       root.querySelector<HTMLElement>('[data-menu-item]')?.focus({ preventScroll: true });
   }, [focusFirst, ready]);
+  // A press may take the pressed button away (another page): the keys stay with the screen.
+  const held = useRef(false);
+  useEffect(() => {
+    if (cover && held.current && document.activeElement === document.body) rootRef.current?.focus({ preventScroll: true });
+  }, [cover, built]);
 
-  const item = (t: FlowTarget, placed: boolean) => (
+  const item = (t: FlowTarget, above?: number) => (
     <button
       key={t.id}
       type="button"
       data-menu-item
-      data-flow={t.action.kind === 'request' ? t.action.request : t.action.kind}
-      className={placed ? 'tf2f-hit' : 'tf2m-list-btn tf2f-list-btn'}
-      style={placed ? { left: t.rect.x, top: t.rect.y, width: t.rect.w, height: t.rect.h } : undefined}
-      aria-label={placed ? label(t) : undefined}
+      data-flow={t.action.kind === 'request' ? t.action.request : t.action.kind === 'command' ? t.action.command : t.action.kind}
+      className={above !== undefined ? 'tf2f-hit' : 'tf2m-list-btn tf2f-list-btn'}
+      style={above !== undefined ? { left: t.rect.x, top: t.rect.y, width: t.rect.w, height: t.rect.h, zIndex: above + 1 } : undefined}
+      aria-label={above !== undefined ? label(t) : undefined}
       aria-pressed={t.checked}
       onClick={() => onAction(t.action)}
       onPointerEnter={() => setHover(t.id)}
@@ -144,7 +159,7 @@ export default function SceneScreen({
       onFocus={() => setHover(t.id)}
       onBlur={() => setHover((h) => (h === t.id ? null : h))}
     >
-      {placed ? null : `${t.checked ? '✓ ' : ''}${label(t)}`}
+      {above !== undefined ? null : `${t.checked ? '✓ ' : ''}${label(t)}`}
     </button>
   );
 
@@ -154,6 +169,11 @@ export default function SceneScreen({
       className={cn('tf2f-screen', className)}
       data-cover={cover || undefined}
       style={{ zIndex: z }}
+      tabIndex={cover ? -1 : undefined}
+      onFocus={() => (held.current = true)}
+      onBlur={(e) => {
+        if (e.relatedTarget) held.current = e.currentTarget.contains(e.relatedTarget);
+      }}
       role="region"
       aria-label={title}
       onKeyDown={(e) => {
@@ -179,9 +199,14 @@ export default function SceneScreen({
           z={z}
         />
       ) : null}
+      {built && overlay ? (
+        <div className="tf2f-overlay" aria-hidden="true">
+          {overlay(built)}
+        </div>
+      ) : null}
       {text ? <p className="sr-only">{text}</p> : null}
-      {list ? <div className="tf2f-list tf2m-list">{own.filter(firstOf).map((t) => item(t, false))}</div> : null}
-      {targets.filter((t) => !list || !own.includes(t)).map((t) => item(t, true))}
+      {list ? <div className="tf2f-list tf2m-list">{own.filter((t) => !t.minor).filter(firstOf).map((t) => item(t))}</div> : null}
+      {placed.filter(({ t }) => !list || !own.includes(t) || t.minor).map(({ t, above }) => item(t, above))}
     </div>
   );
 }

@@ -17,6 +17,7 @@
  */
 
 import { ensureBundledFonts, fontCss } from '@/lib/tf2-hud/assets/fonts';
+import { ensureItemIcons } from './item-icons';
 import { syncCustomFonts } from '@/lib/tf2-hud/assets/font-sync';
 import { ImageStore, materialsChanged } from '@/lib/tf2-hud/assets/images';
 import { animEnvFor, panelProps } from '@/lib/tf2-hud/anim/base';
@@ -34,13 +35,19 @@ import type { Scene } from '@/lib/tf2-hud/scene/types';
 import { PC_ENV } from '@/lib/tf2-hud/scheme/cond';
 import { EMPTY_SCHEME, parseScheme, pickFont, type Scheme } from '@/lib/tf2-hud/scheme/scheme';
 import { gameSurfaceDpr } from '@/lib/display-scale';
+import { motionStill } from '@/lib/core/motion-still';
 import type { HudState } from '../hud-state';
 import { liveVars, toTestState } from './adapter';
 import { ALL_INGAME_FILES, bindingsFor, EMBEDDED_INGAME_FILES, inGameFiles } from './bindings';
-import { hudAnimEvents } from './events';
-import { FLOW_FILES } from '../flow/flow-scene';
-import { customisedMenus, MENU_FILES, MENU_SOURCE_FILES, readMenuText, type HudMenuKind } from './menus';
+import { hudAnimEvents, hudAnimStops } from './events';
+import { LIVE_FILES } from '../flow/live-files';
+import { NO_TIMES, NO_UI, type ElementEnv, type HudUi, type HudUiTimes } from './elements';
+import { ELEMENT_FILES, hudElements, CHAT_SCHEME_FILE } from './hud-elements';
+import { MENU_FILES, MENU_SOURCE_FILES, readMenuText, SPECTATOR_FILE, type HudMenuKind } from './menus';
+import { MOD_TEXTURES_FILE, modTextures, type HudIcon } from './mod-textures';
 import { InGameScene, type SceneSource } from './scene';
+import { HudMoments } from './moments';
+import { roundElements } from './round';
 import { HudFiles, type LoadedHud } from './source';
 
 const SCHEME_FILE = 'resource/clientscheme.res';
@@ -77,12 +84,16 @@ export interface PreparedHud {
   imageOwner: { current: PreparedHud | null };
   /** Others painting this HUD's textures (the HUD-driven menus): told when one arrives. */
   imageListeners: Set<() => void>;
-  /** The menus the HUD restyles (it ships their file); the others stay the game's own. */
+  /** The menus drawn from the HUD's files: all of them, once their files are there (its own or the game's). */
   menus: ReadonlySet<HudMenuKind>;
-  /** The HUD restyles the spectator GUI (`spectator.res`). */
+  /** The spectator GUI's file is there. */
   drawsSpectator: boolean;
-  /** The HUD customises the Engineer's building panels (see `InGameOptions.buildings`). */
+  /** The Engineer's building panels are drawn from their files. */
   drawsBuildings: boolean;
+  /** `scripts/mod_textures.txt`: the kill feed's icons. */
+  icons: ReadonlyMap<string, HudIcon>;
+  /** `resource/chatscheme.res`: the chat's fonts and colours. */
+  chatScheme: Scheme;
   /** TF2 language the `#Token`s read (`tf_<language>.txt`): the site's when the game ships it, else English. */
   language: string;
 }
@@ -173,10 +184,11 @@ export async function prepareHud(
     ...ALL_INGAME_FILES,
     ...EMBEDDED_INGAME_FILES,
     ...MENU_SOURCE_FILES,
-    ...(hud.live ? FLOW_FILES : []),
+    ...LIVE_FILES,
+    ...ELEMENT_FILES,
     ANIM_MANIFEST,
   ]);
-  await ensureLinked(files, [...ALL_INGAME_FILES, ...MENU_SOURCE_FILES, ...(hud.live ? FLOW_FILES : [])]);
+  await ensureLinked(files, [...ALL_INGAME_FILES, ...EMBEDDED_INGAME_FILES, ...MENU_SOURCE_FILES, ...LIVE_FILES]);
   const previous = opts.previous?.language === language ? opts.previous : null;
   const scripts = manifestFiles(files.readText(ANIM_MANIFEST));
   await files.ensure(scripts);
@@ -208,14 +220,12 @@ export async function prepareHud(
     onImage: null,
     imageOwner,
     imageListeners,
-    ...(() => {
-      const c = customisedMenus(hud.overlay);
-      return {
-        menus: hud.live ? new Set(Object.keys(MENU_FILES) as HudMenuKind[]) : c.menus,
-        drawsSpectator: !!hud.live || c.spectator,
-      };
-    })(),
-    drawsBuildings: !!hud.live || [...hud.overlay.keys()].some((p) => /\/hud_obj_[^/]*\.res$/i.test(p)),
+    // A HUD that ships no copy of a file has the game's, exactly as in TF2.
+    menus: new Set((Object.keys(MENU_FILES) as HudMenuKind[]).filter((k) => files.readText(MENU_FILES[k]) !== undefined)),
+    drawsSpectator: files.readText(SPECTATOR_FILE) !== undefined,
+    drawsBuildings: true,
+    icons: modTextures(files.readText(MOD_TEXTURES_FILE)),
+    chatScheme: parseScheme(files.readText(CHAT_SCHEME_FILE) ?? '', PC_ENV),
     language,
   };
   const images =
@@ -226,7 +236,7 @@ export async function prepareHud(
         imageOwner.current?.onImage?.();
         for (const l of imageListeners) l();
       },
-      (paths) => baseCache.ensure(paths),
+      async (paths) => baseCache.ensure(await ensureItemIcons(paths)),
     );
   images.setLookup(files.readBytes);
   prepared.images = images;
@@ -235,7 +245,8 @@ export async function prepareHud(
   // Fonts first (the textures' decode does not need them), then every texture the HUD's in-game files name.
   await ensureBundledFonts();
   await syncCustomFonts(files.fontFiles(), scheme).catch(() => false);
-  const paths = new Set<string>();
+  // The kill feed's sheets too: its first row has its icon.
+  const paths = new Set<string>(['skull_tf', 'leaderboard_dominated'].flatMap((n) => [prepared.icons.get(`d_${n}`), prepared.icons.get(`dneg_${n}`), prepared.icons.get(n)].flatMap((i) => (i ? [i.path] : []))));
   for (const test of sampleTests()) {
     const scene = buildScene(
       {
@@ -267,6 +278,9 @@ export async function prepareHud(
   if (!shared) await withTimeout(loading, PRELOAD_TIMEOUT_MS);
   return prepared;
 }
+
+/** Whether the HUD can be drawn at all: the files every panel needs came (the game's own, when it ships none). */
+export const canDraw = (p: PreparedHud): boolean => CORE_FILES.every((f) => f === 'resource/sourcescheme.res' || p.files.readText(f) !== undefined);
 
 /** `source` with the game's built-in stand-ins under its strings (the HUD's and the game's files win). */
 export function withFallbackTokens(source: SceneSource, fallback: ReadonlyMap<string, string>): SceneSource {
@@ -379,6 +393,30 @@ export class CustomHudRenderer {
   }
 
   private fallbackTokens: ReadonlyMap<string, string> = new Map();
+  private ui: HudUi = NO_UI;
+  private uiAt: HudUiTimes = NO_TIMES;
+  /** When things happened; a change of HUD keeps them. */
+  private readonly moments = new HudMoments();
+
+  /** The Still motion setting, read as it is now. */
+  private get still(): boolean {
+    return motionStill();
+  }
+
+  /** What the page has open over the game. */
+  setUi(ui: HudUi): void {
+    const now = this.lastState?.now ?? 0;
+    const was = this.ui;
+    const at = { ...this.uiAt };
+    if (!was.chat !== !ui.chat) at[ui.chat ? 'chatOpened' : 'chatClosed'] = now;
+    if (was.menu && !ui.menu) {
+      at.menuClosed = now;
+      at.lastMenu = was.menu;
+    }
+    this.uiAt = at;
+    this.ui = ui;
+    if (this.lastState) this.update(this.lastState);
+  }
 
   /**
    * The game's built-in stand-ins (in the player's language) for `#tokens` no language file defines —
@@ -490,6 +528,7 @@ export class CustomHudRenderer {
     if (!prepared || !scene || this.screen.w <= 1) return;
     const t0 = performance.now();
     this.stats.updates++;
+    this.moments.observe(state);
 
     const test = toTestState(state);
     const now = t0 / 1000;
@@ -499,6 +538,7 @@ export class CustomHudRenderer {
         state,
         test,
       };
+      for (const name of hudAnimStops(this.prev, next)) anim.stop(name);
       for (const name of hudAnimEvents(this.prev, next)) anim.fire(name, now);
       this.prev = next;
       if (anim.advance(now)) {
@@ -512,14 +552,43 @@ export class CustomHudRenderer {
       };
     }
 
+    // The scoreboard locks every other HUD element out (`LockRenderGroup`).
+    const scores = this.ui.scores;
+    const env: ElementEnv = {
+      state,
+      ui: this.ui,
+      uiAt: this.uiAt,
+      source: { ...prepared.source, strings: this.strings },
+      chatScheme: prepared.chatScheme,
+      icons: prepared.icons,
+      screen: this.screen,
+      textWidth: this.textWidth,
+      images: prepared.images,
+      anim: this.snapshot,
+      still: this.still,
+    };
+    const bindings = bindingsFor(state, test, this.strings, {
+      source: prepared.source,
+      measure: this.measure,
+      screen: this.screen,
+      still: this.still,
+      moments: this.moments,
+      keys: this.ui.keys,
+      pda: this.ui.pda,
+    });
     const result = scene.build({
-      files: inGameFiles(state, test, {
-        buildings: prepared.drawsBuildings,
-        spectator: prepared.drawsSpectator,
-      }),
+      files: scores
+        ? []
+        : inGameFiles(state, test, {
+            buildings: prepared.drawsBuildings,
+            spectator: prepared.drawsSpectator,
+            moments: this.moments,
+            pda: this.ui.pda,
+          }),
+      elements: scores ? [] : [...roundElements(env, this.moments), ...hudElements(env)],
       test,
       vars: liveVars(state, test),
-      bindings: bindingsFor(state, test, this.strings, { source: prepared.source, measure: this.measure }),
+      bindings,
       screen: this.screen,
       styleFor: this.styleFor,
       anim: this.snapshot,
@@ -542,6 +611,35 @@ export class CustomHudRenderer {
     if (this.fullPaint || force) this.paint(result.scene, null);
     else if (result.dirty.length) this.paint(result.scene, result.dirty);
   }
+
+  private readonly advances = new Map<string, number>();
+
+  /** A text's width in screen pixels, letter by letter in whole pixels as the painter sets it. */
+  private textWidth: ElementEnv['textWidth'] = (text, f) => {
+    const g = this.canvas.getContext('2d');
+    if (!g) return Math.ceil(text.length * f.px * 0.5);
+    const css = fontCss(f.fontName, f.px, f.weight, f.italic);
+    let w = 0;
+    let set = false;
+    for (const ch of text) {
+      const key = `${css}\u0001${ch}`;
+      let a = this.advances.get(key);
+      if (a === undefined) {
+        if (!set) {
+          g.save();
+          g.font = css;
+          g.fontKerning = 'none';
+          set = true;
+        }
+        a = Math.round(g.measureText(ch).width);
+        if (this.advances.size > 4000) this.advances.clear();
+        this.advances.set(key, a);
+      }
+      w += a + (f.outline ? 2 : 0);
+    }
+    if (set) g.restore();
+    return w;
+  };
 
   /** A text's width in virtual units, in one of the HUD's scheme fonts. */
   private measure = (text: string, font: string | undefined): number => {

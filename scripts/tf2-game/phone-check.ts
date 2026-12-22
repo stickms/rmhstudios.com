@@ -536,6 +536,11 @@ async function stickOnly(p: Phone, dir: { x: number; y: number }): Promise<numbe
   return before?.origin && after?.origin ? Math.hypot(after.origin.x - before.origin.x, after.origin.y - before.origin.y) : 0;
 }
 
+/** A choice in the team or class menu: the port's own cards, or the buttons over a menu drawn from the HUD's files. */
+const TEAM_CARD = '.tf2g-team-card, .tf2g-custom-menu[data-kind=team] .tf2g-custom-menu-btn';
+const CLASS_CARD = '.tf2g-class-card, .tf2g-custom-menu[data-kind=class] .tf2g-custom-menu-btn';
+const SELECT_MENU = '.tf2g-select, .tf2g-custom-menu';
+
 const pauseOpen = (p: Phone) => p.page.evaluate(() => !!document.querySelector('[role=dialog] .tf2hud-title'));
 const touchUp = (p: Phone) => p.page.evaluate(() => !!document.querySelector('.tf2g-touch'));
 const zonesOff = (p: Phone) =>
@@ -621,19 +626,26 @@ async function tf2(p: Phone): Promise<void> {
     check(d, 'tf2: "Play in portrait anyway" dismisses it', !(await p.page.evaluate(() => !!document.getElementById('tf2g-rotate-title'))));
   }
 
+  // The map's page first, for a HUD drawn from files.
+  await waitFor(p, 'a join screen', () => p.page.evaluate((s) => !!document.querySelector(s), `.tf2f-join, ${TEAM_CARD}, ${CLASS_CARD}`));
+  if (await p.page.evaluate(() => !!document.querySelector('.tf2f-join'))) {
+    await p.audit('map-page', { root: '.tf2f-join' });
+    await p.tap('.tf2f-join [data-flow=continue]');
+  }
+
   // The join flow: the team menu when the match asks for a team (offline play auto-assigns one), then the class menu.
-  await waitFor(p, 'a join menu', () => p.page.evaluate(() => !!document.querySelector('.tf2g-team-card, .tf2g-class-card')));
-  if (await p.page.evaluate(() => !!document.querySelector('.tf2g-team-card'))) {
+  await waitFor(p, 'a join menu', () => p.page.evaluate((s) => !!document.querySelector(s), `${TEAM_CARD}, ${CLASS_CARD}`));
+  if (await p.page.evaluate((s) => !!document.querySelector(s), TEAM_CARD)) {
     await teamMenu(p);
-    await p.tap('.tf2g-team-card', /BLU/i);
+    await p.tap(TEAM_CARD, /BLU/i);
   } else notes.push(`${d}: offline play put the player on a team itself (the team menu is checked through Change team)`);
-  const classMenu = await waitFor(p, 'the class menu', () => p.page.evaluate(() => !!document.querySelector('.tf2g-class-card')), 8000);
+  const classMenu = await waitFor(p, 'the class menu', () => p.page.evaluate((s) => !!document.querySelector(s), CLASS_CARD), 8000);
   check(d, 'tf2: the class menu opens on joining', classMenu);
-  await p.audit('class-menu', { root: '.tf2g-select' });
+  await p.audit('class-menu', { root: SELECT_MENU });
   await p.rotate('landscape');
   check(d, 'tf2: touch zones stand down under the class menu', await zonesOff(p));
-  await p.audit('class-menu', { root: '.tf2g-select' });
-  await p.tap('.tf2g-class-card', /Soldier/);
+  await p.audit('class-menu', { root: SELECT_MENU });
+  await p.tap(CLASS_CARD, /Soldier/);
   const alive = await waitFor(p, 'spawn', async () => !!(await localHud(p))?.alive, 30_000);
   check(d, 'tf2: class tap spawns a Soldier', alive);
   if (!alive) return;
@@ -865,7 +877,7 @@ async function tf2(p: Phone): Promise<void> {
     /* main list */
   }
   await p.tap('[role=dialog] button', /^Change class$/);
-  const classMenuUp = () => p.page.evaluate(() => !!document.querySelector('.tf2g-class-card'));
+  const classMenuUp = () => p.page.evaluate((s) => !!document.querySelector(s), CLASS_CARD);
   if (await waitFor(p, 'the class menu', classMenuUp, 5000)) {
     // The class menu covers the touch controls (and the Menu button): it closes by its own button.
     await p.tap('.tf2g-select-close');
@@ -875,7 +887,7 @@ async function tf2(p: Phone): Promise<void> {
       await p.tap('[role=dialog] button', /^Change class$/);
       await waitFor(p, 'the class menu', classMenuUp, 5000);
     }
-    await p.tap('.tf2g-class-card', /Engineer/);
+    await p.tap(CLASS_CARD, /Engineer/);
     if (await waitFor(p, 'the Engineer', async () => { const l = await localHud(p); return !!l && l.cls === 9 && l.alive; }, 40_000)) {
       await p.page.waitForTimeout(800);
       await p.audit('game-engineer', { root: '.tf2g-touch', hud: true });
@@ -899,8 +911,8 @@ async function tf2(p: Phone): Promise<void> {
   if (await openPause(p)) {
     await p.tap('[role=dialog] button', /^Back$/);
     await p.tap('[role=dialog] button', /^Change class$/);
-    if (await waitFor(p, 'the class menu', () => p.page.evaluate(() => !!document.querySelector('.tf2g-class-card')), 5000)) {
-      await p.tap('.tf2g-class-card', /Spy/);
+    if (await waitFor(p, 'the class menu', () => p.page.evaluate((s) => !!document.querySelector(s), CLASS_CARD), 5000)) {
+      await p.tap(CLASS_CARD, /Spy/);
       if (await waitFor(p, 'the Spy', async () => { const l = await localHud(p); return !!l && l.cls === 8 && l.alive; }, 40_000)) {
         await p.page.waitForTimeout(800);
         await p.tap('.tf2g-touch .tf2g-touch-btn', /^Disguise$/);
@@ -921,15 +933,15 @@ async function tf2(p: Phone): Promise<void> {
   if (await openPause(p)) {
     await p.tap('[role=dialog] button', /^Back$/);
     await p.tap('[role=dialog] button', /^Change team$/);
-    const tm = await waitFor(p, 'the team menu', () => p.page.evaluate(() => !!document.querySelector('.tf2g-team-card')), 5000);
+    const tm = await waitFor(p, 'the team menu', () => p.page.evaluate((s) => !!document.querySelector(s), TEAM_CARD), 5000);
     check(d, 'tf2: Change team opens the team menu', tm);
     if (tm) {
       await teamMenu(p);
-      await p.tap('.tf2g-team-card', /BLU/i);
-      const cm = await waitFor(p, 'the class menu', () => p.page.evaluate(() => !!document.querySelector('.tf2g-class-card')), 8000);
+      await p.tap(TEAM_CARD, /BLU/i);
+      const cm = await waitFor(p, 'the class menu', () => p.page.evaluate((s) => !!document.querySelector(s), CLASS_CARD), 8000);
       check(d, 'tf2: a team tap opens the class menu', cm);
       if (cm) {
-        await p.tap('.tf2g-class-card', /Soldier/);
+        await p.tap(CLASS_CARD, /Soldier/);
         check(d, 'tf2: BLU Soldier spawns', await waitFor(p, 'spawn', async () => { const l = await localHud(p); return !!l && l.team === 3 && l.cls === 3 && l.alive; }, 40_000));
       }
     }
@@ -947,7 +959,7 @@ async function tf2(p: Phone): Promise<void> {
 async function teamMenu(p: Phone): Promise<void> {
   for (const o of ['portrait', 'landscape'] as const) {
     await p.rotate(o);
-    await p.audit('team-menu', { root: '.tf2g-select' });
+    await p.audit('team-menu', { root: SELECT_MENU });
   }
   check(p.device.id, 'tf2: touch zones stand down under the team menu', await zonesOff(p));
 }

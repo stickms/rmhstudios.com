@@ -15,6 +15,8 @@
  *      metric-compatible fallback, and any other installed family by name.
  */
 
+import { readFontCell, type FontCell } from './ttf-names';
+
 /** Faces bundled with the editor, by lower-case internal name → display label. */
 export const BUNDLED_FACES: Record<
   string,
@@ -70,6 +72,25 @@ const BUNDLED_FALLBACK = 'Impact, "Arial Narrow", Verdana, sans-serif';
 
 const custom = new Map<string, string>();
 
+/** Each face's cell in ems (`readFontCell`): the bundled files' own, and the system faces' published ones. */
+const CELLS: Record<string, FontCell> = {
+  tf2: { ascent: 0.739, descent: 0.104 },
+  'tf2 build': { ascent: 0.874, descent: 0.1797 },
+  'tf2 secondary': { ascent: 0.881, descent: 0.238 },
+  'tf2 professor': { ascent: 0.6904, descent: 0.0771 },
+  tfd: { ascent: 0.985, descent: 0.144 },
+  'team fortress logo': { ascent: 0.682, descent: 0.174 },
+  verdana: { ascent: 1.0054, descent: 0.21 },
+  tahoma: { ascent: 1.0005, descent: 0.2065 },
+  arial: { ascent: 0.9053, descent: 0.2119 },
+  'arial black': { ascent: 1.1006, descent: 0.3096 },
+  'trebuchet ms': { ascent: 0.939, descent: 0.2222 },
+  'courier new': { ascent: 0.8325, descent: 0.3003 },
+  'lucida console': { ascent: 0.7886, descent: 0.2114 },
+};
+const DEFAULT_CELL: FontCell = { ascent: 0.93, descent: 0.22 };
+const customCells = new Map<string, FontCell>();
+
 const key = (name: string) => name.trim().toLowerCase();
 
 /** CSS `font-family` value for a scheme font name. */
@@ -108,8 +129,25 @@ export function cssWeight(weight: number): number {
   return Math.max(100, Math.min(900, Math.round(weight / 100) * 100));
 }
 
+function cellOf(name: string): FontCell {
+  const k = key(name);
+  return (custom.has(k) ? customCells.get(k) : undefined) ?? CELLS[k] ?? DEFAULT_CELL;
+}
+
+/** The em size of a font whose scheme `tall` is `px`: the engine's `tall` is the height of the whole cell. */
+export function emSize(name: string, px: number): number {
+  const c = cellOf(name);
+  return px / (c.ascent + c.descent);
+}
+
+/** From the top of a line of a `px`-tall font to its baseline. */
+export function baselineOf(name: string, px: number): number {
+  return emSize(name, px) * cellOf(name).ascent;
+}
+
+/** The CSS font for a scheme font `px` tall. */
 export function fontCss(name: string, px: number, weight: number, italic: boolean): string {
-  return `${italic ? 'italic ' : ''}${cssWeight(weight)} ${px.toFixed(2)}px ${fontFamilyFor(name)}`;
+  return `${italic ? 'italic ' : ''}${cssWeight(weight)} ${emSize(name, px).toFixed(2)}px ${fontFamilyFor(name)}`;
 }
 
 export type FontStatus = 'custom' | 'bundled' | 'system' | 'missing';
@@ -139,6 +177,9 @@ export async function registerCustomFont(schemeName: string, data: ArrayBuffer):
   await face.load();
   document.fonts.add(face);
   custom.set(key(schemeName), family);
+  const cell = readFontCell(new Uint8Array(data));
+  if (cell) customCells.set(key(schemeName), cell);
+  else customCells.delete(key(schemeName));
   return family;
 }
 

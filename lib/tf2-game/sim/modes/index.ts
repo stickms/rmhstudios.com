@@ -97,9 +97,9 @@ export class TFMode implements GameMode {
   }
 
   onRoundWin(rules: GameRules, team: number, reason: number): void {
-    void rules;
-    void team;
     void reason;
+    if (rules.forceMapReset || team === TEAM_UNASSIGNED) return;
+    rules.roundsRemaining = objectives(rules.world).master()?.calcNumRoundsRemaining(team) ?? 0;
   }
 }
 

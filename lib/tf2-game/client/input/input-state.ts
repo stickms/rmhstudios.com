@@ -96,10 +96,14 @@ export interface InputState {
   weaponSelect: number;
   /** Relative weapon switches asked for (resolved against the loadout by buildUserCmd). */
   weaponStep: 'next' | 'prev' | 'last' | null;
+  /** The pending switch is from a pad or a finger, which switch at once whatever `hud_fastswitch` says. */
+  weaponQuick?: boolean;
   /** Impulses not yet handled by the HUD (chat, voice menus, menu navigation…). */
   impulses: ImpulseAction[];
   /** A HUD menu is open: slot keys pick menu items, not weapons. */
   menuOpen: boolean;
+  /** That menu is a PDA's: it takes the number keys only, the wheel and `lastinv` still put the PDA away. */
+  pdaOpen?: boolean;
   /** Text entry or the pause menu has the keyboard: the game sees no keys. */
   suspended: boolean;
   /**
@@ -166,9 +170,10 @@ export function releaseAll(state: InputState, source?: InputSource): void {
  * Queue an impulse. Weapon impulses also set the pending selection — unless a
  * menu is open, where `slotN` is a menu choice (Source's `menuselect`).
  */
-export function pushImpulse(state: InputState, action: ImpulseAction): void {
+export function pushImpulse(state: InputState, action: ImpulseAction, quick = false): void {
   const slot = slotOf(action);
-  if (!state.menuOpen) {
+  if (slot || action === 'invnext' || action === 'invprev' || action === 'lastinv') state.weaponQuick = quick;
+  if (!state.menuOpen || (state.pdaOpen && !slot)) {
     if (slot) state.weaponSelect = slot;
     else if (action === 'invnext') state.weaponStep = 'next';
     else if (action === 'invprev') state.weaponStep = 'prev';

@@ -4,6 +4,7 @@ browser game's menus get what they read; tf/ wins over hl2/.
     python3 -B -m unittest discover -s scripts/tf2-assets -p test_hud.py
 """
 import os
+import re
 import sys
 import unittest
 
@@ -22,6 +23,17 @@ class SelectionTest(unittest.TestCase):
         src = open(os.path.join(os.path.dirname(__file__), "../../lib/tf2-hud/localisation.ts")).read()
         for lang in hud.LANGUAGES:
             self.assertIn("id: '%s'" % lang, src)
+
+    def test_takes_the_materials_only_code_names(self):
+        base = os.path.join(os.path.dirname(__file__), "../../public/tf2-hud/base/scripts/mod_textures.txt")
+        vmts = hud.code_materials(open(base, encoding="utf-8", errors="ignore").read())
+        self.assertIn("materials/sprites/crosshairs.vmt", vmts)
+        # Every overlay view-elements.ts can draw is published.
+        src = open(os.path.join(os.path.dirname(__file__),
+                                "../../lib/tf2-game/client/custom-hud/view-elements.ts")).read()
+        for name in hud.SCREEN_OVERLAYS:
+            self.assertIn("materials/effects/%s.vmt" % name, vmts)
+            self.assertIn(re.sub(r"_(red|blue)$", "", name), src)
 
     def test_skips_captions_and_item_strings_only(self):
         self.assertTrue(hud.wanted_resource("resource/tf_english.txt"))
@@ -85,6 +97,16 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(hud.drawn_textures(shaped), ["hud\\gradient_red", "hud\\ammo_area_mask"])
         self.assertEqual(hud.drawn_textures({"$basetexture": "a", "$detail": "noise"}), ["a"])
         self.assertEqual(hud.drawn_textures({}), [])
+
+    def test_the_control_points_icons_come_with_the_hud(self):
+        icons = ["icon_obj_red", "icon_obj_blu_locked", "icon_obj_neutral", "icon_obj_cap_red_up", "capture_highlight"]
+        names = ["materials/sprites/obj_icons/%s.vmt" % n for n in icons] + ["materials/sprites/glow.vmt"]
+
+        class FS:
+            def all_names(self, prefix, suffix=""):
+                return [n for n in names if n.startswith(prefix) and n.endswith(suffix)]
+
+        self.assertEqual(hud.kept_materials(FS()), set(names[:-1]))
 
 
 if __name__ == "__main__":

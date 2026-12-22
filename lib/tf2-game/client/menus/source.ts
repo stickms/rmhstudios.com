@@ -19,6 +19,7 @@ import { baseCache } from '@/lib/tf2-hud/project/base-cache';
 import { PC_ENV } from '@/lib/tf2-hud/scheme/cond';
 import { EMPTY_SCHEME, parseScheme } from '@/lib/tf2-hud/scheme/scheme';
 import type { HudGame } from '../hud-state';
+import { LOADING_FILES } from '../flow/loading-files';
 import { hudStrings, stringsChanged } from '../custom-hud/renderer';
 import type { SceneSource } from '../custom-hud/scene';
 import { DEFAULT_HUD_META, HudFiles, type LoadedHud } from '../custom-hud/source';
@@ -41,6 +42,7 @@ export function menuFiles(game: HudGame): string[] {
     kbActFile(game),
     USER_SCR_FILE,
     CLASS_LOADOUT_FILE,
+    ...(game === 'tf2' ? LOADING_FILES : []),
   ];
 }
 

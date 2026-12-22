@@ -10,11 +10,13 @@ import { TF_CLASS_SOLDIER, TF_TEAM_BLUE, TF_TEAM_RED } from '../../core/constant
 import { BspEntity } from '../../formats/keyvalues';
 import { BoxWorld, roomBrushes } from '../__fixtures__/box-world';
 import { Entity } from '../entity';
+import type { NetRecord } from '../net-schema';
 import { registerEntityClass } from '../entity-registry';
 import { GR_STATE_RND_RUNNING } from '../rules';
 import { GameWorld } from '../world';
 import { createGameModeForMap } from '../modes';
-import { formatFloat, MathCounter, objectives, registerMapEntities, TeamRoundTimer } from '.';
+import type { Player } from '../player';
+import { formatFloat, MathCounter, objectives, registerMapEntities, TeamRoundTimer, type TriggerAreaCapture } from '.';
 
 class LogRecorder extends Entity {
   static log: string[] = [];
@@ -295,6 +297,76 @@ describe('round restart', () => {
     expect(cnt.removed).toBe(true);
     expect(again.value).toBe(1);
     expect(objectives(world).resource).toBe(resource);
+  });
+});
+
+describe('what the HUD is told about the points', () => {
+  const point = (index: number, more: Record<string, string> = {}) =>
+    kv({
+      classname: 'team_control_point',
+      targetname: `cp${index}`,
+      point_index: String(index),
+      point_default_owner: '2',
+      team_icon_2: `sprites/obj_icons/icon_obj_${index}`,
+      ...more,
+    });
+  const part = (name: string, points: string) =>
+    kv({ classname: 'team_control_point_round', targetname: name, cpr_cp_names: points, cpr_priority: '0', cpr_restrict_team_cap_win: '2' });
+  const area = (name: string, target: string) =>
+    kv({ classname: 'trigger_capture_area', targetname: name, area_cap_point: target, StartDisabled: '0', spawnflags: '1' });
+  const start = () => {
+    const world = room([
+      kv({ classname: 'team_control_point_master', targetname: 'master', cpm_restrict_team_cap_win: '2' }),
+      point(0),
+      point(1, { team_previouspoint_3_0: 'cp0' }),
+      part('part_a', 'cp0'),
+      part('part_b', 'cp1'),
+      area('area0', 'cp0'),
+      area('area1', 'cp1'),
+    ]);
+    players(world);
+    for (let i = 0; i < 4000 && world.rules.state !== GR_STATE_RND_RUNNING; i++) world.step();
+    return world;
+  };
+
+  it('counts the parts of the map a team still has to win', () => {
+    const world = start();
+    const master = objectives(world).master()!;
+    expect(master.controlPointRounds).toHaveLength(2);
+    expect(master.calcNumRoundsRemaining(TF_TEAM_BLUE)).toBe(2);
+    objectives(world).sorted[0].ownerTeam = TF_TEAM_BLUE;
+    expect(master.calcNumRoundsRemaining(TF_TEAM_BLUE)).toBe(1);
+  });
+
+  it('sends each point’s icon and whether a team may go for it yet', () => {
+    const world = start();
+    const sent = (index: number) => {
+      const out: NetRecord = {};
+      objectives(world).sorted[index].writeNet(out);
+      return out;
+    };
+    expect(sent(0)).toMatchObject({ icon: 'sprites/obj_icons/icon_obj_0', mayCapBlue: true });
+    // BLU has to hold the first before the second.
+    expect(sent(1).mayCapBlue).toBe(false);
+    objectives(world).sorted[0].ownerTeam = TF_TEAM_BLUE;
+    expect(sent(1).mayCapBlue).toBe(true);
+  });
+
+  it('knows which point’s area a player stands in, through overlapping ones', () => {
+    const world = start();
+    const [a, b] = ['area0', 'area1'].map((n) => world.findByName(n) as TriggerAreaCapture);
+    let who: Player | null = null;
+    world.forEachPlayer((p) => {
+      if (p.team === TF_TEAM_BLUE) who = p;
+    });
+    const p = who! as Player;
+    expect(p.capArea).toBe(-1);
+    a.startTouch(p);
+    b.startTouch(p);
+    a.endTouch(p);
+    expect(p.capArea).toBe(1);
+    b.endTouch(p);
+    expect(p.capArea).toBe(-1);
   });
 });
 

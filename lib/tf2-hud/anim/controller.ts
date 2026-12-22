@@ -208,6 +208,13 @@ export class AnimController {
     return true;
   }
 
+  /** Cancel what an event has pending or running; the values it set stay (`StopAnimationSequence`). */
+  stop(event: string): void {
+    const name = event.toLowerCase();
+    this.sched = this.sched.filter((x) => x.event !== name);
+    this.active = this.active.filter((a) => a.event !== name);
+  }
+
   /** Cancel everything and forget every animated value: the HUD goes back to its files. */
   reset(): void {
     this.sched = [];
@@ -284,9 +291,7 @@ export class AnimController {
         this.fire(cmd.event, s.at);
         return false;
       case 'stop': {
-        const name = cmd.event.toLowerCase();
-        this.sched = this.sched.filter((x) => x.event !== name);
-        this.active = this.active.filter((a) => a.event !== name);
+        this.stop(cmd.event);
         return false;
       }
       case 'stopAnimation': {

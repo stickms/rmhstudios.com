@@ -6,7 +6,7 @@
  * ratio. Text, borders and images are clipped to their panel like VGUI does.
  */
 
-import { fontCss } from '../assets/fonts';
+import { baselineOf, fontCss } from '../assets/fonts';
 import type { ImageStore } from '../assets/images';
 import type { Rgba } from '../scheme/scheme';
 import { rgbaCss } from '../scheme/scheme';
@@ -46,24 +46,93 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
   else g.rect(x, y, w, h);
 }
 
-function wrapLines(g: CanvasRenderingContext2D, text: string, maxWidth: number, wrap: boolean) {
+/** Scripts whose letters join or stack: drawn a line at a time, since a letter's own width is not its share of it. */
+const SHAPED = /\p{M}|\u200d|[\u0590-\u109f\ufb1d-\ufefc]|\p{Extended_Pictographic}/u;
+
+const advances = new Map<string, Map<string, number>>();
+
+/** A character's width in the context's font: whole pixels, no kerning (`GetCharacterWidth`). */
+function advance(g: CanvasRenderingContext2D, ch: string): number {
+  let per = advances.get(g.font);
+  if (!per) {
+    if (advances.size > 400) advances.clear();
+    advances.set(g.font, (per = new Map()));
+  }
+  let w = per.get(ch);
+  if (w === undefined) per.set(ch, (w = Math.round(g.measureText(ch).width)));
+  return w;
+}
+
+function lineWidth(g: CanvasRenderingContext2D, line: string): number {
+  if (SHAPED.test(line)) return Math.ceil(g.measureText(line).width);
+  let w = 0;
+  for (const ch of line) w += advance(g, ch);
+  return w;
+}
+
+let ruler: CanvasRenderingContext2D | null | undefined;
+/** How wide a line is in a font (`GetContentSize`), for what the game sizes to its words. A guess without a canvas. */
+export function lineWidthOf(text: string, font: Pick<FitFont, 'fontName' | 'px' | 'weight'> & { italic?: boolean }): number {
+  if (ruler === undefined) ruler = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!ruler) return Math.round(text.length * font.px * 0.55);
+  ruler.fontKerning = 'none';
+  ruler.font = fontCss(font.fontName, font.px, font.weight, font.italic ?? false);
+  return lineWidth(ruler, text);
+}
+
+/** Break at white space where a line passes `max`; a word longer than a line breaks where it passes. */
+function wrapLines(g: CanvasRenderingContext2D, text: string, max: number): string[] {
   const lines: string[] = [];
-  for (const para of text.split(/\\n|\n/)) {
-    if (!wrap) {
-      lines.push(para);
+  for (const para of text.split('\n')) {
+    if (SHAPED.test(para)) {
+      let line = '';
+      for (const word of para.split(/(\s+)/)) {
+        if (line && lineWidth(g, line + word) > max) {
+          lines.push(line);
+          line = word.trimStart();
+        } else line += word;
+      }
+      lines.push(line);
       continue;
     }
     let line = '';
+    let width = 0;
     for (const word of para.split(/(\s+)/)) {
-      const test = line + word;
-      if (line && g.measureText(test).width > maxWidth) {
-        lines.push(line.trimEnd());
-        line = word.trimStart();
-      } else line = test;
+      const w = lineWidth(g, word);
+      if (width + w <= max) {
+        line += word;
+        width += w;
+        continue;
+      }
+      if (!word.trim()) continue;
+      if (line) lines.push(line);
+      line = '';
+      width = 0;
+      for (const ch of word) {
+        const cw = advance(g, ch);
+        if (line && width + cw > max) {
+          lines.push(line);
+          line = '';
+          width = 0;
+        }
+        line += ch;
+        width += cw;
+      }
     }
     lines.push(line);
   }
   return lines;
+}
+
+/** `TextImage::RecalculateEllipsesPosition`: a line that does not fit ends in three dots. */
+function ellipsized(g: CanvasRenderingContext2D, line: string, max: number): string {
+  if (lineWidth(g, line) <= max) return line;
+  const dots = 3 * advance(g, '.');
+  const chars = [...line];
+  let cut = 1;
+  if (SHAPED.test(line)) while (cut < chars.length && lineWidth(g, chars.slice(0, cut + 1).join('')) + dots <= max) cut++;
+  else for (let x = advance(g, chars[0]); cut < chars.length && x + advance(g, chars[cut]) + dots <= max; cut++) x += advance(g, chars[cut]);
+  return `${chars.slice(0, cut).join('')}...`;
 }
 
 /** The first of an auto-fitting label's fonts its text fits in on one line; the last when none does. */
@@ -71,45 +140,68 @@ function fitted(g: CanvasRenderingContext2D, op: TextOp): TextOp {
   if (!op.fit?.length) return op;
   const fits = (f: FitFont) => {
     g.font = fontCss(f.fontName, f.px, f.weight, f.italic);
-    return g.measureText(op.text).width <= op.rect.w - op.insetX;
+    return lineWidth(g, op.text) <= op.rect.w - op.insetX;
   };
   return { ...op, ...(op.fit.find(fits) ?? op.fit[op.fit.length - 1]) };
 }
 
+/**
+ * A label's text as VGUI lays it out (`Label::ComputeAlignment`, `Label::Paint`, `TextImage::Paint`): lines
+ * are as tall as the font's cell; the text is one block, placed by `textAlignment` and moved down by the
+ * inset, whose lines start at its left unless it is centre-wrapped; and one line that is too long ends in dots.
+ */
 function drawText(g: CanvasRenderingContext2D, source: TextOp) {
   g.save();
+  g.fontKerning = 'none';
   const op = fitted(g, source);
   clipTo(g, op.rect);
   g.font = fontCss(op.fontName, op.px, op.weight, op.italic);
-  g.textBaseline = 'top';
-  const innerW = Math.max(1, op.rect.w - op.insetX * 2);
-  const lines = wrapLines(g, op.text, innerW, op.wrap);
-  const lh = Math.round(op.px * 1.12);
-  const total = lines.length * lh;
-  let y = op.rect.y + op.insetY;
-  if (op.valign === 'middle') y = op.rect.y + (op.rect.h - total) / 2;
-  else if (op.valign === 'bottom') y = op.rect.y + op.rect.h - total - op.insetY;
-  const dy = op.px * 0.06;
+  g.textBaseline = 'alphabetic';
+  const room = Math.max(1, op.rect.w - op.insetX);
+  const text = op.text.replace(/\\n/g, '\n');
+  const lines = op.wrap
+    ? wrapLines(g, text, room)
+    : text.includes('\n')
+      ? text.split('\n')
+      : [ellipsized(g, text, room)];
+  const edge = op.outline ? 1 : 0;
+  const lh = Math.round(op.px) + (op.dropshadow ? 1 : 0) + edge * 2;
+  const widths = lines.map((l) => lineWidth(g, l) + edge * 2 * l.length);
+  const block = op.wrap ? room : Math.min(room, Math.max(...widths));
+  let left = op.rect.x + op.insetX;
+  if (op.align === 'center') left = op.rect.x + Math.trunc((op.rect.w - block) / 2);
+  else if (op.align === 'right') left = op.rect.x + op.rect.w - block - op.insetX;
+  let top = op.rect.y + op.insetY;
+  if (op.valign === 'middle') top += Math.trunc((op.rect.h - lines.length * lh) / 2);
+  else if (op.valign === 'bottom') top += op.rect.h - lines.length * lh;
+  const rise = Math.round(baselineOf(op.fontName, op.px)) + edge;
+  const alpha = op.color.a / 255;
 
   lines.forEach((line, i) => {
-    const w = g.measureText(line).width;
-    let x = op.rect.x + op.insetX;
-    if (op.align === 'center') x = op.rect.x + (op.rect.w - w) / 2;
-    else if (op.align === 'right') x = op.rect.x + op.rect.w - w - op.insetX;
-    const ly = y + i * lh + dy;
+    const x = (op.centerWrap ? left + Math.trunc((room - widths[i]) / 2) : left) + edge;
+    const y = top + i * lh + rise;
+    const glyphs: [string, number][] = [];
+    if (SHAPED.test(line)) glyphs.push([line, x]);
+    else {
+      let at = x;
+      for (const ch of line) {
+        if (ch !== ' ') glyphs.push([ch, at]);
+        at += advance(g, ch) + edge * 2;
+      }
+    }
     if (op.dropshadow) {
-      g.fillStyle = 'rgba(0,0,0,0.85)';
-      g.fillText(line, x + 1, ly + 1);
+      g.fillStyle = `rgba(0,0,0,${alpha})`;
+      for (const [ch, at] of glyphs) g.fillText(ch, at + 1, y + 1);
     }
     if (op.outline) {
       g.lineJoin = 'round';
-      g.lineWidth = Math.max(2, op.px / 8);
-      g.strokeStyle = 'rgba(0,0,0,0.9)';
-      g.strokeText(line, x, ly);
+      g.lineWidth = 2;
+      g.strokeStyle = `rgba(0,0,0,${alpha})`;
+      for (const [ch, at] of glyphs) g.strokeText(ch, at, y);
     }
     g.fillStyle = rgbaCss(op.color);
-    g.fillText(line, x, ly);
-    if (op.underline) g.fillRect(x, ly + op.px * 1.02, w, Math.max(1, op.px / 14));
+    for (const [ch, at] of glyphs) g.fillText(ch, at, y);
+    if (op.underline) g.fillRect(x, y + Math.max(1, op.px / 14), widths[i], Math.max(1, op.px / 14));
   });
   g.restore();
 }
@@ -245,12 +337,22 @@ function drawImage(g: CanvasRenderingContext2D, op: ImageOp, images: ImageStore,
     const yd = [y, y + dh, y + h - dh, y + h];
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 3; c++) {
-        const sW = xs[c + 1] - xs[c];
-        const sH = ys[r + 1] - ys[r];
+        // Corners that take the whole texture leave its middle line to stretch between them.
+        const sW = Math.max(xs[c + 1] - xs[c], c === 1 ? 1 : 0);
+        const sH = Math.max(ys[r + 1] - ys[r], r === 1 ? 1 : 0);
         const dW = xd[c + 1] - xd[c];
         const dH = yd[r + 1] - yd[r];
-        if (sW > 0 && sH > 0 && dW > 0 && dH > 0) g.drawImage(src, xs[c], ys[r], sW, sH, xd[c], yd[r], dW, dH);
+        if (sW > 0 && sH > 0 && dW > 0 && dH > 0)
+          g.drawImage(src, Math.min(xs[c], img.width - sW), Math.min(ys[r], img.height - sH), sW, sH, xd[c], yd[r], dW, dH);
       }
+    }
+  } else if (op.tile) {
+    // `tileImage`: the texture at its own size, repeated over the panel (`ImagePanel::PaintBackground`).
+    const pattern = g.createPattern(src, op.tile === 'x' ? 'repeat-x' : op.tile === 'y' ? 'repeat-y' : 'repeat');
+    if (pattern) {
+      pattern.setTransform(new DOMMatrix().translate(x, y).scale(tex.width / img.width, tex.height / img.height));
+      g.fillStyle = pattern;
+      g.fillRect(x, y, w, h);
     }
   } else if (op.native) {
     // Natural size, anchored top-left, clipped to the panel — an ImagePanel without `scaleImage`.
@@ -265,7 +367,7 @@ function drawImage(g: CanvasRenderingContext2D, op: ImageOp, images: ImageStore,
   } else if (op.rotate) {
     const quarter = op.rotate !== 3;
     g.translate(x + w / 2, y + h / 2);
-    g.rotate(op.rotate === 1 ? Math.PI / 2 : op.rotate === 2 ? -Math.PI / 2 : Math.PI);
+    g.rotate(op.rotate === 1 ? -Math.PI / 2 : op.rotate === 2 ? Math.PI / 2 : Math.PI);
     const dw = quarter ? h : w;
     const dh = quarter ? w : h;
     g.drawImage(src, -dw / 2, -dh / 2, dw, dh);

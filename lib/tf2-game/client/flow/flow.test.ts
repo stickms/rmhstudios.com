@@ -40,7 +40,7 @@ const dash = (flow: FlowState, over: Partial<Parameters<typeof buildDashboard>[0
 const kinds = (f: FlowScene) => f.targets.map((t) => (t.action.kind === 'request' ? t.action.request : t.action.kind));
 const press = (f: FlowScene, kind: string, i = 0) => {
   const hit = f.targets.filter((t) => t.action.kind === kind)[i];
-  if (!hit || hit.action.kind === 'request') throw new Error(`no ${kind} button in ${kinds(f).join(', ')}`);
+  if (!hit || hit.action.kind === 'request' || hit.action.kind === 'command') throw new Error(`no ${kind} button in ${kinds(f).join(', ')}`);
   return hit.action;
 };
 const inside = (f: FlowScene) =>

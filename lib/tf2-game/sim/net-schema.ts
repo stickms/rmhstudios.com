@@ -264,6 +264,9 @@ export const NET_PLAYER = registerNetSchema(5, 'player', [
   f('carriedFlag', 'i16'),
   f('observerMode', 'u8'),
   f('observerTarget', 'i16'),
+  /** The Medi Gun's charge in percent and whom it heals, public as in the SDK (DT_WeaponMedigun): the target ID. */
+  f('uber', 'u8'),
+  f('healTarget', 'i16'),
   /** What the player has equipped, public (sim/items/loadout.ts encodeItems): every client renders it. */
   f('items', 'str'),
   /** The active weapon's looping sound (Weapon.loopSound: the minigun's spin, the flamethrower's fire), '' for none. */
@@ -277,13 +280,18 @@ export const NET_PLAYER = registerNetSchema(5, 'player', [
   f('ammo5', 'i16', true),
   f('ammo6', 'i16', true),
   f('lastSlot', 'i8', true),
-  f('respawnAt', 'f32', true),
+  /** The class picked for the next spawn (m_iDesiredPlayerClass). */
+  f('desiredClass', 'u8', true),
+  /** Public as in the SDK's player resource (m_flNextRespawnTime): the match bar counts it down for teammates. */
+  f('respawnAt', 'f32'),
   f('nextRegenAt', 'f32', true),
   f('meter0', 'f32', true),
   f('meter1', 'f32', true),
   f('meter2', 'f32', true),
   f('meter3', 'f32', true),
   f('blastJump', 'u8', true),
+  /** The control point whose capture area the player stands in, -1 for none ("controlpoint_starttouch"). */
+  f('capArea', 'i8', true),
   /** Unlock item state (sim/items/effects.ts packUnlockNet: heads, revenge crits, the charge's melee crit …). */
   f('unlockState', 'u32', true),
   /** A loadout chosen for the current class waits for the next respawn or resupply. */
@@ -373,4 +381,12 @@ export const NET_RULES = registerNetSchema(8, 'rules', [
   f('inSetup', 'bool'),
   f('inOvertime', 'bool'),
   f('mode', 'str'),
+  /** mp_winlimit (0: none): the match bar's round lights. */
+  f('winLimit', 'u8'),
+  /** The round that was won ends the whole map stage, not one part of it (`round_complete`). */
+  f('roundComplete', 'bool'),
+  /** Captures left to the winners of a part (`rounds_remaining`). */
+  f('roundsRemaining', 'u8'),
+  /** The win added a point to the winner's score (not a map that scores per capture). */
+  f('scoreAdded', 'bool'),
 ]);

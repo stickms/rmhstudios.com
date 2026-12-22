@@ -65,6 +65,7 @@ import { BitWriter } from '../net/bitbuf';
 import type { BotDifficulty, ClassChoice, TeamChoice } from '../net/events';
 import { eventIsCosmetic, eventVisibleTo, writeEvent, type StringRefs } from '../net/event-codec';
 import { dispatchExtraCommand } from '../net/extra-commands';
+import { registerPlayerCommands } from './player-commands';
 import { Tf2ServerConsole, type ServerConsolePolicy, type ServerConsoleState } from '../console/tf2-server';
 import type { GraphCatalog } from '../sim/checkpoint/catalog';
 import { captureWorld, CheckpointError, restoreWorld, type WorldCheckpoint } from '../sim/checkpoint/world-state';
@@ -493,6 +494,7 @@ export class Tf2MatchHost implements MatchHost {
 
   constructor(options: MatchOptions, opts: Tf2MatchHostOptions = {}) {
     registerAllSimModules();
+    registerPlayerCommands();
     this.options = options;
     this.opts = opts;
     this.map = opts.world ? opts.world.map : (opts.map ?? null);
@@ -1277,9 +1279,31 @@ export class Tf2MatchHost implements MatchHost {
         deaths: p.stats.deaths,
         assists: p.stats.assists,
         pingMs: human ? human.rtt * 1000 : 0,
+        dominating: p.dominating.size,
       });
     });
     return rows;
+  }
+
+  /** The player's own numbers on the scoreboard (`CTFPlayerShared::m_RoundScoreData`), in `SCORE_STATS` order. */
+  private ownStats(p: Player): number[] {
+    const s = p.stats;
+    return [
+      s.destructions,
+      s.captures,
+      s.defenses,
+      s.dominations,
+      s.revenges,
+      Math.floor(s.healing / 10) * 10,
+      s.invulns,
+      s.teleports,
+      s.headshots,
+      s.backstabs,
+      s.bonusPoints,
+      // CalcPlayerSupportScore; this game keeps no assisted damage or healing.
+      s.bonusPoints * 25,
+      s.damage,
+    ];
   }
 
   private viewEye(p: Player, out: Vec3): Vec3 {
@@ -1383,7 +1407,14 @@ export class Tf2MatchHost implements MatchHost {
           });
       }
     }
-    if (scores) rw.scores(scores);
+    if (scores) {
+      const rules = this.world.rules;
+      const limit = rules.options.timeLimit;
+      rw.scores(
+        scores.map((r) => (r.entity === c.player.id ? { ...r, stats: this.ownStats(c.player) } : r)),
+        limit > 0 ? Math.max(1, rules.mapStartTime + limit * 60) : 0,
+      );
+    }
     for (const e of c.reliable) rw.event(e.bytes, e.bitLength);
     c.reliable = [];
     const reliable = rw.finish();

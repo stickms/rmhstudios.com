@@ -32,7 +32,10 @@ export default function Dashboard({
       buildDashboard({ source: b.source, screen: b.screen, hover: b.hover, flow: state, now: at, inGame }),
     [state, at, inGame],
   );
-  const act = (a: FlowTarget['action']) => (a.kind === 'request' ? onRequest(a.request) : send(a));
+  const act = (a: FlowTarget['action']) => {
+    if (a.kind === 'request') onRequest(a.request);
+    else if (a.kind !== 'command') send(a);
+  };
   const open = state.panels.length > 0;
   return (
     <SceneScreen

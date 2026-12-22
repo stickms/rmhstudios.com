@@ -312,7 +312,8 @@ describe('animation triggers', () => {
         }),
       ),
     ).toEqual(['HudHealthBonusPulse']);
-    // Overheal draining away stops the pulse (and, like any loss of health, flashes the damage animation).
+    // Overheal draining away stops the pulse. Losing health starts nothing else: `DamagedPlayer` is for the
+    // damage the player deals (tf_hud_account.cpp, CDamageAccountPanel::FireGameEvent).
     expect(
       animationEvents(
         state({
@@ -322,7 +323,7 @@ describe('animation triggers', () => {
         }),
         full,
       ),
-    ).toEqual(['HudHealthBonusPulseStop', 'DamagedPlayer']);
+    ).toEqual(['HudHealthBonusPulseStop']);
     expect(
       animationEvents(
         full,
@@ -332,7 +333,11 @@ describe('animation triggers', () => {
           ammoClip: 6,
         }),
       ),
-    ).toEqual(['HudHealthDyingPulse', 'DamagedPlayer']);
+    ).toEqual(['HudHealthDyingPulse']);
+    expect(animationEvents(full, { ...full, events: ['damage'] })).toEqual(['DamagedPlayer']);
+    // HealthDeathWarning is 0.49 of full health: 61 of 125 pulses, 62 does not.
+    expect(animationEvents(full, { ...full, health: 62 })).toEqual([]);
+    expect(animationEvents(full, { ...full, health: 61 })).toEqual(['HudHealthDyingPulse']);
     expect(
       animationEvents(
         state({
@@ -348,8 +353,10 @@ describe('animation triggers', () => {
     expect(
       animationEvents(
         full,
+        // Clip and reserve together: 14 of 38 is under 40% (15.2, rounded), a clip of 1 with a full reserve is not.
         state({
           ammoClip: 1,
+          ammoReserve: 13,
         }),
       ),
     ).toEqual(['HudLowAmmoPulse']);
@@ -380,6 +387,7 @@ describe('animation triggers', () => {
     const dying = state({
       health: 20,
       ammoClip: 1,
+      ammoReserve: 0,
     });
     expect(
       animationEvents(dying, {
@@ -430,6 +438,7 @@ describe('animation triggers', () => {
       state({
         health: 100,
         ammoClip: 1,
+        ammoReserve: 0,
       }),
     )('resource/ui/hudammoweapons.res', 'HudWeaponLowAmmoImage');
     expect(low).toBe(true);

@@ -4266,72 +4266,18 @@ and
   HUD
   until
   then.
-- **What
-  stays
-  the
-  game's
-  own**
-  (made
-  at
-  run
-  time
-  in
-  TF2
-  too):
-  the
-  round
-  timer,
-  control
-  points,
-  flags
-  and
-  cart,
-  kill
-  feed,
-  chat,
-  messages,
-  damage
-  numbers,
-  crosshair,
-  the
-  voice
-  /
-  PDA
-  menus
-  —
-  placed
-  by
-  the
-  HUD's
-  `hudlayout.res`
-  (`layout.ts`).
-  The
-  Engineer's
-  building
-  panels
-  come
-  from
-  the
-  HUD
-  only
-  when
-  it
-  customises
-  them
-  (the
-  base
-  pack
-  lacks
-  most
-  of
-  their
-  textures).
-  Missing
-  textures
-  draw
-  nothing
-  in
-  game.
+- **What TF2's code draws is drawn from the HUD too** (`custom-hud/hud-elements.ts` and the files beside it), placed by
+  `hudlayout.res` and coloured by the schemes:
+  - the kill feed, chat, voice menu, notifications and centre prints (`elements.ts`, `kill-feed.ts`, `chat.ts`), with
+    icons by their `mod_textures.txt` names;
+  - the match bar, clocks, control points, payload track, win panel and round notices (`round.ts` and its parts);
+  - the weapon row, health cross, disguise panel, item meters, target IDs, building panels and PDA menus;
+  - condition overlays, scope, crosshair, damage numbers and wedges (`view-elements.ts`).
+
+  A texture the asset sync has not published yet draws nothing in game. The chat entry stays a real text field.
+- **Known differences from TF2:** 3D parts inside a panel are skipped, every weapon has the default crosshair, and there
+  are no avatars, killstreaks, votes, Eureka menu or chat filters. A payload track shows no hills, and the arena win
+  panel's stats are not networked.
 - **Menus
   follow
   the
@@ -5395,12 +5341,16 @@ The HUD editor's Live mode runs the game with screens a normal session does not 
   in front of the player. `client/mvm-test.ts` scripts the Mann vs. Machine panels; no such mode is simulated.
 - `TF2_TEST_MAPS` (`data/maps.ts`) holds `itemtest`. The map builder publishes it and the HUD test uses it; the hub, the
   server browser and hosted matches do not offer it.
+- The loading screen is `client/flow/loading-screen.ts` there, from the HUD's files; everywhere else it is
+  `menus/Tf2LoadingScreen.tsx`.
+- `server/player-commands.ts` handles the client commands `build`, `destroy`, `disguise`, `lastdisguise` and `dropitem`.
+- Weapons are chosen as with TF2's default `hud_fastswitch 0` (`client/weapon-selection.ts`): a slot key or the wheel
+  opens the row and fire confirms. Touch and gamepad switch at once.
 - `client/target-id.ts` is the player looked at (`hud-state.ts` `target`). `targetid.res` draws it in a custom HUD and
   `tf2/TargetId.tsx` in the built-in one, in every TF2 match.
 - `client/custom-hud/objective.ts` draws the round timer (`hudmatchstatus.res`, `hudobjectivetimepanel.res`) and the
   flags or the bomb (`hudobjectiveflagpanel.res`, `flagstatus.res`) from a custom HUD's files. The compass turns in 3°
-  steps, so turning on the spot redraws the HUD only as often as an arrow moves. Control point icons, the payload track
-  and Valve's match status bar are still the port's own or absent.
+  steps, so turning on the spot redraws the HUD only as often as an arrow moves.
 
 ## Developer console
 
