@@ -502,7 +502,7 @@ ENV DATABASE_URL=${DATABASE_URL} \
 #   1. The pre-paint bundle (lib/prepaint/generated.ts, whose sha256 the CSP carries):
 #      not in git and not made by `pnpm install --ignore-scripts`. The route tree is NOT
 #      generated here: TanStack Start's plugin writes app/routeTree.gen.ts itself at the
-#      start of `vite build` (scripts/gen-route-tree.ts says it writes the same bytes),
+#      start of `vite build` (scripts/gen-route-tree.ts adds only type names, for tsc),
 #      and the island build never imports the router (vite.islands.config.ts aliases it
 #      to a shim; it would fail loudly, the file being absent, if one ever did).
 #   2. The islands (redesign audit B1, vite.islands.config.ts): the site build inlines

@@ -90,7 +90,7 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   (`app/`, `components/`, `hooks/`, feature UI) is the **site project**; tests are the **tests project**. Each imports
   only the projects before it, so lib never imports an endpoint or a component: where it needs one, the layer above
   registers it (`lib/route/route-query.ts` is given its in-process reader by `app/router.tsx`). `pnpm typecheck`
-  builds the six in order and skips a project whose inputs did not change; an import that crosses the wrong way fails
+  builds them in order and skips a project whose inputs did not change; an import that crosses the wrong way fails
   `tsc` (TS6307) and `lib/__tests__/tsconfig-projects.test.ts`, whose failure names the import. A new module that
   belongs in core joins both `tsconfig.core.json`'s `include` and `tsconfig.lib.json`'s `exclude`; a new `*.server.ts`
   inside an engine directory goes in `tsconfig.lib.json`'s `files`, and a test that imports one in
