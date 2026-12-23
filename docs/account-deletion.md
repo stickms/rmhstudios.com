@@ -22,11 +22,11 @@ The `User` row is anonymised in place, never removed, so `onDelete: Cascade` fro
 
 The clearly private leaf tables (birthday, reminders, drafts, saves, history, settings, notifications, and private reading highlights) are erased by `coverageErasureOps` in `lib/account/erasure-coverage.server.ts`.
 
-423 models are classified.
+426 models are classified.
 
 ## Erased
 
-Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 266 models.
+Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 267 models.
 
 | Model | Decision | Reason |
 | --- | --- | --- |
@@ -45,6 +45,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `ArcadeSeedRun` | erase | Daily, seed and basket boards read these rows in `board()` (`lib/arcade/runs.server.ts`), cached 30 s per seed key; the TTL is the drop. |
 | `AvailabilityPollInvitee` | erase | The member's invitation rows on a poll; their answers are `AvailabilityPollResponse`, kept for the poll's integrity. |
 | `AwayMessage` | erase | The away message and its reply markers are the member's own. |
+| `BingoSet` | erase | The member's saved bingo cards; links to the public ones stop opening. |
 | `BlogAnnouncementSeen` | erase | The member's seen markers. |
 | `BracketPick` | erase | Rule 1: the member's own pick'em picks; standings are computed from picks when read, so nobody else's points change. |
 | `BuildComment` | deidentify | Published build comments stay under "Deleted user" (as post comments do); only where the member hid comments is the reference (hiddenById) nulled. |
@@ -299,7 +300,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 
 ## Kept on purpose
 
-Kept for a stated reason: a ledger, an audit trail, another member's record, or published content that stays under "Deleted user" as posts do. 146 models.
+Kept for a stated reason: a ledger, an audit trail, another member's record, or published content that stays under "Deleted user" as posts do. 148 models.
 
 | Model | Decision | Reason |
 | --- | --- | --- |
@@ -479,7 +480,7 @@ Not handled yet, each with the reason it was deferred. Each is a later, reviewab
 
 ## Plain member columns
 
-A model with a column that holds a member's id and no relation to `User` is invisible to the registry above, and no foreign key cascades or nulls it. `PLAIN_MEMBER_COLUMNS` classifies each one with the same decisions plus `not-member` (the column holds something other than a site member's id, such as a Discord id or a worker id); `MEMBER_COLUMN_PATTERN` is the one list of column names that puts a model in this table. `lib/account/__tests__/erasure-plain-columns.test.ts` fails for a model with such a column that is not listed, for an `erase` or `deidentify` entry that `anonymizeAccount` does not carry out, and for a column the entry names that the model does not have. There is no `todo` here. 47 models.
+A model with a column that holds a member's id and no relation to `User` is invisible to the registry above, and no foreign key cascades or nulls it. `PLAIN_MEMBER_COLUMNS` classifies each one with the same decisions plus `not-member` (the column holds something other than a site member's id, such as a Discord id or a worker id); `MEMBER_COLUMN_PATTERN` is the one list of column names that puts a model in this table. `lib/account/__tests__/erasure-plain-columns.test.ts` fails for a model with such a column that is not listed, for an `erase` or `deidentify` entry that `anonymizeAccount` does not carry out, and for a column the entry names that the model does not have. There is no `todo` here. 49 models.
 
 | Model | Columns | Decision | Reason |
 | --- | --- | --- | --- |
@@ -495,8 +496,8 @@ A model with a column that holds a member's id and no relation to `User` is invi
 | `CommunityMemberEvent` | `userId` | deidentify | The membership history keeps its counts and loses the person: `userId` is optional and is nulled (sprint 03 15). |
 | `CommunityMemberNote` | `subjectId`, `authorId`, `deletedById` | erase and deidentify | A moderator's note about a member is the moderators' record, so a note the erased member wrote stays without its author; a note about the erased member is theirs to have gone (sprint 06 02). This changes the default of `keep`: the code already did both. The open owner decision about moderator notes in the export is not touched. Scope: notes about the member (`subjectId`); where the member wrote or deleted a note about someone else, the reference is nulled and the note stays. |
 | `CommunityModAction` | `actorId`, `targetUserId` | deidentify | The mod log keeps the action as "a deleted member" with the moderator's own reason text: both columns are optional and are nulled (sprint 03 14). |
-| `DeadlockStackMember` | `addedById` | deidentify | The RMH Stack list in the Deadlock tracker stays; the admin who added a member is nulled (`addedById` is optional; nothing shows it). |
 | `DeadlockSettings` | `updatedById` | deidentify | The Deadlock tracker's single settings row (the impact weights) stays; the admin who last saved it is nulled (`updatedById` is optional; nothing shows it). |
+| `DeadlockStackMember` | `addedById` | deidentify | The RMH Stack list in the Deadlock tracker stays; the admin who added a member is nulled (`addedById` is optional; nothing shows it). |
 | `DiscordAlexCaretaker` | `userId` | not-member | A Discord user id (the caretaking tally of the Discord bot), not a site account; the Discord bot's own data policy covers it. |
 | `DiscordChatSession` | `discordUserId` | not-member | A Discord user id (the bot's chat session), not a site account; the Discord bot's own data policy covers it. |
 | `DoctrineIncident` | `firstReporterId` | deidentify | The incident stays as the game's record; who reported it first is nulled (`firstReporterId` is optional and no reader shows it). |

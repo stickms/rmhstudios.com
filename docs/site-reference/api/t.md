@@ -90,6 +90,8 @@ See the [API inventory](../api.md) for how to read the tables.
 | Route | Methods | Source |
 | ----- | ------- | ------ |
 | `/api/toolbox/bingo-ai` | `POST` | `lib/toolbox/api/toolbox.bingo-ai.server.ts` |
+| `/api/toolbox/bingo-sets` | `GET` `POST` | `lib/toolbox/api/toolbox.bingo-sets.server.ts` |
+| `/api/toolbox/bingo-sets/:id` | `DELETE` `GET` `PUT` | `lib/toolbox/api/toolbox.bingo-sets.$id.server.ts` |
 | `/api/toolbox/regex-ai` | `POST` | `lib/toolbox/api/toolbox.regex-ai.server.ts` |
 | `/api/toolbox/social` | `POST` | `lib/toolbox/api/toolbox.social.server.ts` |
 | `/api/toolbox/social/files` | `POST` | `lib/toolbox/api/toolbox.social.files.server.ts` |

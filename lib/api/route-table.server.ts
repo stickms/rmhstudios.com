@@ -1274,6 +1274,8 @@ import { route as r_lib_themes_api_themes_shop } from '@/lib/themes/api/themes.s
 import { route as r_lib_discovery_api_tips_leaderboard } from '@/lib/discovery/api/tips.leaderboard.server';
 import { route as r_lib_quests_api_today } from '@/lib/quests/api/today.server';
 import { route as r_lib_toolbox_api_toolbox_bingo_ai } from '@/lib/toolbox/api/toolbox.bingo-ai.server';
+import { route as r_lib_toolbox_api_toolbox_bingo_sets } from '@/lib/toolbox/api/toolbox.bingo-sets.server';
+import { route as r_lib_toolbox_api_toolbox_bingo_sets_id } from '@/lib/toolbox/api/toolbox.bingo-sets.$id.server';
 import { route as r_lib_toolbox_api_toolbox_regex_ai } from '@/lib/toolbox/api/toolbox.regex-ai.server';
 import { route as r_lib_toolbox_api_toolbox_social } from '@/lib/toolbox/api/toolbox.social.server';
 import { route as r_lib_toolbox_api_toolbox_social_files } from '@/lib/toolbox/api/toolbox.social.files.server';
@@ -2673,6 +2675,8 @@ const API_ROUTES_T: readonly ApiRoute[] = [
   r_lib_discovery_api_tips_leaderboard, // /api/tips/leaderboard
   r_lib_quests_api_today, // /api/today
   r_lib_toolbox_api_toolbox_bingo_ai, // /api/toolbox/bingo-ai
+  r_lib_toolbox_api_toolbox_bingo_sets, // /api/toolbox/bingo-sets
+  r_lib_toolbox_api_toolbox_bingo_sets_id, // /api/toolbox/bingo-sets/$id
   r_lib_toolbox_api_toolbox_regex_ai, // /api/toolbox/regex-ai
   r_lib_toolbox_api_toolbox_social, // /api/toolbox/social
   r_lib_toolbox_api_toolbox_social_files, // /api/toolbox/social/files

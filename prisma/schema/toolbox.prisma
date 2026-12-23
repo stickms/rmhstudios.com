@@ -1,0 +1,18 @@
+// Toolbox (/tools): what a member keeps on their account.
+
+/// A set of bingo cards. The cards are never stored: they are dealt from `setup` and its seed (lib/toolbox/bingo.ts).
+model BingoSet {
+  /// The code in the share link.
+  id        String   @id @db.VarChar(10)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String   @default("") @db.VarChar(80)
+  /// Anyone with the link can open it. Off: only its owner can.
+  public    Boolean  @default(false)
+  /// Only the settings that differ from the defaults (`storedSetup`).
+  setup     Json
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("bingo_set")
+}

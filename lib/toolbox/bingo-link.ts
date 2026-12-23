@@ -1,21 +1,15 @@
 /**
- * Share links for a set of bingo cards. The whole setup, word list included, is deflated into the part of the address
- * after `#`, which a browser never sends to a server: a link works for anyone and nothing is stored.
+ * Links made before sets were saved to an account carry the whole set in the address, deflated. The page no longer makes
+ * them; this opens the ones already sent.
  */
 
-import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
+import { inflateSync, strFromU8 } from 'fflate';
 import { parseSetup, type BingoSetup } from '@/lib/toolbox/bingo';
 
 /** Longer than any list the tool accepts packs to; anything longer did not come from here. */
 const MAX_PACKED = 60_000;
 /** A real setup is at most about 40,000 characters. The buffer stops a hostile link from inflating without end. */
 const MAX_UNPACKED = 256 * 1024;
-
-export function packSetup(setup: BingoSetup): string {
-  let binary = '';
-  for (const byte of deflateSync(strToU8(JSON.stringify(setup)), { level: 9 })) binary += String.fromCharCode(byte);
-  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-}
 
 /** The setup in a packed string, or null when it is not one. */
 export function unpackSetup(packed: string): BingoSetup | null {

@@ -35,5 +35,7 @@ export async function exportSprint15(userId: string): Promise<Record<string, unk
     researchHighlights: await (await import('@/lib/rmh-research/highlights/highlights.server')).exportHighlightsForAccount(userId),
     // RMH Research: weekly watches on keywords and topics, with the papers each has emailed
     researchWatches: await (await import('@/lib/rmh-research/watch/watches.server')).exportWatchesForAccount(userId),
+    // Toolbox: saved bingo card sets
+    bingoSets: await (await import('@/lib/toolbox/bingo-sets.server')).exportBingoSets(userId),
   };
 }

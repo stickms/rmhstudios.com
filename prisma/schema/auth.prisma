@@ -346,6 +346,7 @@ model User {
 
   // Layout preferences (sidebar pin/hide + home widget stack), synced (§15)
   layoutPreference LayoutPreference?
+  bingoSets        BingoSet[]
 
   // Keyboard shortcut mode and remaps (WCAG 2.1.4)
   keyboardPreference KeyboardPreference?
