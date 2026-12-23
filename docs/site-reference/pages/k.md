@@ -15,4 +15,5 @@ Games, apps and standalone pages that intentionally render without the site shel
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
 | `/kaikaidebtcounter` | The Kaikai Debt Counter | public | `app/routes/kaikaidebtcounter.tsx` |
+| `/keelsong` | — | public | `app/routes/keelsong.tsx` |
 | `/kowloon-knockout` | — | public | `app/routes/kowloon-knockout/index.tsx` |

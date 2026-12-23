@@ -180,6 +180,10 @@ const ALLOWED: Readonly<
     count: 1,
     reason: HUB_HOUSEKEEPING,
   },
+  'features/keelsong/server/handlers.ts': {
+    count: 1,
+    reason: GAME_TICK,
+  },
   'features/laundry-sort/server/handlers.ts': {
     count: 3,
     reason: GAME_TICK,

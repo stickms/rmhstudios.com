@@ -300,6 +300,8 @@ const ALLOW = new Set<string>([
   'components/library/LibraryReveal.tsx',
   'components/library/UploadModal.tsx',
   'components/neon-driftway/NeonDriftwayGame.tsx',
+  // Keelsong: the game loop. Cancelled on unmount and while the tab is hidden; a paused solo game draws nothing.
+  'features/keelsong/ui/KeelsongGame.tsx',
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
   'components/rmhfashion/FashionStage.tsx',

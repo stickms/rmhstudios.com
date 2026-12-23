@@ -136,6 +136,9 @@
 @source not "../components/lights-out/LightsOutDiscordActivity.tsx";
 @source not "../components/lights-out/FewestMovesToday.tsx";
 @source not "../components/neon-driftway";
+@source not "../features/keelsong/engine";
+@source not "../features/keelsong/ui";
+@source not "../features/keelsong/server";
 @source not "../features/nightrail/engine";
 @source not "../features/nightrail/ui";
 @source not "../features/rmhcharacters/engine";
@@ -408,6 +411,7 @@
 @source not "./routes/kowloon-knockout";
 @source not "./routes/laundry-sort.tsx";
 @source not "./routes/neon-driftway.tsx";
+@source not "./routes/keelsong.tsx";
 @source not "./routes/nightrail.tsx";
 @source not "./routes/replays.$id.tsx";
 @source not "./routes/rmh-capital.tsx";
