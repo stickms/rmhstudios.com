@@ -34,9 +34,13 @@ export function BingoTool() {
             notice={
               bingo.badLink && (
                 <FieldError>
-                  {t('bingo-bad-link', {
-                    defaultValue: 'That link is incomplete, so its cards could not be opened. Ask for it again.',
-                  })}
+                  {bingo.badLink === 'missing'
+                    ? t('bingo-link-missing', {
+                        defaultValue: 'That set is private or no longer exists. Ask for a new link.',
+                      })
+                    : t('bingo-link-failed', {
+                        defaultValue: 'That set could not be opened. Check your connection and reload the page.',
+                      })}
                 </FieldError>
               )
             }

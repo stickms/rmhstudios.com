@@ -2,7 +2,7 @@
  * Bingo cards for the Toolbox: word cards (3 by 3 to 5 by 5), American 75-ball cards and British 90-ball tickets.
  *
  * A set of cards is a pure function of its setup and `seed`: nothing stores the cards themselves, so a reload, a
- * second device opening the share link and the caller checking a winner all rebuild the same ones. Card `i` never
+ * second device opening a saved set and the caller checking a winner all rebuild the same ones. Card `i` never
  * depends on how many cards were asked for, so printing ten more keeps the ones already handed out.
  *
  * The order of calls is separate and never derived from the seed: every draw comes from `crypto` (lib/toolbox/random.ts).
@@ -42,6 +42,7 @@ export interface BingoSetup {
   seed: string;
 }
 
+/** Saved sets leave out what equals these (`storedSetup`), so changing one changes every set saved without it. */
 export const DEFAULT_SETUP: BingoSetup = {
   kind: 'words',
   title: '',
@@ -149,7 +150,7 @@ function ticketColumn(c: number): number[] {
 /** Three rows of nine: five numbers in every row, one to three in every column, rising down the column. */
 function ticket90(source: WordSource): BingoCard {
   const counts = Array.from({ length: 9 }, () => 1);
-  for (let left = 6; left > 0; ) {
+  for (let left = 6; left > 0;) {
     const c = randomInt(9, source);
     if ((counts[c] ?? 3) >= 3) continue;
     counts[c] = (counts[c] ?? 0) + 1;
@@ -352,7 +353,11 @@ export function wrapText(
  */
 export function fitText(
   text: string,
-  { max = 0.23, height = 1, measure = estimateWidth }: { max?: number; height?: number; measure?: (s: string) => number } = {},
+  {
+    max = 0.23,
+    height = 1,
+    measure = estimateWidth,
+  }: { max?: number; height?: number; measure?: (s: string) => number } = {},
 ): FittedText {
   const fits = FIT_STEPS.filter((size) => size <= max);
   // First without cutting any word, then allowing it.
@@ -373,7 +378,7 @@ export function fitText(
 
 /* ── Saved and shared setups ──────────────────────────────────────────────────────────────────────────────────── */
 
-const oneOf = <T,>(options: readonly T[], value: unknown, fallback: T): T =>
+const oneOf = <T>(options: readonly T[], value: unknown, fallback: T): T =>
   options.includes(value as T) ? (value as T) : fallback;
 const str = (value: unknown, max: number, fallback = ''): string =>
   typeof value === 'string' ? value.slice(0, max) : fallback;
@@ -395,6 +400,18 @@ export function parseSetup(value: unknown): BingoSetup {
     goal: oneOf(BINGO_GOALS, o.goal, DEFAULT_SETUP.goal),
     seed: typeof o.seed === 'string' && /^[a-z0-9]{1,16}$/.test(o.seed) ? o.seed : DEFAULT_SETUP.seed,
   };
+}
+
+/** What a saved set keeps of its setup: what its kind uses and the defaults do not say. The title has its own column. */
+export function storedSetup(setup: BingoSetup): Partial<BingoSetup> {
+  const { kind, seed, header, cards, accent, goal } = setup;
+  const used: Partial<BingoSetup> = { kind, seed, header, cards, accent, goal };
+  if (kind === 'words') Object.assign(used, { size: setup.size, text: parseBingoItems(setup.text).join('\n') });
+  if (hasFreeSquare({ ...setup, free: true })) used.free = setup.free;
+  if (hasFreeSquare(setup)) used.freeText = setup.freeText;
+  return Object.fromEntries(
+    Object.entries(used).filter(([key, value]) => key === 'seed' || value !== DEFAULT_SETUP[key as keyof BingoSetup]),
+  );
 }
 
 /** A game in progress: the calls so far and the squares marked on each card, for one `dealKey`. */
@@ -422,18 +439,27 @@ export function parsePlay(value: unknown): BingoPlay {
   };
 }
 
-/* ── Share links (packing is in bingo-link.ts, loaded only when needed) ───────────────────────────────────────────── */
+/* ── Share links ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/** `#set=…`, with the card to open when the link is for one player. */
-export function bingoHash(packed: string, card?: number): string {
-  return `#set=${packed}${card === undefined ? '' : `&card=${card + 1}`}`;
+/** A saved set's id: ten characters without look-alikes. */
+export const BINGO_ID_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
+export const BINGO_ID_LENGTH = 10;
+
+/** The part of a link after `#`: the set, and one card of it (counted from 1) when it is for a player. */
+export function bingoHash(id: string, card?: number): string {
+  return `#${id}${card === undefined ? '' : `-${card + 1}`}`;
 }
 
-/** The packed set in an address's hash and the card it points at (counted from 0), or null for any other hash. */
-export function readBingoHash(hash: string): { packed: string; card: number | null } | null {
+/**
+ * The set an address's hash points at and the card in it (counted from 0), or null for any other hash. `packed` is a
+ * link from before sets were saved, which carries the whole set itself (bingo-link.ts).
+ */
+export function readBingoHash(hash: string): { id: string; packed: boolean; card: number | null } | null {
+  const cardOf = (value: string | null | undefined) =>
+    value && /^[1-9]\d{0,2}$/.test(value) ? Number(value) - 1 : null;
+  const saved = /^#([2-9a-hjkmnp-z]{10})(?:-(\d+))?$/.exec(hash);
+  if (saved?.[1]) return { id: saved[1], packed: false, card: cardOf(saved[2]) };
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const packed = params.get('set');
-  if (!packed) return null;
-  const card = Number(params.get('card'));
-  return { packed, card: Number.isInteger(card) && card >= 1 ? card - 1 : null };
+  return packed ? { id: packed, packed: true, card: cardOf(params.get('card')) } : null;
 }

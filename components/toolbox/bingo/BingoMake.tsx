@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Download, FileArchive, Link2, Printer, Shuffle } from 'lucide-react';
+import { Download, FileArchive, Printer, Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FieldError, ToolSwitch } from '@/components/toolbox/ToolFrame';
 import { LabeledInput } from '@/components/toolbox/fields';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
-import { CopyButton } from '@/components/ui/copy-button';
 import { FilterChips } from '@/components/ui/filter-chips';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,7 +12,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { downloadBlob, safeFileName } from '@/lib/shared/download';
 import {
   BINGO_LIMITS,
-  bingoHash,
   hasFreeSquare,
   itemsNeeded,
   newSeed,
@@ -26,7 +24,9 @@ import { BingoCardView } from './BingoCardView';
 import { BingoPager } from './BingoPager';
 import { BingoPrint, pageLayouts } from './BingoPrint';
 import { BingoField, BingoSection } from './BingoSection';
-import { usePackedSetup, type Bingo } from './use-bingo';
+import { BingoSets } from './BingoSets';
+import { BingoShare } from './BingoShare';
+import type { Bingo } from './use-bingo';
 
 /** A text field that takes the direction of what is typed in it. */
 function CardText({
@@ -108,7 +108,6 @@ export function BingoMake({ bingo, notice }: { bingo: Bingo; notice?: ReactNode 
   const needed = itemsNeeded(setup);
   const short = words ? needed - pool.length : 0;
   const card = cards[index];
-  const packed = usePackedSetup(setup, bingo.ready && cards.length > 0);
 
   const layouts = pageLayouts(setup.kind);
   const [layoutIndex, setLayoutIndex] = useState(0);
@@ -206,7 +205,10 @@ export function BingoMake({ bingo, notice }: { bingo: Bingo; notice?: ReactNode 
         const { buildArchive } = await import('@/lib/toolbox/convert/archive');
         const files = [];
         for (let i = 0; i < cards.length; i++) {
-          files.push({ name: `${fileStem} ${i + 1}.png`, data: new Uint8Array(await (await picture(i)).arrayBuffer()) });
+          files.push({
+            name: `${fileStem} ${i + 1}.png`,
+            data: new Uint8Array(await (await picture(i)).arrayBuffer()),
+          });
         }
         // Level 0: a PNG is compressed already.
         const [zip] = buildArchive(files, 'zip', 0);
@@ -219,11 +221,10 @@ export function BingoMake({ bingo, notice }: { bingo: Bingo; notice?: ReactNode 
     }
   };
 
-  const linkTo = (hash: string) => `${window.location.origin}/tools/bingo${hash}`;
-
   return (
     <>
       {notice}
+      <BingoSets bingo={bingo} />
       <FilterChips
         className="-mt-2"
         aria-label={t('bingo-kind', { defaultValue: 'Kind of card' })}
@@ -355,99 +356,77 @@ export function BingoMake({ bingo, notice }: { bingo: Bingo; notice?: ReactNode 
       </BingoSection>
 
       {card && (
-        <>
-          <BingoSection
-            bare
-            title={t('bingo-preview', { defaultValue: 'Preview' })}
-            action={
-              <Button variant="default" size="sm" onClick={() => void reshuffle()}>
-                <Shuffle aria-hidden />
-                {t('bingo-shuffle', { defaultValue: 'Shuffle cards' })}
-              </Button>
-            }
-          >
-            <div className="bingo-play" data-wide={card.cols === 9 || undefined}>
-              <BingoCardView card={card} index={index} setup={setup} />
-            </div>
-            <BingoPager index={index} count={cards.length} onChange={bingo.setIndex} />
-          </BingoSection>
+        <BingoSection
+          bare
+          title={t('bingo-preview', { defaultValue: 'Preview' })}
+          action={
+            <Button variant="default" size="sm" onClick={() => void reshuffle()}>
+              <Shuffle aria-hidden />
+              {t('bingo-shuffle', { defaultValue: 'Shuffle cards' })}
+            </Button>
+          }
+        >
+          <div className="bingo-play" data-wide={card.cols === 9 || undefined}>
+            <BingoCardView card={card} index={index} setup={setup} />
+          </div>
+          <BingoPager index={index} count={cards.length} onChange={bingo.setIndex} />
+        </BingoSection>
+      )}
 
-          <BingoSection title={t('bingo-share-section-2', { defaultValue: 'Print and share' })}>
-            <BingoField label={t('bingo-per-page', { defaultValue: 'Cards on a page' })}>
-              <FilterChips
-                aria-label={t('bingo-per-page', { defaultValue: 'Cards on a page' })}
-                value={String(layout.perPage)}
-                onChange={(value) => setLayoutIndex(layouts.findIndex((l) => String(l.perPage) === value))}
-                chips={layouts.map((l) => ({ id: String(l.perPage), label: String(l.perPage) }))}
-              />
-            </BingoField>
-            <ToolSwitch
-              label={t('bingo-call-list', { defaultValue: 'Add a call list' })}
-              hint={t('bingo-call-list-hint', { defaultValue: 'A last page for the caller to tick off' })}
-              checked={callList}
-              onCheckedChange={setCallList}
+      <BingoShare bingo={bingo} />
+
+      {card && (
+        <BingoSection title={t('bingo-print-section', { defaultValue: 'Print and download' })}>
+          <BingoField label={t('bingo-per-page', { defaultValue: 'Cards on a page' })}>
+            <FilterChips
+              aria-label={t('bingo-per-page', { defaultValue: 'Cards on a page' })}
+              value={String(layout.perPage)}
+              onChange={(value) => setLayoutIndex(layouts.findIndex((l) => String(l.perPage) === value))}
+              chips={layouts.map((l) => ({ id: String(l.perPage), label: String(l.perPage) }))}
             />
-            <div>
-              <Button variant="primary" onClick={() => setPrinting({ cards, run: lastRun.current + 1 })}>
-                <Printer aria-hidden />
-                {t('bingo-print', { defaultValue: 'Print or save PDF' })}
+          </BingoField>
+          <ToolSwitch
+            label={t('bingo-call-list', { defaultValue: 'Add a call list' })}
+            hint={t('bingo-call-list-hint', { defaultValue: 'A last page for the caller to tick off' })}
+            checked={callList}
+            onCheckedChange={setCallList}
+          />
+          <div>
+            <Button variant="primary" onClick={() => setPrinting({ cards, run: lastRun.current + 1 })}>
+              <Printer aria-hidden />
+              {t('bingo-print', { defaultValue: 'Print or save PDF' })}
+            </Button>
+          </div>
+          <div className="flex flex-col gap-3 border-t border-site-border pt-5">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="default"
+                loading={saving === 'png'}
+                disabled={saving !== null}
+                onClick={() => void save('png')}
+              >
+                <Download aria-hidden />
+                {t('bingo-png', { defaultValue: 'This card (PNG)' })}
+              </Button>
+              <Button
+                variant="default"
+                loading={saving === 'zip'}
+                disabled={saving !== null}
+                onClick={() => void save('zip')}
+              >
+                <FileArchive aria-hidden />
+                {t('bingo-zip', { defaultValue: 'All cards (ZIP)' })}
               </Button>
             </div>
-            <div className="flex flex-col gap-3 border-t border-site-border pt-5">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="default"
-                  loading={saving === 'png'}
-                  disabled={saving !== null}
-                  onClick={() => void save('png')}
-                >
-                  <Download aria-hidden />
-                  {t('bingo-png', { defaultValue: 'This card (PNG)' })}
-                </Button>
-                <Button
-                  variant="default"
-                  loading={saving === 'zip'}
-                  disabled={saving !== null}
-                  onClick={() => void save('zip')}
-                >
-                  <FileArchive aria-hidden />
-                  {t('bingo-zip', { defaultValue: 'All cards (ZIP)' })}
-                </Button>
-                <CopyButton
-                  variant="default"
-                  size="default"
-                  icon={Link2}
-                  value={packed ? linkTo(bingoHash(packed, index)) : ''}
-                  disabled={!packed}
-                >
-                  {t('bingo-link-card', { defaultValue: 'Link to card {{n}}', n: index + 1 })}
-                </CopyButton>
-                <CopyButton
-                  variant="default"
-                  size="default"
-                  icon={Link2}
-                  value={packed ? linkTo(bingoHash(packed)) : ''}
-                  disabled={!packed}
-                >
-                  {t('bingo-link-set', { defaultValue: 'Link to the set' })}
-                </CopyButton>
-              </div>
-              {saveFailed && (
-                <FieldError>
-                  {t('bingo-save-error', {
-                    defaultValue: 'The picture could not be made. Try again, or print the card to a PDF.',
-                  })}
-                </FieldError>
-              )}
-              <p className="t-meta">
-                {t('bingo-share-note', {
-                  defaultValue:
-                    'Send each player a card link to play on their phone. A link holds the whole set, so anyone with it can see every card. We do not store it.',
+            {saveFailed && (
+              <FieldError>
+                {t('bingo-save-error', {
+                  defaultValue: 'The picture could not be made. Try again, or print the card to a PDF.',
                 })}
-              </p>
-            </div>
-          </BingoSection>
-        </>
+              </FieldError>
+            )}
+          </div>
+        </BingoSection>
       )}
 
       {printing && printing.cards === cards && (

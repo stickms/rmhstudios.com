@@ -130,6 +130,7 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
       "Rule 2: the member's interaction with someone else's thing, shown to others only as an aggregate (counts go through quiet counts); the row is needed for the aggregate's integrity.",
   },
   AwayMessage: { decision: 'erase', reason: "The away message and its reply markers are the member's own." },
+  BingoSet: { decision: 'erase', reason: "The member's saved bingo cards; links to the public ones stop opening." },
   BlogAnnouncementSeen: {
     decision: 'erase',
     reason: "The member's seen markers.",
