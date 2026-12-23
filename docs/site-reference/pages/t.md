@@ -20,6 +20,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools` | Toolbox | public | `app/routes/_site/tools/index.tsx` |
 | `/tools/age` | Age and Birthday Calculator | public | `app/routes/_site/tools/age.tsx` |
 | `/tools/base` | Number Base Converter | public | `app/routes/_site/tools/base.tsx` |
+| `/tools/bingo` | Bingo Card Maker and Caller, Free and Printable | public | `app/routes/_site/tools/bingo.tsx` |
 | `/tools/calc` | Calculator Scratchpad | public | `app/routes/_site/tools/calc.tsx` |
 | `/tools/case` | Case Converter | public | `app/routes/_site/tools/case.tsx` |
 | `/tools/ciphers` | Morse, NATO, ROT13 and Caesar Cipher | public | `app/routes/_site/tools/ciphers.tsx` |
