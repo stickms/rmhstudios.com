@@ -22,11 +22,11 @@ The `User` row is anonymised in place, never removed, so `onDelete: Cascade` fro
 
 The clearly private leaf tables (birthday, reminders, drafts, saves, history, settings, notifications, and private reading highlights) are erased by `coverageErasureOps` in `lib/account/erasure-coverage.server.ts`.
 
-426 models are classified.
+427 models are classified.
 
 ## Erased
 
-Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 267 models.
+Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 268 models.
 
 | Model | Decision | Reason |
 | --- | --- | --- |
@@ -45,7 +45,8 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `ArcadeSeedRun` | erase | Daily, seed and basket boards read these rows in `board()` (`lib/arcade/runs.server.ts`), cached 30 s per seed key; the TTL is the drop. |
 | `AvailabilityPollInvitee` | erase | The member's invitation rows on a poll; their answers are `AvailabilityPollResponse`, kept for the poll's integrity. |
 | `AwayMessage` | erase | The away message and its reply markers are the member's own. |
-| `BingoSet` | erase | The member's saved bingo cards; links to the public ones stop opening. |
+| `BingoSet` | erase | The member's bingo sets, with the list of people each was shared with; their links stop opening. |
+| `BingoSetMember` | erase | The member's place on bingo sets others shared with them. |
 | `BlogAnnouncementSeen` | erase | The member's seen markers. |
 | `BracketPick` | erase | Rule 1: the member's own pick'em picks; standings are computed from picks when read, so nobody else's points change. |
 | `BuildComment` | deidentify | Published build comments stay under "Deleted user" (as post comments do); only where the member hid comments is the reference (hiddenById) nulled. |

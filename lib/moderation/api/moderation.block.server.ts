@@ -7,6 +7,7 @@ import { invalidateFollowingIds } from '@/lib/social/follow-graph.server';
 import { invalidateAudience, recordFollowEvent } from '@/lib/social/follow-events.server';
 import { clearRepostMuteForBlock, invalidateRepostMutes } from '@/lib/feed/repost-mutes.server';
 import { endEditingBetween } from '@/lib/study/deck-editors.server';
+import { endBingoSharing } from '@/lib/toolbox/bingo-sets.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { listMembersLockKey } from '@/lib/lists/lists.server';
 import { toggleAction } from '@/lib/moderation/blocked-muted-schema';
@@ -89,6 +90,7 @@ export const route = apiRoute('/api/moderation/block', {
         // A block already hides everything, so the blocker's "reposts off" row for this person is dead weight.
         await clearRepostMuteForBlock(tx, blockerId, blockedId);
         await endEditingBetween(tx, blockerId, blockedId);
+        await endBingoSharing(tx, blockerId, blockedId);
         const edges = await tx.follow.findMany({
           where: {
             OR: [

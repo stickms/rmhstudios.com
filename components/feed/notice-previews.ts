@@ -1277,6 +1277,19 @@ export function noticeText(
         ...values,
       });
 
+    case 'bingo-set-edit':
+      return t('notice-bingo-set-edit', {
+        ns: 'notice-language',
+        defaultValue: '{{name}} invited you to edit a bingo set',
+        ...values,
+      });
+    case 'bingo-set-view':
+      return t('notice-bingo-set-view', {
+        ns: 'notice-language',
+        defaultValue: '{{name}} shared a bingo set with you',
+        ...values,
+      });
+
     // s11-12 type-challenges
     case 'type-challenge-received':
       return t('notice-type-challenge-received', {

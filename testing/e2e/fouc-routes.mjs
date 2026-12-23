@@ -528,6 +528,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of a custom feed page.',
   },
+  '/tools/bingo/$id': {
+    path: '/tools/bingo/fouc-audit',
+    fidelity: 'shell',
+    why: 'Unknown bingo set: the page shell with its cannot-open state, fetched client-side.',
+  },
   '/series/$id': {
     path: '/series/fouc-audit',
     fidelity: 'shell',

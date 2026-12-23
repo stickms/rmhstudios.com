@@ -103,6 +103,7 @@ export function MyReportsPanel() {
     // Sprint 11 (docs/autonomous/sprint-11/plan.md §Anchors)
     // s11-05 lights-out-maker
     'lights-out-board': t('kind-lights-out-board', { defaultValue: 'Lights Out board' }),
+    'bingo-set': t('kind-bingo-set', { defaultValue: 'Bingo set' }),
     // s11-07 studio-share
     'studio-share': t('kind-studio-share', { defaultValue: 'Shared Studio project' }),
     // s12-16 member-reports
@@ -164,6 +165,7 @@ export function MyReportsPanel() {
     // Sprint 11 (docs/autonomous/sprint-11/plan.md §Anchors)
     // s11-05 lights-out-maker
     'lights-out-board': t('gone-lights-out-board', { defaultValue: 'A Lights Out board that is no longer available' }),
+    'bingo-set': t('gone-bingo-set', { defaultValue: 'A bingo set that is no longer available' }),
     // s11-07 studio-share
     'studio-share': t('gone-studio-share', { defaultValue: 'A shared Studio project that is no longer available' }),
     // s12-16 member-reports

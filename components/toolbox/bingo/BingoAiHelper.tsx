@@ -92,7 +92,7 @@ export function BingoAiHelper({ items, needed, onAnswer }: BingoAiHelperProps) {
           <div className="flex flex-wrap gap-2">
             {items.length > 0 ? (
               <>
-                <Button type="submit" variant="primary" loading={busy === 'add'} disabled={!ready}>
+                <Button type="submit" variant="default" loading={busy === 'add'} disabled={!ready}>
                   <Sparkles aria-hidden />
                   {t('bingo-ai-add', { defaultValue: 'Add squares' })}
                 </Button>
@@ -107,7 +107,7 @@ export function BingoAiHelper({ items, needed, onAnswer }: BingoAiHelperProps) {
                 </Button>
               </>
             ) : (
-              <Button type="submit" variant="primary" loading={busy !== null} disabled={!ready}>
+              <Button type="submit" variant="default" loading={busy !== null} disabled={!ready}>
                 <Sparkles aria-hidden />
                 {t('bingo-ai-write', { defaultValue: 'Write squares' })}
               </Button>

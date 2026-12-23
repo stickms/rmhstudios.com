@@ -639,7 +639,10 @@ const BUDGETS = {
   // body) for the /tools/downloader route record (path, title, description, its page chunk's preload list) and the
   // shared chunk table it renumbers. CI measured 857.0 KB against 855.0 KB for main, plus about 550 B headroom. The
   // link and post readers, the music step and the converter queue stay lazy page chunks.
-  entryRaw: 878_100,
+  // Bingo sets (2026-12-23): entry RAISED 878,100 -> 878,900 B (+800, OPT-01, named in the PR body) for the
+  // /tools/bingo/$id route record: its path, its noindex head and its `card` and `tab` search reader. CI measured 857.7 KB
+  // against 857.5 KB, plus about 600 B headroom. The library, the editor and the sharing dialog stay lazy page chunks.
+  entryRaw: 878_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -773,7 +776,9 @@ const BUDGETS = {
   // named in the PR body) for the same entry bytes; a plain `vite build` measured 1071.0 KB against 1068.1 KB for main.
   // Toolbox social media downloader (2026-12-23): critical path RAISED 1,097,900 -> 1,100,100 B raw (+2,200, OPT-01,
   // named in the PR body) for the same entry bytes; CI measured 1073.4 KB against 1071.4 KB for main.
-  criticalPathRaw: 1_100_100, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // Bingo sets (2026-12-23): critical path RAISED 1,100,100 -> 1,100,900 B raw (+800, OPT-01, named in the PR body) for
+  // the same route record; CI measured 1074.1 KB against 1074.3 KB, so it was within 200 B of the line.
+  criticalPathRaw: 1_100_900, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -883,7 +888,9 @@ const BUDGETS = {
   // for the same bytes as entryRaw's note; measured 274.3 KB against 273.2 KB locally, and CI reads up to 300 B higher.
   // Steam store, library and store pages (2026-12-22): critical path brotli RAISED 281,700 -> 282,300 B (+600, OPT-01, named
   // in the PR body) for the same entry bytes; a plain `vite build` measured 275.1 KB, on the old line.
-  criticalPathBrotli: 282_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Bingo sets (2026-12-23): critical path RAISED 282,300 -> 282,700 B brotli (+400, OPT-01, named in the PR body) for the
+  // same route record; CI measured 275.7 KB, tens of bytes over.
+  criticalPathBrotli: 282_700, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

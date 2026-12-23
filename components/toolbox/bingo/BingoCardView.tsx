@@ -51,11 +51,7 @@ export const BingoCardView = memo(function BingoCardView({
             {header}
           </div>
         )}
-        <div
-          role="table"
-          dir="ltr"
-          aria-label={t('bingo-card-n', { defaultValue: 'Card {{n}}', n: index + 1 })}
-        >
+        <div role="table" dir="ltr" aria-label={t('bingo-card-n', { defaultValue: 'Card {{n}}', n: index + 1 })}>
           {letters && (
             <div role="row" className="bingo-card__row">
               {letters.map((letter, i) => (
@@ -70,7 +66,8 @@ export const BingoCardView = memo(function BingoCardView({
               <div key={r} role="row" className="bingo-card__row">
                 {card.cells.slice(r * card.cols, (r + 1) * card.cols).map((cell, c) => {
                   const i = r * card.cols + c;
-                  if (cell.type === 'blank') return <div key={i} role="cell" className="bingo-card__cell" data-type="blank" />;
+                  if (cell.type === 'blank')
+                    return <div key={i} role="cell" className="bingo-card__cell" data-type="blank" />;
                   const text = cell.type === 'free' ? freeLabel : cell.value;
                   const fit = fitText(text, { max: maxFit(text), height: ratio });
                   const isMarked = marked !== undefined && (cell.type === 'free' || marked.has(i));
@@ -96,7 +93,13 @@ export const BingoCardView = memo(function BingoCardView({
                     >
                       {onToggle && cell.type === 'item' && !locked?.has(i) ? (
                         // ui-handrolled-ok: a square of the card is part of its artwork, sized in the card's own units
-                        <button type="button" aria-pressed={isMarked} aria-label={text} onClick={() => onToggle(i)} {...face}>
+                        <button
+                          type="button"
+                          aria-pressed={isMarked}
+                          aria-label={text}
+                          onClick={() => onToggle(i)}
+                          {...face}
+                        >
                           {lines}
                         </button>
                       ) : (

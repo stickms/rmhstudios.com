@@ -84,6 +84,11 @@ export function coverageErasureOps(userId: string) {
         userId,
       },
     }),
+    prisma.bingoSetMember.deleteMany({
+      where: {
+        userId,
+      },
+    }),
     prisma.notificationPreference.deleteMany({
       where: {
         userId,

@@ -1027,6 +1027,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/store/$userid': null, // mirrors the profile; would duplicate it
   '/thread/$rootId': null, // canonicalised to `/u/{handle}/post/{id}`
   '/feeds/$id': null, // a member-defined feed; `noindex, follow`, reached from /feeds
+  '/tools/bingo/$id': null, // one member's bingo set; `noindex, follow`, reached from /tools/bingo or its link
   '/series/$id': null, // one author's post series; `noindex, follow`, reached from the posts that belong to it
   '/sohumbum2/$date': null, // redirects to `/sohumtracker/{date}`
   // One day of the activity dossier. Unbounded (a new one every day) and

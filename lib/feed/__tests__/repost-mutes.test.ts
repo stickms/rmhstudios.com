@@ -229,6 +229,7 @@ vi.mock('@/lib/prisma.server', () => {
       ),
     },
     deckEditor: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    bingoSetMember: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     customFeed: { findMany: vi.fn(async () => []) },
     customFeedMember: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     follow: {

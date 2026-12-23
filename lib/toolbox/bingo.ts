@@ -414,6 +414,79 @@ export function storedSetup(setup: BingoSetup): Partial<BingoSetup> {
   );
 }
 
+/** What a set is drawn by where sets are listed: its first card, and what that card looks like. */
+export type BingoFace = Pick<BingoSetup, 'header' | 'freeText' | 'accent' | 'seed'> & {
+  /** Null while the list is too short for a card. */
+  card: BingoCard | null;
+};
+
+export function faceOf(setup: BingoSetup): BingoFace {
+  const { header, freeText, accent, seed } = setup;
+  return { header, freeText, accent, seed, card: dealCards({ ...setup, cards: 1 })[0] ?? null };
+}
+
+/* ── Two people on one set ────────────────────────────────────────────────────────────────────────────────────────── */
+
+const linesOf = (text: string): string[] => {
+  const lines = text.split(/\r?\n/);
+  return lines.length === 1 && /[,;]/.test(text) ? parseBingoItems(text) : lines;
+};
+
+/**
+ * What I typed, put on top of what someone else saved: their list, less the squares I took out, with the squares I added
+ * after the ones I put them after. Blank lines are mine too, so a line being started is not taken away.
+ */
+function mergeText(base: string, mine: string, theirs: string): string {
+  if (theirs === base || theirs === mine) return mine;
+  const had = new Set(linesOf(base).map((line) => line.trim()));
+  const lines = linesOf(mine);
+  const kept = new Set(lines.map((line) => line.trim()));
+  const out = linesOf(theirs).filter((line) => !had.has(line.trim()) || kept.has(line.trim()));
+  let at = 0;
+  for (const line of lines) {
+    const found = line.trim() ? out.findIndex((other) => other.trim() === line.trim()) : -1;
+    if (found >= 0) at = found + 1;
+    else if (!line.trim() || !had.has(line.trim())) out.splice(at++, 0, line);
+  }
+  return out.join('\n').slice(0, BINGO_LIMITS.text);
+}
+
+/** Two people's changes to the set they both started from. Where both changed the same setting, mine stands. */
+export function mergeSetups(base: BingoSetup, mine: BingoSetup, theirs: BingoSetup): BingoSetup {
+  const out = { ...theirs };
+  const keep = <K extends keyof BingoSetup>(key: K) => {
+    if (mine[key] !== base[key]) out[key] = mine[key];
+  };
+  for (const key of Object.keys(mine) as (keyof BingoSetup)[]) if (key !== 'text') keep(key);
+  out.text = mergeText(base.text, mine.text, theirs.text);
+  return out;
+}
+
+/** A setup as it comes back once saved. */
+export const savedSetup = (setup: BingoSetup): BingoSetup =>
+  parseSetup({ ...storedSetup(setup), title: setup.title.trim() });
+
+/** Whether two setups are the same set once saved: the list is compared as squares, so a blank line is no change. */
+export function sameSetup(a: BingoSetup, b: BingoSetup): boolean {
+  return JSON.stringify(savedSetup(a)) === JSON.stringify(savedSetup(b));
+}
+
+/** Where the caret belongs once `before` became `after` under it: on the same line, as far along. */
+export function keepCaret(before: string, after: string, caret: number): number {
+  const lines = before.slice(0, caret).split('\n');
+  const column = lines.at(-1)?.length ?? 0;
+  const row = lines.length - 1;
+  const all = before.split('\n');
+  const line = all[row] ?? '';
+  let nth = all.slice(0, row).filter((other) => other === line).length;
+  let start = 0;
+  for (const other of after.split('\n')) {
+    if (other === line && nth-- === 0) return start + column;
+    start += other.length + 1;
+  }
+  return Math.min(caret, after.length);
+}
+
 /** A game in progress: the calls so far and the squares marked on each card, for one `dealKey`. */
 export interface BingoPlay {
   key: string;
@@ -445,14 +518,14 @@ export function parsePlay(value: unknown): BingoPlay {
 export const BINGO_ID_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
 export const BINGO_ID_LENGTH = 10;
 
-/** The part of a link after `#`: the set, and one card of it (counted from 1) when it is for a player. */
-export function bingoHash(id: string, card?: number): string {
-  return `#${id}${card === undefined ? '' : `-${card + 1}`}`;
+/** A set's page, or one card of it (counted from 0) when it is for a player. */
+export function bingoPath(id: string, card?: number): string {
+  return `/tools/bingo/${id}${card === undefined ? '' : `?card=${card + 1}`}`;
 }
 
 /**
- * The set an address's hash points at and the card in it (counted from 0), or null for any other hash. `packed` is a
- * link from before sets were saved, which carries the whole set itself (bingo-link.ts).
+ * Links from before a set had its own page: `/tools/bingo#<id>-<card>`, and before that the whole set packed into the
+ * hash (`packed`, read by bingo-link.ts). The card is counted from 0. Null for any other hash.
  */
 export function readBingoHash(hash: string): { id: string; packed: boolean; card: number | null } | null {
   const cardOf = (value: string | null | undefined) =>

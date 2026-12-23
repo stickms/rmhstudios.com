@@ -30,6 +30,7 @@ export function reportKindLabel(t: TFunction, kind: unknown): string {
     'build-comment': t('kind-build-comment', { ns: 'my-reports', defaultValue: 'Build comment' }),
     'build-issue': t('kind-build-issue', { ns: 'my-reports', defaultValue: 'Build issue' }),
     'lights-out-board': t('kind-lights-out-board', { ns: 'my-reports', defaultValue: 'Lights Out board' }),
+    'bingo-set': t('kind-bingo-set', { ns: 'my-reports', defaultValue: 'Bingo set' }),
     'studio-share': t('kind-studio-share', { ns: 'my-reports', defaultValue: 'Shared Studio project' }),
     'connections-grid': t('kind-connections-grid', { ns: 'my-reports', defaultValue: 'Connections grid' }),
     'study-deck': t('kind-study-deck', { ns: 'my-reports', defaultValue: 'Flashcard deck' }),

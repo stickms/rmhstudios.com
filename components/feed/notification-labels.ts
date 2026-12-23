@@ -179,6 +179,7 @@ export function systemLabels(t: TFunction): Record<string, string> {
 
     // s11-10 deck-coeditors
     'deck-editor': t('system-label-deck-editor', { ns: 'feed', defaultValue: 'Deck editors' }),
+    'bingo-set': t('system-label-bingo-set', { ns: 'feed', defaultValue: 'Bingo sets' }),
 
     // s11-12 type-challenges
     'type-challenge': t('system-label-type-challenge', { ns: 'feed', defaultValue: 'Typing challenge' }),

@@ -58,6 +58,7 @@ const FR2 = [
   'keyboardPreference',
   'layoutPreference',
   'bingoSet',
+  'bingoSetMember',
   'notificationPreference',
   'notification',
   'heldNotification',

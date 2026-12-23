@@ -115,8 +115,8 @@ export function parseSchemaSource(source: string): { models: RawModel[]; enums: 
       continue;
     }
     const f = /^(\w+)\s+(\w+)(\[\])?(\?)?\s*(.*)$/.exec(field);
-    // `Unsupported("vector(1536)")` columns are not in the generated client, so no query can name them.
-    if (!f || f[2] === 'Unsupported') continue;
+    // `Unsupported("vector(1536)")` and `@ignore` columns are not in the generated client, so no query can name them.
+    if (!f || f[2] === 'Unsupported' || /(^|\s)@ignore\b/.test(f[5] ?? '')) continue;
     current.fields.push({ name: f[1]!, type: f[2]!, list: Boolean(f[3]), optional: Boolean(f[4]) });
     current.fieldAttributes.set(f[1]!, f[5] ?? '');
   }

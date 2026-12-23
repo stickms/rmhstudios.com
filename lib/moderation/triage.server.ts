@@ -159,6 +159,7 @@ export async function takedownReportedContent(entityType: string, entityId: stri
     // The board leaves the boards page, its link and every list; its plays are kept (the author may appeal).
     await (await import('@/lib/lights-out/boards.server')).hideLightsOutBoard(entityId);
   }
+  if (entityType === 'bingo-set') await (await import('@/lib/toolbox/bingo-sets.server')).hideBingoSet(entityId);
   // s11-07 studio-share
   if (entityType === 'studio-share') {
     // s11-07: the share is revoked (its data cleared); the copies already opened live on the openers' devices.
@@ -667,6 +668,12 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
           .then((titles) => {
             for (const [id, title] of titles) out.set(groupKey('lights-out-board', id), snippet(title, 160));
           })
+      : undefined,
+    // An admin reading a bingo-set report sees its title and squares (whatever its state).
+    idsOf('bingo-set').length
+      ? (await import('@/lib/toolbox/bingo-sets.server')).bingoSetPreviews(idsOf('bingo-set')).then((previews) => {
+          for (const [id, text] of previews) out.set(groupKey('bingo-set', id), snippet(text, 420));
+        })
       : undefined,
     // s11-07: an admin reading a studio-share report sees the shared project's name (member text, whatever its state).
     // The entity id is the share's token; the name is added to `out` here, so no new slot joins the destructuring.

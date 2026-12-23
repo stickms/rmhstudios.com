@@ -111,6 +111,9 @@ export const REPORT_ENTITY_TYPES = [
   // A profile's guestbook entry (`GuestbookEntry` id) and a comment under an announcement (`BlogComment` id): member text.
   'guestbook-entry',
   'blog-comment',
+
+  // A member's bingo set (`BingoSet` id), public or unlisted: its title and squares are member text. A removal hides it.
+  'bingo-set',
 ] as const;
 export type ReportEntityType = (typeof REPORT_ENTITY_TYPES)[number];
 
@@ -161,6 +164,9 @@ export const MEMBER_ITEM_REPORT_TYPES: ReadonlySet<string> = new Set([
   // A profile guestbook entry and a comment under an announcement; readable by the reporter, by someone else, not hidden or deleted.
   'guestbook-entry',
   'blog-comment',
+
+  // A bingo set anyone can open, by someone else and not already removed (`bingoSetReportAuthor`).
+  'bingo-set',
 ]);
 
 /**
@@ -239,6 +245,9 @@ export const REMOVABLE_REPORT_ENTITY_TYPES: readonly ReportEntityType[] = [
   // s15-06 member-text-reports
   'guestbook-entry',
   'blog-comment',
+
+  // The set closes to everyone but its owner, for good (`hideBingoSet`).
+  'bingo-set',
 ];
 
 /**

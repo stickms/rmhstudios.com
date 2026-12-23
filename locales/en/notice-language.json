@@ -16,6 +16,8 @@
   "notice-appeal-upheld": "Your appeal was reviewed and the strike stands.",
   "notice-award-received": "Your {{target}} received a {{award}} award {{emoji}}",
   "notice-balatro-invite": "{{name}} invited you to a Balatro lobby",
+  "notice-bingo-set-edit": "{{name}} invited you to edit a bingo set",
+  "notice-bingo-set-view": "{{name}} shared a bingo set with you",
   "notice-birthday-today": "It's {{name}}'s birthday today. Say happy birthday!",
   "notice-build-issue-confirmed": "Your issue on {{build}} was confirmed: {{issue}}",
   "notice-build-issue-duplicate": "Your issue on {{build}} was marked as a duplicate: {{issue}}",

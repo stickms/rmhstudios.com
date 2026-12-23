@@ -167,6 +167,7 @@ describe('system notification labels', () => {
 
       // s11-10 deck-coeditors
       'deck-editor': 'Deck editors',
+      'bingo-set': 'Bingo sets',
 
       // s11-12 type-challenges
       'type-challenge': 'Typing challenge',
