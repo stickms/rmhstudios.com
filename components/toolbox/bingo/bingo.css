@@ -41,6 +41,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--site-radius-pill);
+  corner-shape: round;
   background: var(--bingo-accent);
   color: var(--bingo-accent-ink);
   font-weight: 700;
@@ -132,6 +133,7 @@ button.bingo-card__face:focus-visible {
   margin: auto;
   border: max(1.5px, 0.45cqw) solid color-mix(in srgb, var(--bingo-accent) 65%, var(--bingo-ink));
   border-radius: 50%;
+  corner-shape: round;
   background: color-mix(in srgb, var(--bingo-accent) 30%, var(--bingo-paper));
   scale: 0;
 }
@@ -175,6 +177,7 @@ button.bingo-card__face:focus-visible {
   height: 8.5rem;
   border: 0.75rem solid var(--bingo-accent);
   border-radius: 50%;
+  corner-shape: round;
   background: var(--site-surface);
   box-shadow: var(--site-depth);
   color: var(--site-text);
@@ -215,17 +218,19 @@ button.bingo-card__face:focus-visible {
 
 /* ── Motion: the dab lands and a new call arrives, each once ─────────────────────────────────────────────────────── */
 
-@keyframes bingo-call {
-  from {
-    opacity: 0;
-    scale: 0.86;
-  }
-}
 html:not([data-jelly-motion='still']) .bingo-card__face::before {
   transition: scale 240ms var(--lq-spring);
 }
 html:not([data-jelly-motion='still']) .bingo-call {
-  animation: bingo-call 320ms var(--lq-spring);
+  transition:
+    opacity 320ms var(--lq-spring),
+    scale 320ms var(--lq-spring);
+}
+@starting-style {
+  html:not([data-jelly-motion='still']) .bingo-call {
+    opacity: 0;
+    scale: 0.86;
+  }
 }
 
 /* A 90-ball ticket is nine squares wide. While it is played on, each square keeps a 44px target and the ticket scrolls
@@ -247,6 +252,7 @@ html:not([data-jelly-motion='still']) .bingo-call {
 }
 @media print {
   body:has(> .bingo-print) > :not(.bingo-print) {
+    /* The app's root is a span with an inline display: contents, which only this flag beats. */
     display: none !important;
   }
   .bingo-print {

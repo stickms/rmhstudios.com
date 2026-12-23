@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { readJson, writeJson } from '@/lib/core/persist';
+import { orFallback } from '@/lib/errors/settle';
 import {
   DEFAULT_SETUP,
   callPool,
@@ -17,8 +18,8 @@ import {
 } from '@/lib/toolbox/bingo';
 
 /** The visitor's own set, and apart from it the last set opened from a link, so a link never overwrites a draft. */
-const DRAFT_KEY = 'rmh-bingo-draft';
-const LINK_KEY = 'rmh-bingo-link';
+const DRAFT_KEY = 'rmh.toolbox.bingo.draft';
+const LINK_KEY = 'rmh.toolbox.bingo.link';
 
 export type BingoView = 'make' | 'play';
 
@@ -70,7 +71,7 @@ export function useBingo() {
       const target = readBingoHash(window.location.hash);
       if (target) {
         // The packer is only fetched for a page that has something to unpack.
-        const link = await import('@/lib/toolbox/bingo-link').catch(() => null);
+        const link = await orFallback(() => import('@/lib/toolbox/bingo-link'), null, { source: 'toolbox:bingo-link' });
         if (stale) return;
         const shared = link?.unpackSetup(target.packed);
         if (shared) {

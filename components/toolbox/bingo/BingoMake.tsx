@@ -10,7 +10,7 @@ import { FilterChips } from '@/components/ui/filter-chips';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { downloadBlob, safeFileName } from '@/lib/studio/export/download';
+import { downloadBlob, safeFileName } from '@/lib/shared/download';
 import {
   BINGO_LIMITS,
   bingoHash,
@@ -29,7 +29,7 @@ import { BingoField, BingoSection } from './BingoSection';
 import { usePackedSetup, type Bingo } from './use-bingo';
 
 /** A text field that takes the direction of what is typed in it. */
-function TextField({
+function CardText({
   label,
   value,
   onChange,
@@ -315,13 +315,13 @@ export function BingoMake({ bingo, notice }: { bingo: Bingo; notice?: ReactNode 
           </BingoField>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
+          <CardText
             label={t('bingo-title', { defaultValue: 'Title' })}
             value={setup.title}
             onChange={(title) => change({ title })}
             maxLength={BINGO_LIMITS.title}
           />
-          <TextField
+          <CardText
             label={t('bingo-header', { defaultValue: 'Header' })}
             value={setup.header}
             onChange={(header) => change({ header })}
@@ -336,7 +336,7 @@ export function BingoMake({ bingo, notice }: { bingo: Bingo; notice?: ReactNode 
             onChange={(accent) => change({ accent })}
           />
           {hasFreeSquare(setup) && (
-            <TextField
+            <CardText
               label={t('bingo-free-text', { defaultValue: 'Free square says' })}
               value={setup.freeText}
               onChange={(freeText) => change({ freeText })}
