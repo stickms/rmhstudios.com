@@ -28,7 +28,7 @@
  *    out as the front reaches its seat, overshooting and settling back on a damped spring; the head and the controls
  *    take the shove too (nebula.css `xn-shove`). 2.6s, times the tempo;
  *  - the closing, a BLACK HOLE: on a navigation away the whole map spirals into the centre, faster as it falls, past
- *    an accretion ring of light, the stars stream in, and a horizon of black grows over it (520ms, times the tempo,
+ *    an accretion ring of light, the stars stream in, and a horizon of black grows over it (600ms, times the tempo,
  *    `collapse()`; the page holds the navigation that long, `ExploreNebula`);
  *  - the moons orbit their planets, each at its own speed, and a lit planet's moons stop so they are easy to pick;
  *  - the pointer: the layers part in parallax around it (the stars most, the planets least) and the moons near it
@@ -65,7 +65,8 @@
 import { clamp01 } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
 import { TALL_H, WIDE_H, type ExploreIndexModel, type HubId } from '@/lib/explore-index';
-import { CREAM, DUSK, mix, rgba, type FogSeat, type Rgb } from './fog';
+import { CREAM, DUSK, HOLE, mix, rgba, type FogSeat, type Rgb } from './fog';
+import { COLLAPSE_MS, FLOOD_AT } from './protocol';
 import type { FogImage, NebulaEmit, NebulaEnv, NebulaIn, NebulaLayout } from './protocol';
 
 /**
@@ -109,8 +110,11 @@ const DEPTH_BANDS = 4;
 const RING_POINTS = 64;
 
 /** The opening: the gather (the core drawing the sky in), then the blast, the shock and the bodies' spring to rest. */
-const BURST_MS = 2600;
-const GATHER_MS = 380;
+const BURST_MS = 2680;
+const GATHER_MS = 460;
+/** The blast's attack: its flash, its kick and its light come up over about this long instead of in one frame, which on a
+ *  dark sky read as a dropped frame (owner, 2026-12-23: "things seem to pop in too quickly"). */
+const ATTACK_MS = 90;
 /** How long the shock front takes to cross the sky, and how the bodies it throws settle (a damped spring). */
 const SHOCK_MS = 1100;
 const SPRING_W = 9;
@@ -123,7 +127,6 @@ const EJECTA_INK: readonly Rgb[] = [
   [246, 180, 200],
   [200, 182, 240],
 ];
-const COLLAPSE_MS = 520;
 /** The ambient tick between frames the pointer or an event drives. */
 const AMBIENT_MS = 33;
 /** The loop keeps running every frame this long after the pointer last moved. */
@@ -200,7 +203,10 @@ const STAR_INK: readonly Rgb[] = [CREAM, [255, 214, 224], [214, 228, 255], [255,
 const STAR_FILL = STAR_INK.map((c) => rgba(c, 1));
 
 const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 const easeInCubic = (t: number) => t * t * t;
+/** From 0 to 1 with no step in speed at either end. */
+const smooth = (t: number) => t * t * (3 - 2 * t);
 
 type Sprite = HTMLCanvasElement | OffscreenCanvas;
 /** A surface to pre-draw on: an OffscreenCanvas where there is one (always, in the worker), else an element. */
@@ -346,6 +352,8 @@ export class Nebula {
   private started = false;
   /** The opening was asked for before the stage had a size: it starts at the first measurement. */
   private burstPending = false;
+  /** The opening stands at its first moment until the page says it has been painted (`go`). */
+  private held = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement | OffscreenCanvas,
@@ -434,6 +442,10 @@ export class Nebula {
       case 'open':
         this.open();
         break;
+      case 'go':
+        this.held = false;
+        if (this.burstAt >= 0) this.burstAt = performance.now();
+        break;
       case 'collapse':
         this.collapse();
         break;
@@ -470,9 +482,9 @@ export class Nebula {
   }
 
   /**
-   * Play the opening, if motion allows it, from now: the page asks as soon as the stage mounts, while the navigation that
-   * brought it is still turning (the route declares `ownEntrance`), so the gather plays as the old page swings away and
-   * the blast lands as it clears. Nothing here waits for the page's main thread: this runs in the worker.
+   * Play the opening, if motion allows it: the page asks as soon as the stage mounts, and its first moment is drawn and
+   * held until the page has been painted (`go`), so the gather plays as the dusk the page came up through lifts off it
+   * (lib/orbit-dusk.ts) and the blast lands once it has. After that nothing here waits for the page's main thread.
    */
   private open(): void {
     this.started = true;
@@ -483,6 +495,7 @@ export class Nebula {
       return;
     }
     this.blasted = false;
+    this.held = true;
     this.emit({ type: 'phase', phase: 'burst' });
     const rand = mulberry32(0xb1a57);
     this.ejecta = Array.from({ length: EJECTA }, () => ({
@@ -584,7 +597,15 @@ export class Nebula {
     // The sky is soft paint and soft light: 1.5x is as sharp as it gets, and it keeps a full-bleed canvas to about the
     // pixels the stage alone had at 2x (1x on a device that could not keep up, `pace`).
     const dpr = Math.min(L.dpr || 1, this.dprCap);
-    if (w !== this.w || h !== this.h || dpr !== this.dpr || sx !== this.sx || sy !== this.sy || sw !== this.sw || sh !== this.sh) {
+    if (
+      w !== this.w ||
+      h !== this.h ||
+      dpr !== this.dpr ||
+      sx !== this.sx ||
+      sy !== this.sy ||
+      sw !== this.sw ||
+      sh !== this.sh
+    ) {
       const dprChanged = dpr !== this.dpr || this.moonGlow.length === 0;
       if (w !== this.w || h !== this.h || dpr !== this.dpr) {
         this.canvas.width = Math.round(w * dpr);
@@ -624,12 +645,27 @@ export class Nebula {
   /** The glows, pre-drawn once per DPR: each planet's colour for its moons and for itself, a cream heart, a spark. */
   private paintSprites(): void {
     const d = this.dpr;
-    this.moonGlow = this.hubs.map((hub) => sprite(MOON_GLOW_R, d, [[0, HUE[hub.id], 1], [1, HUE[hub.id], 0]]));
-    this.planetGlow = this.hubs.map((hub) =>
-      sprite(PLANET_GLOW_R, d, [[0, HUE[hub.id], 0.6], [0.45, HUE[hub.id], 0.2], [1, HUE[hub.id], 0]]),
+    this.moonGlow = this.hubs.map((hub) =>
+      sprite(MOON_GLOW_R, d, [
+        [0, HUE[hub.id], 1],
+        [1, HUE[hub.id], 0],
+      ]),
     );
-    this.heart = sprite(PLANET_GLOW_R * 0.4, d, [[0, CREAM, 0.3], [1, CREAM, 0]]);
-    this.spark = sprite(7, d, [[0, CREAM, 0.9], [1, CREAM, 0]]);
+    this.planetGlow = this.hubs.map((hub) =>
+      sprite(PLANET_GLOW_R, d, [
+        [0, HUE[hub.id], 0.6],
+        [0.45, HUE[hub.id], 0.2],
+        [1, HUE[hub.id], 0],
+      ]),
+    );
+    this.heart = sprite(PLANET_GLOW_R * 0.4, d, [
+      [0, CREAM, 0.3],
+      [1, CREAM, 0],
+    ]);
+    this.spark = sprite(7, d, [
+      [0, CREAM, 0.9],
+      [1, CREAM, 0],
+    ]);
   }
 
   /** Whether the stage may move by itself now (IDLE-WHEN-UNSEEN). */
@@ -747,7 +783,7 @@ export class Nebula {
     let gather = 1;
     let after = Infinity;
     if (this.burstAt >= 0) {
-      const t = Math.max(0, now - this.burstAt) / tempo;
+      const t = this.held ? 0 : Math.max(0, now - this.burstAt) / tempo;
       gather = clamp01(t / GATHER_MS);
       after = t - GATHER_MS;
       burst = after < 0 ? 0 : clamp01(after / (BURST_MS - GATHER_MS));
@@ -772,18 +808,20 @@ export class Nebula {
       }
     }
 
-    // The blast's weight on the camera: it shudders as the core gathers, kicks back as it goes, and rings down.
+    // The blast's weight on the camera: it shudders as the core gathers, kicks back as it goes, and rings down. Each part
+    // of the blast takes over from where the gather left it, over the attack, so no frame jumps.
+    const attack = opening && !gathering ? 1 - Math.exp(-after / ATTACK_MS) : 0;
     let shake = 0;
     let punch = 1;
     if (gathering) {
       shake = 1.6 * gather * gather;
       punch = 1 - 0.035 * easeInCubic(gather);
     } else if (opening) {
-      shake = 13 * Math.exp(-after / 170);
-      punch = 1 + 0.07 * Math.exp(-after / 260);
+      shake = 1.6 * (1 - attack) + 13 * attack * Math.exp(-after / 170);
+      punch = 1 - 0.035 * (1 - attack) + 0.07 * attack * Math.exp(-after / 260);
     }
-    const shx = shake * (Math.sin(now * 0.091) + 0.5 * Math.sin(now * 0.23 + 1)) / 1.5;
-    const shy = shake * (Math.cos(now * 0.107) + 0.5 * Math.sin(now * 0.17 + 2)) / 1.5;
+    const shx = (shake * (Math.sin(now * 0.091) + 0.5 * Math.sin(now * 0.23 + 1))) / 1.5;
+    const shy = (shake * (Math.cos(now * 0.107) + 0.5 * Math.sin(now * 0.17 + 2))) / 1.5;
     const cam = (x: number) => cx + (x - cx) * punch + shx;
     const camY = (y: number) => cy + (y - cy) * punch + shy;
 
@@ -843,11 +881,11 @@ export class Nebula {
       let k = 1;
       fogA = 1 - fall * 0.7;
       if (gathering) {
-        fogA *= 0.1 * (1 - gather);
+        fogA = 0;
         k = 0.3;
       } else if (opening) {
         k = 0.3 + 0.7 * easeOutExpo(clamp01(after / 1500));
-        fogA *= 0.2 + 0.8 * clamp01(after / 1100);
+        fogA *= smooth(clamp01(after / 1200));
       }
       if (this.fogIn > 0) {
         const t = clamp01((now - this.fogIn) / FOG_IN_MS);
@@ -913,20 +951,22 @@ export class Nebula {
         let y = (st.y * (h + 80) - 40 - pdy * par * (li + 1) - this.scrollP * 220 * layer.depth + h * 4) % (h + 80);
         x -= 40;
         y -= 40;
-        const tw = still ? 1 : 0.7 + 0.3 * Math.sin(now / 1000 * st.tw + st.ph);
+        const tw = still ? 1 : 0.7 + 0.3 * Math.sin((now / 1000) * st.tw + st.ph);
         let a = st.a * tw;
         if (gathering) {
           // Drawn in, and dimmed, as the core takes the light.
           const e = easeInCubic(gather) * 0.12 * layer.depth;
           x = cx + (x - cx) * (1 - e);
           y = cy + (y - cy) * (1 - e);
-          a *= 1 - 0.6 * gather;
+          a *= 1 - gather;
         } else if (burst < 1 || fall > 0) {
           // Pulled along the line to the centre: outwards in the blast, inwards while it closes.
           const e = burst < 1 ? 1 - easeOutExpo(burst) : easeInCubic(fall);
           const sx = cx + (x - cx) * (burst < 1 ? 1 - e * 0.9 : 1 - e);
           const sy = cy + (y - cy) * (burst < 1 ? 1 - e * 0.9 : 1 - e);
-          g.globalAlpha = Math.min(1, a * (0.4 + e));
+          // The core took the last of their light as it gathered, so they come out of the blast from nothing.
+          if (burst < 1) a *= attack;
+          g.globalAlpha = Math.min(1, a * (burst < 1 ? 0.4 + e : 1.4 * smooth(Math.min(1, fall * 4)) * (1 - e)));
           g.lineWidth = st.r;
           g.beginPath();
           g.moveTo(sx, sy);
@@ -1037,7 +1077,7 @@ export class Nebula {
     }
 
     const shown = (hub: number) => !anyLit || this.lit.has(this.hubs[hub]!.id);
-    const fade = (gathering ? 0.15 : 0.25 + 0.75 * burst) * (1 - fall);
+    const fade = (gathering ? 0.25 * gather : 0.25 + 0.75 * burst) * (1 - fall);
 
     // The filaments between the planets, each with a spark of light running along it.
     g.lineCap = 'round';
@@ -1060,7 +1100,7 @@ export class Nebula {
       g.quadraticCurveTo(mx, my, pb[0], pb[1]);
       g.stroke();
       if (!still) {
-        const u = (now / 1000 * 0.09 + i * 0.37) % 1;
+        const u = ((now / 1000) * 0.09 + i * 0.37) % 1;
         const sx = (1 - u) * (1 - u) * pa[0] + 2 * (1 - u) * u * mx + u * u * pb[0];
         const sy = (1 - u) * (1 - u) * pa[1] + 2 * (1 - u) * u * my + u * u * pb[1];
         if (this.spark) {
@@ -1136,6 +1176,7 @@ export class Nebula {
     if (fall > 0) {
       const e = easeInCubic(fall);
       const ringR = Math.max(18, (1 - e) * Math.min(this.sw, this.sh) * 0.3 + 22);
+      const flood = clamp01((fall - FLOOD_AT) / (1 - FLOOD_AT)) ** 1.6;
       g.globalCompositeOperation = 'lighter';
       const disk = g.createRadialGradient(cx, cy, ringR * 0.7, cx, cy, ringR * 1.6);
       disk.addColorStop(0, 'rgba(255,240,210,0)');
@@ -1145,16 +1186,24 @@ export class Nebula {
       g.fillStyle = disk;
       g.fillRect(cx - ringR * 1.6, cy - ringR * 1.6, ringR * 3.2, ringR * 3.2);
       g.globalCompositeOperation = 'source-over';
-      const horizon = ringR * 0.72 + (Math.max(0, fall - 0.55) / 0.45) * far * 1.05;
-      g.fillStyle = 'rgb(26,20,40)';
+      // It opens from a point, then floods the sky; the faster it runs the softer its edge, so its last frames, a hundred
+      // pixels apart, read as one movement. Past the far corner by its edge's width when it is done.
+      const soft = 0.04 + 0.26 * flood;
+      const horizon = ringR * 0.72 * easeOutCubic(clamp01(fall / 0.35)) + flood * (far / (1 - soft)) * 1.02;
+      const hole = g.createRadialGradient(cx, cy, 0, cx, cy, horizon);
+      hole.addColorStop(0, rgba(HOLE, 1));
+      hole.addColorStop(1 - soft, rgba(HOLE, 1));
+      hole.addColorStop(1, rgba(HOLE, 0));
+      g.fillStyle = hole;
       g.beginPath();
       g.arc(cx, cy, horizon, 0, Math.PI * 2);
       g.fill();
     }
 
-    // The blast's flash: the whole sky, behind the page's head and the stem too, goes to cream and falls back.
+    // The blast's flash: the whole sky, behind the page's head and the stem too, warms to cream and falls back. It peaks
+    // at about 0.3 a few frames in.
     if (opening && !gathering) {
-      const flash = 0.82 * Math.exp(-after / 150);
+      const flash = 0.6 * attack * Math.exp(-after / 220);
       if (flash > 0.004) {
         flat();
         g.fillStyle = rgba(CREAM, flash);
@@ -1224,10 +1273,10 @@ export class Nebula {
     g.globalCompositeOperation = 'lighter';
     // The core.
     const cu = clamp01(after / 1300);
-    const cr = dim * (0.06 + 0.5 * easeOutExpo(cu));
+    const cr = dim * (0.195 + 0.365 * easeOutExpo(cu));
     const core = g.createRadialGradient(cx, cy, 0, cx, cy, cr);
     core.addColorStop(0, rgba(CREAM, (1 - cu) ** 1.5));
-    core.addColorStop(0.3, `rgba(246,200,210,${0.6 * (1 - cu) ** 2})`);
+    core.addColorStop(0.27, `rgba(246,200,210,${0.55 * (1 - cu) ** 2})`);
     core.addColorStop(1, 'rgba(190,170,230,0)');
     g.fillStyle = core;
     g.fillRect(cx - cr, cy - cr, cr * 2, cr * 2);
@@ -1258,7 +1307,7 @@ export class Nebula {
     const tau = after / 1000;
     g.lineCap = 'round';
     for (let band = 0; band < EJECTA_INK.length; band++) {
-      g.strokeStyle = rgba(EJECTA_INK[band]!, 0.85 * (1 - band / EJECTA_INK.length) * (1 - burst * 0.5));
+      g.strokeStyle = rgba(EJECTA_INK[band]!, 0.85 * (1 - band / EJECTA_INK.length) * (1 - burst ** 2));
       g.lineWidth = 1.8 - band * 0.25;
       g.beginPath();
       for (const p of this.ejecta) {

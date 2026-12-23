@@ -50,9 +50,16 @@ export type NebulaIn =
   | { type: 'lit'; hubs: HubId[] }
   | { type: 'env'; env: NebulaEnv }
   | { type: 'fog'; key: string; image: FogImage | null }
+  /** The opening: `open` draws its first moment and holds it; `go` starts its clock, once the page has been painted. */
   | { type: 'open' }
+  | { type: 'go' }
   | { type: 'collapse' }
   | { type: 'destroy' };
+
+/** The closing's length at tempo 1, and when in it (0 to 1) the horizon starts to flood the sky: the page raises its own
+ *  layer of the same colour then (./host.ts), so the two arrive together. */
+export const COLLAPSE_MS = 600;
+export const FLOOD_AT = 0.5;
 
 export type NebulaPhase = 'burst' | 'blast' | 'collapse' | null;
 

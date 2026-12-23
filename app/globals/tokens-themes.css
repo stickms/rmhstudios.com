@@ -480,6 +480,7 @@ html {
   --nebula-deep-1: #6a5f94;
   --nebula-deep-2: #4b4678;
   --nebula-deep-3: #3a3460;
+  --nebula-hole: #1a1428;
 
   /* ── Pastel group (the studio's light: the globe's dots, the library's books and their plinth, the globe's
      supernova). Pastels as if mixed with white on a palette, the explore sky's own (engine.ts HUE). Light in every

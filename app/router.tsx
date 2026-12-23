@@ -109,7 +109,7 @@ export function getRouter() {
     // move that is not between two of the shell's places. Only where the browser has transition TYPES: without them
     // the router would run an untyped transition, a plain crossfade, on every navigation, games included.
     // A route that plays its own entrance (`staticData.ownEntrance`, lib/route/arrival.ts) is not swung in as well: the
-    // old page swings away over it while the page's entrance (drawn off the main thread) is already playing.
+    // page is swapped under a layer of its own colour instead (lib/orbit-dusk.ts).
     defaultViewTransition: orbitTransitionsSupported()
       ? {
           types: (info) => orbitTransitionTypes(info, ownEntrance(info.toLocation)),
@@ -206,7 +206,9 @@ export function getRouter() {
   if (typeof document !== 'undefined' && !orbitDepartureInstalled) {
     orbitDepartureInstalled = true;
     void import('@/lib/orbit-turn').then(({ installOrbitTurn }) =>
-      installOrbitTurn(router as unknown as Parameters<typeof installOrbitTurn>[0]),
+      installOrbitTurn(router as unknown as Parameters<typeof installOrbitTurn>[0], (to) =>
+        ownEntrance(to as ParsedLocation),
+      ),
     );
   }
 
@@ -216,7 +218,7 @@ export function getRouter() {
     installChrome(router);
   }
 
-  ownEntrance = (to) => router.matchRoutes(to).some((m) => m.staticData?.ownEntrance === true);
+  ownEntrance = (to) => router.matchRoutes(to).some((m) => m.staticData?.ownEntrance?.(m.search) === true);
   return router;
 }
 

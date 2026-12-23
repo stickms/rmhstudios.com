@@ -66,9 +66,9 @@ export const Route = createFileRoute('/_site/explore')({
   // Discovery moves on the scale of minutes, so a preload (a link's intent) stays good for five rather than the
   // router's thirty seconds, and a reader who browses the feed a while still lands on Explore without a wait.
   preloadStaleTime: 5 * 60_000,
-  // The nebula's supernova is the page's entrance: the orbit turn only swings the old page away over it (lib/route/
-  // arrival.ts). The supernova starts as the page lands, drawn in a worker, so the turn cannot stall it.
-  staticData: { ownEntrance: true },
+  // The nebula's supernova is the page's entrance (lib/route/arrival.ts), so the page comes up through its dusk rather
+  // than turning in. Only where there is a nebula: results, a tab and one hub's section are pages like any other.
+  staticData: { ownEntrance: (s) => !s.section && s.tab === 'top' && String(s.q ?? '').trim().length < 2 },
   head: () => ({
     meta: buildMeta({
       title: 'Explore | RMH Studios',

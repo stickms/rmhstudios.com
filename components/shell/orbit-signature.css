@@ -287,7 +287,8 @@ html:active-view-transition-type(orbit-in, orbit-out)::view-transition-new(orbit
   animation: orbit-surface calc(0.34s * var(--tempo, 1)) var(--ease-orbit) both;
 }
 /* A page with its own entrance (lib/route/arrival.ts) is not swung in: it is there at once, under the old page, which
-   swings away over it while the page's own entrance plays. */
+   swings away over it. Only for a click before lib/orbit-turn.ts has loaded: from then on such a page comes up through
+   the dusk (lib/orbit-dusk.ts), with no transition. */
 html:active-view-transition-type(orbit-own)::view-transition-new(orbit-page) {
   animation: none;
   mix-blend-mode: normal;
@@ -317,8 +318,7 @@ html:active-view-transition-type(orbit-wait)::view-transition-new(orbit-page) {
    snapshots turn in one: the group stays at the column's place across and the window's height, and each snapshot shows
    the part of its page in view (`--orbit-old-y`, `--orbit-new-y`: where the column starts against the window's top).
    `--orbit-new-w` is the box's full width, moved by a tenth of a pixel to have Gecko measure a page that changed height.
-   The new page is held by pausing its animation, so a page with its own entrance gets one too: hidden while it is held,
-   and over as soon as it is let go. */
+   The new page is held by pausing its animation. */
 html:active-view-transition-type(orbit-window)::view-transition-group(orbit-page) {
   animation: none;
   transform: translateX(var(--orbit-x, 0));
@@ -334,9 +334,6 @@ html:active-view-transition-type(orbit-window)::view-transition-new(orbit-page) 
 html:active-view-transition-type(orbit-window)::view-transition-new(orbit-page) {
   inline-size: var(--orbit-new-w, 100%);
   object-position: 0 var(--orbit-new-y, 0);
-}
-html:active-view-transition-type(orbit-own):active-view-transition-type(orbit-window)::view-transition-new(orbit-page) {
-  animation: orbit-hold 1ms;
 }
 @keyframes orbit-hold {
   from,

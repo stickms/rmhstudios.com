@@ -79,8 +79,14 @@ const seat = (wide: { x: number; y: number }, tall: { x: number; y: number }): S
  */
 function Planet({ hub, n, label }: { hub: IndexHub; n: number; label: string }) {
   return (
-    <div className="xn-cluster" data-hub={hub.id}>
-      <Body href={exploreSectionHref(hub.id)} node={`h${n}`} className="xn-node xn-hub" style={seat(hub.wide, hub.tall)} flip={hub.wide.x > 780}>
+    <div className="xn-cluster" data-hub={hub.id} style={{ '--i': n } as CSSProperties}>
+      <Body
+        href={exploreSectionHref(hub.id)}
+        node={`h${n}`}
+        className="xn-node xn-hub"
+        style={seat(hub.wide, hub.tall)}
+        flip={hub.wide.x > 780}
+      >
         <span className="xn-label xn-hub__label">
           {label} <span className="xn-hub__count">{formatCount(hub.total)}</span>
         </span>
@@ -117,10 +123,11 @@ export function ExploreNebula({ model }: { model: ExploreIndexModel }) {
   const labels = useHubLabels();
   const caption = useStatCaption();
   // Leaving Explore from the stage closes it into the black hole first (at once under Still, or when the stage is out
-  // of sight). The wait is the closing's length, 520ms at most, and the next page's data loads on the link's intent.
+  // of sight). The wait is the closing's length (COLLAPSE_MS), and the next page's data loads on the link's intent.
+  // The closing leaves its dark over the page, and the next page comes up through it (lib/orbit-dusk.ts).
   useBlocker({
     shouldBlockFn: async ({ current, next }) => {
-      if (next.pathname !== current.pathname) await collapseNebula();
+      if (next.pathname !== current.pathname) await collapseNebula(next.pathname);
       return false;
     },
     enableBeforeUnload: false,

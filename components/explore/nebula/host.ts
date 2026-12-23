@@ -16,14 +16,23 @@ import type { ExploreIndexModel, HubId } from '@/lib/explore-index';
 import { motionStill } from '@/lib/appearance/prefs';
 import { orFallback } from '@/lib/errors/settle';
 import { isLowEndCapability } from '@/lib/low-end';
+import { painted, raiseDusk } from '@/lib/orbit-dusk';
+import { appRoute } from '@/lib/orbit-transition';
 import { tempoScale } from '@/lib/tempo';
 import { paintFogSteps, type FogReply, type FogSeat, type FogSurface } from './fog';
 import type { Nebula } from './engine';
+import { COLLAPSE_MS, FLOOD_AT } from './protocol';
 import type { FogImage, NebulaEnv, NebulaIn, NebulaLayout, NebulaOut, NebulaPhase } from './protocol';
 import { startFog, type WarmWorker } from './warm';
 
-/** The engine's own budget for the closing (520ms times the tempo) and a margin: the navigation is never held longer. */
+/** The closing's length and a margin: the navigation is never held longer. */
 const COLLAPSE_HOLD_MS = 900;
+
+/** The words' arrival, the last cluster's included (nebula.css: 0.6s after up to eight 45ms steps). */
+const WORDS_MS = 1000;
+
+/** The page's own work waits for the opening no longer than this, if the engine never says it is over. */
+const REST_MS = 4000;
 
 /** No opening, closing, orbit or parallax: Globe motion Still, or a device that should keep it small. */
 function still(): boolean {
@@ -56,6 +65,9 @@ export class NebulaHost {
   private litKey = '';
   private collapsing: Promise<void> | null = null;
   private collapseDone: (() => void) | null = null;
+  /** The opening is over, or the reader is on the way past it: the rest of the page may be built (./ref.ts). */
+  readonly rested: Promise<void>;
+  private rest: () => void = () => {};
   /** The sky's painter: a worker per painting (./fog.worker.ts), or idle slices on the page where it cannot run. */
   private fogWorker: Worker | null = null;
   private fogBroken = false;
@@ -77,12 +89,13 @@ export class NebulaHost {
     private readonly takeFogWorker: () => Worker | null,
   ) {
     this.links = linkOrder(host, model);
+    this.rested = new Promise((resolve) => (this.rest = resolve));
     this.drift = host.querySelector<HTMLElement>('.xn-map__drift');
     this.env = this.readEnv();
     // Per body: no link (0), a target only (1), or a link with its name or picture on it (2), which tracks closely.
     const links = this.links.map((el, i) => (!el ? 0 : i < model.hubs.length || el.querySelector('img') ? 2 : 1));
     // The first message: the map, and (for the worker) the canvas. The opening is asked for at once (./ref.ts) and plays
-    // from when the engine hears it, while the navigation is still turning; nothing waits for the page to go quiet.
+    // from the page's first frame (`open`); nothing waits for the page to go quiet.
     const init: NebulaIn = { type: 'init', model, links, env: this.env };
     if (render) {
       void render.ready.then((ok) => {
@@ -154,29 +167,39 @@ export class NebulaHost {
       },
       { passive: true },
     );
+    for (const type of ['wheel', 'touchmove', 'keydown', 'scroll'])
+      on(window, type, () => this.rest(), { passive: true, once: true });
     on(document, 'visibilitychange', () => this.sendEnv());
     on(window, 'focus', () => this.sendEnv());
     on(window, 'blur', () => this.sendEnv());
   }
 
   /**
-   * Play the opening (at once: the engine is not on this thread, so it needs no quiet moment to start in). The burst's
+   * Play the opening, its clock starting once the page's first frame is on the screen (`go`). The engine is not on this
+   * thread, so it needs no quiet moment, but the commit that mounts the stage takes a while to reach the screen (a third
+   * of a second in Firefox, recorded frame by frame), and a clock started at the mount had spent the whole gather by
+   * then: the first thing seen was the middle of the blast, out of nowhere. The burst's
    * phase is set here too, in the same task as `data-xn-up`, so the words and pictures the first paint kept back
    * (nebula.css) stay back until the bodies are thrown out, instead of showing at their seats for the worker's first
    * frames. The engine sends the same phase when it starts.
    */
   open(): void {
-    if (!still()) this.setPhase('burst');
+    if (still()) this.rest();
+    else this.setPhase('burst');
+    window.setTimeout(() => this.rest(), REST_MS);
     this.host.setAttribute('data-xn-up', '');
     this.send({ type: 'open' });
+    void painted().then(() => this.send({ type: 'go' }));
   }
 
   /**
    * Play the closing and resolve when the horizon has closed: at once when there is nothing to see (Still, the stage out
    * of sight, the tab hidden), and never later than `COLLAPSE_HOLD_MS` times the tempo, so a stalled engine cannot hold
-   * the navigation. The links stay where the reader left them until the page changes.
+   * the navigation. The links stay where the reader left them until the page changes. As the horizon floods the sky the
+   * page's own layer of the same dark rises with it (lib/orbit-dusk.ts), over the head, the controls and anything below
+   * the stage, and stays up until the page at `to` is there to be shown.
    */
-  collapse(): Promise<void> {
+  collapse(to: string): Promise<void> {
     if (this.collapsing) return this.collapsing;
     const env = this.readEnv();
     if (env.still || !this.seen || document.hidden || !this.attached) return Promise.resolve();
@@ -188,11 +211,14 @@ export class NebulaHost {
       };
     });
     this.send({ type: 'collapse' });
+    const ms = COLLAPSE_MS * env.tempo;
+    raiseDusk('hole', ms * (1 - FLOOD_AT), ms * FLOOD_AT, appRoute(to));
     return this.collapsing;
   }
 
   destroy(): void {
     this.gone = true;
+    this.rest();
     this.send({ type: 'destroy' });
     this.worker?.terminate();
     this.worker = null;
@@ -302,7 +328,14 @@ export class NebulaHost {
 
   private setPhase(phase: NebulaPhase): void {
     if (phase) this.host.setAttribute('data-xn-phase', phase);
-    else this.host.removeAttribute('data-xn-phase');
+    else {
+      this.host.removeAttribute('data-xn-phase');
+      // The words come in cluster by cluster (nebula.css); once they all have, they answer the pointer at once.
+      window.setTimeout(() => {
+        this.host.setAttribute('data-xn-settled', '');
+        this.rest();
+      }, WORDS_MS);
+    }
   }
 
   private finishCollapse(): void {
