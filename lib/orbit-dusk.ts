@@ -11,21 +11,21 @@ import { tempoScale } from '@/lib/tempo';
  * stood on an indigo window until the next page cut in.
  *
  * So the way in and out of Explore's stage does not turn. One flat layer of the sky's own colour rises over the page
- * (under the stem, which stays), the router commits beneath it, and it lifts off the page that is there now. Whatever
+ * (round the stem, which stays), the router commits beneath it, and it lifts off the page that is there now. Whatever
  * the commit costs is spent under a colour that is not moving, and every change of colour is a fade.
  *
  *  - In: the layer is the opening's first colour, so when it lifts the gather is already playing in the same dusk.
  *  - Out: the stage raises it itself, in the black hole's colour, as the horizon floods the sky (nebula/host.ts), and it
  *    is still up when the router asks to commit.
  *
- * UNDER THE STEM. The stem's card is painted before the column, so it has to be raised over a layer that is over the
- * column. Only for the length of the navigation, and with a frame painted before the layer moves: raising it as the layer
- * went up had Firefox paint the stem again and the rise lose its first twenty frames, raising it for good had Firefox
- * redraw it with every frame of the margin's specimen on every page, and two boxes that met round the card had it redrawn
- * with every step of the fade (all recorded frame by frame, 2026-12-23).
+ * ROUND THE STEM, not under it. The stem's card is painted before the column, so a layer over the column would have to
+ * have the card raised over it, and Firefox then drew the card again with every step of the fade: one frame in four was
+ * shown. So the layer is two boxes, one over everything past the card, and one round the card with a hole of its shape.
+ * Nothing on the page is touched, and every frame is shown (recorded frame by frame, 2026-12-23).
  *
- * COST: one flat box with no image, for the length of one navigation, and one opacity animation on it at a time, on the
- * compositor. Absolute, never fixed, so Safari has no layer at a screen edge to tint its bars from.
+ * COST: two flat boxes with no image, for the length of one navigation, one opacity animation on each at a time, on the
+ * compositor, and one layout read. Absolute and sticky, never fixed, so Safari has no layer at a screen edge to tint its
+ * bars from.
  * Nothing is raised under Still (the callers check).
  */
 
@@ -36,78 +36,118 @@ export type DuskInk = keyof typeof INK;
 /** Milliseconds at tempo 1. The router commits from `SWAP_AT` of the way up: the next page is not painted for some frames
  *  yet, by when the layer is all but solid, and a page the same colour as the layer shows nothing through what is left. */
 const RISE_MS = 460;
-const SWAP_AT = 0.6;
+export const SWAP_AT = 0.6;
 const LIFT_MS = { dusk: 420, hole: 720 } as const;
 /** A layer nothing has come to lift (a navigation that never committed) lifts by itself. */
 const STRANDED_MS = 10_000;
+/** The stem's card stands this far off the window's top and foot (site-shell.css). */
+const GAP = 16;
 /** The longest the lift waits for the new page to be shown. */
 const PAINT_WAIT_MS = 600;
 
-let up: { el: HTMLElement; ink: DuskInk; stranded: ReturnType<typeof setTimeout> } | null = null;
+let up: { boxes: HTMLElement[]; ink: DuskInk; stranded: ReturnType<typeof setTimeout> } | null = null;
 
 /** Is a layer standing over the page, waiting for the router's commit? */
 export const duskIsUp = (): boolean => up !== null;
 
 /**
- * Once what the page looks like now has been put on the screen, so what starts here is seen from its start. Three frames:
- * a browser that is behind holds a frame callback back until it has shown an earlier one, and Firefox runs two ahead of
- * the screen (it took a fifth of a second to show Explore's first frame). A hidden tab has no frames, and does not wait
+ * Once what the page looks like now has been painted, so what starts here is seen from its start. Two frames: a browser
+ * that is behind holds the second back until it has dealt with the first. A hidden tab has no frames, and does not wait
  * for one.
  */
 export const painted = (): Promise<void> =>
   new Promise((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     setTimeout(resolve, PAINT_WAIT_MS);
   });
 
-const stem = () => document.querySelector<HTMLElement>('.site-shell__frame .site-sidebar__inner');
-
-/**
- * Raise the layer over the page, over `ms` after `delay` (already at the site's tempo). It sits in the shell, over the
- * column and the margin and under the stem, from the frame's top, below the phone's bar, which stays as it is. `whole`
- * puts it over the entire window instead, for a move to or from a full-screen app, where the stem comes or goes with the
- * page.
- */
-export function raiseDusk(ink: DuskInk, ms: number, delay = 0, whole = false): void {
-  if (up) return;
-  const frame = whole ? null : document.querySelector<HTMLElement>('.site-shell__frame');
+function box(ink: DuskInk, style: Partial<CSSStyleDeclaration>): HTMLElement {
   const el = document.createElement('div');
   el.setAttribute('aria-hidden', 'true');
   el.dataset.orbitDusk = '';
-  Object.assign(el.style, {
-    position: 'absolute',
-    insetInline: '0',
-    // Measured from the shell, not put in the frame: the frame is positioned on Explore and nowhere else, so a layer in
-    // it covered the phone's bar on one side of the commit and not on the other.
-    insetBlockStart: `${frame?.offsetTop ?? 0}px`,
-    // The whole frame, however far down the reader is and wherever the commit puts the scroll. On the body, whose height
-    // is not the page's to ask for, down to the window's foot from where it is scrolled now.
-    ...(frame ? { insetBlockEnd: '0' } : { blockSize: `calc(${Math.round(window.scrollY)}px + 100lvh)` }),
-    zIndex: frame ? '3' : 'var(--z-dialog)',
-    background: INK[ink],
-    pointerEvents: 'none',
+  Object.assign(el.style, { position: 'absolute', background: INK[ink], pointerEvents: 'none' }, style);
+  return el;
+}
+
+/** The layer's boxes, in the page: one, or two where there is a stem to go round. */
+function lay(ink: DuskInk, whole: boolean): HTMLElement[] {
+  const frame = whole ? null : document.querySelector<HTMLElement>('.site-shell__frame');
+  if (!frame) {
+    // On the body, whose height is not the page's to ask for: down to the window's foot from where it is scrolled now.
+    const over = box(ink, {
+      insetInline: '0',
+      insetBlockStart: '0',
+      blockSize: `calc(${Math.round(window.scrollY)}px + 100lvh)`,
+      zIndex: 'var(--z-dialog)',
+    });
+    document.body.append(over);
+    return [over];
+  }
+  const card = frame.querySelector<HTMLElement>('.site-sidebar__inner');
+  const at = card?.getBoundingClientRect();
+  const rtl = document.documentElement.getAttribute('dir') === 'rtl';
+  // Not the window's box: the room kept for a scrollbar is in that, and at the start in Arabic.
+  const page = frame.getBoundingClientRect();
+  // How far the card stands from the page's start edge, and where the boxes meet, a whole pixel past its end edge.
+  const start = at?.width ? (rtl ? page.right - at.right : at.left - page.left) : 0;
+  const seam = at?.width ? Math.round(start + at.width + GAP) : 0;
+  const over = box(ink, {
+    // From the shell, not the frame: the frame is positioned on Explore and nowhere else, so a layer in it covered the
+    // phone's bar on one side of the commit and not on the other. The whole frame, wherever the commit puts the scroll.
+    insetInlineStart: `${seam}px`,
+    insetInlineEnd: '0',
+    insetBlockStart: `${frame.offsetTop}px`,
+    insetBlockEnd: '0',
+    zIndex: '3',
   });
-  if (frame) stem()?.style.setProperty('z-index', '4');
-  (frame?.parentElement ?? document.body).append(el);
-  el.animate({ opacity: [0, 1] }, { duration: ms, delay, easing: 'cubic-bezier(0.4, 0, 0.4, 1)', fill: 'both' });
-  up = { el, ink, stranded: setTimeout(liftDusk, STRANDED_MS) };
+  (frame.parentElement ?? document.body).append(over);
+  if (!card || !at?.width) return [over];
+  // Everything round the card, as its shadow with no blur, cut to a rectangle: it sticks where the card sticks, so the
+  // hole in it is always the card's.
+  const [end, far] = [seam - start - at.width, start + 2 * at.height];
+  const round = box(ink, {
+    position: 'sticky',
+    insetBlockStart: `${GAP}px`,
+    blockSize: `${at.height}px`,
+    marginBlockStart: `${-at.height}px`,
+    zIndex: '1',
+    background: 'none',
+    borderRadius: getComputedStyle(card).borderRadius,
+    boxShadow: `0 0 0 ${far}px ${INK[ink]}`,
+    clipPath: `inset(${-GAP}px ${-(rtl ? start : end)}px ${-GAP}px ${-(rtl ? end : start)}px)`,
+  });
+  card.after(round);
+  return [round, over];
+}
+
+/**
+ * Raise the layer over the page, over `ms` after `delay` (already at the site's tempo). It covers the shell but for the
+ * stem's card and the phone's bar, which stay as they are. `whole` puts it over the entire window instead, for a move to
+ * or from a full-screen app, where the stem comes or goes with the page.
+ */
+export function raiseDusk(ink: DuskInk, ms: number, delay = 0, whole = false): void {
+  if (up) return;
+  const boxes = lay(ink, whole);
+  for (const el of boxes) {
+    el.animate({ opacity: [0, 1] }, { duration: ms, delay, easing: 'cubic-bezier(0.4, 0, 0.4, 1)', fill: 'both' });
+  }
+  up = { boxes, ink, stranded: setTimeout(liftDusk, STRANDED_MS) };
 }
 
 /** Lift the layer off the page beneath it, and take it away. Does nothing when none is up. */
 export function liftDusk(): void {
   if (!up) return;
-  const { el, ink, stranded } = up;
+  const { boxes, ink, stranded } = up;
   up = null;
   clearTimeout(stranded);
-  const lift = el.animate(
-    { opacity: [1, 0] },
-    { duration: LIFT_MS[ink] * tempoScale(), easing: 'cubic-bezier(0.4, 0, 0.5, 1)', fill: 'both' },
-  );
-  const done = () => {
-    el.remove();
-    if (!up) stem()?.style.removeProperty('z-index');
-  };
-  lift.finished.then(done, done);
+  for (const el of boxes) {
+    const lift = el.animate(
+      { opacity: [1, 0] },
+      { duration: LIFT_MS[ink] * tempoScale(), easing: 'cubic-bezier(0.4, 0, 0.5, 1)', fill: 'both' },
+    );
+    const done = () => el.remove();
+    lift.finished.then(done, done);
+  }
 }
 
 /** Run `commit` (the router's own update) under the layer: raised first, unless the page that is leaving already did. */
@@ -115,8 +155,6 @@ export async function throughDusk(commit: () => Promise<void>): Promise<void> {
   if (!up) {
     if (document.hidden) return commit();
     const ms = RISE_MS * tempoScale();
-    stem()?.style.setProperty('z-index', '4');
-    await painted();
     raiseDusk('dusk', ms, 0, !document.querySelector('.site-shell__frame'));
     await new Promise((resolve) => setTimeout(resolve, ms * SWAP_AT));
   }

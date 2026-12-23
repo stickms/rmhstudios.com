@@ -11,24 +11,30 @@ interface FakeLayer {
   gone: boolean;
 }
 
-function page({ shell = true, hidden = false } = {}) {
+function page({ shell = true, hidden = false, stem = true, rtl = false } = {}) {
   const log: string[] = [];
   const layers: FakeLayer[] = [];
-  const card = new Map<string, string>();
-  const stem = {
-    style: {
-      setProperty: (k: string, v: string) => void (card.set(k, v), log.push('stem up')),
-      removeProperty: (k: string) => void card.delete(k),
-    },
-  };
   const parent = (name: string) => ({ append: () => void log.push(`layer in ${name}`) });
+  // The stem's card, 208px wide and 16px in from the page's start edge. The page is 1270px wide in a window of 1280px:
+  // the rest is kept for the scrollbar.
+  const left = rtl ? 1046 : 16;
+  const card = {
+    getBoundingClientRect: () => ({ left, right: left + 208, width: stem ? 208 : 0, height: 868 }),
+    after: () => void log.push('layer round the card'),
+  };
   // The phone's bar is 56px tall, above the frame.
-  const frame = { offsetTop: 56, parentElement: parent('shell') };
+  const frame = {
+    offsetTop: 56,
+    parentElement: parent('shell'),
+    querySelector: () => card,
+    getBoundingClientRect: () => ({ left: 0, right: 1270 }),
+  };
+  vi.stubGlobal('getComputedStyle', () => ({ borderRadius: '26px' }));
   vi.stubGlobal('document', {
     hidden,
     body: parent('body'),
-    documentElement: { getAttribute: () => null },
-    querySelector: (sel: string) => (!shell ? null : sel.includes('.site-sidebar__inner') ? stem : frame),
+    documentElement: { clientWidth: 1280, getAttribute: (k: string) => (k === 'dir' && rtl ? 'rtl' : null) },
+    querySelector: () => (shell ? frame : null),
     createElement: () => {
       const layer: FakeLayer & Record<string, unknown> = {
         style: {},
@@ -51,7 +57,7 @@ function page({ shell = true, hidden = false } = {}) {
   });
   vi.stubGlobal('window', { scrollY: 300 });
   vi.stubGlobal('requestAnimationFrame', (fn: () => void) => setTimeout(fn, 16));
-  return { log, layers, card };
+  return { log, layers };
 }
 
 describe('the dusk', () => {
@@ -66,25 +72,41 @@ describe('the dusk', () => {
     vi.unstubAllGlobals();
   });
 
-  it('raises the stem, paints, raises the layer, commits under it, lifts it and puts the stem back', async () => {
-    const { log, layers, card } = page();
+  it('raises the layer round the stem, commits under it, lifts it and takes it away', async () => {
+    const { log, layers } = page();
     const done = dusk.throughDusk(async () => void log.push(`commit, up=${dusk.duskIsUp()}`));
-    expect(log).toEqual(['stem up']);
     await vi.advanceTimersByTimeAsync(1000);
     await done;
-    expect(log.filter((l) => l !== 'stem up')).toEqual(['layer in shell', 'rise', 'commit, up=true', 'lift']);
-    expect(layers[0]?.style.background).toBe('var(--nebula-deep-3)');
-    expect(layers[0]?.style.insetBlockStart).toBe('56px');
-    expect(card.get('z-index')).toBe('4');
-    layers[0]?.fades[1]?.end();
+    expect(log).toEqual(['layer in shell', 'layer round the card', 'rise', 'rise', 'commit, up=true', 'lift', 'lift']);
+    const [over, round] = layers;
+    // One box from 16px past the card to the window's far edge, one round the card with the card's shape left out.
+    expect(over?.style).toMatchObject({
+      insetInlineStart: '240px',
+      insetBlockStart: '56px',
+      background: 'var(--nebula-deep-3)',
+    });
+    expect(round?.style).toMatchObject({ background: 'none', clipPath: 'inset(-16px -16px -16px -16px)' });
+    expect(round?.style.boxShadow).toContain('var(--nebula-deep-3)');
+    for (const layer of layers) layer.fades[1]?.end();
     await vi.advanceTimersByTimeAsync(0);
-    expect(layers[0]?.gone).toBe(true);
-    expect(card.size).toBe(0);
+    expect(layers.map((l) => l.gone)).toEqual([true, true]);
     expect(dusk.duskIsUp()).toBe(false);
   });
 
+  it('mirrors in Arabic, and is one box where no stem is displayed', () => {
+    const arabic = page({ rtl: true });
+    dusk.raiseDusk('dusk', 100);
+    expect(arabic.layers[0]?.style.insetInlineStart).toBe('240px');
+    dusk.liftDusk();
+    const phone = page({ stem: false });
+    dusk.raiseDusk('dusk', 100);
+    expect(phone.log).toEqual(['layer in shell', 'rise']);
+    expect(phone.layers[0]?.style.insetInlineStart).toBe('0px');
+    dusk.liftDusk();
+  });
+
   it('commits at once under a layer the leaving page has already raised, in the black hole’s colour', async () => {
-    const { log, layers } = page();
+    const { log, layers } = page({ stem: false });
     dusk.raiseDusk('hole', 180, 180);
     await dusk.throughDusk(async () => void log.push('commit'));
     expect(layers).toHaveLength(1);
@@ -95,7 +117,7 @@ describe('the dusk', () => {
   });
 
   it('lifts when the commit fails, and when no commit ever comes', async () => {
-    const { layers } = page();
+    const { layers } = page({ stem: false });
     const failed = expect(dusk.throughDusk(() => Promise.reject(new Error('no page')))).rejects.toThrow('no page');
     await vi.advanceTimersByTimeAsync(1000);
     await failed;

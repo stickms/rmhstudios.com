@@ -120,6 +120,15 @@
     background: linear-gradient(var(--nebula-deep-3), var(--nebula-deep-3)) 0 0 / 100% calc(100svh - 24px) no-repeat;
   }
 }
+/* The site's own ground (orbit-signature.css: the field, and the stars down the page) is behind this sky, where nobody
+   sees it, and Firefox painted it again with every change of the page's height, stopping the map for seven frames. So
+   the field is off here, and the stars start where the first screen ends. */
+.site-shell:has(.xn)::before {
+  display: none;
+}
+.site-shell:has(.xn)::after {
+  inset-block-start: 100svh;
+}
 /* Over the sky: the stem's card and the page's head stand in front of it. */
 .site-shell__frame:has(.xn) .site-sidebar__inner {
   z-index: 1;

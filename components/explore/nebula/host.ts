@@ -16,7 +16,7 @@ import type { ExploreIndexModel, HubId } from '@/lib/explore-index';
 import { motionStill } from '@/lib/appearance/prefs';
 import { orFallback } from '@/lib/errors/settle';
 import { isLowEndCapability } from '@/lib/low-end';
-import { painted, raiseDusk } from '@/lib/orbit-dusk';
+import { painted, raiseDusk, SWAP_AT } from '@/lib/orbit-dusk';
 import { appRoute } from '@/lib/orbit-transition';
 import { tempoScale } from '@/lib/tempo';
 import { paintFogSteps, type FogReply, type FogSeat, type FogSurface } from './fog';
@@ -24,9 +24,6 @@ import type { Nebula } from './engine';
 import { COLLAPSE_MS, FLOOD_AT } from './protocol';
 import type { FogImage, NebulaEnv, NebulaIn, NebulaLayout, NebulaOut, NebulaPhase } from './protocol';
 import { startFog, type WarmWorker } from './warm';
-
-/** The closing's length and a margin: the navigation is never held longer. */
-const COLLAPSE_HOLD_MS = 900;
 
 /** The words' arrival, the last cluster's included (nebula.css: 0.6s after up to eight 45ms steps). */
 const WORDS_MS = 1000;
@@ -193,18 +190,19 @@ export class NebulaHost {
   }
 
   /**
-   * Play the closing and resolve when the horizon has closed: at once when there is nothing to see (Still, the stage out
-   * of sight, the tab hidden), and never later than `COLLAPSE_HOLD_MS` times the tempo, so a stalled engine cannot hold
-   * the navigation. The links stay where the reader left them until the page changes. As the horizon floods the sky the
-   * page's own layer of the same dark rises with it (lib/orbit-dusk.ts), over the head, the controls and anything below
-   * the stage, and stays up until the page at `to` is there to be shown.
+   * Play the closing. As the horizon floods the sky the page's own layer of the same dark rises with it
+   * (lib/orbit-dusk.ts), over the head, the controls and anything below the stage, and stays up until the page at `to` is
+   * there to be shown. Resolves when that layer is far enough up for the page to be swapped (`SWAP_AT`), by the clock, so
+   * a stalled engine cannot hold the navigation; at once when there is nothing to see (Still, the stage out of sight, the
+   * tab hidden). The links stay where the reader left them until the page changes.
    */
   collapse(to: string): Promise<void> {
     if (this.collapsing) return this.collapsing;
     const env = this.readEnv();
     if (env.still || !this.seen || document.hidden || !this.attached) return Promise.resolve();
     this.collapsing = new Promise<void>((resolve) => {
-      const timer = window.setTimeout(() => this.finishCollapse(), COLLAPSE_HOLD_MS * env.tempo);
+      const at = FLOOD_AT + (1 - FLOOD_AT) * SWAP_AT;
+      const timer = window.setTimeout(() => this.finishCollapse(), COLLAPSE_MS * env.tempo * at);
       this.collapseDone = () => {
         window.clearTimeout(timer);
         resolve();
