@@ -431,6 +431,10 @@ const ALLOW = new Set<string>([
   // document, then it stops for good and only the cached number is read. It
   // runs only on pages that mount a governed Canvas, and writes nothing to the
   // DOM.
+  // One-shot, not a loop: while an orbit turn runs in Firefox, a resize of the page's column has the turn's snapshot
+  // measured again on the next frame. The write is to the snapshot, never the column, so it cannot resize what it
+  // watches, and the observer is disconnected when the transition ends.
+  'lib/orbit-turn.ts',
   'lib/render/refresh-rate.ts',
   'lib/rmhvibe/vibe.server.ts',
   'features/vega/engine/VegaGame.ts',
