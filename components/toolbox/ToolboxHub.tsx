@@ -80,7 +80,7 @@ export function ToolboxHub() {
                   return (
                     <li
                       key={tool.slug}
-                      className="flex items-start [@media(hover:hover)]:[&:hover>.hub-link-row]:before:bg-site-bg-subtle"
+                      className="flex [@media(hover:hover)]:[&:hover>.hub-link-row]:before:bg-site-bg-subtle"
                     >
                       <HubLinkRow
                         href={`/tools/${tool.slug}`}

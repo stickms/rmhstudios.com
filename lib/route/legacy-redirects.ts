@@ -52,6 +52,8 @@ export const LEGACY_REDIRECTS: Readonly<Record<string, string>> = {
   '/settings/calendar': '/settings/notifications#calendar',
   '/settings/circle': '/settings/privacy#close-friends',
   '/studio/themes': '/settings/themes',
+  // Never a page of its own: the Toolbox by its name, for anyone who types it.
+  '/toolbox': '/tools',
   // The image compressor and resizer, folded into the file compressor, which does the same for pictures and more
   // (owner, 2026-12-18: "these should be the same tool").
   '/tools/image': '/tools/compress',

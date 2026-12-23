@@ -266,6 +266,11 @@
       var(--site-depth);
     padding: 0.25rem 0.5rem;
   }
+  /* A hub's cells carry the whole margin themselves, so a hover fill is 0.5rem from the plate's edge as it is from the
+     rules between cells, on all four sides. */
+  .site-shell .rule-cells:has(> li > .hub-link-row) {
+    padding: 0;
+  }
   .site-shell .rule-defs > div {
     padding-inline: var(--rule-inset);
   }
