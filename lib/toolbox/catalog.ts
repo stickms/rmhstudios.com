@@ -6,8 +6,8 @@
  * every entry has a route file and that slugs are unique. Names and descriptions are not
  * here: they are `t()` strings in `components/toolbox/tool-copy.ts`, so they translate.
  *
- * Every tool runs entirely in the browser. Nothing a visitor types into a tool is sent
- * to the server, which is the reason none of them has an API route.
+ * Every tool runs in the browser. Two have an optional AI helper with an API route (the regex builder and the bingo
+ * card maker); it sends what the page says it sends, and only when its button is pressed.
  */
 
 export type ToolCategory = 'files' | 'text' | 'developer' | 'numbers' | 'time' | 'everyday';
@@ -77,6 +77,11 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'password', category: 'everyday', keywords: ['passphrase', 'generator', 'strength'] },
   { slug: 'dice', category: 'everyday', keywords: ['d20', 'roll', 'tabletop'] },
   { slug: 'picker', category: 'everyday', keywords: ['random', 'teams', 'raffle', 'shuffle'] },
+  {
+    slug: 'bingo',
+    category: 'everyday',
+    keywords: ['bingo', 'card generator', 'printable', 'caller', '75 ball', '90 ball', 'housie', 'tombola', 'party', 'classroom', 'ai'],
+  },
   { slug: 'units', category: 'numbers', keywords: ['convert', 'length', 'weight', 'temperature', 'metric', 'imperial', 'cooking'] },
   { slug: 'recipe', category: 'everyday', keywords: ['ingredients', 'servings', 'scale', 'cooking', 'fractions'] },
   { slug: 'percent', category: 'numbers', keywords: ['percentage', 'increase', 'decrease', 'change', 'markup'] },

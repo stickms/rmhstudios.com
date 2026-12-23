@@ -1,0 +1,308 @@
+/* The bingo tool (/tools/bingo), drawn in the site's Orbit parts: the card is a plate with a hairline grid, its letters
+   are balls in the maker's own colour, and the caller's board is a rack of balls that fill with ink.
+
+   On screen a card takes the reader's theme; on paper, and in the PNG (card-image.ts, the same proportions), it is black
+   on white. Everything inside a card is sized in cqw of the card, so one drawing serves a phone, the page and four to a
+   sheet.
+
+   Cost: static paint. The only motion is the dab's 240ms and a new call's 320ms, both once, and neither under Still. */
+
+.bingo-card {
+  --bingo-paper: var(--site-surface);
+  --bingo-ink: var(--site-text);
+  --bingo-quiet: var(--site-text-muted);
+  --bingo-line: var(--site-edge);
+  --bingo-edge: max(1px, 0.2cqw);
+  container-type: inline-size;
+  width: 100%;
+}
+.bingo-card__sheet {
+  padding: 4.5cqw;
+  border-radius: var(--site-radius-card);
+  background: var(--bingo-paper);
+  color: var(--bingo-ink);
+  box-shadow: var(--lq-plate);
+}
+.bingo-card__title {
+  padding-block-end: 3cqw;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.bingo-card__title:is(:lang(ar), :lang(ur), :lang(fa)) {
+  letter-spacing: 0;
+}
+.bingo-card__banner,
+.bingo-card__letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--site-radius-pill);
+  background: var(--bingo-accent);
+  color: var(--bingo-accent-ink);
+  font-weight: 700;
+  line-height: 1;
+}
+.bingo-card__banner {
+  height: 9.5cqw;
+  margin-block-end: 2.5cqw;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* The letters are the balls: one disc over each column. */
+.bingo-card__letter {
+  width: 11cqw;
+  height: 11cqw;
+  margin: 0 auto 2.5cqw;
+  font-size: 6cqw;
+}
+/* The grid never mirrors: B-I-N-G-O and the number columns run left to right in every language. */
+.bingo-card__body {
+  overflow: hidden;
+  border: var(--bingo-edge) solid var(--bingo-line);
+  border-radius: min(var(--site-radius-card), 2.6cqw);
+}
+.bingo-card__row {
+  display: grid;
+  grid-template-columns: repeat(var(--bingo-cols), minmax(0, 1fr));
+}
+.bingo-card__cell {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1 / var(--bingo-ratio);
+  border: solid var(--bingo-line);
+  border-width: 0 var(--bingo-edge) var(--bingo-edge) 0;
+}
+.bingo-card__cell:last-child {
+  border-right-width: 0;
+}
+.bingo-card__row:last-child > .bingo-card__cell {
+  border-bottom-width: 0;
+}
+.bingo-card__cell[data-type='blank'] {
+  background: color-mix(in srgb, var(--bingo-accent) 16%, var(--bingo-paper));
+}
+.bingo-card__cell[data-type='free'] {
+  background: color-mix(in srgb, var(--bingo-accent) 10%, var(--bingo-paper));
+}
+.bingo-card__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* 91cqw is the card less its padding. */
+  font-size: calc(var(--bingo-fit) * 91cqw / var(--bingo-cols));
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+.bingo-card__cell:is([data-won], [data-type='free']) > .bingo-card__face {
+  font-weight: 600;
+}
+button.bingo-card__face {
+  width: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  button.bingo-card__face:hover {
+    background: var(--lq-pool-2);
+  }
+}
+button.bingo-card__face:focus-visible {
+  z-index: 1;
+  border-radius: min(var(--site-radius-card), 1.6cqw);
+  outline: 2px solid var(--bingo-ink);
+  outline-offset: -4px;
+}
+/* The dab: a disc behind the words. A third of the maker's colour into the paper keeps the ink on it over 4.5:1, and its
+   ring leans to the ink so a pale colour still shows an edge. */
+.bingo-card__face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 84%;
+  aspect-ratio: 1;
+  margin: auto;
+  border: max(1.5px, 0.45cqw) solid color-mix(in srgb, var(--bingo-accent) 65%, var(--bingo-ink));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bingo-accent) 30%, var(--bingo-paper));
+  scale: 0;
+}
+.bingo-card__face[data-marked]::before {
+  scale: 1;
+}
+.bingo-card__face > span {
+  position: relative;
+}
+.bingo-card__cell[data-won] {
+  box-shadow: inset 0 0 0 0.7cqw var(--bingo-ink);
+}
+.bingo-card__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 2.4cqw 1cqw 0;
+  color: var(--bingo-quiet);
+  font-family: var(--site-font-mono);
+  font-size: 2.5cqw;
+  line-height: 1.2;
+}
+
+/* ── The caller ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.bingo-stage {
+  display: flex;
+  min-height: 8.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+/* The ball just drawn: a ring of the card's colour round a face of the page's surface. */
+.bingo-ball {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 8.5rem;
+  height: 8.5rem;
+  border: 0.75rem solid var(--bingo-accent);
+  border-radius: 50%;
+  background: var(--site-surface);
+  box-shadow: var(--site-depth);
+  color: var(--site-text);
+  line-height: 1;
+}
+.bingo-ball[data-empty] {
+  border-width: 1.5px;
+  border-style: dashed;
+  border-color: var(--site-edge);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* The board's keys are the site's outlined buttons, rounded to balls, and fill with ink once called. */
+.site-shell .bingo-board > button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-weight: 500;
+}
+.site-shell .bingo-board > button[aria-pressed='true'] {
+  background: var(--site-text);
+  color: var(--site-bg);
+  font-weight: 700;
+}
+.bingo-board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.bingo-board[data-numbers] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+.site-shell .bingo-board[data-numbers] > button {
+  padding-inline: 0;
+}
+
+/* ── Motion: the dab lands and a new call arrives, each once ─────────────────────────────────────────────────────── */
+
+@keyframes bingo-call {
+  from {
+    opacity: 0;
+    scale: 0.86;
+  }
+}
+html:not([data-jelly-motion='still']) .bingo-card__face::before {
+  transition: scale 240ms var(--lq-spring);
+}
+html:not([data-jelly-motion='still']) .bingo-call {
+  animation: bingo-call 320ms var(--lq-spring);
+}
+
+/* A 90-ball ticket is nine squares wide. While it is played on, each square keeps a 44px target and the ticket scrolls
+   inside its own box on a narrow phone. */
+.bingo-play[data-wide] {
+  /* Room for the plate's shadow, which the scroller would cut. */
+  margin: -0.5rem;
+  padding: 0.5rem 0.5rem 1.5rem;
+  overflow-x: auto;
+}
+.bingo-play[data-wide] > .bingo-card {
+  min-width: 28.5rem;
+}
+
+/* ── Paper ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+   The sheets are a portal on <body>, hidden on screen. While they are there, printing prints them and nothing else. */
+.bingo-print {
+  display: none;
+}
+@media print {
+  body:has(> .bingo-print) > :not(.bingo-print) {
+    display: none !important;
+  }
+  .bingo-print {
+    display: block;
+  }
+  .bingo-print__page {
+    display: grid;
+    grid-template-columns: repeat(var(--bingo-across), minmax(0, 1fr));
+    justify-items: center;
+    align-items: start;
+    gap: 6mm;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .bingo-print__page:last-child {
+    break-after: auto;
+  }
+  /* Paper is not a theme: the sheet is white and its ink dark whatever the reader chose (PAPER in card-style.ts). */
+  .bingo-print .bingo-card {
+    --bingo-paper: var(--bingo-print-paper);
+    --bingo-ink: var(--bingo-print-ink);
+    --bingo-quiet: var(--bingo-print-quiet);
+    --bingo-line: var(--bingo-print-line);
+    max-width: var(--bingo-width);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .bingo-print .bingo-card__sheet {
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .bingo-print .bingo-card__face {
+    font-size: calc(var(--bingo-fit) * 100cqw / var(--bingo-cols));
+  }
+  .bingo-print__list {
+    columns: 3;
+    column-gap: 8mm;
+    font-size: 11pt;
+  }
+  .bingo-print__list[data-dense] {
+    columns: 6;
+  }
+  .bingo-print__list > li {
+    display: flex;
+    gap: 2mm;
+    align-items: baseline;
+    padding: 1mm 0;
+    break-inside: avoid;
+    overflow-wrap: anywhere;
+  }
+  .bingo-print__list > li::before {
+    content: '';
+    flex: none;
+    width: 3mm;
+    height: 3mm;
+    border: 0.3mm solid currentColor;
+  }
+}
