@@ -89,16 +89,20 @@ export function BingoSets({ bingo }: { bingo: Bingo }) {
         {(all ? sets : sets.slice(0, SHOWN)).map((set) => (
           <li key={set.id} className="flex items-center gap-2">
             <ListRow
-              className="min-w-0 flex-1"
+              className="min-w-0 flex-1 flex-wrap gap-y-1"
               selected={set.id === bingo.record?.id}
               disabled={busy !== null}
               onClick={() => void open(set.id)}
             >
-              <span className="min-w-0 flex-1 truncate" dir="auto">
+              <span className="min-w-0 grow basis-32 truncate" dir="auto">
                 {nameOf(set)}
               </span>
               {set.id === bingo.record?.id && (
-                <Badge variant="solid">{t('bingo-set-open', { defaultValue: 'Open' })}</Badge>
+                <Badge variant={bingo.saved ? 'solid' : 'warning'}>
+                  {bingo.saved
+                    ? t('bingo-set-open', { defaultValue: 'Open' })
+                    : t('bingo-set-unsaved', { defaultValue: 'Unsaved changes' })}
+                </Badge>
               )}
               <Badge icon={set.public ? <Globe aria-hidden /> : <Lock aria-hidden />}>
                 {set.public

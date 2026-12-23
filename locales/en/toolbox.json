@@ -145,6 +145,7 @@
   "bingo-set-open": "Open",
   "bingo-set-private": "Private",
   "bingo-set-public": "Public",
+  "bingo-set-unsaved": "Unsaved changes",
   "bingo-sets": "Your sets",
   "bingo-sets-all": "Show all {{n}}",
   "bingo-sets-error": "That did not go through. Check your connection and try again.",
