@@ -29,6 +29,7 @@ writeFileSync(
 <style>html,body{margin:0;height:100%;background:#0c2129}#root{position:fixed;inset:0;--ks-font:"Familjen Grotesk",system-ui,sans-serif;--ks-display:"Familjen Grotesk",system-ui,sans-serif}</style>
 </head>
 <body>
+<script>if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.jellyMotion="still"</script>
 <div id="root"></div>
 <script src="game.js"></script>
 </body>

@@ -18,6 +18,7 @@ const ICON_VARIANTS: Readonly<Record<string, readonly [hash: string, rungs: numb
   "/images/games/icons/half-life-2.webp": ['27f34ca1', 5],
   "/images/games/icons/hearthworks.webp": ['16dcd858', 5],
   "/images/games/icons/house-always-wins.webp": ['39cde5c0', 5],
+  "/images/games/icons/keelsong.webp": ['b3f7b795', 5],
   "/images/games/icons/kowloon-knockout.webp": ['9d67a051', 5],
   "/images/games/icons/laundry-sort.webp": ['f11ca5af', 5],
   "/images/games/icons/mjify.webp": ['6ecfcd38', 5],

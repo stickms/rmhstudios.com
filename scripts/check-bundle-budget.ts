@@ -955,6 +955,9 @@ export const ISLAND_BUDGETS: Readonly<Record<string, { jsBrotli: number; cssBrot
   // site tokens every island loads gained the nebula's scoped colour group (`--nebula-*`, tokens-themes.css: space is
   // the same in every theme, so its colours are domain-fixed); CI measured 21.3 KB against 21.2 KB.
   'void-breaker': { jsBrotli: 313_750, cssBrotli: 22_200 },
+  // 2026-12-23: Keelsong, a new island (three.js, the hub's socket client and the game). Measured + 3%: JS 273,639 / CSS
+  // 20,057 B brotli.
+  keelsong: { jsBrotli: 281_900, cssBrotli: 20_700 },
 };
 
 const ISLANDS_DIR = path.join(ROOT, 'dist-islands');

@@ -10,6 +10,7 @@ import { SoloDriver, type Driver, type DriverSink } from '../net/driver';
 import type { JoinRequest } from '../net/protocol';
 import { Sound } from './audio';
 import { buoyFull, canShop, compass, danger, promptFor, type MarkKind, type Prompt } from './hud';
+import { useGameSession } from '@/hooks/useGameSession';
 import { Input, type Press } from './input';
 import { EXHIBITS, SAILS, Stage, type Exhibit, type Quality, type View } from './scene/stage';
 import './keelsong.css';
@@ -138,6 +139,15 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
     if (p === 'shop4') return d.act({ a: 'buyBuoy' });
     d.act({ a: 'buy', id: UPGRADE_IDS[Number(p.slice(4)) - 1]! });
   }, []);
+
+  // A crew's world runs on without this player, so only a solo expedition stops when the page is hidden.
+  useGameSession({
+    id: 'keelsong',
+    active: screen === 'play',
+    onPause: () => {
+      if (!driver.current?.code) press('menu');
+    },
+  });
 
   // The stage lives as long as the component. The frame loop stops while the tab is hidden and ends on unmount.
   useEffect(() => {
@@ -278,7 +288,7 @@ export function KeelsongGame({ joinCrew, quality = 'high', still = false, onStag
 
   return (
     <div className="ks" data-touch={touch || undefined}>
-      <canvas ref={canvas} tabIndex={-1} aria-label={t('canvas', { defaultValue: 'The dry sea floor' })} />
+      <canvas ref={canvas} data-jelly-zone="playfield" tabIndex={-1} aria-label={t('canvas', { defaultValue: 'The dry sea floor' })} />
 
       {screen === 'loading' && (
         <div className="ks-title" role="status">

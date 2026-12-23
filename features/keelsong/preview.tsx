@@ -5,6 +5,7 @@
 import { createRoot } from 'react-dom/client';
 import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { motionStill } from '@/lib/core/motion-still';
 import { KeelsongGame } from './ui/KeelsongGame';
 
 const i18n = i18next.createInstance();
@@ -14,7 +15,7 @@ createRoot(document.getElementById('root')!).render(
   <I18nextProvider i18n={i18n}>
     <KeelsongGame
       quality={q.get('q') === 'low' ? 'low' : 'high'}
-      still={matchMedia('(prefers-reduced-motion: reduce)').matches}
+      still={motionStill()}
       onStage={(stage, input) => Object.assign(window, { __keelsong: { stage, input } })}
     />
   </I18nextProvider>,

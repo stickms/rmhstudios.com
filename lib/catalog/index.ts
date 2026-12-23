@@ -86,6 +86,7 @@ import mjify from '@features/mjify/catalog';
 import dreamRift from '@features/dream-rift/catalog';
 import gabrielsHorn from '@features/gabriels-horn/catalog';
 import hearthworks from '@features/hearthworks/catalog';
+import keelsong from '@features/keelsong/catalog';
 import laundrySort from '@features/laundry-sort/catalog';
 import nightrail from '@features/nightrail/catalog';
 import signalForge from '@features/signal-forge/catalog';
@@ -129,6 +130,7 @@ const GAME_MODULES: readonly GameInfo[] = [
   altair,
   cursedLogic,
   hearthworks,
+  keelsong,
   nightrail,
   signalForge,
   sliceIt,
