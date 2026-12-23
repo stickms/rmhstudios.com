@@ -6,6 +6,7 @@ import {
   type MoveInfo,
   type OrbitType,
 } from '@/lib/orbit-transition';
+import { duskIsUp, throughDusk } from '@/lib/orbit-dusk';
 
 /**
  * THE TURN, AROUND THE COMMIT, NOT INSIDE IT (owner, 2026-12-15: "a lot of the navigation animations are choppy or need
@@ -24,6 +25,9 @@ import {
  *     carrying the old page away. Then `orbit-wait` comes off and the new page swings in, live.
  *
  * Firefox takes the same turn, drawn in the window's own box (THE WINDOW, below).
+ *
+ * A page that is another colour (Explore's sky) is not turned to at all: it is swapped under a layer of that colour
+ * (lib/orbit-dusk.ts).
  *
  * Where a browser cannot change a running transition's types, `take` answers false and the router runs its own
  * transition exactly as before. Loaded as its own chunk by app/router.tsx, so the entry every page loads carries only
@@ -58,11 +62,17 @@ const isGecko = () => CSS.supports('-moz-appearance', 'none');
  * In Firefox the column only fades: it is taller than the window, and Gecko repaints a box that size on the main thread
  * for every frame of a transform (THE WINDOW, below), but not for an opacity.
  *
+ * A page that goes under the dusk instead (`dusk`, lib/orbit-dusk.ts) stands still and is covered: fading the column too
+ * is a second full-page fade under the first, and Firefox showed five frames of the dusk's rise where it now shows all.
+ *
  * Cost: one 220ms transform and opacity animation per child of <main> (usually one), on the compositor.
  */
-export function installOrbitDeparture(router: {
-  subscribe: (event: 'onBeforeNavigate' | 'onLoad' | 'onResolved', fn: (info: MoveInfo) => void) => () => void;
-}): () => void {
+export function installOrbitDeparture(
+  router: {
+    subscribe: (event: 'onBeforeNavigate' | 'onLoad' | 'onResolved', fn: (info: MoveInfo) => void) => () => void;
+  },
+  dusk: (to: MoveInfo['toLocation']) => boolean = () => false,
+): () => void {
   const html = document.documentElement;
   let leaving: Animation[] = [];
   const clear = () => {
@@ -89,7 +99,7 @@ export function installOrbitDeparture(router: {
   const offs = [
     router.subscribe('onBeforeNavigate', (info) => {
       clear();
-      const type = orbitTransitionsSupported() ? orbitTypeNow(info) : false;
+      const type = orbitTransitionsSupported() && !duskIsUp() && !dusk(info.toLocation) ? orbitTypeNow(info) : false;
       if (type) depart(type);
     }),
     router.subscribe('onLoad', clear),
@@ -199,9 +209,12 @@ async function turn(types: string[], commit: () => Promise<void>): Promise<void>
   }
 }
 
-/** Take the turn from the router (lib/orbit-transition.ts) and start the departure at each click. */
-export function installOrbitTurn(router: TurnRouter): void {
-  installOrbitDeparture(router);
+/**
+ * Take the turn from the router (lib/orbit-transition.ts) and start the departure at each click. `ownEntrance`: is this
+ * the address of a page that plays an entrance of its own (lib/route/arrival.ts)?
+ */
+export function installOrbitTurn(router: TurnRouter, ownEntrance?: (to: MoveInfo['toLocation']) => boolean): void {
+  installOrbitDeparture(router, ownEntrance);
   if (typeof ViewTransitionTypeSet === 'undefined' || !('delete' in ViewTransitionTypeSet.prototype)) return;
   let taken: string[] | null = null;
   // The router asks its `types` callback, which calls `take`, then (told there is no transition) calls its update at
@@ -215,6 +228,8 @@ export function installOrbitTurn(router: TurnRouter): void {
     own(() => {
       const types = taken;
       taken = null;
+      // Into Explore's sky, or out of it once its black hole has closed: a change of colour, not a turn.
+      if (duskIsUp() || types?.includes('orbit-own')) return throughDusk(fn);
       return types ? turn(types, fn) : fn();
     });
 }

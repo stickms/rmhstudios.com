@@ -21,6 +21,8 @@ export const SKY: readonly Rgb[] = [
 ];
 /** The ground under the paint, and the shadow side of every body: a dusky plum-indigo, never black. */
 export const DUSK: Rgb = [58, 52, 96];
+/** The black hole's horizon (`--nebula-hole`, tokens-themes.css): the dark the closing leaves the page in. */
+export const HOLE: Rgb = [26, 20, 40];
 /** Cream: the lit side of a body, the stars, a spark. */
 export const CREAM: Rgb = [255, 244, 226];
 export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
@@ -194,7 +196,14 @@ export function* paintFogSteps(
   g.fillStyle = 'rgba(255,214,170,0.35)';
   g.fillRect(0, 0, fw, fh);
   g.globalCompositeOperation = 'source-over';
-  const vignette = g.createRadialGradient(fw / 2, fh / 2, Math.min(fw, fh) * 0.35, fw / 2, fh / 2, Math.max(fw, fh) * 0.75);
+  const vignette = g.createRadialGradient(
+    fw / 2,
+    fh / 2,
+    Math.min(fw, fh) * 0.35,
+    fw / 2,
+    fh / 2,
+    Math.max(fw, fh) * 0.75,
+  );
   vignette.addColorStop(0, 'rgba(40,28,52,0)');
   vignette.addColorStop(1, 'rgba(40,28,52,0.55)');
   g.fillStyle = vignette;

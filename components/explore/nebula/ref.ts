@@ -36,7 +36,8 @@ export function nebulaCanvas(model: ExploreIndexModel): CanvasRef {
       const host = new NebulaHost(canvas, stage, model, takeRender(), takeFog);
       entry = { host, teardown: 0 };
       mounted.set(canvas, entry);
-      // The opening plays from now: the engine is off this thread, so it does not wait for the navigation to settle.
+      // The opening plays from the first frame the page is painted in: the engine is off this thread, so it does not
+      // wait for the navigation to settle.
       host.open();
     }
     const current = entry;
@@ -53,7 +54,12 @@ export function nebulaCanvas(model: ExploreIndexModel): CanvasRef {
   return ref;
 }
 
-/** Play the black hole on the stage that is up, resolving when it has closed (at once when there is none). */
-export function collapseNebula(): Promise<void> {
-  return live ? live.collapse() : Promise.resolve();
+/** Resolves when the opening of the stage that is up has finished, or the reader heads past it (at once with none). */
+export function nebulaAtRest(): Promise<void> {
+  return live ? live.rested : Promise.resolve();
+}
+
+/** Play the black hole on the stage that is up, on the way to `to`, resolving when it has closed (at once with none). */
+export function collapseNebula(to: string): Promise<void> {
+  return live ? live.collapse(to) : Promise.resolve();
 }

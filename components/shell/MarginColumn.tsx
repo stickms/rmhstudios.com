@@ -1,5 +1,5 @@
 import { lazy, Suspense, useId, type FormEvent } from 'react';
-import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 import { ArrivalSuspense } from '@/components/ui/arrive';
@@ -14,6 +14,7 @@ import { ShellAccount } from './ShellAccount';
 import { TakeoverRail, takeoverFor } from './margin-takeover';
 import { stickMargin } from './margin-stick';
 import { useMarginSlotRef } from './margin-slot';
+import { useRenderedPathname } from './shell-router-state';
 
 /** How far down the page "Back to top" appears; the phone's pill (`FabLane`) uses the same distance. */
 const MARGIN_SCROLL_THRESHOLD = 600;
@@ -43,7 +44,8 @@ export function MarginColumn() {
   const setSlot = useMarginSlotRef();
   // The margin is displayed from 1280px (site-shell.css); below it the lists would be fetched for nobody.
   const displayed = useMediaQuery('(min-width: 1280px)');
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // The page on screen, not the one being loaded: the search and the lists change with the page, not at the click.
+  const pathname = useRenderedPathname();
   const takeover = takeoverFor(pathname);
   const quiet = QUIET_MARGIN_PATHS.has(pathname.replace(/\/$/, '') || '/');
   // "Back to top" grows out of the compose icon once the page is scrolled this far (the phone's pill does the same).

@@ -435,6 +435,9 @@ const ALLOW = new Set<string>([
   // measured again on the next frame. The write is to the snapshot, never the column, so it cannot resize what it
   // watches, and the observer is disconnected when the transition ends.
   'lib/orbit-turn.ts',
+  // The dusk between Explore and the other pages: three one-shot frames before the layer rises and before it lifts, so
+  // the page it moves over has been painted. No loop: each frame asks for the next, three times, and a timer stands in.
+  'lib/orbit-dusk.ts',
   'lib/render/refresh-rate.ts',
   'lib/rmhvibe/vibe.server.ts',
   'features/vega/engine/VegaGame.ts',

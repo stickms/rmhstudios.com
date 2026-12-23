@@ -67,7 +67,7 @@ let lastOrbitAt = -Infinity;
 let appRoutes: { excluded: string[]; exceptions: string[] } | null = null;
 
 /** Is `pathname` a full-screen app's, by the list the pre-paint block carries? Read once. */
-function appRoute(pathname: string): boolean {
+export function appRoute(pathname: string): boolean {
   if (!appRoutes) {
     appRoutes = { excluded: [], exceptions: [] };
     try {
@@ -111,14 +111,15 @@ export function orbitTypeNow(info: MoveInfo): OrbitType | false {
 
 /**
  * The router's `types` callback: the type for this navigation, or false when the page should simply change. `ownEntrance`:
- * the next page plays an entrance of its own (lib/route/arrival.ts), so it is not swung in; `orbit-own` has the old page
- * swing away over it instead (orbit-signature.css).
+ * the next page plays an entrance of its own (lib/route/arrival.ts), so it is not swung in. lib/orbit-turn.ts brings the
+ * page up through the dusk instead, from anywhere, a page outside the stem's places and a full-screen app included; until
+ * it has loaded, `orbit-own` has the old page swing away over it (orbit-signature.css).
  */
 export function orbitTransitionTypes(info: MoveInfo, ownEntrance = false): string[] | false {
   const type = orbitTypeNow(info);
-  if (!type) return false;
+  if (!type && !(ownEntrance && takeTurn && info.pathChanged && !motionStill())) return false;
   lastOrbitAt = performance.now();
-  const types = ownEntrance ? [type, 'orbit-own'] : [type];
+  const types = [type || [], ownEntrance ? 'orbit-own' : []].flat();
   // Once lib/orbit-turn.ts has loaded it runs the turn itself, so the router is told there is none.
   return takeTurn?.(types) ? false : types;
 }

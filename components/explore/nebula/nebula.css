@@ -290,6 +290,10 @@
 .xn:is([data-xn-phase='burst'], [data-xn-phase='blast']) :is(.xn-label, .xn-moon__pic) {
   opacity: 0;
 }
+/* They come in cluster by cluster, not all in one beat; afterwards (a lit cluster, `:has(:hover)`) at once. */
+.xn:not([data-xn-phase], [data-xn-settled]) :is(.xn-hub__label, .xn-moon__pic, .xn-stat) {
+  transition: opacity 0.6s ease calc(var(--i, 8) * 45ms);
+}
 /* And before the engine is up (host.ts `open`, `data-xn-up`), where it will play the opening: the server's page would
    otherwise show every word and picture at its seat until hydration, and the opening would then pull them into the
    core (recorded frame by frame, 2026-12-15). Under Still and without script they are at their seats from the start. */

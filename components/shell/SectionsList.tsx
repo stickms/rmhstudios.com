@@ -9,7 +9,6 @@ import './sections-list.css';
 import { Link } from '@tanstack/react-router';
 import { Compass, Gamepad2, Home, Inbox, UserRound, Wand2, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { useSession } from '@/components/Providers';
 import { useDeviceSignOut } from '@/components/settings/useDeviceSignOut';
 import { FOOT_LINKS } from '@/components/shell/foot-links';
@@ -111,10 +110,12 @@ export function SectionsList() {
                 {t('nav-wallet', { defaultValue: 'Wallet' })}
               </Link>
             </li>
-            <li className="sections-list__row">
-              <Button type="button" variant="ghost" size="sm" onClick={signOut}>
+            <li>
+              {/* ui-handrolled-ok: the button is the row, as the links above are. <Button> set small underlined text in one,
+                  and a row on the `li` shared its divider's ::before, which drew the line curved. */}
+              <button type="button" className="sections-list__row" onClick={signOut}>
                 {t('sign-out', { defaultValue: 'Sign out' })}
-              </Button>
+              </button>
             </li>
           </>
         ) : (

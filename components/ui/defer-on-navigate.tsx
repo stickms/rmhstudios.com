@@ -101,14 +101,22 @@ function useIsHydrating(): boolean {
   );
 }
 
-export function useDeferOnNavigate(enabled = true): boolean {
+export function useDeferOnNavigate(enabled = true, after?: () => Promise<void>): boolean {
   const hydrating = useIsHydrating();
   const [ready, setReady] = useState(() => hydrating || !(enabled && isPageSwitch()));
 
   useEffect(() => {
     if (ready) return;
-    startTransition(() => setReady(true));
-  }, [ready]);
+    const build = () => startTransition(() => setReady(true));
+    if (!after) return build();
+    let live = true;
+    void after().then(() => {
+      if (live) build();
+    });
+    return () => {
+      live = false;
+    };
+  }, [ready, after]);
 
   return ready;
 }
@@ -117,6 +125,7 @@ export function DeferOnNavigate({
   children,
   minHeight = '50vh',
   enabled = true,
+  after,
 }: {
   children: ReactNode;
   /** Reserved block size while the subtree builds. Any CSS length. */
@@ -129,8 +138,13 @@ export function DeferOnNavigate({
    * content.
    */
   enabled?: boolean;
+  /**
+   * Hold the build until this resolves, for a page whose entrance is still playing above (Explore's supernova). A stable
+   * function, asked once the page has mounted; it must resolve as soon as the reader heads for the content.
+   */
+  after?: () => Promise<void>;
 }) {
-  const ready = useDeferOnNavigate(enabled);
+  const ready = useDeferOnNavigate(enabled, after);
 
   if (!ready) {
     return <div aria-hidden data-slot="defer-placeholder" style={{ minHeight }} />;

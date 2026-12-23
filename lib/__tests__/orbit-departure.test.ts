@@ -154,6 +154,30 @@ describe('the orbit departure', () => {
     setOrbitTurn(null);
   });
 
+  it('leaves the column still when the next page plays its own entrance: it goes under the dusk instead', () => {
+    const router = fakeRouter();
+    installOrbitDeparture(router, (to) => to.pathname === '/store');
+    router.emit('onBeforeNavigate', move('/news', '/store'));
+    expect(doc.child.runs).toHaveLength(0);
+    router.emit('onBeforeNavigate', move('/news', '/'));
+    expect(doc.child.running()).toHaveLength(1);
+  });
+
+  it('hands a page with its own entrance to the dusk from anywhere, once the turn has loaded, never under Still', () => {
+    expect(orbitTransitionTypes(move('/news', '/settings'), true)).toBe(false);
+    const handed = vi.fn(() => true);
+    setOrbitTurn(handed);
+    expect(orbitTransitionTypes(move('/settings', '/store'), true)).toBe(false);
+    expect(handed).toHaveBeenLastCalledWith(['orbit-own']);
+    expect(orbitTransitionTypes(move('/news', '/store'), true)).toBe(false);
+    expect(handed).toHaveBeenLastCalledWith(['orbit-next', 'orbit-own']);
+    handed.mockClear();
+    doc.documentElement.setAttribute('data-jelly-motion', 'still');
+    orbitTransitionTypes(move('/news', '/store'), true);
+    expect(handed).not.toHaveBeenCalled();
+    setOrbitTurn(null);
+  });
+
   it('only fades the column in Firefox, which repaints a tall one for each frame of a transform', () => {
     vi.stubGlobal('CSS', { supports: () => true });
     const router = fakeRouter();

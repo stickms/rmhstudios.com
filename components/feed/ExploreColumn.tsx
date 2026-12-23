@@ -29,6 +29,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { SurpriseButton } from '@/components/discovery/SurpriseButton';
 import { sectionFromHash } from '@/components/explore/ExploreIndex';
 import { ExploreNebula } from '@/components/explore/nebula/ExploreNebula';
+import { nebulaAtRest } from '@/components/explore/nebula/ref';
 import { ExploreSections, ExploreSidebarIndex } from '@/components/explore/ExploreSections';
 import { DeferOnNavigate, isPageSwitch } from '@/components/ui/defer-on-navigate';
 import type { ExploreIndexModel, HubId } from '@/lib/explore-index';
@@ -406,10 +407,12 @@ export function ExploreColumn({
       ) : landing ? (
         <>
           <ExploreNebula model={index} />
-          {/* Below the fold on arrival: on a page switch it is built after the hero has painted, in a transition React
-              time-slices, as the recommendations' lower sections were (never deferred on a first load or back/forward,
-              so an anchor or a restored scroll finds its section, nor on a page switch to a section's anchor). */}
-          <DeferOnNavigate minHeight="100vh" enabled={!deepLink}>
+          {/* Below the fold on arrival: on a page switch it is built once the supernova has settled or the reader heads
+              down the page, whichever is first (built during it, its thirty arrivals repainted under the fold and froze
+              Firefox for ten frames in the middle of the blast), in a transition React time-slices, as the
+              recommendations' lower sections were (never deferred on a first load or back/forward, so an anchor or a
+              restored scroll finds its section, nor on a page switch to a section's anchor). */}
+          <DeferOnNavigate minHeight="100vh" enabled={!deepLink} after={nebulaAtRest}>
             <ExploreSections
               model={index}
               discovery={discovery}
