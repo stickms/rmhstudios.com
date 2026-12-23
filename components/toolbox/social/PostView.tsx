@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { Download, ExternalLink, Files, Film, Images, Lock, Music, RotateCcw, Square, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -70,6 +70,13 @@ function JobStatus({ job, preview }: { job: QueueItem; preview: boolean }) {
   );
 }
 
+/**
+ * Every preview is this tall and as wide as its shape makes it, up to twice its height. A wider one is shown whole
+ * inside that. The tile is never narrower than its controls need.
+ */
+const PREVIEW_HEIGHT = '[--preview-h:10.5rem] sm:[--preview-h:12.5rem]';
+const WIDEST = 2;
+
 /** One picture or video of a post: picked or not, its sizes, and, when items are set separately, how to save it. */
 function Tile({
   entry,
@@ -105,19 +112,35 @@ function Tile({
         : t('sd-item-video', { defaultValue: 'Video {{n}}', n });
   const quality = entry.quality[index] ?? 0;
   const wide = entry.each && open;
+  // The file's own shape, or its preview's when the platform does not say.
+  const [seen, setSeen] = useState<number | null>(null);
+  const source = item.sources[quality];
+  const shape = source?.width && source.height ? source.width / source.height : (seen ?? 1);
+  const width = `calc(var(--preview-h) * ${Math.min(shape, WIDEST).toFixed(4)})`;
   return (
-    <li className={cn('flex min-w-0 flex-col gap-3', wide && 'col-span-full rule-row pb-4')}>
-      <div className={cn('flex min-w-0 flex-col gap-2', wide && 'w-1/2 pe-2 sm:w-1/3')}>
+    <li
+      className={cn('flex max-w-full min-w-0 flex-col gap-3', PREVIEW_HEIGHT, wide ? 'rule-row w-full pb-4' : 'w-(--tile-w)')}
+      style={{ '--tile-w': `max(10rem, ${width})` } as CSSProperties}
+    >
+      <div className="flex w-(--tile-w) max-w-full min-w-0 flex-col gap-2">
         <label
           htmlFor={several ? id : undefined}
           className={cn(
-            'relative block aspect-square overflow-hidden rounded-site bg-site-bg-subtle',
+            'relative block h-(--preview-h) max-w-full overflow-hidden rounded-site bg-site-bg-subtle',
             several && available && 'cursor-pointer',
             several && picked && 'outline-2 outline-offset-2 outline-site-text',
           )}
+          style={{ width }}
         >
           {item.thumb ? (
-            <img src={item.thumb} alt={item.alt} loading="lazy" decoding="async" className={cn('size-full object-cover', !picked && 'opacity-60')} />
+            <img
+              src={item.thumb}
+              alt={item.alt}
+              loading="lazy"
+              decoding="async"
+              onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => naturalHeight > 0 && setSeen(naturalWidth / naturalHeight)}
+              className={cn('size-full', shape > WIDEST ? 'object-contain' : 'object-cover', !picked && 'opacity-60')}
+            />
           ) : (
             <span className="flex size-full items-center justify-center text-site-text-muted">
               <Images className="size-7" aria-hidden />
@@ -316,8 +339,8 @@ export function PostView({
       </div>
       {entry.status === 'failed' && entry.reason === 'refused' && entry.link.platform === 'instagram' && <InstagramByHand url={entry.link.url} />}
       {entry.status === 'loading' && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" aria-hidden>
-          <Skeleton className="aspect-square w-full" />
+        <div className={PREVIEW_HEIGHT} aria-hidden>
+          <Skeleton className="size-(--preview-h)" />
         </div>
       )}
       {post && (
@@ -334,7 +357,7 @@ export function PostView({
               </Button>
             </div>
           )}
-          <ul className={cn('grid grid-flow-dense grid-cols-2 gap-x-4 sm:grid-cols-3', entry.each ? 'gap-y-8' : 'gap-y-4')}>
+          <ul className={cn('flex flex-wrap gap-x-4', entry.each ? 'gap-y-8' : 'gap-y-4')}>
             {post.items.map((item, index) => {
               const one = itemAt(entry, index);
               return (
