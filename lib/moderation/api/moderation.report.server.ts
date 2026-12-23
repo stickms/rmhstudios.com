@@ -188,6 +188,10 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
           await import('@/lib/moderation/member-text-reports.server')
         ).memberTextAuthor(entityType, entityId);
 
+      case 'bingo-set':
+        // The owner; null for a missing set, one that is not open to anyone and one a moderator already removed.
+        return await (await import('@/lib/toolbox/bingo-sets.server')).bingoSetReportAuthor(entityId);
+
       case 'music-score':
       case 'music-share':
       case 'music-song':

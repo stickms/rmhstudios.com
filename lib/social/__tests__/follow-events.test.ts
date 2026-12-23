@@ -24,6 +24,7 @@ const h = vi.hoisted(() => ({
     follows: [] as Follow[],
     events: [] as Event[],
     deckEditorDeletes: [] as unknown[],
+    bingoSetMemberDeletes: [] as unknown[],
     blocks: [] as {
       id: string;
       blockerId: string;
@@ -309,6 +310,14 @@ vi.mock('@/lib/prisma.server', () => {
           return { count: 0 };
         }),
     },
+    // ...and takes each off the bingo sets the other owns.
+    bingoSetMember: {
+      deleteMany: (args: unknown) =>
+        lazy(() => {
+          h.state.bingoSetMemberDeletes.push(args);
+          return { count: 0 };
+        }),
+    },
     userBlock: {
       findUnique: () => lazy(() => null),
       findFirst: ({ where }: { where: { OR: { blockerId: string; blockedId: string }[] } }) =>
@@ -513,6 +522,21 @@ describe('blocking', () => {
           OR: [
             { userId: 'fan', deck: { userId: 'creator' } },
             { userId: 'creator', deck: { userId: 'fan' } },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('ends bingo set sharing between the pair, both directions, in the block transaction', async () => {
+    h.state.bingoSetMemberDeletes = [];
+    expect((await post({ request: request(), params: {} })).status).toBe(200);
+    expect(h.state.bingoSetMemberDeletes).toEqual([
+      {
+        where: {
+          OR: [
+            { userId: 'creator', set: { userId: 'fan' } },
+            { userId: 'fan', set: { userId: 'creator' } },
           ],
         },
       },

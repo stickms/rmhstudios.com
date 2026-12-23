@@ -245,6 +245,9 @@ export const NOTICE_TEMPLATES = {
   'deck-editor-invited': '{{name}} invited you to edit {{deck}}',
   'deck-editor-accepted': '{{name}} accepted your invitation to edit {{deck}}',
 
+  'bingo-set-edit': '{{name}} invited you to edit a bingo set',
+  'bingo-set-view': '{{name}} shared a bingo set with you',
+
   // s11-12 type-challenges
   'type-challenge-received': "{{name}} challenged you to beat {{wpm}} WPM on '{{passage}}'",
   'type-challenge-won': "You beat {{name}}'s {{wpm}} WPM on '{{passage}}'",
@@ -558,6 +561,9 @@ export interface NoticeParamTypes {
   // s11-10 deck-coeditors
   'deck-editor-invited': { name: string | number; deck: string | number };
   'deck-editor-accepted': { name: string | number; deck: string | number };
+
+  'bingo-set-edit': { name: string | number };
+  'bingo-set-view': { name: string | number };
 
   // s11-12 type-challenges
   'type-challenge-received': { name: string | number; wpm: string | number; passage: string | number };

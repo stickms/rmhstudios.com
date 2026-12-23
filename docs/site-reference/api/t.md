@@ -91,7 +91,9 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/toolbox/bingo-ai` | `POST` | `lib/toolbox/api/toolbox.bingo-ai.server.ts` |
 | `/api/toolbox/bingo-sets` | `GET` `POST` | `lib/toolbox/api/toolbox.bingo-sets.server.ts` |
-| `/api/toolbox/bingo-sets/:id` | `DELETE` `GET` `PUT` | `lib/toolbox/api/toolbox.bingo-sets.$id.server.ts` |
+| `/api/toolbox/bingo-sets/:id` | `DELETE` `GET` `PATCH` `PUT` | `lib/toolbox/api/toolbox.bingo-sets.$id.server.ts` |
+| `/api/toolbox/bingo-sets/:id/people` | `DELETE` `GET` `POST` | `lib/toolbox/api/toolbox.bingo-sets.$id.people.server.ts` |
+| `/api/toolbox/bingo-sets/public` | `GET` | `lib/toolbox/api/toolbox.bingo-sets.public.server.ts` |
 | `/api/toolbox/regex-ai` | `POST` | `lib/toolbox/api/toolbox.regex-ai.server.ts` |
 | `/api/toolbox/social` | `POST` | `lib/toolbox/api/toolbox.social.server.ts` |
 | `/api/toolbox/social/files` | `POST` | `lib/toolbox/api/toolbox.social.files.server.ts` |

@@ -1,0 +1,179 @@
+/* The bingo library (/tools/bingo) and one set's page: sets are tiles of the card they deal.
+
+   References (SR1, docs/design-sources.md). Ideas and measurements only, no markup, styles, pictures or copy:
+   - Google Docs, https://docs.google.com: a row of things to start from over the documents you have, each shown by its
+     first page. Left its grey band, its file icons and its list view.
+   - Readymag templates, https://readymag.com/community-templates: work shown large on a quiet ground, with one line of
+     words under it. Left its filters and its type.
+   - Perspective Cards, https://www.perspective.cards: cards that are dealt onto the page and lift under the pointer.
+     Left its 3D scene and its scrolling.
+
+   Motion: the tiles are dealt in once, 30ms apart, and a card rises 6px out of its tile under the pointer. Transform and
+   opacity only, nothing loops, nothing paints at rest, and a tile off the screen is not drawn. Neither runs under Still. */
+
+.bingo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 44%), 1fr));
+  gap: 1.5rem 1rem;
+}
+/* Six things to start from: two rows of three on a phone, one row from a tablet up. */
+.bingo-grid[data-start] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 0.75rem;
+}
+@media (min-width: 640px) {
+  .bingo-grid[data-start] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.bingo-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.bingo-tile__link {
+  display: block;
+  color: var(--site-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* The whole tile is the link; its menu stands over it. */
+.bingo-tile__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--site-radius-card);
+}
+.bingo-tile__link:focus-visible {
+  outline: none;
+}
+.bingo-tile__link:focus-visible::after {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+.bingo-tile > div > button {
+  position: relative;
+  z-index: 1;
+}
+
+.bingo-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--site-radius-card);
+  background: var(--site-bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--site-border);
+  contain: paint;
+  content-visibility: auto;
+}
+.bingo-thumb__card {
+  display: block;
+  width: 78%;
+  margin: 13% auto 0;
+}
+/* What is too small to read here is left off. */
+.bingo-thumb .bingo-card__foot {
+  display: none;
+}
+.bingo-thumb[data-wide] .bingo-thumb__card {
+  width: 128%;
+  margin-inline-start: 11%;
+}
+.bingo-thumb__plus {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--site-text);
+}
+.bingo-thumb__plus > svg {
+  width: 32%;
+  height: 32%;
+  stroke-width: 1.5;
+}
+
+/* What a new set starts from: a button whose picture is the card it deals. */
+.site-shell .bingo-start {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--site-radius-card);
+  background: none;
+  box-shadow: none;
+  text-align: start;
+  white-space: normal;
+}
+
+/* The picture lifts and takes the focus ring, so the button behind it stays bare. */
+.site-shell .bingo-start::before {
+  display: none;
+}
+.bingo-start:focus-visible > .bingo-thumb {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+
+html:not([data-jelly-motion='still']) :is(.bingo-thumb__card, .bingo-thumb__plus) {
+  transition: transform 240ms var(--ease-orbit);
+}
+@media (hover: hover) {
+  html:not([data-jelly-motion='still'])
+    :is(.bingo-tile, .bingo-start):hover
+    :is(.bingo-thumb__card, .bingo-thumb__plus) {
+    transform: translateY(-6px);
+  }
+}
+html:not([data-jelly-motion='still']) .bingo-grid > li {
+  transition:
+    opacity 320ms var(--ease-orbit),
+    transform 320ms var(--ease-orbit);
+  transition-delay: calc(min(var(--deal, 0), 11) * 30ms);
+}
+@starting-style {
+  html:not([data-jelly-motion='still']) .bingo-grid > li {
+    opacity: 0;
+    transform: translateY(14px) rotate(-1.5deg);
+  }
+}
+
+/* ── One set ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The controls, and beside them the card they make, which stays in view while they scroll. */
+.bingo-desk {
+  display: grid;
+  gap: 2.25rem 2rem;
+}
+.bingo-desk > * {
+  min-width: 0;
+}
+.bingo-room {
+  container-type: inline-size;
+}
+@container (min-width: 38rem) {
+  .bingo-desk {
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+    align-items: start;
+  }
+  .bingo-desk > :last-child {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
+/* Short fields sit two to a row where the row has room. */
+.bingo-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1.25rem 1rem;
+}

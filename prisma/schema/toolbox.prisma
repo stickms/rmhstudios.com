@@ -1,18 +1,50 @@
 // Toolbox (/tools): what a member keeps on their account.
 
+/// Who can open a bingo set besides its owner and its editors.
+enum BingoVisibility {
+  /// Nobody.
+  PRIVATE
+  /// The viewers its owner invited.
+  INVITED
+  /// Anyone with the link.
+  UNLISTED
+  /// Anyone, and it is listed on the bingo page.
+  PUBLIC
+}
+
 /// A set of bingo cards. The cards are never stored: they are dealt from `setup` and its seed (lib/toolbox/bingo.ts).
 model BingoSet {
   /// The code in the share link.
-  id        String   @id @db.VarChar(10)
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String   @default("") @db.VarChar(80)
-  /// Anyone with the link can open it. Off: only its owner can.
-  public    Boolean  @default(false)
+  id         String           @id @db.VarChar(10)
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String           @default("") @db.VarChar(80)
+  visibility BingoVisibility  @default(PRIVATE)
+  /// Removed after a report: only its owner can open it.
+  hidden     Boolean          @default(false)
+  /// Replaced by `visibility`. Kept for the servers running the release before it; drop it in the next migration.
+  public     Boolean          @default(false) @ignore
   /// Only the settings that differ from the defaults (`storedSetup`).
-  setup     Json
-  updatedAt DateTime @updatedAt
+  setup      Json
+  /// Also the version a save names, so two editors never write over each other.
+  updatedAt  DateTime         @updatedAt
+  people     BingoSetMember[]
 
   @@index([userId, updatedAt(sort: Desc)])
+  @@index([visibility, updatedAt(sort: Desc)])
   @@map("bingo_set")
+}
+
+/// Someone the owner invited to a bingo set. The owner is never a row.
+model BingoSetMember {
+  setId  String   @db.VarChar(10)
+  userId String
+  /// Can change the set. Off: can only open it, while `visibility` is INVITED or wider.
+  editor Boolean  @default(false)
+  set    BingoSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([setId, userId])
+  @@index([userId])
+  @@map("bingo_set_member")
 }

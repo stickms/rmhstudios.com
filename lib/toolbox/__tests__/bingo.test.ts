@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BINGO_LIMITS,
   DEFAULT_SETUP,
-  bingoHash,
+  bingoPath,
   callLetter,
   callPool,
   cardLines,
@@ -16,7 +16,6 @@ import {
   hasFreeSquare,
   headerLetters,
   itemsNeeded,
-  newSeed,
   parseBingoItems,
   parsePlay,
   parseSetup,
@@ -272,9 +271,14 @@ describe('saved and shared setups', () => {
     });
   });
 
-  it('reads a link to a set, to one card, and a link from before sets were saved', () => {
-    expect(readBingoHash(bingoHash('k3m9x2wqpa', 6))).toEqual({ id: 'k3m9x2wqpa', packed: false, card: 6 });
-    expect(readBingoHash(bingoHash('k3m9x2wqpa'))).toEqual({ id: 'k3m9x2wqpa', packed: false, card: null });
+  it('gives a set, and each card of it, an address', () => {
+    expect(bingoPath('k3m9x2wqpa')).toBe('/tools/bingo/k3m9x2wqpa');
+    expect(bingoPath('k3m9x2wqpa', 6)).toBe('/tools/bingo/k3m9x2wqpa?card=7');
+  });
+
+  it('reads links from before a set had a page, and from before sets were saved', () => {
+    expect(readBingoHash('#k3m9x2wqpa-7')).toEqual({ id: 'k3m9x2wqpa', packed: false, card: 6 });
+    expect(readBingoHash('#k3m9x2wqpa')).toEqual({ id: 'k3m9x2wqpa', packed: false, card: null });
     expect(readBingoHash('#section')).toBeNull();
     expect(readBingoHash('#set=abc&card=3')).toEqual({ id: 'abc', packed: true, card: 2 });
     const old =

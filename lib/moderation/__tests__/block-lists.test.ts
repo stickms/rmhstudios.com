@@ -39,6 +39,7 @@ vi.mock('@/lib/feed/repost-mutes.server', () => ({
   invalidateRepostMutes: () => {},
 }));
 vi.mock('@/lib/study/deck-editors.server', () => ({ endEditingBetween: async () => {} }));
+vi.mock('@/lib/toolbox/bingo-sets.server', () => ({ endBingoSharing: async () => {} }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: async (_tx: unknown, key: string) => {
     h.log.push(`lock:${key}`);

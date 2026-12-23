@@ -21,9 +21,13 @@ describe('Toolbox catalog', () => {
     for (const tool of TOOLS) {
       expect(existsSync(path.join(ROUTES, `${tool.slug}.tsx`)), tool.slug).toBe(true);
     }
-    const files = readdirSync(ROUTES)
-      .filter((file) => file !== 'index.tsx')
-      .map((file) => file.replace(/\.tsx$/, ''));
+    // `bingo_.$id.tsx` is a page under the bingo tool, not a tool.
+    const [pages, files] = [true, false].map((under) =>
+      readdirSync(ROUTES)
+        .filter((file) => file !== 'index.tsx' && file.includes('_.') === under)
+        .map((file) => file.replace(/(_\..*)?\.tsx$/, '')),
+    ) as [string[], string[]];
+    for (const page of pages) expect(files, page).toContain(page);
     expect(files.sort()).toEqual(TOOLS.map((tool) => tool.slug).sort());
   });
 

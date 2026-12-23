@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { ToolSwitch } from '@/components/toolbox/ToolFrame';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
-import { EmptyState } from '@/components/ui/empty-state';
 import { FilterChips } from '@/components/ui/filter-chips';
 import { callLetter, cardProgress, drawCall, goalsFor, type BingoGoal } from '@/lib/toolbox/bingo';
 import { BingoCardView } from './BingoCardView';
@@ -18,7 +17,7 @@ const NAMED_WINNERS = 30;
 function Caller({ bingo }: { bingo: Bingo }) {
   const { t } = useTranslation('toolbox');
   const confirm = useConfirm();
-  const { setup, change, pool, play, setPlay, called, goal, standing } = bingo;
+  const { setup, pool, play, setPlay, called, goal, standing } = bingo;
   const last = play.called.at(-1);
   const letter = last === undefined ? '' : callLetter(setup.kind, last);
   const before = play.called.slice(-6, -1).reverse();
@@ -118,7 +117,7 @@ function Caller({ bingo }: { bingo: Bingo }) {
         <FilterChips
           aria-label={t('bingo-goal', { defaultValue: 'Playing for' })}
           value={goal}
-          onChange={(g) => change({ goal: g as BingoGoal })}
+          onChange={(g) => bingo.setGoal(g as BingoGoal)}
           chips={goalsFor(setup.kind).map((g) => ({ id: g, label: goalLabel(g) }))}
         />
       </BingoField>
@@ -251,31 +250,9 @@ function Player({ bingo }: { bingo: Bingo }) {
   );
 }
 
-export function BingoPlay({ bingo }: { bingo: Bingo }) {
-  const { t } = useTranslation('toolbox');
-  if (bingo.cards.length === 0) {
-    return (
-      <EmptyState
-        title={t('bingo-play-empty', { defaultValue: 'No cards to play yet' })}
-        description={t('bingo-play-empty-body', { defaultValue: 'Fill the list of squares first.' })}
-        action={
-          <Button variant="primary" onClick={() => bingo.setView('make')}>
-            {t('bingo-play-empty-go', { defaultValue: 'Make cards' })}
-          </Button>
-        }
-      />
-    );
-  }
-  // Someone who opened a link to their own card is here to mark it; everyone else is here to call.
-  return bingo.player ? (
-    <>
-      <Player bingo={bingo} />
-      <Caller bingo={bingo} />
-    </>
-  ) : (
-    <>
-      <Caller bingo={bingo} />
-      <Player bingo={bingo} />
-    </>
-  );
+/** The game on this device. Someone who opened a link to their own card is here to mark it; everyone else, to call. */
+export function BingoPlay({ bingo, player }: { bingo: Bingo; player: boolean }) {
+  const card = <Player key="player" bingo={bingo} />;
+  const caller = <Caller key="caller" bingo={bingo} />;
+  return <div className="flex max-w-2xl flex-col gap-9">{player ? [card, caller] : [caller, card]}</div>;
 }
