@@ -53,6 +53,12 @@ export const config = {
     'party:transfer': { max: 20, windowMs: 60_000 },
     'party:queue': { max: 20, windowMs: 60_000 },
 
+    // Keelsong: poses at 15 Hz with headroom for a burst after a stall; actions are key presses.
+    'ks:join': { max: 20, windowMs: 60_000 },
+    'ks:list': { max: 30, windowMs: 60_000 },
+    'ks:pose': { max: 300, windowMs: 10_000 },
+    'ks:act': { max: 80, windowMs: 10_000 },
+
     // Matchmaking (P2). Prefixed `queue:`, NOT `mm:` — Massive March already
     // owns `mm:` (see its block below, including its own `mm:join`), and the
     // socket server isolates games by event-name prefix alone. Two games

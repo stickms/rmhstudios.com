@@ -67,7 +67,8 @@ const GRANDFATHERED_FOLDERS: Record<string, number> = {
   // 121: RMexcHange's library card (2026-12-04), a catalog card like the rest.
   // 124: MJify's card, banner and logo (2026-12-06), the same three rows every listed app has (its icon is not a row).
   // 130: Team Fortress 2 and TF2 Loadout Previewer (2026-12-22), the same three rows each.
-  games: 130,
+  // 133: Keelsong's card, banner and logo (2026-12-23), the same three rows.
+  games: 133,
 };
 
 /** Folders excluded from the manifest because their rows would cost every page. */

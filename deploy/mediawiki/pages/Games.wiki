@@ -35,6 +35,8 @@ Every game on [https://rmhstudios.com rmhstudios.com] runs in the browser. Score
 |-
 | Gabriel's Horn || A bluffing card game where you can’t see your own dice. Spot the liar, hold the fewest cards.
 |-
+| Keelsong || Co-op survival on a dried-up sea floor. Cut singing salt, fly mothwings and outrun the keelback.
+|-
 | Nightrail || An on-rails trick racer. Your courier train never slows: drift, land tricks, deliver.
 |-
 | Half-Life 2 || The opening of Half-Life 2, Point Insertion, on a clean-room browser engine.
@@ -139,6 +141,12 @@ A vertical bullet-hell shoot-’em-up: weave a tiny pinpoint hitbox through dens
 Three dice are rolled at the start of your turn and everyone at the table can see them except you. They each tell you a total — truthfully or not — and you pick one of them and call it: truth, or lie. Get it right and they draw three cards; get it wrong and you do. Cards are the currency of failure, so playing one costs you a card too: four colours of effect (see your own dice, force a draw, ward yourself, look at a hand) and one rank that matters, the seven, which trades your whole hand with anyone you like. When you think you are lowest you sound the horn — but everyone else gets one last turn to fix their hand, or to take yours, and if you were not strictly lowest when the counting stops the call drops you to last. 2–6 players, real-time, with table talk.
 
 [https://rmhstudios.com/gabriels-horn Open Gabriel's Horn]
+
+== Keelsong (Beta) ==
+
+The sea dried up and left its salt singing, and something under the sand listens. Alone or in a crew of up to eight, walk or fly out from a stranded ship, cut glowing salt by hand or set the rake to work, and get home before the keelback finds you by the noise you make. Creep to stay quiet, ring a bell-buoy to draw it away, shelter on the coral when a glass squall crosses, and spend what you bank on a quieter cutter, a deeper flask and storm wings. Four hundred salt lights the great lantern.
+
+[https://rmhstudios.com/keelsong Open Keelsong]
 
 == Nightrail (Playable) ==
 

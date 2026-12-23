@@ -105,6 +105,16 @@ export const STORE_PAGES: Record<string, StorePageCopy> = {
       'Three Vault Keys and more than one ending',
     ],
   },
+  keelsong: {
+    note: 'Everything you do makes noise, and the keelback hunts by sound. Start with one small bloom near the outpost, watch the meter at the bottom of the screen, and walk home before it fills.',
+    features: [
+      'Play alone, or in a crew of up to eight with a code',
+      'Cut salt by hand, or set the rake to work and guard it',
+      'Fly a mothwing between the outpost and far blooms',
+      'Ring a bell buoy to draw the keelback away',
+      'Bank 400 salt to light the great lantern',
+    ],
+  },
   'kowloon-knockout': {
     note: 'Try training first and pick a class by how it moves, not how it looks: every look fights with the same animations, so the class is what changes.',
     features: [

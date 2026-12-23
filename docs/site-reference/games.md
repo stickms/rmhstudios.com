@@ -32,6 +32,7 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 | **Dream Rift** | [`/dream-rift`](https://rmhstudios.com/dream-rift) | — | — | `Bullet Hell` `Multiplayer` `Danmaku` `Pixel Art` |
 | **Gabriel's Horn** | [`/gabriels-horn`](https://rmhstudios.com/gabriels-horn) | Playable | required | `Multiplayer` `Card Game` `Bluffing` `Party` |
 | **Nightrail** | [`/nightrail`](https://rmhstudios.com/nightrail) | Playable | required | `Arcade` `Racing` `3D` `Trick Scoring` |
+| **Keelsong** | [`/keelsong`](https://rmhstudios.com/keelsong) | Beta | — | `Survival` `Co-op` `Multiplayer` `3D` |
 | **Team Fortress 2** | [`/tf2/play`](https://rmhstudios.com/tf2/play) | Beta | — | `Valve` `FPS` `Multiplayer` `Beta` |
 | **Half-Life 2** | [`/half-life-2`](https://rmhstudios.com/half-life-2) | Beta | — | `Valve` `FPS` `Single-player` `Beta` |
 | **Portal** | [`/portal`](https://rmhstudios.com/portal) | Beta | — | `Valve` `FPS` `Single-player` `Beta` |
@@ -158,6 +159,12 @@ Three dice are rolled at the start of your turn and everyone at the table can se
 You run night freight on a self-propelling courier train, and it will not slow down for you. Every bend scrubs speed off the railhead unless you drift it, so the game is less about going faster than about refusing to give back what you already have. Switch between parallel rails to thread barriers, oncoming freight and holes in the deck; charge a jump to clear the gaps, and spend the airtime flicking through eight tricks — but land with the rotation unfinished and the combo you were protecting is gone. Grind the edge rails to glue combos together, bank them at checkpoints, and get your crates to the end of five runs: the harbor at dusk, a neon ward, a viaduct in the rain, the tunnels under the city, and a skybridge above the clouds.
 
 **Route:** `/nightrail` · **Catalog id:** `nightrail` · **Status:** Playable · **Sign-in:** required
+
+### Keelsong
+
+The sea dried up and left its salt singing, and something under the sand listens. Alone or in a crew of up to eight, walk or fly out from a stranded ship, cut glowing salt by hand or set the rake to work, and get home before the keelback finds you by the noise you make. Creep to stay quiet, ring a bell-buoy to draw it away, shelter on the coral when a glass squall crosses, and spend what you bank on a quieter cutter, a deeper flask and storm wings. Four hundred salt lights the great lantern.
+
+**Route:** `/keelsong` · **Catalog id:** `keelsong` · **Status:** Beta · **Sign-in:** not required
 
 ### Team Fortress 2
 

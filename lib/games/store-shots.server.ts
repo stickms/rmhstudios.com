@@ -53,6 +53,11 @@ const SHOTS: Record<string, readonly string[]> = {
     'A wing of the casino in pixel art, with platforms, slot machines and a door to reach',
     'The Dealer speaking to the player at the start of the game',
   ],
+  keelsong: [
+    'A diver on the outpost’s coral between two winged mothwings, with the rake ahead and the workshop’s prices listed',
+    'Cutting a bloom of pale green salt on the open sand, with the noise meter starting to move',
+    'Flying a yellow mothwing low over the dunes toward the next bloom',
+  ],
   'kowloon-knockout': [
     'Two fighters trade blows in the training room, with frame data listed on the right',
     'The title screen over a pixel-art Kowloon at night, with the main menu',

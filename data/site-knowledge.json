@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-09T20:19:51.747Z",
+  "generatedAt": "2026-12-23T19:55:18.324Z",
   "entries": [
     {
       "id": "help:coins",
@@ -445,12 +445,12 @@
       ],
       "route": "/hearthworks",
       "players": "single-player",
-      "text": "Build a cozy town, farm and forage, cook and sell — in one world you plan from above. Found a town on a floating island. Lay roads, raise cottages and market stalls, plant and harvest crops, cook what you grow and sell it to your neighbours. Everything lives in one world: plan it from an isometric bird’s-eye view, and soon walk it on foot, build machines to…"
+      "text": "Build a cozy town, farm and forage, cook and sell — in one world you plan from above. Found a town on a floating island. Lay roads, raise cottages and market stalls, plant and harvest crops, cook what you grow and sell it to your neighbours. Everything lives in one world: plan it from an isometric bird’s-eye view or walk it on foot, build machines to automa…"
     },
     {
       "id": "game:rmhbox",
       "kind": "game",
-      "title": "RMHbox",
+      "title": "RMH Box",
       "tags": [
         "Multiplayer",
         "Party",
@@ -465,13 +465,13 @@
       "kind": "game",
       "title": "Altair",
       "tags": [
-        "Deckbuilder",
+        "Action",
         "Roguelike",
-        "Strategy"
+        "Multiplayer"
       ],
       "route": "/altair",
-      "players": "single-player",
-      "text": "A narrative extraction thriller on a fragmented deep-space mining rig. Navigate Outpost 13, a reality-glitched mining station overrun by \"Echoes.\" Use your neural link to piece together fragmented memories, manage cryo-sickness, and survive the shadows in this narrative-heavy survival experience."
+      "players": "multiplayer / playable with friends",
+      "text": "Survive the swarm on a deep-space mining rig, with weapons that fire themselves. A top-down auto-battler set on Outpost 13, a reality-glitched mining station overrun by \"Echoes.\" Your weapons fire on their own; you move, collect experience and choose one of three upgrades at each level. Evolve weapons with the right items, beat the bosses, and spend the coi…"
     },
     {
       "id": "game:daily-puzzles",
@@ -609,6 +609,48 @@
       "text": "A neon 3D brawler in 90s Hong Kong. Combos, and up to 4-player free-for-all or teams. Step into the neon-lit rooftops of Kowloon, 1997, and brawl in a fully animated 3D arena with a retro pixel-art filter. Pick from nine fighter classes and choose your look: the animated Y-Bot or a Source-engine character from Team Fortress 2, Counter-Strike or Half-Life 2,…"
     },
     {
+      "id": "game:vega",
+      "kind": "game",
+      "title": "Project Vega",
+      "tags": [
+        "Strategy",
+        "Tower Defense",
+        "Horror",
+        "Single-player"
+      ],
+      "route": "/vega",
+      "players": "single-player",
+      "text": "A clinical-horror tower defense. Hold the corridor against the specimens, wave by wave, to containment. Specimens crawl a corridor of tissue toward the containment door. Between waves the board waits while you place and upgrade eight instruments, from the Synapse and the Suppressor to the Lobotomizer and the Biobank, each with three tiers. Every wave brings…"
+    },
+    {
+      "id": "game:signal-forge",
+      "kind": "game",
+      "title": "Signal Forge",
+      "tags": [
+        "Roguelike",
+        "Deckbuilder",
+        "Rhythm",
+        "Strategy"
+      ],
+      "route": "/signal-forge",
+      "players": "single-player",
+      "text": "A rhythmic roguelike deckbuilder. Land your cards on the phrase, bank the heat, fire the Forge Burst. Climb three acts of a living forge with a deck of waveform cards. Every turn the signal plays a short phrase: cards that land on it hit harder and build Heat, and finishing the phrase fires a Forge Burst at everything in the room. Bank Heat for a bigger Bur…"
+    },
+    {
+      "id": "game:cursed-logic",
+      "kind": "game",
+      "title": "Cursed Logic",
+      "tags": [
+        "Strategy",
+        "Duel",
+        "Roguelite",
+        "Mind Games"
+      ],
+      "route": "/cursed-logic",
+      "players": "single-player",
+      "text": "A mind-game duel against rogue Protocols that lie. Read their tells, climb nine duels, reach the root. Something has got into the terminal. Seven rogue Protocols stand between you and NULL//ROOT, each with its own habits: the Warden blocks, the Mimic copies you, the Liar’s tells point the wrong way, the Oracle counters whatever you do most. Each round you p…"
+    },
+    {
       "id": "game:house-always-wins",
       "kind": "game",
       "title": "House Always Wins",
@@ -634,7 +676,7 @@
       ],
       "route": "/dream-rift",
       "players": "multiplayer / playable with friends",
-      "text": "A danmaku bullet hell across three dream worlds, solo or up to 4-player co-op. A vertical bullet-hell shoot-’em-up: weave a tiny pinpoint hitbox through dense, beautiful danmaku curtains, graze bullets for score, bomb to survive, and capture each boss’s spell cards before the timer runs out. Four playable dreamers — the shrine maiden Reika, the star-thief w…"
+      "text": "A danmaku bullet hell across three dream worlds, solo or up to 4-player co-op. A vertical bullet-hell shoot-’em-up: weave a tiny pinpoint hitbox through dense, beautiful danmaku curtains, graze bullets for score, bomb to survive, and capture each boss’s spell cards before the timer runs out. Five playable dreamers, Reika, Mira, Aoi, Midori and Hikari, each …"
     },
     {
       "id": "game:gabriels-horn",
@@ -663,6 +705,34 @@
       "route": "/nightrail",
       "players": "single-player",
       "text": "An on-rails trick racer. Your courier train never slows: drift, land tricks, deliver. You run night freight on a self-propelling courier train, and it will not slow down for you. Every bend scrubs speed off the railhead unless you drift it, so the game is less about going faster than about refusing to give back what you already have. Switch between parallel…"
+    },
+    {
+      "id": "game:keelsong",
+      "kind": "game",
+      "title": "Keelsong",
+      "tags": [
+        "Survival",
+        "Co-op",
+        "Multiplayer",
+        "3D"
+      ],
+      "route": "/keelsong",
+      "players": "multiplayer / playable with friends",
+      "text": "Co-op survival on a dried-up sea floor. Cut singing salt, fly mothwings and outrun the keelback. The sea dried up and left its salt singing, and something under the sand listens. Alone or in a crew of up to eight, walk or fly out from a stranded ship, cut glowing salt by hand or set the rake to work, and get home before the keelback finds you by the noise y…"
+    },
+    {
+      "id": "game:rmh-tf2",
+      "kind": "game",
+      "title": "Team Fortress 2",
+      "tags": [
+        "Valve",
+        "FPS",
+        "Multiplayer",
+        "Beta"
+      ],
+      "route": "/tf2/play",
+      "players": "multiplayer / playable with friends",
+      "text": "Team Fortress 2 in your browser: all nine classes, online or offline against bots. Team Fortress 2 on a clean-room browser engine. Join a server or host your own room with bots on the games hub, or practise offline against bots that run on your own machine, with every class, the stock arsenal and the classic maps. Keyboard and mouse, gamepad or touch."
     },
     {
       "id": "game:half-life-2",
@@ -709,7 +779,7 @@
     {
       "id": "app:rmhtube",
       "kind": "app",
-      "title": "RMHTube",
+      "title": "RMH Tube",
       "tags": [
         "Watch Party",
         "Real-time",
@@ -717,7 +787,7 @@
       ],
       "route": "/rmhtube",
       "players": "multiplayer / playable with friends",
-      "text": "Watch videos together in sync. Make a room, queue media, chat. RMHTube is a real-time watch party platform. Create a room, share the code, and watch YouTube, Twitch, or direct videos in perfect sync with friends. Queue up media, vote to skip, react live, and chat — all powered by WebSocket magic."
+      "text": "Watch videos together in sync. Make a room, queue media, chat. RMH Tube is a real-time watch party platform. Create a room, share the code, and watch YouTube, Twitch, or direct videos in perfect sync with friends. Queue up media, vote to skip, react live, and chat — all powered by WebSocket magic."
     },
     {
       "id": "app:rmhtype",
@@ -766,16 +836,30 @@
     {
       "id": "app:rmh-tf2-hud",
       "kind": "app",
-      "title": "RMH TF2 Hub",
+      "title": "TF2 HUD Editor",
       "tags": [
         "TF2",
         "HUD",
-        "Loadout",
+        "Editor",
         "Beta"
       ],
-      "route": "/tf2",
+      "route": "/tf2/hud-editor",
       "players": "single-player",
-      "text": "Play TF2 in your browser, build HUDs and loadouts, and share them in the workshop. RMH TF2 Hub brings Team Fortress 2 to the browser. Play is the game itself on a clean-room engine: join a server or host your own room with bots on the games hub, or practise offline against bots that run on your own machine, with every class, the stock arsenal and the classi…"
+      "text": "Edit a custom Team Fortress 2 HUD with a live preview, then download it ready to install. TF2 HUD Editor starts from the TF2 default HUD, a community HUD or an uploaded zip, then lets you edit every .res file with a code editor and a visual inspector while a resolution-accurate canvas shows where each panel lands. Test any page with adjustable health, ammo,…"
+    },
+    {
+      "id": "app:rmh-tf2-loadout",
+      "kind": "app",
+      "title": "TF2 Loadout Previewer",
+      "tags": [
+        "TF2",
+        "Loadout",
+        "3D",
+        "Beta"
+      ],
+      "route": "/tf2/loadout",
+      "players": "single-player",
+      "text": "Dress every Team Fortress 2 class in weapons, cosmetics, paints and unusuals, and see it in 3D. TF2 Loadout Previewer plans weapons, cosmetics, paints, unusual effects and taunts for every class from the game’s own item list, which refreshes itself when the game updates. Turn the model to check it from every side, save a loadout per class, and share your fa…"
     },
     {
       "id": "app:studio",
@@ -793,7 +877,7 @@
     {
       "id": "app:rmhcode",
       "kind": "app",
-      "title": "rmhcode",
+      "title": "RMH Code",
       "tags": [
         "AI",
         "CLI",
@@ -802,7 +886,7 @@
       ],
       "route": "/rmhcode",
       "players": "single-player",
-      "text": "An AI coding assistant. Build with Claude and publish to User Builds. rmhcode is a CLI wrapper around Claude Code with RMH integrations. Sign in with your rmhstudios.com account, build projects with AI assistance, and publish your creations to the User Builds showcase."
+      "text": "An AI coding assistant. Build with Claude and publish to User Builds. RMH Code is a CLI wrapper around Claude Code with RMH integrations. Sign in with your rmhstudios.com account, build projects with AI assistance, and publish your creations to the User Builds showcase."
     },
     {
       "id": "app:rmh-strategies",
@@ -831,22 +915,21 @@
       ],
       "route": "/rmhladder",
       "players": "single-player",
-      "text": "Verified internships, new-grad programs and early-career roles, from official sources. RMH Ladder automatically checks official company job boards every four hours, filters for verified early-career opportunities, and helps you save roles, track applications, and compare your resume with the jobs that fit."
+      "text": "Verified internships, new-grad programs and early-career roles, from official sources. RMH Ladder automatically checks official company job boards twice a day, filters for verified early-career opportunities, and helps you save roles, track applications, and compare your resume with the jobs that fit."
     },
     {
       "id": "app:rmhcalculator",
       "kind": "app",
-      "title": "RMHCalculator",
+      "title": "RMH Calculator",
       "tags": [
         "Calculator",
         "Graphing",
         "AI",
-        "DeepSeek",
         "Beta"
       ],
       "route": "/rmhcalculator",
       "players": "single-player",
-      "text": "A graphing and scientific calculator where DeepSeek does the math, graphs included. RMHCalculator is a graphing and scientific calculator powered entirely by the DeepSeek API — it performs no arithmetic of its own. Every scientific evaluation and every plotted graph point is computed by the model, which also decides how to frame and plot each curve for good…"
+      "text": "A graphing and scientific calculator with live reasoning, graphs included. RMH Calculator is a graphing and scientific calculator. Every scientific evaluation and every plotted graph point is computed by the model, which also decides how to frame and plot each curve for good accuracy. Watch its reasoning stream live, and switch between Reasoner for maximum …"
     },
     {
       "id": "app:rmhhomes",
@@ -874,6 +957,49 @@
       "route": "/dunesday",
       "players": "single-player",
       "text": "Plan an MCU + Dune marathon that ends before Doomsday and Dune: Part Three. Every MCU film and series plus Dune, scheduled night by night before 18 Dec 2026 — with calendar, RSS, Discord and an AI buddy."
+    },
+    {
+      "id": "app:rmhcharacters",
+      "kind": "app",
+      "title": "RMH Dungeons & Finders",
+      "tags": [
+        "Tabletop",
+        "D&D",
+        "Pathfinder",
+        "AI",
+        "Beta"
+      ],
+      "route": "/rmhcharacters",
+      "players": "single-player",
+      "text": "Build and run D&D 5e and Pathfinder 2e characters, with a rules advisor. RMH Dungeons & Finders is a character creator and sheet for Dungeons & Dragons Fifth Edition (the 2024 rules) and Pathfinder Second Edition (Remaster). It computes every number from the rules, walks you through species or ancestry, background, class, abilities, feats and spells, tracks…"
+    },
+    {
+      "id": "app:rmexchange",
+      "kind": "app",
+      "title": "RMexcHange",
+      "tags": [
+        "Trading",
+        "Simulation",
+        "API",
+        "Beta"
+      ],
+      "route": "/rmexchange",
+      "players": "single-player",
+      "text": "Day-trade 20 parody stocks and 3 RMH coins on a live, simulated exchange. RMexcHange is a simulated stock and crypto exchange in play money. Twenty parody stocks and three RMH cryptos trade against a real limit order book kept liquid by five competing market-making firms. Trade from a TradingView-style screen or from code through the REST and WebSocket API,…"
+    },
+    {
+      "id": "app:mjify",
+      "kind": "app",
+      "title": "MJify",
+      "tags": [
+        "Image",
+        "Morph",
+        "Tool",
+        "New"
+      ],
+      "route": "/mjify",
+      "players": "single-player",
+      "text": "Turn any image into Marlon Jack. MJify rearranges the pixels of any picture into Marlon Jack, cell by cell, and plays the move back as a morph you can reverse, draw into or save as a GIF. Pick a preset or bring an image of your own. It also runs on the site itself: leave a page alone for a while and its center starts to marlonjackify."
     }
   ]
 }

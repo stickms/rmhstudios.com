@@ -391,6 +391,20 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     accessibility: ['no-timed-input'],
     partyCapable: true,
   },
+  keelsong: {
+    genre: ['action', 'simulation'],
+    players: ['single', 'online-coop'],
+    maxPlayers: 8,
+    // Keys with drag-to-look, or the on-screen pads, each cover every control.
+    input: { supported: ['keyboard', 'mouse', 'touch'], required: [] },
+    sessionMinutes: [10, 40],
+    engine: 'webgl',
+    demanding: true,
+    // An expedition lives in the hub's memory (or the tab, alone) and ends with the room.
+    save: 'none',
+    accessibility: [],
+    descriptors: ['violence'],
+  },
   nightrail: {
     genre: ['racing', 'arcade'],
     // No shared session — the competition is the leaderboard, not other trains.

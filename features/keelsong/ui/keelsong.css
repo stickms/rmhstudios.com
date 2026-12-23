@@ -1,0 +1,532 @@
+/* Keelsong's HUD and menus. Its own scoped palette (design.md section 9): bone ink on deep sea glass, coral for
+   warnings, mint for salt. Text sits on a panel of its own, so contrast never depends on the scene behind it. */
+.ks {
+  --ks-glass: rgb(12 33 41 / 0.78);
+  --ks-deep: #0c2129;
+  --ks-ink: #f6eadc;
+  --ks-soft: #c5cfca;
+  --ks-line: rgb(246 234 220 / 0.24);
+  --ks-salt: #8ff5d2;
+  --ks-coral: #ff8a72;
+  --ks-gold: #ffcf87;
+  --ks-water: #86d3f5;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ks-deep);
+  color: var(--ks-ink);
+  font: 500 16px/1.45 var(--ks-font, var(--site-font-body, system-ui, sans-serif));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ks canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.ks button,
+.ks input {
+  font: inherit;
+  color: inherit;
+}
+.ks :focus-visible {
+  outline: 2px solid var(--ks-ink);
+  outline-offset: 2px;
+}
+.ks-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Title and menus */
+.ks-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: max(24px, env(safe-area-inset-top)) clamp(20px, 5vw, 72px) max(28px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgb(12 33 41 / 0.88), rgb(12 33 41 / 0.42) 42%, transparent 72%);
+  overflow-y: auto;
+}
+.ks-title > * {
+  flex: none;
+}
+/* Sits at the bottom, and still scrolls from its top on a short screen. */
+.ks-title > :first-child {
+  margin-top: auto;
+}
+.ks-title h1 {
+  margin: 0;
+  font-family: var(--ks-display, inherit);
+  font-weight: 700;
+  font-size: clamp(56px, 11vw, 148px);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+}
+.ks-title p {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 17px;
+}
+.ks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.ks-btn {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--ks-line);
+  border-radius: 4px;
+  background: var(--ks-glass);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ks-btn:hover {
+  border-color: var(--ks-ink);
+}
+.ks-btn[data-main] {
+  background: var(--ks-coral);
+  border-color: var(--ks-coral);
+  color: #2a0f0a;
+}
+.ks-btn[data-main]:hover {
+  background: #ffa28e;
+}
+.ks-btn[aria-pressed='true'] {
+  background: var(--ks-ink);
+  color: var(--ks-deep);
+}
+.ks-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ks-field {
+  min-height: 48px;
+  width: 9.5em;
+  padding: 0 14px;
+  border: 1px solid var(--ks-line);
+  border-radius: 4px;
+  background: var(--ks-glass);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.ks-field::placeholder {
+  color: var(--ks-soft);
+}
+.ks-note {
+  min-height: 1.45em;
+  color: var(--ks-gold);
+}
+
+/* Field guide */
+.ks-guide {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 14px;
+  padding: 20px clamp(20px, 5vw, 72px) max(24px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgb(12 33 41 / 0.94) 60%, transparent);
+}
+.ks-guide h2 {
+  margin: 0;
+  font-family: var(--ks-display, inherit);
+  font-size: clamp(32px, 5vw, 60px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.ks-guide p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+/* HUD */
+.ks-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+}
+.ks-panel {
+  background: var(--ks-glass);
+  border-radius: 6px;
+}
+.ks-compass {
+  position: relative;
+  width: min(560px, 100% - 132px);
+  height: 46px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.ks-mark {
+  position: absolute;
+  top: 5px;
+  width: 52px;
+  margin-inline-start: -26px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1;
+}
+.ks-mark svg {
+  display: block;
+  margin: 0 auto 3px;
+  width: 19px;
+  height: 19px;
+}
+.ks-vitals {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: 224px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 9px;
+}
+.ks-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.ks-bar i {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(246 234 220 / 0.17);
+  overflow: hidden;
+}
+.ks-bar i b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.ks-crew {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: 236px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.ks-crew strong {
+  display: block;
+  font-size: 25px;
+  line-height: 1.1;
+  color: var(--ks-salt);
+}
+.ks-crew ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.ks-crew li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ks-crew li i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.ks-crew li span {
+  margin-inline-start: auto;
+  color: var(--ks-soft);
+}
+.ks-song {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: 216px;
+  padding: 8px 12px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.ks-song svg {
+  display: block;
+  width: 100%;
+  height: 26px;
+}
+.ks-song[data-danger='hunting'],
+.ks-song[data-danger='under'],
+.ks-song[data-danger='breach'] {
+  background: rgb(98 24 20 / 0.88);
+}
+.ks-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 112px;
+  transform: translateX(-50%);
+  padding: 9px 15px;
+  white-space: nowrap;
+}
+.ks kbd {
+  display: inline-block;
+  min-width: 26px;
+  padding: 1px 7px;
+  margin-inline-end: 8px;
+  border-radius: 4px;
+  background: var(--ks-ink);
+  color: var(--ks-deep);
+  font: 700 14px/1.6 var(--ks-font, var(--site-font-body, system-ui, sans-serif));
+  text-align: center;
+}
+.ks-toasts {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  width: min(460px, 100% - 28px);
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  text-align: center;
+}
+.ks-toasts div {
+  padding: 7px 14px;
+}
+.ks-toasts div[data-tone='bad'] {
+  background: rgb(98 24 20 / 0.92);
+}
+.ks-toasts div[data-tone='good'] {
+  color: var(--ks-salt);
+}
+.ks-under {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  transform: translate(-50%, -50%);
+  padding: 10px 22px;
+  border-radius: 6px;
+  background: rgb(98 24 20 / 0.92);
+  font-family: var(--ks-display, inherit);
+  font-size: clamp(26px, 5vw, 44px);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+.ks-under small {
+  display: block;
+  font: 500 16px/1.4 var(--ks-font, var(--site-font-body, system-ui, sans-serif));
+}
+.ks-shop {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  top: 72px;
+  width: 268px;
+  padding: 12px 14px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+.ks-shop h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.ks-shop button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--ks-line);
+  background: none;
+  text-align: start;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.ks-shop button small {
+  display: block;
+  font-size: 13px;
+  color: var(--ks-soft);
+}
+.ks-shop button:disabled {
+  cursor: default;
+}
+.ks-shop button:disabled b,
+.ks-shop button:disabled .ks-num {
+  color: var(--ks-soft);
+}
+.ks-corner {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  pointer-events: auto;
+}
+.ks-corner .ks-btn {
+  min-height: 46px;
+  padding: 0 14px;
+}
+.ks-aim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: rgb(246 234 220 / 0.75);
+}
+
+@media (max-height: 640px) {
+  .ks-shop button {
+    min-height: 34px;
+  }
+  .ks-shop button small {
+    display: none;
+  }
+  .ks-title {
+    gap: 12px;
+  }
+  .ks-title h1 {
+    font-size: clamp(44px, 9vw, 72px);
+  }
+  .ks-shop {
+    width: 236px;
+  }
+}
+
+/* Pause */
+.ks-pause {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: start;
+  gap: 16px;
+  padding: 24px;
+  background: rgb(12 33 41 / 0.86);
+  overflow-y: auto;
+}
+.ks-pause h2 {
+  margin: 0;
+  font-family: var(--ks-display, inherit);
+  font-size: 40px;
+  line-height: 1;
+}
+.ks-pause dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 16px;
+  margin: 0;
+}
+.ks-pause dd {
+  margin: 0;
+}
+
+/* Touch */
+.ks-stick {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: 24px;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 2px solid var(--ks-line);
+  background: rgb(12 33 41 / 0.45);
+  pointer-events: auto;
+  touch-action: none;
+}
+.ks-stick i {
+  position: absolute;
+  left: 39px;
+  top: 39px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--ks-ink);
+  opacity: 0.85;
+}
+.ks-pads {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(3, 62px);
+  gap: 8px;
+  pointer-events: auto;
+}
+.ks-pads button {
+  height: 58px;
+  border: 1px solid var(--ks-line);
+  border-radius: 6px;
+  background: var(--ks-glass);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.1;
+  touch-action: none;
+}
+.ks-pads button[data-on='true'] {
+  background: var(--ks-ink);
+  color: var(--ks-deep);
+}
+.ks[data-touch] .ks-vitals {
+  bottom: auto;
+  top: 72px;
+  width: 146px;
+  padding: 9px 11px;
+}
+.ks[data-touch] .ks-crew {
+  bottom: auto;
+  top: 72px;
+  width: 146px;
+  padding: 9px 11px;
+}
+.ks[data-touch] .ks-crew strong {
+  font-size: 19px;
+}
+.ks[data-touch] .ks-song {
+  bottom: 214px;
+  width: 170px;
+}
+.ks[data-touch] .ks-prompt {
+  bottom: 282px;
+}
+.ks[data-touch] .ks-toasts {
+  top: 218px;
+}
+.ks[data-touch] .ks-shop {
+  top: 158px;
+  width: auto;
+  padding: 0 14px;
+  z-index: 2;
+}
+.ks[data-touch] .ks-shop[data-open] {
+  width: 232px;
+  background: var(--ks-deep);
+}
+.ks[data-touch] .ks-shop button {
+  grid-template-columns: 1fr auto;
+}
+.ks[data-touch] .ks-shop .ks-fold {
+  min-height: 44px;
+  border: 0;
+  font-weight: 600;
+}
+.ks[data-touch] kbd {
+  display: none;
+}
+@media (max-width: 760px) {
+  .ks:not([data-touch]) .ks-crew {
+    bottom: 200px;
+    width: 160px;
+  }
+  .ks:not([data-touch]) .ks-song {
+    left: auto;
+    right: 14px;
+    transform: none;
+    width: 140px;
+  }
+  .ks:not([data-touch]) .ks-vitals {
+    width: 172px;
+  }
+}
