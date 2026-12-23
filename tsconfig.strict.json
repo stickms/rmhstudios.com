@@ -64,6 +64,7 @@
     "lib/seasons/*.ts",
     "lib/streaks/*.ts",
     "lib/toolbox/*.ts",
+    "lib/toolbox/social/*.ts",
     "lib/errors/*.ts",
     "lib/db/*.ts",
     "lib/flags/*.ts",

@@ -12,7 +12,7 @@ import {
   sameFormatTarget,
 } from '@/lib/toolbox/convert/size-target';
 import { convertDataText, guardCell } from '@/lib/toolbox/convert/data';
-import { buildCombinePlan, buildFfmpegPlan, resolveVideoCodec } from '@/lib/toolbox/convert/ffmpeg-args';
+import { buildCombinePlan, buildFfmpegPlan, buildSoundtrackPlan, resolveVideoCodec } from '@/lib/toolbox/convert/ffmpeg-args';
 import {
   TARGETS,
   defaultTarget,
@@ -215,6 +215,21 @@ describe('ffmpeg plans', () => {
     expect(plan.args[plan.args.indexOf('-filter_complex') + 1]).toMatch(/^\[0:v\]null,split/);
     const mp4 = buildCombinePlan(3, 'mp4', DEFAULT_SETTINGS).args;
     expect(mp4).toEqual(expect.arrayContaining(['libx264', '-an', '-r', '30']));
+  });
+
+  it('shows pictures over the chosen part of a sound, for exactly its length', () => {
+    const cut = { start: 12.5, seconds: 10, fadeOut: true };
+    const plan = buildSoundtrackPlan(3, 'mp3', cut, 'mp4', { ...DEFAULT_SETTINGS, video: { ...DEFAULT_SETTINGS.video, removeAudio: true, codec: 'copy' } });
+    expect(plan.inputs).toEqual(['frame_00001.png', 'frame_00002.png', 'frame_00003.png', 'sound.mp3']);
+    expect(plan.span).toBe(10);
+    expect(plan.args.slice(0, 10)).toEqual(['-framerate', '3000/10000', '-i', 'frame_%05d.png', '-ss', '12.5', '-t', '10', '-i', 'sound.mp3']);
+    // The sound is the second input's, and settings that would drop or copy it do not apply.
+    expect(plan.args.join(' ')).toContain('-map 0:v:0 -map 1:a:0');
+    expect(plan.args).toEqual(expect.arrayContaining(['libx264', 'aac', 'afade=t=out:st=8.5:d=1.5']));
+    expect(plan.args.slice(-3)).toEqual(['-t', '10', 'output.mp4']);
+    const webm = buildSoundtrackPlan(1, 'm4a', { start: 0, seconds: 2, fadeOut: true }, 'webm', DEFAULT_SETTINGS).args;
+    expect(webm[webm.indexOf('-af') + 1]).toMatch(/^afade=t=out:st=1:d=1,aformat=/);
+    expect(webm).not.toContain('-ss');
   });
 
   it('never writes an input name ffmpeg could read as an option or a path', () => {

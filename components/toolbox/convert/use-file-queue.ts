@@ -9,7 +9,7 @@ import { chimeDone, chimeFailed } from './chime';
 import type { LoadProgress } from './ffmpeg-engine';
 import { redrawsPicture } from '@/lib/toolbox/convert/ffmpeg-args';
 import { detectHdr, type HdrCheck } from '@/lib/toolbox/convert/hdr-detect';
-import { JobError, runCombine, runJob, type JobFailure, type JobStage } from './run-job';
+import { JobError, runCombine, runJob, runSoundtrack, type JobFailure, type JobStage, type Soundtrack } from './run-job';
 
 /**
  * The queue behind the converter, the compressor and the clipper: files in, one job at a time (ffmpeg.wasm runs one),
@@ -34,6 +34,8 @@ export interface QueueItem {
   hdr?: HdrCheck;
   /** Pictures combined into one animation: this item's job is their combination. */
   sources?: File[];
+  /** With `sources`: the part of a sound the pictures are shown over, making a video. */
+  soundtrack?: Soundtrack;
   status: ItemStatus;
   stage?: JobStage;
   attempt?: number;
@@ -218,9 +220,11 @@ export function useFileQueue(options: FileQueueOptions) {
           onLoadProgress: (p: LoadProgress) => setLoad(p.loaded >= p.total && p.total > 0 ? null : p),
         };
         try {
-          const result = item.sources
-            ? await runCombine(item.sources, item.target, settings, hooks)
-            : await runJob({ ...item, neverLarger: optionsRef.current.neverLarger }, settings, hooks);
+          const result = item.soundtrack
+            ? await runSoundtrack(item.sources ?? [item.file], item.soundtrack, item.target, settings, item.maxBytes, hooks)
+            : item.sources
+              ? await runCombine(item.sources, item.target, settings, hooks)
+              : await runJob({ ...item, neverLarger: optionsRef.current.neverLarger }, settings, hooks);
           setLoad(null);
           const url = URL.createObjectURL(result.blob);
           const done: QueueResult = { url, name: result.name, size: result.blob.size, type: result.blob.type, overSize: result.overSize, kept: result.kept };
@@ -243,7 +247,7 @@ export function useFileQueue(options: FileQueueOptions) {
             // A failure with no known cause is a bug to fix. The report names the formats and nothing else: never the
             // file's name, contents or the converter's log, because the tool promises that files stay on the device.
             if (reason === 'unknown') {
-              reportClientError(new Error(`File tool failed: ${item.sources ? 'combine' : item.kind} .${extensionOf(item.file.name).slice(0, 8)} to ${item.target}`), {
+              reportClientError(new Error(`File tool failed: ${item.soundtrack ? 'soundtrack' : item.sources ? 'combine' : item.kind} .${extensionOf(item.file.name).slice(0, 8)} to ${item.target}`), {
                 source: 'toolbox:file-tools',
               });
             } else if (reason === 'start-failed') {
@@ -391,6 +395,30 @@ export function useFileQueue(options: FileQueueOptions) {
     [commit, pump],
   );
 
+  /** Add one item that shows pictures, in order, over part of a sound. */
+  const addSoundtrack = useCallback(
+    (sources: File[], soundtrack: Soundtrack, target: TargetId) => {
+      if (sources.length === 0) return;
+      const item: QueueItem = {
+        id: `f${nextId++}`,
+        file: sources[0]!,
+        kind: 'image',
+        target,
+        trim: { start: null, end: null },
+        fastCut: false,
+        crop: null,
+        maxBytes: null,
+        sources,
+        soundtrack,
+        status: 'waiting',
+        progress: null,
+      };
+      commit([...itemsRef.current, item]);
+      void pump();
+    },
+    [commit, pump],
+  );
+
   // Warn before leaving with work in progress; release every result when the tool closes.
   const busy = items.some((i) => i.status === 'running' || i.status === 'waiting');
   useEffect(() => {
@@ -409,7 +437,7 @@ export function useFileQueue(options: FileQueueOptions) {
     [],
   );
 
-  return { items, add, update, remove, start, cancel, clear, combine, busy, load, refused };
+  return { items, add, update, remove, start, cancel, clear, combine, addSoundtrack, busy, load, refused };
 }
 
 export type FileQueue = ReturnType<typeof useFileQueue>;

@@ -6,8 +6,9 @@
  * every entry has a route file and that slugs are unique. Names and descriptions are not
  * here: they are `t()` strings in `components/toolbox/tool-copy.ts`, so they translate.
  *
- * Every tool runs entirely in the browser. Nothing a visitor types into a tool is sent
- * to the server, which is the reason none of them has an API route.
+ * A tool runs entirely in the browser, and nothing a visitor types into it is sent to the
+ * server. Two exceptions have API routes, and each says what it sends: the regex builder's
+ * AI helper, and the media downloader, which needs the server to open a post.
  */
 
 export type ToolCategory = 'files' | 'text' | 'developer' | 'numbers' | 'time' | 'everyday';
@@ -57,6 +58,13 @@ export const TOOLS: readonly ToolEntry[] = [
   },
   { slug: 'clip', category: 'files', keywords: ['clipper', 'trim', 'cut', 'video', 'gif', 'audio', 'clip', 'shorten'] },
   { slug: 'crop', category: 'files', keywords: ['cropper', 'crop', 'cut out', 'aspect ratio', 'square', 'picture', 'photo', 'gif', 'video', 'frame'] },
+  {
+    slug: 'downloader',
+    category: 'files',
+    keywords: [
+      'download', 'save', 'twitter', 'x', 'instagram', 'tiktok', 'reel', 'reels', 'carousel', 'slideshow', 'video', 'photo', 'gif', 'tweet', 'music', 'mp3',
+    ],
+  },
   { slug: 'text-stats', category: 'text', keywords: ['word count', 'characters', 'reading time'] },
   { slug: 'case', category: 'text', keywords: ['camel', 'snake', 'kebab', 'title case'] },
   { slug: 'diff', category: 'text', keywords: ['compare', 'changes', 'difference'] },

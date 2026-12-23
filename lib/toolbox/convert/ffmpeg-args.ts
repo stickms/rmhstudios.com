@@ -40,6 +40,8 @@ export interface JobOptions {
   crop?: Crop | null;
   /** Set for an HDR file whose HDR is to go. Ignored where the streams are copied. */
   removeHdr?: HdrInfo | null;
+  /** The sound comes from the second input, not the picture's own file (`buildSoundtrackPlan`), through this filter. */
+  soundtrack?: { filter: string | null };
 }
 
 /** A safe extension for the name the input is written under (ffmpeg probes the content, but the name helps). */
@@ -118,7 +120,8 @@ function videoArgs(target: TargetId, settings: ConvertSettings, keepAudio: boole
   const rate = kbps ? ['-b:v', `${kbps}k`, '-maxrate', `${kbps}k`, '-bufsize', `${kbps * 2}k`] : null;
   const audioKbps = job.audioKbps ? Math.round(job.audioKbps) : v.audioBitrate;
   const out: string[] = ['-map', '0:v:0'];
-  if (keepAudio && !v.removeAudio) out.push('-map', '0:a:0?');
+  if (job.soundtrack) out.push('-map', '1:a:0');
+  else if (keepAudio && !v.removeAudio) out.push('-map', '0:a:0?');
   if (codec === 'copy') {
     out.push('-c', 'copy', '-avoid_negative_ts', 'make_zero');
   } else {
@@ -143,10 +146,13 @@ function videoArgs(target: TargetId, settings: ConvertSettings, keepAudio: boole
         break;
     }
     out.push('-pix_fmt', 'yuv420p');
+    const sound = job.soundtrack?.filter ? [job.soundtrack.filter] : [];
     if (!keepAudio || v.removeAudio) out.push('-an');
-    else if (target === 'webm') out.push(...OPUS, '-b:a', `${audioKbps}k`, '-ar', '48000', '-af', OPUS_LAYOUTS);
-    else if (target === 'avi') out.push('-c:a', 'libmp3lame', '-b:a', `${audioKbps}k`);
-    else out.push('-c:a', 'aac', '-b:a', `${audioKbps}k`);
+    else if (target === 'webm') out.push(...OPUS, '-b:a', `${audioKbps}k`, '-ar', '48000', '-af', [...sound, OPUS_LAYOUTS].join(','));
+    else {
+      out.push(...(target === 'avi' ? ['-c:a', 'libmp3lame'] : ['-c:a', 'aac']), '-b:a', `${audioKbps}k`);
+      if (sound.length) out.push('-af', sound[0]!);
+    }
   }
   if (codec === 'copy' && v.removeAudio) out.push('-an');
   if (target === 'mp4' || target === 'mov') out.push('-movflags', '+faststart');
@@ -340,6 +346,50 @@ export function buildCombinePlan(count: number, target: TargetId, settings: Conv
         [...videoArgs(target, { ...settings, video: { ...settings.video, fps: 0, resolution: 0, codec: 'auto' } }, false), '-r', '30'];
   return { inputs, args: [...head, ...body, name], output: { kind: 'file', name }, span: null };
 }
+
+/** Formats pictures with a sound can be saved in. */
+export const SOUNDTRACK_TARGETS: readonly TargetId[] = ['mp4', 'mov', 'webm', 'mkv'];
+
+/** The part of a sound that plays over pictures, and how it ends. */
+export interface SoundCut {
+  start: number;
+  /** The length of the video too: the pictures share it equally. */
+  seconds: number;
+  fadeOut: boolean;
+}
+
+/** The fade is a second and a half, or half of a clip too short for that. */
+const FADE_SECONDS = 1.5;
+
+/**
+ * The plan for `count` pictures, already drawn to one size as `frame_00001.png` onward, shown in order over part of a
+ * sound. The sound is `sound.<ext>`, the last input; a video's sound does as well as a song.
+ */
+export function buildSoundtrackPlan(count: number, soundExt: string, cut: SoundCut, target: TargetId, settings: ConvertSettings, job: JobOptions = {}): FfmpegPlan {
+  const pictures = Array.from({ length: count }, (_, i) => `frame_${String(i + 1).padStart(5, '0')}.png`);
+  const sound = inputName(soundExt).replace('input', 'sound');
+  const length = secs(cut.seconds);
+  const fade = Math.min(FADE_SECONDS, cut.seconds / 2);
+  const name = `output.${TARGETS[target].ext}`;
+  const video = { ...settings.video, codec: 'auto' as const, removeAudio: false, fps: SOUNDTRACK_FPS };
+  return {
+    inputs: [...pictures, sound],
+    args: [
+      // A rate written as a fraction, so three pictures over ten seconds do not drift from the sound.
+      '-framerate', `${count * 1000}/${Math.round(cut.seconds * 1000)}`, '-i', 'frame_%05d.png',
+      ...(cut.start > 0 ? ['-ss', secs(cut.start)] : []), '-t', length, '-i', sound,
+      ...videoArgs(target, { ...settings, video }, true, {
+        ...job,
+        soundtrack: { filter: cut.fadeOut ? `afade=t=out:st=${secs(cut.seconds - fade)}:d=${secs(fade)}` : null },
+      }),
+      '-t', length, name,
+    ],
+    output: { kind: 'file', name },
+    span: cut.seconds,
+  };
+}
+/** Enough for every player to seek a still well; the repeated frames cost next to nothing in the file. */
+const SOUNDTRACK_FPS = 30;
 
 /** The decode-only plan for a picture the browser cannot open itself (TIFF outside Safari, for one): to PNG. */
 export function buildDecodePlan(ext: string): FfmpegPlan {

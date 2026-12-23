@@ -38,6 +38,8 @@ describe('reading the ffmpeg log', () => {
     const missing = (stream: string) =>
       `Stream map '' matches no streams.\nTo ignore this, add a trailing '?' to the map.\nFailed to set value '${stream}' for option 'map': Invalid argument`;
     expect(classifyFailure(missing('0:a:0'))).toBe('no-audio');
+    // Pictures over a sound take it from the second input.
+    expect(classifyFailure(missing('1:a:0'))).toBe('no-audio');
     expect(classifyFailure(missing('0:v:0'))).toBe('no-video');
     expect(classifyFailure('Cannot enlarge memory arrays')).toBe('memory');
     expect(classifyFailure('Could not find tag for codec vp8 in stream #0, codec not currently supported in container')).toBe('copy-unsupported');
