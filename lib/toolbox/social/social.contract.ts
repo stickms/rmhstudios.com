@@ -1,7 +1,7 @@
 /**
  * Contracts for the media downloader (`/tools/downloader`). Client-safe: types only.
  *
- * Both are open to signed-out visitors, like every tool. The page sends the post's link and nothing else; the media
+ * All are open to signed-out visitors, like every tool. The page sends the post's link and nothing else; the media
  * addresses it gets back are this site's own, each signed for one file and an hour (`media-token.server.ts`).
  */
 import { endpoint } from '@/lib/contract/endpoint';
@@ -17,4 +17,13 @@ export const socialPostApi = endpoint<{ body: { url: string }; res: SocialPost }
 export const socialMediaApi = endpoint<{ query: { t: string }; res: Blob }>()({
   method: 'GET',
   path: '/api/toolbox/social/media',
+});
+
+/**
+ * This site's addresses for Instagram files the visitor's own browser found (see `instagramPageCode`), in order. The
+ * page's source stays in the browser: it can name the account that opened it.
+ */
+export const socialFilesApi = endpoint<{ body: { urls: string[] }; res: { urls: string[] } }>()({
+  method: 'POST',
+  path: '/api/toolbox/social/files',
 });

@@ -69,9 +69,26 @@ export type SocialFailure =
   | 'unsupported';
 
 export class SocialError extends Error {
-  constructor(readonly reason: SocialFailure) {
+  constructor(
+    readonly reason: SocialFailure,
+    /** For the server's log: what came back instead of a post. */
+    readonly detail = '',
+  ) {
     super(reason);
   }
+}
+
+/** The same post with every media address passed through `own`. */
+export function withAddresses(post: SocialPost, own: (url: string) => string): SocialPost {
+  return {
+    ...post,
+    items: post.items.map((item) => ({
+      ...item,
+      thumb: item.thumb && own(item.thumb),
+      sources: item.sources.map((source) => ({ ...source, url: own(source.url) })),
+    })),
+    sound: post.sound && { ...post.sound, url: post.sound.url && own(post.sound.url) },
+  };
 }
 
 type Json = Record<string, unknown>;
@@ -177,6 +194,15 @@ function instagramItem(node: Json): MediaItem {
     alt: str(node.accessibility_caption),
     sources: full ? [{ url: full, width: num(size.width), height: num(size.height), bytes: null, bitrate: null }] : [],
   };
+}
+
+/**
+ * The post's code when `text` is the source of an Instagram embed page, else null. Instagram turns some servers away,
+ * and lets no other site's script read the page, so a visitor can open it and paste its source.
+ */
+export function instagramPageCode(text: string): string | null {
+  if (!text.includes('contextJSON') && !text.includes('EmbeddedMediaImage')) return null;
+  return /instagram\.com\\*\/(?:p|reel|tv)\\*\/([\w-]{5,64})/.exec(text)?.[1] ?? null;
 }
 
 /** The page at `instagram.com/p/<code>/embed/captioned/`. */

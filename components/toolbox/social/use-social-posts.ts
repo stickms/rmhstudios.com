@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, errorField } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
+import { NEW_OPTIONS, groupOf, type ItemGroup, type ItemOptions } from '@/lib/toolbox/social/item-options';
 import { linkKey, type SocialLink } from '@/lib/toolbox/social/links';
-import type { SocialFailure, SocialPost } from '@/lib/toolbox/social/post';
-import { socialPostApi } from '@/lib/toolbox/social/social.contract';
+import { SocialError, parseInstagramEmbed, withAddresses, type SocialFailure, type SocialPost } from '@/lib/toolbox/social/post';
+import { socialFilesApi, socialPostApi } from '@/lib/toolbox/social/social.contract';
 
 export type LookupFailure = SocialFailure | 'busy' | 'connection';
 
@@ -16,7 +17,32 @@ export interface PostEntry {
   picked: boolean[];
   /** Which of an item's sources to take. */
   quality: number[];
+  /** How the post's items are saved while they share their options: one set for pictures, one for moving pictures. */
+  shared: Record<ItemGroup, ItemOptions>;
+  /** Each item's own options, used when `each` is on, and always for a post of one item. */
+  own: ItemOptions[];
+  each: boolean;
   reason?: LookupFailure;
+}
+
+const EMPTY = { picked: [], quality: [], shared: { image: NEW_OPTIONS, video: NEW_OPTIONS }, own: [], each: false };
+
+const ready = (post: SocialPost): Partial<PostEntry> => ({
+  status: 'ready',
+  post,
+  picked: post.items.map((i) => i.sources.length > 0),
+  quality: post.items.map(() => 0),
+  own: post.items.map(() => NEW_OPTIONS),
+  reason: undefined,
+});
+
+/** Whether an item is saved by its own options rather than the post's shared ones. */
+export const savesAlone = (entry: PostEntry) => entry.each || entry.post?.items.length === 1;
+
+export function optionsAt(entry: PostEntry, index: number): ItemOptions {
+  const item = entry.post?.items[index];
+  if (!item) return NEW_OPTIONS;
+  return (savesAlone(entry) ? entry.own[index] : entry.shared[groupOf(item)]) ?? NEW_OPTIONS;
 }
 
 /** Posts looked up at once: a long list is polite to the platforms and stays inside the rate limit. */
@@ -58,7 +84,7 @@ export function useSocialPosts() {
             // A share link can turn out to be a post that is already listed.
             const twin = ref.current.some((e) => e.key !== key && e.post?.platform === post.platform && e.post.id === post.id);
             if (twin) commit(ref.current.filter((e) => e.key !== key));
-            else patch(key, { status: 'ready', post, picked: post.items.map((i) => i.sources.length > 0), quality: post.items.map(() => 0) });
+            else patch(key, ready(post));
           },
           (err: unknown) => patch(key, { status: 'failed', reason: failureOf(err) }),
         )
@@ -82,22 +108,68 @@ export function useSocialPosts() {
       const known = new Set(ref.current.map((e) => e.key));
       const fresh = links.filter((l) => !known.has(linkKey(l)));
       if (fresh.length === 0) return;
-      commit([...ref.current, ...fresh.map((link): PostEntry => ({ key: linkKey(link), link, status: 'loading', picked: [], quality: [] }))]);
+      commit([...ref.current, ...fresh.map((link): PostEntry => ({ key: linkKey(link), link, status: 'loading', ...EMPTY }))]);
       pump();
     },
     [commit, pump],
   );
   const retry = useCallback(
     (key: string) => {
-      patch(key, { status: 'loading', reason: undefined, post: undefined, picked: [], quality: [] });
+      patch(key, { status: 'loading', reason: undefined, post: undefined, ...EMPTY });
       pump();
     },
     [patch, pump],
   );
+  /**
+   * A post from the source of its embed page, which the visitor opened themselves. The page is read here and only its
+   * files' addresses are sent, to be signed.
+   */
+  const addPage = useCallback(
+    async (html: string, link: SocialLink) => {
+      const key = linkKey(link);
+      if (ref.current.some((e) => e.key === key)) patch(key, { status: 'loading', reason: undefined, post: undefined, ...EMPTY });
+      else commit([...ref.current, { key, link, status: 'loading', ...EMPTY }]);
+      // Nothing else is to look it up.
+      started.current.add(key);
+      try {
+        const { cookie: _, ...post } = parseInstagramEmbed(html, link.id);
+        const urls = new Set<string>();
+        withAddresses(post, (url) => (urls.add(url), url));
+        const found = [...urls];
+        const signed = (await api(socialFilesApi, { body: { urls: found } })).urls;
+        const at = new Map(found.map((url, i) => [url, signed[i]!]));
+        patch(key, ready(withAddresses(post, (url) => at.get(url)!)));
+      } catch (err) {
+        patch(key, { status: 'failed', reason: err instanceof SocialError ? err.reason : failureOf(err) });
+      } finally {
+        started.current.delete(key);
+      }
+    },
+    [commit, patch],
+  );
+  /** Change the options an item is saved by: its own, or the ones its post shares. */
+  const setOptions = useCallback(
+    (key: string, at: number | ItemGroup, options: ItemOptions) => {
+      const entry = ref.current.find((e) => e.key === key);
+      if (!entry) return;
+      patch(key, typeof at === 'number' ? { own: entry.own.map((o, i) => (i === at ? options : o)) } : { shared: { ...entry.shared, [at]: options } });
+    },
+    [patch],
+  );
+  /** Give each item its own options, starting from the shared ones, or go back to sharing them. */
+  const setEach = useCallback(
+    (key: string, each: boolean) => {
+      const entry = ref.current.find((e) => e.key === key);
+      if (!entry?.post) return;
+      const { items } = entry.post;
+      patch(key, each ? { each, own: entry.own.map((o, i) => ({ ...entry.shared[groupOf(items[i]!)], trim: o.trim, fastCut: o.fastCut, crop: o.crop })) } : { each });
+    },
+    [patch],
+  );
   const remove = useCallback((key: string) => commit(ref.current.filter((e) => e.key !== key)), [commit]);
   const clear = useCallback(() => commit([]), [commit]);
 
-  return { entries, add, retry, remove, clear, patch };
+  return { entries, add, addPage, setOptions, setEach, retry, remove, clear, patch };
 }
 
 export type SocialPosts = ReturnType<typeof useSocialPosts>;

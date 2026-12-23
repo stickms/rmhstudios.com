@@ -92,6 +92,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/toolbox/bingo-ai` | `POST` | `lib/toolbox/api/toolbox.bingo-ai.server.ts` |
 | `/api/toolbox/regex-ai` | `POST` | `lib/toolbox/api/toolbox.regex-ai.server.ts` |
 | `/api/toolbox/social` | `POST` | `lib/toolbox/api/toolbox.social.server.ts` |
+| `/api/toolbox/social/files` | `POST` | `lib/toolbox/api/toolbox.social.files.server.ts` |
 | `/api/toolbox/social/media` | `GET` | `lib/toolbox/api/toolbox.social.media.server.ts` |
 
 ## `/api/tournaments`

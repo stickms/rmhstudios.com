@@ -36,6 +36,10 @@ export interface QueueItem {
   sources?: File[];
   /** With `sources`: the part of a sound the pictures are shown over, making a video. */
   soundtrack?: Soundtrack;
+  /** This item's own settings, in place of the queue's. */
+  settings?: ConvertSettings;
+  /** This item's own answer to the queue's `neverLarger`. */
+  neverLarger?: boolean;
   status: ItemStatus;
   stage?: JobStage;
   attempt?: number;
@@ -121,11 +125,13 @@ export interface HdrChoice {
   copied: boolean;
 }
 
+type HdrItem = Pick<QueueItem, 'target' | 'hdr' | 'fastCut'>;
+
 /** The HDR choice for these files, or null when none of them is, or could be, HDR. */
-export function hdrChoice(items: readonly QueueItem[], settings: ConvertSettings): HdrChoice | null {
+export function hdrChoice(items: readonly HdrItem[], settings: ConvertSettings): HdrChoice | null {
   const withPicture = items.filter((i) => TARGETS[i.target].output !== 'audio');
   const hdr = withPicture.filter((i) => typeof i.hdr === 'object');
-  const redrawn = (i: QueueItem) => redrawsPicture(i.target, settings, i.fastCut);
+  const redrawn = (i: HdrItem) => redrawsPicture(i.target, settings, i.fastCut);
   const maybe = withPicture.some((i) => i.hdr === 'unknown' && redrawn(i));
   if (hdr.length === 0 && !maybe) return null;
   return { certain: hdr.length > 0, removable: maybe || hdr.some(redrawn), copied: hdr.some((i) => !redrawn(i)) };
@@ -143,6 +149,9 @@ export function downloadResult(result: { url: string; name: string }): void {
 }
 
 let nextId = 1;
+
+/** One file and everything about its conversion, for {@link useFileQueue}'s `run`. */
+export type RunSpec = Pick<QueueItem, 'file' | 'kind' | 'target' | 'trim' | 'fastCut' | 'crop' | 'maxBytes' | 'settings' | 'neverLarger'>;
 
 export interface FileQueueOptions {
   settings: ConvertSettings;
@@ -172,6 +181,12 @@ export function useFileQueue(options: FileQueueOptions) {
   optionsRef.current = options;
   const running = useRef(false);
   const batch = useRef({ done: 0, failed: 0 });
+  /** Whoever is waiting for an item that `run` added. */
+  const waiting = useRef(new Map<string, (result: QueueResult | null) => void>());
+  const settle = useCallback((id: string, result: QueueResult | null) => {
+    waiting.current.get(id)?.(result);
+    waiting.current.delete(id);
+  }, []);
 
   const commit = useCallback((next: QueueItem[]) => {
     itemsRef.current = next;
@@ -210,7 +225,8 @@ export function useFileQueue(options: FileQueueOptions) {
         const item = itemsRef.current.find((i) => i.status === 'waiting');
         if (!item) break;
         patch(item.id, { status: 'running', progress: null, startedAt: Date.now(), stage: undefined, attempt: undefined });
-        const { settings, prefs, workingTitle } = optionsRef.current;
+        const { prefs, workingTitle } = optionsRef.current;
+        const settings = item.settings ?? optionsRef.current.settings;
         const hooks = {
           onStage: (stage: JobStage, attempt?: number) => patch(item.id, { stage, attempt, progress: null }),
           onProgress: (fraction: number) => {
@@ -224,16 +240,18 @@ export function useFileQueue(options: FileQueueOptions) {
             ? await runSoundtrack(item.sources ?? [item.file], item.soundtrack, item.target, settings, item.maxBytes, hooks)
             : item.sources
               ? await runCombine(item.sources, item.target, settings, hooks)
-              : await runJob({ ...item, neverLarger: optionsRef.current.neverLarger }, settings, hooks);
+              : await runJob({ ...item, neverLarger: item.neverLarger ?? optionsRef.current.neverLarger }, settings, hooks);
           setLoad(null);
           const url = URL.createObjectURL(result.blob);
           const done: QueueResult = { url, name: result.name, size: result.blob.size, type: result.blob.type, overSize: result.overSize, kept: result.kept };
           // The visitor may have removed the item while it ran.
           if (!itemsRef.current.some((i) => i.id === item.id)) {
             URL.revokeObjectURL(url);
+            settle(item.id, null);
             continue;
           }
           patch(item.id, { status: 'done', progress: 1, result: done });
+          settle(item.id, done);
           batch.current.done++;
           if (prefs.autoDownload) downloadResult(done);
         } catch (err) {
@@ -255,6 +273,7 @@ export function useFileQueue(options: FileQueueOptions) {
               reportClientError(new Error(`Converter did not start: ${err instanceof JobError ? err.detail : ''}`), { source: 'toolbox:file-tools' });
             }
           }
+          settle(item.id, null);
         }
       }
     } finally {
@@ -263,7 +282,19 @@ export function useFileQueue(options: FileQueueOptions) {
       release();
       finishBatch();
     }
-  }, [patch, finishBatch]);
+  }, [patch, finishBatch, settle]);
+
+  /** Convert one file now, or after what is running. `done` gives its result, or null when it failed or was stopped. */
+  const run = useCallback(
+    (spec: RunSpec): { id: string; done: Promise<QueueResult | null> } => {
+      const id = `f${nextId++}`;
+      const done = new Promise<QueueResult | null>((resolve) => waiting.current.set(id, resolve));
+      commit([...itemsRef.current, { ...spec, id, status: 'waiting', progress: null }]);
+      void pump();
+      return { id, done };
+    },
+    [commit, pump],
+  );
 
   const add = useCallback(
     (files: Iterable<File>) => {
@@ -321,8 +352,9 @@ export function useFileQueue(options: FileQueueOptions) {
       if (item.status === 'running') (await import('./ffmpeg-engine')).cancelFfmpeg();
       if (item.result) URL.revokeObjectURL(item.result.url);
       commit(itemsRef.current.filter((i) => i.id !== id));
+      settle(id, null);
     },
-    [commit],
+    [commit, settle],
   );
 
   /**
@@ -351,9 +383,11 @@ export function useFileQueue(options: FileQueueOptions) {
 
   /** Stop the running file and everything waiting. */
   const cancel = useCallback(async () => {
+    const held = itemsRef.current.filter((item) => item.status === 'waiting');
     commit(itemsRef.current.map((item) => (item.status === 'waiting' ? { ...item, status: 'ready' } : item)));
+    for (const item of held) settle(item.id, null);
     (await import('./ffmpeg-engine')).cancelFfmpeg();
-  }, [commit]);
+  }, [commit, settle]);
 
   const clear = useCallback(
     async (which: 'all' | 'done') => {
@@ -437,7 +471,7 @@ export function useFileQueue(options: FileQueueOptions) {
     [],
   );
 
-  return { items, add, update, remove, start, cancel, clear, combine, addSoundtrack, busy, load, refused };
+  return { items, add, run, update, remove, start, cancel, clear, combine, addSoundtrack, busy, load, refused };
 }
 
 export type FileQueue = ReturnType<typeof useFileQueue>;

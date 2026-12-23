@@ -43,8 +43,10 @@ export function usePopper(
 
       const roomAbove = a.top - offset - margin;
       const roomBelow = vh - a.bottom - offset - margin;
-      // Natural height: free of the cap a previous pass applied.
-      panel.style.setProperty('--popper-available-height', 'none');
+      // Natural height: free of the cap a previous pass applied. A length, not `none`: inside the panel's `min()` a
+      // keyword is invalid and drops the panel's own cap too, so a long list was measured whole and, opening upwards,
+      // placed as if it were that tall, far from its field.
+      panel.style.setProperty('--popper-available-height', '100vh');
       const panelH = panel.offsetHeight;
       const panelW = panel.offsetWidth;
       const preferredRoom = side === 'top' ? roomAbove : roomBelow;
