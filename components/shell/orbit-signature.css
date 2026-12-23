@@ -303,6 +303,41 @@ html:active-view-transition-type(orbit-own)::view-transition-old(orbit-page) {
 html:active-view-transition-type(orbit-wait)::view-transition-new(orbit-page) {
   animation: orbit-hold 1s linear infinite;
 }
+/* THE REST OF THE WINDOW (Firefox) is left out of the turn. Everything but the column belongs to the root's snapshot,
+   which is live, and Gecko drew all of it again (the field, the sky, the stem) for every frame of the turn: about 100ms
+   a frame in software, where the turn needs 16. With no name the root is not captured: the window shows its new state
+   at once, as the root's two rules above have it do elsewhere, and is drawn once. Only while one of these types runs:
+   RMH Capital and DeepLink animate the root in transitions of their own. */
+@supports (-moz-appearance: none) {
+  html:active-view-transition-type(orbit-next, orbit-prev, orbit-in, orbit-out) {
+    view-transition-name: none;
+  }
+}
+/* THE WINDOW (Firefox, lib/orbit-turn.ts): Gecko's compositor turns only a box about the size of the window, so there the
+   snapshots turn in one: the group stays at the column's place across and the window's height, and each snapshot shows
+   the part of its page in view (`--orbit-old-y`, `--orbit-new-y`: where the column starts against the window's top).
+   `--orbit-new-w` is the box's full width, moved by a tenth of a pixel to have Gecko measure a page that changed height.
+   The new page is held by pausing its animation, so a page with its own entrance gets one too: hidden while it is held,
+   and over as soon as it is let go. */
+html:active-view-transition-type(orbit-window)::view-transition-group(orbit-page) {
+  animation: none;
+  transform: translateX(var(--orbit-x, 0));
+  block-size: 100vh;
+}
+html:active-view-transition-type(orbit-window)::view-transition-old(orbit-page),
+html:active-view-transition-type(orbit-window)::view-transition-new(orbit-page) {
+  block-size: 100%;
+  object-fit: none;
+  object-position: 0 var(--orbit-old-y, 0);
+  overflow: clip;
+}
+html:active-view-transition-type(orbit-window)::view-transition-new(orbit-page) {
+  inline-size: var(--orbit-new-w, 100%);
+  object-position: 0 var(--orbit-new-y, 0);
+}
+html:active-view-transition-type(orbit-own):active-view-transition-type(orbit-window)::view-transition-new(orbit-page) {
+  animation: orbit-hold 1ms;
+}
 @keyframes orbit-hold {
   from,
   to {
