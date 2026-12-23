@@ -2,8 +2,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { findSocialLinks, parseSocialLink } from '@/lib/toolbox/social/links';
 import { hasSound, mediaType } from '@/lib/toolbox/social/file-type';
 import { MEDIA_TOKEN_MS, readMediaToken, signMedia } from '@/lib/toolbox/social/media-token.server';
-import { SocialError, parseFxTweet, parseInstagramEmbed, parseTikTokPage } from '@/lib/toolbox/social/post';
-import { fetchPost, openMedia, toWirePost, type Fetcher } from '@/lib/toolbox/social/resolve.server';
+import { SocialError, instagramPageCode, parseFxTweet, parseInstagramEmbed, parseTikTokPage } from '@/lib/toolbox/social/post';
+import { NEW_OPTIONS, jobFor } from '@/lib/toolbox/social/item-options';
+import { UPSTREAM_REFUSED, fetchPost, openMedia, signInstagramFiles, toWirePost, type Fetcher } from '@/lib/toolbox/social/resolve.server';
 
 beforeAll(() => {
   process.env.BETTER_AUTH_SECRET ??= 'test-secret';
@@ -209,6 +210,46 @@ describe('media tokens', () => {
   });
 });
 
+describe('a post opened by hand', () => {
+  it('knows the source of an Instagram embed page from a message with a link in it', () => {
+    expect(instagramPageCode('<a href="https://www.instagram.com/p/DdHyaYAifb6/?utm_source=ig_embed">…"contextJSON":"{}"')).toBe('DdHyaYAifb6');
+    expect(instagramPageCode('{"contextJSON":"{\\"url\\":\\"https:\\/\\/www.instagram.com\\/reel\\/BA-pQFBG8HZ\\/\\"}"}')).toBe('BA-pQFBG8HZ');
+    expect(instagramPageCode('look https://www.instagram.com/p/DdHyaYAifb6/')).toBeNull();
+  });
+
+  it('signs for Instagram’s file servers and nothing else', () => {
+    const signed = signInstagramFiles(['https://scontent.cdninstagram.com/a.jpg?x=1'])!;
+    expect(readMediaToken(signed[0]!.split('t=')[1]!)).toMatchObject({ url: 'https://scontent.cdninstagram.com/a.jpg?x=1' });
+    for (const url of ['http://scontent.cdninstagram.com/a', 'https://cdninstagram.com.evil.test/a', 'https://evilcdninstagram.com/a', 'https://x.fbcdn.net:8080/a', 'https://www.tiktok.com/a', 'nonsense']) {
+      expect(signInstagramFiles(['https://a.fbcdn.net/ok', url]), url).toBeNull();
+    }
+  });
+});
+
+describe('jobFor', () => {
+  const photo = { name: 'a.jpg', size: 700_000 };
+  const video = { name: 'a.mp4', size: 3_000_000 };
+
+  it('saves a file as it came until something is asked of it', () => {
+    expect(jobFor('image', photo, NEW_OPTIONS)).toBeNull();
+    expect(jobFor('image', photo, { ...NEW_OPTIONS, target: 'jpg' })).toBeNull();
+    expect(jobFor('video', video, { ...NEW_OPTIONS, maxMb: '5' })).toBeNull();
+    expect(jobFor('video', video, { ...NEW_OPTIONS, maxMb: 'abc' })).toBeNull();
+  });
+
+  it('keeps the format when only the size changes, and never hands back a larger copy', () => {
+    expect(jobFor('video', video, { ...NEW_OPTIONS, maxMb: '1.5' })).toMatchObject({ target: 'mp4', maxBytes: 1_500_000, neverLarger: true });
+    expect(jobFor('image', { name: 'a.heic', size: 9 }, { ...NEW_OPTIONS, crop: { x: 0, y: 0, w: 0.5, h: 1 } })).toMatchObject({ target: 'jpg' });
+  });
+
+  it('converts, clips and crops', () => {
+    expect(jobFor('video', video, { ...NEW_OPTIONS, target: 'gif' })).toMatchObject({ target: 'gif', maxBytes: null, neverLarger: false });
+    expect(jobFor('video', video, { ...NEW_OPTIONS, trim: { start: 1, end: null }, fastCut: true, maxMb: '1' })).toMatchObject({ target: 'mp4', fastCut: true, maxBytes: null });
+    // One frame has no size to fit.
+    expect(jobFor('video', video, { ...NEW_OPTIONS, target: 'frame', maxMb: '1' })).toMatchObject({ target: 'frame', maxBytes: null });
+  });
+});
+
 describe('openMedia', () => {
   const open = (res: Response) => openMedia({ url: 'https://pbs.twimg.com/a.jpg' }, new AbortController().signal, async () => res);
 
@@ -221,8 +262,8 @@ describe('openMedia', () => {
   });
 
   it('refuses a page, an SVG and a file past the limit', async () => {
-    expect((await open(new Response('<html>', { headers: { 'content-type': 'text/html' } }))).status).toBe(502);
-    expect((await open(new Response('<svg>', { headers: { 'content-type': 'image/svg+xml' } }))).status).toBe(502);
+    expect((await open(new Response('<html>', { headers: { 'content-type': 'text/html' } }))).status).toBe(UPSTREAM_REFUSED);
+    expect((await open(new Response('<svg>', { headers: { 'content-type': 'image/svg+xml' } }))).status).toBe(UPSTREAM_REFUSED);
     expect((await open(new Response('x', { headers: { 'content-type': 'video/mp4', 'content-length': '9999999999' } }))).status).toBe(413);
   });
 });

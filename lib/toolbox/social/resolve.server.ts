@@ -10,7 +10,7 @@ import { redisGetJSON, redisSetJSON } from '@/lib/redis.server';
 import { readBytesCapped, safeFetch, type SafeFetchOptions } from '@/lib/ssrf-guard.server';
 import { linkKey, tiktokUrl, type SocialLink } from './links';
 import { signMedia, type MediaRef } from './media-token.server';
-import { SocialError, parseFxTweet, parseInstagramEmbed, parseTikTokPage, tiktokIdIn, type RawPost, type SocialPost } from './post';
+import { SocialError, parseFxTweet, parseInstagramEmbed, parseTikTokPage, tiktokIdIn, withAddresses, type RawPost, type SocialPost } from './post';
 import { socialMediaApi } from './social.contract';
 
 export type Fetcher = (url: string, opts: SafeFetchOptions) => Promise<Response>;
@@ -36,6 +36,12 @@ export const MEDIA_HOSTS = [
   'tiktokv.eu',
 ];
 
+/**
+ * The status for "the platform did not answer". Not a 502: Cloudflare, in front of this site, replaces the body of a
+ * 502 or 504 with its own page, and the reason in it never reached the visitor.
+ */
+export const UPSTREAM_REFUSED = 424;
+
 interface Page {
   status: number;
   text: string;
@@ -52,10 +58,10 @@ async function page(fetcher: Fetcher, url: string, allowedHosts: string[]): Prom
       headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en' },
     });
     bytes = await readBytesCapped(res, MAX_PAGE_BYTES);
-  } catch {
-    throw new SocialError('refused');
+  } catch (err) {
+    throw new SocialError('refused', err instanceof Error ? `${err.name}: ${err.message}` : 'no answer');
   }
-  if (!bytes || res.status === 429 || res.status >= 500) throw new SocialError('refused');
+  if (!bytes || res.status === 429 || res.status >= 500) throw new SocialError('refused', bytes ? `HTTP ${res.status}` : 'page too large');
   return { status: res.status, text: bytes.toString('utf8'), cookies: res.headers.getSetCookie().map((c) => c.split(';')[0]!) };
 }
 
@@ -98,16 +104,23 @@ export async function fetchPost(link: SocialLink, fetcher: Fetcher = safeFetch):
 
 /** A post as the page gets it: each address replaced by this site's own, signed. The cookie stays inside the token. */
 export function toWirePost({ cookie, ...post }: RawPost, now = Date.now()): SocialPost {
-  const own = (url: string) => `${socialMediaApi.path}?t=${signMedia({ url, cookie }, now)}`;
-  return {
-    ...post,
-    items: post.items.map((item) => ({
-      ...item,
-      thumb: item.thumb && own(item.thumb),
-      sources: item.sources.map((source) => ({ ...source, url: own(source.url) })),
-    })),
-    sound: post.sound && { ...post.sound, url: post.sound.url && own(post.sound.url) },
-  };
+  return withAddresses(post, (url) => `${socialMediaApi.path}?t=${signMedia({ url, cookie }, now)}`);
+}
+
+const INSTAGRAM_FILES = ['cdninstagram.com', 'fbcdn.net'];
+
+/**
+ * This site's signed address for each Instagram file a visitor's own browser found, or null when one is not an
+ * Instagram file. Only that platform needs it, so only its file servers are signed for.
+ */
+export function signInstagramFiles(urls: readonly string[]): string[] | null {
+  const signed: string[] = [];
+  for (const raw of urls) {
+    const url = URL.canParse(raw) ? new URL(raw) : null;
+    if (url?.protocol !== 'https:' || url.port !== '' || !INSTAGRAM_FILES.some((h) => url.hostname.endsWith(`.${h}`))) return null;
+    signed.push(`${socialMediaApi.path}?t=${signMedia({ url: url.href })}`);
+  }
+  return signed;
 }
 
 /** {@link fetchPost}, remembered for ten minutes so a link pasted twice is looked up once. */
@@ -115,7 +128,13 @@ export async function resolvePost(link: SocialLink): Promise<SocialPost> {
   const key = `toolbox-social:v1:${linkKey(link)}`;
   let post = await redisGetJSON<RawPost>(key);
   if (!post) {
-    post = await fetchPost(link);
+    try {
+      post = await fetchPost(link);
+    } catch (err) {
+      // The visitor is told that the platform did not answer; this says what it did, with nothing about who asked.
+      if (err instanceof SocialError && err.reason === 'refused') console.warn(`[toolbox-social] ${link.platform} refused: ${err.detail || 'a page with no post in it'}`);
+      throw err;
+    }
     await redisSetJSON(key, post, CACHE_MS);
   }
   return toWirePost(post);
@@ -159,14 +178,14 @@ export async function openMedia(ref: MediaRef, signal: AbortSignal, fetcher: Fet
       },
     });
   } catch {
-    return fail('The file could not be fetched', 'refused', 502);
+    return fail('The file could not be fetched', 'refused', UPSTREAM_REFUSED);
   } finally {
     clearTimeout(timer);
   }
   const type = (res.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
   if (!res.ok || !res.body || !MEDIA_TYPE.test(type)) {
     await discardStream(res.body);
-    return fail('The file could not be fetched', 'refused', 502);
+    return fail('The file could not be fetched', 'refused', UPSTREAM_REFUSED);
   }
   const length = res.headers.get('content-encoding') ? 0 : Number(res.headers.get('content-length')) || 0;
   if (length > MAX_MEDIA_BYTES) {

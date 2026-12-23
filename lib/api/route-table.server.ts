@@ -1276,6 +1276,7 @@ import { route as r_lib_quests_api_today } from '@/lib/quests/api/today.server';
 import { route as r_lib_toolbox_api_toolbox_bingo_ai } from '@/lib/toolbox/api/toolbox.bingo-ai.server';
 import { route as r_lib_toolbox_api_toolbox_regex_ai } from '@/lib/toolbox/api/toolbox.regex-ai.server';
 import { route as r_lib_toolbox_api_toolbox_social } from '@/lib/toolbox/api/toolbox.social.server';
+import { route as r_lib_toolbox_api_toolbox_social_files } from '@/lib/toolbox/api/toolbox.social.files.server';
 import { route as r_lib_toolbox_api_toolbox_social_media } from '@/lib/toolbox/api/toolbox.social.media.server';
 import { route as r_lib_tournaments_api_tournaments } from '@/lib/tournaments/api/tournaments.server';
 import { route as r_lib_tournaments_api_tournaments_id } from '@/lib/tournaments/api/tournaments.$id.server';
@@ -2674,6 +2675,7 @@ const API_ROUTES_T: readonly ApiRoute[] = [
   r_lib_toolbox_api_toolbox_bingo_ai, // /api/toolbox/bingo-ai
   r_lib_toolbox_api_toolbox_regex_ai, // /api/toolbox/regex-ai
   r_lib_toolbox_api_toolbox_social, // /api/toolbox/social
+  r_lib_toolbox_api_toolbox_social_files, // /api/toolbox/social/files
   r_lib_toolbox_api_toolbox_social_media, // /api/toolbox/social/media
   r_lib_tournaments_api_tournaments, // /api/tournaments
   r_lib_tournaments_api_tournaments_id, // /api/tournaments/$id

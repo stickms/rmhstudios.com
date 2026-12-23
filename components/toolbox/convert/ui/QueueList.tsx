@@ -25,7 +25,7 @@ import { ResultPreview } from './ResultPreview';
  * What the converter printed before it stopped, for someone reporting the problem or checking a file. It stays on this
  * device: nothing here is sent anywhere.
  */
-function FailureDetail({ detail }: { detail: string }) {
+export function FailureDetail({ detail }: { detail: string }) {
   const { t } = useTranslation('toolbox');
   return (
     <details className="group">
@@ -51,7 +51,7 @@ function FailureDetail({ detail }: { detail: string }) {
 const KIND_ICON = { video: FileVideo, audio: FileAudio, animation: ImagePlay, image: FileImage, data: FileJson } as const;
 
 /** The picture formats this browser's canvas cannot write, so the list leaves them out. */
-function useUnwritable(): ReadonlySet<TargetId> {
+export function useUnwritable(): ReadonlySet<TargetId> {
   const [missing, setMissing] = useState<ReadonlySet<TargetId>>(new Set());
   useEffect(() => {
     void Promise.all([canEncode('image/webp'), canEncode('image/avif')]).then(([webp, avif]) => {
@@ -65,7 +65,7 @@ function useUnwritable(): ReadonlySet<TargetId> {
 }
 
 /** A thin bar for a running file. Without a known fraction it shows the stage in words only. */
-function ProgressBar({ value, label }: { value: number | null; label: string }) {
+export function ProgressBar({ value, label }: { value: number | null; label: string }) {
   return (
     <div
       role="progressbar"
@@ -113,7 +113,7 @@ function Thumbnail({ file }: { file: File }) {
   );
 }
 
-function StatusLine({ item }: { item: QueueItem }) {
+export function StatusLine({ item }: { item: QueueItem }) {
   const { t } = useTranslation('toolbox');
   switch (item.status) {
     case 'ready':
