@@ -1273,6 +1273,7 @@ import { route as r_lib_themes_api_themes_id_publish } from '@/lib/themes/api/th
 import { route as r_lib_themes_api_themes_shop } from '@/lib/themes/api/themes.shop.server';
 import { route as r_lib_discovery_api_tips_leaderboard } from '@/lib/discovery/api/tips.leaderboard.server';
 import { route as r_lib_quests_api_today } from '@/lib/quests/api/today.server';
+import { route as r_lib_toolbox_api_toolbox_bingo_ai } from '@/lib/toolbox/api/toolbox.bingo-ai.server';
 import { route as r_lib_toolbox_api_toolbox_regex_ai } from '@/lib/toolbox/api/toolbox.regex-ai.server';
 import { route as r_lib_toolbox_api_toolbox_social } from '@/lib/toolbox/api/toolbox.social.server';
 import { route as r_lib_toolbox_api_toolbox_social_media } from '@/lib/toolbox/api/toolbox.social.media.server';
@@ -2670,6 +2671,7 @@ const API_ROUTES_T: readonly ApiRoute[] = [
   r_lib_themes_api_themes_shop, // /api/themes/shop
   r_lib_discovery_api_tips_leaderboard, // /api/tips/leaderboard
   r_lib_quests_api_today, // /api/today
+  r_lib_toolbox_api_toolbox_bingo_ai, // /api/toolbox/bingo-ai
   r_lib_toolbox_api_toolbox_regex_ai, // /api/toolbox/regex-ai
   r_lib_toolbox_api_toolbox_social, // /api/toolbox/social
   r_lib_toolbox_api_toolbox_social_media, // /api/toolbox/social/media

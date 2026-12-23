@@ -32,6 +32,7 @@ import {
   GitCompare,
   Globe,
   Globe2,
+  Grid3x3,
   Hash,
   HeartPulse,
   Home,
@@ -304,6 +305,15 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: 'Draw winners from a list, shuffle it, or split it into teams.',
         }),
         icon: Shuffle,
+      };
+    case 'bingo':
+      return {
+        name: t('tool-bingo-name', { ns: 'toolbox', defaultValue: 'Bingo card maker' }),
+        description: t('tool-bingo-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Make word or number cards to print, share or play on screen, and call the game.',
+        }),
+        icon: Grid3x3,
       };
     case 'units':
       return {
