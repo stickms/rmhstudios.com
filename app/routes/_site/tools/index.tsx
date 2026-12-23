@@ -7,7 +7,7 @@ export const Route = createFileRoute('/_site/tools/')({
     path: '/tools',
     title: 'Toolbox | RMH Studios',
     description:
-      'Free, private browser utilities: text, JSON, regex, hashes, IDs, colours, dates, money and more. Nothing you enter leaves your device.',
+      'Free, private browser utilities: text, JSON, regex, hashes, IDs, colours, dates, money and more. Almost all of them run entirely on your device.',
   }),
   component: ToolboxHub,
 });

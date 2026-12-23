@@ -7,7 +7,7 @@
 import { zipSync } from 'fflate';
 import { isFullCrop, type Crop } from '@/lib/toolbox/convert/crop';
 import { convertDataText } from '@/lib/toolbox/convert/data';
-import { buildCombinePlan, buildFfmpegPlan, redrawsPicture, type JobOptions } from '@/lib/toolbox/convert/ffmpeg-args';
+import { buildCombinePlan, buildFfmpegPlan, buildSoundtrackPlan, redrawsPicture, type JobOptions, type SoundCut } from '@/lib/toolbox/convert/ffmpeg-args';
 import { detectHdr } from '@/lib/toolbox/convert/hdr-detect';
 import { TARGETS, engineFor, extensionOf, outputFileName, type InputKind, type TargetId } from '@/lib/toolbox/convert/formats';
 import type { ProbeInfo } from '@/lib/toolbox/convert/ffmpeg-log';
@@ -268,6 +268,48 @@ export async function runCombine(files: readonly File[], target: TargetId, setti
       duration: frames.length * settings.animation.secondsPerImage,
     });
     return { blob: blobOf(out[0]!.data, TARGETS[target].mime), name: `animation.${TARGETS[target].ext}` };
+  } catch (err) {
+    rethrow(err);
+  }
+}
+
+/** A sound and the part of it to play over pictures. */
+export interface Soundtrack extends SoundCut {
+  file: File;
+}
+
+/** Pictures shown in order over part of a sound, as a video the length of that part. */
+export async function runSoundtrack(
+  files: readonly File[],
+  sound: Soundtrack,
+  target: TargetId,
+  settings: ConvertSettings,
+  maxBytes: number | null,
+  hooks: JobHooks = {},
+): Promise<JobResult> {
+  try {
+    hooks.onStage?.('reading');
+    const inputs = [...(await framesFromPictures(files, 1920)), sound.file];
+    const stem = (files[0]?.name ?? 'pictures').replace(/\.[^./\\]+$/, '');
+    const name = `${stem}-music.${TARGETS[target].ext}`;
+    const encode = async (rates: Pick<JobOptions, 'videoKbps' | 'audioKbps'>, attempt = 0) => {
+      hooks.onStage?.(attempt === 0 ? 'working' : 'fitting', attempt);
+      const plan = buildSoundtrackPlan(files.length, extensionOf(sound.file.name), sound, target, settings, rates);
+      const { files: out } = await runPlan(plan, inputs, { onProgress: hooks.onProgress, onLoadProgress: hooks.onLoadProgress });
+      return blobOf(out[0]!.data, TARGETS[target].mime);
+    };
+    if (!maxBytes) return { blob: await encode({}), name };
+    const fit = fitVideoBitrates(maxBytes, sound.seconds, settings.video.audioBitrate, true);
+    if (!fit) throw new JobError('too-small');
+    let { videoKbps } = fit;
+    let smallest: Blob | null = null;
+    for (let attempt = 0; attempt < MAX_FIT_ATTEMPTS && videoKbps >= MIN_VIDEO_KBPS; attempt++) {
+      const blob = await encode({ videoKbps, audioKbps: fit.audioKbps }, attempt);
+      if (blob.size <= maxBytes) return { blob, name };
+      if (!smallest || blob.size < smallest.size) smallest = blob;
+      videoKbps = Math.floor(videoKbps * retryFactor(blob.size, maxBytes));
+    }
+    return { blob: smallest!, name, overSize: true };
   } catch (err) {
     rethrow(err);
   }

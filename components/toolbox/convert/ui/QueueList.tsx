@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { NumberField } from '@/components/toolbox/fields';
 import { TARGETS, targetGroups, type TargetId } from '@/lib/toolbox/convert/formats';
-import { COMBINE_TARGETS } from '@/lib/toolbox/convert/ffmpeg-args';
+import { COMBINE_TARGETS, SOUNDTRACK_TARGETS } from '@/lib/toolbox/convert/ffmpeg-args';
 import { formatBytes } from '@/lib/toolbox/image-resize';
 import { sameFormatTarget } from '@/lib/toolbox/convert/size-target';
 import { formatClock } from '@/lib/toolbox/convert/settings';
@@ -171,7 +171,9 @@ function StatusLine({ item }: { item: QueueItem }) {
 function TargetSelect({ item, onChange, unwritable }: { item: QueueItem; onChange: (target: TargetId) => void; unwritable: ReadonlySet<TargetId> }) {
   const { t } = useTranslation('toolbox');
   const id = useId();
-  const groups = item.sources
+  const groups = item.soundtrack
+    ? [{ key: 'video' as const, targets: [...SOUNDTRACK_TARGETS] }]
+    : item.sources
     ? [{ key: 'animation' as const, targets: [...COMBINE_TARGETS] }]
     : targetGroups(item.kind);
   return (
@@ -217,7 +219,7 @@ export function QueueRow({
   const Icon = KIND_ICON[item.kind];
   const timed = item.kind === 'video' || item.kind === 'audio' || item.kind === 'animation';
   const output = TARGETS[item.target].output;
-  const canSize = features.size && !item.sources && output !== 'frames' && output !== 'data' && item.target !== 'frame' && item.target !== 'ico';
+  const canSize = features.size && (!item.sources || item.soundtrack) && output !== 'frames' && output !== 'data' && item.target !== 'frame' && item.target !== 'ico';
   const locked = item.status === 'running';
   const same = sameFormatTarget(item.kind, item.file.name);
   const clipped = item.trim.start != null || item.trim.end != null;
@@ -225,7 +227,9 @@ export function QueueRow({
   const canCrop =
     Boolean(features.crop) && !item.sources && item.kind !== 'audio' && item.kind !== 'data' && output !== 'audio' && output !== 'data' && item.target !== 'ico';
   const cropped = canCrop && !item.fastCut && !isFullCrop(item.crop);
-  const name = item.sources ? t('fc-combined-name', { defaultValue: '{{n}} pictures in one animation', n: item.sources.length }) : item.file.name;
+  const name = item.soundtrack
+    ? t('fc-soundtrack-name', { defaultValue: 'Pictures with music ({{n}})', n: item.sources?.length ?? 1 })
+    : item.sources ? t('fc-combined-name', { defaultValue: '{{n}} pictures in one animation', n: item.sources.length }) : item.file.name;
 
   useEffect(() => setSizeText(item.maxBytes ? String(item.maxBytes / 1e6) : ''), [item.maxBytes]);
 
@@ -247,6 +251,7 @@ export function QueueRow({
                 to: item.trim.end != null ? formatClock(item.trim.end) : t('fc-clip-end-word', { defaultValue: 'end' }),
               })}`}
             {cropped && ` · ${t('fc-cropped', { defaultValue: 'cropped' })}`}
+            {item.soundtrack && ` · ${formatClock(item.soundtrack.seconds)}`}
           </p>
           <p className={cn('t-meta mt-1', item.status === 'done' && 'text-site-text', item.status === 'failed' && 'text-site-danger')} aria-live="polite">
             <StatusLine item={item} />

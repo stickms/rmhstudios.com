@@ -53,9 +53,9 @@ export function ToolboxHub() {
   return (
     <PageLayout
       title={t('hub-title', { defaultValue: 'Toolbox' })}
-      description={t('hub-description-ai', {
+      description={t('hub-description-exceptions', {
         defaultValue:
-          'Small, private utilities. Everything runs on your device. The one exception is an AI helper you start yourself, and it says what it sends.',
+          'Small, private utilities that run on your device. The media downloader and the AI helpers you start yourself use the server, and each says what it sends.',
       })}
     >
       <ToolboxSidebarTabs />

@@ -635,7 +635,11 @@ const BUDGETS = {
   // body) for the /games/store/$gameId route record, its page chunk's preload list, and the two TF2 titles split out of
   // RMH TF2 Hub. A plain `vite build` measured 854.5 KB against 851.6 KB for main. The page's head text is built on the
   // server (lib/games/store-title-head.server.ts) and its pending view shares GamePagePending.
-  entryRaw: 875_900,
+  // Toolbox social media downloader (2026-12-23): entry RAISED 875,900 -> 878,100 B (+2,200, OPT-01, named in the PR
+  // body) for the /tools/downloader route record (path, title, description, its page chunk's preload list) and the
+  // shared chunk table it renumbers. CI measured 857.0 KB against 855.0 KB for main, plus about 550 B headroom. The
+  // link and post readers, the music step and the converter queue stay lazy page chunks.
+  entryRaw: 878_100,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -767,7 +771,9 @@ const BUDGETS = {
   // for the same bytes as entryRaw's note; measured 1,068.1 KB against 1,063.2 KB.
   // Steam store, library and store pages (2026-12-22): critical path RAISED 1,094,900 -> 1,097,900 B raw (+3,000, OPT-01,
   // named in the PR body) for the same entry bytes; a plain `vite build` measured 1071.0 KB against 1068.1 KB for main.
-  criticalPathRaw: 1_097_900, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // Toolbox social media downloader (2026-12-23): critical path RAISED 1,097,900 -> 1,100,100 B raw (+2,200, OPT-01,
+  // named in the PR body) for the same entry bytes; CI measured 1073.4 KB against 1071.4 KB for main.
+  criticalPathRaw: 1_100_100, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,

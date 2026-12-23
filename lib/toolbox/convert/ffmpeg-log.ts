@@ -58,9 +58,9 @@ export type FfmpegFailure =
 
 /** Why a run failed, from the end of its log. FFmpeg 9 names a missing stream only in the line about the option. */
 export function classifyFailure(log: string): FfmpegFailure {
-  const map = /Failed to set value '0:([av])[^']*' for option 'map'/.exec(log);
+  const map = /Failed to set value '[01]:([av])[^']*' for option 'map'/.exec(log);
   if (map) return map[1] === 'a' ? 'no-audio' : 'no-video';
-  if (/Stream map '0:a[^']*' matches no streams|does not contain any stream.*audio|Output file #0 does not contain any stream/i.test(log)) {
+  if (/Stream map '[01]:a[^']*' matches no streams|does not contain any stream.*audio|Output file #0 does not contain any stream/i.test(log)) {
     return /0:v/.test(log) && !/0:a/.test(log) ? 'no-video' : 'no-audio';
   }
   if (/Stream map '0:v[^']*' matches no streams/i.test(log)) return 'no-video';

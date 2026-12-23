@@ -19,6 +19,7 @@ import {
   Database,
   Dices,
   Diff,
+  Download,
   Eraser,
   Eye,
   FileCode2,
@@ -115,6 +116,15 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: 'Cut a picture, GIF or video down to the part you want, in any shape. Nothing is uploaded.',
         }),
         icon: Crop,
+      };
+    case 'downloader':
+      return {
+        name: t('tool-downloader-name', { ns: 'toolbox', defaultValue: 'Social media downloader' }),
+        description: t('tool-downloader-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Save videos and pictures from public X, Instagram and TikTok posts, in another format or smaller, or with music.',
+        }),
+        icon: Download,
       };
     case 'text-stats':
       return {
