@@ -20,6 +20,7 @@ Six titles draw another studio's art. Those screenshots show it and we claim not
 | `half-life-2/*.webp` (store screenshots) | Screenshots of our build | RMH Studios; game art by Valve Corporation | Valve's game art, no licence given | 2026-12-22 |
 | `hearthworks/*.webp` (store screenshots) | Screenshots of our build | RMH Studios | Our own title; art inside it is credited with that title | 2026-12-22 |
 | `house-always-wins/*.webp` (store screenshots) | Screenshots of our build | RMH Studios | Our own title; art inside it is credited with that title | 2026-12-22 |
+| `keelsong/*.webp` (store screenshots) | Screenshots of our build | RMH Studios | Our own title; art inside it is credited with that title | 2026-12-23 |
 | `kowloon-knockout/*.webp` (store screenshots) | Screenshots of our build | RMH Studios | Our own title; art inside it is credited with that title | 2026-12-22 |
 | `laundry-sort/*.webp` (store screenshots) | Screenshots of our build | RMH Studios | Our own title; art inside it is credited with that title | 2026-12-22 |
 | `mjify/*.webp` (store screenshots) | Screenshots of our build | RMH Studios | Our own title; art inside it is credited with that title | 2026-12-22 |
