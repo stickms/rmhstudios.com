@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Download, ExternalLink, Film, Images, Lock, Music, RotateCcw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useArrival } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { IconButton } from '@/components/ui/icon-button';
@@ -154,6 +155,7 @@ export function PostView({
 }) {
   const { t } = useTranslation('toolbox');
   const { post } = entry;
+  const arrival = useArrival(entry.status !== 'loading');
   const platform = PLATFORM_NAME[entry.link.platform];
   const usable = post?.items.filter((i) => i.sources.length > 0).length ?? 0;
   const all = usable > 0 && entry.picked.filter(Boolean).length === usable;
@@ -211,7 +213,7 @@ export function PostView({
         </Button>
       )}
       {post && (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <ul className={cn('grid grid-cols-2 gap-4 sm:grid-cols-3', arrival)}>
           {post.items.map((item, index) => (
             <Tile key={index} entry={entry} item={item} index={index} posts={posts} busy={busy} onSave={(i) => onSave(entry, i)} />
           ))}
