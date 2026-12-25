@@ -23,8 +23,8 @@ import { fetchMedia, type PickedItem } from './media-files';
 /** The file's own format, as a value the list can hold. */
 const OWN = 'own';
 
-/** The platforms' videos are all MP4; a picture's format is known once it is fetched. A video joined here says its own. */
-const ownFormat: Record<ItemGroup, TargetId | null> = { video: 'mp4', image: null, audio: 'm4a' };
+/** The platforms' videos are all MP4; a picture's format is known once it is fetched. */
+const ownFormat: Record<ItemGroup, TargetId | null> = { video: 'mp4', image: null };
 
 /** Clipping and cropping one item, which need the file itself: it is fetched when the options are opened. */
 function CutOptions({ group, item, options, onChange, onHdr }: { group: ItemGroup; item: PickedItem; options: ItemOptions; onChange: (next: ItemOptions) => void; onHdr: (hdr: HdrCheck) => void }) {
@@ -62,7 +62,7 @@ function CutOptions({ group, item, options, onChange, onHdr }: { group: ItemGrou
   return (
     <>
       <div className="flex flex-wrap gap-3">
-        {group !== 'image' && (
+        {group === 'video' && (
           <Button aria-expanded={open === 'clip'} onClick={() => setOpen(open === 'clip' ? null : 'clip')}>
             <Scissors aria-hidden />
             {open === 'clip' ? t('fc-clip-done', { defaultValue: 'Close clip' }) : t('fc-clip', { defaultValue: 'Clip' })}
@@ -124,7 +124,7 @@ export function SaveOptions({
   const unwritable = useUnwritable();
   const [hdr, setHdr] = useState<HdrCheck | undefined>();
   const id = useId();
-  const own = item?.item.streams?.pick.container ?? ownFormat[group];
+  const own = ownFormat[group];
   const settings = options.settings ?? base;
   const target = options.target ?? compressTarget(group, own ? `a.${own}` : 'a.jpg');
   const saveAs = t('fc-save-as', { defaultValue: 'Save as' });

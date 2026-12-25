@@ -120,9 +120,9 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
     case 'downloader':
       return {
         name: t('tool-downloader-name', { ns: 'toolbox', defaultValue: 'Social media downloader' }),
-        description: t('tool-downloader-desc-youtube', {
+        description: t('tool-downloader-desc', {
           ns: 'toolbox',
-          defaultValue: 'Save videos and pictures from public X, Instagram, TikTok and YouTube posts, in the quality and format you choose.',
+          defaultValue: 'Save videos and pictures from public X, Instagram and TikTok posts, in another format or smaller, or with music.',
         }),
         icon: Download,
       };

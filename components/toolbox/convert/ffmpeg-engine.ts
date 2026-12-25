@@ -179,37 +179,14 @@ export interface RunOptions {
   /** The input's length in seconds, if known, for the progress fraction. */
   duration?: number | null;
   onLoadProgress?: (p: LoadProgress) => void;
-  /** Stops this run, whether it is waiting its turn or going. */
-  signal?: AbortSignal;
 }
 
 export interface RunOutput {
   files: { name: string; data: Uint8Array }[];
 }
 
-let lastTurn: Promise<unknown> = Promise.resolve();
-/** The instance's files and log are shared, so a run waits for the one before it to finish or fail. */
-function inTurn<T>(run: () => Promise<T>): Promise<T> {
-  const turn = lastTurn.then(run, run);
-  lastTurn = turn;
-  return turn;
-}
-
 /** Run `plan` on `inputs` (one blob per name in `plan.inputs`) and read back what it wrote. */
-export function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: RunOptions = {}): Promise<RunOutput> {
-  return inTurn(async () => {
-    const { signal } = opts;
-    if (signal?.aborted) throw new FfmpegError('cancelled');
-    signal?.addEventListener('abort', cancelFfmpeg);
-    try {
-      return await runNow(plan, inputs, opts);
-    } finally {
-      signal?.removeEventListener('abort', cancelFfmpeg);
-    }
-  });
-}
-
-async function runNow(plan: FfmpegPlan, inputs: readonly Blob[], opts: RunOptions): Promise<RunOutput> {
+export async function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: RunOptions = {}): Promise<RunOutput> {
   const ff = await loadFfmpeg(opts.onLoadProgress);
   cancelRequested = false;
   logLines = [];
@@ -278,11 +255,7 @@ async function removeQuietly(ff: FFmpeg, name: string): Promise<void> {
 }
 
 /** Length, picture size and streams of a file, from ffmpeg's reading of it (decodes nothing). */
-export function probe(file: Blob, ext: string, onLoadProgress?: (p: LoadProgress) => void): Promise<ProbeInfo> {
-  return inTurn(() => probeNow(file, ext, onLoadProgress));
-}
-
-async function probeNow(file: Blob, ext: string, onLoadProgress?: (p: LoadProgress) => void): Promise<ProbeInfo> {
+export async function probe(file: Blob, ext: string, onLoadProgress?: (p: LoadProgress) => void): Promise<ProbeInfo> {
   const ff = await loadFfmpeg(onLoadProgress);
   const name = inputName(ext);
   logLines = [];

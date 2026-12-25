@@ -1,10 +1,10 @@
 /**
- * Post links for the media downloader (`/tools/downloader`): every X, Instagram, TikTok and YouTube post in whatever was pasted,
+ * Post links for the media downloader (`/tools/downloader`): every X, Instagram and TikTok post in whatever was pasted,
  * once each. Pure and client-safe: the page parses what was pasted to list the posts, and the server parses the one
  * link it is sent again, so nothing but a post on one of these sites is ever looked up.
  */
 
-export type SocialPlatform = 'x' | 'instagram' | 'tiktok' | 'youtube';
+export type SocialPlatform = 'x' | 'instagram' | 'tiktok';
 
 export interface SocialLink {
   platform: SocialPlatform;
@@ -36,9 +36,6 @@ const HOSTS: Record<string, SocialPlatform> = {
   'kkinstagram.com': 'instagram',
   'tiktok.com': 'tiktok',
   'vxtiktok.com': 'tiktok',
-  'youtube.com': 'youtube',
-  'youtube-nocookie.com': 'youtube',
-  'youtu.be': 'youtube',
 };
 
 const HOST_PATTERN = Object.keys(HOSTS)
@@ -83,13 +80,6 @@ export function parseSocialLink(text: string): SocialLink | null {
       if (!code) return null;
       const host = sharing ? url.hostname.slice(0, 2).toLowerCase() + '.tiktok.com' : 'www.tiktok.com/t';
       return { platform: 'tiktok', id: code, url: `https://${host}/${code}/`, short: true };
-    }
-    case 'youtube': {
-      const named = /^\/(?:shorts|live|embed|v)\/([\w-]{11})(?:\/|$)/.exec(path)?.[1];
-      const short = /(?:^|\.)youtu\.be$/i.test(url.hostname) ? /^\/([\w-]{11})(?:\/|$)/.exec(path)?.[1] : undefined;
-      const watched = path === '/watch' ? /^[\w-]{11}$/.exec(url.searchParams.get('v') ?? '')?.[0] : undefined;
-      const id = named ?? short ?? watched;
-      return id ? { platform: 'youtube', id, url: `https://www.youtube.com/watch?v=${id}` } : null;
     }
     default:
       return null;

@@ -21,18 +21,16 @@ import { ResultPreview } from '../convert/ui/ResultPreview';
 import type { QueueItem } from '../convert/use-file-queue';
 import { itemAt, pickedItems, type PickedItem } from './media-files';
 import { SaveOptions } from './SaveOptions';
-import { StreamPicker, YouTubeSetup } from './YouTubePanels';
 import { optionsAt, type LookupFailure, type PostEntry, type SocialPosts } from './use-social-posts';
 
 /** The sites' own names, which are not translated. */
-export const PLATFORM_NAME: Record<SocialPlatform, string> = { x: 'X', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
+export const PLATFORM_NAME: Record<SocialPlatform, string> = { x: 'X', instagram: 'Instagram', tiktok: 'TikTok' };
 
 function lookupText(t: TFunction, reason: LookupFailure | undefined, platform: string): string {
   switch (reason) {
     case 'not-found':
       return t('sd-err-not-found', { ns: 'toolbox', defaultValue: 'This post was deleted or is not public.' });
     case 'private':
-      if (platform === PLATFORM_NAME.youtube) return t('sd-yt-private-video', { ns: 'toolbox', defaultValue: 'This video is private or needs a signed-in viewer, so it cannot be downloaded here.' });
       return t('sd-err-private', { ns: 'toolbox', defaultValue: 'This post is private, so it cannot be downloaded here.' });
     case 'no-media':
       return t('sd-err-no-media', { ns: 'toolbox', defaultValue: 'This post has no pictures or video.' });
@@ -42,17 +40,6 @@ function lookupText(t: TFunction, reason: LookupFailure | undefined, platform: s
       return t('sd-err-busy', { ns: 'toolbox', defaultValue: 'Too many posts at once. Wait a minute, then try again.' });
     case 'connection':
       return t('sd-err-connection', { ns: 'toolbox', defaultValue: 'The connection failed. Check it and try again.' });
-    case 'tab':
-      return t('sd-yt-no-tab', { ns: 'toolbox', defaultValue: 'Not linked to a YouTube tab yet' });
-    case 'check':
-      return t('sd-yt-check', { ns: 'toolbox', defaultValue: 'YouTube wants to check that you are a person. Play the video on YouTube for a moment, then try again.' });
-    case 'live':
-      return t('sd-yt-live', { ns: 'toolbox', defaultValue: 'This is a live or upcoming video. It can be saved once the broadcast is over.' });
-    case 'withheld':
-      return t('sd-yt-withheld', {
-        ns: 'toolbox',
-        defaultValue: 'YouTube does not hand this video out. It may be deleted, made for kids, for renting or members only, or not shown in your country.',
-      });
     default:
       if (platform === PLATFORM_NAME.instagram) return t('sd-err-instagram', { ns: 'toolbox', defaultValue: 'Instagram did not let this site open the post.' });
       return t('sd-err-refused', { ns: 'toolbox', defaultValue: '{{platform}} did not answer. Try again in a few minutes.', platform });
@@ -175,7 +162,7 @@ function Tile({
           )}
           {item.kind !== 'photo' && (
             <span className="t-meta absolute bottom-1.5 end-1.5 inline-flex items-center gap-1 rounded-site-sm bg-site-surface px-1.5 py-1 text-site-text">
-              {item.kind === 'audio' ? <Music className="size-3.5" aria-hidden /> : <Film className="size-3.5" aria-hidden />}
+              <Film className="size-3.5" aria-hidden />
               {item.kind === 'gif' ? 'GIF' : item.duration ? formatClock(item.duration) : null}
             </span>
           )}
@@ -287,8 +274,6 @@ export function PostView({
 }) {
   const { t } = useTranslation('toolbox');
   const { post } = entry;
-  // Not an error: the next step is shown under it.
-  const unlinked = entry.reason === 'tab';
   const arrival = useArrival(entry.status !== 'loading');
   const [open, setOpen] = useState<ItemGroup | null>(null);
   const platform = PLATFORM_NAME[entry.link.platform];
@@ -319,9 +304,9 @@ export function PostView({
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="t-body truncate font-semibold">
-            {post?.author ? <bdi dir={post.platform === 'youtube' ? 'auto' : 'ltr'}>{post.platform === 'youtube' ? post.author : `@${post.author}`}</bdi> : <bdi dir="ltr">{entry.link.url.replace(/^https:\/\/(?:www\.)?/, '')}</bdi>}
+            {post?.author ? <bdi dir="ltr">@{post.author}</bdi> : <bdi dir="ltr">{entry.link.url.replace(/^https:\/\/(?:www\.)?/, '')}</bdi>}
           </p>
-          <p className={cn('t-meta', entry.status === 'failed' && !unlinked && 'text-site-danger')} role={entry.status === 'failed' ? (unlinked ? 'status' : 'alert') : undefined}>
+          <p className={cn('t-meta', entry.status === 'failed' && 'text-site-danger')} role={entry.status === 'failed' ? 'alert' : undefined}>
             {entry.status === 'loading' && t('sd-looking', { defaultValue: 'Opening the {{platform}} post', platform })}
             {entry.status === 'failed' && lookupText(t, entry.reason, platform)}
             {post && `${platform} · ${t('sd-items', { defaultValue_one: '{{count}} item', defaultValue_other: '{{count}} items', count: post.items.length })}`}
@@ -339,7 +324,7 @@ export function PostView({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {entry.status === 'failed' && entry.reason !== 'unsupported' && !unlinked && (
+          {entry.status === 'failed' && entry.reason !== 'unsupported' && (
             <IconButton icon={RotateCcw} label={t('fc-retry', { defaultValue: 'Try again' })} onClick={() => posts.retry(entry.key)} />
           )}
           {post && (
@@ -353,7 +338,6 @@ export function PostView({
         </div>
       </div>
       {entry.status === 'failed' && entry.reason === 'refused' && entry.link.platform === 'instagram' && <InstagramByHand url={entry.link.url} />}
-      {unlinked && <YouTubeSetup url={entry.link.url} />}
       {entry.status === 'loading' && (
         <div className={PREVIEW_HEIGHT} aria-hidden>
           <Skeleton className="size-(--preview-h)" />
@@ -391,7 +375,6 @@ export function PostView({
               );
             })}
           </ul>
-          {only?.item.streams && <StreamPicker set={only.item.streams} disabled={busy} onChange={(change) => posts.setStreams(entry.key, 0, change)} />}
           {only ? block(groupOf(only.item), 0, optionsAt(entry, 0), only) : !entry.each && groups.map((group) => block(group, group, entry.shared[group]))}
           {onlyJob && <JobStatus job={onlyJob} preview />}
           {usable.length > 0 && (

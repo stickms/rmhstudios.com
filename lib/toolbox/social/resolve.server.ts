@@ -99,9 +99,6 @@ export async function fetchPost(link: SocialLink, fetcher: Fetcher = safeFetch):
     }
     case 'tiktok':
       return tiktok(fetcher, link);
-    case 'youtube':
-      // YouTube turns this server away. The visitor's own browser looks the video up (`youtube-tab.ts`).
-      throw new SocialError('unsupported');
   }
 }
 

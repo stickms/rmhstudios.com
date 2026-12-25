@@ -5,15 +5,12 @@
  * - X: the answer of FxTwitter's public API, because X publishes no media addresses to a signed-out reader.
  * - Instagram: the page of its public embed (`/p/<code>/embed/captioned/`), the one other sites show a post with.
  * - TikTok: the data in the post's own public page.
- * - YouTube: not here. The visitor's own browser asks for it (`youtube.ts`).
  *
  * Only public posts can be read this way. Nothing here signs in, and a private post is reported as one.
  */
 import type { SocialPlatform } from './links';
-import type { StreamSet } from './streams';
 
-/** `audio` is a video saved for its sound alone. */
-export type MediaKind = 'photo' | 'video' | 'gif' | 'audio';
+export type MediaKind = 'photo' | 'video' | 'gif';
 
 /** One size of an item. `U` is where it is: the platform's address on the server, this site's to the page. */
 export interface MediaSource {
@@ -35,8 +32,6 @@ export interface MediaItem {
   alt: string;
   /** The most playable and largest first; empty when the platform keeps the file to its own app. */
   sources: MediaSource[];
-  /** Set where picture and sound are separate files to choose from (YouTube). `sources` is then the one pick of them. */
-  streams?: StreamSet;
 }
 
 /** The music on a post. `url` is null when the platform names the song and keeps the file. */
