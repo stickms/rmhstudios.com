@@ -5,9 +5,9 @@ import { SocialTool } from '@/components/toolbox/social/SocialTool';
 export const Route = createFileRoute('/_site/tools/downloader')({
   head: definePage({
     path: '/tools/downloader',
-    title: 'X, Instagram and TikTok Downloader | RMH Studios',
+    title: 'YouTube, X, Instagram and TikTok Downloader | RMH Studios',
     description:
-      'Paste links to public X, Instagram and TikTok posts to save their videos and pictures, split carousels, convert or compress them, and put music over photos.',
+      'Paste links to public YouTube, X, Instagram and TikTok posts to save their videos, sound and pictures in the quality you choose, then convert, clip or shrink them.',
   }),
   component: SocialTool,
 });

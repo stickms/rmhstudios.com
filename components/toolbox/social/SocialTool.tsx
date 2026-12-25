@@ -12,6 +12,7 @@ import { TARGETS, type OutputKind, type TargetId } from '@/lib/toolbox/convert/f
 import { groupOf } from '@/lib/toolbox/social/item-options';
 import { findSocialLinks, parseSocialLink } from '@/lib/toolbox/social/links';
 import { instagramPageCode } from '@/lib/toolbox/social/post';
+import { YouTubeError } from '@/lib/toolbox/social/youtube';
 import { cn } from '@/lib/utils';
 import type { Soundtrack } from '../convert/run-job';
 import { LoadNotice, QueueActions } from '../convert/ui/QueueControls';
@@ -22,6 +23,7 @@ import { fetchMedia, forgetMedia, jobOf, pickedItems, signatureOf, soundChoices,
 import { MusicPanel } from './MusicPanel';
 import { PostView, WorkStatus, type Work } from './PostView';
 import { useSocialPosts } from './use-social-posts';
+import { useYouTubeTab } from './youtube-connection';
 
 function save(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
@@ -30,11 +32,12 @@ function save(blob: Blob, name: string): void {
 }
 
 /**
- * The media downloader: X, Instagram and TikTok links in, however they are pasted, each post split into its pictures
+ * The media downloader: X, Instagram, TikTok and YouTube links in, however they are pasted, each post split into its pictures
  * and videos. Each item says how it is saved (its own format and size unless something is chosen), a carousel's items
  * share that or have their own, and what has to change is changed on this device by the file tools' own queue. Pictures
  * can also be put over part of a song as a video. This is the one file tool
  * that uses the server: it looks the post up and passes the files on, because the platforms let no other site read them.
+ * YouTube turns the server away too, so its videos come through a YouTube tab in the visitor's own browser.
  */
 export function SocialTool() {
   const { t } = useTranslation('toolbox');
@@ -44,7 +47,7 @@ export function SocialTool() {
   const [work, setWork] = useState<Work | null>(null);
   /** The latest conversion of each item, and what it was asked for. */
   const [made, setMade] = useState<ReadonlyMap<string, { job: string; signature: string }>>(new Map());
-  const [failed, setFailed] = useState<'expired' | 'fetch' | null>(null);
+  const [failed, setFailed] = useState<'expired' | 'fetch' | 'tab' | null>(null);
   const [musicOpen, setMusicOpen] = useState(false);
   const [settings, setSettings] = useConvertSettings();
   const [prefs] = useQueuePrefs();
@@ -68,7 +71,15 @@ export function SocialTool() {
     workingTitle: (percent) => t('fc-title-working', { defaultValue: '{{percent}}% converting', percent }),
   });
 
-  const { add, addPage } = posts;
+  const { add, addPage, retryUnlinked } = posts;
+  const linked = useYouTubeTab((id) => {
+    const link = parseSocialLink(`https://www.youtube.com/watch?v=${id}`);
+    if (link) add([link]);
+  });
+  useEffect(() => {
+    if (linked) retryUnlinked();
+  }, [linked, retryUnlinked]);
+
   /** Take the posts named in `value`. False when it names none, so a paste of other text stays an ordinary paste. */
   const take = useCallback(
     (value: string): boolean => {
@@ -168,7 +179,7 @@ export function SocialTool() {
       for (const [done, one] of items.entries()) {
         const at = (fraction: number | null) => setWork({ key: one.entry, done, total: items.length, fraction });
         at(0);
-        const file = await fetchMedia(one.url, one.stem, { signal, onProgress: (p) => p.total > 0 && at(p.loaded / p.total) });
+        const file = await fetchMedia(one.url, one.stem, { signal, onProgress: (p) => p.total > 0 && at(p.loaded / p.total), onJoin: () => at(null) });
         const job = change ? jobOf(one, file) : null;
         if (!job) {
           files.push(file);
@@ -189,7 +200,7 @@ export function SocialTool() {
       }
       return files;
     } catch (err) {
-      if (!signal.aborted) setFailed(err instanceof DownloadError && err.reason === 'missing' ? 'expired' : 'fetch');
+      if (!signal.aborted) setFailed(err instanceof YouTubeError ? 'tab' : err instanceof DownloadError && err.reason === 'missing' ? 'expired' : 'fetch');
       return null;
     } finally {
       setWork(null);
@@ -265,7 +276,7 @@ export function SocialTool() {
           }}
         />
         <p id={`${fieldId}-hint`} className="t-meta">
-          {t('sd-links-hint', { defaultValue: 'X, Instagram and TikTok. Paste one link, many, or a whole message with links in it.' })}
+          {t('sd-links-hint-youtube', { defaultValue: 'X, Instagram, TikTok and YouTube. Paste one link, many, or a whole message with links in it.' })}
         </p>
         <div className="flex flex-wrap gap-3">
           <Button variant="primary" onClick={submit} disabled={text.trim() === ''}>
@@ -277,7 +288,7 @@ export function SocialTool() {
             {t('sd-paste', { defaultValue: 'Paste' })}
           </Button>
         </div>
-        {note?.kind === 'none' && <FieldError>{t('sd-no-links', { defaultValue: 'No link to an X, Instagram or TikTok post was found.' })}</FieldError>}
+        {note?.kind === 'none' && <FieldError>{t('sd-no-links-youtube', { defaultValue: 'No link to an X, Instagram, TikTok or YouTube post was found.' })}</FieldError>}
         {note?.kind === 'clipboard' && (
           <FieldError>{t('sd-no-clipboard', { defaultValue: 'The browser did not share the clipboard. Paste into the field instead.' })}</FieldError>
         )}
@@ -337,7 +348,9 @@ export function SocialTool() {
           )}
           {failed && (
             <FieldError>
-              {failed === 'expired'
+              {failed === 'tab'
+                ? t('sd-yt-lost', { defaultValue: 'The YouTube tab was closed or reloaded. Open the video on YouTube and press the bookmark again.' })
+                : failed === 'expired'
                 ? t('sd-expired', { defaultValue: 'These posts were opened over an hour ago. Remove them and paste the links again.' })
                 : t('sd-fetch-failed', { defaultValue: 'A file could not be fetched. Try again, or pick another size.' })}
             </FieldError>
@@ -358,9 +371,9 @@ export function SocialTool() {
       )}
 
       <p className="t-meta">
-        {t('sd-privacy', {
+        {t('sd-privacy-youtube', {
           defaultValue:
-            'This server opens the post and passes its files to you, and keeps none of them. X posts are looked up through FxTwitter. Converting happens in this browser.',
+            'This server opens the post and passes its files to you, and keeps none of them. X posts are looked up through FxTwitter. YouTube videos go straight from YouTube to your browser. Converting happens in this browser.',
         })}
       </p>
       <p className="t-meta">

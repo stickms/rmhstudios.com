@@ -5,8 +5,11 @@ import { NEW_OPTIONS, groupOf, type ItemGroup, type ItemOptions } from '@/lib/to
 import { linkKey, type SocialLink } from '@/lib/toolbox/social/links';
 import { SocialError, parseInstagramEmbed, withAddresses, type SocialFailure, type SocialPost } from '@/lib/toolbox/social/post';
 import { socialFilesApi, socialPostApi } from '@/lib/toolbox/social/social.contract';
+import type { StreamChange } from '@/lib/toolbox/social/streams';
+import { YouTubeError, pickStreams, type YouTubeFailure } from '@/lib/toolbox/social/youtube';
+import { lookUpYouTube } from './youtube-connection';
 
-export type LookupFailure = SocialFailure | 'busy' | 'connection';
+export type LookupFailure = SocialFailure | YouTubeFailure | 'busy' | 'connection';
 
 /** A pasted link and what became of it. `picked` and `quality` are per item of the post, in its order. */
 export interface PostEntry {
@@ -17,7 +20,7 @@ export interface PostEntry {
   picked: boolean[];
   /** Which of an item's sources to take. */
   quality: number[];
-  /** How the post's items are saved while they share their options: one set for pictures, one for moving pictures. */
+  /** How the post's items are saved while they share their options: one set for each kind of item. */
   shared: Record<ItemGroup, ItemOptions>;
   /** Each item's own options, used when `each` is on, and always for a post of one item. */
   own: ItemOptions[];
@@ -25,7 +28,7 @@ export interface PostEntry {
   reason?: LookupFailure;
 }
 
-const EMPTY = { picked: [], quality: [], shared: { image: NEW_OPTIONS, video: NEW_OPTIONS }, own: [], each: false };
+const EMPTY = { picked: [], quality: [], shared: { image: NEW_OPTIONS, video: NEW_OPTIONS, audio: NEW_OPTIONS }, own: [], each: false };
 
 const ready = (post: SocialPost): Partial<PostEntry> => ({
   status: 'ready',
@@ -49,6 +52,7 @@ export function optionsAt(entry: PostEntry, index: number): ItemOptions {
 const AT_ONCE = 3;
 
 function failureOf(err: unknown): LookupFailure {
+  if (err instanceof YouTubeError) return err.reason;
   if (!(err instanceof HttpError)) return 'connection';
   if (err.status === 429) return 'busy';
   return errorField<SocialFailure>(err, 'reason') ?? 'refused';
@@ -78,7 +82,8 @@ export function useSocialPosts() {
       const { key, link } = next;
       started.current.add(key);
       active.current++;
-      void api(socialPostApi, { body: { url: link.url }, timeoutMs: 30_000 })
+      const post = link.platform === 'youtube' ? lookUpYouTube(link.id) : api(socialPostApi, { body: { url: link.url }, timeoutMs: 30_000 });
+      void post
         .then(
           (post) => {
             // A share link can turn out to be a post that is already listed.
@@ -120,6 +125,10 @@ export function useSocialPosts() {
     },
     [patch, pump],
   );
+  /** Look up the videos that were waiting for a YouTube tab. */
+  const retryUnlinked = useCallback(() => {
+    for (const { key, reason } of ref.current) if (reason === 'tab') retry(key);
+  }, [retry]);
   /**
    * A post from the source of its embed page, which the visitor opened themselves. The page is read here and only its
    * files' addresses are sent, to be signed.
@@ -156,6 +165,21 @@ export function useSocialPosts() {
     },
     [patch],
   );
+  /** Take other tracks of a video, or join them into another container. */
+  const setStreams = useCallback(
+    (key: string, index: number, change: StreamChange) => {
+      const entry = ref.current.find((e) => e.key === key);
+      const before = entry?.post?.items[index];
+      if (!entry?.post || !before) return;
+      const after = pickStreams(before, change);
+      patch(key, {
+        post: { ...entry.post, items: entry.post.items.map((item, i) => (i === index ? after : item)) },
+        // A video's formats and crop mean nothing to its sound alone, and the other way round. The clip still does.
+        ...(groupOf(before) === groupOf(after) ? {} : { own: entry.own.map((o, i) => (i === index ? { ...NEW_OPTIONS, trim: o.trim } : o)) }),
+      });
+    },
+    [patch],
+  );
   /** Give each item its own options, starting from the shared ones, or go back to sharing them. */
   const setEach = useCallback(
     (key: string, each: boolean) => {
@@ -169,7 +193,7 @@ export function useSocialPosts() {
   const remove = useCallback((key: string) => commit(ref.current.filter((e) => e.key !== key)), [commit]);
   const clear = useCallback(() => commit([]), [commit]);
 
-  return { entries, add, addPage, setOptions, setEach, retry, remove, clear, patch };
+  return { entries, add, addPage, setOptions, setStreams, setEach, retry, retryUnlinked, remove, clear, patch };
 }
 
 export type SocialPosts = ReturnType<typeof useSocialPosts>;
