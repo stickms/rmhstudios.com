@@ -391,6 +391,28 @@ export function buildSoundtrackPlan(count: number, soundExt: string, cut: SoundC
 /** Enough for every player to seek a still well; the repeated frames cost next to nothing in the file. */
 const SOUNDTRACK_FPS = 30;
 
+/**
+ * The plan that puts a picture and a sound kept as separate files into one, or tidies a single one, copying both as they
+ * are. The files are pieces for streaming, whose length and index some players do not find; the copy has both in place.
+ */
+export function buildJoinPlan(videoExt: string | null, audioExt: string | null, container: TargetId): FfmpegPlan {
+  const inputs = [...(videoExt ? [`picture.${videoExt}`] : []), ...(audioExt ? [`sound.${audioExt}`] : [])];
+  const name = `output.${TARGETS[container].ext}`;
+  return {
+    inputs,
+    args: [
+      ...inputs.flatMap((input) => ['-i', input]),
+      ...(videoExt ? ['-map', '0:v:0'] : []),
+      ...(audioExt ? ['-map', `${inputs.length - 1}:a:0`] : []),
+      '-c', 'copy',
+      ...(container === 'mp4' || container === 'm4a' ? ['-movflags', '+faststart'] : []),
+      name,
+    ],
+    output: { kind: 'file', name },
+    span: null,
+  };
+}
+
 /** The decode-only plan for a picture the browser cannot open itself (TIFF outside Safari, for one): to PNG. */
 export function buildDecodePlan(ext: string): FfmpegPlan {
   const input = inputName(ext);

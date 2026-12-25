@@ -1,8 +1,12 @@
+import { TARGETS } from '@/lib/toolbox/convert/formats';
+import { buildJoinPlan } from '@/lib/toolbox/convert/ffmpeg-args';
 import type { MediaItem, PostSound, SocialPost } from '@/lib/toolbox/social/post';
+import { readJoinAddress, soundAddress, type Join } from '@/lib/toolbox/social/streams';
 import { mediaType } from '@/lib/toolbox/social/file-type';
 import { download, type LoadProgress } from '@/lib/toolbox/convert/download';
 import { jobFor, groupOf, type ItemJob, type ItemOptions } from '@/lib/toolbox/social/item-options';
 import { optionsAt, type PostEntry } from './use-social-posts';
+import { fetchFromYouTube } from './youtube-connection';
 
 /** One item chosen from a post, with the name its file gets. */
 export interface PickedItem {
@@ -25,8 +29,16 @@ export const jobOf = (one: PickedItem, file: File): ItemJob | null => jobFor(gro
 /** The same for the same item saved the same way, so a finished conversion is used again until something changes. */
 export const signatureOf = (one: PickedItem) => JSON.stringify([one.url, one.options]);
 
-/** `nasa-DdHyaYAifb6-2`: who posted it, which post, and which item when there are several. */
+/**
+ * `nasa-DdHyaYAifb6-2`: who posted it, which post, and which item when there are several. A YouTube video has a title,
+ * which is what people look for it by.
+ */
 function fileStem(post: SocialPost, index: number): string {
+  if (post.platform === 'youtube') {
+    // The characters a file name cannot have on one system or another, and the ones nobody can see.
+    const title = post.text.replace(/[\\/:*?"<>|\p{C}]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    return `${[...title].slice(0, 100).join('').trim()} [${post.id}]`.trim();
+  }
   const author = post.author.replace(/[^\w.-]/g, '') || post.platform;
   return `${author}-${post.id}${post.items.length > 1 ? `-${index + 1}` : ''}`;
 }
@@ -66,8 +78,8 @@ export function soundChoices(entries: readonly PostEntry[]): SoundChoice[] {
     }
     post.items.forEach((item, index) => {
       // The smallest copy has the same sound and is the quickest to fetch.
-      const small = item.kind === 'video' ? item.sources.at(-1) : undefined;
-      if (small) found.push({ id: `${key}/${index}`, url: small.url, stem: fileStem(post, index), from: { kind: 'video', author: post.author, number: index + 1 }, post });
+      const url = item.streams ? soundAddress(item.streams) : item.kind === 'video' ? item.sources.at(-1)?.url : null;
+      if (url) found.push({ id: `${key}/${index}`, url, stem: fileStem(post, index), from: { kind: 'video', author: post.author, number: index + 1 }, post });
     });
     return found;
   });
@@ -83,16 +95,40 @@ export function forgetMedia(): void {
   kept.clear();
 }
 
-/** The file at one of this site's signed media addresses, named by what its bytes are. */
-export async function fetchMedia(
-  url: string,
-  stem: string,
-  opts: { sound?: boolean; signal?: AbortSignal; onProgress?: (p: LoadProgress) => void } = {},
-): Promise<File> {
+interface FetchOptions {
+  sound?: boolean;
+  signal?: AbortSignal;
+  onProgress?: (p: LoadProgress) => void;
+  /** Everything has arrived and is being put into one file. */
+  onJoin?: () => void;
+}
+
+/** Picture and sound from the visitor's YouTube tab, joined here into one file. */
+async function fetchJoined({ video, audio, container }: Join, stem: string, { signal, onProgress, onJoin }: FetchOptions): Promise<File> {
+  const parts = [video, audio].filter((part) => part !== null);
+  const total = parts.reduce((sum, part) => sum + part.bytes, 0);
+  let loaded = 0;
+  const blobs: Blob[] = [];
+  for (const part of parts) blobs.push(await fetchFromYouTube(part, { signal, onBytes: (n) => onProgress?.({ loaded: (loaded += n), total }) }));
+  onJoin?.();
+  const { runPlan } = await import('../convert/ffmpeg-engine');
+  const { files } = await runPlan(buildJoinPlan(video?.ext ?? null, audio?.ext ?? null, container), blobs, { signal });
+  const { ext, mime } = TARGETS[container];
+  return new File([files[0]!.data as BlobPart], `${stem}.${ext}`, { type: mime });
+}
+
+/** The file at one of this site's signed media addresses, named by what its bytes are, or one joined from its tracks. */
+export async function fetchMedia(url: string, stem: string, opts: FetchOptions = {}): Promise<File> {
   // A video fetched for its sound is named as sound, so it is not the same file.
   const key = opts.sound ? `sound:${url}` : url;
   const had = kept.get(key);
   if (had) return had;
+  const join = readJoinAddress(url);
+  if (join) {
+    const file = await fetchJoined(join, stem, opts);
+    if (file.size <= KEEP_BYTES) kept.set(key, file);
+    return file;
+  }
   const chunks = await download(url, { signal: opts.signal, onProgress: opts.onProgress, retryDelays: [800, 3000] });
   const { ext, mime } = mediaType(chunks[0] ?? new Uint8Array(), opts.sound ?? false);
   const file = new File(chunks as BlobPart[], `${stem}.${ext}`, { type: mime });
