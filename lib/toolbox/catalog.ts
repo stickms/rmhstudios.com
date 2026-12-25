@@ -8,7 +8,7 @@
  *
  * Every tool works in the browser, and three also have API routes. The regex builder and the bingo card maker have an
  * optional AI helper, which sends what the page says it sends, and only when its button is pressed. The media
- * downloader needs the server to open a post, except on YouTube, which the visitor's own browser opens.
+ * downloader needs the server to open a post.
  */
 
 export type ToolCategory = 'files' | 'text' | 'developer' | 'numbers' | 'time' | 'everyday';
@@ -62,7 +62,7 @@ export const TOOLS: readonly ToolEntry[] = [
     slug: 'downloader',
     category: 'files',
     keywords: [
-      'download', 'save', 'twitter', 'x', 'instagram', 'tiktok', 'youtube', 'shorts', 'reel', 'reels', 'carousel', 'slideshow', 'video', 'photo', 'gif', 'tweet', 'music', 'mp3',
+      'download', 'save', 'twitter', 'x', 'instagram', 'tiktok', 'reel', 'reels', 'carousel', 'slideshow', 'video', 'photo', 'gif', 'tweet', 'music', 'mp3',
     ],
   },
   { slug: 'text-stats', category: 'text', keywords: ['word count', 'characters', 'reading time'] },

@@ -8,10 +8,10 @@ import type { ConvertSettings } from '../convert/settings';
 import { compressTarget, sameFormatTarget } from '../convert/size-target';
 import type { MediaItem } from './post';
 
-/** Pictures, moving pictures and sound take different formats, so a post that mixes them has options for each. */
-export type ItemGroup = 'image' | 'video' | 'audio';
+/** Pictures and moving pictures take different formats, so a post that mixes them has options for each. */
+export type ItemGroup = 'image' | 'video';
 
-export const groupOf = (item: MediaItem): ItemGroup => (item.kind === 'photo' ? 'image' : item.kind === 'audio' ? 'audio' : 'video');
+export const groupOf = (item: MediaItem): ItemGroup => (item.kind === 'photo' ? 'image' : 'video');
 
 export interface ItemOptions {
   /** The format to save in; null keeps the file's own. */

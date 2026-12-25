@@ -46,7 +46,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/dice` | Dice Roller | public | `app/routes/_site/tools/dice.tsx` |
 | `/tools/diff` | Text Diff Checker | public | `app/routes/_site/tools/diff.tsx` |
 | `/tools/discount` | Discount and Sale Price Calculator | public | `app/routes/_site/tools/discount.tsx` |
-| `/tools/downloader` | YouTube, X, Instagram and TikTok Downloader | public | `app/routes/_site/tools/downloader.tsx` |
+| `/tools/downloader` | X, Instagram and TikTok Downloader | public | `app/routes/_site/tools/downloader.tsx` |
 | `/tools/duration` | ISO 8601 Duration Converter | public | `app/routes/_site/tools/duration.tsx` |
 | `/tools/encode` | Base64, URL and HTML Encoder and Decoder | public | `app/routes/_site/tools/encode.tsx` |
 | `/tools/escape` | String Escape and Unescape | public | `app/routes/_site/tools/escape.tsx` |
