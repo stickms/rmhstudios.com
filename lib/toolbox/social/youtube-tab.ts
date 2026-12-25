@@ -117,7 +117,7 @@ export async function connectTab(opener: Window, origin: string, onGone: () => v
   window.addEventListener('message', onMessage);
 
   const hello = await Promise.race([
-    ask<Hello>({}).reply.catch(() => null),
+    ask<Hello>({}).reply,
     new Promise<null>((resolve) => setTimeout(() => resolve(null), HELLO_MS)),
   ]);
   if (!hello) {

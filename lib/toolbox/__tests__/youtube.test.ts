@@ -7,7 +7,7 @@ import { findSocialLinks, parseSocialLink } from '@/lib/toolbox/social/links';
 import { fetchPost } from '@/lib/toolbox/social/resolve.server';
 import { containersFor, readJoinAddress, soundAddress } from '@/lib/toolbox/social/streams';
 import { YouTubeError, pickStreams, playerRequest, readPlayer } from '@/lib/toolbox/social/youtube';
-import { bookmarklet, fetchTrack, readTabHash, type TabReply } from '@/lib/toolbox/social/youtube-tab';
+import { bookmarklet, connectTab, fetchTrack, readTabHash, type TabReply } from '@/lib/toolbox/social/youtube-tab';
 
 const ID = 'dQw4w9WgXcQ';
 const media = (itag: number, expire = 4_000_000_000) => `https://rr1.googlevideo.com/videoplayback?expire=${expire}&itag=${itag}`;
@@ -240,6 +240,49 @@ describe('the bookmark', () => {
     expect(fetched.mock.calls.map(([, init]) => init.credentials)).toEqual(['omit', 'omit']);
     expect(fetched.mock.calls[0]![1]).toMatchObject({ method: 'POST', body });
     expect(tab.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ rmh: 4, status: 200, type: 'video/mp4' }), 'https://rmhstudios.com', [expect.anything()]);
+  });
+});
+
+describe('connectTab', () => {
+  /** This page's window, and a YouTube tab that answers as `reply` says. */
+  const link = (reply: (id: number) => object | null) => {
+    vi.useFakeTimers();
+    const page = new EventTarget();
+    vi.stubGlobal('window', page);
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+    const tab = {
+      closed: false,
+      postMessage: vi.fn(({ rmh }: { rmh: number }) => {
+        const data = reply(rmh);
+        if (data) page.dispatchEvent(Object.assign(new Event('message'), { data, source: tab, origin: 'https://www.youtube.com' }));
+      }),
+    };
+    const onGone = vi.fn();
+    return { tab, onGone, connected: connectTab(tab as unknown as Window, 'https://www.youtube.com', onGone) };
+  };
+
+  it('is null for a tab that never answers', async () => {
+    const { connected, onGone } = link(() => null);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await connected).toBeNull();
+    expect(onGone).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('says once that a tab has closed, and refuses what is asked after', async () => {
+    const { connected, tab, onGone } = link((rmh) => ({ rmh, page: 7, visitor: 'visitor' }));
+    await vi.advanceTimersByTimeAsync(0);
+    const youtube = await connected;
+    expect(youtube).toMatchObject({ page: 7, visitor: 'visitor' });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(onGone).not.toHaveBeenCalled();
+    tab.closed = true;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(onGone).toHaveBeenCalledOnce();
+    await expect(youtube!.fetch(media(137))).rejects.toBeInstanceOf(YouTubeError);
   });
 });
 
