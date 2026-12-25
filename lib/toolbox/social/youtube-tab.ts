@@ -90,7 +90,7 @@ let nextId = 0;
 export async function connectTab(opener: Window, origin: string, onGone: () => void): Promise<YouTubeTab | null> {
   let gone = false;
   const waiting = new Map<number, { resolve: (reply: never) => void; reject: (err: Error) => void }>();
-  const ask = <T>(message: { url?: string; body?: string }): { id: number; reply: Promise<T> } => {
+  const ask = <T>(message: { url?: string; body?: string | undefined }): { id: number; reply: Promise<T> } => {
     const id = nextId++;
     const reply = new Promise<T>((resolve, reject) => {
       if (gone) return reject(new YouTubeError('tab'));
