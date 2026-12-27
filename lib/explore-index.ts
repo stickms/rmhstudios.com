@@ -61,6 +61,8 @@ export interface IndexHub {
   wide: Point;
   tall: Point;
   leaves: IndexLeaf[];
+  /** What the map has no room for (`MAX_LEAVES`): the hub's own view lists it after the leaves. */
+  rest: IndexLeafInput[];
 }
 
 export type ExploreStatId = 'people' | 'posts' | 'games';
@@ -175,15 +177,7 @@ interface Box {
  * no node covers another one's target, and push leaves up or down out of every hub's name (`boxes`), the shorter way.
  * Hubs stay put; leaves move.
  */
-function relax(
-  hubs: Point[],
-  leaves: Point[],
-  boxes: Box[],
-  gap: number,
-  w: number,
-  h: number,
-  margin: number,
-): void {
+function relax(hubs: Point[], leaves: Point[], boxes: Box[], gap: number, w: number, h: number, margin: number): void {
   for (let round = 0; round < 40; round++) {
     let moved = false;
     for (let i = 0; i < leaves.length; i++) {
@@ -271,6 +265,7 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
         wide: { x: round1(wideSeat.x), y: round1(wideSeat.y) },
         tall: { x: round1(tallSeat.x), y: round1(tallSeat.y) },
         leaves: leaves.map((leaf, i) => ({ ...leaf, wide: wide[i]!, tall: tall[i]! })),
+        rest: hub.leaves.slice(MAX_LEAVES),
       };
     });
   // Space the leaves out across the whole map, in each layout: about 34 units apart on the wide map (a 26px picture with
@@ -326,7 +321,7 @@ export function dustPoints(hub: IndexHub, layout: 'wide' | 'tall'): Point[] {
   const [near, far] = DUST[layout];
   const h = layout === 'wide' ? WIDE_H : TALL_H;
   return Array.from({ length: DUST.count }, (_, i) => {
-    const a = (hash(`${hub.id}:${layout}:a:${i}`) % 3600) / 3600 * Math.PI * 2;
+    const a = ((hash(`${hub.id}:${layout}:a:${i}`) % 3600) / 3600) * Math.PI * 2;
     const r = near + ((hash(`${hub.id}:${layout}:r:${i}`) % 1000) / 1000) ** 0.7 * (far - near);
     return {
       x: Math.round(Math.min(996, Math.max(4, c.x + Math.cos(a) * r))),

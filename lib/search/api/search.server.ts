@@ -25,7 +25,7 @@ function resolveTab(params: URLSearchParams): SearchTab {
 }
 
 /**
- * GET /api/search?q=…&tab=top|people|posts|builds|blog|library|places
+ * GET /api/search?q=…&tab=top|people|posts|games|apps|library|… (`SEARCH_TABS`, lib/search/types.ts)
  *
  * Universal search across every corpus the site has: people, posts, user
  * builds, blog posts, news articles, library documents, and the static catalog

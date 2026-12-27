@@ -40,14 +40,6 @@ html [data-sonner-toast] {
    the Kaikai ledger bar, the Rebar masthead) are inset from it the same way the shell's chrome is. The globe already sits well
    off the edges (components/shell/globe-nav.css). Content then runs
    under both bars with Safari's own soft edge, not a flat band. */
-/* Theme-aware raster maps (RMHHomes). The tint is applied to the tile canvas
-   only — the coloured price pins live in a separate MapLibre marker overlay
-   above the canvas, so they stay vivid. Dark themes invert the light OSM tiles
-   into a dark map; light themes (which set --site-map-filter: none) keep them. */
-.homes-map .maplibregl-canvas {
-  filter: var(--site-map-filter, none);
-}
-
 /* Route-CSS FOUC guard for /library. library.css is imported from the library
    route chunk, so on client-side navigation the shelf paints a frame before that
    stylesheet arrives — and unstyled, each book cover has no width cap and flashes

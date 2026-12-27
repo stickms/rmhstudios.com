@@ -19,6 +19,8 @@ export const SEARCH_TAB_KINDS = {
   blog: ['blog', 'news'],
   library: ['library'],
   places: ['game', 'app', 'page'],
+  games: ['game'],
+  apps: ['app', 'build'],
 } as const satisfies Record<string, readonly SearchKind[]>;
 
 export type SearchTab = keyof typeof SEARCH_TAB_KINDS;

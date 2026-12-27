@@ -18,7 +18,11 @@ function page({ shell = true, hidden = false, stem = true, rtl = false } = {}) {
   // The stem's card, 208px wide and 16px in from the page's start edge. The page is 1270px wide in a window of 1280px:
   // the rest is kept for the scrollbar.
   const left = rtl ? 1046 : 16;
+  // What is drawn of the card ends above its foot while the globe is away, and grows when the globe comes home.
+  const sheet = { offsetHeight: 600 };
+  let grow = () => {};
   const card = {
+    querySelector: () => sheet,
     getBoundingClientRect: () => ({ left, right: left + 208, width: stem ? 208 : 0, height: 868 }),
     after: () => void log.push('layer round the card'),
   };
@@ -29,7 +33,17 @@ function page({ shell = true, hidden = false, stem = true, rtl = false } = {}) {
     querySelector: () => card,
     getBoundingClientRect: () => ({ left: 0, right: 1270 }),
   };
-  vi.stubGlobal('getComputedStyle', () => ({ borderRadius: '26px' }));
+  vi.stubGlobal('getComputedStyle', (el: unknown) => ({ borderRadius: el === sheet ? '26px' : '0px' }));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(run: () => void) {
+        grow = run;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
   vi.stubGlobal('document', {
     hidden,
     body: parent('body'),
@@ -41,6 +55,7 @@ function page({ shell = true, hidden = false, stem = true, rtl = false } = {}) {
         dataset: {},
         fades: [],
         gone: false,
+        isConnected: true,
         setAttribute: () => {},
         remove: () => void (layer.gone = true),
         animate: ({ opacity }: { opacity: number[] }, opts: { duration: number; delay?: number }) => {
@@ -57,7 +72,11 @@ function page({ shell = true, hidden = false, stem = true, rtl = false } = {}) {
   });
   vi.stubGlobal('window', { scrollY: 300 });
   vi.stubGlobal('requestAnimationFrame', (fn: () => void) => setTimeout(fn, 16));
-  return { log, layers };
+  const growTo = (height: number) => {
+    sheet.offsetHeight = height;
+    grow();
+  };
+  return { log, layers, growTo };
 }
 
 describe('the dusk', () => {
@@ -73,7 +92,7 @@ describe('the dusk', () => {
   });
 
   it('raises the layer round the stem, commits under it, lifts it and takes it away', async () => {
-    const { log, layers } = page();
+    const { log, layers, growTo } = page();
     const done = dusk.throughDusk(async () => void log.push(`commit, up=${dusk.duskIsUp()}`));
     await vi.advanceTimersByTimeAsync(1000);
     await done;
@@ -87,6 +106,10 @@ describe('the dusk', () => {
     });
     expect(round?.style).toMatchObject({ background: 'none', clipPath: 'inset(-16px -16px -16px -16px)' });
     expect(round?.style.boxShadow).toContain('var(--nebula-deep-3)');
+    // The hole is the drawn sheet's, not the card's whole box, and follows it as it grows.
+    expect(round?.style).toMatchObject({ blockSize: '600px', marginBlockStart: '-868px', borderRadius: '26px' });
+    growTo(868);
+    expect(round?.style.blockSize).toBe('868px');
     for (const layer of layers) layer.fades[1]?.end();
     await vi.advanceTimersByTimeAsync(0);
     expect(layers.map((l) => l.gone)).toEqual([true, true]);

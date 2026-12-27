@@ -216,8 +216,7 @@
 
   /* THE STEM. The sidebar is the grid cell; the inner box is what stays in view, 16px off the top edge (iOS edge
      contract) and one window tall less 32px. The box never scrolls: the places give way to the bulb (owner, 2026-11-12).
-     Orbit: the panel is the surface on a hairline with the resting depth, the card curve at the top and the bulb's
-     half-circle at the foot. */
+     It is the room, and not the panel: that is `__surface`, below, which can end higher. */
   .site-sidebar__inner {
     /* The rows' heights, which use-stem-fit.ts reads: a place, the room above and below a hairline, a group's name. */
     --stem-row: 38px;
@@ -232,7 +231,14 @@
     margin-block-start: 16px;
     block-size: calc(100dvh - 32px);
     padding: 0 10px;
-    overflow: hidden;
+  }
+  /* Orbit: the panel is the surface on a hairline with the resting depth, the card curve at the top and the bulb's
+     half-circle at the foot. Under the bulb and the rows. */
+  .site-sidebar__surface {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     border-radius: var(--site-radius-card) var(--site-radius-card) calc(var(--shell-nav) / 2) calc(var(--shell-nav) / 2);
     background: var(--site-surface);
     box-shadow:
@@ -594,20 +600,20 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 }
 
 /* THE GLOBE AWAY (globe-home.ts): while the places need the bulb's room, the globe is in the margin, and the stem ends in
-   the card's own curve with 12px under its last row. The bulb stays where it is, takes no room and fades. */
-.site-shell__frame[data-globe='margin'] .site-sidebar__inner {
+   the card's own curve 12px under its last row. The bulb stays where it is, takes no room and fades. */
+.site-shell__frame[data-globe='margin'] .site-sidebar__surface {
   border-radius: var(--site-radius-card);
 }
 .site-shell__frame[data-globe='margin'] .site-sidebar__globe-space {
   margin-block-start: calc(12px - var(--shell-nav, 208px));
   opacity: 0;
 }
-.site-sidebar__inner[data-fit='live'],
+.site-sidebar__inner[data-fit='live'] .site-sidebar__surface,
 .site-sidebar__inner[data-fit='live'] .site-sidebar__globe-space {
   transition: calc(700ms * var(--tempo, 1)) var(--ease-orbit);
   transition-property: border-radius, opacity;
 }
-html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__globe-space, .site-margin__pin::after) {
+html[data-jelly-motion='still'] :is(.site-sidebar__surface, .site-sidebar__globe-space, .site-margin__pin::before, .site-margin__pin::after) {
   transition: none;
 }
 /* "More" (StemMore.tsx): a button drawn as a place. The row is its target, as a place's is, so it takes no 44px slop over
@@ -657,9 +663,9 @@ html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__globe-s
 /* ── The margin ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /* THE HEAD (`--margin-head` tall, from the window's top): the search and the account in a 48px row, and under them, while
-   the stem needs its room, the globe (globe-nav.css "IN THE MARGIN"). It is always in view. Its ground is the page's
-   own, so what rides under it is gone before it reaches the field; it runs on above the window, so it can slide with
-   the globe's coming and going (globe-home.ts) and never show an end. */
+   the stem needs its room, the globe (globe-nav.css "IN THE MARGIN"). It is always in view. What rides under it
+   blurs away; that ground runs on above the window, so it can slide with the globe's coming and going (globe-home.ts)
+   and never show an end. */
 .site-margin {
   --margin-head: 64px;
   --margin-row: 32px;
@@ -689,14 +695,34 @@ html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__globe-s
   z-index: -1;
   pointer-events: none;
 }
-/* Soft on every side it can be seen from, so on the field of dots behind the page it is a calm and not a box. */
+/* What rides under the head goes out of focus and pales as it nears the row, over 52px below it and with no edge (owner,
+   2026-12-27: "elements should slightly blur below the search/avatar (smoothly though)"). Soft at the sides too, so on
+   the field of dots it is a calm and not a box. It starts 24px above the window and no higher: with 144px of it off
+   screen Chromium drew no blur at all.
+   COST: one backdrop sample of about 290 by 116px (246 with the globe) in a frame of scrolling. So it is there only
+   once the page is scrolled (`data-under`, MarginColumn.tsx: before that nothing is under the head), and only the paler
+   ground is left while the globe crosses (`data-globe-moves`): in Firefox without a GPU the blur took the crossing from
+   28 frames to 6. */
 .site-margin__pin::before {
-  inset: -160px -28px -14px;
-  background: var(--site-bg) var(--site-theme-wash, none) 0 0 / 100% 100% no-repeat fixed;
+  inset: -40px -28px -52px;
+  background: color-mix(in oklab, var(--site-bg) 64%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   mask:
-    linear-gradient(black calc(100% - 16px), transparent),
+    linear-gradient(black calc(100% - 40px), transparent),
     linear-gradient(to right, transparent, black 24px calc(100% - 24px), transparent);
   mask-composite: intersect;
+  opacity: 0;
+  transition: opacity 240ms var(--ease-orbit);
+}
+.site-margin__pin[data-under]::before {
+  opacity: 1;
+}
+.site-shell__frame[data-globe-moves] .site-margin__pin::before {
+  /* Going home it sets out 132px lower, so here it needs the height above the window. */
+  inset-block-start: -160px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 /* The globe's pool, as the bulb has. */
 .site-margin__pin::after {
@@ -1095,6 +1121,9 @@ html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__globe-s
   }
   .site-shell:has([data-shell-sidebar-local='8']) .site-sidebar__local {
     min-block-size: 232px;
+  }
+  .site-shell:has([data-shell-sidebar-local='9']) .site-sidebar__local {
+    min-block-size: 260px;
   }
 }
 /* A place's own short list under its row (the Toolbox's pinned tools, ToolboxSidebarTabs.tsx), in the same language as

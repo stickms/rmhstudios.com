@@ -8,13 +8,22 @@ interface Move {
   options: KeyframeAnimationOptions;
   playState: string;
   cancel: () => void;
+  pause: () => void;
+  play: () => void;
 }
 
 /** An element that only records what it is asked to play. */
 function thing() {
   const moves: Move[] = [];
   const animate = (frames: Keyframe[], options: KeyframeAnimationOptions) => {
-    const move = { frames, options, playState: 'running', cancel: vi.fn() };
+    const move: Move = {
+      frames,
+      options,
+      playState: 'running',
+      cancel: vi.fn(() => void (move.playState = 'idle')),
+      pause: vi.fn(() => void (move.playState = 'paused')),
+      play: vi.fn(() => void (move.playState = 'running')),
+    };
     moves.push(move);
     return move;
   };
@@ -22,8 +31,27 @@ function thing() {
 }
 
 const read = vi.fn(() => ({ transform: 'none' }));
-beforeEach(() => vi.stubGlobal('getComputedStyle', read));
+let frames: FrameRequestCallback[] = [];
+let clock = 0;
+/** Draws the next frame, `ms` after the last. */
+const draw = (ms: number) => {
+  clock += ms;
+  for (const frame of frames.splice(0)) frame(clock);
+};
+beforeEach(() => {
+  frames = [];
+  clock = 1000;
+  vi.stubGlobal('getComputedStyle', read);
+  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+  vi.stubGlobal('document', { documentElement: { matches: () => turning } });
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+});
+let turning = false;
 afterEach(() => {
+  // Whatever still waits is let go, so the next test starts with nothing held.
+  turning = false;
+  for (let i = 0; i < 6; i++) draw(16);
+  vi.restoreAllMocks();
   read.mockClear();
   vi.unstubAllGlobals();
 });
@@ -62,5 +90,39 @@ describe('slide', () => {
     slideFrom(el, 40);
     slidOffset(el);
     expect(read).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a move made while a page opens', () => {
+  it('stands at its first frame until frames come steadily, then plays', () => {
+    const { el, moves } = thing();
+    slideFrom(el, 40);
+    draw(16);
+    draw(16);
+    draw(250); // The next page's render.
+    draw(16);
+    draw(16);
+    expect(moves[0]!.play).not.toHaveBeenCalled();
+    draw(16);
+    expect(moves[0]!.play).toHaveBeenCalledOnce();
+  });
+
+  it('waits for the turn between pages, but never for good', () => {
+    const { el, moves } = thing();
+    turning = true;
+    slideFrom(el, 40);
+    for (let i = 0; i < 40; i++) draw(16);
+    expect(moves[0]!.play).not.toHaveBeenCalled();
+    for (let i = 0; i < 20; i++) draw(16);
+    expect(moves[0]!.play).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a move alone that was taken over while it waited', () => {
+    const { el, moves } = thing();
+    slideFrom(el, 40);
+    slideFrom(el, 10);
+    for (let i = 0; i < 6; i++) draw(16);
+    expect(moves[0]!.play).not.toHaveBeenCalled();
+    expect(moves[1]!.play).toHaveBeenCalledOnce();
   });
 });

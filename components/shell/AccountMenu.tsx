@@ -15,6 +15,8 @@ const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : use
 /** The menu's width (account-menu.css), and the room it keeps from the window's edges. */
 const WIDTH = 248;
 const EDGE = 12;
+/** How far the panel's corner opens out past the avatar, px. */
+const PAD = 8;
 
 interface AccountMenuProps {
   open: boolean;
@@ -32,7 +34,7 @@ interface AccountMenuProps {
 /**
  * The account's menu: Profile, Wallet, Settings and Sign out under the member's name. It grows out of the avatar's
  * circle and goes back into it as one shape (components/ui/grow-panel.ts): the panel stands over the trigger with the
- * same picture in the same place, so the circle itself opens. It grows toward whichever side has the room: inward from
+ * same picture in the same ring and place, so the circle itself opens. It grows toward whichever side has the room: inward from
  * the margin and the phone's bar, outward from the stem.
  */
 export function AccountMenu({ open, onClose, anchorRef, profileHref, name, handle, image, size }: AccountMenuProps) {
@@ -73,7 +75,7 @@ export function AccountMenu({ open, onClose, anchorRef, profileHref, name, handl
 
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const [corner, setCorner] = useState<'left' | 'right'>('right');
-  const over = useMemo(() => ({ closeMs: growCloseMs(), panelRef: setPanel }), []);
+  const over = useMemo(() => ({ closeMs: growCloseMs(), panelRef: setPanel, pad: PAD }), []);
   const grown = useRef<ReturnType<typeof growPanel> | null>(null);
 
   useIsoLayoutEffect(() => {
@@ -90,8 +92,10 @@ export function AccountMenu({ open, onClose, anchorRef, profileHref, name, handl
   useIsoLayoutEffect(() => {
     if (!panel) return;
     const d = anchorRef.current?.offsetWidth || 44;
-    const radius = Number.parseFloat(getComputedStyle(panel).borderRadius) || 20;
-    grown.current ??= growPanel(panel, { d, radius, corner });
+    const style = getComputedStyle(panel);
+    const radius = Number.parseFloat(style.borderRadius) || 20;
+    const pad = Number.parseFloat(style.getPropertyValue('--over-pad')) || 0;
+    grown.current ??= growPanel(panel, { d, radius, corner, pad });
     if (open) grown.current.open();
     else grown.current.close();
   }, [open, panel, corner, anchorRef]);
@@ -116,7 +120,7 @@ export function AccountMenu({ open, onClose, anchorRef, profileHref, name, handl
           <div className="account-menu__head">
             {/* The trigger's own picture, over it: a press on it closes the menu, as a press on the trigger does. Not a
                 stop for the keyboard or a reader, who have Escape and the trigger's own state. */}
-            <span className="account-menu__face" onPointerDown={onClose} aria-hidden>
+            <span className="account-menu__face lq-pearl" onPointerDown={onClose} aria-hidden>
               <UserAvatar src={image ?? undefined} alt="" size={size} fallbackName={name} />
             </span>
             <span data-grow="row" className="account-menu__who">
@@ -125,6 +129,7 @@ export function AccountMenu({ open, onClose, anchorRef, profileHref, name, handl
             </span>
           </div>
           <div data-grow="row">
+            <MenuSeparator />
             <MenuItem icon={User} href={profileHref} onClick={onClose}>
               {t('profile', {
                 defaultValue: 'Profile',
@@ -145,8 +150,8 @@ export function AccountMenu({ open, onClose, anchorRef, profileHref, name, handl
               })}
             </MenuItem>
           </div>
-          <MenuSeparator />
           <div data-grow="row">
+            <MenuSeparator />
             <MenuItem icon={LogOut} onClick={signOut}>
               {t('sign-out', {
                 defaultValue: 'Sign out',

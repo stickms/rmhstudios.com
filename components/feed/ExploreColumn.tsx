@@ -3,7 +3,7 @@ import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Rss } from 'lucide-react';
+import { Rss } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -12,31 +12,28 @@ import { SearchHitRowSkeletons } from './SearchHitRowSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { SearchHitSection, useKindHeading } from '@/components/search/SearchHitRow';
 import { ExploreAsk } from './ExploreAsk';
-import {
-  ExploreRecommendations,
-  type DiscoveryData,
-  type DiscoveryOfficialBuild,
-  type DiscoveryUserBuild,
-  type DiscoveryBlogPost,
-  type ExploreTab,
-} from './ExploreRecommendations';
+import type {
+  DiscoveryBlogPost,
+  DiscoveryData,
+  DiscoveryOfficialBuild,
+  DiscoveryUserBuild,
+} from './explore-data';
 import { PageTabs } from './PageTabs';
 import { SectionsList } from '@/components/shell/SectionsList';
-import { EXPLORE_TAB_IDS, SECTIONS_TAB, type ExploreTabId } from './explore-tabs';
+import { OVERVIEW, SECTIONS_TAB, VIEW_SEARCH, type ExploreTabId } from './explore-tabs';
 import { Spine } from '@/components/ui/spine';
 import { SearchField } from '@/components/ui/search-field';
 import { IconButton } from '@/components/ui/icon-button';
 import { SurpriseButton } from '@/components/discovery/SurpriseButton';
-import { sectionFromHash } from '@/components/explore/ExploreIndex';
+import { exploreHref, NodeLink, sectionFromHash, useHubLabels } from '@/components/explore/ExploreIndex';
 import { ExploreNebula } from '@/components/explore/nebula/ExploreNebula';
 import { nebulaAtRest } from '@/components/explore/nebula/ref';
 import { ExploreSections, ExploreSidebarIndex } from '@/components/explore/ExploreSections';
 import { DeferOnNavigate, isPageSwitch } from '@/components/ui/defer-on-navigate';
-import type { ExploreIndexModel, HubId } from '@/lib/explore-index';
+import type { ExploreIndexModel } from '@/lib/explore-index';
 import { NoMargin } from '@/components/shell/NoMargin';
 import {
   SEARCH_TAB_KINDS,
-  SEARCH_TABS,
   type SearchHit,
   type SearchResponse,
   type SearchTab,
@@ -45,18 +42,6 @@ import {
 import { api } from '@/lib/contract/client';
 import { universalSearchApi } from '@/lib/feed/compose-assist.contract';
 import { Button } from '@/components/ui/button';
-/**
- * Tabs the discovery panel understands; the rest fall back to its `top` mix.
- *
- * This is every tab in `SEARCH_TABS`, and it has to stay that way. When it held
- * only the first five, Library and Games & Apps fell through to `top` with an
- * empty field — so two of the seven filters swapped the URL and the underline
- * and then rendered the identical social mix. `ExploreTab` in
- * `ExploreRecommendations` is the paired half: a new search tab does not
- * typecheck there until it has a discovery section.
- */
-const EXPLORE_TABS: ReadonlySet<string> = new Set(SEARCH_TABS);
-
 /**
  * One tab's results for one query, cached so going back to a tab already searched shows its results at once, and so
  * the tab strip can warm a tab before it is picked. `assist` is the widened second pass, kept apart from the first.
@@ -89,82 +74,56 @@ const ASSIST_DELAY_MS = 500;
 /** Below this many hits, a weak query is worth a model-assisted retry. */
 const ASSIST_RESULT_THRESHOLD = 3;
 
-/**
- * Tab labels, one static `t()` call each.
- *
- * A computed key (``t(`tab-${id}`)``) is invisible to `i18next-cli`, so the
- * key never reaches `locales/` and every non-English locale quietly serves the
- * English default. The four `tab-*` keys that already existed were only in the
- * catalog because older code happened to call them statically elsewhere.
- */
-function useTabLabel(): (tab: ExploreTabId) => string {
-  const { t } = useTranslation('feed');
-  return (tab) => {
-    switch (tab) {
-      case 'top':
-        return t('tab-top', { defaultValue: 'Top' });
-      case 'people':
-        return t('tab-people', { defaultValue: 'People' });
-      case 'posts':
-        return t('tab-posts', { defaultValue: 'Posts' });
-      case 'builds':
-        return t('tab-builds', { defaultValue: 'Builds' });
-      case 'blog':
-        return t('tab-writing', { defaultValue: 'Writing' });
-      case 'library':
-        return t('tab-library', { defaultValue: 'Library' });
-      case SECTIONS_TAB:
-        return t('tab-everything', { defaultValue: 'Everything' });
-      case 'places':
-        return t('tab-places', { defaultValue: 'Games & Apps' });
-    }
-  };
+/** Every view with something in it, named: the strip's list and the sidebar's (`./explore-tabs`). */
+function useViews(index: ExploreIndexModel): { id: ExploreTabId; label: string }[] {
+  const { t } = useTranslation(['feed', 'site']);
+  const hubs = useHubLabels();
+  return [
+    { id: OVERVIEW, label: t('explore-overview', { ns: 'site', defaultValue: 'Overview' }) },
+    ...index.hubs.map((hub) => ({ id: hub.id, label: hubs[hub.id] })),
+    { id: SECTIONS_TAB, label: t('tab-everything', { defaultValue: 'Everything' }) },
+  ];
 }
 
 /**
- * The Explore column: discovery when there is no query, results when there is,
- * and the AI slot between the field and both.
+ * The Explore column: discovery when there is no query, results when there is, and the AI slot between the field and
+ * both. Explore and Search were two destinations doing one job; `/search` is a redirect now.
  *
- * This is the merged page. Explore and Search were two destinations doing one
- * job — both titled "Explore", one reachable from the nav and one only from the
- * 404 page, with overlapping recommendations, two AI boxes and a search field
- * on the one that the nav did NOT link to. `/search` is a redirect now, and the
- * field, the tabs and the recommendations all live here: typing filters, and
- * clearing the field puts discovery back.
+ * THE ADDRESS IS THE STATE. `view` (`?tab=`) and `urlQuery` (`?q=`) come from the route, every tab and "See all" is a
+ * link, and what is typed is written back once the reader pauses. The view was once copied into state when the page
+ * opened, so a link from Explore to Explore changed the address and nothing else (owner, 2026-12-27: "'see all' dont
+ * always work for each section").
  */
 export function ExploreColumn({
-  initialQuery = '',
-  initialTab = 'top',
+  urlQuery = '',
+  view = OVERVIEW,
   discovery,
   officialBuilds = [],
   userBuilds = [],
   blogPosts = [],
   index,
-  section = '',
 }: {
-  initialQuery?: string;
-  initialTab?: ExploreTabId;
-  /** One hub's section on its own (`?section=`), from the index, the sidebar or the map's hubs. */
-  section?: HubId | '';
+  urlQuery?: string;
+  view?: ExploreTabId;
   /** Discovery payload prefetched by the route loader (SSR at first paint). */
   discovery?: DiscoveryData | null;
   officialBuilds?: DiscoveryOfficialBuild[];
   userBuilds?: DiscoveryUserBuild[];
   blogPosts?: DiscoveryBlogPost[];
-  /** The map of the site the landing view opens with (Top tab, nothing typed), laid out by the loader. */
-  index?: ExploreIndexModel | null;
+  /** The map of the site and what is in each hub, laid out by the loader. */
+  index: ExploreIndexModel;
 }) {
   const { t } = useTranslation(['feed', 'site']);
   const { data: session } = useSession();
-  const tabLabel = useTabLabel();
+  const views = useViews(index);
   const kindHeading = useKindHeading();
   const navigate = useNavigate();
-  const [query, setQuery] = useState(initialQuery);
-  const [activeTab, setTabState] = useState<ExploreTabId>(initialTab);
-  // "Everything" (owner, 2026-12-15; once "All sections") is a page of links, not a search: the search machinery keeps
-  // seeing the Top tab while it is open.
-  const onSections = activeTab === SECTIONS_TAB;
-  const tab: SearchTab = onSections ? 'top' : activeTab;
+  const [query, setQuery] = useState(urlQuery);
+  // A query is answered in its view, or on the overview where the view has nothing to search.
+  const hasQuery = query.trim().length >= 2;
+  const shown: ExploreTabId = hasQuery && !VIEW_SEARCH[view] ? OVERVIEW : view;
+  const onSections = shown === SECTIONS_TAB;
+  const tab: SearchTab = VIEW_SEARCH[shown] ?? 'top';
   const [results, setResults] = useState<SearchResponse>(EMPTY);
   const [loading, setLoading] = useState(false);
   // Guards the assist pass so a query is only ever expanded once.
@@ -188,29 +147,27 @@ export function ExploreColumn({
     return () => cancelAnimationFrame(frame);
   }, [deepLink]);
 
-  // Persist the active tab to the URL (alongside any query) so the selection
-  // survives refresh and is shareable, matching the rest of the app's tabs.
-  const setTab = useCallback(
-    (next: ExploreTabId) => {
-      setTabState(next);
-      void navigate({
-        to: '/explore',
-        // `prev` comes back loosely typed (`Record<string, unknown>`), so
-        // `prev.q ?? ''` widens to `{}` and fails the route's `q: string`.
-        // Narrowing here rather than casting keeps it honest about the case
-        // that actually occurs: a URL carrying `?q=` with no value.
-        // A tab is a view of its own: it leaves a section shown on its own.
-        search: (prev) => ({
-          ...prev,
-          q: typeof prev.q === 'string' ? prev.q : '',
-          tab: next,
-          section: undefined,
-        }),
-        replace: true,
-      });
-    },
-    [navigate],
-  );
+  // What is typed goes into the address, so it survives a refresh and can be shared and saved. In place: typing is one
+  // visit, not a history entry a pause.
+  const written = useRef(urlQuery);
+  const writeQuery = useDebouncedCallback((q: string, tab: ExploreTabId) => {
+    written.current = q;
+    void navigate({ to: '/explore', search: { q, tab }, replace: true, resetScroll: false });
+  }, SEARCH_DEBOUNCE_MS);
+  const type = (next: string) => {
+    setQuery(next);
+    const q = next.trim().length >= 2 ? next : '';
+    writeQuery(q, q && !VIEW_SEARCH[view] ? OVERVIEW : view);
+  };
+  // And what a link or Back puts in the address goes into the field: a saved search, the margin's search, a view opened
+  // without what was typed.
+  useEffect(() => {
+    if (urlQuery !== written.current || (urlQuery === '' && !VIEW_SEARCH[view])) {
+      writeQuery.cancel();
+      setQuery(urlQuery);
+    }
+    written.current = urlQuery;
+  }, [urlQuery, view, writeQuery]);
 
   const qc = useQueryClient();
   const run = useCallback(async (q: string, type: SearchTab, assist: boolean) => {
@@ -270,7 +227,6 @@ export function ExploreColumn({
   }, [query, tab, loading, results.meta, run]);
 
   const trimmed = query.trim();
-  const hasQuery = trimmed.length >= 2;
   const { meta, top, groups } = results;
 
   // Top interleaves every corpus by score; a focused tab renders its kinds as
@@ -292,31 +248,42 @@ export function ExploreColumn({
   }, [top]);
 
   const hasResults = tab === 'top' ? top.length > 0 : sections.length > 0;
-  // The landing view (Top, nothing typed): the hero and a section per hub, in place of the recommendations.
-  const landing = !hasQuery && tab === 'top' && index != null && index.hubs.length > 0;
-  // One hub's section on its own (owner, 2026-12-18: the index's rows and the map's hubs filter the page): the section
-  // takes the map's place, across the same width (`NoMargin`), with the way back to the map over it.
-  const only = landing && section !== '' && index?.hubs.some((hub) => hub.id === section) ? section : undefined;
-  const exploreTab: ExploreTab = (EXPLORE_TABS.has(tab) ? tab : 'top') as ExploreTab;
+  // The overview with nothing typed: the map, then a section per hub.
+  const landing = !hasQuery && shown === OVERVIEW;
+  const hub = landing || hasQuery ? undefined : index.hubs.find(({ id }) => id === shown);
   // Steel M9: results that replace the skeleton fade in.
   const arrival = useArrival(!hasQuery || !(loading && !hasResults));
 
   return (
     <div className="explore-column">
+      <NoMargin />
+      <ExploreSidebarIndex
+        views={views.filter(({ id }) => id !== OVERVIEW)}
+        current={shown}
+        query={hasQuery ? query : ''}
+      />
       {/* Tabs first, then the field — the shared page order (`PageTabs`). The
           field is an ordinary control that filters within whichever tab is
           selected, not the page's header; the title is `PageLayout`'s. */}
       <PageTabs
-        tabs={EXPLORE_TAB_IDS.map((id) => ({ id, label: tabLabel(id) }))}
-        value={activeTab}
-        onChange={(id) => setTab(id as ExploreTabId)}
+        tabs={views}
+        value={shown}
+        renderTab={(item, props) => (
+          <NodeLink
+            href={exploreHref(item.id as ExploreTabId, hasQuery ? query : '')}
+            id={props.id}
+            aria-current={props['aria-current']}
+            className={`${props.className} min-h-11`}
+          >
+            {props.children}
+          </NodeLink>
+        )}
         prefetch={(id) => {
           // With a query typed, warm that tab's results for it.
-          if (id !== SECTIONS_TAB && query.trim().length >= 2) {
-            void qc.prefetchQuery(searchQuery(query, id as SearchTab, false));
-          }
+          const corpus = VIEW_SEARCH[id as ExploreTabId];
+          if (corpus && hasQuery) void qc.prefetchQuery(searchQuery(query, corpus, false));
         }}
-        aria-label={t('search-categories-aria-label', { defaultValue: 'Search categories' })}
+        aria-label={t('explore-views-label', { ns: 'site', defaultValue: 'Explore views' })}
         search={
           onSections ? undefined : (
           <div className="flex items-center gap-2">
@@ -324,7 +291,7 @@ export function ExploreColumn({
               ref={fieldRef}
               containerClassName="min-w-0 flex-1"
               value={query}
-              onValueChange={setQuery}
+              onValueChange={type}
               aria-label={t('search-input-aria-label', {
                 defaultValue: 'Search people, posts, builds, and blog',
               })}
@@ -377,33 +344,21 @@ export function ExploreColumn({
       {hasQuery && meta.suggestion && (
         <div className="t-body pb-3 text-site-text-muted">
           {t('search-did-you-mean', { defaultValue: 'Did you mean' })}{' '}
-          <Button variant="ghost" size="sm" onClick={() => setQuery(meta.suggestion!)}>
+          <Button variant="ghost" size="sm" onClick={() => type(meta.suggestion!)}>
             {meta.suggestion}
           </Button>
         </div>
       )}
 
-      {index != null && <ExploreSidebarIndex model={index} current={only} />}
-      {only && index ? (
-        <>
-          <NoMargin />
-          <div className="xs-back">
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/explore" search={{ q: '', tab: 'top' }}>
-                <ArrowLeft aria-hidden className="rtl:-scale-x-100" />
-                {t('explore-back-to-map', { ns: 'site', defaultValue: 'Back to the map' })}
-              </Link>
-            </Button>
-          </div>
-          <ExploreSections
-            model={index}
-            only={only}
-            discovery={discovery}
-            officialBuilds={officialBuilds}
-            userBuilds={userBuilds}
-            blogPosts={blogPosts}
-          />
-        </>
+      {hub ? (
+        <ExploreSections
+          model={index}
+          only={hub.id}
+          discovery={discovery}
+          officialBuilds={officialBuilds}
+          userBuilds={userBuilds}
+          blogPosts={blogPosts}
+        />
       ) : landing ? (
         <>
           <ExploreNebula model={index} />
@@ -423,13 +378,8 @@ export function ExploreColumn({
           </DeferOnNavigate>
         </>
       ) : !hasQuery ? (
-        <ExploreRecommendations
-          tab={exploreTab}
-          initialData={discovery}
-          officialBuilds={officialBuilds}
-          userBuilds={userBuilds}
-          blogPosts={blogPosts}
-        />
+        // A view the address names that has nothing in it yet.
+        <EmptyState description={t('explore-view-empty', { ns: 'site', defaultValue: 'There is nothing here yet.' })} />
       ) : loading && !hasResults ? (
         // Results are rows on the spine with no avatar and no action row: reserve those, on the same spine.
         <Spine aria-busy="true">

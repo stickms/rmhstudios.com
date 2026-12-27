@@ -374,6 +374,8 @@ const ALLOW = new Set<string>([
   'components/rmhcoins/PlinkoGame.tsx',
   // The stem's fit (2026-12-27): not a loop. One frame after the sidebar mounts or its page changes, which marks the
   // first fit done so later ones may move, cancelled on cleanup. The fit itself runs from observers.
+  // Holds a move until the page has settled: stops after three steady frames, or 900ms at the most (LIMIT).
+  'components/shell/calm.ts',
   'components/shell/use-stem-fit.ts',
   'components/site/LanguageSwitcher.tsx',
   'components/studio/arrangement/PlayheadCursor.tsx',

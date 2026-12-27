@@ -58,7 +58,7 @@ export function buildExploreIndex(
     },
     {
       id: 'tags',
-      href: '/explore?tab=posts',
+      href: '/explore?tab=tags',
       leaves: discovery.trendingTags.map((t) => ({ key: t.tag, title: `#${t.tag}`, href: `/tag/${t.tag}` })),
     },
     {

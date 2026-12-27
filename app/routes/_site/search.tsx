@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, stripSearchParams } from '@tanstack/react-router';
+import { exploreView } from '@/components/feed/explore-tabs';
 import { isSearchTab, type SearchTab } from '@/lib/search/types';
 
 /**
@@ -19,6 +20,6 @@ export const Route = createFileRoute('/_site/search')({
   // normalised `?q=&tab=top` form, and only THEN to /explore — two hops.
   search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as SearchTab })] },
   beforeLoad: ({ search }) => {
-    throw redirect({ to: '/explore', search: { q: search.q, tab: search.tab }, replace: true });
+    throw redirect({ to: '/explore', search: { q: search.q, tab: exploreView(search.tab) }, replace: true });
   },
 });

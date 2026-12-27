@@ -6,9 +6,8 @@
  * (`components/feed/explore-rows.tsx`); the posts people are talking about are feed rows. The map is the hero's alone:
  * the per-section windows onto it and the camera that flew between them were the Editions look and are gone.
  *
- * From 1024px the index is under "Explore" in the site's sidebar (`ExploreSidebarIndex`) instead of in the hero, its rows
- * links to the sections; `trackSections` (`./rail`) marks the current one. Each section is a landmark named by its real
- * `h2`.
+ * On the overview a section is a sample, and its "See all" opens that hub's view (`only`): all there is of it here, with
+ * the way on to the hub's own page where it has one. Each section is a landmark named by its real `h2`.
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,11 +20,12 @@ import type {
   DiscoveryData,
   DiscoveryOfficialBuild,
   DiscoveryUserBuild,
-} from '@/components/feed/ExploreRecommendations';
-import { HubIndex, NodeLink, sectionId, useHubLabels } from './ExploreIndex';
+} from '@/components/feed/explore-data';
+import type { ExploreTabId } from '@/components/feed/explore-tabs';
+import { exploreHref, NodeLink, sectionId, useHubLabels } from './ExploreIndex';
 import { SidebarLocal, SidebarLocalRoom } from '@/components/shell/sidebar-slot';
-import { trackSections } from './rail';
 import { ArtRowArrows } from './ArtRowArrows';
+import { TopSupported } from './TopSupported';
 import './explore-sections.css';
 
 /** A game, an app or a build: a pool tile at 4:5, its art a concentric square inside it, its name under the art. */
@@ -45,6 +45,10 @@ function ArtTile({ href, title, image, meta }: { href: string; title: string; im
   );
 }
 
+/** How many of a hub's rows the overview shows: two or three lines of them. Its art rows scroll, so they show all. */
+const SAMPLE = 6;
+const SAMPLE_POSTS = 4;
+
 interface SectionsData {
   /** Every game and app the web already shows (their links), so a build that is one of them is not shown twice. */
   catalog: ReadonlySet<string>;
@@ -55,7 +59,7 @@ interface SectionsData {
 }
 
 /** A section's things, as cards. Where the discovery payload is missing, the hub's own leaves stand in as plain links. */
-function Cards({ hub, data }: { hub: IndexHub; data: SectionsData }) {
+function Cards({ hub, data, all }: { hub: IndexHub; data: SectionsData; all: boolean }) {
   const { t } = useTranslation('site');
   const { catalog, discovery: d, officialBuilds, userBuilds, blogPosts } = data;
   const leaves = (
@@ -74,7 +78,7 @@ function Cards({ hub, data }: { hub: IndexHub; data: SectionsData }) {
       leaves
     ) : (
       <ul className="xs-cards">
-        {items.map((item) => (
+        {(all ? items : items.slice(0, SAMPLE)).map((item) => (
           <li key={key(item)} className="xs-card">
             {row(item)}
           </li>
@@ -91,7 +95,7 @@ function Cards({ hub, data }: { hub: IndexHub; data: SectionsData }) {
       const community = hub.id === 'apps' ? userBuilds : [];
       return (
         <ul className="xs-cards xs-cards--art" id={`${sectionId(hub.id)}-row`}>
-          {hub.leaves.map((leaf) => (
+          {(all ? [...hub.leaves, ...hub.rest] : hub.leaves).map((leaf) => (
             <li key={leaf.key}>
               <ArtTile href={leaf.href} title={leaf.title} image={leaf.image} />
             </li>
@@ -152,7 +156,7 @@ function Cards({ hub, data }: { hub: IndexHub; data: SectionsData }) {
     case 'posts':
       return d && d.hotPosts.length > 0 ? (
         <div className="xs-posts">
-          {d.hotPosts.map((item) => (
+          {(all ? d.hotPosts : d.hotPosts.slice(0, SAMPLE_POSTS)).map((item) => (
             <RMHarkCard key={item.id} item={item} />
           ))}
         </div>
@@ -160,6 +164,19 @@ function Cards({ hub, data }: { hub: IndexHub; data: SectionsData }) {
         leaves
       );
   }
+}
+
+/** Where a hub's view leads on to: its own page. People and tags have none. */
+function useOnward(): Partial<Record<HubId, string>> {
+  const { t } = useTranslation('site');
+  return {
+    games: t('explore-onward-games', { defaultValue: 'Open the games library' }),
+    apps: t('explore-onward-apps', { defaultValue: 'Open the apps library' }),
+    communities: t('explore-onward-communities', { defaultValue: 'Browse communities' }),
+    library: t('explore-onward-library', { defaultValue: 'Open the library' }),
+    writing: t('explore-onward-writing', { defaultValue: 'Open the blog' }),
+    posts: t('explore-onward-posts', { defaultValue: 'Go to the feed' }),
+  };
 }
 
 export function ExploreSections({
@@ -176,26 +193,24 @@ export function ExploreSections({
   userBuilds?: DiscoveryUserBuild[];
   blogPosts?: DiscoveryBlogPost[];
   /**
-   * Show this hub's section alone (`/explore?section=`, from the index, the sidebar or the map's hub): its things as a
-   * grid that wraps rather than a row that scrolls, and it is the current section from the start.
+   * Show this hub's section alone (its view, `/explore?tab=games`): all of it, its art as a grid that wraps rather than
+   * a row that scrolls.
    */
   only?: HubId;
 }) {
   const { t } = useTranslation('site');
   const labels = useHubLabels();
+  const onward = useOnward();
   const hubs = only ? model.hubs.filter((hub) => hub.id === only) : model.hubs;
   if (hubs.length === 0) return null;
   const catalog = new Set(
-    model.hubs.flatMap((hub) => (hub.id === 'games' || hub.id === 'apps' ? hub.leaves.map((leaf) => leaf.href) : [])),
+    model.hubs.flatMap((hub) =>
+      hub.id === 'games' || hub.id === 'apps' ? [...hub.leaves, ...hub.rest].map((leaf) => leaf.href) : [],
+    ),
   );
   const data = { catalog, discovery, officialBuilds, userBuilds, blogPosts };
   return (
-    <div
-      className="xs"
-      ref={only ? undefined : trackSections}
-      data-only={only ? '' : undefined}
-      data-current={only || undefined}
-    >
+    <div className="xs" data-only={only ? '' : undefined}>
       <div className="xs-body">
         {hubs.map((hub) => {
           const nameId = `${sectionId(hub.id)}-name`;
@@ -216,15 +231,22 @@ export function ExploreSections({
                   {!only && (hub.id === 'games' || hub.id === 'apps') ? (
                     <ArtRowArrows rowId={`${sectionId(hub.id)}-row`} />
                   ) : null}
-                  <NodeLink href={hub.href} className="xs-head__all" aria-describedby={nameId}>
-                    {t('explore-section-see-all', { defaultValue: 'See all' })}
-                  </NodeLink>
+                  {!only ? (
+                    <NodeLink href={exploreHref(hub.id)} className="xs-head__all" aria-describedby={nameId}>
+                      {t('explore-section-see-all', { defaultValue: 'See all' })}
+                    </NodeLink>
+                  ) : hub.href.startsWith('/explore') ? null : (
+                    <NodeLink href={hub.href} className="xs-head__all">
+                      {onward[hub.id]}
+                    </NodeLink>
+                  )}
                 </div>
-                <Cards hub={hub} data={data} />
+                <Cards hub={hub} data={data} all={!!only} />
               </div>
             </section>
           );
         })}
+        {only === 'people' && <TopSupported />}
       </div>
     </div>
   );
@@ -232,23 +254,40 @@ export function ExploreSections({
 
 /**
  * Explore's index under "Explore" in the site's sidebar (owner, 2026-12-06: one index beside the page, not a second rail
- * beside the sidebar), on every view of Explore. Each row shows its hub's section on its own (`?section=`, owner
- * 2026-12-18: the rows filter the page); the one shown is marked (`current`), and on the full landing view the section
- * crossing the middle of the window is (`trackSections`). From 1024px it is the page's index (the hero's pills are not
- * drawn there), so it is a real list in the tab order. Its room is reserved in the server's HTML (`SidebarLocalRoom`), so
- * the sidebar's words do not move when the portal fills on the client.
+ * beside the sidebar), on every view of Explore: the strip's own list (`views`) less the overview, which is "Explore"
+ * itself, with the same one marked. What is typed goes along to a view that can search it. Its room is reserved in the
+ * server's HTML (`SidebarLocalRoom`), so the sidebar's words do not move when the portal fills on the client.
  */
-export function ExploreSidebarIndex({ model, current }: { model: ExploreIndexModel; current?: HubId | '' }) {
-  const labels = useHubLabels();
-  if (model.hubs.length === 0) return null;
+export function ExploreSidebarIndex({
+  views,
+  current,
+  query,
+}: {
+  views: { id: ExploreTabId; label: string }[];
+  current: ExploreTabId;
+  query?: string;
+}) {
   return (
     <>
-      <SidebarLocalRoom rows={model.hubs.length} />
+      <SidebarLocalRoom rows={views.length} />
       <SidebarLocal section="explore">
-        {/* From 1024px this is the page's index (the hero's pills are not drawn there), so it is a real list in the tab
-            order, its current row marked with aria-current (rail.ts). */}
         <div className="xs-rail">
-          <HubIndex model={model} labels={labels} current={current} />
+          <ul className="xi-index">
+            {views.map(({ id, label }) => {
+              const on = id === current;
+              return (
+                <li key={id} data-current={on ? '' : undefined}>
+                  <NodeLink
+                    href={exploreHref(id, query)}
+                    className="xi-index__row"
+                    aria-current={on ? 'page' : undefined}
+                  >
+                    <span>{label}</span>
+                  </NodeLink>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </SidebarLocal>
     </>

@@ -1,23 +1,26 @@
 /** The account menu's shape (`components/ui/grow-panel.ts`): the trigger's circle at one end, the panel at the other. */
 import { describe, expect, it } from 'vitest';
-import { carried, grownAt, outline, settle } from '../grow-panel';
+import { grownAt, outline, settle } from '../grow-panel';
 
 const CIRCLE = { w: 0, h: 0 };
 const PANEL = { w: 1, h: 1 };
+const AT = { d: 44, radius: 20, corner: 'right', pad: 8 } as const;
 
 describe('grow-panel', () => {
   it("is the trigger's circle when closed and the panel when open", () => {
-    expect(outline(CIRCLE, 44, 20, 'right')).toEqual({
-      inset: '0 0 calc(100.000% - 44.000px) calc(100.000% - 44.000px)',
+    expect(outline(CIRCLE, AT)).toEqual({
+      inset: '8.000px 8.000px calc(100.000% - 52.000px) calc(100.000% - 52.000px)',
       round: '22.00px',
     });
-    const open = outline(PANEL, 44, 20, 'right');
-    expect(open.inset).toBe('0 0 calc(0.000% - 0.000px) calc(0.000% - 0.000px)');
+    const open = outline(PANEL, AT);
+    expect(open.inset).toBe('0.000px 0.000px calc(0.000% - 0.000px) calc(0.000% - 0.000px)');
     expect(Number.parseFloat(open.round)).toBeCloseTo(20);
   });
 
   it('grows away from the corner the trigger stands in', () => {
-    expect(outline(CIRCLE, 44, 20, 'left').inset).toBe('0 calc(100.000% - 44.000px) calc(100.000% - 44.000px) 0');
+    expect(outline(CIRCLE, { ...AT, corner: 'left' }).inset).toBe(
+      '8.000px calc(100.000% - 52.000px) calc(100.000% - 52.000px) 8.000px',
+    );
   });
 
   it('only ever grows on the way open, the width ahead of the height, and lands without a bounce', () => {
@@ -39,8 +42,9 @@ describe('grow-panel', () => {
     expect(grownAt(half, CIRCLE, 0)).toEqual(half);
   });
 
-  it("keeps a row's text at the moving edge", () => {
-    expect(carried(0, 44, 248)).toBe(204);
-    expect(carried(1, 44, 248)).toBe(0);
+  it('rolls up before it draws in on the way back, so the rows are gone before the edge reaches them', () => {
+    expect(grownAt(PANEL, CIRCLE, 0.2).w).toBe(1);
+    expect(grownAt(PANEL, CIRCLE, 0.2).h).toBeLessThan(0.5);
+    expect(grownAt(PANEL, CIRCLE, 1)).toEqual(CIRCLE);
   });
 });

@@ -350,9 +350,3 @@
 html[data-jelly-motion='still'] .xn :is(.xn-label, .xn-map, .xn-stats, .xn-moon__pic) {
   transition: none;
 }
-
-/* The shell's altimeter stands in the gutter after the column, which the stage covers: on this page it steps aside, as
-   the margin does. */
-.site-shell__frame:has(.xn) .altimeter {
-  display: none;
-}

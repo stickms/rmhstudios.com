@@ -126,8 +126,8 @@ describe('the sidebar never scrolls: the lists give way to the globe and the foo
 
   it('clips, never scrolls, and drops whole links when the window is short', () => {
     const inner = /\.site-sidebar__inner \{([^}]*)\}/.exec(shell)![1]!;
-    expect(inner).toContain('overflow: hidden');
-    expect(inner).not.toContain('overflow-y: auto');
+    expect(inner).not.toContain('overflow');
+    expect(shell).toMatch(/\.site-sidebar__sections,\s*\.site-sidebar__more \{\s*min-block-size: 0;\s*overflow: hidden;/);
     // The second list takes what is left and the five words shrink only after it; the globe's place never shrinks.
     expect(shell).toMatch(/\.site-sidebar__more \{\s*flex: 1 1 0;/);
     expect(shell).toMatch(/\.site-sidebar__sections \{\s*flex: 0 1 auto;/);
