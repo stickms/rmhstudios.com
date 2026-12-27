@@ -282,7 +282,11 @@ and each has its own document.
   closes in a bulb whose radius is half the stem's width; the globe (124px, 96px below 884px of height, 908px beside the
   232px stem from 1280px, where the places would not all fit beside the bigger ball) sits concentric in the bulb, and in
   Night two hairline rings and an 8% rim echo the sphere; on a short window the bulb rises behind the last places rather
-  than being cut. Rows are 38px pills (44px under a coarse pointer) with a 20px line icon and the focus ring inside
+  than being cut. **When the places and the open page's index outgrow the room above the bulb** (owner, 2026-12-27) the
+  globe crosses to the margin, into the specimen's box, and the stem runs its places to its foot (`globe-home.ts`). What
+  still does not fit, or a page with no margin, gives places up from the last one into a "More" row; Feed and the place
+  on screen always stay, and an index that is still too tall scrolls under its place (`use-stem-fit.ts`, `stem-fit.ts`).
+  Rows are 38px pills (44px under a coarse pointer) with a 20px line icon and the focus ring inside
   them; the current one is a pearl droplet (the surface, lifted to 8% ink in Night, inside a 1px rim of ink at 12% with
   a soft top highlight, 600). The places below the four sections are one list in three groups (play, trade, build)
   opened by a hairline. The margin starts with a search capsule (a glyph, the field and its "/" key) and the account,

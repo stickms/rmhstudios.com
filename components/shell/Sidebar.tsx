@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
@@ -9,6 +9,8 @@ import { usePathname, useRenderedPathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
 import { localSlotKey, placeSlotKey, useSidebarSlotRef } from './sidebar-slot';
+import { StemMore } from './StemMore';
+import { useStemFit } from './use-stem-fit';
 import { useStemGlide } from './use-stem-glide';
 import {
   ADMIN_PLACE,
@@ -30,7 +32,9 @@ import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
  * the studio builds). The viewer can rearrange all of it in Settings → Layout (owner, 2026-12-18: "entirely
  * customizable"): name, add and order the groups, move any place into any group, hide any place
  * (`sidebarSegments`, lib/sidebar-nav.ts). The current place is a pearl
- * droplet. It never scrolls: the bulb keeps its place and the lists give way, a whole link at a time.
+ * droplet. When the places outgrow the room above the bulb, the globe moves to the margin and they take its room; what
+ * still does not fit goes into a "More" row, a whole link at a time, except Feed and the place on screen
+ * (use-stem-fit.ts). Only a page's own index scrolls, and only when it is taller than the room those two leave it.
  *
  * Wherever the margin is not displayed (1024 to 1279, and a page with no margin), the brand row carries what the margin
  * would: search and the account (ShellAccount: the avatar opens the menu whose first item is "You", or "Sign in").
@@ -101,50 +105,28 @@ export function Sidebar() {
     }
     return out;
   }, [placesOrder, placesHidden, placesPinned, placesSegments, signedIn, isAdmin, riskHidden]);
-  const [lead, ...more] = groups;
+  const [lead, ...others] = groups;
 
-  // The lists show as many links as the window's height leaves room for (owner, 2026-11-12: no scrollbar in the
-  // sidebar, the globe comes first). CSS does the fitting: each list is a wrapping column, so a link that does not fit
-  // moves to a second column that is clipped (site-shell.css). This only takes the links that are not wholly in view
-  // out of the tab order and the accessibility tree; with scripting off they are clipped all the same. Read on resize,
-  // never per frame.
+  // The lists show as many places as the window's height leaves room for, with no scrollbar (owner, 2026-11-12). Feed and
+  // the place on screen, with its page's index, always stay (./use-stem-fit.ts).
   const innerRef = useRef<HTMLDivElement | null>(null);
   useStemGlide(innerRef);
-  useEffect(() => {
-    const inner = innerRef.current;
-    if (!inner) return;
-    const fit = () => {
-      for (const list of Array.from(inner.querySelectorAll<HTMLElement>('.site-sidebar__list'))) {
-        const first = list.firstElementChild as HTMLElement | null;
-        if (!first) continue;
-        const column = first.offsetLeft;
-        const floor = list.offsetTop + list.clientHeight + 1;
-        for (const item of Array.from(list.children) as HTMLElement[]) {
-          item.inert = Math.abs(item.offsetLeft - column) > 1 || item.offsetTop + item.offsetHeight > floor;
-        }
-      }
-    };
-    fit();
-    window.addEventListener('resize', fit, {
-      passive: true,
-    });
-    // A page's own index arriving under its section's word (./sidebar-slot) takes room from the second list.
-    const sections = inner.querySelector('.site-sidebar__sections');
-    const ro = typeof ResizeObserver === 'undefined' || !sections ? null : new ResizeObserver(fit);
-    if (ro && sections) ro.observe(sections);
-    return () => {
-      window.removeEventListener('resize', fit);
-      ro?.disconnect();
-    };
-  }, [groups]);
+  useStemFit(innerRef, [groups, pathname, renderedPath]);
+
+  /** A place's word: a section word says the section's own. */
+  const wordFor = (leaf: NavLeaf): string => {
+    const word = SIDEBAR_WORD_NAV_IDS.has(leaf.id) ? currentSection(leaf.href) : null;
+    return word ? labels[word] : t(leaf.tKey, { defaultValue: leaf.label });
+  };
+  const more = <StemMore key="more" places={groups.flatMap((group) => group.items)} wordFor={wordFor} />;
 
   /**
-   * One group's rows: its name over them when the viewer named it, then its places. A section word (Feed, Inbox,
+   * One group's rows: its head (the hairline, and its name when the viewer named it), then its places. A section word (Feed, Inbox,
    * Explore, Create, Games) is lit for its whole section and says the section's own word; the place whose page is on
-   * screen carries that page's own index under it (./sidebar-slot). `broken` starts the group on the hairline.
+   * screen carries that page's own index under it (./sidebar-slot). `broken` draws the hairline.
    */
   const renderGroup = (group: ResolvedSegment, broken: boolean) => {
-    const rows = group.items.map((leaf, i) => {
+    const rows = group.items.map((leaf) => {
       const section: SectionId | null = currentSection(leaf.href);
       const word = SIDEBAR_WORD_NAV_IDS.has(leaf.id) ? section : null;
       const active = word ? current === word : isNavLeafActive(pathname, leaf);
@@ -155,7 +137,7 @@ export function Sidebar() {
         <>
           <Icon aria-hidden />
           <span className="site-sidebar__label">
-            {word ? labels[word] : t(leaf.tKey, { defaultValue: leaf.label })}
+            {wordFor(leaf)}
           </span>
           {count > 0 && (
             <span className="site-sidebar__count lq-badge">
@@ -172,7 +154,7 @@ export function Sidebar() {
         </>
       );
       return (
-        <li key={leaf.id} data-break={broken && i === 0 && !group.name ? '' : undefined}>
+        <li key={leaf.id} data-place={leaf.id}>
           {leaf.external ? (
             <a href={leaf.href} className="site-sidebar__link">
               {body}
@@ -186,12 +168,20 @@ export function Sidebar() {
         </li>
       );
     });
-    if (!group.name) return rows;
+    if (!broken && !group.name) return rows;
+    // The group's head is a row of its own, so the hairline stays while any of its places do.
     return [
-      <li key={`name:${group.id}`} className="site-sidebar__group" data-break={broken ? '' : undefined}>
-        <span className="site-sidebar__group-name" dir="auto">
-          {group.name}
-        </span>
+      <li
+        key={`head:${group.id}`}
+        className="site-sidebar__group"
+        data-break={broken ? '' : undefined}
+        aria-hidden={group.name ? undefined : true}
+      >
+        {group.name && (
+          <span className="site-sidebar__group-name" dir="auto">
+            {group.name}
+          </span>
+        )}
       </li>,
       ...rows,
     ];
@@ -236,18 +226,24 @@ export function Sidebar() {
               defaultValue: 'Sections',
             })}
           >
-            <ul className="site-sidebar__list">{renderGroup(lead, false)}</ul>
+            <ul className="site-sidebar__list">
+              {renderGroup(lead, false)}
+              {others.length === 0 && more}
+            </ul>
           </nav>
         )}
 
-        {more.length > 0 && (
+        {others.length > 0 && (
           <nav
             className="site-sidebar__more"
             aria-label={t('shell-sections-more', {
               defaultValue: 'More places',
             })}
           >
-            <ul className="site-sidebar__list">{more.flatMap((group) => renderGroup(group, true))}</ul>
+            <ul className="site-sidebar__list">
+              {others.flatMap((group) => renderGroup(group, true))}
+              {more}
+            </ul>
           </nav>
         )}
 

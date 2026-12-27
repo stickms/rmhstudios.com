@@ -527,6 +527,7 @@ describe('the shell controls keep their shape, their ring and their floor (Menis
   });
 
   it('gives stem rows 44px under a coarse pointer (the 38px fine-pointer rows are design.md section 1\'s exception)', () => {
-    expect(shell).toMatch(/@media \(min-width: 1024px\) and \(pointer: coarse\) \{\s*\.site-sidebar__link \{\s*block-size: 44px;/);
+    expect(shell).toMatch(/\.site-sidebar__link \{[^}]*block-size: var\(--stem-row, 38px\);/);
+    expect(shell).toMatch(/@media \(min-width: 1024px\) and \(pointer: coarse\) \{\s*\.site-sidebar__inner \{\s*--stem-row: 44px;/);
   });
 });

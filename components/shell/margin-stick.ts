@@ -11,9 +11,11 @@ const EDGE = 16;
  */
 export function stickMargin(el: HTMLElement | null): (() => void) | undefined {
   if (!el) return undefined;
+  // On the frame, so the globe's box reads it too while it is laid over the margin (globe-home.ts).
+  const frame = el.parentElement ?? el;
   const update = () => {
     const room = window.innerHeight - el.offsetHeight - EDGE;
-    el.style.setProperty('--margin-stick', `${Math.min(EDGE, Math.round(room))}px`);
+    frame.style.setProperty('--margin-stick', `${Math.min(EDGE, Math.round(room))}px`);
   };
   update();
   const resized = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
@@ -22,6 +24,6 @@ export function stickMargin(el: HTMLElement | null): (() => void) | undefined {
   return () => {
     resized?.disconnect();
     window.removeEventListener('resize', update);
-    el.style.removeProperty('--margin-stick');
+    frame.style.removeProperty('--margin-stick');
   };
 }
