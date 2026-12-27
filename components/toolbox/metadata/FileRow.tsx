@@ -83,9 +83,9 @@ export const FileRow = memo(function FileRow({
   const state = changed ? (saved ? t('md-saved', { defaultValue: 'Saved' }) : t('md-edited', { defaultValue: 'Edited' })) : null;
 
   return (
-    <Reorder.Item value={id} as="li" dragListener={false} dragControls={controls} transition={transition} className="rule-row flex flex-col has-[[data-gesture]:active]:bg-site-bg">
+    <Reorder.Item value={id} as="li" dragListener={false} dragControls={controls} transition={transition} className="rule-row flex flex-col" whileDrag={{ backgroundColor: 'var(--site-bg)' }}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
-        <span className="flex min-w-0 flex-1 basis-60 items-center gap-2">
+        <span className="flex min-w-0 flex-1 basis-64 items-center gap-2">
           <span className="flex size-6 items-center justify-center pointer-coarse:min-h-11">
             <Checkbox
               checked={selected}
@@ -99,7 +99,7 @@ export const FileRow = memo(function FileRow({
               variant="ghost"
               size="icon-sm"
               data-gesture=""
-              className="w-6 cursor-grab touch-none text-site-text-muted active:cursor-grabbing pointer-coarse:w-8"
+              className="w-8 cursor-grab touch-none text-site-text-muted active:cursor-grabbing"
               aria-label={t('md-grip', { defaultValue: 'Move {{name}}. Arrow keys move it up and down.', name })}
               onPointerDown={(e) => {
                 actions.grab(id);
@@ -136,7 +136,7 @@ export const FileRow = memo(function FileRow({
             onChange={(e) => set('title', e.target.value)}
           />
         </span>
-        <span className="flex min-w-0 flex-1 basis-52 items-center gap-1 max-sm:ps-8">
+        <span className="flex min-w-0 flex-1 basis-56 items-center gap-1 ps-8 sm:ps-0">
           {layout.row.includes('artist') && (
             <Input
               aria-label={fieldLabel(t, 'artist', family)}

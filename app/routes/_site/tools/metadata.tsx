@@ -7,7 +7,7 @@ export const Route = createFileRoute('/_site/tools/metadata')({
     path: '/tools/metadata',
     title: 'Metadata Editor for Music, Books and Photos | RMH Studios',
     description:
-      'Edit tags in your browser: whole albums with one cover and track numbers, EPUB covers, photo dates and locations, video, PDF and Word details. Nothing is uploaded.',
+      'Edit the tags, covers and track numbers of whole albums, book covers, photo dates and locations, and video, PDF and Word details in your browser. Nothing is uploaded.',
   }),
   component: MetadataTool,
 });

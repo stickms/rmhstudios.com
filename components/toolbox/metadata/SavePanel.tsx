@@ -127,7 +127,7 @@ export function SaveBar({ m }: { m: Metadata }) {
         ? t('md-changed', { defaultValue: '{{changed}} of {{total}} changed', changed: count, total })
         : t('md-no-changes', { defaultValue: 'No changes yet' });
   return (
-    <div role="toolbar" aria-label={t('md-save-bar', { defaultValue: 'Undo and save' })} className="flex min-h-14 items-center gap-2 border-t border-site-border bg-site-bg py-2 site-sticky-pinned lg:sticky lg:bottom-0 lg:z-10">
+    <div role="toolbar" aria-label={t('md-save-bar', { defaultValue: 'Undo and save' })} className="flex min-h-14 items-center gap-2 border-t border-site-border bg-site-bg py-2 site-sticky-pinned lg:sticky" style={{ bottom: 0, zIndex: 10 }}>
       <IconButton icon={Undo2} label={t('md-undo', { defaultValue: 'Undo' })} disabled={!m.canUndo} onClick={m.undo} />
       <IconButton icon={Redo2} label={t('md-redo', { defaultValue: 'Redo' })} disabled={!m.canRedo} onClick={m.redo} />
       <span className="t-meta min-w-0 flex-1" role="status">

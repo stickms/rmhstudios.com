@@ -645,7 +645,10 @@ const BUDGETS = {
   // Keelsong (2026-12-23): entry RAISED 878,900 -> 880,400 B (+1,500, OPT-01, named in the PR body) for a new listed
   // game: its catalog entry, capabilities row, three image-manifest rows and the /keelsong route record. CI measured
   // 859.2 KB against 858.3 KB, plus about 500 B headroom. The game itself is an island, off this path.
-  entryRaw: 880_400,
+  // Toolbox metadata editor (2026-12-27): entry RAISED 880,400 -> 881,400 B (+1,000, OPT-01, named in the PR body) for
+  // the /tools/metadata route record (path, title, description, its page chunk's preload list). A plain `vite build`
+  // measured 860.0 KB. The editor, the formats and the archive reader stay lazy page chunks.
+  entryRaw: 881_400,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -783,7 +786,8 @@ const BUDGETS = {
   // the same route record; CI measured 1074.1 KB against 1074.3 KB, so it was within 200 B of the line.
   // Keelsong (2026-12-23): critical path RAISED 1,100,900 -> 1,102,400 B raw (+1,500, OPT-01, named in the PR body) for
   // the same entry bytes; CI measured 1075.6 KB against 1075.1 KB.
-  criticalPathRaw: 1_102_400, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // 2026-12-27: +1,000 B raw for the same route record as entryRaw's metadata editor note (OPT-01).
+  criticalPathRaw: 1_103_400, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -895,7 +899,8 @@ const BUDGETS = {
   // in the PR body) for the same entry bytes; a plain `vite build` measured 275.1 KB, on the old line.
   // Bingo sets (2026-12-23): critical path RAISED 282,300 -> 282,700 B brotli (+400, OPT-01, named in the PR body) for the
   // same route record; CI measured 275.7 KB, tens of bytes over.
-  criticalPathBrotli: 282_700, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // 2026-12-27: +0.3 KB brotli for the /tools/metadata route record (OPT-01, named in the PR body).
+  criticalPathBrotli: 283_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

@@ -113,7 +113,7 @@ export function CoverBox({
   if (readOnly) {
     return (
       <figure className="flex w-36 shrink-0 flex-col gap-2">
-        <div className="flex size-36 items-center justify-center overflow-hidden rounded-site bg-site-bg-subtle">{url ? face : <ImageIcon className="size-6 text-site-text-muted" aria-hidden />}</div>
+        <div className="flex h-36 w-36 items-center justify-center overflow-hidden rounded-site bg-site-bg-subtle">{url ? face : <ImageIcon className="size-6 text-site-text-muted" aria-hidden />}</div>
         {status && <figcaption className="t-meta">{status}</figcaption>}
       </figure>
     );
@@ -141,7 +141,9 @@ export function CoverBox({
       }}
     >
       <Button
-        className={cn('size-36 overflow-hidden whitespace-normal rounded-site! p-0! pointer-coarse:h-36', !url && 'border-dashed', over && 'outline-2 outline-offset-2 outline-site-text')}
+        className={cn('w-36 overflow-hidden whitespace-normal', !url && 'border-dashed', over && 'outline-2 outline-offset-2 outline-site-text')}
+        // A picture's frame: the site gives its buttons round ends, padding and a height.
+        style={{ height: 144, padding: 0, borderRadius: 'var(--site-radius)' }}
         aria-label={cover ? t('md-cover-replace', { defaultValue: 'Replace the cover' }) : t('md-cover-add', { defaultValue: 'Add a cover' })}
         onClick={() => input.current?.click()}
       >
