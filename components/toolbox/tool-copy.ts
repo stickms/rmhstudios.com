@@ -57,6 +57,7 @@ import {
   Shuffle,
   SlidersHorizontal,
   Smartphone,
+  Tags,
   Table,
   Tag,
   Timer,
@@ -116,6 +117,15 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: 'Cut a picture, GIF or video down to the part you want, in any shape. Nothing is uploaded.',
         }),
         icon: Crop,
+      };
+    case 'metadata':
+      return {
+        name: t('tool-metadata-name', { ns: 'toolbox', defaultValue: 'Metadata editor' }),
+        description: t('tool-metadata-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Edit the tags, covers and details inside music, video, photos, books and documents, whole albums at once. Nothing is uploaded.',
+        }),
+        icon: Tags,
       };
     case 'downloader':
       return {

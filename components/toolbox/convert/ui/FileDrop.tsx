@@ -16,6 +16,8 @@ export function FileDrop({
   accept,
   multiple = true,
   onFiles,
+  onDropData,
+  onChoose,
   buttonLabel,
   addLabel,
   compact = false,
@@ -31,6 +33,10 @@ export function FileDrop({
   accept?: string;
   multiple?: boolean;
   onFiles: (files: File[]) => void;
+  /** Takes a drop as it came, for a tool that also reads folders. `onFiles` still gets chosen and pasted files. */
+  onDropData?: (data: DataTransfer) => void;
+  /** Opens the tool's own file picker. It returns false when it has none, and the file field opens. */
+  onChoose?: () => boolean;
 }) {
   const { t } = useTranslation('toolbox');
   const id = useId();
@@ -55,11 +61,14 @@ export function FileDrop({
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
     setOver(false);
+    if (onDropData) return onDropData(event.dataTransfer);
     const files = Array.from(event.dataTransfer.files);
     if (files.length) onFiles(multiple ? files : files.slice(0, 1));
   };
 
-  const choose = () => input.current?.click();
+  const choose = () => {
+    if (!onChoose?.()) input.current?.click();
+  };
   const dropProps = {
     onDragEnter: (e: DragEvent) => {
       e.preventDefault();
