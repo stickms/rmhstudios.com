@@ -9,10 +9,8 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MarginActions } from './MarginActions';
 import { MarginFooter } from './MarginFooter';
 import { MarginListsReserve } from './MarginListsReserve';
-import { MarginSpecimen } from './MarginSpecimen';
 import { ShellAccount } from './ShellAccount';
 import { TakeoverRail, takeoverFor } from './margin-takeover';
-import { stickMargin } from './margin-stick';
 import { useMarginSlotRef } from './margin-slot';
 import { useRenderedPathname } from './shell-router-state';
 
@@ -30,12 +28,13 @@ const MarginLists = lazy(() => import('./MarginLists'));
 const QUIET_MARGIN_PATHS: ReadonlySet<string> = new Set(['/explore']);
 
 /**
- * The margin column (Meniscus): the search capsule (a glyph, the field and its "/" key) and the account, then at most two short lists (Trending, Who to
- * follow), then whatever the page portals in (`ContextRail`). Nothing here is a card; the only pictures are the avatars.
+ * The margin column. Its head (the search capsule, the account, and the globe while it is here) stays in view; under it
+ * come the page's own notes (`ContextRail`), then the margin's sections or a section's own rail (margin-takeover.ts),
+ * and at the bottom "Write a post", "Back to top" and the footer links.
  *
  * The search field is a real GET form to `/explore`, so it works with scripting off; with scripting it navigates in
  * place. `/` opens the command palette (KeyboardShortcuts), not this field, so the field claims no shortcut. On a
- * quiet page (`QUIET_MARGIN_PATHS`) neither the field nor the lists are drawn.
+ * quiet page (`QUIET_MARGIN_PATHS`) neither the field nor the sections are drawn.
  */
 export function MarginColumn() {
   const { t } = useTranslation('feed');
@@ -76,54 +75,20 @@ export function MarginColumn() {
     });
   };
 
-  if (takeover) {
-    // A section's own rail replaces the search and the lists. The account stays at the top, as on every page: the stem
-    // hides its own from 1280px, where the margin carries it. The rail is drawn on the server at every width (the
-    // margin is not displayed below 1280px), from the code its page has already loaded (`TakeoverRail`): gating it on
-    // the media query, or waiting for a lazy chunk, would leave the server's page or the hydrated one without it for a
-    // moment, so the column or the margin's dock would move when it arrived (and stay without it with scripting off).
-    return (
-      <>
-        {sentinel}
-        <aside
-          ref={stickMargin}
-          className="site-margin"
-          aria-label={t('shell-margin-label-settings', { defaultValue: 'Settings pages and your account' })}
-        >
-          <div className="site-margin__notes">
-            <div className="site-margin__top site-margin__top--account">
-              <ShellAccount />
-            </div>
-            <Suspense>
-              <TakeoverRail takeover={takeover} />
-            </Suspense>
-            <div ref={setSlot} className="site-margin__page" />
-          </div>
-          <MarginSpecimen />
-          <MarginDock past={past} />
-        </aside>
-      </>
-    );
-  }
+  const label = takeover
+    ? t('shell-margin-label-settings-search', { defaultValue: 'Search, your account and the settings pages' })
+    : quiet
+      ? t('shell-margin-label-quiet', { defaultValue: 'Your account' })
+      : t('shell-margin-label', { defaultValue: 'Search and what is new' });
 
   return (
     <>
       {sentinel}
-      <aside
-        ref={stickMargin}
-        className="site-margin"
-        aria-label={
-          quiet
-            ? t('shell-margin-label-quiet', { defaultValue: 'Your account' })
-            : t('shell-margin-label', {
-                defaultValue: 'Search and what is new',
-              })
-        }
-      >
-        {/* The whole margin scrolls with the page and holds once its foot is in view (margin-stick.ts), so nothing in
-            it is cut off however long it grows (owner, 2026-12-14). */}
-        <div className="site-margin__notes">
-          <div className={quiet ? 'site-margin__top site-margin__top--account' : 'site-margin__top'}>
+      <aside className="site-margin" aria-label={label}>
+        {/* THE HEAD, held at the window's top: the search, the account and, while the stem needs its room, the globe
+            (globe-home.ts lays it over this box's lower part). What scrolls under it is hidden by its ground. */}
+        <div className="site-margin__pin">
+          <div className="site-margin__top">
             {!quiet && (
               <form
                 role="search"
@@ -156,23 +121,40 @@ export function MarginColumn() {
             )}
             <ShellAccount />
           </div>
-          {/* The lists' space is held from the first paint, on the server too (MarginListsReserve), and the lists take
-              it over in place: their chunk and their data land about 200ms after the page, and mounting into nothing
-              they pushed the dock under them down. The chunk is fetched only where the margin is displayed. The
-              reserve gives way to the lists' own reserve, so the swap takes no fade (`wrap={false}`); the rows fade
-              when the data lands (MarginLists). */}
-          {!quiet &&
-            (displayed ? (
-              <ArrivalSuspense fallback={<MarginListsReserve />} wrap={false}>
-                <MarginLists />
-              </ArrivalSuspense>
-            ) : (
-              <MarginListsReserve />
-            ))}
-          <div ref={setSlot} className="site-margin__page" />
         </div>
-        <MarginSpecimen />
-        <MarginDock past={past} />
+        {/* The rest rides with the page and holds once its foot is in view, so nothing in it is cut off however long it
+            grows (owner, 2026-12-14). It is at least as tall as the window under the head, with the foot at its end. */}
+        <div className="site-margin__track">
+          <div className="site-margin__body">
+            <div className="site-margin__notes">
+              {/* What the page itself has to say comes first: it is about what is being read. */}
+              <div ref={setSlot} className="site-margin__page" />
+              {takeover ? (
+                // The rail is drawn on the server at every width (the margin is not displayed below 1280px), from the
+                // code its page has already loaded (`TakeoverRail`): gating it on the media query, or waiting for a lazy
+                // chunk, would leave the server's page or the hydrated one without it for a moment (and stay without it
+                // with scripting off).
+                <Suspense>
+                  <TakeoverRail takeover={takeover} />
+                </Suspense>
+              ) : (
+                // The sections' space is held from the first paint, on the server too (MarginListsReserve), and they
+                // take it over in place: their chunk and their data land about 200ms after the page. The chunk is
+                // fetched only where the margin is displayed. The reserve gives way to the lists' own reserve, so the
+                // swap takes no fade (`wrap={false}`); the rows fade when the data lands (MarginLists).
+                !quiet &&
+                (displayed ? (
+                  <ArrivalSuspense fallback={<MarginListsReserve />} wrap={false}>
+                    <MarginLists />
+                  </ArrivalSuspense>
+                ) : (
+                  <MarginListsReserve />
+                ))
+              )}
+            </div>
+            <MarginDock past={past} />
+          </div>
+        </div>
       </aside>
     </>
   );

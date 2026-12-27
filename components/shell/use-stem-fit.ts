@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, type RefObject } from 'react';
-import { marginBox, setGlobeHome } from './globe-home';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { motionStill } from '@/lib/appearance/prefs';
+import { hasMargin, setGlobeHome } from './globe-home';
+import { comeIn, goOut, slideFrom, slidOffset, unfold } from './slide';
 import { fitStem, stemHeight, type StemRow } from './stem-fit';
 
 // useLayoutEffect warns during SSR; there is nothing to measure there.
@@ -28,12 +30,42 @@ function followCurrent(slot: HTMLElement): void {
   else if (row.bottom > box.bottom - EDGE) slot.scrollTop += row.bottom - box.bottom + EDGE;
 }
 
-/** Closes a row to nothing, out of the tab order and the accessibility tree, or opens it. Says whether that changed it. */
-function setYield(item: HTMLElement, gone: boolean): boolean {
-  const changed = item.hasAttribute('data-yield') !== gone;
+/** Takes a row's room, its tab stop and its place in the accessibility tree away, or gives them back. */
+function setYield(item: HTMLElement, gone: boolean): void {
   item.toggleAttribute('data-yield', gone);
   item.inert = gone;
-  return changed;
+}
+
+/** Where a row was laid out at the last fit, px from the stem's top, and whether it showed. */
+type Placed = Map<HTMLElement, { top: number; shown: boolean }>;
+
+/**
+ * Slides every row from where it was at the last fit to where it is now; a row given room comes up in its place, one
+ * that gave it up fades where it stood. A row whose place has not changed is left alone, still moving or not. Says
+ * whether any row changed its place. `still` only notes the places.
+ */
+function moveRows(inner: HTMLElement, rows: HTMLElement[], placed: Placed, still: boolean): boolean {
+  const origin = inner.getBoundingClientRect().top;
+  let moved = false;
+  const next = rows.map((row) => {
+    const slid = slidOffset(row);
+    const top = row.getBoundingClientRect().top - origin - slid;
+    const shown = !row.hasAttribute('data-yield');
+    return { row, slid, top, shown, was: placed.get(row) };
+  });
+  placed.clear();
+  for (const { row, slid, top, shown, was } of next) {
+    placed.set(row, { top, shown });
+    if (was && was.shown === shown && Math.abs(was.top - top) < 0.5) continue;
+    moved = true;
+    if (still) continue;
+    const dy = was ? was.top + slid - top : 0;
+    if (shown) {
+      if (was?.shown) slideFrom(row, dy);
+      else comeIn(row);
+    } else if (was?.shown) goOut(row, dy);
+  }
+  return moved;
 }
 
 /**
@@ -44,13 +76,17 @@ function setYield(item: HTMLElement, gone: boolean): boolean {
  *      on screen excepted, and a page's index that is still too tall is capped and scrolls in place.
  *
  * A place that gives way is marked `data-yield`, which site-shell.css closes to nothing, and `inert`. The heights come
- * from the stylesheet's own numbers (`--stem-*`), not from the rows' boxes, so a fit made while rows are still closing
- * gets the same answer. Without scripting the lists wrap and clip instead (site-shell.css).
+ * from the stylesheet's own numbers (`--stem-*`), not from the rows' boxes. The rows are in their new places at once and
+ * then slide there from their old ones (`moveRows`), as the globe crosses. Without scripting the lists wrap and clip
+ * instead (site-shell.css).
  *
- * COST: one pass of about 15 rows when the stem's height, its places, the margin or the page's index change. No frame
- * loop.
+ * COST: one pass of about 15 rows when the stem's height, its places, the margin or the page's index change, and up to
+ * as many transforms for the length of a move. No frame loop.
  */
 export function useStemFit(root: RefObject<HTMLElement | null>, deps: readonly unknown[]): void {
+  const placed = useRef<Placed>(new Map());
+  // How tall the open page's index was, by the slot it stands in.
+  const index = useRef<{ slot: HTMLElement | null; height: number }>({ slot: null, height: 0 });
   useIsoLayoutEffect(() => {
     const inner = root.current;
     const frame = inner?.closest<HTMLElement>('.site-shell__frame');
@@ -58,7 +94,7 @@ export function useStemFit(root: RefObject<HTMLElement | null>, deps: readonly u
     if (!inner || !frame || !brand) return;
     const slot = inner.querySelector<HTMLElement>('.site-sidebar__local');
     const more = inner.querySelector<HTMLElement>('.site-sidebar__overflow');
-    const margin = frame.querySelector<HTMLElement>('.site-margin');
+    const pin = frame.querySelector<HTMLElement>('.site-margin__pin');
     const items = Array.from(inner.querySelectorAll<HTMLElement>('.site-sidebar__list > li')).filter((li) => li !== more);
 
     /** The rows move under the pointer: the glide's pool would stay behind, so each row shows its own. */
@@ -107,15 +143,13 @@ export function useStemFit(root: RefObject<HTMLElement | null>, deps: readonly u
       const room = inner.clientHeight - brand.offsetHeight;
       // The bulb is as tall as the stem is wide; on a short window it is tucked up behind the last places.
       const bulb = tuck > 0 ? inner.clientWidth / 2 + tuck : inner.clientWidth;
-      const away = stemHeight(rows, heads, local) > room - bulb && marginBox(frame) !== null;
+      const away = stemHeight(rows, heads, local) > room - bulb && hasMargin(frame);
       setGlobeHome(frame, away ? 'margin' : 'stem', live);
 
       const next = fitStem(rows, heads, room - (away ? FOOT : bulb), local, row);
-      let moved = false;
-      places.forEach((item, i) => (moved = setYield(item, !next.shown[i]) || moved));
+      places.forEach((item, i) => setYield(item, !next.shown[i]));
       headOf.forEach((item, group) => item && setYield(item, !next.groups.has(group)));
       if (more) setYield(more, next.shown.every(Boolean));
-      if (moved) dropGlide();
 
       if (slot && next.local < local) {
         // Inline, over the height the stylesheet reserves for the index before it arrives.
@@ -127,6 +161,13 @@ export function useStemFit(root: RefObject<HTMLElement | null>, deps: readonly u
       }
       if (slot) markEdges(slot);
       inner.dataset.fit ??= 'first';
+
+      const still = !live || motionStill();
+      if (moveRows(inner, more ? [...items, more] : items, placed.current, still)) dropGlide();
+      const height = slot?.offsetHeight ?? 0;
+      const before = index.current.slot === slot ? index.current.height : 0;
+      if (slot && !still && height > before + 0.5) unfold(slot, height - before);
+      index.current = { slot, height };
     };
 
     fit();
@@ -136,20 +177,15 @@ export function useStemFit(root: RefObject<HTMLElement | null>, deps: readonly u
     });
 
     const onScroll = () => slot && markEdges(slot);
-    const onEnd = (e: TransitionEvent) => {
-      if (e.propertyName === 'block-size' || e.propertyName === 'height') dropGlide();
-    };
     slot?.addEventListener('scroll', onScroll, { passive: true });
-    inner.addEventListener('transitionend', onEnd);
     const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
-    for (const el of [inner, slot, margin]) if (el) resized?.observe(el);
+    for (const el of [inner, slot, pin]) if (el) resized?.observe(el);
     // The page's index arrives by portal, gains and loses rows, and moves its current row.
     const changed = slot && typeof MutationObserver !== 'undefined' ? new MutationObserver(fit) : null;
     if (slot) changed?.observe(slot, { childList: true, subtree: true, attributeFilter: ['aria-current'] });
     return () => {
       cancelAnimationFrame(frameId);
       slot?.removeEventListener('scroll', onScroll);
-      inner.removeEventListener('transitionend', onEnd);
       resized?.disconnect();
       changed?.disconnect();
     };

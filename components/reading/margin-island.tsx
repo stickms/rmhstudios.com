@@ -4,7 +4,7 @@
  * In the app the margin (components/shell/MarginColumn.tsx) mounts `MarginLists` once the viewport is 1280px or wider, and
  * the lists fetch the Explore data when the browser is idle and fade in. A static article has no app to do that, so the
  * reading island does the same here: below 1280px it does nothing, at 1280px or wider it waits until the browser is idle,
- * puts a mount point after the margin's search field (where the app puts the lists) and renders `MarginLists` into its own
+ * puts a mount point in place of the lists' reserve (where the app puts the lists) and renders `MarginLists` into its own
  * root. It is a plain client render, not a hydration: the server never draws these lists, in either variant.
  *
  * `MarginLists` is its own chunk, fetched only when the margin is displayed, so a phone downloads none of it. Its links
@@ -22,8 +22,8 @@ const whenIdle = (run: () => void) =>
 
 export function mountMarginLists(doc: Document = document): void {
   const margin = doc.querySelector('aside.site-margin');
-  const after = margin?.querySelector('form.site-margin__search');
-  if (!margin || !after) return;
+  const reserve = margin?.querySelector('.site-margin__reserve');
+  if (!margin || !reserve) return;
   const query = window.matchMedia(MARGIN_QUERY);
   let started = false;
 
@@ -34,10 +34,8 @@ export function mountMarginLists(doc: Document = document): void {
     whenIdle(() => {
       void import('@/components/shell/MarginLists').then(({ default: MarginLists }) => {
         const host = doc.createElement('div');
-        // The lists are the margin's own children (`site-margin__group`): the wrapper must not become a box.
-        host.style.display = 'contents';
         host.setAttribute('data-rmh-margin-lists', '');
-        after.after(host);
+        reserve.replaceWith(host);
         createRoot(host).render(
           <ReadingIslandProviders monitor={false}>
             <MarginLists />
