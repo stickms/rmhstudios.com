@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * The two hub routes: old `?tab=` links still land (a Services showcase redirects to its own site, every other tab to
- * its entry's anchor), unknown tabs are dropped, and both pages stay static documents with their own canonical URL.
+ * its entry's anchor), unknown tabs are dropped, and both pages hydrate, with their own canonical URL.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -21,7 +21,7 @@ import { Route as Services } from '@/app/routes/_site/services/index';
 import { SERVICE_TABS, VENTURE_TABS } from '../identities';
 
 type Options = {
-  staticData: { staticDocument?: boolean };
+  staticData?: { staticDocument?: boolean };
   head: () => { links: { rel: string; href: string }[] };
   validateSearch: (s: Record<string, unknown>) => { tab?: string };
   beforeLoad: (a: { search: { tab?: string } }) => void;
@@ -52,8 +52,9 @@ describe('/ventures', () => {
   it('renders the page for an unknown tab rather than redirecting to its fragment', () => {
     for (const tab of ['bogus', '<b>', 'homes']) expect(thrown(v, tab)).toBeUndefined();
   });
-  it('is a static document with its own stylesheets and canonical URL', () => {
-    expect(v.staticData.staticDocument).toBe(true);
+  // A static document ships no script, and the drawer's wheel, swipe and keys are script (use-drawer.ts).
+  it('hydrates, with its own stylesheets and canonical URL', () => {
+    expect(v.staticData?.staticDocument).toBeUndefined();
     const hrefs = v.head().links.map((l) => l.href);
     expect(hrefs).toEqual(expect.arrayContaining(['/hub-chips.css', '/hubs.css', '/ventures.css']));
     expect(v.head().links.some((l) => l.rel === 'canonical' && l.href.endsWith('/ventures'))).toBe(true);
@@ -76,8 +77,9 @@ describe('/services', () => {
   it('renders the page for an unknown tab rather than redirecting to its fragment', () => {
     for (const tab of ['bogus', '<b>', 'rmh-capital']) expect(thrown(s, tab)).toBeUndefined();
   });
-  it('is a static document that loads no font of its own', () => {
-    expect(s.staticData.staticDocument).toBe(true);
+  // Hydrated for the one IntersectionObserver that gives a touch screen the tricks a pointer gets by hovering.
+  it('hydrates, and loads no font of its own', () => {
+    expect(s.staticData?.staticDocument).toBeUndefined();
     const links = s.head().links;
     expect(links.map((l) => l.href)).toEqual(expect.arrayContaining(['/hub-chips.css', '/hubs.css', '/services.css']));
     expect(links.some((l) => l.rel === 'preload')).toBe(false);

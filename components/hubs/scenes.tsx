@@ -1,11 +1,14 @@
 /**
  * The seven scenes of the Ventures drawer: information graphics drawn from true facts of each brand (the six campuses at
  * their real coordinates, a hundred Senate seats, the twelve fields), plus the one found picture (the gold solidus of
- * RMH Capital). Each is `aria-hidden`: the folder's text carries the meaning. Strokes are `pathLength="1"` so the
- * scroll-linked mount in `hubs.css` needs no script; with no `view()` support they are simply drawn.
+ * RMH Capital). Each is `aria-hidden`: the folder's text carries the meaning. They are the print that stands up out of the
+ * folder; the print moves, its drawing does not.
  */
 import { CAMPUS_COORDS, FIELD_CODES } from './data';
 import type { VentureTab } from './identities';
+
+/** Two decimals. The last digits of a sine differ between engines, and a drawing must hydrate as the server drew it. */
+const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** A spike of a neuron's membrane potential (mV), 120 samples: rest, rise, fall, undershoot, recovery. */
 export function actionPotential(): number[] {
@@ -42,7 +45,7 @@ export function hemicycle(): { x: number; y: number; left: boolean }[] {
     const r = 58 + k * 22;
     for (let i = 0; i < n; i++) {
       const a = Math.PI - (i / (n - 1)) * Math.PI;
-      seats.push({ x: 180 + r * Math.cos(a), y: 200 - r * Math.sin(a), a });
+      seats.push({ x: r2(180 + r * Math.cos(a)), y: r2(200 - r * Math.sin(a)), a });
     }
   });
   seats.sort((p, q) => q.a - p.a || p.y - q.y);
@@ -51,7 +54,7 @@ export function hemicycle(): { x: number; y: number; left: boolean }[] {
 
 const plate = (code: string) => {
   const c = CAMPUS_COORDS[code]!;
-  return { x: ((c.lon + 180) / 360) * 1000, y: ((90 - c.lat) / 180) * 500 };
+  return { x: r2(((c.lon + 180) / 360) * 1000), y: r2(((90 - c.lat) / 180) * 500) };
 };
 
 /** Label placement per campus, so the two Atlantic neighbours do not collide. */
@@ -65,12 +68,12 @@ const PIN_LABEL: Record<string, { dx: number; dy: number; anchor: 'start' | 'mid
 };
 
 function Draw(props: React.SVGProps<SVGPathElement>) {
-  return <path pathLength={1} className="hub-draw" {...props} />;
+  return <path {...props} />;
 }
 
 function Capital() {
   return (
-    <img src="/hubs/solidus.webp" alt="" width={360} height={360} loading="lazy" decoding="async" className="hv-coin" />
+    <img src="/hubs/solidus.webp" alt="" width={360} height={360} loading="lazy" decoding="async" className="hv-coin" suppressHydrationWarning />
   );
 }
 
@@ -92,8 +95,7 @@ function Adaptive() {
         stroke="var(--chip-accent)"
         strokeWidth="2"
         strokeLinejoin="round"
-        pathLength={1}
-        className="hub-draw"
+       
       />
       <g className="hv-label" fontSize="12">
         <text x="26" y={y(40) - 6}>
@@ -141,8 +143,7 @@ function Datacenter() {
               fill="none"
               stroke="var(--chip-accent)"
               strokeWidth="3"
-              pathLength={1}
-              className="hub-draw"
+             
             />
             <circle cx={p.x} cy={p.y} r="9" fill="var(--chip-accent)" />
             <text
@@ -230,15 +231,14 @@ function Elections() {
         ) : (
           <rect
             key={i}
-            x={s.x - 4.2}
-            y={s.y - 4.2}
+            x={r2(s.x - 4.2)}
+            y={r2(s.y - 4.2)}
             width="8.4"
             height="8.4"
             fill="none"
             stroke="var(--chip-ink)"
             strokeWidth="1.8"
-            pathLength={1}
-            className="hub-draw"
+           
           />
         ),
       )}
@@ -266,7 +266,7 @@ const CHORDS: [string, string][] = [
 function Research() {
   const at = (i: number, r: number) => {
     const a = -Math.PI / 2 + (i / FIELD_CODES.length) * Math.PI * 2;
-    return { x: 180 + r * Math.cos(a), y: 122 + r * Math.sin(a) };
+    return { x: r2(180 + r * Math.cos(a)), y: r2(122 + r * Math.sin(a)) };
   };
   const idx = (code: string) => FIELD_CODES.findIndex((c) => c === code);
   return (

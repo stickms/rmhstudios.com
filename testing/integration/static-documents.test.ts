@@ -45,7 +45,7 @@ describe('static documents', () => {
 
   it('finds the opted-in routes', () => {
     expect(routes).toEqual(
-      expect.arrayContaining(['/cookies', '/copyright', '/privacy', '/terms', '/quotes', '/ventures', '/services']),
+      expect.arrayContaining(['/cookies', '/copyright', '/privacy', '/terms', '/quotes']),
     );
   });
 

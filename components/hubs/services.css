@@ -1,536 +1,933 @@
-/* /services: a directory page in site inks on the site's paper, in the page column. Linked from the route's head()
-   beside hubs.css (the chip registry, the swatch strip, the focus ring and the scroll mount).
-   Motion of this page: an entry under the pointer inverts (site ink ground, paper type) over 160ms on an ease-out quad,
-   its ad's keyline turns paper and its arrow leans 8px over 120ms; a thumb notch slides 4px out of the edge. The ad
-   motifs stroke in as they enter (hubs.css).
-   Rebar & Rutabaga's ad is the exception, a collage that drifts at rest in its own maximalist scheme (its section
-   below states its motion and cost).
-   Cost: about 11 KB of CSS, 0 KB of script, two pictures (Cars, Fashion; lazy WebP) and Rebar's three cut-outs, seven
-   wordmark outlines (about 22 KB of markup, 9 KB gzipped). No frame loop. Still: no transitions, no slide, nothing sticky, every motif drawn
-   whole. */
+/* /services: a table of eight small things in the page column, two abreast and staggered, one abreast on a phone. Each
+   is drawn in its service's own ground, ink and accent (app/styles/hub-chips.css) in things.tsx. Linked from the
+   route's head() beside hubs.css.
+
+   HOW IT MOVES. A thing at rest does nothing. Under the pointer, under the keyboard's focus, or (with no pointer) when
+   it is scrolled to the reading height (ServicesPage.tsx writes `data-live`), it does its one trick:
+   homes       six paper houses stand up off the map, 45ms apart, on a spring
+   ladder      the time card lifts out of its rack and the last four steps are stamped, 90ms apart
+   rideshare   the car drives to its door: three legs, two corners, the trail filling behind it, 1.25s
+   rebar       the matchbook opens and one match lights
+   med         the badge turns round and swings to rest
+   cars        the slide lifts, straightens and is lit from behind
+   fashion     the dress goes across onto its form
+   exchange    the notes fan out and the two rosettes turn against each other
+   Every one is a transition on transform, translate, rotate, scale or opacity of an element of its own, so it runs on
+   the compositor in Chromium and Firefox, can be cut short anywhere, and goes back the way it came. Timings measured on
+   DISC and Recto / Verso (REFERENCES.md).
+
+   Cost: about 17 KB of CSS and half a KB of script (one IntersectionObserver, touch only); two found pictures (Cars,
+   Fashion) and Rebar's rutabaga, all lazy. No frame loop, no blur, no gradient, nothing painted at rest or in a trick
+   (REFERENCES.md has the numbers). Under Still a thing changes to its other pose at once. */
 
 .hs {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-  column-gap: 12px;
-  margin-block-start: 8px;
+  /* A light spring: 16% over, back under by 3%, at rest by four fifths of its time. */
+  --hs-spring: linear(
+    0, 0.035 2.1%, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.077 20.4%, 1.149 24.3%, 1.163 27%, 1.129 32.8%, 1.051 39.6%,
+    0.991 47%, 0.974 53.8%, 0.997 69.8%, 1.004 83.8%, 1
+  );
   container-type: inline-size;
-  container-name: hs;
+  margin-block-start: 28px;
 }
-.hs-page {
-  grid-column: 1;
-  grid-row: 1;
-  min-inline-size: 0;
-}
-
-/* The running head: the directory's own first line, sentence case in the site's muted ink. */
-.hs-run {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0 0 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--site-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.hs-leader {
-  flex: 1;
-  min-inline-size: 16px;
-  border-block-end: 2px dotted var(--hub-edge);
-  translate: 0 -3px;
-}
-
-.hs-entries {
+.hs-table {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.hs-entry {
-  --e-ink: var(--site-text);
-  --e-ink2: var(--site-text-muted);
-  --e-ground: transparent;
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 200px);
-  gap: 20px;
-  align-items: start;
-  padding: 20px 16px 24px 12px;
-  border-block-start: 3px solid var(--site-text);
-  border-inline-start: 6px solid transparent;
-  color: var(--e-ink);
-  background: var(--e-ground);
-  /* The inverted ground stops inside the 6px start bar, so the focus ring drawn 3px outside it lands on the page. */
-  background-clip: padding-box;
-  scroll-margin-block-start: 12px;
-  transition:
-    background-color var(--hub-dur) var(--hub-ease),
-    color var(--hub-dur) var(--hub-ease);
+  gap: 52px;
 }
-.hs-entry:last-child {
-  border-block-end: 3px solid var(--site-text);
+.hs-item {
+  position: relative;
+  scroll-margin-block-start: 24px;
 }
-/* The entry a `?tab=` or a thumb lands on: a 6px bar on its start edge (a shape, not a colour). */
-.hs-entry:target {
-  border-inline-start-color: var(--site-text);
+@container (min-width: 560px) {
+  .hs-table {
+    grid-template-columns: 1fr 1fr;
+    gap: 44px 32px;
+    padding-block-end: 64px;
+  }
+  /* The second of each pair stands lower, so the eight read as put down by hand and not as a grid of cards. */
+  .hs-item:nth-child(even) {
+    inset-block-start: 64px;
+  }
 }
 
+.hs-thing {
+  display: grid;
+  place-items: center;
+  block-size: 252px;
+}
+.hs-text {
+  margin-block-start: 14px;
+}
 .hs-verb {
   margin: 0;
+  font-size: 24px;
   font-weight: 600;
-  font-size: var(--site-display-4);
-  line-height: var(--site-display-4-leading);
-  letter-spacing: var(--site-display-4-tracking);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.hs-link::after {
-  border-radius: 0;
-}
-
-.hs-listing {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  margin: 2px 0 8px;
-}
-.hs-listing__name {
-  font-size: 19px;
-  line-height: 1.15;
-  color: var(--e-ink);
-}
-.hs-entry .hs-leader {
-  border-block-end-color: var(--hub-edge);
-}
-.hs-path {
-  white-space: nowrap;
-  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--e-ink2);
-}
-.hs-desc {
-  margin: 0;
-  max-inline-size: 44ch;
-  font-size: 16px;
-  line-height: 1.5;
-  text-wrap: pretty;
-  color: var(--e-ink2);
-}
-
-/* The display ad: the destination's chip, mounted with the hub keyline. */
-.hs-ad {
-  display: grid;
-  grid-template-rows: auto auto;
-  background: var(--chip-bg);
-  color: var(--chip-ink);
-  border: 1px solid var(--hub-edge);
-  border-radius: var(--site-radius);
-  overflow: hidden;
-  transition: border-color var(--hub-dur) var(--hub-ease);
-}
-.hs-ad__art {
-  aspect-ratio: 24 / 17;
-  display: grid;
-  place-items: stretch;
-  padding: 10px 12px 4px;
+.hs-verb .hub-link {
   min-block-size: 0;
-}
-.hs-motif {
-  inline-size: 100%;
-  block-size: 100%;
-  min-inline-size: 0;
-  overflow: hidden;
-}
-.hs-ad__art:has(.hs-photo) {
-  position: relative;
-}
-/* Out of flow, so the picture takes the box the aspect ratio gives and never stretches it. */
-.hs-photo {
-  position: absolute;
-  inset: 12px 12px 4px;
-  inline-size: calc(100% - 24px);
-  block-size: calc(100% - 16px);
-  object-fit: cover;
-  display: block;
-}
-/* Cars: the picture in the coach door's arch, a 1px gilt keyline. */
-.hs-ad[data-chip='cars'] .hs-ad__art {
-  padding: 12px 12px 4px;
-}
-.hs-ad[data-chip='cars'] .hs-photo {
-  border: 1px solid var(--chip-accent);
-  border-start-start-radius: 50% 40%;
-  border-start-end-radius: 50% 40%;
-}
-/* Fashion: the picture in a 12px sheet mount with a 1px ink rule. */
-.hs-ad[data-chip='fashion'] .hs-ad__art {
-  padding: 12px 12px 4px;
-}
-.hs-ad[data-chip='fashion'] .hs-photo {
-  outline: 1px solid var(--chip-ink);
-}
-.hs-ad__foot {
-  display: grid;
-  gap: 6px;
-  padding: 8px 12px 10px;
-  border-block-start: 2px solid var(--chip-mark);
-}
-/* In the ad the family name takes its own line under the squares, the same in all seven, so a long name (IBM Plex
-   Sans Condensed) does not wrap one ad out of step with the rest. */
-.hs-ad .hub-swatch-name {
-  flex-basis: 100%;
-  margin-inline-start: 0;
-}
-.hs-ad[data-chip='elections'] .hs-ad__foot {
-  border-block-start-width: 6px;
-}
-.hs-ad__name {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-size: 19px;
-  line-height: 1.15;
-  color: var(--chip-ink);
-}
-.hs-ad__name > span:first-child {
-  min-inline-size: 0;
-}
-.hs-arrow {
-  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
-  font-size: 15px;
-  color: var(--chip-link);
-  transition: translate var(--hub-dur-arrow) var(--hub-ease);
-}
-.hs-entry:dir(rtl) .hs-arrow {
-  scale: -1 1;
-}
-
-/* Hover (a fine pointer only, so a tap on a phone leaves no dark row behind) and keyboard focus: the entry inverts to
-   ink with paper type (18.64:1 Day, 17.16:1 Night); the ad's keyline turns paper; the arrow leans. The ring is the
-   shell's, drawn around the entry (hubs.css). */
-.hs-entry:has(.hs-link:focus-visible) {
-  --e-ink: var(--site-bg);
-  --e-ink2: var(--site-bg);
-  --e-ground: var(--site-text);
-}
-.hs-entry:has(.hs-link:focus-visible) .hs-ad {
-  border-color: var(--site-bg);
-}
-.hs-entry:has(.hs-link:focus-visible) .hs-leader {
-  border-block-end-color: var(--site-bg);
-}
-@media (hover: hover) {
-  .hs-entry:hover {
-    --e-ink: var(--site-bg);
-    --e-ink2: var(--site-bg);
-    --e-ground: var(--site-text);
-  }
-  .hs-entry:hover .hs-ad {
-    border-color: var(--site-bg);
-  }
-  .hs-entry:hover .hs-leader {
-    border-block-end-color: var(--site-bg);
-  }
-  .hs-entry:hover .hs-arrow {
-    translate: 8px 0;
-  }
-  .hs-entry:dir(rtl):hover .hs-arrow {
-    translate: -8px 0;
-  }
-}
-.hs-entry:active {
-  opacity: 0.92;
-}
-
-/* The thumb index: seven half-round notches on the inline-end edge, numbered in entry order. */
-.hs-thumbs {
-  grid-column: 2;
-  grid-row: 1;
-  position: relative;
-}
-.hs-thumbs ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  position: sticky;
-  inset-block-start: 24px;
-  padding-block-start: 28px;
-}
-.hs-thumbs a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 44px;
-  block-size: 44px;
-  margin-block-end: 4px;
-  background: var(--site-text);
-  color: var(--site-bg);
-  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
-  font-weight: 500;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  text-decoration: none;
-  border-start-start-radius: var(--site-radius-pill);
-  border-end-start-radius: var(--site-radius-pill);
-  transition: translate var(--hub-dur) var(--hub-ease);
-}
-@media (hover: hover) {
-  .hs-thumbs a:hover {
-    translate: -4px 0;
-  }
-  .hs-thumbs a:dir(rtl):hover {
-    translate: 4px 0;
-  }
-}
-.hs-thumbs a:focus-visible {
-  outline: 2px solid var(--focus-ring, var(--site-text));
-  outline-offset: 3px;
-}
-.hs-thumbs a:dir(rtl) {
-  border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
-}
-
-/* A narrow column (a phone): one column, the thumb index a strip of 44px squares above the entries. */
-@container hs (max-width: 520px) {
-  .hs-entry {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding: 18px 12px 22px 8px;
-  }
-  .hs-text {
-    display: contents;
-  }
-  .hs-verb {
-    order: 1;
-  }
-  .hs-ad {
-    order: 2;
-  }
-  .hs-ad__art {
-    aspect-ratio: 2 / 1;
-  }
-  .hs-listing {
-    order: 3;
-    margin: 0;
-  }
-  .hs-desc {
-    order: 4;
-  }
-}
-@media (max-width: 600px) {
-  .hs {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .hs-thumbs {
-    grid-column: 1;
-    grid-row: 1;
-    margin-block-end: 16px;
-  }
-  /* Seven 44px squares share the row and wrap rather than scroll: 7 x 44 + 6 x 1 = 314px, inside a 360px phone's
-     318px column. A narrower column wraps to a second row of squares the same size. */
-  .hs-thumbs ol {
-    position: static;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
-    gap: 1px;
-    padding: 0;
-  }
-  .hs-thumbs a,
-  .hs-thumbs a:dir(rtl) {
-    inline-size: 100%;
-    margin: 0;
-    border-radius: var(--site-radius-sm);
-  }
-  .hs-page {
-    grid-column: 1;
-    grid-row: 2;
-  }
-}
-
-/* ── Rebar & Rutabaga, in its maximalist scheme (2026-12-17) ──────────────────────────────────────────────────────────
-   The one ad that is not a mounted chip: the restaurant was redesigned as a loud collage (docs/superpowers/specs/
-   2026-12-17-rebar-rutabaga-maximalist-design.md), so its ad is a piece of that site. A torn ground on a torn hot rim,
-   no keyline and no straight edge; a collage of clashing shapes and three of the house's cut-outs (components/hubs/
-   rebar.tsx) with the nine courses' spheres to scale; blob swatches; a ragged rule over the name. Colours are the
-   scoped `--rrh-*` group in app/styles/hub-chips.css.
-   Motion: every piece drifts at rest on its own clock (seven keyframe paths, durations from 6.1s to 31s that share no
-   factor, half of them alternating), so the collage never visibly repeats. Transform only, each piece its own
-   composited layer (an HTML <svg> or <img>, will-change), so the drift costs no paint and no main-thread time; the ad's
-   collage box is `content-visibility: auto`, so nothing in it is rendered (or animated) while it is off screen.
-   Measured cost: 9 layers, three lazy pictures (28 KB), about 7 KB of markup.
-   Still: nothing moves, and the collage stands as composed. */
-.hs-ad[data-chip='rebar'] {
-  position: relative;
-  isolation: isolate;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  overflow: visible;
-}
-/* The torn hot rim (5.3:1 on the ground; 3.1:1 on Day's page and 6.1:1 on Night's, so the ad stays an object on both)
-   and the torn ground over it. */
-.hs-ad[data-chip='rebar']::before,
-.hs-ad[data-chip='rebar']::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-}
-.hs-ad[data-chip='rebar']::before {
-  inset: -6px -5px -5px -6px;
-  background: var(--rrh-hot);
-  clip-path: polygon(0% 2.2%, 2.5% 2%, 5% 1.4%, 7.5% 1%, 10% 0.5%, 12.5% 2.1%, 15% 0.4%, 17.5% 0.8%, 20% 1.4%, 22.5% 1.9%, 25% 0.9%, 27.5% 0.8%, 30% 2.2%, 32.5% 2.6%, 35% 2.6%, 37.5% 3%, 40% 1.6%, 42.5% 2.8%, 45% 1.9%, 47.5% 1.3%, 50% 2.2%, 52.5% 2.2%, 55% 2%, 57.5% 1.7%, 60% 2.2%, 62.5% 1.5%, 65% 1.1%, 67.5% 2.1%, 70% 0.9%, 72.5% 1.4%, 75% 2%, 77.5% 0.9%, 80% 0.7%, 82.5% 2.5%, 85% 0.9%, 87.5% 1.8%, 90% 1.6%, 92.5% 2.6%, 95% 1%, 97.5% 1.9%, 98.6% 0%, 99.3% 2.5%, 97.4% 5%, 98.7% 7.5%, 98.9% 10%, 100.1% 12.5%, 98.8% 15%, 98.8% 17.5%, 98.8% 20%, 98.8% 22.5%, 97.5% 25%, 97.2% 27.5%, 98.2% 30%, 97.7% 32.5%, 96.5% 35%, 96.8% 37.5%, 97.4% 40%, 96.9% 42.5%, 98% 45%, 97.5% 47.5%, 97.4% 50%, 97.1% 52.5%, 98.8% 55%, 96.9% 57.5%, 96.7% 60%, 97.9% 62.5%, 97.4% 65%, 98.3% 67.5%, 97.5% 70%, 98.7% 72.5%, 97.6% 75%, 97.8% 77.5%, 97.9% 80%, 97.1% 82.5%, 98.4% 85%, 99.1% 87.5%, 97.9% 90%, 97.5% 92.5%, 97.6% 95%, 98.2% 97.5%, 100% 99.8%, 97.5% 98.3%, 95% 99.9%, 92.5% 98.4%, 90% 98.3%, 87.5% 98.3%, 85% 99%, 82.5% 99.6%, 80% 98.5%, 77.5% 98.4%, 75% 97.9%, 72.5% 97.7%, 70% 97.6%, 67.5% 97.3%, 65% 98.2%, 62.5% 98.7%, 60% 97%, 57.5% 99%, 55% 99%, 52.5% 97.5%, 50% 99.3%, 47.5% 98.2%, 45% 98.6%, 42.5% 98.6%, 40% 99.6%, 37.5% 99%, 35% 97.8%, 32.5% 97.8%, 30% 99.6%, 27.5% 97.9%, 25% 99.5%, 22.5% 99.1%, 20% 97.7%, 17.5% 99.6%, 15% 97.6%, 12.5% 99.1%, 10% 98%, 7.5% 97.2%, 5% 97.1%, 2.5% 95.9%, 2% 100%, 3.1% 97.5%, 2.6% 95%, 1.2% 92.5%, 1.8% 90%, 2% 87.5%, 2.6% 85%, 2.5% 82.5%, 2% 80%, 2.2% 77.5%, 1% 75%, 1.7% 72.5%, 2.2% 70%, 2% 67.5%, 0.9% 65%, 1.7% 62.5%, 2.4% 60%, 2.4% 57.5%, 0.3% 55%, 0.5% 52.5%, 2.1% 50%, 1.8% 47.5%, 3% 45%, 3% 42.5%, 2.4% 40%, 1.4% 37.5%, 3.1% 35%, 1.2% 32.5%, 2.2% 30%, 1.2% 27.5%, 2.2% 25%, 2.5% 22.5%, 1.5% 20%, 1.4% 17.5%, 0.9% 15%, 1.9% 12.5%, 2.5% 10%, 1% 7.5%, 1.6% 5%, 2.7% 2.5%);
-}
-.hs-ad[data-chip='rebar']::after {
-  inset: 0;
-  background: var(--chip-bg);
-  clip-path: polygon(0% 1.8%, 2.5% 2.4%, 5% 2.2%, 7.5% 1.6%, 10% 2%, 12.5% 1.3%, 15% 1.6%, 17.5% 2.4%, 20% 2.3%, 22.5% 2.2%, 25% 2.2%, 27.5% 1.6%, 30% 2.9%, 32.5% 1.9%, 35% 2.8%, 37.5% 2.8%, 40% 2.3%, 42.5% 1.8%, 45% 1.1%, 47.5% 1.6%, 50% 1.1%, 52.5% 1.6%, 55% 1.8%, 57.5% 2%, 60% 2.7%, 62.5% 1.6%, 65% 2.5%, 67.5% 1.8%, 70% 1.8%, 72.5% 2.6%, 75% 1.3%, 77.5% 1.3%, 80% 1.5%, 82.5% 0.7%, 85% 1.7%, 87.5% 0.2%, 90% 1.4%, 92.5% 1.6%, 95% 0.2%, 97.5% -0.2%, 98.7% 0%, 98.5% 2.5%, 99.9% 5%, 100% 7.5%, 98.1% 10%, 98.7% 12.5%, 99.4% 15%, 98.4% 17.5%, 99% 20%, 97.3% 22.5%, 98.2% 25%, 98.6% 27.5%, 98.2% 30%, 98.8% 32.5%, 98.2% 35%, 99.1% 37.5%, 99% 40%, 98.4% 42.5%, 99.1% 45%, 98% 47.5%, 99.2% 50%, 98.1% 52.5%, 98.5% 55%, 98.9% 57.5%, 99.8% 60%, 98% 62.5%, 99.5% 65%, 98.8% 67.5%, 99% 70%, 98.7% 72.5%, 99.5% 75%, 98.1% 77.5%, 97.9% 80%, 97.8% 82.5%, 98.7% 85%, 98.7% 87.5%, 97.4% 90%, 97.6% 92.5%, 98.7% 95%, 98.4% 97.5%, 100% 98.6%, 97.5% 97.6%, 95% 97.3%, 92.5% 98.3%, 90% 98.1%, 87.5% 98.7%, 85% 97.5%, 82.5% 97.6%, 80% 98.9%, 77.5% 97.4%, 75% 98.4%, 72.5% 97.2%, 70% 97.8%, 67.5% 97.9%, 65% 98.7%, 62.5% 97.7%, 60% 99.1%, 57.5% 99%, 55% 99.3%, 52.5% 98.5%, 50% 99.8%, 47.5% 98.7%, 45% 97.9%, 42.5% 98.8%, 40% 98.2%, 37.5% 99.1%, 35% 98.1%, 32.5% 98.3%, 30% 99.6%, 27.5% 99.2%, 25% 98.4%, 22.5% 98.2%, 20% 98.2%, 17.5% 97.8%, 15% 97.6%, 12.5% 98.3%, 10% 97.3%, 7.5% 97.1%, 5% 98.1%, 2.5% 97.8%, 3.1% 100%, 2.1% 97.5%, 2.1% 95%, 2.1% 92.5%, 1.3% 90%, 1.3% 87.5%, 1.9% 85%, 1.6% 82.5%, 2% 80%, 1% 77.5%, 1.3% 75%, 1.4% 72.5%, 0.5% 70%, 1.5% 67.5%, 1.1% 65%, 1.2% 62.5%, 1.9% 60%, 1.8% 57.5%, 2% 55%, 2.1% 52.5%, 1.7% 50%, 1.9% 47.5%, 1.3% 45%, 0.9% 42.5%, 1.1% 40%, 1.2% 37.5%, 2% 35%, 2.5% 32.5%, 2.8% 30%, 1.4% 27.5%, 1.6% 25%, 1.6% 22.5%, 1.8% 20%, 2.5% 17.5%, 1.4% 15%, 1.5% 12.5%, 2.3% 10%, 1.9% 7.5%, 2.9% 5%, 1.5% 2.5%);
-}
-.hs-ad[data-chip='rebar'] .hs-ad__art {
-  position: relative;
-  padding: 0;
-}
-.hs-ad[data-chip='rebar'] .hs-ad__foot {
-  position: relative;
-  border-block-start: 0;
-  padding-block-start: 14px;
-}
-/* The rule under the collage, torn: a ragged hot band. */
-.hs-ad[data-chip='rebar'] .hs-ad__foot::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 2px;
-  inset-inline: 8px;
-  block-size: 7px;
-  background: var(--chip-mark);
-  clip-path: polygon(0% 9.1%, 5% 18.9%, 10% 0%, 15% 0.4%, 20% 13.9%, 25% 12.8%, 30% 11.9%, 35% 8.9%, 40% 16%, 45% 17.2%, 50% 19.5%, 55% 13.3%, 60% 34%, 65% 9.1%, 70% 7.3%, 75% 24.1%, 80% 10.4%, 85% 24.2%, 90% 31.6%, 95% 28.6%, 100% 21.2%, 100% 89.6%, 95% 82%, 90% 71.7%, 85% 78.8%, 80% 73.5%, 75% 78.7%, 70% 81%, 65% 98.7%, 60% 83.2%, 55% 92.1%, 50% 91.7%, 45% 74.6%, 40% 91.8%, 35% 71.6%, 30% 90.4%, 25% 67.3%, 20% 88.5%, 15% 68.7%, 10% 93.6%, 5% 89.2%, 0% 93.2%);
-}
-/* The swatches as three lumps (the ground's ringed in its ink), each turned its own way. */
-.hs-ad[data-chip='rebar'] .hub-swatch {
-  inline-size: 15px;
-  block-size: 15px;
-  clip-path: polygon(85.3% 50%, 85.3% 59.5%, 84.7% 70%, 79.7% 79.7%, 69.3% 83.4%, 59.5% 85.4%, 50% 88.6%, 40.6% 85.2%, 29.8% 85%, 19.3% 80.7%, 10.6% 72.7%, 11.4% 60.3%, 11.4% 50%, 15% 40.6%, 18% 31.5%, 22.6% 22.6%, 28.7% 13%, 38.5% 6.9%, 50% 5.9%, 61% 9.1%, 70.6% 14.3%, 79.1% 20.9%, 83.7% 30.5%, 85.9% 40.4%);
-}
-.hs-ad[data-chip='rebar'] .hub-swatch--bg {
-  background: radial-gradient(closest-side, var(--chip-bg) 58%, var(--chip-ink) 62%);
-  box-shadow: none;
-  rotate: 40deg;
-}
-.hs-ad[data-chip='rebar'] .hub-swatch--ink {
-  rotate: 160deg;
-}
-.hs-ad[data-chip='rebar'] .hub-swatch--accent {
-  rotate: 275deg;
-}
-
-/* The collage box: a little larger than the art box, so pieces break over the torn edge. */
-.rrh-ad {
-  position: absolute;
-  inset: -10px -8px -2px -8px;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 216px 140px;
-}
-.rrh-shape,
-.rrh-cut {
-  position: absolute;
-  display: block;
-  pointer-events: none;
-  will-change: transform;
-}
-.rrh-shape {
-  overflow: visible;
-}
-.rrh-cut {
-  block-size: auto;
-}
-.rrh-ad-sheet { inset-inline-start: 6%; inset-block-start: 12%; inline-size: 58%; block-size: 62%; --r: -7deg; fill: var(--rrh-cobalt); }
-.rrh-ad-blob { inset-inline-end: 3%; inset-block-start: 6%; inline-size: 36%; block-size: 50%; --r: 0deg; fill: var(--rrh-cyan); }
-.rrh-ad-splat { inset-inline-start: 30%; inset-block-start: 22%; inline-size: 50%; block-size: 70%; --r: 20deg; fill: var(--rrh-hot); }
-.rrh-ad-ribbon { inset-inline-start: 2%; inset-block-end: 22%; inline-size: 96%; block-size: 16%; --r: -3deg; fill: var(--rrh-lilac); }
-.rrh-ad-slag { inset-inline-start: 9%; inset-block-start: 16%; inline-size: 36%; --r: -4deg; }
-.rrh-ad-burst { inset-inline-end: 24%; inset-block-start: 3%; inline-size: 28%; block-size: 40%; --r: 0deg; fill: var(--rrh-tang); }
-.rrh-ad-io { inset-inline-end: 4%; inset-block-start: 30%; inline-size: 30%; --r: 0deg; }
-.rrh-ad-navet { inset-inline-start: 46%; inset-block-start: -2%; inline-size: 19%; --r: 16deg; }
-.rrh-ad-pearls { inset-inline-start: 3%; inset-block-end: 2%; inline-size: 94%; block-size: 24%; --r: 0deg; }
-.rrh-pearl { fill: var(--rrh-lemon); stroke: var(--rrh-ground); stroke-width: 1.2; }
-.rrh-pearl--big { fill: var(--rrh-acid); }
-
-/* The drift. Seven paths, each with no two steps alike; `--r` is the piece's resting turn. */
-@keyframes rrh-jig {
-  0% { transform: translate(0, 0) rotate(var(--r, 0deg)); }
-  13% { transform: translate(5%, -7%) rotate(calc(var(--r, 0deg) + 8deg)); }
-  37% { transform: translate(-4%, 3%) rotate(calc(var(--r, 0deg) - 5deg)) scale(1.05); }
-  58% { transform: translate(6%, 5%) rotate(calc(var(--r, 0deg) + 3deg)) scale(0.96); }
-  81% { transform: translate(-5%, -3%) rotate(calc(var(--r, 0deg) - 9deg)); }
-  100% { transform: translate(0, 0) rotate(var(--r, 0deg)); }
-}
-@keyframes rrh-drift {
-  0% { transform: translate(0, 0) rotate(var(--r, 0deg)); }
-  22% { transform: translate(-6%, 4%) rotate(calc(var(--r, 0deg) - 3deg)); }
-  49% { transform: translate(3%, 8%) rotate(calc(var(--r, 0deg) + 5deg)); }
-  71% { transform: translate(7%, -2%) rotate(calc(var(--r, 0deg) + 1deg)); }
-  100% { transform: translate(0, 0) rotate(var(--r, 0deg)); }
-}
-@keyframes rrh-spin {
-  0% { transform: rotate(var(--r, 0deg)) scale(1); }
-  31% { transform: rotate(calc(var(--r, 0deg) + 120deg)) scale(1.08, 0.93); }
-  64% { transform: rotate(calc(var(--r, 0deg) + 230deg)) scale(0.94, 1.06); }
-  100% { transform: rotate(calc(var(--r, 0deg) + 360deg)) scale(1); }
-}
-@keyframes rrh-breathe {
-  0% { transform: rotate(var(--r, 0deg)) scale(1, 1); }
-  27% { transform: rotate(calc(var(--r, 0deg) - 6deg)) scale(1.12, 0.9); }
-  52% { transform: rotate(calc(var(--r, 0deg) + 4deg)) scale(0.9, 1.1); }
-  79% { transform: rotate(calc(var(--r, 0deg) + 9deg)) scale(1.06, 1.03); }
-  100% { transform: rotate(var(--r, 0deg)) scale(1, 1); }
-}
-@keyframes rrh-orbit {
-  0% { transform: translate(0, 0) rotate(var(--r, 0deg)); }
-  19% { transform: translate(-9%, -5%) rotate(calc(var(--r, 0deg) - 30deg)); }
-  46% { transform: translate(-3%, 9%) rotate(calc(var(--r, 0deg) - 75deg)); }
-  67% { transform: translate(8%, 6%) rotate(calc(var(--r, 0deg) - 110deg)); }
-  88% { transform: translate(6%, -6%) rotate(calc(var(--r, 0deg) - 150deg)); }
-  100% { transform: translate(0, 0) rotate(calc(var(--r, 0deg) - 180deg)); }
-}
-@keyframes rrh-sway {
-  0% { transform: translate(0, 0) rotate(var(--r, 0deg)); }
-  33% { transform: translate(2%, -10%) rotate(calc(var(--r, 0deg) - 2deg)); }
-  61% { transform: translate(-3%, 6%) rotate(calc(var(--r, 0deg) + 2.5deg)); }
-  100% { transform: translate(1%, -3%) rotate(calc(var(--r, 0deg) - 1deg)); }
-}
-@keyframes rrh-bob {
-  0% { transform: translate(0, 0) rotate(var(--r, 0deg)) scale(1); }
-  29% { transform: translate(-3%, -6%) rotate(calc(var(--r, 0deg) + 14deg)) scale(1.06); }
-  55% { transform: translate(4%, 2%) rotate(calc(var(--r, 0deg) - 10deg)) scale(0.95); }
-  100% { transform: translate(-1%, 5%) rotate(calc(var(--r, 0deg) + 5deg)) scale(1.02); }
-}
-html:not([data-jelly-motion='still']) .rrh-m {
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-}
-html:not([data-jelly-motion='still']) .rrh-ad-sheet { animation-name: rrh-drift; animation-duration: 17.3s; }
-html:not([data-jelly-motion='still']) .rrh-ad-blob { animation-name: rrh-breathe; animation-duration: 7.9s; animation-direction: alternate; }
-html:not([data-jelly-motion='still']) .rrh-ad-splat { animation-name: rrh-spin; animation-duration: 31s; animation-timing-function: linear; }
-html:not([data-jelly-motion='still']) .rrh-ad-ribbon { animation-name: rrh-sway; animation-duration: 11.3s; animation-direction: alternate; }
-html:not([data-jelly-motion='still']) .rrh-ad-slag { animation-name: rrh-jig; animation-duration: 13.7s; animation-direction: reverse; }
-html:not([data-jelly-motion='still']) .rrh-ad-burst { animation-name: rrh-spin; animation-duration: 19.1s; animation-direction: reverse; animation-timing-function: linear; }
-html:not([data-jelly-motion='still']) .rrh-ad-io { animation-name: rrh-orbit; animation-duration: 9.7s; animation-direction: alternate; }
-html:not([data-jelly-motion='still']) .rrh-ad-navet { animation-name: rrh-bob; animation-duration: 6.1s; animation-direction: alternate; }
-html:not([data-jelly-motion='still']) .rrh-ad-pearls { animation-name: rrh-sway; animation-duration: 8.9s; animation-delay: -3s; animation-direction: alternate-reverse; }
-
-/* The still path: states switch at once, nothing slides, nothing sticks. */
-html[data-jelly-motion='still'] .hs-thumbs ol {
   position: static;
 }
-html[data-jelly-motion='still'] :is(.hs-entry, .hs-ad, .hs-arrow, .hs-thumbs a) {
-  transition: none;
+.hs-verb .hub-link::after {
+  inset: -8px;
 }
-html[data-jelly-motion='still'] .hs-thumbs a:hover,
-html[data-jelly-motion='still'] .hs-entry:hover .hs-arrow {
-  translate: none;
+.hs-arrow {
+  display: inline-block;
+  margin-inline-start: 0.3em;
+  transition: translate var(--hub-dur-arrow) var(--hub-ease);
+}
+[dir='rtl'] .hs-arrow {
+  scale: -1 1;
+}
+.hs-item:is(:hover, :focus-within) .hs-arrow {
+  translate: 6px 0;
+}
+[dir='rtl'] .hs-item:is(:hover, :focus-within) .hs-arrow {
+  translate: -6px 0;
+}
+.hs-desc {
+  margin: 6px 0 0;
+  max-inline-size: 42ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--site-text-muted);
+  text-wrap: pretty;
+}
+
+/* ── What every thing shares ─────────────────────────────────────────────────────────────────────────────────────── */
+
+.th {
+  position: relative;
+  inline-size: 288px;
+  block-size: 248px;
+  /* A thing is a thing: it is not mirrored in Arabic. */
+  direction: ltr;
+  /* A card's cut edge, and the flat shadow it drops on the table. Flat, since a blurred one on a moving layer is drawn
+     again every frame in Firefox. */
+  --edge: color-mix(in oklab, var(--chip-bg) 70%, var(--chip-ink));
+  --paper-edge: color-mix(in oklab, var(--hub-paper) 78%, var(--hub-paper-ink));
+  --cast: 2px 4px 0 rgb(var(--hub-shadow) / 0.13);
+}
+:where(.th svg:not(.hub-wm__art)) {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  fill: none;
+}
+.th p {
+  margin: 0;
+}
+.th text {
+  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+}
+
+/* ── Homes ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.th-homes {
+  /* Where the map is seen from. Every face of every house carries the whole of it in its own transform, and the faces
+     are laid back to front by the document's order: no shared 3D context, since Firefox cuts the planes in one along
+     each other and leaves hairlines across the walls. */
+  --cam: translate(144px, 109px) rotateX(56deg) rotateZ(36deg) scale3d(1.3, 1.3, 1.3) translate(-96px, -75px);
+}
+.th-map {
+  position: absolute;
+  left: 0;
+  top: 0;
+  inline-size: 192px;
+  block-size: 150px;
+  transform-origin: 0 0;
+  transform: var(--cam);
+  transition: transform 720ms var(--hub-in);
+}
+.th-map__land {
+  fill: var(--chip-bg);
+  stroke: var(--edge);
+}
+.th-map__park {
+  fill: color-mix(in oklab, var(--chip-accent) 26%, var(--chip-bg));
+}
+.th-map__road {
+  stroke: var(--hub-paper);
+  stroke-width: 11;
+}
+.th-map__line {
+  stroke: color-mix(in oklab, var(--chip-bg) 60%, var(--chip-ink));
+  stroke-dasharray: 5 5;
+}
+.th-map__fold {
+  stroke: color-mix(in oklab, var(--chip-bg) 84%, var(--chip-ink));
+}
+.th-house {
+  --near: var(--hub-paper);
+  --side: color-mix(in oklab, var(--hub-paper) 84%, var(--chip-ink));
+  --roof: color-mix(in oklab, var(--chip-ink) 82%, var(--hub-paper));
+  --roof-far: color-mix(in oklab, var(--chip-ink) 94%, var(--hub-paper));
+  /* Folded flat into the map; how far it stands up is what the trick changes. */
+  --up: 0.02;
+  --stand: var(--cam) translate(var(--x), var(--y)) scale3d(1, 1, var(--up));
+}
+/* The one that is found: it is standing already. */
+.th-house[data-found] {
+  --near: color-mix(in oklab, var(--chip-accent) 78%, var(--hub-paper));
+  --side: var(--chip-accent);
+  --up: 1;
+}
+.th-house i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transition: transform 260ms var(--hub-arc);
+}
+.th-wall {
+  inline-size: var(--w);
+  block-size: var(--wall);
+  background: var(--near);
+  transform: var(--stand) translate3d(0, var(--d), 0) rotateX(90deg);
+}
+.th-side {
+  inline-size: var(--gable);
+  block-size: var(--d);
+  background: var(--side);
+  clip-path: polygon(0 0, var(--wall) 0, 100% 50%, var(--wall) 100%, 0 100%);
+  transform: var(--stand) translate3d(var(--w), 0, 0) rotateY(-90deg);
+}
+/* A roof overhangs its walls by 2px at each end and a little at the eaves, so no edge of a wall shows past it. */
+.th-roof {
+  inline-size: calc(var(--w) + 4px);
+  block-size: calc(var(--slope) + 1.5px);
+  background: var(--roof);
+}
+.th-roof--near {
+  transform: var(--stand) translate3d(-2px, calc(var(--d) / 2), var(--gable)) rotateX(calc(var(--tilt) * -1));
+}
+.th-roof--far {
+  background: var(--roof-far);
+  transform: var(--stand) translate3d(-2px, 0, var(--wall)) rotateX(var(--tilt));
+}
+.th-name {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 7px 11px 8px;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--chip-ink);
+  background: var(--chip-bg);
+  border: 1px solid var(--edge);
+  border-radius: var(--hub-cut-paper);
+}
+
+/* ── RMHLadder ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.th-card {
+  position: absolute;
+  left: 76px;
+  top: 76px;
+  inline-size: 136px;
+  block-size: 170px;
+  rotate: -1.5deg;
+  transition:
+    translate 640ms var(--hub-in),
+    rotate 640ms var(--hub-in);
+}
+.th-card__face {
+  fill: var(--hub-paper);
+  stroke: var(--paper-edge);
+}
+.th-card__hole {
+  fill: color-mix(in oklab, var(--hub-paper) 70%, var(--hub-paper-ink));
+}
+.th-card__rule {
+  stroke: color-mix(in oklab, var(--chip-accent) 34%, var(--hub-paper));
+}
+.th-card__rule--head {
+  stroke: var(--chip-accent);
+  stroke-width: 2;
+}
+.th-card__no {
+  font-size: 11px;
+  fill: var(--hub-paper-muted);
+}
+.th-stamp {
+  position: absolute;
+  left: calc(44px + var(--n) * 3px);
+  top: calc(33px + var(--n) * 17px);
+  inline-size: 46px;
+  block-size: 7px;
+  border-radius: var(--hub-cut-paper);
+  background: var(--chip-ink);
+  rotate: calc((var(--n) - 3) * -0.7deg);
+}
+/* The seventh is the offer. */
+.th-stamp:last-child {
+  left: 43px;
+  top: calc(31px + 6 * 17px);
+  inline-size: 78px;
+  block-size: 11px;
+  background: var(--chip-accent);
+}
+.th-stamp:not([data-done]) {
+  opacity: 0;
+  scale: 1.5;
+  transition:
+    opacity 80ms linear,
+    scale 160ms var(--hub-in);
+}
+.th-rack {
+  position: absolute;
+  left: 58px;
+  bottom: 2px;
+  inline-size: 172px;
+  block-size: 92px;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+  color: var(--chip-ink);
+  background: var(--chip-bg);
+  border: 1px solid var(--edge);
+  border-radius: var(--hub-cut-paper) var(--hub-cut-paper) var(--hub-cut-fold) var(--hub-cut-fold);
+  box-shadow: var(--cast);
+}
+.th-rack::before {
+  content: '';
+  position: absolute;
+  inset: 5px 6px auto;
+  block-size: 1px;
+  background: var(--edge);
+}
+
+/* ── Rideshare ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.th-town {
+  position: absolute;
+  left: 12px;
+  top: 32px;
+  inline-size: 264px;
+  block-size: 184px;
+  overflow: hidden;
+  background: var(--chip-bg);
+  border: 1px solid var(--hub-edge);
+  border-radius: var(--hub-cut-fold);
+  box-shadow: var(--cast);
+  rotate: -3deg;
+  transition: rotate 720ms var(--hub-in);
+}
+.th-town__block {
+  fill: color-mix(in oklab, var(--chip-bg) 84%, var(--chip-accent));
+}
+.th-town__from,
+.th-town__to {
+  stroke: var(--chip-accent);
+  stroke-width: 1.5;
+  fill: var(--chip-bg);
+}
+.th-town__to {
+  fill: var(--chip-accent);
+}
+/* The trail: three legs that fill as the car passes along them. Each leg's delay is the legs before it; the base rule
+   holds the way back, which runs the same legs in the other order. */
+.th-trail {
+  position: absolute;
+  background: var(--chip-accent);
+  transition: scale 260ms linear;
+}
+.th-trail--a {
+  left: 28px;
+  top: 143px;
+  inline-size: 109px;
+  block-size: 3px;
+  scale: 0 1;
+  transform-origin: 0 50%;
+  transition-delay: 330ms;
+}
+.th-trail--b {
+  left: 135px;
+  top: 61px;
+  inline-size: 3px;
+  block-size: 85px;
+  scale: 1 0;
+  transform-origin: 50% 100%;
+  transition-delay: 170ms;
+  transition-duration: 160ms;
+}
+.th-trail--c {
+  left: 135px;
+  top: 61px;
+  inline-size: 98px;
+  block-size: 3px;
+  scale: 0 1;
+  transform-origin: 0 50%;
+  transition-duration: 170ms;
+}
+.th-go-a,
+.th-go-b,
+.th-go-c {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: translate 260ms linear;
+}
+.th-go-a {
+  transition-delay: 330ms;
+}
+.th-go-b {
+  transition-duration: 160ms;
+  transition-delay: 170ms;
+}
+.th-go-c {
+  transition-duration: 170ms;
+}
+/* The two corners: a quarter turn against the wheel, then back. */
+.th-turn {
+  inline-size: 34px;
+  block-size: 18px;
+  transition: rotate 90ms linear;
+}
+.th-turn--a {
+  position: absolute;
+  left: 11px;
+  top: 135px;
+  transition-delay: 290ms;
+}
+.th-turn--b {
+  transition-delay: 125ms;
+}
+.th-cab__body {
+  fill: var(--chip-accent);
+  stroke: var(--chip-bg);
+  stroke-width: 1.5;
+}
+.th-cab__glass {
+  fill: var(--chip-bg);
+}
+.th-town__name {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--chip-ink);
+}
+
+/* ── Rebar & Rutabaga ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.th-book {
+  position: absolute;
+  left: 66px;
+  top: 92px;
+  inline-size: 156px;
+  block-size: 146px;
+  rotate: 3deg;
+  transition: rotate 720ms var(--hub-in);
+}
+.th-book__back {
+  position: absolute;
+  inset: 0;
+  background: var(--rrh-cobalt);
+  border-radius: var(--hub-cut-card) var(--hub-cut-card) var(--hub-cut-paper) var(--hub-cut-paper);
+  box-shadow: var(--cast);
+}
+.th-comb {
+  inset: 4px 4px auto;
+  inline-size: 148px;
+  block-size: 128px;
+}
+.th-comb__sticks {
+  stroke: var(--rrh-lemon);
+  stroke-width: 5;
+}
+.th-comb__head {
+  fill: var(--rrh-hot);
+}
+.th-comb__head--lit {
+  fill: var(--rrh-tang);
+}
+.th-flame {
+  inset: auto;
+  left: calc(4px + var(--at) - 20px);
+  top: -34px;
+  inline-size: 40px;
+  block-size: 60px;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  scale: 0.2;
+  transition:
+    opacity 90ms linear,
+    scale 160ms var(--hub-in);
+}
+.th-flame__out {
+  fill: var(--rrh-tang);
+}
+.th-flame__in {
+  fill: var(--rrh-lemon);
+}
+.th-book__foot {
+  position: absolute;
+  inset: auto -1px -1px;
+  block-size: 30px;
+  background: var(--rrh-ground);
+  border: 1px solid var(--rrh-lilac);
+  border-radius: 0 0 var(--hub-cut-card) var(--hub-cut-card);
+}
+/* The striking strip. */
+.th-book__foot::after {
+  content: '';
+  position: absolute;
+  inset: 9px 8px 8px;
+  background: var(--rrh-hot);
+}
+.th-cover {
+  position: absolute;
+  inset: -1px -1px 24px;
+  transform-style: preserve-3d;
+  transform-origin: 50% 0;
+  transform: perspective(700px) rotateX(9deg);
+  transition: transform 520ms var(--hub-hinge);
+}
+.th-cover__out,
+.th-cover__in {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--hub-cut-card) var(--hub-cut-card) var(--hub-cut-paper) var(--hub-cut-paper);
+  backface-visibility: hidden;
+}
+.th-cover__out {
+  background: var(--rrh-ground);
+}
+.th-cover__in {
+  background: var(--rrh-acid);
+  transform: rotateX(180deg);
+  border-radius: var(--hub-cut-paper) var(--hub-cut-paper) var(--hub-cut-card) var(--hub-cut-card);
+}
+.th-cover__burst {
+  inset: -30px auto auto 34px;
+  inline-size: 134px;
+  block-size: 134px;
+  fill: var(--rrh-hot);
+}
+.th-cover__navet {
+  position: absolute;
+  right: 26px;
+  top: -14px;
+  inline-size: 60px;
+  block-size: auto;
+  rotate: 18deg;
+}
+.th-cover__name {
+  position: absolute;
+  inset: auto 0 10px 11px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--rrh-lemon);
+}
+
+/* ── Med Schools ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.th-hang {
+  position: absolute;
+  left: 76px;
+  top: -8px;
+  inline-size: 136px;
+  block-size: 250px;
+  transform-origin: 50% 0;
+  rotate: 5deg;
+  transition: rotate 1500ms var(--hs-spring);
+}
+.th-strap {
+  position: absolute;
+  left: 57px;
+  top: 0;
+  inline-size: 22px;
+  block-size: 84px;
+  background: var(--chip-accent);
+  border-radius: var(--hub-cut-fold) var(--hub-cut-fold) var(--hub-cut-paper) var(--hub-cut-paper);
+}
+.th-strap::after {
+  content: '';
+  position: absolute;
+  inset: auto 4px -11px;
+  block-size: 14px;
+  background: var(--hub-edge);
+  border-radius: var(--hub-cut-paper) var(--hub-cut-paper) var(--hub-cut-fold) var(--hub-cut-fold);
+}
+.th-nail {
+  position: absolute;
+  left: 139px;
+  top: -2px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--chip-bg);
+  border: 1px solid var(--chip-ink);
+}
+.th-badge {
+  position: absolute;
+  left: 0;
+  top: 76px;
+  inline-size: 136px;
+  block-size: 170px;
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateY(0deg);
+  transition: transform 760ms var(--hub-hinge);
+}
+.th-badge__side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--chip-bg);
+  border: 1px solid var(--edge);
+  border-radius: var(--hub-cut-fold);
+  backface-visibility: hidden;
+}
+.th-badge__side--back {
+  background: var(--chip-accent);
+  transform: rotateY(180deg);
+}
+.th-badge__slot {
+  position: absolute;
+  left: 49px;
+  top: 8px;
+  inline-size: 36px;
+  block-size: 7px;
+  border-radius: var(--hub-cut-card);
+  background: color-mix(in oklab, var(--chip-bg) 60%, var(--chip-ink));
+}
+.th-badge__art {
+  inset: 26px 7px auto;
+  inline-size: 120px;
+  block-size: 92px;
+}
+.th-badge__who {
+  fill: color-mix(in oklab, var(--chip-accent) 24%, var(--chip-bg));
+}
+.th-badge__scope {
+  stroke: var(--chip-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.th-badge__name {
+  position: absolute;
+  inset: 118px 0 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: var(--chip-ink);
+  background: var(--chip-bg);
+  border-block-start: 3px solid var(--chip-accent);
+}
+.th-badge__year {
+  inset: 32px 7px auto;
+  inline-size: 120px;
+  block-size: 120px;
+}
+.th-badge__tick {
+  stroke: var(--chip-bg);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.th-badge__tick--now {
+  stroke-width: 9;
+}
+.th-badge__no {
+  font-size: 21px;
+  fill: var(--chip-bg);
+}
+
+/* ── Cars ────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.th-lamp {
+  position: absolute;
+  left: 34px;
+  top: 12px;
+  inline-size: 220px;
+  block-size: 220px;
+  border-radius: 50%;
+  background: var(--chip-accent);
+  opacity: 0;
+  scale: 0.72;
+  transition:
+    scale 560ms var(--hub-in),
+    opacity 220ms linear;
+}
+.th-slide {
+  position: absolute;
+  left: 42px;
+  top: 24px;
+  inline-size: 204px;
+  block-size: 196px;
+  background: var(--hub-paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--hub-cut-fold);
+  box-shadow: var(--cast);
+  rotate: -8deg;
+  transition:
+    translate 560ms var(--hub-in),
+    rotate 560ms var(--hub-in);
+}
+.th-slide__film {
+  position: absolute;
+  inset: 32px 14px auto;
+  block-size: 120px;
+  overflow: hidden;
+  border-radius: var(--hub-cut-card);
+  background: var(--chip-bg);
+}
+.th-slide__film img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.th-slide__dark {
+  position: absolute;
+  inset: 0;
+  background: var(--chip-bg);
+  opacity: 0.52;
+  transition: opacity 420ms linear;
+}
+.th-slide__name {
+  position: absolute;
+  inset: auto auto 13px 15px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--chip-bg);
+}
+/* The dot that says which way up it goes in the projector. */
+.th-slide__dot {
+  position: absolute;
+  right: 14px;
+  bottom: 13px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--chip-accent);
+}
+
+/* ── Fashion ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.th-form {
+  inset: 8px auto auto 24px;
+  inline-size: 104px;
+  block-size: 232px;
+}
+.th-form__stand {
+  stroke: var(--hub-edge);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.th-form__body {
+  fill: var(--chip-bg);
+  stroke: var(--edge);
+}
+.th-form__seam {
+  stroke: color-mix(in oklab, var(--chip-bg) 78%, var(--chip-ink));
+  stroke-dasharray: 3 3;
+}
+.th-dress {
+  position: absolute;
+  left: 24px;
+  top: 20px;
+  inline-size: 104px;
+  block-size: 174px;
+  translate: 142px 12px;
+  rotate: 11deg;
+  transition:
+    translate 640ms var(--hub-in),
+    rotate 640ms var(--hub-in);
+}
+.th-dress__paper {
+  fill: var(--hub-paper);
+  stroke: var(--paper-edge);
+  stroke-linejoin: round;
+}
+.th-dress__edge {
+  stroke: var(--hub-paper);
+  stroke-width: 7;
+}
+.th-dress__cloth {
+  position: absolute;
+  inset: 0;
+  inline-size: 104px;
+  block-size: 174px;
+  max-inline-size: none;
+  object-fit: cover;
+}
+.th-label {
+  position: absolute;
+  right: 12px;
+  bottom: 4px;
+  padding: 6px 10px 7px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--chip-ink);
+  background: var(--chip-bg);
+}
+
+/* ── RMexcHange ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.th-note {
+  --bill: color-mix(in oklab, var(--chip-accent) 30%, var(--hub-paper));
+  position: absolute;
+  left: 16px;
+  top: 74px;
+  inline-size: 256px;
+  block-size: 122px;
+  overflow: hidden;
+  color: var(--chip-bg);
+  background: var(--bill);
+  border: 1px solid color-mix(in oklab, var(--bill) 60%, var(--chip-bg));
+  border-radius: var(--hub-cut-paper);
+  box-shadow: var(--cast);
+  transform-origin: 12% 130%;
+  rotate: calc(-4deg + var(--n) * 2.5deg);
+  transition: rotate 720ms var(--hub-in);
+}
+.th-note__frame {
+  stroke: color-mix(in oklab, var(--chip-bg) 70%, var(--chip-accent));
+}
+.th-note__up,
+.th-note__down {
+  stroke: var(--chip-bg);
+}
+.th-note__down {
+  fill: var(--chip-bg);
+}
+.th-rosette {
+  inset: 11px auto auto 12px;
+  inline-size: 98px;
+  block-size: 98px;
+  stroke: color-mix(in oklab, var(--chip-accent) 55%, var(--chip-bg));
+  stroke-width: 0.8;
+  transition: rotate 1600ms var(--hub-in);
+}
+.th-rosette--under {
+  rotate: 8deg;
+}
+.th-note__name {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  font-size: 19px;
+  line-height: 1;
+}
+
+/* ── THE TRICKS ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.hs-item:is(:hover, :focus-within, [data-live]) {
+  .th-homes {
+    --cam: translate(144px, 113px) rotateX(56deg) rotateZ(30deg) scale3d(1.3, 1.3, 1.3) translate(-96px, -75px);
+  }
+  .th-house {
+    --up: 1;
+  }
+  .th-house i {
+    transition: transform 900ms var(--hs-spring) calc(var(--n) * 45ms);
+  }
+
+  .th-card {
+    translate: 0 -76px;
+    rotate: 2deg;
+  }
+  .th-stamp:not([data-done]) {
+    opacity: 1;
+    scale: 1;
+    transition-delay: calc(90ms + var(--n) * 90ms);
+  }
+
+  .th-town {
+    rotate: 0deg;
+  }
+  .th-trail--a {
+    scale: 1 1;
+    transition: scale 520ms var(--hub-pull-away);
+  }
+  .th-trail--b {
+    scale: 1 1;
+    transition: scale 260ms linear 520ms;
+  }
+  .th-trail--c {
+    scale: 1 1;
+    transition: scale 480ms var(--hub-pull-up) 780ms;
+  }
+  .th-go-a {
+    translate: 108px 0;
+    transition: translate 520ms var(--hub-pull-away);
+  }
+  .th-go-b {
+    translate: 0 -82px;
+    transition: translate 260ms linear 520ms;
+  }
+  .th-go-c {
+    translate: 84px 0;
+    transition: translate 480ms var(--hub-pull-up) 780ms;
+  }
+
+  .th-turn--a {
+    rotate: -90deg;
+    transition: rotate 140ms ease-in-out 450ms;
+  }
+  .th-turn--b {
+    rotate: 90deg;
+    transition: rotate 140ms ease-in-out 710ms;
+  }
+
+  .th-book {
+    rotate: -2deg;
+  }
+  .th-cover {
+    transform: perspective(700px) rotateX(146deg);
+  }
+  .th-flame {
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity 60ms linear 420ms,
+      scale 900ms var(--hs-spring) 420ms;
+  }
+
+  .th-hang {
+    rotate: -3deg;
+  }
+  .th-badge {
+    transform: perspective(900px) rotateY(180deg);
+  }
+
+  .th-lamp {
+    opacity: 1;
+    scale: 1;
+  }
+  .th-slide {
+    translate: 0 -6px;
+    rotate: 0deg;
+  }
+  .th-slide__dark {
+    opacity: 0;
+  }
+
+  .th-dress {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+
+  .th-note {
+    rotate: calc(-10deg + var(--n) * 12deg);
+  }
+  .th-rosette {
+    rotate: 76deg;
+  }
+  .th-rosette--under {
+    rotate: -76deg;
+  }
+}
+
+/* STILL: the other pose, at once. */
+html[data-jelly-motion='still'] .hs :is(*, *::before, *::after) {
+  transition: none;
 }
