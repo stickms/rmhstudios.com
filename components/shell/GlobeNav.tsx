@@ -18,7 +18,7 @@ import { pullOffset, pullOpens, swipeStep } from '@/lib/globe/dock-gesture';
 import { tempoScale } from '@/lib/tempo';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useIsBareDocument } from '@/lib/static-document';
-import { aimFromMargin } from './globe-home';
+import { landGlobe } from './globe-home';
 import { globeBlackHole, globeSupernova } from './globe-cosmos';
 import './globe-nav.css';
 
@@ -295,8 +295,10 @@ export function GlobeNav() {
     };
   }, [open, globe]);
 
-  // Opened from the margin (globe-home.ts), its travel to the middle of the window is read before the first frame.
-  useIsoLayoutEffect(() => (open && rootRef.current ? aimFromMargin(rootRef.current) : undefined), [open]);
+  // Pressed on its way across (globe-home.ts), it is in its place before the opening's first frame.
+  useIsoLayoutEffect(() => {
+    if (open && rootRef.current) landGlobe(rootRef.current);
+  }, [open]);
 
   // Focus: into the nav on open, back to the button on close (G7).
   useEffect(() => {

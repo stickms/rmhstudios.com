@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { BookOpen } from 'lucide-react';
 import { useSession } from '@/components/session/session-context';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
 import { exploreApi } from '@/lib/discovery/explore.contract';
 import { marginExploreKey } from '@/lib/discovery/margin-query';
@@ -14,20 +14,34 @@ import { useIdleReady } from '@/hooks/useIdleReady';
 import { useFreshUser } from '@/stores/userDisplayStore';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { FollowButton } from '@/components/feed/explore-rows';
-import { MARGIN_PEOPLE_ROWS, MARGIN_TAG_ROWS } from '@/lib/prepaint/margin-lists';
+import { MARGIN_IDS, MARGIN_ROWS } from '@/lib/prepaint/margin-lists';
+import type { FeedItem } from '@/lib/feed-types';
 import { useRememberMarginLists } from './margin-lists-memory';
 import { MarginListsReserve } from './MarginListsReserve';
+import { MarginSection } from './MarginSection';
+import { MarginToday } from './MarginToday';
 
 type SuggestedUser = ExploreResult['suggestedUsers'][number];
 
 const TTL = 5 * 60_000;
+/** The sections drawn from the Explore payload; Today has a request of its own. */
+const EXPLORE_IDS = MARGIN_IDS.filter((id) => id !== 'today');
+
+/** What a post says, on one line: its words with the line breaks closed up. */
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/** A post fit to be quoted out of its place: it has words, and neither a warning nor a price stands in front of them. */
+const quotable = (post: FeedItem) =>
+  !!post.content?.trim() && !!post.user && !post.isSensitive && !post.contentWarning && !post.locked && !post.deletedAt;
 
 /**
- * The margin's two short lists (Meniscus): what is trending and who to follow, each under a 15/600 heading, rows that
- * take a pool on hover. A person is a 40px avatar, the name, the handle and, when accounts the viewer follows already follow them, one
- * line saying who (owner, 2026-11-13: this replaces L6's "no pictures" for people; a tag still has none). It loads after
- * the main column, once the browser is idle, from the Explore data the old live rail used, and only at a width that
- * displays the margin (MarginColumn).
+ * The margin's own sections, each a title over a few rows of one height: what the member has left to do today, then
+ * samples of what is on the site (tags, posts, people, communities, books). A tag, a community and a book are one line
+ * with their count at its end; a post and a person are two (owner, 2026-12-27: "hashtags are taking up too much vertical
+ * space for simple lines of text", "add more things"). A section with nothing in it is not drawn.
+ *
+ * COST: one request, the Explore payload the lists already read, after the main column and once the browser is idle, and
+ * only at a width that displays the margin (MarginColumn); `MarginToday` asks for one more for a member.
  */
 export default function MarginLists() {
   const { t } = useTranslation('feed');
@@ -50,28 +64,39 @@ export default function MarginLists() {
     staleTime: TTL,
     retry: false,
   });
-  const tags = data?.trendingTags?.slice(0, MARGIN_TAG_ROWS) ?? [];
-  const people = data?.suggestedUsers?.slice(0, MARGIN_PEOPLE_ROWS) ?? [];
-  // Steel M9: fetched after idle, the rows land in the reserve's place and fade in (the headings were already there);
-  // from the shared cache they are just there.
+  const tags = data?.trendingTags?.slice(0, MARGIN_ROWS.tags) ?? [];
+  const posts = data?.hotPosts?.filter(quotable).slice(0, MARGIN_ROWS.posts) ?? [];
+  const people = data?.suggestedUsers?.slice(0, MARGIN_ROWS.people) ?? [];
+  const communities = data?.communities?.slice(0, MARGIN_ROWS.communities) ?? [];
+  const books = data?.libraryDocs?.slice(0, MARGIN_ROWS.library) ?? [];
+  // Fetched after idle, the rows land in the reserve's place and fade in (the titles were already there); from the
+  // shared cache they are just there.
   const arrival = useArrival(!!data);
   // The next page load reserves exactly these rows from its first frame (lib/prepaint/margin-lists.ts).
-  useRememberMarginLists(!!data, tags.length, people.length);
+  useRememberMarginLists(!!data, {
+    tags: tags.length,
+    posts: posts.length,
+    people: people.length,
+    communities: communities.length,
+    library: books.length,
+  });
 
-  // Until the data lands the lists hold their space (MarginColumn draws the same reserve while this chunk loads); a
+  // Until the data lands the sections hold their space (MarginColumn draws the same reserve while this chunk loads); a
   // failed fetch leaves them out.
-  if (!data) return isError ? null : <MarginListsReserve />;
+  if (!data)
+    return (
+      <>
+        <MarginToday />
+        {!isError && <MarginListsReserve only={EXPLORE_IDS} />}
+      </>
+    );
 
   return (
     <>
+      <MarginToday />
       {tags.length > 0 && (
-        <section className="site-margin__group">
-          <h2 className="site-margin__head">
-            {t('trending', {
-              defaultValue: 'Trending',
-            })}
-          </h2>
-          <ul className={cn('site-margin__list', arrival)}>
+        <MarginSection title={t('trending', { defaultValue: 'Trending' })}>
+          <ul className={arrival}>
             {tags.map((entry) => (
               <li key={entry.tag}>
                 <Link to={`/tag/${entry.tag}` as string} className="site-margin__row">
@@ -80,7 +105,7 @@ export default function MarginLists() {
                   <span className="site-margin__row-meta">
                     {t('margin-trend-posts', {
                       count: entry.count,
-                      formatted: fmt.number(entry.count),
+                      formatted: fmt.compact(entry.count),
                       defaultValue_one: '{{formatted}} post',
                       defaultValue_other: '{{formatted}} posts',
                     })}
@@ -89,23 +114,78 @@ export default function MarginLists() {
               </li>
             ))}
           </ul>
-        </section>
+        </MarginSection>
+      )}
+      {posts.length > 0 && (
+        <MarginSection title={t('margin-popular', { defaultValue: 'Popular posts' })}>
+          <ul className={arrival}>
+            {posts.map((post) => (
+              <li key={post.id}>
+                <Link
+                  to={`/u/${post.user!.handle || post.user!.id}/post/${post.id}` as string}
+                  className="site-margin__row"
+                  data-tall=""
+                >
+                  <span className="site-margin__row-text">
+                    <bdi className="site-margin__row-title">{oneLine(post.content!)}</bdi>
+                    <bdi className="site-margin__row-meta">{post.user!.name || post.user!.handle}</bdi>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </MarginSection>
       )}
       {people.length > 0 && (
-        <section className="site-margin__group">
-          <h2 className="site-margin__head">
-            {t('who-to-follow', {
-              defaultValue: 'Who to follow',
-            })}
-          </h2>
-          <ul className={cn('site-margin__list', arrival)}>
+        <MarginSection title={t('who-to-follow', { defaultValue: 'Who to follow' })}>
+          <ul className={arrival}>
             {people.map((person) => (
               <li key={person.id}>
                 <SuggestedPerson person={person} />
               </li>
             ))}
           </ul>
-        </section>
+        </MarginSection>
+      )}
+      {communities.length > 0 && (
+        <MarginSection title={t('margin-communities', { defaultValue: 'Communities' })} to="/communities">
+          <ul className={arrival}>
+            {communities.map((community) => (
+              <li key={community.id}>
+                <Link to={`/c/${community.slug}` as string} className="site-margin__row">
+                  <span aria-hidden className="site-margin__row-icon">
+                    {community.icon || '👥'}
+                  </span>
+                  <bdi className="site-margin__row-title">{community.name}</bdi>
+                  <span className="site-margin__row-meta" aria-hidden>
+                    {fmt.compact(community.memberCount)}
+                  </span>
+                  <span className="sr-only">
+                    {t('member-count', {
+                      count: community.memberCount,
+                      defaultValue_one: '{{count}} member',
+                      defaultValue: '{{count}} members',
+                    })}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </MarginSection>
+      )}
+      {books.length > 0 && (
+        <MarginSection title={t('margin-library', { defaultValue: 'From the library' })} to="/library">
+          <ul className={arrival}>
+            {books.map((book) => (
+              <li key={book.id}>
+                <Link to={`/library/${book.slug}` as string} className="site-margin__row">
+                  <BookOpen aria-hidden />
+                  <bdi className="site-margin__row-title">{book.title}</bdi>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </MarginSection>
       )}
     </>
   );
@@ -151,20 +231,20 @@ function SuggestedPerson({ person }: { person: SuggestedUser }) {
     }
   }
 
-  // The row is the link to the person; Follow is its own control beside it (a button cannot sit inside a link).
+  // The row is the link to the person; Follow is its own control beside it (a button cannot sit inside a link). Two
+  // lines, always: why they are suggested, when there is a why, stands in for the handle.
   return (
-    <div className="site-margin__row site-margin__person">
-      <Link to={`/u/${person.handle || person.id}` as string} className="site-margin__person-link">
-        <UserAvatar src={fresh.image} alt="" size={40} fallbackName={name ?? undefined} fallback="initials" />
-        <span className="site-margin__person-text">
+    <div className="site-margin__row site-margin__person" data-tall="">
+      <Link
+        to={`/u/${person.handle || person.id}` as string}
+        className="site-margin__person-link"
+        title={why ?? undefined}
+      >
+        <UserAvatar src={fresh.image} alt="" size={32} fallbackName={name ?? undefined} fallback="initials" />
+        <span className="site-margin__row-text">
           {/* Isolated, so a Latin name keeps its own order in Arabic chrome. */}
-          <bdi className="site-margin__row-title block truncate">{name}</bdi>
-          {person.handle && (
-            <span className="site-margin__row-meta block truncate">
-              <bdi>@{person.handle}</bdi>
-            </span>
-          )}
-          {why && <span className="site-margin__row-meta block">{why}</span>}
+          <bdi className="site-margin__row-title">{name}</bdi>
+          {(why || person.handle) && <bdi className="site-margin__row-meta">{why ?? `@${person.handle}`}</bdi>}
         </span>
       </Link>
       <FollowButton userId={person.id} size="sm" callbackURL="/" />

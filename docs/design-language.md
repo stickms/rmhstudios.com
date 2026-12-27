@@ -180,8 +180,8 @@ Motion is a design's to choose. What it owes:
   router's pending page giving way) takes ONE fade on its content column (`markRouteArrival`, `route-arrive`): it starts
   at 40% so the frame that swaps the old page out is never blank, and the inner `arrive` fades and the swap reveal stand
   down for that commit so two opacity fades never multiply. A block that mounts late (the library's reading strip) holds
-  its space from the first paint with a reserve of its own shape; where its size varies (the margin's Trending and Who
-  to follow) the server draws the reserve at its largest and a pre-paint step shows the rows this device last saw
+  its space from the first paint with a reserve of its own shape; where its size varies (the margin's sections) the
+  server draws the reserve at its largest and a pre-paint step cuts it to the rows this device last saw
   (`lib/prepaint/margin-lists.ts`), so nothing under it moves when it lands. A block that may turn out empty reserves only what
   this device last saw (the library's Continue reading row draws its covers' placeholders only for a member it has seen
   with books, and otherwise arrives with its own fade; /daily's Connections lists draw the rows they last had,
@@ -283,15 +283,23 @@ and each has its own document.
   232px stem from 1280px, where the places would not all fit beside the bigger ball) sits concentric in the bulb, and in
   Night two hairline rings and an 8% rim echo the sphere; on a short window the bulb rises behind the last places rather
   than being cut. **When the places and the open page's index outgrow the room above the bulb** (owner, 2026-12-27) the
-  globe crosses to the margin, into the specimen's box, and the stem runs its places to its foot (`globe-home.ts`). What
+  globe crosses to the margin's head, under the search row, the margin's sections slide down out of its way, and the
+  stem runs its places to its foot (`globe-home.ts`, `slide.ts`); when the list is short again it all runs back. What
   still does not fit, or a page with no margin, gives places up from the last one into a "More" row; Feed and the place
   on screen always stay, and an index that is still too tall scrolls under its place (`use-stem-fit.ts`, `stem-fit.ts`).
   Rows are 38px pills (44px under a coarse pointer) with a 20px line icon and the focus ring inside
   them; the current one is a pearl droplet (the surface, lifted to 8% ink in Night, inside a 1px rim of ink at 12% with
   a soft top highlight, 600). The places below the four sections are one list in three groups (play, trade, build)
-  opened by a hairline. The margin starts with a search capsule (a glyph, the field and its "/" key) and the account,
-  then the lists (a person with initials when they have no picture, and a quiet Follow pill) and, right under them, the
-  footer links. Pools are mixed over transparent, so a bought theme's glow runs through them. On a phone a 56px bar
+  opened by a hairline. The margin's head never leaves the window: a search capsule (a glyph, the field and
+  its "/" key), the account, and the globe while it is there. Under it the page's own section comes first, then Today
+  (signed in), Trending, Popular posts, Who to follow, Communities and From the library. **A section is a 14px title at
+  600 and its rows, under a hairline across the column** (`MarginSection`); the title is a link with a chevron where the
+  section has a page of its own. A row is one line of 32px with its count at the inline end, or two lines and 48px for a
+  post or a person; a section with nothing to show is not drawn. The sections ride with the page and hold once their
+  foot is in view, so all of them can be reached; the footer links are always the last thing in the column and never
+  stand higher than the window's foot. **The account's menu grows out of the avatar's circle and goes back into it as
+  one shape** (`components/ui/grow-panel.ts`): the panel stands over the trigger with the same picture in the same
+  place, its far edges run out (the width ahead of the height) and the names travel with the edge. Pools are mixed over transparent, so a bought theme's glow runs through them. On a phone a 56px bar
   carries the mark, search, the inbox and the account, and the docked globe sits in a dish of page ground with a soft
   halo, the only shadow in the system; the cookie notice rides above the dish (`--globe-dish-clear`). The mark is the
   studio's flower cut heavy enough for 30px, as a mask in the ground's colour on an ink disc. The primary button is a

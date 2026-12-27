@@ -40,3 +40,21 @@ Ideas only:
 
 Measurements taken: a decision after 10px of travel with a 1.2 axis margin, a 0.998 deceleration rate for the
 projected release, a third of the travel (or 0.6 px/ms) to commit a pull, 72px or 0.5 px/ms to commit a swipe.
+
+## The margin and the account's menu (2026-12-27)
+
+The owner asked for a right column with more in it, each part titled and parted from the next, the globe always in
+reach, the footer always last, and an account menu that is "one contiguous shape" growing out of the avatar. The first
+two were found through the Awwwards MCP and looked at in their gallery previews, not measured. Ideas only:
+
+- Niice (https://niice.nl/, Awwwards): took the strip that stays pinned at the window's end while the page moves beside
+  it. Here only the column's head is pinned (search, account, globe); the rest rides with the page.
+- Anish Soni Portfolio (https://anishdesignn.com/, Awwwards): took the short titled lists, one line to an entry, that
+  read as an index. Not taken: its tabs.
+- Prime Asia Leather (https://primeasialeather.com/, measured earlier for `components/ui/morph-menu.css`): took a
+  trigger that becomes its panel. Ours keeps the avatar still and moves only the far edges.
+- iOS (not a site): the Dynamic Island's growth, one outline whose corner stays full while its sides run out, width
+  first.
+
+Measurements, ours: 32 and 48px rows, a 14px title, 480ms open and 336ms closed for the menu, 540ms for the globe's
+crossing and 420ms for everything it pushes (all after the site's tempo).

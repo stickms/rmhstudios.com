@@ -21,8 +21,8 @@ type Listener = () => void;
 
 function fakeDocument(withMargin = true) {
   const placed: { host: FakeElement }[] = [];
-  const search = { after: (host: FakeElement) => placed.push({ host }) };
-  const margin = { querySelector: (sel: string) => (sel === 'form.site-margin__search' ? search : null) };
+  const reserve = { replaceWith: (host: FakeElement) => placed.push({ host }) };
+  const margin = { querySelector: (sel: string) => (sel === '.site-margin__reserve' ? reserve : null) };
   interface FakeElement {
     style: Record<string, string>;
     attrs: Record<string, string>;
@@ -68,13 +68,12 @@ describe('mountMarginLists', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('renders the lists in a box-less host right after the search field on a wide viewport', async () => {
+  it('renders the lists in place of their reserve on a wide viewport', async () => {
     stubViewport(true);
     const { doc, placed } = fakeDocument();
     mountMarginLists(doc);
     await flush();
     expect(placed).toHaveLength(1);
-    expect(placed[0].host.style.display).toBe('contents');
     expect(placed[0].host.attrs['data-rmh-margin-lists']).toBe('');
     expect(rendered.roots).toHaveLength(1);
     expect(rendered.roots[0].host).toBe(placed[0].host);

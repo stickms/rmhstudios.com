@@ -121,6 +121,12 @@ export interface AnchoredMenuProps {
    * to the room that side actually has), not for its keyboard.
    */
   focusOnOpen?: boolean;
+  /**
+   * The panel stands over its trigger, corner on corner, instead of hanging off it, and plays an opening and a close of
+   * its own: it takes no `data-motion`, and it stays mounted `closeMs` after `open` goes. For a trigger that grows into
+   * its panel (`growPanel`); `panelRef` hands over the panel to play it on.
+   */
+  over?: { closeMs: number; panelRef: (panel: HTMLDivElement | null) => void };
   className?: string;
   children: ReactNode;
 }
@@ -138,6 +144,7 @@ export function AnchoredMenu({
   align = 'end',
   role = 'menu',
   focusOnOpen = true,
+  over,
   className,
   children,
 }: AnchoredMenuProps) {
@@ -153,14 +160,20 @@ export function AnchoredMenu({
   // registry in context and this is a no-op. The third (stacking above the z-50 dialog and
   // its scrim, with pointer events back on the body Radix made inert) is `data-in-dialog`
   // below, styled in anchored-menu.css.
+  const overRef = over?.panelRef;
   const [panelNode, setPanelNode] = useState<HTMLDivElement | null>(null);
-  const setPanel = useCallback((node: HTMLDivElement | null) => {
-    panelRef.current = node;
-    setPanelNode(node);
-  }, []);
+  const setPanel = useCallback(
+    (node: HTMLDivElement | null) => {
+      panelRef.current = node;
+      setPanelNode(node);
+      overRef?.(node);
+    },
+    [overRef],
+  );
   useFocusScopeBranch(panelNode);
   const [inDialog, setInDialog] = useState(false);
 
+  const isOver = !!over;
   const measure = useCallback(() => {
     const panel = panelRef.current;
     const anchor = anchorRef.current;
@@ -196,7 +209,12 @@ export function AnchoredMenu({
     panel.style.setProperty('--anchored-menu-anchor-w', `${Math.round(rect.width)}px`);
 
     const next = resolveAnchoredPlacement({
-      anchor: rect,
+      // Corner on corner it is placed from the left whichever corner that is: `right` is measured from inside the
+      // scrollbar's gutter, which puts a panel that has to match its trigger to the pixel some 10px off.
+      anchor:
+        isOver && align === 'end'
+          ? { top: rect.top, bottom: rect.bottom, left: rect.right - panel.offsetWidth, right: rect.right }
+          : rect,
       panelHeight: natural,
       panelWidth: panel.offsetWidth,
       bounds,
@@ -205,11 +223,11 @@ export function AnchoredMenu({
         height: window.innerHeight,
       },
       side,
-      align,
-      gap: TRIGGER_GAP,
+      align: isOver ? 'start' : align,
+      gap: isOver ? -rect.height : TRIGGER_GAP,
     });
     setPlacement((prev) => (samePlacement(prev, next) ? prev : next));
-  }, [anchorRef, side, align]);
+  }, [anchorRef, side, align, isOver]);
 
   // Resolved in a LAYOUT effect, so the placement React renders with is the
   // real one before anything paints. The last placement is deliberately NOT
@@ -266,7 +284,7 @@ export function AnchoredMenu({
   // The shared bloom (globals.css §7.1) plays on mount and on `data-state`, so
   // all this needs is to stay mounted long enough for the close — and to say
   // which corner it grew out of, which `placement.side` has already decided.
-  const { present, state } = usePopPresence(open);
+  const { present, state } = usePopPresence(open, over?.closeMs);
   // V8: the chrome reflects the menu while it is on screen, and the page again once its close has played.
   useOverlaySignal(Boolean(present));
 
@@ -431,8 +449,8 @@ export function AnchoredMenu({
     ? ({
         top: placement.side === 'bottom' ? placement.offset : undefined,
         bottom: placement.side === 'top' ? placement.offset : undefined,
-        left: align === 'start' ? placement.inset : undefined,
-        right: align === 'end' ? placement.inset : undefined,
+        left: align === 'start' || isOver ? placement.inset : undefined,
+        right: align === 'end' && !isOver ? placement.inset : undefined,
         '--anchored-menu-max-h': `${placement.maxHeight}px`,
       } as CSSProperties)
     : // First pass: mounted so it can be measured, invisible so the unplaced
@@ -468,7 +486,7 @@ export function AnchoredMenu({
             // grows upward out of its trigger.
             data-align={align}
             data-in-dialog={inDialog ? '' : undefined}
-            data-motion="pop"
+            data-motion={over ? undefined : 'pop'}
             data-state={state}
             onKeyDown={onPanelKeyDown}
             // `py-1.5`, no side padding: the rows are plain text with a hover

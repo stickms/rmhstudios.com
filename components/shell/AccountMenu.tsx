@@ -1,25 +1,41 @@
-import { useCallback, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { LogOut, Settings, User, Wallet } from 'lucide-react';
 import { AnchoredMenu } from '@/components/ui/anchored-menu';
 import { useDeviceSignOut } from '@/components/settings/useDeviceSignOut';
+import { growCloseMs, growPanel } from '@/components/ui/grow-panel';
 import { MenuItem, MenuSeparator } from '@/components/ui/menu';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
+import './account-menu.css';
+
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+/** The menu's width (account-menu.css), and the room it keeps from the window's edges. */
+const WIDTH = 248;
+const EDGE = 12;
 
 interface AccountMenuProps {
   open: boolean;
   onClose: () => void;
   anchorRef: RefObject<HTMLElement | null>;
   profileHref: string;
+  /** Who it is: their picture stays in the circle the menu grows from, their name comes out beside it. */
+  name: string;
+  handle?: string | null;
+  image?: string | null;
+  /** The picture's size in the trigger, px. */
+  size: number;
 }
 
 /**
- * The signed-in handle's menu: everything the old top bar's profile panel held (Profile, Wallet, Settings, Sign out),
- * plus the way to the sections the five words do not name. One overlay (S5); a row is an icon and a word, like the
- * post menu's (owner, 2026-11-13).
+ * The account's menu: Profile, Wallet, Settings and Sign out under the member's name. It grows out of the avatar's
+ * circle and goes back into it as one shape (components/ui/grow-panel.ts): the panel stands over the trigger with the
+ * same picture in the same place, so the circle itself opens. It grows toward whichever side has the room: inward from
+ * the margin and the phone's bar, outward from the stem.
  */
-export function AccountMenu({ open, onClose, anchorRef, profileHref }: AccountMenuProps) {
+export function AccountMenu({ open, onClose, anchorRef, profileHref, name, handle, image, size }: AccountMenuProps) {
   const { t } = useTranslation('feed');
   const navigate = useNavigate();
   const signingOut = useRef(false);
@@ -55,6 +71,31 @@ export function AccountMenu({ open, onClose, anchorRef, profileHref }: AccountMe
     }
   }, [navigate, onClose, runDeviceSignOut]);
 
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const [corner, setCorner] = useState<'left' | 'right'>('right');
+  const over = useMemo(() => ({ closeMs: growCloseMs(), panelRef: setPanel }), []);
+  const grown = useRef<ReturnType<typeof growPanel> | null>(null);
+
+  useIsoLayoutEffect(() => {
+    const at = anchorRef.current?.getBoundingClientRect();
+    if (open && at?.width) setCorner(at.right - WIDTH >= EDGE ? 'right' : 'left');
+  }, [open, anchorRef]);
+
+  useIsoLayoutEffect(() => {
+    grown.current?.stop();
+    grown.current = null;
+  }, [panel, corner]);
+
+  // Before the first frame, so the panel is never seen whole and then small.
+  useIsoLayoutEffect(() => {
+    if (!panel) return;
+    const d = anchorRef.current?.offsetWidth || 44;
+    const radius = Number.parseFloat(getComputedStyle(panel).borderRadius) || 20;
+    grown.current ??= growPanel(panel, { d, radius, corner });
+    if (open) grown.current.open();
+    else grown.current.close();
+  }, [open, panel, corner, anchorRef]);
+
   return (
     <>
       {deviceSignOut.dialog}
@@ -65,30 +106,54 @@ export function AccountMenu({ open, onClose, anchorRef, profileHref }: AccountMe
         label={t('shell-account-menu-label', {
           defaultValue: 'Account',
         })}
-        side="top"
-        align="start"
+        side="bottom"
+        align={corner === 'right' ? 'end' : 'start'}
+        over={over}
+        className="account-menu"
       >
-        <MenuItem icon={User} href={profileHref} onClick={onClose}>
-          {t('profile', {
-            defaultValue: 'Profile',
-          })}
-        </MenuItem>
-        <MenuItem icon={Wallet} href={walletHref} onClick={onClose}>
-          {t('nav-wallet', {
-            defaultValue: 'Wallet',
-          })}
-        </MenuItem>
-        <MenuItem icon={Settings} href="/settings" onClick={onClose}>
-          {t('settings', {
-            defaultValue: 'Settings',
-          })}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem icon={LogOut} onClick={signOut}>
-          {t('sign-out', {
-            defaultValue: 'Sign out',
-          })}
-        </MenuItem>
+        <span data-grow="shape" className="account-menu__shape" aria-hidden />
+        <div data-grow="body" className="account-menu__body">
+          <div className="account-menu__head">
+            {/* The trigger's own picture, over it: a press on it closes the menu, as a press on the trigger does. Not a
+                stop for the keyboard or a reader, who have Escape and the trigger's own state. */}
+            <span className="account-menu__face" onPointerDown={onClose} aria-hidden>
+              <UserAvatar src={image ?? undefined} alt="" size={size} fallbackName={name} />
+            </span>
+            <span data-grow="row" className="account-menu__who">
+              <bdi>{name}</bdi>
+              {handle && <bdi>@{handle}</bdi>}
+            </span>
+          </div>
+          <div data-grow="row">
+            <MenuItem icon={User} href={profileHref} onClick={onClose}>
+              {t('profile', {
+                defaultValue: 'Profile',
+              })}
+            </MenuItem>
+          </div>
+          <div data-grow="row">
+            <MenuItem icon={Wallet} href={walletHref} onClick={onClose}>
+              {t('nav-wallet', {
+                defaultValue: 'Wallet',
+              })}
+            </MenuItem>
+          </div>
+          <div data-grow="row">
+            <MenuItem icon={Settings} href="/settings" onClick={onClose}>
+              {t('settings', {
+                defaultValue: 'Settings',
+              })}
+            </MenuItem>
+          </div>
+          <MenuSeparator />
+          <div data-grow="row">
+            <MenuItem icon={LogOut} onClick={signOut}>
+              {t('sign-out', {
+                defaultValue: 'Sign out',
+              })}
+            </MenuItem>
+          </div>
+        </div>
       </AnchoredMenu>
     </>
   );

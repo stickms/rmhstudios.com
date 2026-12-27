@@ -60,6 +60,8 @@ export interface PopPresence<T> {
  * would then mount a NEW node for the close — losing the element the animation
  * was supposed to be continuous with.
  *
+ * `holdMs` is for a panel that plays a close of its own (components/ui/grow-panel.ts) rather than the shared one.
+ *
  * The retained value lives in a REF, not in state, and that is load-bearing.
  * Callers pass things like `contextMenuMessage && pos ? { message, pos } : null`
  * — a fresh object on every render — and a state copy compared by identity would
@@ -68,7 +70,7 @@ export interface PopPresence<T> {
  * the moment the element is finally allowed to go) are state; the value itself
  * is only ever read back, so caching it costs nothing and cannot churn.
  */
-export function usePopPresence<T>(open: T): PopPresence<T> {
+export function usePopPresence<T>(open: T, holdMs: number = POP_COLLAPSE_MS): PopPresence<T> {
   const reduced = useReducedMotion();
   const held = useRef<T | null>(open ? open : null);
   if (open) held.current = open;
@@ -92,11 +94,11 @@ export function usePopPresence<T>(open: T): PopPresence<T> {
       setGone(true);
       return;
     }
-    const timer = window.setTimeout(() => setGone(true), POP_COLLAPSE_MS);
+    const timer = window.setTimeout(() => setGone(true), holdMs);
     // Re-opening inside the close window clears the pending removal, so a fast
     // toggle re-enters the open state on the element that is already there.
     return () => window.clearTimeout(timer);
-  }, [open, gone, reduced]);
+  }, [open, gone, reduced, holdMs]);
 
   return {
     present: open ? open : gone ? null : held.current,

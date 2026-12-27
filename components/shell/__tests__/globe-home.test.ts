@@ -20,14 +20,20 @@ describe('the crossing', () => {
 });
 
 describe('in the margin', () => {
-  it('has the margin\'s own track, sticky offset and height, so the two move as one', () => {
-    expect(css('globe-nav.css')).toMatch(
-      /\[data-globe='margin'\] > \.globe-nav \{[^}]*grid-column: 3;\s*inset-block-start: var\(--margin-stick, 16px\);\s*block-size: var\(--home-h\);/,
-    );
-    expect(css('site-shell.css')).toMatch(/\.site-margin \{[^}]*inset-block-start: var\(--margin-stick, 16px\);/);
+  it('stands in the end track, under the search row, in the head that never leaves the window', () => {
+    expect(css('globe-nav.css')).toMatch(/\[data-globe='margin'\] > \.globe-nav \{[^}]*grid-column: 3;/);
+    expect(css('globe-nav.css')).toMatch(/\[data-globe='margin'\] \.globe-nav__dock \{\s*inset-block: 68px auto;/);
+    const shell = css('site-shell.css');
+    expect(shell).toMatch(/\.site-margin__pin \{[^}]*position: sticky;\s*inset-block-start: 16px;/);
+    expect(shell).toMatch(/--margin-head: 64px;/);
+    expect(shell).toMatch(/\[data-globe='margin'\][^{]*\{[^}]*--margin-head: 196px;/);
   });
 
-  it('takes the specimen\'s box, and the specimen is not displayed, so its engine rests', () => {
-    expect(css('specimen.css')).toMatch(/\[data-globe='margin'\] \.site-margin__specimen > \* \{\s*display: none;/);
+  it('keeps the foot at the bottom of the window however short the sections are', () => {
+    const shell = css('site-shell.css');
+    expect(shell).toMatch(
+      /\.site-margin__body \{[^}]*inset-block-end: 16px;[^}]*min-block-size: calc\(100dvh - var\(--margin-head\) - 16px\);/,
+    );
+    expect(shell).toMatch(/\.site-margin__dock \{[^}]*margin-block-start: auto;/);
   });
 });

@@ -85,13 +85,13 @@ function AuthorRailBody({ user }: { user: AuthorRailUser }) {
   return (
     <section className="site-margin__group">
       <h2 className="site-margin__head">{t('post-author-rail', { defaultValue: 'Author' })}</h2>
-      <div className="site-margin__row site-margin__person">
+      <div className="site-margin__row site-margin__person" data-tall="">
         <Link to={`/u/${user.handle || user.id}` as string} className="site-margin__person-link">
-          <UserAvatar src={user.image ?? undefined} alt="" size={40} fallbackName={name} fallback="initials" />
-          <span className="site-margin__person-text">
-            <bdi className="site-margin__row-title block truncate">{name}</bdi>
+          <UserAvatar src={user.image ?? undefined} alt="" size={32} fallbackName={name} fallback="initials" />
+          <span className="site-margin__row-text">
+            <bdi className="site-margin__row-title">{name}</bdi>
             {user.handle && (
-              <span className="site-margin__row-meta block truncate">
+              <span className="site-margin__row-meta">
                 <bdi>@{user.handle}</bdi>
               </span>
             )}
