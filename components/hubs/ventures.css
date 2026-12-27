@@ -348,7 +348,7 @@
     }
     .hv-item {
       grid-area: 1 / 1;
-      z-index: calc(10 - var(--i));
+      z-index: calc(7 - var(--i));
       pointer-events: none;
     }
     /* A jump to #id must not move the page: the drawer is already in view. */
@@ -449,7 +449,7 @@
        one in front raised. */
     .hv-lip {
       position: relative;
-      z-index: 20;
+      z-index: 8;
       margin: -8px -6px 0;
       block-size: 64px;
       display: flex;

@@ -565,6 +565,7 @@
   inline-size: 10px;
   block-size: 10px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--chip-bg);
   border: 1px solid var(--chip-ink);
 }
@@ -650,6 +651,7 @@
   inline-size: 220px;
   block-size: 220px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--chip-accent);
   opacity: 0;
   scale: 0.72;
@@ -707,6 +709,7 @@
   inline-size: 12px;
   block-size: 12px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--chip-accent);
 }
 
