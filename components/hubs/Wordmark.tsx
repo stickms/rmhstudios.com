@@ -1,22 +1,5 @@
-import { CHIP_FACE, type ChipId } from './identities';
+import type { ChipId } from './identities';
 import { WORDMARK_BOX, WORDMARK_OUTLINES } from './wordmarks/outlines.gen';
-
-/**
- * The swatch strip, the hubs' one ornament: the destination's ground, ink and accent as three squares, then the family
- * its wordmark is drawn in. The squares are decoration; the family name is a brand fact and stays in Latin. No script.
- */
-export function Swatches({ chip }: { chip: ChipId }) {
-  return (
-    <span className="hub-swatches">
-      <span className="hub-swatch hub-swatch--bg" aria-hidden="true" />
-      <span className="hub-swatch hub-swatch--ink" aria-hidden="true" />
-      <span className="hub-swatch hub-swatch--accent" aria-hidden="true" />
-      <span className="hub-swatch-name" dir="ltr">
-        {CHIP_FACE[chip]}
-      </span>
-    </span>
-  );
-}
 
 // The symbol's box starts at the wordmark's top (above the baseline); the <svg> that shows it starts at 0, where its
 // <use> places the symbol, so the two boxes map one to one.

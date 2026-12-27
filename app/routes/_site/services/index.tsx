@@ -7,7 +7,7 @@ import servicesCss from '@/components/hubs/services.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 /**
- * /services: the Services hub, a directory page in the site's own type and inks (components/hubs, design record
+ * /services: the Services hub, a table of eight small things, one a service (components/hubs, design record
  * docs/superpowers/specs/2026-12-07-hubs-page-identities-design.md).
  *
  * The two showcases (RMH Cars, RMH Fashion) are content rather than signposts: they are listed here and live on their own
@@ -15,8 +15,6 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
  * summary tab lands on its entry (`/services#<id>`).
  */
 export const Route = createFileRoute('/_site/services/')({
-  // Static text and links: the first load ships no JavaScript (lib/static-document.ts).
-  staticData: { staticDocument: true },
   head: () => ({
     meta: buildMeta({
       title: 'Services | RMH Studios',

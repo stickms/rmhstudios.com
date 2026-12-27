@@ -25,25 +25,9 @@ const ROOT = process.cwd();
 
 /** keyframe name -> why it exists (owner). */
 export const SANCTIONED: Record<string, string> = {
-  // --- components/hubs/hubs.css: the Services and Ventures hubs ----------------------------------
-  'hub-draw':
-    "a hub chip's drawing strokes in as it scrolls into view; scroll-driven (animation-timeline: view()), which a transition cannot be; off under Still",
-  'hub-swatch':
-    "a hub chip's three swatches fill in turn as it scrolls into view; scroll-driven like hub-draw; off under Still",
-  'rrh-jig':
-    "Rebar & Rutabaga's Services card (components/hubs/services.css): the slag shard; the Services page ships no JS, so its endless uneven motion is a CSS loop a transition cannot run; off under Still",
-  'rrh-drift':
-    "Rebar & Rutabaga's Services card (components/hubs/services.css): the collage sheet; the Services page ships no JS, so its endless uneven motion is a CSS loop a transition cannot run; off under Still",
-  'rrh-spin':
-    "Rebar & Rutabaga's Services card (components/hubs/services.css): the splat and the burst; the Services page ships no JS, so its endless uneven motion is a CSS loop a transition cannot run; off under Still",
-  'rrh-breathe':
-    "Rebar & Rutabaga's Services card (components/hubs/services.css): the blob; the Services page ships no JS, so its endless uneven motion is a CSS loop a transition cannot run; off under Still",
-  'rrh-orbit':
-    "Rebar & Rutabaga's Services card (components/hubs/services.css): Io; the Services page ships no JS, so its endless uneven motion is a CSS loop a transition cannot run; off under Still",
-  'rrh-sway':
-    "Rebar & Rutabaga's Services card (components/hubs/services.css): the ribbon and the pearls; the Services page ships no JS, so its endless uneven motion is a CSS loop a transition cannot run; off under Still",
-  'rrh-bob':
-    "Rebar & Rutabaga's Services card (components/hubs/services.css): the turnip; the Services page ships no JS, so its endless uneven motion is a CSS loop a transition cannot run; off under Still",
+  // --- components/hubs/ventures.css: the Ventures hub ---------------------------------------------
+  'hv-stand':
+    "the front folder's papers stand up out of it once on arrival, 640ms; there is no state before the page exists for a transition to start from; off under Still",
   // --- app/globals.css: site-wide ---------------------------------------------------------------
   arrive: 'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
   'route-arrive':
