@@ -8,9 +8,10 @@ import { FIELDS } from '@/lib/rmh-research/scholar/fields';
 import { VERTICALS } from '@/lib/verticals';
 import { SERVICES, SERVICE_TABS, VENTURES, VENTURE_TABS, type ChipId } from '../identities';
 import { WORDMARK_OUTLINES } from '../wordmarks/outlines.gen';
-import { REBAR_DIAMETERS_MM } from '../motifs';
+import { REBAR_DIAMETERS_MM } from '../things';
 import { CAMPUS_COORDS, FIELD_CODES } from '../data';
 import { actionPotential, hemicycle, raster } from '../scenes';
+import { shutOnTheWay } from '../use-drawer';
 
 const root = join(__dirname, '..');
 const css = readFileSync(join(root, '../../app/styles/hub-chips.css'), 'utf8');
@@ -132,6 +133,21 @@ describe('hub identity registry', () => {
   it('alternates dark and light folders so neighbours never merge', () => {
     const l = VENTURES.map((v) => lum(all[v.chip]!.bg!) > 0.2);
     l.slice(1).forEach((x, i) => expect(x === l[i], `${VENTURES[i + 1]!.id} beside ${VENTURES[i]!.id}`).toBe(false));
+  });
+});
+
+describe('the drawer keeps the folders it only passes shut', () => {
+  const sorted = (s: ReadonlySet<number>) => [...s].sort();
+  it('on the way back into it, with the one it is going to shut until it has stayed', () => {
+    expect(sorted(shutOnTheWay(new Set(), 0, 3))).toEqual([1, 2, 3]);
+    expect(sorted(shutOnTheWay(new Set(), 2, 3))).toEqual([3]);
+  });
+  it('on the way to the front, with the one it is going to open', () => {
+    expect(sorted(shutOnTheWay(new Set([1, 2]), 4, 1))).toEqual([2, 3]);
+    expect(sorted(shutOnTheWay(new Set(), 1, 0))).toEqual([]);
+  });
+  it('leaves the folder in front as it is, and the ones out of the way', () => {
+    expect(sorted(shutOnTheWay(new Set([0, 2]), 2, 4))).toEqual([0, 2, 3, 4]);
   });
 });
 

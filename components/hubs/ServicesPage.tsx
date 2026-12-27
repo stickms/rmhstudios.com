@@ -1,18 +1,40 @@
+import { useEffect, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { SERVICES, type ServiceId } from './identities';
-import { Motif } from './motifs';
-import { Swatches, Wordmark, WordmarkSprite } from './Swatches';
+import { Thing } from './things';
+import { WordmarkSprite } from './Wordmark';
 
 /**
- * /services: a directory page on the site's own paper. Every service is a listing under the verb a person would look
- * it up by, with a display ad that is the destination's chip: its ground, ink, accent and wordmark (hubs.css), mounted
- * with one keyline. Each listing is one link to the service, stretched over the whole entry (`.hub-link`, hubs.css). A
- * thumb index jumps to each listing. No script: the page stays a static document.
+ * Without a pointer there is no hover, so a thing does its trick when it is scrolled to the reading height: the band
+ * from a quarter to half of the way down the screen, about one entry tall.
+ */
+function useScrolledTo(list: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!window.matchMedia('(hover: none)').matches) return;
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) e.target.parentElement!.toggleAttribute('data-live', e.isIntersecting);
+      },
+      { rootMargin: '-25% 0px -50% 0px' },
+    );
+    list.current!.querySelectorAll('.hs-thing').forEach((el) => seen.observe(el));
+    return () => seen.disconnect();
+  }, [list]);
+}
+
+/**
+ * /services: a table of eight small things. Each service is something you could pick up (a pop-up street, a time card, a
+ * matchbook, a banknote; things.tsx), over the verb a person would look it up by and one line about it. The whole entry
+ * is one link (`.hub-link`, hubs.css). Under the pointer, the keyboard's focus or a finger's scroll a thing does its
+ * trick: all of it is CSS transitions on transform and opacity (services.css), so it can be cut short at any moment and
+ * goes back the way it came.
  */
 export function ServicesPage() {
   const { t } = useTranslation(['site', 'feed']);
+  const table = useRef<HTMLOListElement>(null);
+  useScrolledTo(table);
 
   // Spelled out per id: i18next-cli cannot see through a computed key.
   const copy: Record<ServiceId, { verb: string; desc: string }> = {
@@ -75,75 +97,39 @@ export function ServicesPage() {
   };
 
   return (
-    <PageLayout
-      title={t('nav-services', { ns: 'feed', defaultValue: 'Services' })}
-    >
+    <PageLayout title={t('nav-services', { ns: 'feed', defaultValue: 'Services' })}>
       <div className="hs" data-hub="services">
         <WordmarkSprite chips={SERVICES.map((s) => s.chip)} />
-        {/* First in the document, so Tab reaches the index before the entries on a phone, where it sits on top. */}
-        <nav className="hs-thumbs" aria-label={t('services-thumbs', { defaultValue: 'Jump to a listing' })}>
-          <ol>
-            {SERVICES.map((s, i) => (
-              <li key={s.id}>
-                <a href={`#${s.id}`}>
-                  {i + 1}
-                  <span className="hub-vh"> {copy[s.id].verb}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <div className="hs-page">
-          <p className="hs-run">
-            <bdi>{t('services-directory', { defaultValue: 'Directory' })}</bdi>
-            <span className="hs-leader" aria-hidden="true" />
-            <bdi>{t('services-listings', { defaultValue: '{{count}} listings', count: SERVICES.length })}</bdi>
-          </p>
-          <ol className="hs-entries">
-            {SERVICES.map((s) => (
-              <li key={s.id} id={s.id} className="hs-entry">
-                <div className="hs-text">
-                  <h2 className="hs-verb">
-                    <Link
-                      to={s.href}
-                      className="hub-link hs-link"
-                      aria-labelledby={`hs-v-${s.id} hs-n-${s.id}`}
-                      aria-describedby={`hs-d-${s.id}`}
-                    >
-                      <bdi id={`hs-v-${s.id}`}>{copy[s.id].verb}</bdi>
-                    </Link>
-                  </h2>
-                  <p className="hs-listing">
-                    <span id={`hs-n-${s.id}`} className="hs-listing__name" data-chip={s.chip}>
-                      <Wordmark chip={s.chip} name={s.name} />
+        <ol className="hs-table" ref={table}>
+          {SERVICES.map((s) => (
+            <li key={s.id} id={s.id} className="hs-item">
+              <div className="hs-thing" data-chip={s.chip} aria-hidden="true">
+                <Thing id={s.id} />
+              </div>
+              <div className="hs-text">
+                <h2 className="hs-verb">
+                  <Link
+                    to={s.href}
+                    className="hub-link"
+                    aria-labelledby={`hs-v-${s.id} hs-n-${s.id}`}
+                    aria-describedby={`hs-d-${s.id}`}
+                  >
+                    <bdi id={`hs-v-${s.id}`}>{copy[s.id].verb}</bdi>
+                    <span className="hs-arrow" aria-hidden="true">
+                      →
                     </span>
-                    <span className="hs-leader" aria-hidden="true" />
-                    <span className="hs-path" dir="ltr">
-                      {s.href}
+                    <span id={`hs-n-${s.id}`} className="hub-vh">
+                      {s.name}
                     </span>
-                  </p>
-                  <p id={`hs-d-${s.id}`} className="hs-desc">
-                    <bdi>{copy[s.id].desc}</bdi>
-                  </p>
-                </div>
-                <div className="hs-ad" data-chip={s.chip} aria-hidden="true">
-                  <div className="hs-ad__art">
-                    <Motif id={s.id} />
-                  </div>
-                  <div className="hs-ad__foot">
-                    <p className="hs-ad__name">
-                      <span>
-                        <Wordmark chip={s.chip} name={s.name} />
-                      </span>
-                      <span className="hs-arrow">→</span>
-                    </p>
-                    <Swatches chip={s.chip} />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
+                  </Link>
+                </h2>
+                <p id={`hs-d-${s.id}`} className="hs-desc">
+                  <bdi>{copy[s.id].desc}</bdi>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </PageLayout>
   );

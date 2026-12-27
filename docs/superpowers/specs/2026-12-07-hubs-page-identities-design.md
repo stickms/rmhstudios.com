@@ -7,7 +7,26 @@ Base shots (1280 and 390): the designers' baseline shots (not committed) (`hubs-
 `hubs-services-*`, `hubs-sheet-1280.png`, `hubs-sheet-390.png`; `prev-sheet-1280.png` is the seven-plus destinations as they
 look today).
 
-## Read first: the site scheme (2026-12-09), which overrides this document where they differ
+## Read first: a drawer and a table (2026-12-27), which overrides everything below where they differ
+
+The owner found both pages plain and the folders unlike folders. What ships now:
+
+- **`/ventures` is a file drawer.** Seven folders stand one behind another. The front one leans open on its papers: a
+  print (the scene from section 9) and two sheets, each a link to a page inside that venture. The wheel, a swipe, the
+  arrow keys, a tab or the row of small folders turns it (`components/hubs/use-drawer.ts`). Pressing the folder still goes
+  straight to the venture (owner, 2026-12-20). The address keeps the folder in front, so Back returns to it. Without
+  script, under Still and in a window under 600px tall it is a plain list of open folders.
+- **`/services` is a table of eight things** (`components/hubs/things.tsx`), each with one trick under the pointer, under
+  focus, or on a touch screen when it is scrolled to the reading height.
+- **Both pages hydrate.** They were static documents. The drawer's wheel, swipe and keys need script, and so does the
+  touch trigger on `/services`.
+- **Gone:** the swatch strip, the scroll-linked mount, the inverted entries, the thumb index, the collage ad, and the
+  Ventures fact lines, which repeated the sentence above them.
+- **Kept:** the site frame and type, the chip registry, the wordmark outlines, the found pictures and the true data.
+
+References, timings and the measured cost in Firefox and Chromium are in `components/hubs/REFERENCES.md`.
+
+## The site scheme (2026-12-09), which overrides the rest of this document where they differ
 
 Chunk 1 below gave each hub a world of its own (Ventures a warm drawer with a manila label, Services a yellow sheet in
 Work Sans capitals). The art director rejected it: the hubs are RMH Studios' own directory pages, so they take the site

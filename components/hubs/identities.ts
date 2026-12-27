@@ -86,25 +86,3 @@ export const SERVICES: readonly ServiceEntry[] = [
   // Last: it is the one listing in play money, and its dark folder follows Fashion's light one.
   { id: 'rmexchange', chip: 'exchange', href: '/rmexchange', name: 'RMexcHange' },
 ];
-
-/**
- * The family each wordmark is drawn in, named in the chip's swatch strip. A brand fact, not translated. Where a wordmark
- * mixes two faces, the name's face is the one named.
- */
-export const CHIP_FACE: Record<ChipId, string> = {
-  capital: 'Mona Sans',
-  adaptive: 'Fraunces',
-  datacenter: 'IBM Plex Mono',
-  deeplink: 'IM Fell English',
-  pmc: 'Archivo',
-  elections: 'Libre Franklin',
-  research: 'Playfair Display',
-  homes: 'Familjen Grotesk',
-  ladder: 'IBM Plex Sans Condensed',
-  rideshare: 'DM Mono',
-  rebar: 'Bagel Fat One',
-  med: 'DM Sans',
-  cars: 'Marcellus SC',
-  fashion: 'Instrument Serif',
-  exchange: 'DM Sans',
-};

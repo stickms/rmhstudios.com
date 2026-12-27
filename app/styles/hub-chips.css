@@ -15,9 +15,31 @@
   --hub-dur: 160ms;
   --hub-dur-arrow: 120ms;
   --hub-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  /* How a thing moves (measured on DISC and Recto / Verso, components/hubs/REFERENCES.md): coming to rest, falling out of
+     the drawer, crossing the table, turning on a hinge, and a car pulling away and pulling up. */
+  --hub-in: cubic-bezier(0.22, 1, 0.36, 1);
+  --hub-out: cubic-bezier(0.5, 0.02, 0.3, 1);
+  --hub-arc: cubic-bezier(0.65, 0, 0.25, 1);
+  --hub-hinge: cubic-bezier(0.4, 0.12, 0.2, 1);
+  --hub-pull-away: cubic-bezier(0.5, 0, 0.8, 0.7);
+  --hub-pull-up: cubic-bezier(0.2, 0.5, 0.4, 1);
+  /* The corner a thing is cut to: a sheet of paper, a stiff card, a moulded or folded edge, the drawer's own front.
+     The shape of the object, so a theme's radius does not change it. */
+  --hub-cut-paper: 2px;
+  --hub-cut-card: 4px;
+  --hub-cut-fold: 10px;
+  --hub-cut-drawer: 18px;
+  /* Paper: the sheets in a folder (/ventures) and the paper things on the table (/services). A thing's colour, not a
+     theme's, so it is the same by day and by night. Ink on it 16.9:1, muted 5.9:1. */
+  --hub-paper: #fbfaf6;
+  --hub-paper-2: #efece4;
+  --hub-paper-ink: #17181a;
+  --hub-paper-muted: #5d5f63;
+  --hub-shadow: 24 20 12;
 }
 .style-graphite [data-hub] {
   --hub-edge: #6b7480;
+  --hub-shadow: 0 0 0;
 }
 
 /* THE CHIP REGISTRY. Each chip: the destination's page ground (its G1), its main ink, its accent, its muted ink, the
@@ -47,20 +69,15 @@
    `.style-graphite`), and its success green, the colour of a rising price on its screen. */
 [data-chip='exchange'] { --chip-bg: #0a0c0f; --chip-ink: #e9ecef; --chip-accent: #3fb26b; --chip-muted: #949ca7; }
 
-/* Rebar & Rutabaga's clashing palette, beyond the four chip colours, for its collage ad (services.css,
-   components/hubs/rebar.tsx): the restaurant's own `--rr-c-*` values (components/rebar-rutabaga/
-   rebar-rutabaga.css, measured in its site-scheme test). Text sits only on the ground (lemon 16.5:1, candy 9.7:1) or
-   in the ground's ink on acid 16.4:1, hot 5.3:1, cyan 11.8:1, tang 7.2:1, lilac 5.9:1 and lemon 16.5:1; cobalt carries
-   no text. */
+/* Rebar & Rutabaga's clashing palette, beyond the four chip colours, for its matchbook (services.css,
+   components/hubs/things.tsx): the restaurant's own `--rr-c-*` values (components/rebar-rutabaga/
+   rebar-rutabaga.css, measured in its site-scheme test). Text sits only on the ground, in lemon, at 16.5:1. */
 [data-chip='rebar'] {
   --rrh-ground: #1c0430;
   --rrh-acid: #d7ff1f;
   --rrh-lemon: #fff36b;
   --rrh-hot: #ff1f8f;
   --rrh-cobalt: #1238ff;
-  --rrh-cyan: #00e0ff;
   --rrh-tang: #ff7a00;
   --rrh-lilac: #b46bff;
-  --rrh-candy: #ff9ad1;
-  --rrh-mint: #4dffb8;
 }
