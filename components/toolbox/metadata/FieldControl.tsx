@@ -38,7 +38,6 @@ export const FieldControl = memo(function FieldControl({
   const problem =
     value && kind === 'date' && !isValidDate(value) ? 'date' : value && kind === 'place' && !parsePlace(value) ? 'place' : required && !value && !mixed ? 'required' : null;
   const shared = {
-    id,
     value,
     placeholder,
     'aria-invalid': problem ? (true as const) : undefined,
@@ -60,10 +59,11 @@ export const FieldControl = memo(function FieldControl({
       </Select>
     );
   } else if (kind === 'long') {
-    control = <Textarea {...shared} autosize className="min-h-20" onChange={(e) => onChange(field, e.target.value)} />;
+    control = <Textarea id={id} {...shared} autosize className="min-h-20" onChange={(e) => onChange(field, e.target.value)} />;
   } else {
     control = (
       <Input
+        id={id}
         {...shared}
         dir={kind === 'number' || kind === 'date' || kind === 'place' ? 'ltr' : 'auto'}
         inputMode={kind === 'number' ? 'numeric' : undefined}

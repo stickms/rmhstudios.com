@@ -83,6 +83,16 @@ export async function unzipEntry(src: Source, e: ZipEntry, limit = 64 * 1024 * 1
   }
 }
 
+/** An entry that is nice to have, such as a cover to show. Null when it is damaged or packed in a way not read here. */
+export async function tryUnzipEntry(src: Source, e: ZipEntry): Promise<Uint8Array | null> {
+  try {
+    return await unzipEntry(src, e);
+  } catch (error) {
+    if (error instanceof MetadataError) return null;
+    throw error;
+  }
+}
+
 /** The archive with `changes` made: new bytes for a name, or null to leave it out. New names go last. */
 export async function rewriteZip(src: Source, entries: readonly ZipEntry[], changes: ReadonlyMap<string, Uint8Array | null>): Promise<Part[]> {
   const out: Part[] = [];

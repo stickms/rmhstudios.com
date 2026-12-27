@@ -2,7 +2,7 @@
 import { fromUtf8, joinValues, sniffImage, splitValues, utf8 } from './bytes';
 import { FRONT_COVER, MetadataError, type Engine, type FieldId, type Fields, type Source, type TagEdit } from './types';
 import { appendChild, attr, findDeep, kids, localName, make, parseXml, prefixFor, removeChild, rootOf, serializeXml, setAttr, setText, textOf, xmlText, type XmlElement, type XmlNode } from './xml';
-import { readZip, rewriteZip, unzipEntry, type ZipEntry } from './zip';
+import { readZip, rewriteZip, unzipEntry, tryUnzipEntry, type ZipEntry } from './zip';
 
 const DC = 'http://purl.org/dc/elements/1.1/';
 const OPF = 'http://www.idpf.org/2007/opf';
@@ -300,7 +300,7 @@ export const epubEngine: Engine = {
     const book = await open(src);
     const item = coverItem(book);
     const entry = item && book.entries.find((e) => e.name === resolve(book.opfPath, attr(item, 'href')));
-    const data = entry && (await unzipEntry(src, entry).catch(() => null));
+    const data = entry && (await tryUnzipEntry(src, entry));
     const mime = data ? (sniffImage(data) ?? attr(item!, 'media-type')) : '';
     return {
       tags: { fields: readFields(book.metadata), custom: [], pictures: data ? [{ type: FRONT_COVER, mime, data, description: '' }] : [] },

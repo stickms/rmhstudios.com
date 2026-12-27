@@ -6,6 +6,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/lib/toast';
 import { downloadBlob } from '@/lib/shared/download';
 import { formatBytes } from '@/lib/toolbox/image-resize';
 import { familyFields } from '@/lib/toolbox/metadata/fields';
@@ -144,7 +145,7 @@ function OtherPictures({ file, pictures, main, m }: { file: OpenFile; pictures: 
           className="sr-only"
           onChange={(e) => {
             const chosen = e.target.files?.[0];
-            if (chosen) void add(chosen).catch(() => undefined);
+            if (chosen) add(chosen).catch(() => toast.error(t('md-cover-failed', { defaultValue: 'This browser cannot open that picture. Try a JPEG or PNG.' })));
             e.target.value = '';
           }}
         />

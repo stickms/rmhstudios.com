@@ -2,7 +2,7 @@
 import { joinValues, sniffImage, utf8 } from './bytes';
 import { FRONT_COVER, type Engine, type FieldId, type Fields } from './types';
 import { appendChild, isElement, kids, localName, make, parseXml, removeChild, rootOf, serializeXml, setText, textOf, xmlText, type XmlElement } from './xml';
-import { readZip, rewriteZip, unzipEntry } from './zip';
+import { readZip, rewriteZip, unzipEntry, tryUnzipEntry } from './zip';
 
 const NAMES: Partial<Record<FieldId, string>> = {
   title: 'Title', series: 'Series', seriesIndex: 'Number', issueCount: 'Count', volume: 'Volume', description: 'Summary', comment: 'Notes', artist: 'Writer', penciller: 'Penciller',
@@ -68,7 +68,7 @@ export const comicEngine: Engine = {
     const info = entries.find((e) => e.name.toLowerCase().endsWith(FILE.toLowerCase()));
     const pages = entries.filter((e) => PAGE.test(e.name) && !/(^|\/)(__MACOSX|\.)/.test(e.name));
     const front = [...pages].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))[0];
-    const data = front && (await unzipEntry(src, front).catch(() => null));
+    const data = front && (await tryUnzipEntry(src, front));
     const mime = data && sniffImage(data);
     return {
       tags: { fields: info ? readFields(rootOf(parseXml(xmlText(await unzipEntry(src, info))))) : {}, pictures: [], custom: [] },

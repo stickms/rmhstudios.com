@@ -62,12 +62,21 @@ async function walkEntry(entry: FileSystemEntry, path: string, out: Picked[]): P
   }
 }
 
+/** The file or folder itself, where the browser gives one. Without it the drop is still read, but not saved in place. */
+async function handleOf(item: DataTransferItem): Promise<FileSystemHandle | null> {
+  try {
+    return (await (item as { getAsFileSystemHandle?: () => Promise<FileSystemHandle | null> }).getAsFileSystemHandle?.()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Every file in a drop, folders opened. What the drop holds must be asked for before the first wait. */
 export async function filesFromDrop(data: DataTransfer): Promise<Picked[]> {
   const items = Array.from(data.items ?? []).filter((i) => i.kind === 'file');
   const plain = Array.from(data.files);
   const taken = items.map((item) => ({
-    handle: (item as { getAsFileSystemHandle?: () => Promise<FileSystemHandle | null> }).getAsFileSystemHandle?.().catch(() => null),
+    handle: handleOf(item),
     entry: item.webkitGetAsEntry?.() ?? null,
     file: item.getAsFile(),
   }));
@@ -125,7 +134,11 @@ export async function writeOver(handle: FileSystemFileHandle, data: Blob): Promi
   try {
     await out.write(data);
   } catch (e) {
-    await out.abort().catch(() => undefined);
+    try {
+      await out.abort();
+    } catch {
+      // Closed by the failure already. The failure itself is what to tell.
+    }
     throw e;
   }
   await out.close();
