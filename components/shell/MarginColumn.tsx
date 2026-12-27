@@ -16,14 +16,15 @@ import { useRenderedPathname } from './shell-router-state';
 
 /** How far down the page "Back to top" appears; the phone's pill (`FabLane`) uses the same distance. */
 const MARGIN_SCROLL_THRESHOLD = 600;
+/** How far down the page something is under the head, which then blurs it (site-shell.css `data-under`). */
+const HEAD_THRESHOLD = 4;
 
 /** The lists are their own chunk, fetched only where the margin is displayed. */
 const MarginLists = lazy(() => import('./MarginLists'));
 
 /**
- * Pages whose column already carries the margin's search and lists: on them the margin keeps only the account, the page's
- * own notes and the dock, so nothing is shown twice (Explore has its own search field, a Trending section and the
- * stem's index; owner, 2026-12-08, keeps it in the feed's frame). Chosen by path, so the server HTML agrees.
+ * Pages that run across the margin's track (`<NoMargin />`) and carry its search and lists themselves. The margin is not
+ * displayed there, so its lists are neither drawn nor fetched. Chosen by path, so the server HTML agrees.
  */
 const QUIET_MARGIN_PATHS: ReadonlySet<string> = new Set(['/explore']);
 
@@ -49,18 +50,22 @@ export function MarginColumn() {
   const quiet = QUIET_MARGIN_PATHS.has(pathname.replace(/\/$/, '') || '/');
   // "Back to top" grows out of the compose icon once the page is scrolled this far (the phone's pill does the same).
   const { past, sentinelRef } = useScrolledPast(MARGIN_SCROLL_THRESHOLD);
+  const head = useScrolledPast(HEAD_THRESHOLD);
 
   // Outside the aside and outside both branches below, so it is never remounted, and not inside the sticky dock (which
   // would become its containing block): it is parked `threshold` px down the page, like `FabLane`'s.
   const sentinel = (
-    <div
-      ref={sentinelRef}
-      className="back-to-top-sentinel"
-      style={{
-        top: `${MARGIN_SCROLL_THRESHOLD}px`,
-      }}
-      aria-hidden
-    />
+    <>
+      <div ref={head.sentinelRef} className="back-to-top-sentinel" style={{ top: `${HEAD_THRESHOLD}px` }} aria-hidden />
+      <div
+        ref={sentinelRef}
+        className="back-to-top-sentinel"
+        style={{
+          top: `${MARGIN_SCROLL_THRESHOLD}px`,
+        }}
+        aria-hidden
+      />
+    </>
   );
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -86,8 +91,8 @@ export function MarginColumn() {
       {sentinel}
       <aside className="site-margin" aria-label={label}>
         {/* THE HEAD, held at the window's top: the search, the account and, while the stem needs its room, the globe
-            (globe-home.ts lays it over this box's lower part). What scrolls under it is hidden by its ground. */}
-        <div className="site-margin__pin">
+            (globe-home.ts lays it over this box's lower part). What scrolls under it blurs away. */}
+        <div className="site-margin__pin" data-under={head.past ? '' : undefined}>
           <div className="site-margin__top">
             {!quiet && (
               <form

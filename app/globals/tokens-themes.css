@@ -355,7 +355,6 @@ html {
      `--shell-nav` in components/shell/site-shell.css. */
   --site-rail-width: 17rem;
 
-  --site-map-filter: none;
 
   /* ── Media overlay contract ───────────────────────────────────────────────
      Ink and scrims that sit ON a photograph or a video, not on a themed surface.
@@ -766,7 +765,6 @@ html {
   --chrome-6: #5b6672;
   --site-backdrop-field-opacity: 0.35;
   /* Dark theme: invert the bright OSM map tiles so maps read on black. */
-  --site-map-filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.92);
   --background: #0a0c0f;
   --foreground: #e9ecef;
 }

@@ -69,6 +69,8 @@ const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : use
 const TRIGGER_GAP = 4;
 /** Gap kept between the panel and each viewport edge. */
 const EDGE_MARGIN = 12;
+/** The least gap a panel that stands over its trigger keeps from the window's top: the phone's bar is 6px from it. */
+const OVER_EDGE = 3;
 /**
  * How long typed characters keep accumulating into one typeahead query. The
  * same window Radix and AppKit both use; long enough to type "delete", short
@@ -124,9 +126,10 @@ export interface AnchoredMenuProps {
   /**
    * The panel stands over its trigger, corner on corner, instead of hanging off it, and plays an opening and a close of
    * its own: it takes no `data-motion`, and it stays mounted `closeMs` after `open` goes. For a trigger that grows into
-   * its panel (`growPanel`); `panelRef` hands over the panel to play it on.
+   * its panel (`growPanel`); `panelRef` hands over the panel to play it on. The panel's corner stands `pad` px out past
+   * the trigger's, both ways, less where the window's top is nearer; what it came to is on the panel as `--over-pad`.
    */
-  over?: { closeMs: number; panelRef: (panel: HTMLDivElement | null) => void };
+  over?: { closeMs: number; panelRef: (panel: HTMLDivElement | null) => void; pad?: number };
   className?: string;
   children: ReactNode;
 }
@@ -174,6 +177,7 @@ export function AnchoredMenu({
   const [inDialog, setInDialog] = useState(false);
 
   const isOver = !!over;
+  const overPad = over?.pad ?? 0;
   const measure = useCallback(() => {
     const panel = panelRef.current;
     const anchor = anchorRef.current;
@@ -208,13 +212,18 @@ export function AnchoredMenu({
     // the field; a menu is sized by its own content and ignores this.
     panel.style.setProperty('--anchored-menu-anchor-w', `${Math.round(rect.width)}px`);
 
+    const pad = Math.max(0, Math.min(overPad, Math.floor(rect.top - safe('--safe-top') - OVER_EDGE)));
+    if (isOver) panel.style.setProperty('--over-pad', `${pad}px`);
+
     const next = resolveAnchoredPlacement({
       // Corner on corner it is placed from the left whichever corner that is: `right` is measured from inside the
       // scrollbar's gutter, which puts a panel that has to match its trigger to the pixel some 10px off.
       anchor:
         isOver && align === 'end'
-          ? { top: rect.top, bottom: rect.bottom, left: rect.right - panel.offsetWidth, right: rect.right }
-          : rect,
+          ? { top: rect.top, bottom: rect.bottom, left: rect.right + pad - panel.offsetWidth, right: rect.right + pad }
+          : isOver
+            ? { top: rect.top, bottom: rect.bottom, left: rect.left - pad, right: rect.right }
+            : rect,
       panelHeight: natural,
       panelWidth: panel.offsetWidth,
       bounds,
@@ -224,10 +233,10 @@ export function AnchoredMenu({
       },
       side,
       align: isOver ? 'start' : align,
-      gap: isOver ? -rect.height : TRIGGER_GAP,
+      gap: isOver ? -rect.height - pad : TRIGGER_GAP,
     });
     setPlacement((prev) => (samePlacement(prev, next) ? prev : next));
-  }, [anchorRef, side, align, isOver]);
+  }, [anchorRef, side, align, isOver, overPad]);
 
   // Resolved in a LAYOUT effect, so the placement React renders with is the
   // real one before anything paints. The last placement is deliberately NOT

@@ -32,12 +32,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* The picture keeps the trigger's place, whichever side that is; the name takes the rest of the row. */
+/* The picture keeps the trigger's place and its ring, whichever side that is, with the panel's `--over-pad` round it; the
+   name takes the rest of the row, on the same centre and over the icons' own edge. */
 .account-menu__head {
   display: flex;
   align-items: center;
-  block-size: 52px;
-  padding-block-end: 8px;
+  padding: var(--over-pad, 0px) var(--over-pad, 0px) 4px;
 }
 :is([data-align='end']:dir(ltr), [data-align='start']:dir(rtl)) > .account-menu__body > .account-menu__head {
   flex-direction: row-reverse;
@@ -48,12 +48,15 @@
   place-items: center;
   inline-size: 44px;
   block-size: 44px;
+  border-radius: 50%;
+  corner-shape: round;
+  --lq-fill: var(--site-bg);
   cursor: pointer;
 }
 .account-menu__who {
   flex: 1 1 0;
   min-inline-size: 0;
-  padding-inline: 13px;
+  padding-inline: calc(12px - var(--over-pad, 0px)) 12px;
   font-size: 14px;
   font-weight: 600;
   line-height: 18px;

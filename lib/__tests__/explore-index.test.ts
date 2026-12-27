@@ -19,7 +19,7 @@ const leaves = (n: number, prefix = 'x') =>
 const input: IndexHubInput[] = [
   { id: 'games', href: '/games', leaves: leaves(20, 'g') },
   { id: 'people', href: '/explore?tab=people', leaves: leaves(5, 'p') },
-  { id: 'tags', href: '/explore?tab=posts', leaves: [] },
+  { id: 'tags', href: '/explore?tab=tags', leaves: [] },
 ];
 
 describe('the explore index layout', () => {

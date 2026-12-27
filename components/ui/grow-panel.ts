@@ -5,11 +5,11 @@ import { tempoScale } from '@/lib/tempo';
  * A ROUND TRIGGER THAT GROWS INTO ITS PANEL, as one shape (owner, 2026-12-27: "i want it to be one contiguous shape, like
  * it's animated growing out of the profile circle smoothly"). The panel stands over the trigger, corner on corner
  * (`AnchoredMenu over`). Its `[data-grow='shape']` is the surface, with the border and the shadow: it starts as the
- * trigger's own circle and its far edges run out to the panel's, the width a little ahead of the height, so it swells
- * sideways and then pours down. `[data-grow='body']` is the content, cut to the same outline in the same frames. Each
- * `[data-grow='row']` fades in as the edge reaches it, and where its text begins at the edge that moves it travels with
- * that edge, so no word is ever seen cut in half. The close is the same motion back into the circle, from wherever
- * the shape is.
+ * trigger's own circle and runs out to the panel's edges: sideways first, then it pours down, while the two edges beside
+ * the trigger ease out by `pad`, so the picture gets its room without moving. `[data-grow='body']` is the content, cut
+ * to the same outline in the same frames. NOTHING IN IT MOVES (owner, 2026-12-27: "the icon 'moves' around as the menu
+ * opens/closes"): each `[data-grow='row']` fades in where it stands once the edge has passed it. The close is the motion
+ * turned round, from wherever the shape is: the rows go, it rolls up and then draws in to the circle.
  *
  * COST: while it plays (about half a second) one absolutely placed box and one clip are redrawn a frame, on nothing but
  * this small panel. Nothing runs once it has settled. Under Still the panel is simply there.
@@ -34,23 +34,20 @@ export interface Grown {
   h: number;
 }
 
-/** Where the shape is, `t` (0 to 1) of the way from one size to another. */
+/** Where the shape is, `t` (0 to 1) of the way from one size to another: out before down, and up before in. */
 export function grownAt(from: Grown, to: Grown, t: number): Grown {
-  const w = settle(t, 10);
-  const h = settle(t, 7.5);
+  const opening = to.w > from.w;
+  const w = opening ? settle(t, 14) : settle((t - 0.2) / 0.8, 9);
+  const h = settle(t, opening ? 7.5 : 11);
   return { w: from.w + (to.w - from.w) * w, h: from.h + (to.h - from.h) * h };
 }
 
-/** How far a row whose text begins at the moving edge is from its place, px. */
-export const carried = (w: number, d: number, width: number): number => (1 - w) * (width - d);
-
-/** The outline at a size: what is still missing from the panel's far edges, and the corner, fuller while it moves. */
-export function outline({ w, h }: Grown, d: number, radius: number, corner: 'left' | 'right') {
-  const missing = (grown: number) => `calc(${((1 - grown) * 100).toFixed(3)}% - ${((1 - grown) * d).toFixed(3)}px)`;
-  const far = missing(w);
-  const inset = corner === 'right' ? `0 0 ${missing(h)} ${far}` : `0 ${far} ${missing(h)} 0`;
-  const round = d / 2 + (radius - d / 2) * h + 8 * Math.sin(Math.PI * Math.min(1, Math.max(0, h)));
-  return { inset, round: `${round.toFixed(2)}px` };
+/** The outline at a size: what is still missing at each edge of the panel, and the corner. */
+export function outline({ w, h }: Grown, { d, radius, corner, pad }: GrowOptions) {
+  const far = (grown: number) => `calc(${((1 - grown) * 100).toFixed(3)}% - ${((1 - grown) * (d + pad)).toFixed(3)}px)`;
+  const near = `${((1 - w) * pad).toFixed(3)}px`;
+  const inset = corner === 'right' ? `${near} ${near} ${far(h)} ${far(w)}` : `${near} ${far(w)} ${far(h)} ${near}`;
+  return { inset, round: `${(d / 2 + (radius - d / 2) * h).toFixed(2)}px` };
 }
 
 export interface GrowOptions {
@@ -60,10 +57,12 @@ export interface GrowOptions {
   radius: number;
   /** The panel's top corner that the trigger stands in. */
   corner: 'left' | 'right';
+  /** How far the panel stands out past the trigger at that corner, px. */
+  pad: number;
 }
 
 /** Takes hold of a panel that has just been mounted. `open` and `close` play from wherever the shape is. */
-export function growPanel(panel: HTMLElement, { d, radius, corner }: GrowOptions) {
+export function growPanel(panel: HTMLElement, options: GrowOptions) {
   const part = (name: string) => Array.from(panel.querySelectorAll<HTMLElement>(`[data-grow='${name}']`));
   const [shape] = part('shape');
   const [body] = part('body');
@@ -85,14 +84,7 @@ export function growPanel(panel: HTMLElement, { d, radius, corner }: GrowOptions
     const seen = rows.map((row) => (playing.length ? Number(getComputedStyle(row).opacity) : 0));
     for (const move of playing) move.cancel();
     const sizes = Array.from({ length: STEPS + 1 }, (_, i) => grownAt(from, to, i / STEPS));
-    const outlines = sizes.map((size) => outline(size, d, radius, corner));
-    const startsAt = getComputedStyle(panel).direction === 'rtl' ? 'right' : 'left';
-    const carry = sizes.map(({ w }) => ({
-      transform:
-        startsAt === corner
-          ? 'none'
-          : `translateX(${(corner === 'right' ? 1 : -1) * carried(w, d, panel.offsetWidth)}px)`,
-    }));
+    const outlines = sizes.map((size) => outline(size, options));
     const duration = ms * tempoScale();
     const timing: KeyframeAnimationOptions = { duration, fill: 'both' };
     const flat = 'var(--site-bg)';
@@ -120,18 +112,17 @@ export function growPanel(panel: HTMLElement, { d, radius, corner }: GrowOptions
         ],
         { ...timing, easing: 'ease-out' },
       ),
-      ...rows.map((row) => row.animate(carry, timing)),
       ...rows.map((row, i) =>
         row.animate(
           opening ? [{ opacity: seen[i] }, { opacity: 1 }] : [{ opacity: seen[i] }, { opacity: 0 }],
           opening
             ? {
                 duration: 340 * tempoScale(),
-                delay: (130 + i * 45) * tempoScale(),
+                delay: (230 + i * 35) * tempoScale(),
                 easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
                 fill: 'both',
               }
-            : { duration: 200 * tempoScale(), easing: 'ease', fill: 'both' },
+            : { duration: 170 * tempoScale(), easing: 'ease-out', fill: 'both' },
         ),
       ),
     ];

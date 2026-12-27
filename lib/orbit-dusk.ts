@@ -85,6 +85,8 @@ function lay(ink: DuskInk, whole: boolean): HTMLElement[] {
   }
   const card = frame.querySelector<HTMLElement>('.site-sidebar__inner');
   const at = card?.getBoundingClientRect();
+  // What is drawn of it, which can end above the box's foot (components/shell/use-stem-fit.ts).
+  const sheet = card?.querySelector<HTMLElement>('.site-sidebar__surface') ?? card;
   const rtl = document.documentElement.getAttribute('dir') === 'rtl';
   // Not the window's box: the room kept for a scrollbar is in that, and at the start in Arabic.
   const page = frame.getBoundingClientRect();
@@ -108,15 +110,21 @@ function lay(ink: DuskInk, whole: boolean): HTMLElement[] {
   const round = box(ink, {
     position: 'sticky',
     insetBlockStart: `${GAP}px`,
-    blockSize: `${at.height}px`,
+    blockSize: `${sheet!.offsetHeight}px`,
     marginBlockStart: `${-at.height}px`,
     zIndex: '1',
     background: 'none',
-    borderRadius: getComputedStyle(card).borderRadius,
+    borderRadius: getComputedStyle(sheet!).borderRadius,
     boxShadow: `0 0 0 ${far}px ${INK[ink]}`,
     clipPath: `inset(${-GAP}px ${-(rtl ? start : end)}px ${-GAP}px ${-(rtl ? end : start)}px)`,
   });
   card.after(round);
+  // The globe may come home under the layer, and the sheet runs down with it.
+  const grown = new ResizeObserver(() => {
+    if (round.isConnected) round.style.blockSize = `${sheet!.offsetHeight}px`;
+    else grown.disconnect();
+  });
+  grown.observe(sheet!);
   return [round, over];
 }
 

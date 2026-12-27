@@ -710,7 +710,6 @@ lib/prepaint/generated.ts
 /components/feed/EngagementListModal.tsx
 /components/feed/ExploreAsk.tsx
 /components/feed/ExploreColumn.tsx
-/components/feed/ExploreRecommendations.tsx
 /components/feed/FeedMedia.tsx
 /components/feed/FeedRow.tsx
 /components/feed/FeedRowMenu.tsx

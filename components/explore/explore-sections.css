@@ -4,8 +4,8 @@
    4:5 pool tiles (the releases row), each holding its art as a concentric square: tile 28, art 20 (the tile less its
    8px inset), the name under the art. The other hubs are Explore's rows on the ground, the posts are feed rows. No
    panels, no hairline boxes, no mono and no numbers. Static paints only; the row scrolls natively with an inline-end
-   fade, mirrored in Arabic. From 1024px the hero's index is repeated as the sections' rail, under "Explore" in the
-   site's sidebar. */
+   fade, mirrored in Arabic. From 1024px the views are listed under "Explore" in the site's
+   sidebar. */
 
 .xs {
   display: grid;
@@ -274,26 +274,10 @@
   .site-sidebar__local .xs-rail .xi-index__row::before {
     inset: -8px 0;
   }
-  /* The current section (`trackSections` writes its hub on the sections' root, and aria-current on its link): its word
-     in the ink at 600 on the pool droplet, as the index marks the page you are on. No ornament dot. Read from the root,
-     so a row the portal mounts later is marked too. */
-  .site-shell:has(.xs[data-current='games']) .xs-rail li[data-hub='games'] .xi-index__row,
-  .site-shell:has(.xs[data-current='apps']) .xs-rail li[data-hub='apps'] .xi-index__row,
-  .site-shell:has(.xs[data-current='people']) .xs-rail li[data-hub='people'] .xi-index__row,
-  .site-shell:has(.xs[data-current='communities']) .xs-rail li[data-hub='communities'] .xi-index__row,
-  .site-shell:has(.xs[data-current='tags']) .xs-rail li[data-hub='tags'] .xi-index__row,
-  .site-shell:has(.xs[data-current='library']) .xs-rail li[data-hub='library'] .xi-index__row,
-  .site-shell:has(.xs[data-current='writing']) .xs-rail li[data-hub='writing'] .xi-index__row,
-  .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row {
-    background: var(--lq-pool-2);
-    color: var(--site-text);
-    font-weight: 600;
-  }
-  /* Its own rule, so a browser without `:has()` (which drops the list above whole) keeps the hover. */
   .site-sidebar__local .xs-rail .xi-index__row:hover {
     color: var(--site-text);
   }
-  /* Without `:has()`: the row `trackSections` marked itself. Its own rule, so the list above stays valid there. */
+  /* The view on screen: its word in the ink at 600 on the pool droplet, as the index marks the page you are on. */
   .xs-rail li[data-current] .xi-index__row {
     background: var(--lq-pool-2);
     color: var(--site-text);
@@ -302,7 +286,7 @@
 }
 
 .xs-art:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
-  .xs-art:active:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+.xs-art:active:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
   transition: none;
   transform: none;
 }
@@ -350,9 +334,19 @@ html[data-jelly-motion='still'] .xs-art:active {
   [dir='rtl'] .site-shell__frame:has([data-shell-margin='off']) .xs-section .xs-cards--art:not([data-end]) {
     mask-image: linear-gradient(to left, black calc(100% - 96px), transparent);
   }
+  /* The strip runs as far, so every view has its name in it without scrolling; the field stays a reading column wide. */
+  .explore-column:not(:has(> .xn)) > .page-controls > :first-child {
+    inline-size: calc(100vw - var(--frame-start) - var(--shell-nav) - var(--shell-gap) - 32px);
+  }
+  /* Over the map the controls are a card (nebula.css), as wide as its tabs. */
+  .explore-column:has(> .xn) > .page-controls {
+    inline-size: max-content;
+    min-inline-size: 100%;
+    max-inline-size: calc(100vw - var(--frame-start) - var(--shell-nav) - var(--shell-gap) - 32px);
+  }
 }
 
-/* One section on its own (`?section=`, ExploreSections `only`): the page is that section, so the releases row wraps
+/* A hub's own view (`?tab=games`, ExploreSections `only`): the page is that section, so the releases row wraps
    into a grid of tiles instead of scrolling sideways, with no fade and no arrows. */
 .xs[data-only] {
   margin-block-start: 0;
@@ -369,7 +363,19 @@ html[data-jelly-motion='still'] .xs-art:active {
     mask-image: none;
   }
 }
-/* "Back to the map" over a section shown on its own. */
-.xs-back {
-  margin-block: 8px 0;
+/* Everything: the directory, three places to a line, so all of it is in view across the same width. */
+@media (min-width: 1024px) {
+  .explore-column .sections-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    inline-size: calc(100vw - var(--frame-start) - var(--shell-nav) - var(--shell-gap) - 32px);
+  }
+  .explore-column .sections-list > li:nth-child(-n + 3)::before {
+    content: none;
+  }
+}
+/* The shell's altimeter stands in the gutter after the column, which every view runs across: here it steps aside, as the
+   margin does. */
+.site-shell__frame:has(.explore-column) .altimeter {
+  display: none;
 }

@@ -1,8 +1,7 @@
 /**
  * The rows Explore draws for each kind of thing it recommends: a person with Follow, a community, a trending tag, a
  * book and a piece of the studio's writing. Each is the row's content only, so a list can hang it where it lives:
- * `ExploreRecommendations` puts it on the spine (a `SpineItem`), and Explore's sections
- * (`components/explore/ExploreSections.tsx`) in an Editions panel.
+ * Explore's sections (`components/explore/ExploreSections.tsx`) draw it as a row of a list.
  */
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -15,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { WhyTrending } from '@/components/discovery/WhyTrending';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
-import type { DiscoveryBlogPost, DiscoveryData } from './ExploreRecommendations';
+import type { DiscoveryBlogPost, DiscoveryData } from './explore-data';
 
 /** Avatar / community tile size on the Explore rows, in px. */
 export const AVATAR_SIZE = 40;
@@ -39,7 +38,8 @@ export function PersonRow({ user }: { user: Person }) {
           <span className="t-meta block truncate">
             {t('follower-count', {
               count: user.followerCount,
-              defaultValue_one: '{{count}} follower', defaultValue: '{{count}} followers',
+              defaultValue_one: '{{count}} follower',
+              defaultValue: '{{count}} followers',
             })}
           </span>
         </span>
@@ -67,7 +67,11 @@ export function CommunityRow({ community: c }: { community: Community }) {
           {c.name}
         </span>
         <span className="t-meta block truncate">
-          {t('member-count', { count: c.memberCount, defaultValue_one: '{{count}} member', defaultValue: '{{count}} members' })}
+          {t('member-count', {
+            count: c.memberCount,
+            defaultValue_one: '{{count}} member',
+            defaultValue: '{{count}} members',
+          })}
           {c.description ? (
             <>
               {' · '}

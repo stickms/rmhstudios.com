@@ -136,9 +136,7 @@ export function Sidebar() {
       const body = (
         <>
           <Icon aria-hidden />
-          <span className="site-sidebar__label">
-            {wordFor(leaf)}
-          </span>
+          <span className="site-sidebar__label">{wordFor(leaf)}</span>
           {count > 0 && (
             <span className="site-sidebar__count lq-badge">
               <span aria-hidden>{count > 99 ? '99+' : count}</span>
@@ -190,6 +188,8 @@ export function Sidebar() {
   return (
     <aside className="site-sidebar">
       <div ref={innerRef} className="site-sidebar__inner">
+        {/* The sheet the stem is drawn on; it ends under the last row while the globe is away (use-stem-fit.ts). */}
+        <div className="site-sidebar__surface" aria-hidden />
         <div className="site-sidebar__brand">
           <Link
             to="/"
@@ -249,7 +249,6 @@ export function Sidebar() {
 
         {/* The globe itself is GlobeNav's (one element for phone and desktop); this is the bulb it sits in. */}
         <div className="site-sidebar__globe-space" aria-hidden />
-
       </div>
     </aside>
   );

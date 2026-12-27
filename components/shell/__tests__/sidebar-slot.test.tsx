@@ -23,7 +23,8 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ preloadRoute: () => Promise.resolve() }),
   useMatches: ({ select }: { select?: (matches: unknown[]) => unknown } = {}) => (select ? select([]) : []),
   // The root loader sent no saved layout: the sidebar draws its default arrangement (components/shell/use-layout-prefs.ts).
-  useLoaderData: ({ select }: { select?: (data: Record<string, unknown>) => unknown } = {}) => (select ? select({}) : {}),
+  useLoaderData: ({ select }: { select?: (data: Record<string, unknown>) => unknown } = {}) =>
+    select ? select({}) : {},
   // The URL and the page on screen differ while a navigation is pending.
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({
@@ -47,7 +48,6 @@ vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
 
 const { SiteShell } = await import('../SiteShell');
 const { SidebarLocal, SidebarLocalRoom, nextSlot, slotFor } = await import('../sidebar-slot');
-const { trackSections } = await import('@/components/explore/rail');
 
 const ROOT = join(__dirname, '../../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -121,112 +121,6 @@ describe('the slot on the client', () => {
     expect(slotFor({ node: a, section: 'explore' }, 'explore')).toBe(a);
     expect(slotFor({ node: b, section: 'front' }, 'explore')).toBeNull();
     expect(slotFor(empty, 'explore')).toBeNull();
-  });
-});
-
-describe('the current section (trackSections)', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  type Row = { dataset: Record<string, string>; link: Map<string, string>; querySelector: () => unknown };
-  /** A rail row and its link, which carries `aria-current` for a reader. */
-  function row(hub: string): Row {
-    const link = new Map<string, string>();
-    return {
-      dataset: { hub },
-      link,
-      querySelector: () => ({
-        getAttribute: (k: string) => link.get(k) ?? null,
-        setAttribute: (k: string, v: string) => link.set(k, v),
-        hasAttribute: (k: string) => link.has(k),
-        removeAttribute: (k: string) => link.delete(k),
-      }),
-    };
-  }
-  /** The observers stubbed, `:has()` supported or not; returns a fake root, its rail rows and the triggers. */
-  function setup(hasSupport: boolean) {
-    let fire: (records: { target: unknown; isIntersecting: boolean }[]) => void = () => {};
-    let mutate: (() => void) | null = null;
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(cb: typeof fire) {
-          fire = cb;
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-    vi.stubGlobal(
-      'MutationObserver',
-      class {
-        constructor(cb: () => void) {
-          mutate = cb;
-        }
-        observe() {}
-        disconnect() {
-          mutate = null;
-        }
-      },
-    );
-    vi.stubGlobal('CSS', { supports: () => hasSupport });
-    vi.stubGlobal('innerHeight', 800);
-    const games = { dataset: { hub: 'games' }, getBoundingClientRect: () => ({ top: -100 }) };
-    const apps = { dataset: { hub: 'apps' }, getBoundingClientRect: () => ({ top: 300 }) };
-    const rows: Row[] = [row('games'), row('apps')];
-    const root = {
-      dataset: {} as Record<string, string>,
-      querySelectorAll: () => [games, apps],
-      ownerDocument: { querySelectorAll: () => rows, body: {} },
-    };
-    return { root, rows, games, apps, fire: (r: Parameters<typeof fire>[0]) => fire(r), mutate: () => mutate?.() };
-  }
-  const marked = (rows: Row[]) => rows.map((r) => 'current' in r.dataset);
-  const announced = (rows: Row[]) => rows.map((r) => r.link.get('aria-current') ?? null);
-
-  it('is written on the sections’ root, so a row that mounts later is marked by the stylesheet', () => {
-    const { root, rows, games, apps, fire } = setup(true);
-    const stop = trackSections(root as unknown as HTMLElement)!;
-    fire([{ target: games, isIntersecting: true }]);
-    expect(root.dataset.current).toBe('games');
-    fire([
-      { target: games, isIntersecting: false },
-      { target: apps, isIntersecting: true },
-    ]);
-    expect(root.dataset.current).toBe('apps');
-    // The rail is the desktop's index now, read by a screen reader too: its current link says so with `aria-current`
-    // whether or not the stylesheet can read the mark from the root.
-    expect(marked(rows)).toEqual([false, true]);
-    expect(announced(rows)).toEqual([null, 'location']);
-    stop();
-    expect(root.dataset.current).toBeUndefined();
-    expect(announced(rows)).toEqual([null, null]);
-  });
-
-  it('without `:has()`, marks the rail’s rows themselves, including rows that mount after the mark', () => {
-    const { root, rows, games, apps, fire, mutate } = setup(false);
-    const stop = trackSections(root as unknown as HTMLElement)!;
-    fire([{ target: games, isIntersecting: true }]);
-    expect(marked(rows)).toEqual([true, false]);
-    // The sidebar's copy portals in after the first mark: its rows are marked when they mount.
-    rows.push(row('games'), row('apps'));
-    mutate();
-    expect(marked(rows)).toEqual([true, false, true, false]);
-    fire([
-      { target: games, isIntersecting: false },
-      { target: apps, isIntersecting: true },
-    ]);
-    expect(marked(rows)).toEqual([false, true, false, true]);
-    stop();
-    expect(marked(rows)).toEqual([false, false, false, false]);
-  });
-
-  it('has a rule for every hub that marks its row from the root', () => {
-    const css = read('components/explore/explore-sections.css');
-    for (const hub of HUB_IDS) {
-      expect(css).toContain(
-        `.site-shell:has(.xs[data-current='${hub}']) .xs-rail li[data-hub='${hub}'] .xi-index__row`,
-      );
-    }
   });
 });
 

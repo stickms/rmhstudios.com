@@ -9,7 +9,7 @@
  * 'nebula' experience with interconnected graphs, nodes, etc, that react and scroll [...] an 'expansive' supernova-like
  * opening/navigation to animation and like a blackhole-style closing/navigate-away animation". That supersedes the
  * 2026-12-08 call that kept Explore in the reading column: the stage is the one part of the page wider than it, and the
- * margin steps aside for it (`NoMargin`); the sections after it are in the column as on every page.
+ * margin steps aside for it (ExploreColumn's `NoMargin`); the sections after it are in the column as on every page.
  *
  * References (docs/design-sources.md SR1): Securing Space (securingspace.earth) for constellation lines of light
  * between bright points on a deep blue field; Space Advisor (space-advisor.ca) for places as bodies in space that the
@@ -25,8 +25,7 @@ import { Link, useBlocker } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { formatCount } from '@/lib/utils';
 import type { ExploreIndexModel, IndexHub } from '@/lib/explore-index';
-import { NoMargin } from '@/components/shell/NoMargin';
-import { exploreSectionHref, useHubLabels, useStatCaption } from '../ExploreIndex';
+import { exploreHref, useHubLabels, useStatCaption } from '../ExploreIndex';
 import { collapseNebula, nebulaCanvas } from './ref';
 import './nebula.css';
 
@@ -81,7 +80,7 @@ function Planet({ hub, n, label }: { hub: IndexHub; n: number; label: string }) 
   return (
     <div className="xn-cluster" data-hub={hub.id} style={{ '--i': n } as CSSProperties}>
       <Body
-        href={exploreSectionHref(hub.id)}
+        href={exploreHref(hub.id)}
         node={`h${n}`}
         className="xn-node xn-hub"
         style={seat(hub.wide, hub.tall)}
@@ -135,7 +134,6 @@ export function ExploreNebula({ model }: { model: ExploreIndexModel }) {
   if (model.hubs.length === 0) return null;
   return (
     <section className="xn" data-xn="" aria-labelledby="explore-index-title">
-      <NoMargin />
       <canvas className="xn-canvas" aria-hidden="true" ref={nebulaCanvas(model)} />
       <h2 id="explore-index-title" className="sr-only">
         {t('explore-index-title', { defaultValue: 'Everything on RMH Studios' })}

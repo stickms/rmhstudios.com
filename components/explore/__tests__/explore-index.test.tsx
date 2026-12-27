@@ -14,7 +14,18 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, search, ...rest }: { children: unknown; to: string; search?: Record<string, string> }) => (
+  Link: ({
+    children,
+    to,
+    search,
+    activeOptions: _a,
+    ...rest
+  }: {
+    children: unknown;
+    to: string;
+    search?: Record<string, string>;
+    activeOptions?: unknown;
+  }) => (
     <a href={search ? `${to}?${new URLSearchParams(search).toString()}` : to} {...rest}>
       {children as never}
     </a>
@@ -39,7 +50,7 @@ const model = layoutExploreIndex([
     href: '/explore?tab=people',
     leaves: [{ key: 'u', title: 'Ana', href: '/u/ana', image: '/a.png', round: true }],
   },
-  { id: 'tags', href: '/explore?tab=posts', leaves: [] },
+  { id: 'tags', href: '/explore?tab=tags', leaves: [] },
 ]);
 
 describe('ExploreIndex', () => {
@@ -47,8 +58,8 @@ describe('ExploreIndex', () => {
   const hrefs = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
 
   it('lists the hubs that hold something, and skips the empty ones (no ordinal: the list is ordered already)', () => {
-    expect(html).toContain('<a href="/explore?section=games" class="xi-index__row"><span>Games</span></a>');
-    expect(html).toContain('<a href="/explore?section=people" class="xi-index__row"><span>People</span></a>');
+    expect(html).toContain('<a href="/explore?tab=games" class="xi-index__row"><span>Games</span></a>');
+    expect(html).toContain('<a href="/explore?tab=people" class="xi-index__row"><span>People</span></a>');
     expect(html).not.toContain('xi-index__num');
     expect(html).not.toContain('Trending');
   });
@@ -56,12 +67,12 @@ describe('ExploreIndex', () => {
   // The index's rows and the map's hubs show the hub's section on its own (owner, 2026-12-18); a leaf is a thing.
   it('links every node in reading order: the index (to each section on its own), then each hub followed by its leaves', () => {
     expect(hrefs).toEqual([
-      '/explore?section=games',
-      '/explore?section=people',
-      '/explore?section=games',
+      '/explore?tab=games',
+      '/explore?tab=people',
+      '/explore?tab=games',
       '/altair',
       'https://example.com/b',
-      '/explore?section=people',
+      '/explore?tab=people',
       '/u/ana',
     ]);
   });

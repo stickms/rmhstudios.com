@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { motionStill } from '@/lib/appearance/prefs';
 import { hasMargin, setGlobeHome } from './globe-home';
-import { comeIn, goOut, slideFrom, slidOffset, unfold } from './slide';
+import { comeIn, footFrom, goOut, slideFrom, slidOffset, unfold } from './slide';
 import { fitStem, stemHeight, type StemRow } from './stem-fit';
 
 // useLayoutEffect warns during SSR; there is nothing to measure there.
@@ -75,6 +75,9 @@ function moveRows(inner: HTMLElement, rows: HTMLElement[], placed: Placed, still
  *   3. It still does not: places give way from the last one up into the "More" row (./stem-fit.ts), Feed and the place
  *      on screen excepted, and a page's index that is still too tall is capped and scrolls in place.
  *
+ * While the globe is away the stem's surface ends under the last row (owner, 2026-12-27); the box it is measured by stays
+ * as tall as the window.
+ *
  * A place that gives way is marked `data-yield`, which site-shell.css closes to nothing, and `inert`. The heights come
  * from the stylesheet's own numbers (`--stem-*`), not from the rows' boxes. The rows are in their new places at once and
  * then slide there from their old ones (`moveRows`), as the globe crosses. Without scripting the lists wrap and clip
@@ -94,8 +97,11 @@ export function useStemFit(root: RefObject<HTMLElement | null>, deps: readonly u
     if (!inner || !frame || !brand) return;
     const slot = inner.querySelector<HTMLElement>('.site-sidebar__local');
     const more = inner.querySelector<HTMLElement>('.site-sidebar__overflow');
+    const surface = inner.querySelector<HTMLElement>('.site-sidebar__surface');
     const pin = frame.querySelector<HTMLElement>('.site-margin__pin');
-    const items = Array.from(inner.querySelectorAll<HTMLElement>('.site-sidebar__list > li')).filter((li) => li !== more);
+    const items = Array.from(inner.querySelectorAll<HTMLElement>('.site-sidebar__list > li')).filter(
+      (li) => li !== more,
+    );
 
     /** The rows move under the pointer: the glide's pool would stay behind, so each row shows its own. */
     const dropGlide = () => {
@@ -106,6 +112,7 @@ export function useStemFit(root: RefObject<HTMLElement | null>, deps: readonly u
       // Not displayed below 1024px, where the globe is the phone's dock.
       if (inner.clientHeight === 0) {
         setGlobeHome(frame, 'stem', false);
+        surface?.style.removeProperty('inset-block-end');
         return;
       }
       const style = getComputedStyle(inner);
@@ -163,6 +170,22 @@ export function useStemFit(root: RefObject<HTMLElement | null>, deps: readonly u
       inner.dataset.fit ??= 'first';
 
       const still = !live || motionStill();
+      if (surface) {
+        const all = next.shown.every(Boolean);
+        const used =
+          stemHeight(
+            rows.filter((_, i) => next.shown[i]),
+            heads,
+            next.local,
+          ) + (all ? 0 : row);
+        const spare = away ? Math.max(0, room - FOOT - used) : 0;
+        const was = Number.parseFloat(surface.style.insetBlockEnd) || 0;
+        if (Math.abs(was - spare) > 0.5) {
+          const drawn = Number.parseFloat(getComputedStyle(surface).insetBlockEnd) || 0;
+          surface.style.insetBlockEnd = `${spare}px`;
+          if (!motionStill()) footFrom(surface, drawn, spare);
+        }
+      }
       if (moveRows(inner, more ? [...items, more] : items, placed.current, still)) dropGlide();
       const height = slot?.offsetHeight ?? 0;
       const before = index.current.slot === slot ? index.current.height : 0;

@@ -17,7 +17,18 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, search, ...rest }: { children: unknown; to: string; search?: Record<string, string> }) => (
+  Link: ({
+    children,
+    to,
+    search,
+    activeOptions: _a,
+    ...rest
+  }: {
+    children: unknown;
+    to: string;
+    search?: Record<string, string>;
+    activeOptions?: unknown;
+  }) => (
     <a href={search ? `${to}?${new URLSearchParams(search).toString()}` : to} {...rest}>
       {children as never}
     </a>
@@ -40,9 +51,11 @@ vi.mock('@/components/discovery/WhyTrending', () => ({ WhyTrending: () => null }
 vi.mock('../explore-index.css', () => ({}));
 vi.mock('../explore-sections.css', () => ({}));
 
+vi.mock('../TopSupported', () => ({ TopSupported: () => <i data-supported="" /> }));
+
 import { ExploreSections, ExploreSidebarIndex } from '../ExploreSections';
 import { layoutExploreIndex } from '@/lib/explore-index';
-import type { DiscoveryData } from '@/components/feed/ExploreRecommendations';
+import type { DiscoveryData } from '@/components/feed/explore-data';
 import type { FeedItem } from '@/lib/feed-types';
 
 const model = layoutExploreIndex([
@@ -53,7 +66,7 @@ const model = layoutExploreIndex([
     leaves: [{ key: 'u', title: 'Ana', href: '/u/ana', image: '/a.png', round: true }],
     total: 24,
   },
-  { id: 'tags', href: '/explore?tab=posts', leaves: [{ key: 'rust', title: '#rust', href: '/tag/rust' }] },
+  { id: 'tags', href: '/explore?tab=tags', leaves: [{ key: 'rust', title: '#rust', href: '/tag/rust' }] },
   { id: 'posts', href: '/', leaves: [{ key: 'p1', title: 'Hello', href: '/u/ana/post/p1' }] },
 ]);
 const discovery: DiscoveryData = {
@@ -93,34 +106,50 @@ describe('ExploreSections', () => {
     expect(html).toMatch(/<a href="\/altair" class="xs-art">/);
   });
 
-  it('links the rail to the sections and every card to its thing, with no script', () => {
-    // The rail goes to the sidebar, under "Explore", with its room reserved; it is not in the sections.
-    expect(html).not.toContain('xs-rail');
-    const index = renderToString(<ExploreSidebarIndex model={model} />);
-    expect(index).toContain(`<span data-room="${model.hubs.length}"></span>`);
-    const at = index.indexOf('<div data-sidebar-local="explore"><div class="xs-rail">');
-    expect(at).toBeGreaterThan(-1);
-    const rail = index.slice(at, index.indexOf('</ol>', at));
-    // The desktop's one index (the hero's own hides from 1024px): in the tab order and read by a screen reader.
-    expect(rail).not.toContain('tabindex="-1"');
-    expect(rail).not.toContain('aria-hidden');
-    // Each row filters the page to its section (owner, 2026-12-18: "the explore page tabs dont ... apply any filters").
-    expect([...rail.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual([
-      '/explore?section=games',
-      '/explore?section=people',
-      '/explore?section=tags',
-      '/explore?section=posts',
-    ]);
-    // The section shown on its own is the current row.
-    const current = renderToString(<ExploreSidebarIndex model={model} current="people" />);
-    expect(current).toMatch(/<li data-hub="people" data-current=""[^>]*><a href="\/explore\?section=people" class="xi-index__row" aria-current="page">/);
+  it('links every card to its thing, and "See all" to the view of that hub', () => {
     expect(html).toContain('href="/altair"');
     expect(html).toContain('href="/u/ana"');
     expect(html).toContain('href="/tag/rust"');
     expect(html).toContain('data-feed-post="p1"');
-    expect(html).toMatch(
-      /<a href="\/explore\?tab=people" class="xs-head__all" aria-describedby="explore-people-name">See all<\/a>/,
-    );
+    // Every hub, not only the ones with no page of their own (owner, 2026-12-27: "'see all' dont always work").
+    expect([...html.matchAll(/href="([^"]+)" class="xs-head__all"/g)].map((m) => m[1])).toEqual([
+      '/explore?tab=games',
+      '/explore?tab=people',
+      '/explore?tab=tags',
+      '/explore?tab=posts',
+    ]);
+  });
+
+  it('draws the views it is given in the sidebar, with the one on screen marked', () => {
+    const views = [
+      { id: 'games', label: 'Games' },
+      { id: 'communities', label: 'Communities' },
+      { id: 'sections', label: 'Everything' },
+    ] as const;
+    const index = renderToString(<ExploreSidebarIndex views={[...views]} current="communities" query="chess" />);
+    expect(index).toContain('<span data-room="3"></span>');
+    // What is typed goes along to a view that can search it, and no further.
+    expect([...index.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      '/explore?q=chess&amp;tab=games',
+      '/explore?tab=communities',
+      '/explore?tab=sections',
+    ]);
+    expect(index.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(index).toMatch(/tab=communities" class="xi-index__row" aria-current="page"/);
+  });
+
+  it('samples a long list on the overview and shows all of it in its own view', () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({
+      ...discovery.suggestedUsers[0]!,
+      id: `u${i}`,
+      handle: `ana${i}`,
+    }));
+    const count = (only?: 'people') =>
+      renderToString(
+        <ExploreSections model={model} discovery={{ ...discovery, suggestedUsers: many }} only={only} />,
+      ).match(/href="\/u\/ana\d"/g)!.length;
+    expect(count()).toBe(6);
+    expect(count('people')).toBe(9);
   });
 
   it('falls back to the hub’s own leaves when the discovery payload is missing', () => {
@@ -131,11 +160,14 @@ describe('ExploreSections', () => {
 
   it('shows one section on its own, current from the start, as a grid with no row arrows', () => {
     const one = renderToString(<ExploreSections model={model} discovery={discovery} only="games" />);
-    expect(one).toMatch(/<div class="xs" data-only="" data-current="games">/);
+    expect(one).toContain('<div class="xs" data-only="">');
     expect(one.match(/data-xs-section=""/g)).toHaveLength(1);
     expect(one).toContain('data-hub="games"');
     expect(one).not.toContain('data-hub="people"');
     expect(one).not.toContain('xs-arrows');
+    // All of it is here, so what is at the head's end is the way on to the hub's own page.
+    expect(one).not.toContain('See all');
+    expect(one).toContain('<a href="/games" class="xs-head__all">Open the games library</a>');
   });
 
   it('renders nothing when there is nothing to map', () => {

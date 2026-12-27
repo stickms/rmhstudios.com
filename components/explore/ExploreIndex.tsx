@@ -12,8 +12,7 @@
  * or an index row lights its cluster and dims the rest, all in CSS. With a mouse, and where motion is on, a hub or leaf
  * can be dragged (the stage in `./web`): the web follows it on springs and settles back to this layout. Every node is a
  * real link in reading order (a hub, then its leaves), so the keyboard and a screen reader get the same index as a
- * list. The numbered index is the page's contents: each row jumps to its hub's section (`ExploreSections`), which
- * follows the hero.
+ * list. The index is the page's contents: each row opens its hub's view (`ExploreSections` `only`).
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -33,6 +32,7 @@ import {
   type IndexHub,
   type Point,
 } from '@/lib/explore-index';
+import { OVERVIEW, VIEW_SEARCH, type ExploreTabId } from '@/components/feed/explore-tabs';
 import { webCanvas } from './web/ref';
 import './explore-index.css';
 
@@ -53,13 +53,14 @@ export function NodeLink({
 }: {
   href: string;
   className: string;
+  id?: string;
   style?: CSSProperties;
   children: ReactNode;
   'data-flip-wide'?: string;
   'data-flip-tall'?: string;
   'aria-describedby'?: string;
   tabIndex?: number;
-  'aria-current'?: 'page';
+  'aria-current'?: 'page' | undefined;
 }) {
   // A router link takes its query as `search`, not inside `to` (as `PageLayout`'s back link does).
   const q = href.indexOf('?');
@@ -67,6 +68,8 @@ export function NodeLink({
     <Link
       to={(q < 0 ? href : href.slice(0, q)) as string}
       search={q < 0 ? undefined : (Object.fromEntries(new URLSearchParams(href.slice(q + 1))) as never)}
+      // The router marks a link to the page's path as current whatever its query; here the query is the page.
+      activeOptions={{ exact: true, includeSearch: true }}
       {...rest}
     >
       {children}
@@ -123,64 +126,35 @@ export function Lines({
   );
 }
 
-/** Where a hub's section starts on the page (`ExploreSections`): the target of its row in the index and the rail. */
+/** Where a hub's section starts on the overview (`ExploreSections`), for a link to `/explore#explore-games`. */
 export const sectionId = (hub: HubId): string => `explore-${hub}`;
 
-/** The section a location hash (`#explore-games`) names, or `''` when it names none. */
-/**
- * Where a hub leads: Explore showing that hub's section on its own (owner, 2026-12-18: the index's rows and the map's
- * hubs filter the page, rather than scrolling to a section or leaving for the hub's own page, which the section's "See
- * all" still reaches).
- */
-export function exploreSectionHref(hub: HubId): string {
-  return `/explore?section=${hub}`;
+/** The address of a view of Explore (components/feed/explore-tabs.ts), keeping what is typed where it can be searched. */
+export function exploreHref(view: ExploreTabId, query = ''): string {
+  const search = new URLSearchParams();
+  if (query && VIEW_SEARCH[view]) search.set('q', query);
+  if (view !== OVERVIEW) search.set('tab', view);
+  const q = search.toString();
+  return q ? `/explore?${q}` : '/explore';
 }
 
+/** The section a location hash (`#explore-games`) names, or `''` when it names none. */
 export function sectionFromHash(hash: string): string {
   const id = hash.replace(/^#/, '');
   return HUB_IDS.some((hub) => sectionId(hub) === id) ? id : '';
 }
 
-/**
- * The hubs as a numbered list, each row a link to the hub's section further down the page (a plain anchor, so it works
- * without script). The hero shows it as its index box; from 1024px `ExploreSections` shows it again as its rail, where
- * the current section's row is marked (`data-current`). The rail is for the pointer only (`echo`): its links leave the
- * tab order, and the rail is hidden from assistive tech, so the keyboard and a screen reader meet the index once.
- */
-export function HubIndex({
-  model,
-  labels,
-  echo = false,
-  current,
-}: {
-  model: ExploreIndexModel;
-  labels: Record<HubId, string>;
-  echo?: boolean;
-  /** The hub whose section Explore is showing on its own (`?section=`), marked as the current row. */
-  current?: HubId | '';
-}) {
+/** The hubs as a list, each row a link to that hub's view. The hero shows it as its index box, below 1024px. */
+export function HubIndex({ model, labels }: { model: ExploreIndexModel; labels: Record<HubId, string> }) {
   return (
     <ol className="xi-index">
-      {model.hubs.map((hub, i) => {
-        const on = hub.id === current;
-        return (
-          <li
-            key={hub.id}
-            data-hub={hub.id}
-            data-current={on ? '' : undefined}
-            style={{ '--i': i } as CSSProperties}
-          >
-            <NodeLink
-              href={exploreSectionHref(hub.id)}
-              className="xi-index__row"
-              tabIndex={echo ? -1 : undefined}
-              aria-current={on ? 'page' : undefined}
-            >
-              <span>{labels[hub.id]}</span>
-            </NodeLink>
-          </li>
-        );
-      })}
+      {model.hubs.map((hub, i) => (
+        <li key={hub.id} data-hub={hub.id} style={{ '--i': i } as CSSProperties}>
+          <NodeLink href={exploreHref(hub.id)} className="xi-index__row">
+            <span>{labels[hub.id]}</span>
+          </NodeLink>
+        </li>
+      ))}
     </ol>
   );
 }
@@ -191,7 +165,7 @@ function Cluster({ hub, label }: { hub: IndexHub; label: string }) {
       <Lines hub={hub} layout="wide" />
       <Lines hub={hub} layout="tall" />
       <NodeLink
-        href={exploreSectionHref(hub.id)}
+        href={exploreHref(hub.id)}
         className="xi-node xi-hub"
         style={place(hub.wide, hub.tall)}
         data-flip-wide={hub.wide.x > 800 ? '' : undefined}
@@ -282,10 +256,20 @@ export function ExploreIndex({ model }: { model: ExploreIndexModel }) {
             an empty, transparent box and the SVG below is the web; once drawn, the map is marked `data-drawn` and the
             SVG is hidden. */}
         <canvas className="xi-canvas" data-xw-canvas="hero" aria-hidden="true" ref={webCanvas(model, 'hero')} />
-        <svg className="xi-ties xi-lines--wide" viewBox={`0 0 1000 ${WIDE_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
+        <svg
+          className="xi-ties xi-lines--wide"
+          viewBox={`0 0 1000 ${WIDE_H}`}
+          preserveAspectRatio="xMidYMid meet"
+          aria-hidden
+        >
           <path d={tiePath(model, 'wide')} />
         </svg>
-        <svg className="xi-ties xi-lines--tall" viewBox={`0 0 1000 ${TALL_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
+        <svg
+          className="xi-ties xi-lines--tall"
+          viewBox={`0 0 1000 ${TALL_H}`}
+          preserveAspectRatio="xMidYMid meet"
+          aria-hidden
+        >
           <path d={tiePath(model, 'tall')} />
         </svg>
         {model.hubs.map((hub) => (

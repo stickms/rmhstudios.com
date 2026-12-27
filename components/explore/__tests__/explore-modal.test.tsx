@@ -21,7 +21,18 @@ const exploreHref = (to: string, search?: Record<string, string>) => {
   return kept.length ? `${to}?${new URLSearchParams(kept).toString()}` : to;
 };
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, search, ...rest }: { children: unknown; to: string; search?: Record<string, string> }) => (
+  Link: ({
+    children,
+    to,
+    search,
+    activeOptions: _a,
+    ...rest
+  }: {
+    children: unknown;
+    to: string;
+    search?: Record<string, string>;
+    activeOptions?: unknown;
+  }) => (
     <a href={exploreHref(to, search)} {...rest}>
       {children as never}
     </a>
@@ -77,8 +88,8 @@ describe('the sheet', () => {
   it("shows the hero once the index is in hand, its rows leading to Explore's sections", () => {
     const html = render({ status: 'ready', model });
     expect(html).not.toContain('xm-skeleton');
-    expect(html).toContain('href="/explore?section=games"');
-    expect(html).toContain('href="/explore?section=people"');
+    expect(html).toContain('href="/explore?tab=games"');
+    expect(html).toContain('href="/explore?tab=people"');
     expect(html).toContain('href="/u/maya"');
     expect(html).toContain('1,284 people on RMH');
   });

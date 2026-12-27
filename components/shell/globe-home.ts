@@ -1,5 +1,6 @@
 import { motionStill } from '@/lib/appearance/prefs';
 import { tempoScale } from '@/lib/tempo';
+import { holdUntilCalm, whenCalm } from './calm';
 import { slideFrom, slidOffset } from './slide';
 
 /**
@@ -11,7 +12,8 @@ import { slideFrom, slidOffset } from './slide';
  *
  * STATE is `data-globe="margin"` on the shell's frame; site-shell.css and globe-nav.css read it and place everything, so
  * nothing here is measured but the two ends of the move: the globe crosses the page, and the margin's sections slide
- * down out of its way, or back up behind it (./slide.ts), with the ground they pass under.
+ * down out of its way, or back up behind it (./slide.ts), with the ground they pass under. All of it stands at its first
+ * frame until the page that brought it on has settled (./calm.ts).
  *
  * COST: transforms on the dock, the margin's notes, its foot and the head's ground for about half a second, plus the
  * renderer's frames for the same time. At rest nothing runs.
@@ -23,6 +25,8 @@ const CROSS_MS = 900;
 /** How long the margin's sections wait before they follow a globe that leaves, ms: until it is clear of them. */
 const CLEAR_MS = 220;
 const STEPS = 32;
+/** What fades or reshapes by a CSS transition when `data-globe` changes. */
+const FADES = '.site-sidebar__globe-space, .site-sidebar__surface, .site-margin__pin';
 
 /** Whether the margin is displayed (from 1280px, and not on a page without one), so the globe can go there. */
 export function hasMargin(frame: HTMLElement): boolean {
@@ -72,7 +76,7 @@ export function setGlobeHome(frame: HTMLElement, home: GlobeHome, live: boolean)
   const to = dock.getBoundingClientRect();
   if (from.width === 0 || to.width === 0) return;
   const ms = CROSS_MS * tempoScale();
-  dock.animate(
+  const move = dock.animate(
     crossing(
       from.left + from.width / 2 - to.left - to.width / 2,
       from.top + from.height / 2 - to.top - to.height / 2,
@@ -80,7 +84,20 @@ export function setGlobeHome(frame: HTMLElement, home: GlobeHome, live: boolean)
     ),
     { duration: ms },
   );
-  void import('@/lib/chrome').then((m) => m.animateChrome(ms));
+  holdUntilCalm(move);
+  frame.dataset.globeMoves = '';
+  const landed = () => {
+    if (!dock.getAnimations().length) delete frame.dataset.globeMoves;
+  };
+  move.finished.then(landed, landed);
+  // The bulb and the margin's pool fade as the globe goes and comes (site-shell.css), so they wait with it.
+  for (const place of [frame.querySelector('.site-sidebar__inner'), pin]) {
+    for (const fade of place?.getAnimations({ subtree: true }) ?? []) {
+      if (fade instanceof CSSTransition && (fade.effect as KeyframeEffect).target?.matches(FADES)) holdUntilCalm(fade);
+    }
+  }
+  const chrome = import('@/lib/chrome');
+  whenCalm(() => void chrome.then((m) => m.animateChrome(ms)));
   if (!pin?.offsetHeight) return;
   const wait = home === 'stem' ? CLEAR_MS : 0;
   slideFrom(pin, edge - pin.offsetHeight, { pseudo: '::before', wait });
