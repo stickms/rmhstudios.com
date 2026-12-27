@@ -264,20 +264,14 @@
     justify-content: center;
     padding-inline: 28px;
   }
-  /* The margin is as long as what it holds and scrolls with the page (owner, 2026-12-14), sticking once its foot is in
-     view, so nothing in it is ever cut off. Its box reaches 16px past its track on both sides (into the gutter and the
-     window's edge, both empty) and pads that back, so the rows' hover pools and focus rings sit inside it. */
+  /* The margin's cell is as tall as the page: its head sticks to the window's top and its body rides past it (see "The
+     margin" below). Its box reaches 16px past its track on both sides (into the gutter and the window's edge, both
+     empty) and pads that back, so the rows' hover pools and focus rings sit inside it. */
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
     display: flex;
     flex-direction: column;
-    position: sticky;
-    /* Rides with the page and holds once its foot is in view: margin-stick.ts writes how far above the top that is. */
-    inset-block-start: var(--margin-stick, 16px);
-    align-self: start;
-    margin-block-start: 16px;
     margin-inline: -16px;
     padding-inline: 16px;
-    padding-block-end: 16px;
   }
 }
 @media (min-width: 1600px) {
@@ -525,24 +519,15 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 .site-sidebar__inner[data-fit] .site-sidebar__list {
   flex-wrap: nowrap;
 }
+/* Fitted, every row that shows has its room, so nothing clips a row on its way (use-stem-fit.ts moves them). */
+.site-sidebar__inner[data-fit] :is(.site-sidebar__sections, .site-sidebar__more) {
+  overflow: visible;
+}
 .site-sidebar__list > li[data-yield] {
+  block-size: 0;
   margin-block: 0;
   padding-block: 0;
-  overflow: hidden;
-  opacity: 0;
-}
-.site-sidebar__list > li[data-yield] > * {
-  block-size: 0;
-  padding-block: 0;
-  border-block-width: 0;
-}
-.site-sidebar__inner[data-fit='live'] .site-sidebar__list > li,
-.site-sidebar__inner[data-fit='live'] .site-sidebar__link {
-  transition: 240ms var(--ease-orbit);
-  transition-property: background-color, color, block-size, border-width, margin, padding, opacity;
-}
-html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__inner :is(li, .site-sidebar__link)) {
-  transition: none;
+  visibility: hidden;
 }
 /* A page's index taller than Feed and its own place leave room for: it scrolls in place, with no scrollbar (owner,
    2026-11-12), and fades at an end that has more past it. */
@@ -609,17 +594,21 @@ html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__inner :
 }
 
 /* THE GLOBE AWAY (globe-home.ts): while the places need the bulb's room, the globe is in the margin, and the stem ends in
-   the card's own curve with 12px under its last row. */
+   the card's own curve with 12px under its last row. The bulb stays where it is, takes no room and fades. */
 .site-shell__frame[data-globe='margin'] .site-sidebar__inner {
   border-radius: var(--site-radius-card);
 }
 .site-shell__frame[data-globe='margin'] .site-sidebar__globe-space {
-  block-size: 12px;
-  margin-block-start: 0;
-  visibility: hidden;
+  margin-block-start: calc(12px - var(--shell-nav, 208px));
+  opacity: 0;
 }
-.site-sidebar__inner[data-fit='live'] {
-  transition: border-radius 420ms var(--ease-orbit);
+.site-sidebar__inner[data-fit='live'],
+.site-sidebar__inner[data-fit='live'] .site-sidebar__globe-space {
+  transition: calc(700ms * var(--tempo, 1)) var(--ease-orbit);
+  transition-property: border-radius, opacity;
+}
+html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__globe-space, .site-margin__pin::after) {
+  transition: none;
 }
 /* "More" (StemMore.tsx): a button drawn as a place. The row is its target, as a place's is, so it takes no 44px slop over
    the row above. */
@@ -667,24 +656,65 @@ html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__inner :
 
 /* ── The margin ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/* Notes on top (search, the lists, a page's own rail), the specimen, then the dock at the foot (write and back to top,
-   then the "Help, legal and credits" control). Nothing scrolls inside: the whole margin rides with the page. */
-.site-margin__notes {
-  display: flex;
-  flex-direction: column;
+/* THE HEAD (`--margin-head` tall, from the window's top): the search and the account in a 48px row, and under them, while
+   the stem needs its room, the globe (globe-nav.css "IN THE MARGIN"). It is always in view. Its ground is the page's
+   own, so what rides under it is gone before it reaches the field; it runs on above the window, so it can slide with
+   the globe's coming and going (globe-home.ts) and never show an end. */
+.site-margin {
+  --margin-head: 64px;
+  --margin-row: 32px;
+  --margin-tall: 48px;
+}
+.site-shell__frame[data-globe='margin'] .site-margin {
+  --margin-head: 196px;
+}
+@media (pointer: coarse) {
+  .site-margin {
+    --margin-row: 44px;
+  }
+}
+/* It sticks 16px off the window's top, as the stem does, and the body 16px off its foot (iOS edge contract). */
+.site-margin__pin {
+  position: sticky;
+  inset-block-start: 16px;
+  z-index: 1;
   flex: none;
+  block-size: calc(var(--margin-head) - 16px);
+  margin-block-start: 16px;
+}
+.site-margin__pin::before,
+.site-margin__pin::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+/* Soft on every side it can be seen from, so on the field of dots behind the page it is a calm and not a box. */
+.site-margin__pin::before {
+  inset: -160px -28px -14px;
+  background: var(--site-bg) var(--site-theme-wash, none) 0 0 / 100% 100% no-repeat fixed;
+  mask:
+    linear-gradient(black calc(100% - 16px), transparent),
+    linear-gradient(to right, transparent, black 24px calc(100% - 24px), transparent);
+  mask-composite: intersect;
+}
+/* The globe's pool, as the bulb has. */
+.site-margin__pin::after {
+  inset: 52px 0 auto;
+  block-size: 128px;
+  background: radial-gradient(closest-side, var(--site-bg-subtle) 50%, transparent);
+  opacity: 0;
+  transition: opacity calc(700ms * var(--tempo, 1)) var(--ease-orbit);
+}
+.site-shell__frame[data-globe='margin'] .site-margin__pin::after {
+  opacity: 1;
 }
 .site-margin__top {
-  flex: none;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
   block-size: 48px;
-}
-/* A margin with no search field (a quiet page, or a section's own rail: MarginColumn.tsx) keeps the account where every
-   other page has it, at the row's end. */
-.site-margin__top--account {
-  justify-content: flex-end;
 }
 .site-margin__search {
   flex: 1 1 auto;
@@ -695,91 +725,158 @@ html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__inner :
 .site-shell .site-margin__search .lq-capsule__field {
   text-overflow: ellipsis;
 }
-.site-margin__group {
-  margin-block-start: 28px;
-}
-/* The lists' reserve (MarginListsReserve): drawn by the server at the most rows each list can have, shown only as the
-   rows this device last saw (`data-margin-tags`, `data-margin-people`, set before the first frame by
-   lib/prepaint/margin-lists.ts). Nothing marked, nothing reserved. */
-.site-margin__reserve {
-  display: none;
-}
-html[data-margin-tags] .site-margin__reserve {
-  display: contents;
-}
-html[data-margin-tags='0'] [data-reserve='tags'],
-html[data-margin-people='0'] [data-reserve='people'],
-html[data-margin-tags='1'] [data-reserve='tags'] li:nth-child(n + 2),
-html[data-margin-tags='2'] [data-reserve='tags'] li:nth-child(n + 3),
-html[data-margin-tags='3'] [data-reserve='tags'] li:nth-child(n + 4),
-html[data-margin-tags='4'] [data-reserve='tags'] li:nth-child(n + 5),
-html[data-margin-people='1'] [data-reserve='people'] li:nth-child(n + 2),
-html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
-  display: none;
-}
-.site-margin__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 0 0 8px;
-  padding-inline: 4px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 24px;
-}
-.site-margin__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* A trend: the tag on its own line at 600, the count under it, muted. A pool appears under the row on hover. */
-.site-margin__row {
+/* THE BODY rides with the page until its foot is in view, then holds there: it is laid at the end of the track and
+   stuck to the window's bottom, and the track's start keeps it from rising past the head. At least the window under the
+   head, so the footer is at the bottom however little there is above it. */
+.site-margin__track {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-inline: -10px;
-  padding: 10px 14px;
-  border-radius: var(--lq-media-radius);
-  color: var(--site-text);
-  text-decoration: none;
-  transition: background-color 90ms ease;
+  justify-content: flex-end;
+  padding-block-end: 16px;
 }
-.site-margin__row:hover {
-  background-color: var(--lq-pool);
+.site-margin__body {
+  position: sticky;
+  inset-block-end: 16px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-block-size: calc(100dvh - var(--margin-head) - 16px);
+  padding-block-start: 4px;
 }
-/* The shared row fill (app/styles/steel-surfaces.css) reaches 8px past a row's content; this row already bleeds 10px
-   (margin-inline above) and pools itself, so the fill is the row's own box and shape, which the margin's 16px of room
-   holds whole. */
-.site-shell .site-margin__row::before {
-  inset: 0;
-  border-radius: inherit;
-  corner-shape: inherit;
+/* A SECTION (MarginSection.tsx): a hairline across the column, the title, the rows. 52px and its rows. */
+.site-margin__group,
+.site-margin__dock {
+  position: relative;
 }
-.site-margin__row-title {
-  /* A long unbroken tag breaks rather than running under the margin's edge. A person's name truncates instead. */
-  overflow-wrap: anywhere;
-  font-size: 15px;
+.site-margin__group::before,
+.site-margin__dock::before {
+  content: '';
+  position: absolute;
+  inset: 0 4px auto;
+  border-block-start: 1px solid var(--site-border);
+}
+/* The column's first section needs no line over it: the head is there. */
+.site-margin__page-content:first-child > .site-margin__group:first-child::before,
+.site-margin__page:empty + .site-margin__group::before,
+.site-margin__page:empty + .site-margin__reserve > .site-margin__group:first-child::before {
+  content: none;
+}
+.site-margin__group > :last-child {
+  margin-block-end: 12px;
+}
+.site-margin__head {
+  margin: 0;
+  padding: 14px 4px 6px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 22px;
-  letter-spacing: -0.005em;
-}
-.site-margin__row-meta {
-  color: var(--site-text-muted);
-  font-size: 13.6px;
   line-height: 20px;
-  font-variant-numeric: tabular-nums;
 }
-/* A person in "Who to follow": the avatar, the name, the handle and the reason as one link, then a quiet Follow. */
-.site-margin__person {
-  flex-direction: row;
+.site-margin__head-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: inherit;
+  text-decoration: none;
+}
+.site-margin__head-link::after {
+  content: '';
+  position: absolute;
+  inset: -14px -4px -6px;
+}
+.site-margin__head-link > svg {
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--site-text-muted);
+  transition: translate 160ms var(--ease-orbit);
+}
+.site-margin__head-link:hover > svg {
+  translate: 2px 0;
+  color: var(--site-text);
+}
+[dir='rtl'] .site-margin__head-link:hover > svg {
+  translate: -2px 0;
+}
+/* The reserve (MarginListsReserve): drawn by the server at the most rows a section can have, cut to the rows this device
+   last saw (`--margin-<id>`, set before the first frame by lib/prepaint/margin-lists.ts). None, and it is not there. */
+.site-margin__reserve > .site-margin__group {
+  block-size: calc(min(var(--rows), 1) * 52px + var(--rows) * var(--margin-row));
+  overflow: hidden;
+}
+.site-margin__reserve > [data-tall] {
+  --margin-row: var(--margin-tall);
+}
+/* A row: one line, 32px, its count at its end; two lines and 48px where `data-tall`. */
+.site-margin__row {
+  display: flex;
   align-items: center;
   gap: 8px;
-  padding-block: 8px;
-  /* The Follow pill ends on the margin's edge, where the search field ends, with its ring in the margin's padding. */
+  block-size: var(--margin-row);
+  margin-inline: -10px;
+  padding-inline: 14px;
+  color: var(--site-text);
+  text-decoration: none;
+}
+.site-margin__row[data-tall] {
+  block-size: var(--margin-tall);
+}
+/* The shared row fill (app/styles/steel-surfaces.css) reaches 8px past a row's content; this row already bleeds 10px
+   (margin-inline above), so the fill is the row's own box, which the margin's 16px of room holds whole. */
+.site-shell .site-margin__row::before {
+  inset: 0;
+}
+.site-margin__row > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  stroke-width: 1.6;
+  color: var(--site-text-muted);
+}
+.site-margin__row-icon {
+  flex: none;
+  inline-size: 16px;
+  font-size: 14px;
+  line-height: 16px;
+  text-align: center;
+}
+.site-margin__row-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.site-margin__row-meta {
+  flex: none;
+  color: var(--site-text-muted);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.site-margin__row-text {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+.site-margin__row-title,
+.site-margin__row-text > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Done for today: the check in the signal, the words quiet. */
+.site-margin__row[data-done] > svg {
+  color: var(--site-accent);
+}
+.site-margin__row[data-done] > .site-margin__row-title {
+  color: var(--site-text-muted);
+}
+/* A person: the avatar, the name and a line under it as one link, then a quiet Follow. A button never truncates: the name
+   gives way, the pill keeps its size, set 6px tighter each side so a name keeps about 100px. */
+.site-margin__person {
   padding-inline-end: 10px;
 }
-/* A button never truncates: the name gives way, the Follow pill keeps its size. In a margin as wide as the stem the pill
-   is set 6px tighter each side so a name keeps about 100px. */
 .site-margin__person > :not(.site-margin__person-link) {
   flex: none;
 }
@@ -793,16 +890,9 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   align-items: center;
   gap: 10px;
   min-inline-size: 0;
-  min-block-size: 44px;
+  block-size: 100%;
   color: inherit;
   text-decoration: none;
-}
-.site-margin__person-text {
-  flex: 1 1 0;
-  min-inline-size: 0;
-}
-.site-margin__page {
-  margin-block-start: 28px;
 }
 /* A page's rail (ContextRail) flows in the margin's notes, which already scroll: its own sticky scroll box
    (components/feed/feed/base.css) would clip at the content edge and cut the rows' pools and the Follow pill's ring. */
@@ -811,10 +901,6 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   max-block-size: none;
   overflow: visible;
   padding-block-end: 0;
-}
-/* A page's first group sits one group gap under the lists, not two (the slot's own gap is that gap). */
-.site-margin__page [data-slot='context-rail'] > .site-margin__group:first-child {
-  margin-block-start: 0;
 }
 /* The post page's author (AuthorRail): their bio line and counts under the person row, on the text column. */
 .site-margin__author-bio {
@@ -834,18 +920,12 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   margin: 4px 0 0;
   padding-inline: 4px;
 }
-/* Nothing portalled in: the slot takes no room, so the foot sits right under the lists. */
-.site-margin__page:empty {
-  display: none;
-}
+/* The foot: the two actions, then the footer's links, at the bottom of the body whatever stands above. */
 .site-margin__dock {
-  position: relative;
-  flex: none;
-  /* It follows the notes and the specimen; the margin rides with the page, so it is reached by scrolling. */
   display: flex;
   flex-direction: column;
-  margin-block-start: 28px;
-  padding-block-start: 14px;
+  margin-block-start: auto;
+  padding-block-start: 12px;
 }
 /* Signed out the row holds only "Back to top", invisible until the page is scrolled: it goes under the foot links, so
    the foot follows the lists with no empty row above it, and the arrow's arrival moves nothing. */
@@ -911,9 +991,9 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   display: flex;
   flex-wrap: wrap;
   gap: 0 14px;
-  padding: 10px 4px 0;
+  padding: 6px 4px 0;
   font-size: 12.5px;
-  line-height: 32px;
+  line-height: 28px;
 }
 /* Each link's target reaches 44px tall (design.md section 1) without spreading the small foot apart. */
 .site-margin__foot-link {

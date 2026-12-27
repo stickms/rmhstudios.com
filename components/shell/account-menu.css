@@ -1,0 +1,71 @@
+/* THE ACCOUNT MENU (AccountMenu.tsx, components/ui/grow-panel.ts): a circle that opens into a panel. The panel's box is
+   laid out whole and invisible; its surface is `__shape`, whose far edges move, and its content is cut to the same
+   outline. Closed on the trigger, the shape is the trigger's circle: 44px, the page's ground, one hairline. */
+.anchored-menu.account-menu {
+  /* Over the docked globe, which stands under the account while it is in the margin (globe-home.ts). */
+  z-index: calc(var(--z-floating) + 1);
+  inline-size: 248px;
+  max-inline-size: calc(100dvw - 24px);
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--site-text);
+}
+.anchored-menu.account-menu[data-state='closed'] {
+  pointer-events: none;
+}
+.account-menu__shape {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--site-border);
+  border-radius: inherit;
+  corner-shape: inherit;
+  background-color: var(--lq-sheet);
+  box-shadow: var(--site-depth-lift);
+}
+.account-menu__body {
+  position: relative;
+  max-block-size: var(--anchored-menu-max-h, none);
+  padding-block-end: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* The picture keeps the trigger's place, whichever side that is; the name takes the rest of the row. */
+.account-menu__head {
+  display: flex;
+  align-items: center;
+  block-size: 52px;
+  padding-block-end: 8px;
+}
+:is([data-align='end']:dir(ltr), [data-align='start']:dir(rtl)) > .account-menu__body > .account-menu__head {
+  flex-direction: row-reverse;
+}
+.account-menu__face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  cursor: pointer;
+}
+.account-menu__who {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-inline: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.account-menu__who > bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-menu__who > bdi + bdi {
+  color: var(--site-text-muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}

@@ -71,6 +71,10 @@ export function ShellAccount({ size = 36 }: { size?: number }) {
             onClose={() => setOpen(false)}
             anchorRef={anchor}
             profileHref={viewerPathFor(user) ?? '/login'}
+            name={name}
+            handle={resolved?.handle ?? user.handle}
+            image={resolved?.image || user.image}
+            size={size}
           />
         </Suspense>
       )}

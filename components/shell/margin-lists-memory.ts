@@ -1,22 +1,30 @@
 import { useEffect } from 'react';
-import { writeString } from '@/lib/core/persist';
-import { MARGIN_LISTS_KEY, MARGIN_PEOPLE_ROWS, MARGIN_TAG_ROWS } from '@/lib/prepaint/margin-lists';
+import { readString, writeString } from '@/lib/core/persist';
+import { MARGIN_IDS, MARGIN_LISTS_KEY, MARGIN_ROWS, type MarginSectionId } from '@/lib/prepaint/margin-lists';
+
+export type MarginCounts = Partial<Record<MarginSectionId, number>>;
 
 /**
- * What MarginLists writes when the lists land: how many rows each held, for the next page load's pre-paint step
- * (lib/prepaint/margin-lists.ts), and the same marks on this document, for a reserve drawn again this visit.
+ * What the margin's sections write when they land: how many rows each holds, for the next page load's pre-paint step
+ * (lib/prepaint/margin-lists.ts), and the same numbers on this document, for a reserve drawn again this visit. A
+ * section that is not named keeps what it last had.
  */
-export function rememberMarginLists(tags: number, people: number): void {
-  const t = String(Math.min(tags, MARGIN_TAG_ROWS));
-  const p = String(Math.min(people, MARGIN_PEOPLE_ROWS));
-  writeString(MARGIN_LISTS_KEY, `${t}:${p}`);
-  document.documentElement.setAttribute('data-margin-tags', t);
-  document.documentElement.setAttribute('data-margin-people', p);
+export function rememberMarginLists(counts: MarginCounts): void {
+  const held = (readString(MARGIN_LISTS_KEY) ?? '').split(':');
+  const next = MARGIN_IDS.map((id, i) => {
+    const rows = counts[id];
+    if (rows === undefined) return held.length === MARGIN_IDS.length ? held[i]! : '0';
+    const shown = String(Math.min(rows, MARGIN_ROWS[id]));
+    document.documentElement.style.setProperty(`--margin-${id}`, shown);
+    return shown;
+  });
+  writeString(MARGIN_LISTS_KEY, next.join(':'));
 }
 
-/** Remembers the lists' row counts once they have landed (`ready`), so the next load reserves exactly that shape. */
-export function useRememberMarginLists(ready: boolean, tags: number, people: number): void {
+/** Remembers the rows once they have landed (`ready`). `key` names the counts, so the write runs when they change. */
+export function useRememberMarginLists(ready: boolean, counts: MarginCounts): void {
+  const key = JSON.stringify(counts);
   useEffect(() => {
-    if (ready) rememberMarginLists(tags, people);
-  }, [ready, tags, people]);
+    if (ready) rememberMarginLists(JSON.parse(key) as MarginCounts);
+  }, [ready, key]);
 }
