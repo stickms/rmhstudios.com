@@ -63,6 +63,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/locale` | Number and Date Locale Formatter | public | `app/routes/_site/tools/locale.tsx` |
 | `/tools/lorem` | Lorem Ipsum and Fake Data Generator | public | `app/routes/_site/tools/lorem.tsx` |
 | `/tools/markdown` | Markdown Previewer | public | `app/routes/_site/tools/markdown.tsx` |
+| `/tools/metadata` | Metadata Editor for Music, Books and Photos | public | `app/routes/_site/tools/metadata.tsx` |
 | `/tools/paper` | Aspect Ratio and Paper Size Reference | public | `app/routes/_site/tools/paper.tsx` |
 | `/tools/password` | Password and Passphrase Generator | public | `app/routes/_site/tools/password.tsx` |
 | `/tools/percent` | Percentage Calculator | public | `app/routes/_site/tools/percent.tsx` |

@@ -59,6 +59,14 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'clip', category: 'files', keywords: ['clipper', 'trim', 'cut', 'video', 'gif', 'audio', 'clip', 'shorten'] },
   { slug: 'crop', category: 'files', keywords: ['cropper', 'crop', 'cut out', 'aspect ratio', 'square', 'picture', 'photo', 'gif', 'video', 'frame'] },
   {
+    slug: 'metadata',
+    category: 'files',
+    keywords: [
+      'tag editor', 'tags', 'id3', 'mp3tag', 'album', 'album art', 'cover', 'track number', 'disc', 'artist', 'genre', 'lyrics', 'music', 'flac', 'm4a', 'epub', 'ebook', 'comic', 'cbz',
+      'exif', 'gps', 'location', 'photo', 'iptc', 'xmp', 'pdf', 'author', 'docx', 'video', 'mp4', 'mkv', 'rename', 'strip',
+    ],
+  },
+  {
     slug: 'downloader',
     category: 'files',
     keywords: [

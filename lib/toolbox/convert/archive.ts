@@ -71,7 +71,7 @@ export function buildArchive(
     const name = `${inner}.${EXT[format]}`;
     switch (format) {
       case 'gzip':
-        return { name, data: gzipSync(file.data, { level, filename: inner, mtime: file.mtime }) };
+        return { name, data: gzipSync(file.data, { level, filename: inner, ...(file.mtime === undefined ? {} : { mtime: file.mtime }) }) };
       case 'zlib':
         return { name, data: zlibSync(file.data, { level }) };
       case 'deflate':
