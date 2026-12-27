@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GlobeBar } from './GlobeBar';
 import { GlobeFirstPaint } from './GlobeFirstPaint';
 import { GlobeBezel } from './GlobeBezel';
@@ -18,8 +18,11 @@ import { pullOffset, pullOpens, swipeStep } from '@/lib/globe/dock-gesture';
 import { tempoScale } from '@/lib/tempo';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useIsBareDocument } from '@/lib/static-document';
+import { aimFromMargin } from './globe-home';
 import { globeBlackHole, globeSupernova } from './globe-cosmos';
 import './globe-nav.css';
+
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /** The open globe's diameter and the docked one's, px, phone and desktop (globe-nav.css holds the same numbers). */
 const OPEN_D = { phone: 288, desktop: 440 } as const;
@@ -31,7 +34,7 @@ const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
  *
  *  - DOCKED it is a planet carrying an accent dot for every destination; the dots orbit as it drifts and as the page
  *    scrolls. On a phone it floats 64px above the bottom edge and is the only navigator; on desktop it is the larger
- *    ball at the foot of the sidebar.
+ *    ball at the foot of the sidebar, or in the margin while the sidebar's list needs that room (globe-home.ts).
  *  - A click or tap OPENS it: the same element travels to the middle of the screen and grows (transform only), over a
  *    flat veil, and every destination becomes an icon pin on the sphere: every page the old globe carried
  *    (lib/sidebar-nav), not five words.
@@ -291,6 +294,9 @@ export function GlobeNav() {
       stem.removeEventListener('pointerleave', leave);
     };
   }, [open, globe]);
+
+  // Opened from the margin (globe-home.ts), its travel to the middle of the window is read before the first frame.
+  useIsoLayoutEffect(() => (open && rootRef.current ? aimFromMargin(rootRef.current) : undefined), [open]);
 
   // Focus: into the nav on open, back to the button on close (G7).
   useEffect(() => {

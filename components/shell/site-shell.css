@@ -215,10 +215,16 @@
   }
 
   /* THE STEM. The sidebar is the grid cell; the inner box is what stays in view, 16px off the top edge (iOS edge
-     contract) and one window tall less 32px. It never scrolls: the places give way to the bulb (owner, 2026-11-12).
+     contract) and one window tall less 32px. The box never scrolls: the places give way to the bulb (owner, 2026-11-12).
      Orbit: the panel is the surface on a hairline with the resting depth, the card curve at the top and the bulb's
      half-circle at the foot. */
   .site-sidebar__inner {
+    /* The rows' heights, which use-stem-fit.ts reads: a place, the room above and below a hairline, a group's name. */
+    --stem-row: 38px;
+    --stem-break: 8px;
+    --stem-name: 22px;
+    /* On a short window, the bulb's room above its own centre; 0 where it has its whole square. */
+    --stem-tuck: 0px;
     display: flex;
     flex-direction: column;
     position: sticky;
@@ -326,7 +332,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  block-size: 38px;
+  block-size: var(--stem-row, 38px);
   padding-inline: 12px;
   /* 2px of clear border above and below, so the current row's pool and the hover pool never touch (owner,
      2026-12-14): the fill stops at the padding box, 4px from the next row's. */
@@ -473,8 +479,8 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 /* A group of places starts on the one hairline, inset to the rows' text. */
 .site-sidebar__list > li[data-break] {
   position: relative;
-  margin-block-start: 8px;
-  padding-block-start: 8px;
+  margin-block-start: var(--stem-break);
+  padding-block-start: var(--stem-break);
 }
 .site-sidebar__list > li[data-break]::before {
   content: '';
@@ -483,10 +489,11 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
   inset-inline: 14px;
   border-block-start: 1px solid var(--site-border);
 }
-/* FITTING THE LISTS TO THE WINDOW. The column never scrolls. The places take whatever height is left between the four
-   words and the bulb; the four words give way only once the places are gone. Each list is a WRAPPING column of
-   full-width rows, so a link that does not fit moves whole into a second column, and that column is clipped: a link
-   is shown entire or not at all, with no script. (Sidebar.tsx takes the clipped links out of the tab order.) */
+/* FITTING THE LISTS TO THE WINDOW. The places take whatever height is left between the brand and the stem's foot.
+   use-stem-fit.ts picks which: Feed and the place on screen always, with that page's index under it, then the others in
+   order, so they give way from the last one up (owner, 2026-12-27). A place that gives way closes to nothing.
+   Before the script, and without it, each list is a WRAPPING column of full-width rows: a link that does not fit moves
+   whole into a second column, which is clipped, so a link is shown entire or not at all. */
 .site-sidebar__sections,
 .site-sidebar__more {
   min-block-size: 0;
@@ -514,6 +521,42 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 .site-sidebar__more > .site-sidebar__list > li {
   flex: none;
   inline-size: 100%;
+}
+.site-sidebar__inner[data-fit] .site-sidebar__list {
+  flex-wrap: nowrap;
+}
+.site-sidebar__list > li[data-yield] {
+  margin-block: 0;
+  padding-block: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+.site-sidebar__list > li[data-yield] > * {
+  block-size: 0;
+  padding-block: 0;
+  border-block-width: 0;
+}
+.site-sidebar__inner[data-fit='live'] .site-sidebar__list > li,
+.site-sidebar__inner[data-fit='live'] .site-sidebar__link {
+  transition: 240ms var(--ease-orbit);
+  transition-property: background-color, color, block-size, border-width, margin, padding, opacity;
+}
+html[data-jelly-motion='still'] :is(.site-sidebar__inner, .site-sidebar__inner :is(li, .site-sidebar__link)) {
+  transition: none;
+}
+/* A page's index taller than Feed and its own place leave room for: it scrolls in place, with no scrollbar (owner,
+   2026-11-12), and fades at an end that has more past it. */
+.site-sidebar__local[data-capped] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, black var(--fade-start, 0px) calc(100% - var(--fade-end, 0px)), transparent);
+}
+.site-sidebar__local[data-above] {
+  --fade-start: 20px;
+}
+.site-sidebar__local[data-below] {
+  --fade-end: 20px;
 }
 /* THE BULB. The globe is GlobeNav's element (globe-nav.css "DESKTOP"), laid over this square at the stem's foot on the
    same centre. It never shrinks: the globe comes first. In Day it holds a static caustic, the ground lightening the
@@ -565,6 +608,37 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
   pointer-events: none;
 }
 
+/* THE GLOBE AWAY (globe-home.ts): while the places need the bulb's room, the globe is in the margin, and the stem ends in
+   the card's own curve with 12px under its last row. */
+.site-shell__frame[data-globe='margin'] .site-sidebar__inner {
+  border-radius: var(--site-radius-card);
+}
+.site-shell__frame[data-globe='margin'] .site-sidebar__globe-space {
+  block-size: 12px;
+  margin-block-start: 0;
+  visibility: hidden;
+}
+.site-sidebar__inner[data-fit='live'] {
+  transition: border-radius 420ms var(--ease-orbit);
+}
+/* "More" (StemMore.tsx): a button drawn as a place. The row is its target, as a place's is, so it takes no 44px slop over
+   the row above. */
+.site-shell .site-sidebar .site-sidebar__overflow > button {
+  justify-content: flex-start;
+  inline-size: 100%;
+  border-radius: var(--site-radius);
+  background-color: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.site-shell .site-sidebar .site-sidebar__overflow > button::after {
+  content: none;
+}
+.site-shell .site-sidebar .site-sidebar__overflow > button:is(:hover, [aria-expanded='true']) {
+  background-color: var(--site-bg-subtle);
+  color: var(--site-text);
+}
+
 /* A short window: the 96px ball, on the same centre, with 28px of the ball's room above it, so every place still
    fits. The bulb keeps its whole circle (a stem-wide square, so neither the caustic nor Night's rings are cut) and
    rises behind the last places by what the shorter room leaves over: it takes 76px above the centre of the flow. */
@@ -575,12 +649,10 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
   .site-sidebar__globe-space {
     margin-block-start: calc(76px - var(--shell-nav, 208px) / 2);
   }
-  .site-sidebar__link {
-    block-size: 34px;
-  }
-  .site-sidebar__list > li[data-break] {
-    margin-block-start: 6px;
-    padding-block-start: 6px;
+  .site-sidebar__inner {
+    --stem-row: 34px;
+    --stem-break: 6px;
+    --stem-tuck: 76px;
   }
 }
 
@@ -588,8 +660,8 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
    is design.md section 1's desktop-pointer exception. A touch screen wide enough for the stem (a tablet held
    landscape) gets 44px rows. */
 @media (min-width: 1024px) and (pointer: coarse) {
-  .site-sidebar__link {
-    block-size: 44px;
+  .site-sidebar__inner {
+    --stem-row: 44px;
   }
 }
 

@@ -56,3 +56,12 @@
     --specimen-accent: Highlight;
   }
 }
+/* THE GLOBE IN THE MARGIN (globe-home.ts): it takes this box, on the bulb's pool, and the body of points stands down.
+   Not displayed, its engine rests (lib/specimen/engine.ts). */
+.site-shell__frame[data-globe='margin'] .site-margin__specimen {
+  block-size: 184px;
+  background: radial-gradient(closest-side, var(--site-bg-subtle) 50%, transparent);
+}
+.site-shell__frame[data-globe='margin'] .site-margin__specimen > * {
+  display: none;
+}
