@@ -4,8 +4,12 @@
 //! PORT            where it listens (7005)
 //! APP_PORT        where the Node app listens, on this machine
 //! WEB_RS_BUILD    the file the Vite build left for it (.output/server/web-rs.json)
+//! WEB_RS_CLIENT   the folder with what the browser runs (web-rs/client)
+//! WEB_RS_MEMBERS  1 to draw pages for signed-in readers too. Off until the whole shell has moved: until then theirs
+//!                 come from React
 
 mod bridge;
+mod client;
 mod document;
 mod proxy;
 mod visitor;
@@ -24,10 +28,12 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 use hyper_util::server::graceful::GracefulShutdown;
+use site_ui::Page;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 
 use bridge::Bridge;
+use client::Client;
 use document::Documents;
 use proxy::Upstream;
 use visitor::Visitor;
@@ -42,36 +48,62 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(7);
 
 struct Site {
     documents: Documents,
+    client: Option<Client>,
+    members: bool,
     app: Upstream,
 }
 
 impl Site {
     async fn answer(&self, request: Request<Incoming>) -> Response<Body> {
-        match self.page(&request) {
-            Some(page) => page,
+        match self.own(&request).await {
+            Some(own) => own,
             None => self.app.send(request).await,
         }
     }
 
-    /// The page the request asks for, if it is one Rust draws for this reader.
-    fn page(&self, request: &Request<Incoming>) -> Option<Response<Body>> {
+    /// The answer, if it is Rust's to give.
+    async fn own(&self, request: &Request<Incoming>) -> Option<Response<Body>> {
         if !matches!(*request.method(), Method::GET | Method::HEAD) {
             return None;
         }
+        if let Some(name) = request.uri().path().strip_prefix(client::BASE) {
+            let missing = || text(StatusCode::NOT_FOUND, "Not found");
+            return Some(self.client.as_ref().and_then(|c| c.answer(name, request.headers())).unwrap_or_else(missing));
+        }
         let (page, address) = site_ui::find(request.uri().path())?;
+        self.page(request, page, address).await
+    }
+
+    async fn page(
+        &self,
+        request: &Request<Incoming>,
+        page: &'static Page,
+        address: Option<&'static str>,
+    ) -> Option<Response<Body>> {
         let started = Instant::now();
         let visitor = Visitor::of(request.headers());
-        if visitor.personal {
+        if visitor.session && !self.members {
             return None;
         }
-        let document = self.documents.get(page, address.unwrap_or_else(|| visitor.language()), address)?;
-        let fresh = document::is_fresh(&document, request.headers());
-        let body = if fresh { Bytes::new() } else { document.html.clone() };
-        let mut response = Response::new(Either::Left(Full::new(body)));
-        *response.status_mut() = if fresh { StatusCode::NOT_MODIFIED } else { StatusCode::OK };
-        *response.headers_mut() = document.headers.clone();
+        let language = address.unwrap_or_else(|| visitor.language());
+        let mut response = Response::new(Either::Left(Full::default()));
+        let cache = if visitor.session || visitor.fonts {
+            let viewer = self.app.viewer(request.headers()).await?;
+            let document = self.documents.personal(page, language, address, viewer)?;
+            *response.headers_mut() = document.headers;
+            *response.body_mut() = Either::Left(Full::new(document.html));
+            document::PERSONAL
+        } else {
+            let document = self.documents.get(page, language, address)?;
+            *response.headers_mut() = document.headers.clone();
+            if document::is_fresh(&document, request.headers()) {
+                *response.status_mut() = StatusCode::NOT_MODIFIED;
+            } else {
+                *response.body_mut() = Either::Left(Full::new(document.html.clone()));
+            }
+            document::cache_control(page, &visitor, address)
+        };
         let headers = response.headers_mut();
-        let cache = document::cache_control(page, &visitor, address);
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
         let timing = format!("rust, total;dur={:.3}", started.elapsed().as_secs_f64() * 1000.0);
         if let Ok(timing) = HeaderValue::from_str(&timing) {
@@ -149,8 +181,12 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let own = port("PORT").transpose()?.unwrap_or(7005);
     let app = port("APP_PORT").transpose()?.ok_or("APP_PORT is not set")?;
     let build = std::env::var_os("WEB_RS_BUILD").map_or_else(|| ".output/server/web-rs.json".into(), PathBuf::from);
+    let client = std::env::var_os("WEB_RS_CLIENT").map_or_else(|| "web-rs/client".into(), PathBuf::from);
+    let client = Client::load(&client)?;
     let site = Site {
-        documents: Documents::new(Bridge::load(&build)?),
+        documents: Documents::new(Bridge::load(&build)?, Some(client.entry.clone())),
+        client: Some(client),
+        members: std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "1"),
         app: Upstream::new(format!("127.0.0.1:{app}").parse()?),
     };
     let (mut term, mut int) = (signal(SignalKind::terminate())?, signal(SignalKind::interrupt())?);

@@ -14,9 +14,12 @@ use sha2::{Digest, Sha256};
 use site_ui::Page;
 use site_ui::i18n::{Locale, URL_LOCALES};
 use site_ui::pages::with_locale;
+use site_ui::viewer::Viewer;
 use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
+use crate::client::{BASE, Entry};
+use crate::proxy::{Fonts, ViewerPage};
 use crate::visitor::Visitor;
 
 const SITE: &str = "https://rmhstudios.com";
@@ -30,14 +33,39 @@ pub struct Document {
 /// Every page drawn so far. A page is the same for each reader who gets it, so it is drawn once per language.
 pub struct Documents {
     bridge: &'static Bridge,
+    client: Option<Entry>,
     drawn: RwLock<HashMap<Key, Arc<Document>>>,
 }
 
 type Key = (&'static str, &'static str, Option<&'static str>);
 
 impl Documents {
-    pub fn new(bridge: &'static Bridge) -> Self {
-        Self { bridge, drawn: RwLock::default() }
+    pub fn new(bridge: &'static Bridge, client: Option<Entry>) -> Self {
+        Self { bridge, client, drawn: RwLock::default() }
+    }
+
+    /// The page for one reader, never kept.
+    pub fn personal(
+        &self,
+        page: &'static Page,
+        language: &'static str,
+        address: Option<&'static str>,
+        viewer: ViewerPage,
+    ) -> Option<Document> {
+        self.draw(page, language, address, OffsetDateTime::now_utc().year(), Some(viewer))
+    }
+
+    fn draw(
+        &self,
+        page: &'static Page,
+        language: &'static str,
+        address: Option<&'static str>,
+        year: i32,
+        viewer: Option<ViewerPage>,
+    ) -> Option<Document> {
+        let locale = self.bridge.locale(language);
+        catch_unwind(AssertUnwindSafe(|| draw(self.bridge, self.client.as_ref(), page, locale, address, year, viewer)))
+            .ok()
     }
 
     /// `address` is the language the address names, and `language` the one to draw in. None if drawing it panicked
@@ -55,12 +83,14 @@ impl Documents {
         {
             return Some(document.clone());
         }
-        let draw = AssertUnwindSafe(|| draw(self.bridge, page, self.bridge.locale(language), address, year));
-        let document = Arc::new(catch_unwind(draw).ok()?);
+        let document = Arc::new(self.draw(page, language, address, year, None)?);
         self.drawn.write().unwrap_or_else(|e| e.into_inner()).insert(key, document.clone());
         Some(document)
     }
 }
+
+/// A signed-in reader's page (`AUTHENTICATED_CACHE_CONTROL` in `server/nitro/anon-html-cache.ts`).
+pub const PERSONAL: &str = "private, no-cache, max-age=0, must-revalidate";
 
 /// Who may keep a page, and for how long (`decideCacheControl` in `server/nitro/anon-html-cache.ts`).
 pub fn cache_control(page: &Page, visitor: &Visitor, address: Option<&str>) -> &'static str {
@@ -71,18 +101,51 @@ pub fn cache_control(page: &Page, visitor: &Visitor, address: Option<&str>) -> &
     if shared { "public, max-age=0, s-maxage=30, stale-while-revalidate=120" } else { "private, no-cache" }
 }
 
-fn draw(bridge: &'static Bridge, page: &Page, locale: Locale, address: Option<&'static str>, year: i32) -> Document {
-    let body = page.body(locale, address, year);
+fn draw(
+    bridge: &'static Bridge,
+    client: Option<&Entry>,
+    page: &Page,
+    locale: Locale,
+    address: Option<&'static str>,
+    year: i32,
+    viewer: Option<ViewerPage>,
+) -> Document {
+    let (viewer, own) = match viewer {
+        Some(ViewerPage { viewer, prepaint, fonts }) => (viewer, Some(Own { prepaint, fonts })),
+        None => (Viewer::default(), None),
+    };
+    let body = page.body(locale, address, year, viewer);
+    // A page with nothing to run loads no script at all.
+    let client = client.filter(|_| body.contains("<leptos-island"));
     let mut html = String::with_capacity(body.len() + 32 * 1024);
-    let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}"><head>"#, locale.code, locale.dir());
-    head(&mut html, bridge, page, locale, address);
-    let _ = write!(
-        html,
-        r#"</head><body class="font-body antialiased"><script>{}</script>{body}</body></html>"#,
-        bridge.prepaint.body
-    );
+    let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}""#, locale.code, locale.dir());
+    for (slot, face) in own.iter().flat_map(|own| &own.fonts.chosen) {
+        let _ = write!(html, r#" data-font-{slot}="{}""#, Escaped(face));
+    }
+    html.push_str("><head>");
+    head(&mut html, bridge, page, locale, address, own.as_ref());
+    if let Some(Entry { js, wasm }) = client {
+        let _ = write!(
+            html,
+            concat!(
+                r#"<link rel="modulepreload" href="{}{}">"#,
+                r#"<link rel="preload" as="fetch" type="application/wasm" href="{}{}" crossorigin="anonymous">"#,
+                "<style>leptos-island,leptos-children{{display:contents}}</style>",
+            ),
+            BASE, js, BASE, wasm
+        );
+    }
+    let _ =
+        write!(html, r#"</head><body class="font-body antialiased"><script>{}</script>{body}"#, bridge.prepaint.body);
+    if let Some(Entry { js, .. }) = client {
+        if let Some(words) = locale.island_words() {
+            let words = words.replace('<', "\\u003c");
+            let _ = write!(html, r#"<script type="application/json" id="rmh-words">{words}</script>"#);
+        }
+        let _ = write!(html, r#"<script type="module" src="{BASE}{js}"></script>"#);
+    }
+    html.push_str("</body></html>");
 
-    let digest = Sha256::digest(html.as_bytes());
     let mut headers = HeaderMap::new();
     let mut set = |name: &'static str, value: &str| match HeaderValue::from_str(value) {
         Ok(value) => drop(headers.insert(name, value)),
@@ -90,12 +153,16 @@ fn draw(bridge: &'static Bridge, page: &Page, locale: Locale, address: Option<&'
     };
     set("content-type", "text/html; charset=utf-8");
     set("content-language", locale.code);
-    set("etag", &format!("\"{}\"", BASE64_URL_SAFE_NO_PAD.encode(&digest[..12])));
+    if own.is_none() {
+        let digest = Sha256::digest(html.as_bytes());
+        set("etag", &format!("\"{}\"", BASE64_URL_SAFE_NO_PAD.encode(&digest[..12])));
+    }
+    let font = own.as_ref().and_then(|own| own.fonts.preloads.first()).unwrap_or(&bridge.latin_font);
     set(
         "link",
         &format!(
             r#"<{}>; rel=preload; as=style, <{}>; rel=preload; as=font; type="font/woff2"; crossorigin"#,
-            bridge.site_sheet, bridge.latin_font
+            bridge.site_sheet, font
         ),
     );
     if address.is_none() {
@@ -122,7 +189,20 @@ pub fn is_fresh(document: &Document, request: &HeaderMap) -> bool {
     })
 }
 
-fn head(out: &mut String, bridge: &Bridge, page: &Page, locale: Locale, address: Option<&'static str>) {
+/// What of the head is one reader's.
+struct Own {
+    prepaint: String,
+    fonts: Fonts,
+}
+
+fn head(
+    out: &mut String,
+    bridge: &Bridge,
+    page: &Page,
+    locale: Locale,
+    address: Option<&'static str>,
+    own: Option<&Own>,
+) {
     // An address that names no language has one head, in English, whatever language its reader gets.
     let head_locale = if address.is_some() { locale } else { Locale::ENGLISH };
     let (title, description) = page.words(head_locale.t("seo"));
@@ -134,7 +214,10 @@ fn head(out: &mut String, bridge: &Bridge, page: &Page, locale: Locale, address:
 
     out.push_str(r#"<meta charset="utf-8">"#);
     meta(out, "name", "viewport", "width=device-width, initial-scale=1, viewport-fit=cover");
-    for sheet in &bridge.css[page.route] {
+    // The faces' sheets come right after the site's own, as the root route links them.
+    let (site, rest) = bridge.css[page.route].split_at(1);
+    let faces = own.map(|own| own.fonts.sheets.as_slice()).unwrap_or_default();
+    for sheet in site.iter().chain(faces).chain(rest) {
         let _ = write!(out, r#"<link rel="stylesheet" href="{sheet}">"#);
     }
     let _ = write!(out, "<title>{}</title>", Escaped(title));
@@ -167,11 +250,12 @@ fn head(out: &mut String, bridge: &Bridge, page: &Page, locale: Locale, address:
         r#"<link rel="manifest" href="/manifest.webmanifest">"#,
         r#"<link rel="search" type="application/opensearchdescription+xml" title="RMH Studios" href="/opensearch.xml">"#,
     ));
-    let _ = write!(
-        out,
-        r#"<link rel="preload" as="font" type="font/woff2" href="{}" crossorigin="anonymous"><link rel="canonical" href="{url}">"#,
-        bridge.latin_font
-    );
+    let default = std::slice::from_ref(&bridge.latin_font);
+    for font in own.map_or(default, |own| &own.fonts.preloads) {
+        let _ =
+            write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
+    }
+    let _ = write!(out, r#"<link rel="canonical" href="{url}">"#);
     if page.seo.is_some() {
         if let Some(code) = address {
             for other in std::iter::once("en").chain(URL_LOCALES).filter(|l| *l != code) {
@@ -194,7 +278,9 @@ fn head(out: &mut String, bridge: &Bridge, page: &Page, locale: Locale, address:
             r#"<script type="application/json" id="rmh-prepaint">{}</script><script>{}</script>"#,
             r#"<script type="application/ld+json">{}</script>"#
         ),
-        bridge.prepaint.config, bridge.prepaint.head, bridge.json_ld
+        own.map_or(&bridge.prepaint.config, |own| &own.prepaint),
+        bridge.prepaint.head,
+        bridge.json_ld
     );
     if let Some(code) = address {
         let node = json!({
@@ -268,7 +354,7 @@ mod tests {
 
     fn html(path: &str, language: &'static str) -> String {
         let (page, address) = find(path).unwrap();
-        let document = Documents::new(for_tests()).get(page, language, address).unwrap();
+        let document = Documents::new(for_tests(), None).get(page, language, address).unwrap();
         String::from_utf8(document.html.to_vec()).unwrap()
     }
 
@@ -298,6 +384,39 @@ mod tests {
     }
 
     #[test]
+    fn a_member_gets_their_own_page_and_its_script() {
+        let client = Entry { js: "site.js".into(), wasm: "site.wasm".into() };
+        let documents = Documents::new(for_tests(), Some(client));
+        let (page, address) = find("/es/privacy").unwrap();
+        let personal = |user: &str| {
+            let viewer = serde_json::from_str(&format!(
+                r#"{{"user":{user},"layout":null,"prepaint":"{{\"seed\":1}}",
+                    "fonts":{{"chosen":{{"main":"a\"b"}},"preloads":["/f.woff2"],"sheets":["/f.css"]}}}}"#
+            ));
+            documents.personal(page, "es", address, viewer.unwrap()).unwrap()
+        };
+        let text = |document: &Document| String::from_utf8(document.html.to_vec()).unwrap();
+
+        let member = personal(r#"{"id":"u1","name":"Ada"}"#);
+        let html = text(&member);
+        for part in [
+            r#" data-font-main="a&quot;b">"#,
+            r#"<link rel="stylesheet" href="/f.css">"#,
+            r#"{"seed":1}"#,
+            r#"href="/f.woff2""#,
+            r#"<script type="application/json" id="rmh-words">"#,
+            r#"<script type="module" src="/assets/rs/site.js"></script>"#,
+        ] {
+            assert!(html.contains(part), "{part}");
+        }
+        assert!(!member.headers.contains_key("etag"));
+
+        for html in [text(&personal("null")), text(&documents.get(page, "es", address).unwrap())] {
+            assert!(!html.contains("/assets/rs/") && !html.contains("rmh-words"));
+        }
+    }
+
+    #[test]
     fn only_what_everyone_would_get_is_shared() {
         let headers = |pairs: &[(&'static str, &'static str)]| -> HeaderMap {
             pairs.iter().map(|(k, v)| (http::HeaderName::from_static(k), HeaderValue::from_static(v))).collect()
@@ -314,7 +433,7 @@ mod tests {
 
     #[test]
     fn a_kept_document_is_recognised_after_apache_compressed_it() {
-        let document = Documents::new(for_tests()).get(find("/terms").unwrap().0, "en", None).unwrap();
+        let document = Documents::new(for_tests(), None).get(find("/terms").unwrap().0, "en", None).unwrap();
         let tag = document.headers[header::ETAG].to_str().unwrap().trim_matches('"').to_owned();
         let sent = |value: String| {
             let headers = HeaderMap::from_iter([(header::IF_NONE_MATCH, HeaderValue::from_str(&value).unwrap())]);

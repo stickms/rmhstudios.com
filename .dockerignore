@@ -161,3 +161,4 @@ lib/adaptive-intelligence/fly/core/target
 lib/tf2-loadout/paint-core/target
 web-rs/target
 web-rs/rmh-web
+web-rs/client

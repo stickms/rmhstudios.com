@@ -175,6 +175,12 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/vibe/stream` | `POST` | `app/routes/api/vibe/stream.ts` |
 | `/api/vibe/thumb/:slug` | `GET` | `app/routes/api/vibe/thumb/$slug.ts` |
 
+## `/api/viewer`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/viewer` | `GET` | `lib/api/routes/viewer.server.ts` |
+
 ## `/api/void-breaker`
 
 | Route | Methods | Source |

@@ -488,8 +488,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
 dependencies = [
  "cfg-if",
+ "js-sys",
  "libc",
  "r-efi",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -869,6 +871,7 @@ dependencies = [
  "cfg-if",
  "either_of",
  "futures",
+ "getrandom",
  "hydration_context",
  "leptos_config",
  "leptos_dom",
@@ -1522,6 +1525,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "site-client"
+version = "0.1.0"
+dependencies = [
+ "site-ui",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "site-server"
 version = "0.1.0"
 dependencies = [
@@ -1546,8 +1557,13 @@ version = "0.1.0"
 dependencies = [
  "icu_locale_core",
  "icu_plurals",
+ "js-sys",
  "leptos",
+ "serde",
  "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

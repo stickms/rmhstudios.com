@@ -69,3 +69,24 @@ export async function orFallback<T, F>(
     return fallback;
   }
 }
+
+/**
+ * Resolve `p`, but if it hasn't settled within `ms` resolve `fallback` instead.
+ * Never rejects — a rejection from `p` also yields `fallback`. The timer is
+ * cleared once `p` settles so a resolved promise can't leak a pending timeout.
+ */
+export function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    p.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(fallback);
+      },
+    );
+  });
+}

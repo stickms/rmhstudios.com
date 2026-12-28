@@ -1,7 +1,10 @@
-# The site in Rust (docs/web-rs.md). `ui` is the pages (Leptos), `server` the web server in front of the Node app.
+# The site in Rust (docs/web-rs.md). `ui` is the pages (Leptos), `server` the web server in front of the Node app, and
+# `client` the part of `ui` that runs in the browser. `client` is built for wasm32 on its own (`pnpm web-rs:client`):
+# in one build with the server, Cargo would turn on both halves of `ui` at once.
 [workspace]
 resolver = "3"
-members = ["crates/ui", "crates/server"]
+members = ["crates/ui", "crates/server", "crates/client"]
+default-members = ["crates/ui", "crates/server"]
 
 [workspace.package]
 version = "0.1.0"
@@ -28,3 +31,10 @@ lto = "thin"
 codegen-units = 1
 panic = "unwind" # one page that panics must not take the server down
 strip = "symbols"
+
+[profile.browser]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+panic = "abort"
+strip = "none" # wasm-bindgen reads the custom sections, and wasm-opt drops them after

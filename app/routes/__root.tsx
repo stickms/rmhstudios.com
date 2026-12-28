@@ -35,12 +35,11 @@ import { organizationSchema, websiteSchema, jsonLdScript } from '@/lib/schema';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { legacyRedirectFor } from '@/lib/route/legacy-redirects';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { db } from '@/lib/db.server';
 import { RouteAnnouncer } from '@/components/shell/RouteAnnouncer';
-import { cachedNullable } from '@/lib/cached.server';
-import { appearanceSeedKey } from '@/lib/appearance/seed-cache.server';
-import { loadLayoutSeed, type LayoutSeed } from '@/lib/preferences/layout-seed.server';
-import { accountAppearanceSeed, type AppearanceSeed } from '@/lib/appearance/account-seed';
+import type { AppearanceSeed } from '@/lib/appearance/account-seed';
+import { fontHeadLinks, PREPAINT_FONTS } from '@/lib/appearance/font-head';
+import { withTimeout } from '@/lib/errors/settle';
+import { loadViewer } from '@/lib/session/viewer.server';
 // Two entry sheets over the one `globals.css` body — app/site-tier.css explains
 // the split, lib/style-tier.ts picks per route.
 import siteTierCss from '@/app/site-tier.css?url';
@@ -52,13 +51,11 @@ import { FONT_ASSETS } from '@/lib/appearance/font-assets.gen';
 import { useThemeStore } from '@/stores/themeStore';
 import {
   DEFAULT_FONTS,
-  FONT_CATALOGUE,
   FONTS_COOKIE,
   appearanceSyncOff,
-  fontsInUse,
   type FontChoice,
 } from '@/lib/appearance/fonts';
-import { resolveRequestFonts, type AccountFontsRow } from '@/lib/appearance/fonts-request';
+import { resolveRequestFonts } from '@/lib/appearance/fonts-request';
 import { resolveLocale, parseLocaleCookie } from '@/lib/i18n/resolve';
 import { dataSaverFromRequest } from '@/lib/data-saver-request';
 import { dirFor, DEFAULT_LOCALE, LOCALES, type Locale } from '@/lib/i18n/config';
@@ -66,7 +63,6 @@ import { localeCoreResources, localePageResources, preloadLocale } from '@/lib/i
 import { stripUrlLocale, urlLocaleOf } from '@/lib/i18n/url-locale';
 import type { LocaleDocument } from '@/components/i18n/document-locale';
 import { optionalStringParam } from '@/lib/route/server-fn-input';
-import { orFallback } from '@/lib/errors/settle';
 
 /**
  * Cap how long the root loader will block on the session lookup before it gives
@@ -90,30 +86,6 @@ import { orFallback } from '@/lib/errors/settle';
 const SESSION_LOADER_TIMEOUT_MS = 800;
 
 /**
- * Resolve `p`, but if it hasn't settled within `ms` resolve `fallback` instead.
- * Never rejects — a rejection from `p` also yields `fallback`. Used to bound the
- * root loader's session wait (see SESSION_LOADER_TIMEOUT_MS). The timer is
- * cleared once `p` settles so a resolved promise can't leak a pending timeout.
- */
-const APPEARANCE_SEED_TIMEOUT_MS = 400;
-
-function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
-  return new Promise<T>((resolve) => {
-    const timer = setTimeout(() => resolve(fallback), ms);
-    p.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      () => {
-        clearTimeout(timer);
-        resolve(fallback);
-      },
-    );
-  });
-}
-
-/**
  * Resolve the signed-in user from the session cookie on the server. Runs in the
  * root loader so the shell can render signed-in on the first paint instead of
  * flashing "signed out" while better-auth's client session loads after hydration.
@@ -123,83 +95,7 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
     // Request-scoped so this shares one session resolution with the page loader
     // and getSidebarData instead of each re-querying Better Auth + entitlements.
     const session = await getRequestSession();
-    const u = session?.user;
-    // `resolved: true` = we asked and got an answer, whatever it was.
-    if (!u) return { user: null, resolved: true, appearanceSeed: null, accountFonts: null, layoutSeed: null };
-    // Appearance sync is per device (owner, 2026-11-23): with it off, this device neither takes the account's theme
-    // nor its fonts, so neither the seed nor the account's font columns reach the page.
-    const syncOff = appearanceSyncOff(getRequest().headers.get('cookie'));
-    // The account's saved appearance, merged with the account-sync's own rules
-    // and expressed as the localStorage writes the theme step reads — see
-    // lib/appearance/account-seed.ts. One indexed lookup on a session we have
-    // already resolved; a failure here degrades to the idle sync rather than
-    // taking the user lookup down with it.
-    // perf: this ran an uncached query on every signed-in render. Cache the row
-    // for 5 min (invalidated by the appearance PUT in
-    // lib/preferences/api/preferences.appearance.server.ts, so a save is never stale), and
-    // give it its OWN short timeout: a slow query drops only the seed, never the
-    // user (the loader keeps running and still warms the cache). The loader
-    // throws on DB failure so an error is not cached as "no row".
-    // The member's sidebar arrangement and Toolbox pins, so the sidebar is drawn as they left it on the first paint
-    // (lib/preferences/layout-seed.server.ts). Same rules as the appearance row: cached, invalidated by its PUT, and
-    // a slow lookup only drops the seed (the client then applies the saved layout after load, as before).
-    const layoutSeedLookup = withTimeout(
-      orFallback(loadLayoutSeed(u.id), null, { source: 'root:layout-seed' }),
-      APPEARANCE_SEED_TIMEOUT_MS,
-      null as LayoutSeed | null,
-    );
-    const appearanceRow = await withTimeout(
-      orFallback(
-        cachedNullable(appearanceSeedKey(u.id), 300_000, () =>
-        db.appearancePreference.findUnique({
-          where: { userId: u.id },
-          select: {
-            style: true,
-            fontScale: true,
-            density: true,
-            readableFont: true,
-            colorVision: true,
-            jellyMotion: true,
-            fontMain: true,
-            fontReading: true,
-            fontMono: true,
-          },
-        }),
-        ),
-        null,
-        { source: 'root:appearance-seed' },
-      ),
-      APPEARANCE_SEED_TIMEOUT_MS,
-      null,
-    );
-    const layoutSeed = await layoutSeedLookup;
-    return {
-      layoutSeed,
-      appearanceSeed: appearanceRow && !syncOff ? accountAppearanceSeed(appearanceRow) : null,
-      accountFonts: (appearanceRow && !syncOff
-        ? { fontMain: appearanceRow.fontMain, fontReading: appearanceRow.fontReading, fontMono: appearanceRow.fontMono }
-        : null) as AccountFontsRow | null,
-      user: {
-        id: u.id,
-        name: u.name ?? null,
-        email: u.email ?? null,
-        image: u.image ?? null,
-        handle: (u as { handle?: string | null }).handle ?? null,
-        username: (u as { username?: string | null }).username ?? null,
-        isAdmin: (u as { isAdmin?: boolean }).isAdmin ?? false,
-        isVerified: (u as { isVerified?: boolean }).isVerified ?? false,
-        // Entitlement, resolved server-side by the `customSession` plugin. It
-        // is here so the FIRST client render already knows what this account
-        // paid for, which matters most for what a membership switches OFF:
-        // `hooks/useAdsEnabled` treats a signed-in user with no tier as unknown
-        // and shows no ad, so without this field a member's every hard load
-        // either flashed an ad (before) or held one back from a free account
-        // until the client session landed (after). Persisted alongside the rest
-        // of the snapshot by `components/Providers`.
-        tier: (u as { tier?: string | null }).tier ?? null,
-      },
-      resolved: true,
-    };
+    return await loadViewer(session?.user, getRequest().headers.get('cookie'));
   } catch {
     // A FAILED lookup is not "signed out". Collapsing the two is what let a
     // valid session render the signed-out shell — sign-in pill, "Sign in to
@@ -327,42 +223,6 @@ function i18nFallback(): {
     saveData: false,
     fontsCookie: typeof document === 'undefined' ? null : fontsCookiePair(document.cookie),
     appearanceSyncOff: typeof document !== 'undefined' && appearanceSyncOff(document.cookie),
-  };
-}
-
-/**
- * The reader's faces for this page (lib/appearance/fonts.ts). The text faces in use get their Latin subset preloaded,
- * requested in parallel with the stylesheet rather than after it: a font declared inside a stylesheet is not
- * discoverable until that sheet has been downloaded AND parsed, and `font-display: swap` pays for the wait with a
- * fallback-to-webfont swap. Only the Latin subset is preloaded; the other subsets stay behind their `unicode-range`.
- * `crossOrigin` is REQUIRED even same-origin: fonts are fetched in CORS mode, and a preload without it is a second,
- * uncredentialed fetch instead of a warm cache hit. Mono faces are `optional` and not preloaded, as Geist Mono was not.
- *
- * The defaults (Neue Montreal and DM Mono) live in the site sheet; every other face in use links its own sheet, so a visitor fetches only
- * the faces they chose (owner, 2026-11-23).
- */
-/** The catalogue as the pre-paint fonts step reads it: face → sheet URL, `''` for a default in the site sheet. */
-const PREPAINT_FONTS = {
-  t: Object.fromEntries(
-    FONT_CATALOGUE.filter((f) => f.kind !== 'mono').map((f) => [f.id, f.id === DEFAULT_FONTS.main ? '' : FONT_ASSETS[f.id].sheet]),
-  ),
-  m: Object.fromEntries(
-    FONT_CATALOGUE.filter((f) => f.kind === 'mono').map((f) => [f.id, f.id === DEFAULT_FONTS.mono ? '' : FONT_ASSETS[f.id].sheet]),
-  ),
-};
-
-function fontHeadLinks(fonts: FontChoice) {
-  const reading = fonts.reading === 'same' ? fonts.main : fonts.reading;
-  const text = [...new Set([fonts.main, reading])];
-  return {
-    preloads: text.map((id) => ({
-      rel: 'preload',
-      as: 'font',
-      type: 'font/woff2',
-      href: FONT_ASSETS[id].latin,
-      crossOrigin: 'anonymous' as const,
-    })),
-    sheets: fontsInUse(fonts).map((id) => ({ rel: 'stylesheet', href: FONT_ASSETS[id].sheet })),
   };
 }
 

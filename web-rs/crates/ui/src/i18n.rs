@@ -8,11 +8,15 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fmt::Display;
 
-use icu_plurals::{PluralCategory, PluralRules};
+#[cfg(not(feature = "hydrate"))]
 use leptos::prelude::*;
 
 /// The namespaces the ported pages read. `scripts/web-rs/bridge.ts` ships exactly these.
 pub const NAMESPACES_JSON: &str = include_str!("../namespaces.json");
+
+/// Each namespace the islands read, with its keys (`build.rs`).
+#[cfg(feature = "ssr")]
+static ISLAND_WORDS: &[(&str, &[&str])] = include!(concat!(env!("OUT_DIR"), "/island_words.rs"));
 
 /// Languages with an address of their own (`/es/privacy`), in the order `lib/i18n/url-locale.ts` lists them.
 pub const URL_LOCALES: [&str; 8] = ["zh", "ar", "hi", "es", "fr", "pt", "ru", "ja"];
@@ -33,9 +37,34 @@ impl Locale {
         Self { code, catalog: Some(catalog) }
     }
 
+    /// The page's language: what the server was asked to draw, or in the browser what the page says it was drawn in.
+    pub fn current() -> Self {
+        #[cfg(feature = "hydrate")]
+        return crate::browser::page_locale();
+        #[cfg(not(feature = "hydrate"))]
+        expect_context::<Locale>()
+    }
+
     /// `lib/i18n/config.ts` `dirFor`.
     pub fn dir(self) -> &'static str {
         if matches!(self.code, "ar" | "fa" | "ur" | "he") { "rtl" } else { "ltr" }
+    }
+
+    /// The translations the page's islands use, as `#rmh-words` holds them. None in English.
+    #[cfg(feature = "ssr")]
+    pub fn island_words(self) -> Option<String> {
+        let catalog = self.catalog?;
+        let words: HashMap<_, HashMap<_, _>> = ISLAND_WORDS
+            .iter()
+            .filter_map(|(namespace, keys)| {
+                let of_key = |word: &str| {
+                    let base = |word: &str| keys.contains(&word);
+                    base(word) || word.rsplit_once('_').is_some_and(|(key, _plural)| base(key))
+                };
+                Some((*namespace, catalog.get(*namespace)?.iter().filter(|(key, _)| of_key(key)).collect()))
+            })
+            .collect();
+        serde_json::to_string(&words).ok()
     }
 
     pub fn t(self, namespace: &str) -> T {
@@ -51,7 +80,7 @@ pub struct T {
 }
 
 pub fn use_t(namespace: &str) -> T {
-    expect_context::<Locale>().t(namespace)
+    Locale::current().t(namespace)
 }
 
 impl T {
@@ -70,25 +99,34 @@ impl T {
 
     /// A counted phrase: the form the language's plural rules pick for `count`, which fills `{{count}}`.
     pub fn count(self, key: &str, one: &'static str, other: &'static str, count: usize) -> Cow<'static, str> {
-        let category = |code: &str| -> &'static str {
-            let rules =
-                code.parse::<icu_locale_core::Locale>().ok().and_then(|l| PluralRules::try_new_cardinal(l.into()).ok());
-            match rules.map(|r| r.category_for(count)) {
-                Some(PluralCategory::Zero) => "zero",
-                Some(PluralCategory::One) => "one",
-                Some(PluralCategory::Two) => "two",
-                Some(PluralCategory::Few) => "few",
-                Some(PluralCategory::Many) => "many",
-                _ => "other",
-            }
-        };
         let own = self.strings.and_then(|_| {
-            self.own(&format!("{key}_{}", category(self.code)))
+            self.own(&format!("{key}_{}", plural(self.code, count)))
                 .or_else(|| self.own(&format!("{key}_other")))
                 .or_else(|| self.own(key))
         });
         fill(own.unwrap_or(if count == 1 { one } else { other }), &[("count", &count)])
     }
+}
+
+/// The CLDR category of `count` things in a language.
+#[cfg(feature = "ssr")]
+fn plural(code: &str, count: usize) -> &'static str {
+    use icu_plurals::{PluralCategory, PluralRules};
+    let rules = code.parse::<icu_locale_core::Locale>().ok().and_then(|l| PluralRules::try_new_cardinal(l.into()).ok());
+    match rules.map(|r| r.category_for(count)) {
+        Some(PluralCategory::Zero) => "zero",
+        Some(PluralCategory::One) => "one",
+        Some(PluralCategory::Two) => "two",
+        Some(PluralCategory::Few) => "few",
+        Some(PluralCategory::Many) => "many",
+        _ => "other",
+    }
+}
+
+#[cfg(not(feature = "ssr"))]
+fn plural(code: &str, count: usize) -> String {
+    let languages = js_sys::Array::of1(&code.into());
+    js_sys::Intl::PluralRules::new(&languages, &js_sys::Object::new()).select(count as f64).into()
 }
 
 fn fill(text: &'static str, vars: &[(&str, &dyn Display)]) -> Cow<'static, str> {
@@ -117,7 +155,7 @@ fn fill(text: &'static str, vars: &[(&str, &dyn Display)]) -> Cow<'static, str> 
     Cow::Owned(out)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "ssr"))]
 mod tests {
     use super::*;
 

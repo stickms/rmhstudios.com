@@ -56,7 +56,7 @@ jobs:
         env:
           IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
           VARIANTS_SEED: ${{ steps.variants-seed.outputs.cache-matched-key != '' && '.cache/variants-seed' || '' }}
-        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prod cache-media cache-static cache-vibe cache-go cache-rust cache-exchange variants-export
+        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prod cache-media cache-static cache-vibe cache-go cache-rust cache-rust-client cache-exchange variants-export
       # A push whose images were promoted (deploy.yml) built no variants, so this is where its tree's seed is saved;
       # after a normal build deploy.yml usually saved it first and the restore above was exact.
       - name: Replace the image-variant seed with these variants

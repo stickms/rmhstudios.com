@@ -5,8 +5,10 @@ use site_ui::i18n::URL_LOCALES;
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Visitor<'a> {
-    /// Signed in, or with fonts of their own: React still draws these.
-    pub personal: bool,
+    /// They may be signed in: the app says whether the cookie still names anyone.
+    pub session: bool,
+    /// They chose fonts of their own on this device.
+    pub fonts: bool,
     pub data_saver: bool,
     /// The language they picked on the site (`rmh-lang`).
     chosen: Option<&'a str>,
@@ -25,11 +27,12 @@ impl<'a> Visitor<'a> {
         };
         for value in headers.get_all(header::COOKIE) {
             let Ok(value) = value.to_str() else {
-                visitor.personal = true;
+                visitor.session = true;
                 continue;
             };
             // Anywhere in the header, as `server/nitro/anon-html-cache.ts` looks: the names carry prefixes.
-            visitor.personal |= ["session_token", "session_data", "rmh-fonts="].iter().any(|name| value.contains(name));
+            visitor.session |= ["session_token", "session_data"].iter().any(|name| value.contains(name));
+            visitor.fonts |= value.contains("rmh-fonts=");
             visitor.private |= ["rmh-lang=", "rmh-css="].iter().any(|name| value.contains(name));
             for (name, value) in value.split(';').filter_map(|pair| pair.trim().split_once('=')) {
                 match (name, value.trim()) {
@@ -70,11 +73,12 @@ mod tests {
     }
 
     #[test]
-    fn a_session_under_any_name_is_personal() {
-        for cookie in ["better-auth.session_token=x", "a=1; __Secure-better-auth.session_data=x", "rmh-fonts=inter"] {
-            assert!(Visitor::of(&headers(&[("cookie", cookie)])).personal, "{cookie}");
+    fn a_session_is_seen_under_any_name() {
+        for cookie in ["better-auth.session_token=x", "a=1; __Secure-better-auth.session_data=x"] {
+            assert!(Visitor::of(&headers(&[("cookie", cookie)])).session, "{cookie}");
         }
-        assert!(!Visitor::of(&headers(&[("cookie", "rmh-theme=dark")])).personal);
+        let visitor = headers(&[("cookie", "rmh-theme=dark; rmh-fonts=inter")]);
+        assert!(!Visitor::of(&visitor).session && Visitor::of(&visitor).fonts);
     }
 
     #[test]

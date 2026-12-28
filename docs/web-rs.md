@@ -5,17 +5,19 @@ server, and the pages drawn with [Leptos](https://leptos.dev).
 
 | Crate                  | What it is                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------- |
-| `web-rs/crates/ui`     | The pages: shell, navigation, words, icons. Leptos, server rendering, no hydration.   |
+| `web-rs/crates/ui`     | The pages: shell, navigation, words, icons, and the islands in them. Leptos.          |
 | `web-rs/crates/server` | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw. |
+| `web-rs/crates/client` | What the browser runs: the islands of `ui`, as WebAssembly.                           |
 
 ## How a request is answered
 
 `server/web-cluster.mjs` starts `rmh-web` on the web container's port, and the Node workers on `PORT + 10000`, on the
 loopback only. If `rmh-web` dies it is started again, like a worker.
 
-1. A `GET` or `HEAD` for a page in `PAGES` (`crates/ui/src/pages/mod.rs`), from a visitor with no session cookie and no
-   font choice cookie, is drawn by Rust.
-2. Anything else goes to Node, unchanged: other pages, signed-in visitors, the API, assets.
+1. A `GET` or `HEAD` for a page in `PAGES` (`crates/ui/src/pages/mod.rs`), from a visitor with no session cookie, is
+   drawn by Rust.
+2. `/assets/rs/…`, what those pages load, is answered by Rust from memory.
+3. Anything else goes to Node, unchanged: other pages, signed-in visitors, the API, other assets.
 
 So a page that has moved exists twice until signed-in visitors are served by Rust too. Change both. The parity test
 below fails when they differ.
@@ -25,7 +27,25 @@ A Rust page has no nonce. Its inline scripts are the same for everybody, and the
 drawn once, kept in memory, and sent with an `ETag`. It is drawn again when the year changes. If drawing a page panics,
 React answers instead.
 
+A page for one reader is drawn on each request and never kept. `rmh-web` first asks Node who they are and what they
+chose (`GET /api/viewer`), and leaves the page to React if the answer takes longer than 800 ms. Today that is a reader
+who chose fonts on this device. Signed-in readers are next: `WEB_RS_MEMBERS=1` turns them on, and it stays off until
+every part of the shell they use has moved.
+
 A page drawn by Rust carries `server-timing: rust`.
+
+## What runs in the browser
+
+Pages are documents: a link loads the next one. What a reader operates on a page is an island (`#[island]`, in
+`crates/ui/src/islands/`): the server draws it with the rest, and the same code takes it over in the browser. A page
+with no island on it loads no script.
+
+- `pnpm web-rs:client` builds `web-rs/client/`: one JavaScript and one WebAssembly file, named by their content.
+- An island draws the same thing on both sides the first time. What only the browser knows (storage, the window's size,
+  the answer to a request) goes into a signal afterwards. Code for the browser alone is in `crates/ui/src/browser/`,
+  built with the `hydrate` feature, and the server's with `ssr`.
+- A page in another language carries the words its islands use, and no others, in `#rmh-words`. `crates/ui/build.rs`
+  collects the keys from `src/islands/`, so keep keys literal there.
 
 ## What the build hands over
 
@@ -39,8 +59,8 @@ React.
 1. `node scripts/web-rs/tsx-to-leptos.mjs <file.tsx>` writes a first draft. Finish it by hand.
 2. Add it to `PAGES`, and its namespace to `namespaces.json`.
 3. New icons: write `Icon::Name`, then `pnpm web-rs:icons`.
-4. Run `cargo fmt`, `cargo clippy --all-targets` and `cargo test` in `web-rs/`, and
-   `pnpm test scripts/web-rs/__tests__/web-rs.test.ts`.
+4. Run `cargo fmt`, `cargo clippy --all-targets`, `cargo clippy -p site-client --target wasm32-unknown-unknown` and
+   `cargo test` in `web-rs/`, and `pnpm test scripts/web-rs/__tests__/web-rs.test.ts`.
 
 ## Run it
 
@@ -48,12 +68,15 @@ React.
 settings of [testing](testing.md):
 
 ```bash
-pnpm build:frontend && pnpm web-rs:build
+NITRO_PRESET=node-cluster pnpm build:frontend && pnpm web-rs:build && pnpm web-rs:client
 ```
 
 ```bash
 WEB_RS_BIN=web-rs/target/release/rmh-web NODE_ENV=production node server/web-cluster.mjs
 ```
+
+`pnpm web-rs:client` needs `wasm-bindgen` (`cargo install wasm-bindgen-cli`, at the version in `web-rs/Cargo.lock`) and
+`wasm-opt` (binaryen).
 
 `WEB_RS=0` turns Rust off: the workers answer on the port themselves and React draws every page. It is also the way back
 in production: set it in the environment file and deploy again.

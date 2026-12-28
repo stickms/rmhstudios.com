@@ -207,6 +207,7 @@ function "reusable_caches" {
     "type=registry,ref=${IMAGE_WEB}:cache-vibe",
     "type=registry,ref=${IMAGE_WEB}:cache-static",
     "type=registry,ref=${IMAGE_WEB}:cache-rust",
+    "type=registry,ref=${IMAGE_WEB}:cache-rust-client",
   ]
 }
 target "_cache" {
@@ -264,6 +265,12 @@ target "cache-rust" {
   inherits = ["_cache"]
   target = "rust-deps"
   cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-rust,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
+}
+# The same for the pages' browser code, with wasm-bindgen-cli, which takes minutes to compile.
+target "cache-rust-client" {
+  inherits = ["_cache"]
+  target = "rust-client-deps"
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-rust-client,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 # rmx-server's cargo dependencies (exchange/Dockerfile stage `deps`), so an image build after a source-only change
 # compiles the workspace crates and nothing else.

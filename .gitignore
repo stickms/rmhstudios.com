@@ -152,3 +152,4 @@ __pycache__/
 # The Rust web server's build (web-rs/)
 /web-rs/target/
 /web-rs/rmh-web
+/web-rs/client/
