@@ -685,15 +685,6 @@
   filter: drop-shadow(0 2px 0 rgb(24 84 94 / 35%));
 }
 
-.hwm-kicker {
-  margin: 0;
-  font-family: var(--app-font-mono, ui-monospace, monospace);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.88;
-}
-
 .hwm-tag {
   margin: 0;
   font-size: 1.125rem;
@@ -877,7 +868,6 @@
     font-size: 1rem;
   }
 
-  .hwm-kicker,
   .hwm-fig {
     display: none;
   }

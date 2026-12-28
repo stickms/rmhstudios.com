@@ -2,8 +2,6 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 interface AppleHeroProps {
-  /** Small uppercase kicker above the title. */
-  eyebrow?: ReactNode;
   /** The big San-Francisco display headline. */
   title: ReactNode;
   /** Supporting lead paragraph. */
@@ -25,7 +23,6 @@ interface AppleHeroProps {
  * nothing ever stays hidden.
  */
 export function AppleHero({
-  eyebrow,
   title,
   subtitle,
   actions,
@@ -46,7 +43,6 @@ export function AppleHero({
       <span className="apple-hero__aura apple-hero__aura--a u-parallax-hero" aria-hidden />
       <span className="apple-hero__aura apple-hero__aura--b u-parallax-hero" aria-hidden />
       <div className="apple-hero__inner">
-        {eyebrow ? <p className="apple-hero__eyebrow">{eyebrow}</p> : null}
         <h1 className="apple-hero__title display-hero">{title}</h1>
         {subtitle ? <p className="apple-hero__sub text-pretty">{subtitle}</p> : null}
         {actions ? <div className="apple-hero__actions">{actions}</div> : null}

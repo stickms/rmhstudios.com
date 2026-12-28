@@ -77,10 +77,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/email"
             title={t('email-title', { defaultValue: 'Email' })}
-            description={t('email-card-description', {
-              defaultValue:
-                'Email everyone, a filtered group or people you choose. Preview who it reaches, send yourself a test, and follow the send.',
-            })}
           />
 
           <AdminHubCard
@@ -120,10 +116,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/emoji-packs"
             title={t('emoji-packs-review-title', { defaultValue: 'Emoji Pack Review' })}
-            description={t('emoji-packs-review-description', {
-              defaultValue:
-                'Approve or remove new and edited emoji and sticker packs before other people can install them.',
-            })}
             badge={
               counts.emojiPacks > 0 ? (
                 <Badge variant="danger" icon={false}>
@@ -152,18 +144,11 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/security-reports"
             title={t('security-reports-title', { defaultValue: 'Security Reports' })}
-            description={t('security-reports-description', {
-              defaultValue: 'Triage and resolve bug-bounty submissions from the /security page.',
-            })}
           />
 
           <AdminHubCard
             to="/admin/library-quota"
             title={t('library-quota-title', { defaultValue: 'Library Upload Appeals' })}
-            description={t('library-quota-description', {
-              defaultValue:
-                "Review users' requests to raise their library upload limit. Approve to grant a higher cap, or deny.",
-            })}
           />
 
           <AdminHubCard
@@ -189,10 +174,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/predictions"
             title={t('predictions-title', { defaultValue: 'Prediction Markets' })}
-            description={t('predictions-description', {
-              defaultValue:
-                'Approve or deny submitted predictions, and resolve open markets to YES or NO to pay out winners.',
-            })}
           />
 
           <InsightsLink />
@@ -206,10 +187,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/bots"
             title={t('bots-title', { defaultValue: 'AI Bots' })}
-            description={t('bots-description', {
-              defaultValue:
-                'Set the bot pool size, how fast new bots are minted, and how often they post. Shows live bot and post counts.',
-            })}
           />
 
           <AdminHubCard
@@ -220,19 +197,11 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/rideshare"
             title={t('rideshare-title', { defaultValue: 'Rideshare Applications' })}
-            description={t('rideshare-description', {
-              defaultValue:
-                'Review RMH Rideshare driver applications, inspect licenses, and approve or reject drivers.',
-            })}
           />
 
           <AdminHubCard
             to="/admin/albums"
             title={t('albums-title', { defaultValue: 'Library Albums' })}
-            description={t('albums-description', {
-              defaultValue:
-                'Create photo/video albums and bulk-upload media. Images are compressed to WebP and videos transcoded, then stored in object storage.',
-            })}
           />
 
           <AdminHubCard
@@ -263,9 +232,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/flags"
             title={t('flags-card-title', { defaultValue: 'Feature flags' })}
-            description={t('flags-card-description', {
-              defaultValue: 'Turn features on for a percentage of users without a deploy.',
-            })}
           />
 
           <AdminSafetyLink />
@@ -280,10 +246,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/jobs"
             title={t('card-title', { ns: 'admin-jobs', defaultValue: 'Background jobs' })}
-            description={t('card-description', {
-              ns: 'admin-jobs',
-              defaultValue: 'Queue health, failed jobs and their errors, with retry and cancel.',
-            })}
           />
 
           {/* s05-03 admin-outbox */}
@@ -300,10 +262,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/lookup"
             title={t('card-title', { ns: 'admin-lookup', defaultValue: 'Lookup' })}
-            description={t('card-description', {
-              ns: 'admin-lookup',
-              defaultValue: 'Paste an id, handle, e-mail address or link to find what it is.',
-            })}
           />
 
           {/* Sprint 06 admin tools */}
@@ -318,10 +276,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/api-keys"
             title={t('card-title', { ns: 'admin-api-oversight', defaultValue: 'API keys' })}
-            description={t('card-description', {
-              ns: 'admin-api-oversight',
-              defaultValue: 'Developer keys ranked by use, with error rates. Suspend a key or cap its rate.',
-            })}
           />
 
           {/* s08-18 admin-spam-sweep */}
@@ -350,31 +304,18 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/speedruns"
             title={t('card-title', { ns: 'speedrun-queue', defaultValue: 'Speedrun review' })}
-            description={t('card-description', {
-              ns: 'speedrun-queue',
-              defaultValue: 'Runs waiting for a human verdict, with the replay one click away. Verify, reject or reopen.',
-            })}
           />
 
           {/* s10-15 admin-webhooks */}
           <AdminHubCard
             to="/admin/webhooks"
             title={t('card-title', { ns: 'admin-webhooks', defaultValue: 'Webhooks' })}
-            description={t('card-description', {
-              ns: 'admin-webhooks',
-              defaultValue: 'Endpoints that are failing or off, with 24-hour delivery figures. Turn one off with a reason its owner reads.',
-            })}
           />
 
           {/* s10-17 admin-communities */}
           <AdminHubCard
             to="/admin/communities"
             title={t('card-title', { ns: 'admin-communities', defaultValue: 'Communities' })}
-            description={t('card-description', {
-              ns: 'admin-communities',
-              defaultValue:
-                'Open reports, quiet moderators and fast growth for every community. Take one out of discovery with a reason its moderators read.',
-            })}
           />
 
           {/* Sprint 12 admin tools */}
@@ -393,11 +334,6 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/daily-puzzles"
             title={t('card-title', { ns: 'puzzle-reports', defaultValue: 'Daily puzzles' })}
-            description={t('card-description', {
-              ns: 'puzzle-reports',
-              defaultValue:
-                'The coming puzzles with their answers, reports from players, and a way to replace one before its day starts.',
-            })}
           />
         </ul>
       </AdminBody>

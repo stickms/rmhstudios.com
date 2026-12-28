@@ -54,10 +54,6 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     },
     'draft-keys': {
       label: t('store-draft-keys', { ns: 'device-data', defaultValue: 'Saved drafts' }),
-      hint: t('store-draft-keys-hint', {
-        ns: 'device-data',
-        defaultValue: 'Post and loadout drafts kept in browser storage',
-      }),
     },
     'account-markers': {
       label: t('store-account-markers', { ns: 'device-data', defaultValue: 'Your markers and caches' }),
@@ -82,10 +78,6 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     },
     'game-preferences': {
       label: t('store-game-preferences', { ns: 'device-data', defaultValue: 'Game settings' }),
-      hint: t('store-game-preferences-hint', {
-        ns: 'device-data',
-        defaultValue: 'Volume, controls and other settings from the games',
-      }),
     },
     'mjify-prefs': {
       label: t('store-mjify-prefs', { ns: 'device-data', defaultValue: 'MJify settings' }),
@@ -111,10 +103,6 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     // s11-16 rmhtube-subtitles
     'rmhtube-subtitles': {
       label: t('store-rmhtube-subtitles-v2', { ns: 'device-data', defaultValue: 'RMH Tube subtitles' }),
-      hint: t('store-rmhtube-subtitles-hint', {
-        ns: 'device-data',
-        defaultValue: 'The subtitle language and size you chose for watch parties',
-      }),
     },
     // s11-17 card-listen
     'card-listen': {
@@ -145,10 +133,6 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     },
     'rmexchange-drawings': {
       label: t('store-rmexchange-drawings', { ns: 'device-data', defaultValue: 'RMexcHange chart drawings' }),
-      hint: t('store-rmexchange-drawings-hint', {
-        ns: 'device-data',
-        defaultValue: 'The lines, shapes and notes you drew on each symbol’s chart',
-      }),
     },
     'research-reader': {
       label: t('store-research-reader', { ns: 'device-data', defaultValue: 'RMH Research reader' }),

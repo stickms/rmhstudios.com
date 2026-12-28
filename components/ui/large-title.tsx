@@ -28,8 +28,6 @@ import { cn } from '@/lib/utils';
 
 export interface LargeTitleProps {
   title: string;
-  /** Small mono line above the large title (section/eyebrow). */
-  eyebrow?: string;
   /** Trailing controls — icon buttons, per Apple's toolbar convention. */
   actions?: ReactNode;
   /** Leading control, typically a back affordance. */
@@ -39,7 +37,7 @@ export interface LargeTitleProps {
   className?: string;
 }
 
-export function LargeTitle({ title, eyebrow, actions, leading, distance = 72, className }: LargeTitleProps) {
+export function LargeTitle({ title, actions, leading, distance = 72, className }: LargeTitleProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const reduced = useReducedMotion();
 
@@ -69,7 +67,6 @@ export function LargeTitle({ title, eyebrow, actions, leading, distance = 72, cl
         <div className="flex items-center gap-2">
           {leading}
           <div className="min-w-0 flex-1">
-            {eyebrow && <p className="site-kicker">{eyebrow}</p>}
             <h1 className="truncate font-display text-3xl font-semibold tracking-[-0.022em] text-site-text">{title}</h1>
           </div>
           {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
@@ -119,7 +116,6 @@ export function LargeTitle({ title, eyebrow, actions, leading, distance = 72, cl
           y: largeY,
         }}
       >
-        {eyebrow && <p className="site-kicker">{eyebrow}</p>}
         <p
           aria-hidden
           // eslint-disable-next-line local/no-arbitrary-type-size -- the iOS large-title size (34pt = 2.125rem) is a one-off with no step; a type-scale decision, not a cleanup

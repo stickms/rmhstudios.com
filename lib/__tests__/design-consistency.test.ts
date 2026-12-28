@@ -486,7 +486,7 @@ const CSS_DEBT: Record<
     radius: 7,
   },
   'components/library/library/sections-refresh.css': {
-    hex: 15,
+    hex: 14,
     radius: 1,
   },
   'components/library/album-viewer.css': {

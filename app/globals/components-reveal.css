@@ -725,11 +725,6 @@ body {
   margin-inline: auto;
   text-align: center;
 }
-.apple-hero__eyebrow {
-  color: var(--site-text-muted);
-  font-size: var(--site-kicker-size);
-  font-weight: var(--site-kicker-weight);
-}
 .apple-hero__title {
   color: var(--site-text);
 }

@@ -84,11 +84,6 @@ function AdminBlogDashboard() {
                 ? t('no-blog-posts-found', { defaultValue: 'No blog posts found.' })
                 : ts('filter-empty', { defaultValue: 'No Logs with this status.' })
             }
-            description={
-              allPosts.length === 0
-                ? t('no-blog-posts-hint', { defaultValue: 'Create one to get started!' })
-                : undefined
-            }
           />
         ) : (
           <div className="divide-y divide-site-border">

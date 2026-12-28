@@ -54,7 +54,6 @@ export function MembershipPage({ currentTier }: { currentTier: Tier | null }) {
                     {plan.price}
                     <span className="stm-muted">{copy.period}</span>
                   </p>
-                  <p className="stm-muted stm-shop-desc">{copy.tagline}</p>
                   <ul className="stm-membership-features">
                     {copy.features.map((f) => (
                       <li key={f}>

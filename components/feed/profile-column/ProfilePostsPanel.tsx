@@ -75,25 +75,10 @@ export function ProfilePostsPanel({
 
       {!loadingItems && items.length === 0 && (
         <div className={cn('py-8', arrival)}>
-          <p className="t-heading mb-1">
+          <p className="t-heading">
             {isRMHarks
               ? t('no-rmharks-yet', { defaultValue: 'No RMHarks yet' })
               : t('no-likes-yet', { defaultValue: 'No likes yet' })}
-          </p>
-          <p className="t-body text-site-text-muted">
-            {isRMHarks
-              ? profile.isOwnProfile
-                ? t('no-rmharks-own', { defaultValue: "You haven't posted any RMHarks yet." })
-                : t('no-rmharks-other', {
-                    handle: profile.handle,
-                    defaultValue: "@{{handle}} hasn't posted any RMHarks yet.",
-                  })
-              : profile.isOwnProfile
-                ? t('no-likes-own', { defaultValue: "You haven't liked any posts yet." })
-                : t('no-likes-other', {
-                    handle: profile.handle,
-                    defaultValue: "@{{handle}} hasn't liked any posts yet.",
-                  })}
           </p>
         </div>
       )}

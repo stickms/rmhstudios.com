@@ -29,9 +29,6 @@ function GameAssistsPage() {
   return (
     <PageLayout
       title={title}
-      description={t('page-description', {
-        defaultValue: 'Settings that supporting games honour: calmer visuals, a slower clock and no timed input.',
-      })}
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[
