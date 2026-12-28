@@ -321,14 +321,21 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
 
   // Resume where the reader left off, once both the book and saved state are ready.
   // Guarded so it fires exactly once (and never fights the user's own navigation).
+  // Nothing is saved before that: the book opens on page 1, and saving that would replace the place about to be read.
+  const resuming = useRef(false);
   const resumed = useRef(false);
+  const { ready: marksReady, setPage } = marks;
   useEffect(() => {
-    if (resumed.current || status !== 'ready' || !marks.ready) return;
-    resumed.current = true;
+    if (resuming.current || status !== 'ready' || !marksReady) return;
+    resuming.current = true;
     // A link that names a page (a read-along's part) wins over the saved place.
     const p = startPage ?? marks.state.page;
-    if ((startPage !== undefined ? p >= 1 : p > 1) && p <= numPages) requestAnimationFrame(() => goToPage(p));
-  }, [status, marks.ready, marks.state.page, numPages, goToPage, startPage]);
+    requestAnimationFrame(() => {
+      resumed.current = true;
+      if (p > 1 && p <= numPages) goToPage(p);
+      else setPage(curPageRef.current);
+    });
+  }, [status, marksReady, marks.state.page, numPages, goToPage, startPage, setPage]);
 
   // The pages on show, for the closing flight (book-flight.ts).
   const spreadRef = useRef({ left: 0, right: 0 });
@@ -339,9 +346,9 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
       setCurPage(page);
       curPageRef.current = page;
       storeRef.current?.setFocus(page);
-      marks.setPage(page);
+      if (resumed.current) setPage(page);
     },
-    [marks],
+    [setPage],
   );
 
   const loadPageText = useCallback(async (n: number) => {
@@ -651,7 +658,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
           )}
         </div>
       </header>
-      <ContinuedNotice page={marks.continuedFrom} />
+      <ContinuedNotice page={marks.continuedFrom?.page ?? null} />
 
       {/* §5.48 liquid-open hero — the shelf book cover morphs into this stage
           (no DOM cover in the WebGL reader, so the stage container is the closest

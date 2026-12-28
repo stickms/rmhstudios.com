@@ -55,7 +55,8 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
   {
     id: 'library-reader',
     kind: 'indexeddb',
-    names: ['rmh-library-reader'],
+    // The places, bookmarks and notes, and the measured pages of the EPUBs opened here.
+    names: ['rmh-library-reader', 'rmh-library-layout'],
     personal: true,
   },
   {

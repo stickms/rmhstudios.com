@@ -30,6 +30,7 @@ function rec(n: number, over: Partial<MarkRecord> = {}): MarkRecord {
     id: id(n),
     kind: 'bookmark',
     page: 10,
+    location: null,
     label: 'Page 10',
     body: null,
     createdAt: 1000,
@@ -499,6 +500,15 @@ describe('what the device sends', () => {
       updatedAt: 7000,
     });
     expect(adoptCanonical([edited], [answer], [sentRec])).toEqual([edited]);
+  });
+
+  it('keeps the exact place of a mark when a server from before marks had one answers', () => {
+    const here = rec(1, { location: 'e1:3:2/9:410' });
+    const { location: _, ...answer } = here;
+    expect(adoptCanonical([here], [answer as MarkRecord], [here])).toEqual([here]);
+    const state = applyRecords({ page: 1, bookmarks: [], notes: [] } as SyncableState, [here]);
+    expect(state.bookmarks[0]?.loc).toBe('e1:3:2/9:410');
+    expect(stateToRecords(state)).toEqual([here]);
   });
 
   it('does not invent marks the device does not have', () => {

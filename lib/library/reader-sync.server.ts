@@ -11,6 +11,7 @@ import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBook } from '@/lib/library/library.server';
 import { db } from '@/lib/db.server';
+import { percentOfLoc } from '@/lib/library/epub-pages';
 import { RESUME_MAX_RATIO } from '@/lib/history/constants';
 import type { ContinueBook, ReaderMarksRes } from '@/lib/library/reader-sync.contract';
 import type { PutMarksBody } from '@/lib/library/reader-sync-schema';
@@ -39,6 +40,7 @@ function toRecord(row: LibraryReaderMark): MarkRecord {
     id: row.clientId,
     kind: row.kind === 'note' ? 'note' : 'bookmark',
     page: row.page,
+    location: row.location,
     label: row.label,
     body: row.body,
     createdAt: row.createdAt.getTime(),
@@ -122,6 +124,7 @@ export async function putReaderMarks(
     const updatedAt = clampEditTime(m.updatedAt, now);
     incoming.set(m.id, {
       ...m,
+      location: m.location ?? null,
       // A deleted note's words are not kept.
       label: m.deletedAt === null ? m.label : null,
       body: m.deletedAt === null ? m.body : null,
@@ -163,8 +166,10 @@ export async function putReaderMarks(
       stored: MarkRecord | null;
       addsLive: boolean;
     }> = [];
-    for (const rec of incoming.values()) {
-      const row = existing.get(rec.id);
+    for (const sent of incoming.values()) {
+      const row = existing.get(sent.id);
+      // An edit from older code does not know the exact place; on the same page it is still the stored one.
+      const rec = row && sent.location === null && sent.page === row.page ? { ...sent, location: row.location } : sent;
       if (!row) {
         // Nothing stored to delete: the device is done with a tombstone for a mark the server never had.
         if (isTombstone(rec)) canonical.set(rec.id, rec);
@@ -228,6 +233,7 @@ export async function putReaderMarks(
       const data = {
         kind: record.kind,
         page: record.page,
+        location: record.location,
         label: record.label,
         body: record.body,
         deletedAt: record.deletedAt === null ? null : new Date(record.deletedAt),
@@ -332,7 +338,8 @@ export async function listContinueReading(userId: string, limit: number = CONTIN
   rows.forEach((row, i) => {
     const book = books[i];
     if (!book) return;
-    const percent = percentRead(row.page, book.pages);
+    // An EPUB's place says how far through it is; `book.pages` counts its sections, not its places.
+    const percent = percentOfLoc(row.location) ?? percentRead(row.page, book.pages);
     if (percent >= RESUME_MAX_RATIO * 100) return;
     out.push({
       slug: book.slug,

@@ -835,6 +835,22 @@ describe('Continue reading and the export', () => {
     ]);
   });
 
+  it('reads how far an EPUB is from its exact place: its page numbers and its page count are not the same unit', async () => {
+    seed({ clientId: 'place', kind: 'place', page: 190, location: 'e1:7:3/12:304' });
+    expect((await listContinueReading('u1')).map((b) => b.percent)).toEqual([30]);
+  });
+
+  it('keeps the exact place of a mark through an edit from a page on older code, until that moves it', async () => {
+    const location = 'e1:3:2/9:410';
+    await putReaderMarks('u1', 'moby', putMarksBody.parse({ marks: [mark(1, { location })] }), NOW);
+    expect(db.rows[0]).toMatchObject({ location });
+    const older = { updatedAt: NOW - 500, label: 'renamed' };
+    const res = await putReaderMarks('u1', 'moby', putMarksBody.parse({ marks: [mark(1, older)] }), NOW);
+    expect(res?.marks[0]).toMatchObject({ location, label: 'renamed' });
+    await putReaderMarks('u1', 'moby', putMarksBody.parse({ marks: [mark(1, { updatedAt: NOW, page: 9 })] }), NOW);
+    expect(db.rows[0]).toMatchObject({ page: 9, location: null });
+  });
+
   it("exports only the caller's live marks", async () => {
     seed({
       clientId: id(1),
