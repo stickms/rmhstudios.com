@@ -73,12 +73,6 @@ export default function TopFourSettings() {
 
   return (
     <div className={cn('space-y-4', arrival)}>
-      <p className="text-sm text-site-text-muted">
-        {t('top-four-intro', {
-          defaultValue: 'Pin up to four games or apps that say the most about you.',
-        })}
-      </p>
-
       <ol className="space-y-2">
         {picked.map((entry, i) => (
           <li key={keyOf(entry)} className="flex items-center gap-2 rounded-site-sm px-3 py-2">

@@ -1,0 +1,92 @@
+diff --git a/dist/cjs/core/code-splitter/compilers.cjs b/dist/cjs/core/code-splitter/compilers.cjs
+index 4c5da69c69da064698411438c3c31bdeb56132e6..e55dd1ba6154ac592d6312f2643dd281d7f225c5 100644
+--- a/dist/cjs/core/code-splitter/compilers.cjs
++++ b/dist/cjs/core/code-splitter/compilers.cjs
+@@ -46,6 +46,13 @@ var SPLIT_NODES_CONFIG = /* @__PURE__ */ new Map([
+ 		splitStrategy: "lazyRouteComponent",
+ 		localExporterIdent: "SplitNotFoundComponent",
+ 		exporterIdent: "notFoundComponent"
++	}],
++	["head", {
++		routeIdent: "head",
++		localImporterIdent: "$$splitHeadImporter",
++		splitStrategy: "lazyFn",
++		localExporterIdent: "SplitHead",
++		exporterIdent: "head"
+ 	}]
+ ]);
+ var KNOWN_SPLIT_ROUTE_IDENTS = [...SPLIT_NODES_CONFIG.keys()];
+@@ -410,7 +417,8 @@ function compileCodeSplitVirtualRoute(opts) {
+ 			loader: void 0,
+ 			pendingComponent: void 0,
+ 			errorComponent: void 0,
+-			notFoundComponent: void 0
++			notFoundComponent: void 0,
++			head: void 0
+ 		};
+ 		programPath.traverse({ CallExpression: (path) => {
+ 			if (!_babel_types.isIdentifier(path.node.callee)) return;
+diff --git a/dist/cjs/core/constants.cjs b/dist/cjs/core/constants.cjs
+index 8ad6b27963f50a800918e640f4aa03897d8fda0a..a4a4a87b185637477028f321a84c7e080e0bc97d 100644
+--- a/dist/cjs/core/constants.cjs
++++ b/dist/cjs/core/constants.cjs
+@@ -6,10 +6,11 @@ var splitRouteIdentNodes = [
+ 	"component",
+ 	"pendingComponent",
+ 	"errorComponent",
+-	"notFoundComponent"
++	"notFoundComponent",
++	"head"
+ ];
+ var defaultCodeSplitGroupings = [
+-	["component"],
++	["component", "head"],
+ 	["errorComponent"],
+ 	["notFoundComponent"]
+ ];
+diff --git a/dist/esm/core/code-splitter/compilers.js b/dist/esm/core/code-splitter/compilers.js
+index 3fe78d39d326bc37915f563a19ddd1b0315cfedd..61a2c88da0db0c72fb7b8280e69b6e0d4f68d176 100644
+--- a/dist/esm/core/code-splitter/compilers.js
++++ b/dist/esm/core/code-splitter/compilers.js
+@@ -42,6 +42,13 @@ var SPLIT_NODES_CONFIG = /* @__PURE__ */ new Map([
+ 		splitStrategy: "lazyRouteComponent",
+ 		localExporterIdent: "SplitNotFoundComponent",
+ 		exporterIdent: "notFoundComponent"
++	}],
++	["head", {
++		routeIdent: "head",
++		localImporterIdent: "$$splitHeadImporter",
++		splitStrategy: "lazyFn",
++		localExporterIdent: "SplitHead",
++		exporterIdent: "head"
+ 	}]
+ ]);
+ var KNOWN_SPLIT_ROUTE_IDENTS = [...SPLIT_NODES_CONFIG.keys()];
+@@ -406,7 +413,8 @@ function compileCodeSplitVirtualRoute(opts) {
+ 			loader: void 0,
+ 			pendingComponent: void 0,
+ 			errorComponent: void 0,
+-			notFoundComponent: void 0
++			notFoundComponent: void 0,
++			head: void 0
+ 		};
+ 		programPath.traverse({ CallExpression: (path) => {
+ 			if (!t.isIdentifier(path.node.callee)) return;
+diff --git a/dist/esm/core/constants.js b/dist/esm/core/constants.js
+index 0011a518015db4949387347e9465a2d83508931a..30a3975b20d00cbe3c98f2c5bedb995ca413ba0c 100644
+--- a/dist/esm/core/constants.js
++++ b/dist/esm/core/constants.js
+@@ -6,10 +6,11 @@ var splitRouteIdentNodes = [
+ 	"component",
+ 	"pendingComponent",
+ 	"errorComponent",
+-	"notFoundComponent"
++	"notFoundComponent",
++	"head"
+ ];
+ var defaultCodeSplitGroupings = [
+-	["component"],
++	["component", "head"],
+ 	["errorComponent"],
+ 	["notFoundComponent"]
+ ];

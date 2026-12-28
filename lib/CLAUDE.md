@@ -161,7 +161,10 @@ that plugin.
   time-sortable key — UUIDv7/ULID or `BigInt` identity — for insert locality, so a second `(fk, createdAt)` index isn't
   needed just to scan it.
 - Workflow: `pnpm db:push` for local dev; real migrations via `pnpm db:migrate` (dev) / `pnpm db:migrate:prod` (deploy
-  runs this). `postinstall` runs `prisma generate`.
+  runs this). `postinstall` and `pnpm db:generate` generate the client without the
+  `User` relations listed in `prisma/client-omitted-relations.txt` (nothing queried them; they made the client ~3x
+  bigger). Naming one in a query is a type error: delete its line and run `pnpm db:generate`. The database and
+  `prisma/schema` keep every relation.
 
 ## i18n pipeline
 

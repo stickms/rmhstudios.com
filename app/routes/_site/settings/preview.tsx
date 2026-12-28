@@ -25,10 +25,6 @@ function ProfilePreviewPage() {
   return (
     <PageLayout
       title={title}
-      description={t('page-description', {
-        defaultValue:
-          'Your header and first posts as someone signed out, or signed in without following you, would see them.',
-      })}
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

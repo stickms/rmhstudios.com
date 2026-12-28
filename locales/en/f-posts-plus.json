@@ -5,7 +5,6 @@
   "admin-builtin": "(built-in list - the queue is empty)",
   "admin-day": "Pin to a day (optional)",
   "admin-desc": "Prompts run oldest first, one per UTC day. With an empty queue the built-in list covers the day.",
-  "admin-link-desc": "Queue the daily prompts shown at the top of the home feed.",
   "admin-link-title": "Question of the day",
   "admin-load-failed": "Could not load the prompt queue",
   "admin-new": "New prompt",

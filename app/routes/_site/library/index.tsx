@@ -611,9 +611,7 @@ function Library() {
                           ? t('no-results-hint', {
                               defaultValue: 'Try a different title, author, or subject.',
                             })
-                          : t('no-books-hint', {
-                              defaultValue: 'Books added to the library will show up here.',
-                            })
+                          : undefined
                       }
                       action={
                         query ? (
@@ -899,12 +897,7 @@ function BookSpine({
             <span>{book.format.toUpperCase()}</span>
           </div>
           <p className="lib-book__name">{book.title}</p>
-          <p className={`lib-book__description${book.description ? '' : ' is-muted'}`}>
-            {book.description ||
-              t('book-description-fallback', {
-                defaultValue: 'Open this volume to explore the full document.',
-              })}
-          </p>
+          {book.description ? <p className="lib-book__description">{book.description}</p> : null}
           {showAttribution && (uploader || date) && (
             <p className="lib-book__by">
               {uploader && <span>{uploader}</span>}

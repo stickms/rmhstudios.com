@@ -65,7 +65,8 @@ describe('colour-vision modes', () => {
   it('gives every mode a label and a hint for the settings UI', () => {
     for (const mode of COLOR_VISION_MODES) {
       expect(COLOR_VISION_LABELS[mode]?.length, `${mode} needs a label`).toBeGreaterThan(0);
-      expect(COLOR_VISION_HINTS[mode]?.length, `${mode} needs a hint`).toBeGreaterThan(0);
+      // Standard says what it is; the others name a condition and the colours they move.
+      if (mode !== 'none') expect(COLOR_VISION_HINTS[mode]?.length, `${mode} needs a hint`).toBeGreaterThan(0);
     }
   });
 

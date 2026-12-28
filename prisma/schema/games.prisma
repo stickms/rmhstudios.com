@@ -124,7 +124,6 @@ model DailyPuzzleReport {
 
   @@unique([userId, gameMode, dateKey])
   @@index([gameMode, dateKey])
-  @@index([userId])
   @@map("daily_puzzle_report")
 }
 
@@ -241,7 +240,6 @@ model GameSave {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, gameId])
-  @@index([userId])
   @@map("game_save")
 }
 

@@ -124,8 +124,6 @@ model RMHark {
   hasTrade     Boolean             @default(false)
   tradeShare   ExchangeTradeShare?
 
-  @@index([userId])
-  @@index([createdAt(sort: Desc)])
   // Composite index backing keyset pagination on (createdAt desc, id desc)
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   // Per-author keyset scan for the Following feed (userId IN (...) ORDER BY
@@ -152,7 +150,6 @@ model RMHarkReaction {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([rmheetId, userId, emoji])
-  @@index([rmheetId])
   @@map("rmheet_reaction")
 }
 
@@ -229,7 +226,6 @@ model RMHarkCommentReaction {
   user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([commentId, userId, emoji])
-  @@index([commentId])
   @@map("rmheet_comment_reaction")
 }
 
@@ -271,7 +267,6 @@ model RMHarkCommentView {
 
   @@unique([commentId, userId])
   @@unique([commentId, ipHash])
-  @@index([commentId])
   @@map("rmheet_comment_view")
 }
 
@@ -285,7 +280,6 @@ model RMHarkRepost {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([rmheetId, userId])
-  @@index([userId])
   // Composite index backing keyset pagination on (createdAt desc, id desc)
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   // Per-author keyset scan for the Following feed's repost branch.
@@ -353,7 +347,6 @@ model RMHarkPollVote {
   user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([optionId, userId])
-  @@index([optionId])
   @@index([userId, rank])
   @@map("rmheet_poll_vote")
 }
@@ -370,8 +363,6 @@ model Follow {
   following User @relation("UserFollowing", fields: [followingId], references: [id], onDelete: Cascade)
 
   @@unique([followerId, followingId])
-  @@index([followerId])
-  @@index([followingId])
   // Keyset pagination of a user's followers / following ordered by recency
   // (celebrity accounts have millions of followers — single-column index +
   // sort is not enough).
@@ -503,7 +494,6 @@ model FeedAnnouncementPollVote {
   user   User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([optionId, userId])
-  @@index([optionId])
   @@map("feed_announcement_poll_vote")
 }
 
@@ -613,7 +603,6 @@ model FeedSignal {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, kind, targetId])
-  @@index([userId, kind])
   @@map("feed_signal")
 }
 
@@ -838,7 +827,6 @@ model CustomFeed {
   members       CustomFeedMember[]
   leaves        ListLeave[]
 
-  @@index([ownerId])
   @@index([ownerId, kind])
   @@index([anchor])
   @@index([isPublic, subscriberCount(sort: Desc)])

@@ -76,8 +76,6 @@ export interface ScreenStation {
   rows: string[];
   cta: string;
   brand: string;
-  /** The small line over the title ("Station 01"). */
-  kicker: string;
 }
 
 export interface LaptopScene {
@@ -345,17 +343,10 @@ export function createLaptopScene(
     // The words.
     const left = 64;
     const measure = 560;
-    g.fillStyle = p.accent;
-    g.beginPath();
-    g.arc(X(left + 6), 150, 6, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = p.muted;
-    g.font = `500 20px ${p.mono}`;
-    g.fillText(screen.kicker, X(left + 24), 157);
     g.fillStyle = p.text;
     g.font = `650 60px ${p.font}`;
     const titleLines = wrap(g, screen.title, measure, 2);
-    let y = 232;
+    let y = 190;
     for (const line of titleLines) {
       g.fillText(line, X(left), y);
       y += 64;

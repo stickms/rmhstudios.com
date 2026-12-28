@@ -13,7 +13,7 @@ import type { ColorVisionMode } from '@/lib/appearance/prefs';
 
 export interface ColorVisionText {
   label: string;
-  hint: string;
+  hint?: string;
 }
 
 /** Translated name and hint per colour-vision mode (namespace `settings-appearance`). */
@@ -21,7 +21,6 @@ export function colorVisionText(t: TFunction): Record<ColorVisionMode, ColorVisi
   return {
     none: {
       label: t('color-vision-none', { ns: 'settings-appearance', defaultValue: 'Standard' }),
-      hint: t('color-vision-none-hint', { ns: 'settings-appearance', defaultValue: 'The default palette.' }),
     },
     deuteranopia: {
       label: t('color-vision-deuteranopia', { ns: 'settings-appearance', defaultValue: 'Deuteranopia' }),

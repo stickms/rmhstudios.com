@@ -188,9 +188,6 @@ export function SessionManager() {
       title={t('sessions-title', {
         defaultValue: 'Active sessions',
       })}
-      description={t('sessions-revoke-unknown', {
-        defaultValue: 'Revoke any you don’t recognize.',
-      })}
     >
       {loading ? (
         <div className="flex justify-center py-6">

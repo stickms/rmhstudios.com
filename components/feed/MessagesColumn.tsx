@@ -338,9 +338,6 @@ export function MessagesColumn({
     return (
       <EmptyState
         title={t('sign-in-to-view-messages', { defaultValue: 'Sign in to view messages' })}
-        description={t('login-required-message', {
-          defaultValue: 'You need to be logged in to send and receive messages.',
-        })}
         action={
           <Button asChild>
             <Link to="/login" search={{ callbackURL: undefined }}>

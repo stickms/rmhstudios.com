@@ -250,11 +250,6 @@ export function MainMenu({
       >
         <div className="hwm-col">
           <header className="hwm-head">
-            <p className="hwm-kicker">
-              {t('menu-kicker', {
-                defaultValue: 'No. 5 · Sow any season',
-              })}
-            </p>
             <img
               className="hwm-logo"
               src="/images/games/logos/hearthworks.webp"

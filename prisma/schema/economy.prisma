@@ -97,7 +97,6 @@ model CreatorMembership {
   tier      CreatorTier? @relation(fields: [tierId], references: [id], onDelete: SetNull)
 
   @@unique([creatorId, supporterId])
-  @@index([creatorId])
   @@index([supporterId])
   @@index([expiresAt])
   @@index([tierId])
@@ -506,7 +505,6 @@ model DailyWheelSpin {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, dateKey])
-  @@index([userId])
   @@map("daily_wheel_spin")
 }
 

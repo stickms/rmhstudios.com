@@ -73,7 +73,7 @@ export const PLANS: Plan[] = [
 /**
  * Plan copy, per tier.
  *
- * Names, taglines and feature bullets used to be literal English in the `PLANS`
+ * Names and feature bullets used to be literal English in the `PLANS`
  * table and rendered raw, so every locale got English (§10 — every user-facing
  * string goes through `t()`). Every key here is spelled out literally rather
  * than built from the tier id: `pnpm i18n:extract` parses the source
@@ -96,9 +96,6 @@ export function planCopy(
       period: t('plan-free-period', {
         defaultValue: '/forever',
       }),
-      tagline: t('plan-free-tagline', {
-        defaultValue: 'A feel for the studio.',
-      }),
       features: [
         t('plan-free-feature-1', {
           defaultValue: 'Community feed & profiles',
@@ -117,9 +114,6 @@ export function planCopy(
       }),
       period: t('plan-starter-period', {
         defaultValue: '/mo',
-      }),
-      tagline: t('plan-starter-tagline', {
-        defaultValue: 'Everything unlocked — and the keys.',
       }),
       features: [
         t('plan-starter-feature-1', {
@@ -143,9 +137,6 @@ export function planCopy(
       period: t('plan-pro-period', {
         defaultValue: '/mo',
       }),
-      tagline: t('plan-pro-tagline', {
-        defaultValue: 'For power users who want the badge.',
-      }),
       features: [
         t('plan-pro-feature-1', {
           defaultValue: 'Everything in Pro',
@@ -166,9 +157,6 @@ export function planCopy(
         defaultValue: 'Enterprise',
       }),
       period: '',
-      tagline: t('plan-enterprise-tagline', {
-        defaultValue: 'Max, scaled to your whole company.',
-      }),
       features: [
         t('plan-enterprise-feature-1', {
           defaultValue: 'Everything in Max',
@@ -189,7 +177,6 @@ export function planCopy(
     {
       name: string;
       period: string;
-      tagline: string;
       features: string[];
     }
   >;
@@ -303,7 +290,6 @@ export function MembershipPanel({
                     <span className="t-heading tabular-nums">{plan.price}</span>
                     {copy.period ? <span className="t-meta">{copy.period}</span> : null}
                   </p>
-                  <p className="t-body text-site-text-muted @3xl:min-h-[2.9em]">{copy.tagline}</p>
                 </div>
 
                 <ul className="flex-1 border-t border-site-border">

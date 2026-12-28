@@ -46,7 +46,6 @@
   "kpi-open": "Open alarms",
   "kpi-paging": "Paging (unacked)",
   "kpi-resolved": "Resolved (24h)",
-  "link-description": "What is paging right now, who acknowledged it, and whether every sender is checking in.",
   "link-title": "On-call Alarms",
   "metrics-body": "Response times, page loads and LLM calls, with each alarm’s threshold as a dashed line.",
   "metrics-failed": "Could not load the metrics. Refresh to try again.",
