@@ -10,9 +10,6 @@ export function OncallLink() {
       title={t('link-title', {
         defaultValue: 'On-call Alarms',
       })}
-      description={t('link-description', {
-        defaultValue: 'What is paging right now, who acknowledged it, and whether every sender is checking in.',
-      })}
     />
   );
 }

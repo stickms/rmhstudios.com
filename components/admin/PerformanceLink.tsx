@@ -10,10 +10,6 @@ export function PerformanceLink() {
       title={t('link-title', {
         defaultValue: 'Performance',
       })}
-      description={t('link-description', {
-        defaultValue:
-          'Live latency, errors, event loop, memory, database and cache health for every process, plus an on-demand CPU profiler.',
-      })}
     />
   );
 }

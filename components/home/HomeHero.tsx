@@ -12,7 +12,7 @@ import './home-orbit.css';
  * draws it at once, outside the streamed feed (HomeFeed.tsx).
  *
  * A plate on the card curve. On the inline-start side the words: the line, one face and one line, rising through a
- * mask; the lede (wide screens only); the action. On the inline-end side the OBJECT: a laptop on a plinth, in 3D once
+ * mask; the action. On the inline-end side the OBJECT: a laptop on a plinth, in 3D once
  * the page is idle (HomeObject.tsx). The rise is CSS only and is off under Still and reduced motion (home-orbit.css).
  */
 export function HomeHero() {
@@ -31,11 +31,6 @@ export function HomeHero() {
             </span>
           </Link>
         </h1>
-        <p className="home-hero__lede">
-          {t('home-hero-fallback-lede', {
-            defaultValue: 'Games, news, communities and a store from RMH Studios, with the people who use them.',
-          })}
-        </p>
       </div>
       <HomeObject banner={null} />
       <div className="home-hero__actions">

@@ -203,14 +203,9 @@ export function ChallengeSection() {
   const [open, setOpen] = useState(false);
   return (
     <section className="mt-10 border-t border-app-border pt-6" aria-labelledby="challenges-heading">
-      <h2 id="challenges-heading" className="t-heading mb-1">
+      <h2 id="challenges-heading" className="t-heading mb-3">
         {t('section-title', { defaultValue: 'Challenges' })}
       </h2>
-      <p className="mb-3 max-w-xl text-sm text-app-text-muted">
-        {t('section-body', {
-          defaultValue: 'Send your best run on a passage to a friend and see who types faster.',
-        })}
-      </p>
       <div className="flex flex-wrap items-center gap-4">
         <Button onClick={() => setOpen(true)}>{t('challenge-someone', { defaultValue: 'Challenge someone' })}</Button>
         <Link to="/rmhtype/challenges" className="text-sm underline">

@@ -31,6 +31,14 @@ export const SANCTIONED: Record<string, string> = {
   // --- components/today/today.css: the Streaks tab of /progress ------------------------------------
   'td-stack':
     'the piles of check-in sheets build once, a sheet a step, 0.3 to 0.9s, staggered 70ms a pile; there is no state before the tab opens for a transition to start from; off under Still and reduced motion',
+  // --- components/journey/journey.css: the Progress and Year tabs of /progress ----------------------
+  'jy-ink':
+    'the bark of the level rings is inked round to the XP earned once on arrival, 0.9s; there is no state before the tab opens for a transition to start from; off under Still',
+  'jy-punch': 'the hole in a ticket opens once as its reward is claimed, 220ms, on an element that is new; off under Still',
+  'jy-chad':
+    'the piece punched out of a ticket falls once, 620ms, on an element that is new and leaves nothing behind; off under Still',
+  'jy-stand':
+    "the year's twelve sheets stand up once on arrival, 760ms, staggered 42ms; there is no state before the tab opens for a transition to start from; off under Still",
   // --- app/globals.css: site-wide ---------------------------------------------------------------
   arrive: 'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
   'route-arrive':

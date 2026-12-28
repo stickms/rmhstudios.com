@@ -87,12 +87,9 @@ export function HomeObject({ banner }: { banner: string | null }) {
   const [mode, setMode] = useState<'css' | 'gl' | 'flat'>('css');
   const copy = useStationCopy();
   const brand = t('home-st-brand', { defaultValue: 'RMH Studios' });
-  const kickers = [0, 1, 2, 3].map((i) =>
-    t('home-st-kicker', { defaultValue: 'Station {{n}}', n: String(i + 1).padStart(2, '0') }),
-  );
   // The latest words for the screen, read by the loader below (which runs once).
-  const screenRef = useRef({ copy, brand, kickers });
-  screenRef.current = { copy, brand, kickers };
+  const screenRef = useRef({ copy, brand });
+  screenRef.current = { copy, brand };
 
   useEffect(() => {
     const box = boxRef.current;
@@ -127,7 +124,7 @@ export function HomeObject({ banner }: { banner: string | null }) {
         scene.setImage(picture);
         return;
       }
-      const { copy: c, brand: b, kickers: k } = screenRef.current;
+      const { copy: c, brand: b } = screenRef.current;
       scene.setImage(null);
       scene.setStation({
         index: i,
@@ -137,7 +134,6 @@ export function HomeObject({ banner }: { banner: string | null }) {
         cta: c[i].cta,
         rows: [],
         brand: b,
-        kicker: k[i],
       });
     };
     const start = async () => {

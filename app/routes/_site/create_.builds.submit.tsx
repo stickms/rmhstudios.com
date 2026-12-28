@@ -68,9 +68,6 @@ function SubmitBuildContent() {
           icon={Terminal}
           callbackURL="/create/builds/submit"
           title={t('sign-in-required', { defaultValue: 'Sign In Required' })}
-          description={t('sign-in-to-submit', {
-            defaultValue: 'You need to sign in to submit a build.',
-          })}
           actionLabel={t('sign-in', { defaultValue: 'Sign In' })}
         />
       </PageLayout>

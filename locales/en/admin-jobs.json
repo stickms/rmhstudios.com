@@ -6,7 +6,6 @@
   "bulk-cancel": "Cancel selected",
   "bulk-delete": "Delete selected",
   "bulk-retry": "Retry selected",
-  "card-description": "Queue health, failed jobs and their errors, with retry and cancel.",
   "card-title": "Background jobs",
   "confirm-cancel-description": "Queued and retrying jobs will not run. An active job may already be half done.",
   "confirm-cancel-title_one": "Cancel {{count}} job?",

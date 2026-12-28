@@ -55,8 +55,7 @@ export const COLOR_VISION_LABELS: Record<ColorVisionMode, string> = {
 };
 
 /** Short explanation shown under each option. */
-export const COLOR_VISION_HINTS: Record<ColorVisionMode, string> = {
-  none: 'The default palette.',
+export const COLOR_VISION_HINTS: Partial<Record<ColorVisionMode, string>> = {
   deuteranopia: 'Red–green (most common). Success turns blue.',
   protanopia: 'Red–green, reduced red sensitivity. Success turns blue.',
   tritanopia: 'Blue–yellow. Warnings turn magenta.',

@@ -1,0 +1,765 @@
+/* The other four tabs of /progress, in the paper of today.css: the level as growth rings and the season as punched
+   tickets, achievements as a stamp album, the week as the strip of a music box, the year as twelve sheets of cut paper
+   (REFERENCES.md beside this file). Cost: at rest nothing here runs. Every arrival is one shot; playing the week moves
+   one strip and six tines on the compositor for sixteen seconds. */
+.jy-progress--pending {
+  min-block-size: 960px;
+}
+.jy-week--pending {
+  min-block-size: 420px;
+}
+.jy-year--pending {
+  min-block-size: 900px;
+}
+.jy-album--pending {
+  min-block-size: 1200px;
+}
+
+/* ── The level ────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.jy-level {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 44px;
+  align-items: center;
+}
+.jy-rings {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.jy-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--td-ink) 26%, var(--site-bg));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.jy-rings use:not(.jy-ring--bark) {
+  animation: arrive 260ms ease backwards;
+  animation-delay: calc(var(--at) * 420ms);
+}
+.jy-ring[data-level] {
+  stroke: var(--td-ink);
+  stroke-width: 2;
+}
+.jy-ring[data-under] {
+  stroke: var(--site-accent);
+  stroke-width: 4;
+}
+/* The bark is a scaled path, so its line is given in the path's own units; a dash cannot be measured otherwise. */
+.jy-ring--next {
+  stroke: var(--site-accent);
+  stroke-width: 3.4;
+  vector-effect: none;
+  stroke-dasharray: var(--done) 2;
+  animation: jy-ink 900ms var(--ease-out-expo) backwards;
+  animation-delay: 380ms;
+}
+.jy-ring--bark {
+  stroke: var(--td-line);
+  stroke-width: 5;
+}
+@keyframes jy-ink {
+  from {
+    stroke-dasharray: 0 2;
+  }
+}
+.jy-level__words {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.jy-level__title {
+  display: grid;
+  gap: 14px;
+  margin-block-end: 14px;
+}
+.jy-level__number {
+  font-size: 128px;
+}
+.jy-level__next {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.jy-level__read {
+  min-block-size: 3em;
+}
+.jy-level__coins {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+/* ── The season's tickets ─────────────────────────────────────────────────────────────────────────────────────────── */
+.jy-pass__head,
+.jy-pass__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.jy-strip {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--td-line) transparent;
+  /* Square, on purpose: Firefox draws the whole strip through a mask on every frame of a scroll to round its corners. */
+  padding-block-end: 10px;
+}
+.jy-strip__row {
+  position: relative;
+  display: flex;
+  inline-size: max-content;
+}
+/* The season's ink, run along the strip as far as it reaches. */
+.jy-strip__row::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--along) * 100% / var(--count));
+  block-size: 3px;
+  background: var(--site-accent);
+}
+.jy-ticket {
+  flex: none;
+  display: grid;
+  grid-template-rows: 34px 88px 88px;
+  inline-size: 96px;
+  border-block: 1px solid var(--td-line);
+  /* The perforation: the page seen through a row of pin holes. */
+  border-inline-end: 3px dotted var(--site-bg);
+  color: var(--site-text-muted);
+}
+.jy-ticket:first-child {
+  border-inline-start: 1px solid var(--td-line);
+}
+.jy-ticket[data-reached] {
+  background: var(--td-paper);
+  color: var(--td-ink);
+}
+.jy-ticket:not([data-reached]) {
+  border-inline-end: 1px dashed var(--td-line);
+}
+.jy-ticket__tier {
+  align-self: end;
+  text-align: center;
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+}
+.jy-half {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding-inline: 8px;
+  text-align: center;
+}
+.jy-half + .jy-half {
+  border-block-start: 1px dashed var(--td-line);
+}
+.jy-half__what {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.jy-half__what--item {
+  font-size: 13px;
+  text-wrap: balance;
+}
+.jy-half--ready {
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+.jy-half--ready:hover {
+  background: var(--site-bg-subtle);
+}
+.jy-half__do {
+  padding: 3px 11px;
+  border-radius: var(--site-radius-control, 8px);
+  background: var(--site-accent);
+  color: var(--site-accent-fg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.jy-half--ready:disabled .jy-half__do {
+  opacity: 0.55;
+}
+.jy-half[data-claimed] .jy-half__what {
+  color: var(--site-text-muted);
+}
+.jy-half__hole {
+  position: relative;
+  inline-size: 18px;
+  block-size: 18px;
+  border: 1px solid var(--td-line);
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-bg);
+}
+.jy-half__hole[data-fresh] {
+  animation: jy-punch 220ms var(--ease-out-expo);
+}
+/* The piece that was in it. */
+.jy-half__hole[data-fresh]::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--td-ink);
+  opacity: 0;
+  animation: jy-chad 620ms ease-in;
+}
+@keyframes jy-punch {
+  from {
+    transform: scale(0.2);
+  }
+}
+@keyframes jy-chad {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(9px, 74px) rotate(210deg) scaleX(0.4);
+  }
+}
+.jy-half__lock {
+  inline-size: 13px;
+  block-size: 13px;
+}
+.jy-quests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 48px 40px;
+}
+.td-quest__worth {
+  margin-inline-end: 8px;
+  color: var(--td-ink);
+}
+
+/* ── The album ────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.jy-album {
+  gap: 56px;
+}
+.jy-album__head {
+  display: grid;
+  gap: 14px;
+}
+.jy-album__pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+}
+.jy-album__chapter {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1800px;
+  /* Paint containment would shave the stamp under the pointer as it lifts. */
+  margin: -8px;
+  padding: 8px;
+}
+.jy-album__page {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px 20px;
+  margin-block-start: 20px;
+}
+.jy-space {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+.jy-stamp {
+  position: relative;
+  display: block;
+  color: var(--td-ink);
+  transition: transform 0.28s var(--ease-out-expo);
+}
+.jy-stamp svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.jy-stamp__edge {
+  fill: none;
+  stroke: var(--td-line);
+  stroke-width: 1;
+}
+.jy-stamp[data-unlocked] .jy-stamp__edge {
+  fill: color-mix(in srgb, var(--tier) 16%, var(--td-paper));
+  stroke: color-mix(in srgb, var(--tier) 30%, var(--td-line));
+}
+.jy-stamp__inked {
+  fill: none;
+  stroke: var(--td-ink);
+  stroke-width: 1.2;
+  stroke-dasharray: var(--done) 2;
+}
+.jy-stamp__print path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--tier) 52%, var(--td-ink));
+  stroke-width: 0.6;
+}
+.jy-stamp__price {
+  position: absolute;
+  inset-block-start: 41%;
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 0;
+}
+.jy-stamp__price .td-numeral {
+  display: block;
+}
+.jy-stamp__tier {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 8.5%;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+.jy-stamp:not([data-unlocked]) :is(.jy-stamp__price, .jy-stamp__tier) {
+  color: var(--site-text-muted);
+}
+.jy-space:hover .jy-stamp {
+  transform: translateY(-4px) rotate(-1.6deg);
+}
+.jy-space__name {
+  margin-block-start: 9px;
+  text-align: start;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.jy-space__name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.jy-space__name:focus-visible {
+  outline: none;
+}
+.jy-space__name:focus-visible::after {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 4px;
+  border-radius: var(--site-radius);
+}
+.jy-space__what {
+  color: var(--site-text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.jy-space__when {
+  color: var(--site-text-muted);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.jy-space__pin {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+}
+.jy-space__pin svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.jy-held {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding-block: 12px;
+}
+.jy-held .jy-stamp__price {
+  font-size: 34px;
+}
+.jy-held .jy-stamp__tier {
+  font-size: 14px;
+}
+.jy-held__words {
+  display: grid;
+  gap: 8px;
+  padding-inline-end: 32px;
+}
+.jy-held__facts {
+  display: grid;
+  gap: 4px;
+  margin-block: 8px;
+  font-size: 14px;
+}
+.jy-held__facts li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.jy-held__facts li:empty {
+  display: none;
+}
+.jy-held__do {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── The week ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.jy-week {
+  --lane: 34px;
+  display: grid;
+  gap: 24px;
+}
+.jy-week__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.jy-week__title {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+}
+.jy-box {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+}
+.jy-lanes > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  block-size: var(--lane);
+  padding-inline-end: 14px;
+  font-size: 14px;
+}
+.jy-lanes dd {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+.jy-lanes__was {
+  color: var(--site-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.jy-feed {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 0;
+}
+.jy-paper {
+  position: relative;
+  block-size: calc(var(--lanes) * var(--lane) + 45px);
+  border: 1px solid var(--td-line);
+  background: linear-gradient(var(--td-line), var(--td-line)) 0 100% / 100% 0 no-repeat, var(--td-paper);
+}
+.jy-feed[data-playing] .jy-paper {
+  will-change: transform;
+}
+.jy-paper__holes {
+  position: absolute;
+  inset: 0 0 auto;
+  inline-size: 100%;
+  block-size: calc(var(--lanes) * var(--lane));
+  fill: var(--td-ink);
+}
+[dir='rtl'] :is(.jy-paper__holes, .jy-month__paper) {
+  transform: scaleX(-1);
+}
+.jy-days {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.jy-day {
+  display: grid;
+  align-items: end;
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--td-ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.jy-days li + li {
+  border-inline-start: 1px solid var(--td-line);
+}
+.jy-day span {
+  block-size: 44px;
+  line-height: 44px;
+  overflow: hidden;
+}
+.jy-day [data-letter] {
+  display: none;
+}
+.jy-day:not(:disabled):hover {
+  background: color-mix(in srgb, var(--td-ink) 5%, transparent);
+}
+.jy-day[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--td-ink) 9%, transparent);
+  font-weight: 700;
+}
+.jy-day[aria-pressed='true'] span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+/* The comb: a steel bar with one tine for each lane, their tips at the middle, where a hole lets one go. */
+.jy-comb {
+  position: absolute;
+  inset-block: 0 45px;
+  inset-inline-end: 50%;
+  inline-size: 76px;
+  display: grid;
+  grid-auto-rows: var(--lane);
+  align-items: center;
+  border-inline-start: 16px solid var(--td-ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.jy-tine {
+  block-size: 8px;
+  clip-path: polygon(0 0, 100% 30%, 100% 70%, 0 100%);
+  background: var(--site-accent);
+  transform-origin: left;
+}
+[dir='rtl'] .jy-tine {
+  transform-origin: right;
+}
+.jy-blurb {
+  max-inline-size: 56ch;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.jy-post {
+  display: grid;
+  gap: 14px;
+}
+.jy-post__words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* ── The year ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.jy-year {
+  display: grid;
+  gap: 28px;
+}
+.jy-year__head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.jy-year__title {
+  display: grid;
+  font-size: 104px;
+  line-height: 1;
+}
+.jy-year__title .td-numeral {
+  display: block;
+}
+.jy-year__line {
+  text-align: end;
+}
+.jy-land {
+  overflow: hidden;
+  padding-block-start: 60px;
+  margin-block-start: -20px;
+}
+.jy-month {
+  position: relative;
+  block-size: 38px;
+  padding-inline-start: 52px;
+  /* Paper further off is paler, as hills are. */
+  --sheet: color-mix(in srgb, var(--td-ink) calc(7% + var(--i) * 7.6%), var(--site-bg));
+}
+.jy-month__paper {
+  position: absolute;
+  inset-block-start: -72px;
+  inset-inline: 52px 0;
+  inline-size: calc(100% - 52px);
+  block-size: 165px;
+  overflow: visible;
+  pointer-events: none;
+}
+.jy-month:not([data-ahead]) .jy-month__paper {
+  animation: jy-stand 760ms var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--i) * 42ms);
+}
+/* Each sheet is stood up from under the floor, the furthest first, as a pop-up book does it. */
+@keyframes jy-stand {
+  from {
+    translate: 0 calc((12 - var(--i)) * 38px + 72px);
+  }
+}
+.jy-month__sheet {
+  fill: var(--sheet);
+  transition: fill 0.2s ease;
+}
+.jy-month[data-lit] .jy-month__sheet {
+  fill: var(--site-accent);
+}
+.jy-month__shade {
+  fill: rgb(8 9 12 / 0.13);
+}
+.jy-month__edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--sheet) 82%, var(--site-bg));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.jy-month[data-ahead] :is(.jy-month__sheet, .jy-month__shade) {
+  fill: none;
+}
+.jy-month[data-ahead] .jy-month__edge {
+  stroke: var(--td-line);
+  stroke-dasharray: 3 5;
+}
+.jy-month__pick {
+  position: absolute;
+  inset: 0;
+  text-align: start;
+  font-size: 13px;
+  cursor: pointer;
+}
+.jy-month__pick:disabled {
+  color: var(--site-text-muted);
+  cursor: default;
+}
+.jy-month__pick:focus-visible {
+  outline-offset: -3px;
+}
+.jy-month__pick:is(:hover, [aria-pressed='true']):not(:disabled) span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.jy-month__pick[aria-pressed='true'] {
+  font-weight: 700;
+}
+.jy-year__month {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.jy-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 20px;
+}
+.jy-facts dd {
+  margin-block-start: 10px;
+  font-size: 34px;
+  font-weight: 600;
+}
+
+html[data-jelly-motion='still'] :is(.jy-rings .jy-ring, .jy-month .jy-month__paper, .jy-half .jy-half__hole),
+html[data-jelly-motion='still'] .jy-half .jy-half__hole::after {
+  animation: none;
+}
+html[data-jelly-motion='still'] :is(.jy-stamp, .jy-month__sheet, .jy-half--ready) {
+  transition: none;
+}
+html[data-jelly-motion='still'] .jy-space:hover .jy-stamp {
+  transform: none;
+}
+
+@container (max-width: 599px) {
+  .jy-level {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .jy-rings {
+    max-inline-size: 300px;
+    margin-inline: auto;
+  }
+  .jy-level__title {
+    display: flex;
+    align-items: end;
+    gap: 14px;
+  }
+  .jy-level__number {
+    font-size: 88px;
+  }
+  .jy-pass__foot {
+    flex-wrap: wrap;
+  }
+  .jy-album__page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jy-stamp__price {
+    font-size: 27px;
+  }
+  /* Room for two lines, so naming a day moves nothing under it. */
+  .jy-week__head {
+    min-block-size: 54px;
+  }
+  .jy-week__title {
+    font-size: 22px;
+  }
+  .jy-box {
+    grid-template-columns: 116px minmax(0, 1fr);
+  }
+  .jy-lanes > div {
+    padding-inline-end: 10px;
+    font-size: 13px;
+  }
+  .jy-lanes__was {
+    display: none;
+  }
+  .jy-day {
+    font-size: 12px;
+  }
+  .jy-day [data-long] {
+    display: none;
+  }
+  .jy-day [data-letter] {
+    display: block;
+  }
+  .jy-year__title {
+    font-size: 64px;
+  }
+  .jy-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jy-held {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 18px;
+  }
+  .jy-held .jy-stamp__price {
+    font-size: 23px;
+  }
+  .jy-held .jy-stamp__tier {
+    font-size: 11px;
+  }
+  .jy-held__words {
+    padding-inline-end: 0;
+  }
+}

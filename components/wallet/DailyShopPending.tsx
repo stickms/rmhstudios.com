@@ -243,11 +243,6 @@ export function LoadoutsHead() {
           defaultValue: 'Your loadouts',
         })}
       </h2>
-      <p className="t-body mt-1 text-site-text-muted">
-        {t('lo-lead', {
-          defaultValue: 'Save the look you are wearing now, then switch back to it later.',
-        })}
-      </p>
     </div>
   );
 }

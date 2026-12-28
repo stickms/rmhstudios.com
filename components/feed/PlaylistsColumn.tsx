@@ -256,9 +256,6 @@ export function PlaylistsColumn({
           <EmptyState
             icon={ListVideo}
             title={t('playlists-signin-title', { defaultValue: 'Sign in to build playlists' })}
-            description={t('playlists-signin-desc-video', {
-              defaultValue: 'Save videos into your own persistent playlists.',
-            })}
             action={
               <Link to="/login" search={{ callbackURL: '/playlists' }}>
                 <Button variant="default" size="sm">

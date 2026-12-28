@@ -96,15 +96,12 @@ export function CallAnswerControls() {
     CallAnswerMode,
     {
       title: string;
-      hint: string;
+      hint?: string;
     }
   > = {
     ring: {
       title: t('call-answer-ring', {
         defaultValue: 'Ring me',
-      }),
-      hint: t('call-answer-ring-hint', {
-        defaultValue: 'Calls ring as normal. Nothing is sent automatically.',
       }),
     },
     ring_reply: {

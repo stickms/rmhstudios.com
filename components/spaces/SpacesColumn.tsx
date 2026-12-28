@@ -91,12 +91,6 @@ export function SpacesColumn() {
   return (
     <div>
       <div className="space-y-3 px-4 pb-3">
-        <p className="text-sm text-site-text-muted">
-          {t('spaces-subtitle', {
-            defaultValue: 'Live rooms to chat, listen together, and hang out in real time.',
-          })}
-        </p>
-
         {session ? (
           <div className="flex gap-2">
             <Input

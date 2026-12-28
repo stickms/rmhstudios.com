@@ -128,14 +128,8 @@ export function KeyboardSettings() {
         title={t('single-title', { defaultValue: 'Single-key shortcuts' })}
         description={
           signedIn
-            ? t('single-description-account', {
-                defaultValue:
-                  'Choose whether shortcuts made of plain keys are active. Saved to your account and used on every device.',
-              })
-            : t('single-description-device', {
-                defaultValue:
-                  'Choose whether shortcuts made of plain keys are active. Saved on this device; sign in to use them everywhere.',
-              })
+            ? t('single-saved-account', { defaultValue: 'Saved to your account and used on every device.' })
+            : t('single-saved-device', { defaultValue: 'Saved on this device; sign in to use them everywhere.' })
         }
       >
         <SettingsSelectRow
@@ -167,9 +161,6 @@ export function KeyboardSettings() {
 
       <SettingsSection
         title={t('shortcuts-title', { defaultValue: 'Shortcuts' })}
-        description={t('shortcuts-description', {
-          defaultValue: 'Change any shortcut to a key or two-key sequence of your own.',
-        })}
         action={
           <Button disabled={pending || !changed} onClick={() => void store().resetAll().then(saved)}>
             {t('reset-all', { defaultValue: 'Reset all' })}

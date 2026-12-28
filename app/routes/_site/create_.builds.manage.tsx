@@ -94,9 +94,6 @@ function ManageContent() {
           icon={Boxes}
           callbackURL="/create/builds/manage"
           title={t('sign-in-required', { defaultValue: 'Sign In Required' })}
-          description={t('sign-in-to-manage', {
-            defaultValue: 'You need to sign in to manage your builds.',
-          })}
           actionLabel={t('sign-in', { defaultValue: 'Sign In' })}
         />
       </PageLayout>

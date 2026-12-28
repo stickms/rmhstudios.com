@@ -146,7 +146,6 @@
   "kpi-throttled": "CPU throttled",
   "kpi-throttled-hint": "cgroup periods, last minute",
   "kpi-worst-process": "worst process",
-  "link-description": "Live latency, errors, event loop, memory, database and cache health for every process, plus an on-demand CPU profiler.",
   "link-title": "Performance",
   "load-failed": "Could not load performance data.",
   "loading-data": "Loading performance data",

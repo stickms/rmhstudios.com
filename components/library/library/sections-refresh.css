@@ -633,10 +633,6 @@ html[data-jelly-motion='still'] .lib-blog__title {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.lib-book__description.is-muted {
-  color: var(--site-text-muted, #66666d);
-  font-style: italic;
-}
 .lib-volume .lib-book__by {
   margin-top: auto;
   padding-top: 10px;

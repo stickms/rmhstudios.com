@@ -118,9 +118,6 @@ export function ReplyList({
               <p className="t-body font-semibold text-site-text">
                 <bdi>{t('no-replies-title', { defaultValue: 'No replies yet' })}</bdi>
               </p>
-              <p className="t-body text-site-text-muted">
-                <bdi>{t('no-replies-hint', { defaultValue: 'Be the first to reply.' })}</bdi>
-              </p>
             </div>
           </SpineItem>
         ) : (

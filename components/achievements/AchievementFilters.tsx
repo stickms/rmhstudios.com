@@ -69,13 +69,13 @@ export function AchievementFilters({
     }
   };
   return (
-    <div className="flex flex-wrap gap-3 pt-6">
+    <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
       <Select
         aria-label={t('filter-state', {
           defaultValue: 'Show',
         })}
         controlSize="sm"
-        containerClassName="w-44 max-w-full"
+        containerClassName="w-full sm:w-44"
         value={value.state}
         onChange={(e) =>
           onChange({
@@ -95,7 +95,7 @@ export function AchievementFilters({
           defaultValue: 'Category',
         })}
         controlSize="sm"
-        containerClassName="w-44 max-w-full"
+        containerClassName="w-full sm:w-44"
         value={value.category}
         onChange={(e) =>
           onChange({
@@ -120,7 +120,7 @@ export function AchievementFilters({
           defaultValue: 'Sort by',
         })}
         controlSize="sm"
-        containerClassName="w-52 max-w-full"
+        containerClassName="col-span-2 w-full sm:w-52"
         value={value.sort}
         onChange={(e) =>
           onChange({

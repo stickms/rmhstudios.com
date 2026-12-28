@@ -1,18 +1,12 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { deskModeText } from '@/components/daily-puzzles/mode-labels';
-import { useRefusalText } from '@/components/errors/useRefusalText';
-import { Button } from '@/components/ui/button';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
-import { claimQuestApi, type QuestView } from '@/lib/battlepass/battlepass.contract';
-import { api } from '@/lib/contract/client';
-import { toast } from '@/lib/toast';
+import type { QuestView } from '@/lib/battlepass/battlepass.contract';
 import type { TodaySummary } from '@/lib/today.contract';
-import { refreshToday } from '@/lib/today.queries';
+import { QuestList } from './QuestList';
 
 /** A mark for each daily puzzle, drawn from what you do in it. 32 units, in the ink around it. */
 const MARKS: Record<string, ReactNode> = {
@@ -60,37 +54,13 @@ const MARKS: Record<string, ReactNode> = {
   ),
 };
 
-/** Where each daily quest is done. The check-in has none: the pad above it is where it is done. */
-const PLACES: Record<string, string> = {
-  'd.post': '/',
-  'd.like': '/',
-  'd.comment': '/',
-  'd.game': '/games',
-  'd.study': '/study',
-};
-
 /** What is left of the day: the seven puzzles as marks, and the quests as rules that fill in as they are done. */
 export function DayList({ puzzles, quests }: { puzzles: TodaySummary['puzzles']; quests: readonly QuestView[] }) {
   const { t } = useTranslation(['f-discovery', 'c-daily-puzzles']);
   const fmt = useLocaleFormat();
-  const queryClient = useQueryClient();
-  const refusalText = useRefusalText();
-  const [claiming, setClaiming] = useState<string | null>(null);
   const names = deskModeText(t);
   const solved = puzzles.filter((p) => p.done).length;
-  const shown = quests.filter((q) => q.period === 'daily' && (q.id in PLACES || q.completed));
-
-  const claim = async (id: string) => {
-    setClaiming(id);
-    try {
-      await api(claimQuestApi, { params: { id } });
-      void refreshToday(queryClient);
-    } catch (e) {
-      toast.error(refusalText.maybe(e) ?? t('quest-claim-failed', { defaultValue: 'That claim did not reach us. Try again.' }));
-    } finally {
-      setClaiming(null);
-    }
-  };
+  const shown = quests.filter((q) => q.period === 'daily' && (q.id !== 'd.checkin' || q.completed));
 
   return (
     <>
@@ -123,46 +93,7 @@ export function DayList({ puzzles, quests }: { puzzles: TodaySummary['puzzles'];
           <h2 className="t-heading" id="td-quests-title">
             {t('today-quests-title', { defaultValue: 'Quests' })}
           </h2>
-          <ul className="td-quests">
-            {shown.map((q) => (
-              <li key={q.id} className="td-quest" data-done={q.claimed || undefined}>
-                <div className="td-quest__words">
-                  {q.id in PLACES && !q.completed ? (
-                    <Link to={PLACES[q.id]!} className="td-quest__name">
-                      {q.name}
-                    </Link>
-                  ) : (
-                    <span className="td-quest__name">{q.name}</span>
-                  )}
-                  <span className="t-body text-site-text-muted">{q.description}</span>
-                </div>
-                {q.claimed ? (
-                  <span className="td-quest__end">
-                    <Check aria-hidden />
-                    {t('today-quest-claimed', { defaultValue: 'Claimed' })}
-                  </span>
-                ) : q.completed ? (
-                  <Button size="sm" loading={claiming === q.id} onClick={() => void claim(q.id)}>
-                    {t('today-quest-claim', {
-                      defaultValue_one: 'Claim {{formatted}} coin',
-                      defaultValue_other: 'Claim {{formatted}} coins',
-                      count: q.coins,
-                      formatted: fmt.number(q.coins),
-                    })}
-                  </Button>
-                ) : (
-                  <span className="td-quest__end">
-                    {fmt.number(Math.min(q.progress, q.target))}/{fmt.number(q.target)}
-                  </span>
-                )}
-                <span
-                  className="td-quest__rule"
-                  style={{ '--done': Math.min(1, q.progress / q.target) } as React.CSSProperties}
-                  aria-hidden="true"
-                />
-              </li>
-            ))}
-          </ul>
+          <QuestList quests={shown} />
         </section>
       )}
     </>

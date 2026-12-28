@@ -170,9 +170,6 @@ function WrappedGift({ gift }: { gift: ReceivedGiftView }) {
             name: partyName(gift.from),
           })}
         </p>
-        <p className="text-xs text-site-text-muted">
-          {t('gifts-wrapped-hint', { defaultValue: 'Open it to see what is inside.' })}
-        </p>
       </div>
       <Button variant="default" size="sm" loading={unwrap.isPending} onClick={() => unwrap.mutate()}>
         {t('gifts-unwrap', { defaultValue: 'Unwrap' })}

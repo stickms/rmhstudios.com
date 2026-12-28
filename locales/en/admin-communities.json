@@ -1,6 +1,5 @@
 {
   "cancel": "Cancel",
-  "card-description": "Open reports, quiet moderators and fast growth for every community. Take one out of discovery with a reason its moderators read.",
   "card-title": "Communities",
   "change-failed": "That change did not save. Try again.",
   "delist": "Take out of discovery",
@@ -28,7 +27,6 @@
   "moderators-heading": "Moderators",
   "moderators-none": "No moderators.",
   "out-of-discovery": "This community is out of discovery: {{reason}}",
-  "page-description": "Open reports, quiet moderators and fast growth for every community. Take one out of discovery with a reason its moderators read.",
   "page-title": "Communities",
   "private": "Private",
   "relist": "Return to discovery",

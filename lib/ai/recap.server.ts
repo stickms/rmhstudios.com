@@ -10,6 +10,8 @@ import OpenAI from 'openai';
 import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
 import { prisma } from '@/lib/prisma.server';
 import { getStreak } from '@/lib/streak.server';
+import { DAY_MS, SLOT_HOURS, sortMarks, WEEK_DAYS, type MarkKind, type Marks } from '@/lib/wrapped/marks';
+import { markRows } from '@/lib/wrapped/marks.server';
 import { meteredAiFetch } from './metered-fetch.server';
 
 const deepseek = new OpenAI({ fetch: meteredAiFetch('recap'),
@@ -29,14 +31,23 @@ export interface WeeklyRecap {
   streak: number;
   topPost: { id: string; content: string; likeCount: number } | null;
   blurb: string;
+  /** `template` only repeats the numbers beside it, so the page leaves it out. */
+  blurbSource: 'ai' | 'template';
+  /** When each thing happened, in two-hour slots from `rangeStart`. */
+  marks: Marks;
+  /** The same counts for the seven days before. */
+  before: Record<MarkKind, number>;
 }
 
 export async function generateWeeklyRecap(userId: string): Promise<WeeklyRecap> {
   const now = new Date();
-  const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  // Seven whole UTC days, today the last of them, so a day on the page is a day.
+  const start = new Date((Math.floor(now.getTime() / DAY_MS) - (WEEK_DAYS - 1)) * DAY_MS);
+  const weekBefore = new Date(start.getTime() - WEEK_DAYS * DAY_MS);
 
-  const [posts, likesReceived, commentsReceived, newFollowers, achievements, topPost, streak] =
+  const [rows, posts, likesReceived, commentsReceived, newFollowers, achievements, topPost, streak] =
     await Promise.all([
+      markRows(userId, weekBefore, now, start, SLOT_HOURS * 3600),
       prisma.rMHark.count({ where: { userId, deletedAt: null, createdAt: { gte: start } } }),
       prisma.rMHarkLike.count({ where: { rmhark: { userId }, createdAt: { gte: start } } }),
       prisma.rMHarkComment.count({
@@ -62,6 +73,7 @@ export async function generateWeeklyRecap(userId: string): Promise<WeeklyRecap> 
   };
 
   let blurb = templatedBlurb(stats);
+  let blurbSource: WeeklyRecap['blurbSource'] = 'template';
   if (process.env.DEEPSEEK_API_KEY) {
     try {
       const res = await deepseek.chat.completions.create({
@@ -81,7 +93,8 @@ export async function generateWeeklyRecap(userId: string): Promise<WeeklyRecap> 
         temperature: 0.7,
         stream: false,
       });
-      blurb = res.choices[0]?.message?.content?.trim() || blurb;
+      const written = res.choices[0]?.message?.content?.trim();
+      if (written) [blurb, blurbSource] = [written, 'ai'];
     } catch {
       // keep templated blurb
     }
@@ -93,6 +106,8 @@ export async function generateWeeklyRecap(userId: string): Promise<WeeklyRecap> 
     ...stats,
     topPost: topPost ?? null,
     blurb,
+    blurbSource,
+    ...sortMarks(rows),
   };
 }
 
