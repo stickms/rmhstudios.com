@@ -51,8 +51,8 @@ a single page:
 | The picture   | When the page has one (a post's attachments, a game's key art, a section's `art`, or a section's `gallery`: four catalog cards picked at random per render, as the apps card shows), it is a picture box: `--site-bg-subtle`, a 1px border, the 8px radius, hung on the right edge.             |
 | The footer    | The URL (11px), or stat chips at 0.8×: controls in `--site-surface` with a 1px border and the 8px radius, the headline figure ink-filled (one per card, R4).                                                                                                                                    |
 
-The palette is **the Day `:root` block, restated by hand** in `lib/og/shared.server.ts`, because satori cannot read CSS
-custom properties. That file is the only place in the codebase allowed to restate those tokens; keep it in sync with
+The palette is **the Day `:root` block, restated by hand** in `lib/og/shared.server.ts`, because a card is drawn outside any page and
+has no CSS custom properties to read. That file is the only place in the codebase allowed to restate those tokens; keep it in sync with
 `app/globals/tokens-themes.css`.
 
 Geometry goes through `SCALE = 2`. A card is displayed at roughly half its rendered size in every unfurl that matters
@@ -91,9 +91,9 @@ their own cards. The palette is held equal to `features/deadlock/ui/deadlock.css
 
 | File                              | What it is                                                                                                                                                                                                                                                                                                     |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/og/satori.server.ts`         | **The one way to call satori** (`import satori from '@/lib/og/satori.server'`; `lib/og/__tests__/satori-box.test.ts` fails a direct `satori` import). Sets `box-sizing: border-box` on every element that does not choose one, because the cards are written for it and satori 0.38+ defaults to `content-box` |
-| `lib/og/fonts.server.ts`          | Reads the static Geist / Geist Mono TTFs from `public/fonts/og/` (no network). Also used by `lib/discord-activity-image.tsx` and `scripts/gen-pwa-icons.tsx`. Rebuild with `python3 scripts/gen-og-fonts.py` (satori cannot read the WOFF2 the package ships)                                                  |
-| `lib/og/shared.server.ts`         | Satori font faces (Geist 400/700, via `fonts.server.ts`), the avatar fetcher, `stripEmoji`/`truncate`, the palette and `SCALE`                                                                                                                                                                                 |
+| `lib/og/card.server.ts`           | **The one way to draw a card**, `renderCard(node, { width, height, fonts })`, on Takumi (`lib/og/__tests__/card.test.ts` fails a second import of the renderer). Sets `box-sizing: border-box` on every element, because the cards are written for it, draws emoji from the bundled pictures, and never touches the network |
+| `lib/og/fonts.server.ts`          | Reads the static Geist / Geist Mono TTFs from `public/fonts/og/` (no network). Also used by `lib/discord-activity-image.tsx` and `scripts/gen-pwa-icons.tsx`. Rebuild with `python3 scripts/gen-og-fonts.py`                                                  |
+| `lib/og/shared.server.ts`         | Font faces (Geist 400/700, via `fonts.server.ts`), the avatar fetcher, `stripEmoji`/`truncate`, the palette and `SCALE`                                                                                                                                                                                 |
 | `lib/og/media.server.ts`          | **Pictures.** Resolves a stored object / `public/` path / remote URL to bytes, then re-encodes to the exact box the card draws                                                                                                                                                                                 |
 | `lib/og/collage.ts`               | The 1–4 photo grid, as geometry. Client-safe, so the "every tile is inside the box" rule is testable                                                                                                                                                                                                           |
 | `lib/og/post-visibility.ts`       | **The one rule** deciding whether a post's card, description and title may show the post. Client-safe                                                                                                                                                                                                          |
@@ -144,12 +144,12 @@ image now. Three things make that safe:
    Anything else is a user-supplied URL and goes through `safeFetch` with a byte cap on top of its timeout.
 2. **Always re-encoded, never passed through.** Every picture goes through sharp and comes back at exactly the pixel box
    it will be drawn in — cropped with the attention strategy, EXIF-rotated, flattened onto card white, JPEG (PNG when
-   alpha has to survive, i.e. avatars). Handing satori a 2048px source for a 200px tile would base64 the whole thing
-   into the SVG and rasterise it at full size before scaling it back down, per image, per render. Cropping first also
+   alpha has to survive, i.e. avatars). Handing the renderer a 2048px source for a 200px tile would base64 the whole thing
+   and decode it at full size before scaling it back down, per image, per render. Cropping first also
    means the layout can trust the size it asked for instead of relying on `objectFit`.
 3. **The grid is geometry, not a guess.** `collageTiles` in `lib/og/collage.ts` returns the boxes: one fills, two split,
    three is tall-plus-stacked, four is 2×2. It is client-safe so `lib/__tests__/og-cards.test.ts` can assert the one
-   thing satori will not — that every tile is inside the box — and tiles are laid out from both edges so integer
+   thing the renderer will not — that every tile is inside the box — and tiles are laid out from both edges so integer
    rounding widens the gutter rather than overhanging the pane.
 
 A post that is only a picture or a GIF has nothing for the left column to say but who posted it, so the picture takes
@@ -161,16 +161,11 @@ text beside the picture: the quoted post is usually the point. The post card car
 The count is still drawn when the pictures can't be: an attachment that has been swept from storage re-lays the grid for
 the survivors, and a post whose images all fail falls back to the "2 photos" line it used to show unconditionally.
 
-## 3. Two satori rules that will bite you
+## 3. Nothing clips
 
-satori renders a React tree to SVG with a **subset** of CSS. Two of its behaviours have already cost real bugs here:
-
-1. **Never pass a fragment as `children`.** satori collapses `<>…</>` into one anonymous flex box with the default
-   **row** direction, so a column pane lays its children out side by side with no warning. Pass a keyed **array**.
-2. **There is no emoji font, and nothing clips.** Emoji render as tofu (run user text through `stripEmoji`, and label
-   figures with words — "replies", not "💬"), and text that overflows its box paints straight over the rows around it.
-   Size type with **`fitText`** against **`frameMetrics`**, and cap the input length as well: the estimate protects the
-   layout, the cap protects the estimate.
+Text that overflows its box paints straight over the rows around it. Size type with **`fitText`** against
+**`frameMetrics`**, and cap the input length as well: the estimate protects the layout, the cap protects the estimate.
+Emoji in user text are drawn as pictures, but label figures with words ("replies", not "💬").
 
 ---
 

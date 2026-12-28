@@ -9,15 +9,15 @@
  * picture of its own gets the headline centred instead. Flat colours only: an unfurl is one image.
  *
  * Words are fixed copy from `lib/og/static-cards.ts`, never text from a request. The palette restates `--ai-*` in
- * `components/rmhtech/shell.css` by hand, because satori cannot read CSS custom properties
+ * `components/rmhtech/shell.css` by hand, because a card loads no stylesheet
  * (`lib/og/__tests__/ai-card.test.ts` holds them equal, and holds every text pair to 4.5:1).
  */
 
 import React from 'react';
 import sharp from 'sharp';
-import satori from '@/lib/og/satori.server';
+import { renderCard } from '@/lib/og/card.server';
 import { lruL1 } from '@/lib/cached.server';
-import { dedupeOgRender, svgToPng } from './render.server';
+import { dedupeOgRender } from './render.server';
 import { OG_FONT_INTER, interFontFaces } from './fonts.server';
 import { readImageSource } from './media.server';
 import { fitText } from './chrome.server';
@@ -127,7 +127,7 @@ export function aiCardModel(d: AiCardInput) {
 
 let markPromise: Promise<string | null> | null = null;
 
-/** The mark as a PNG data URI: the SVG is 80 KB of paths, too heavy to hand satori on every render. */
+/** The mark as a PNG data URI: the SVG is 80 KB of paths, too heavy to hand Takumi on every render. */
 function markDataUri(): Promise<string | null> {
   markPromise ??= (async () => {
     const svg = await readImageSource(MARK_SRC);
@@ -358,8 +358,7 @@ export function renderAiCard(d: AiCardInput): Promise<Buffer> {
           : [column]}
       </div>
     );
-    const svg = await satori(tree, { width: W, height: H, fonts: interFontFaces() });
-    const png = await svgToPng(svg, W);
+    const png = await renderCard(tree, { width: W, height: H, fonts: interFontFaces() });
     pngCache.set(key, png, PNG_KEEP_MS, png.byteLength);
     return png;
   });

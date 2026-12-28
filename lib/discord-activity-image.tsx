@@ -1,7 +1,6 @@
 import React from 'react';
-import satori from '@/lib/og/satori.server';
-import { Resvg } from '@resvg/resvg-js';
-import { OG_FONT_MONO, OG_FONT_SANS, satoriFontFaces } from '@/lib/og/fonts.server';
+import { renderCard } from '@/lib/og/card.server';
+import { OG_FONT_MONO, OG_FONT_SANS, cardFontFaces } from '@/lib/og/fonts.server';
 import { lruL1 } from '@/lib/cached.server';
 import { readBytesCapped } from '@/lib/ssrf-guard.server';
 import { discardStream } from '@/lib/http-body.server';
@@ -11,15 +10,15 @@ import { discardStream } from '@/lib/http-body.server';
 // see lib/og/fonts.server.ts. No network fetch, so nothing to cache or retry.
 
 function loadFonts(): Promise<void> {
-    satoriFontFaces({ weights: [400, 700, 800], mono: true });
+    cardFontFaces({ weights: [400, 700, 800], mono: true });
     return Promise.resolve();
 }
 
 // ─── Avatar pre-fetch cache ──────────────────────────────────────────
-// Satori fetches images via HTTP during render — slow for Discord CDN.
-// Pre-fetch avatars as base64 data URIs so satori embeds them instantly.
+// The card renderer never touches the network (lib/og/card.server.ts), so avatars are fetched first and handed over
+// as base64 data URIs.
 
-// In-process on purpose: data URIs are render inputs for this process's satori calls, a miss is one CDN fetch, and
+// In-process on purpose: data URIs are render inputs for this process's renders, a miss is one CDN fetch, and
 // nothing about them needs to cross processes. Bounded by entries and bytes, unlike the Map it replaced, which only
 // evicted entries older than the TTL and so grew without limit inside any ten-minute window.
 const avatarCache = lruL1('discord-activity-avatar', { maxEntries: 300, maxBytes: 8 * 1024 * 1024 });
@@ -29,7 +28,7 @@ const MAX_AVATAR_BYTES = 256 * 1024;
 const AVATAR_FETCH_TIMEOUT_MS = 3_000;
 /** A failed fetch is remembered briefly, so a bad avatar is not refetched on every render. */
 const AVATAR_MISS_MS = 60 * 1000;
-/** Drawn when an avatar cannot be fetched: a transparent pixel, so satori never goes to the network itself. */
+/** Drawn when an avatar cannot be fetched: a transparent pixel, so the renderer never goes to the network itself. */
 const AVATAR_PLACEHOLDER =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
@@ -52,7 +51,7 @@ function avatarUrl(userId: string, avatarHash: string | null): string {
     return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
 }
 
-/** Never hand satori a remote URL: it would fetch it again, unbounded, at render time. */
+/** Never hand the renderer a remote URL: it would fetch it again, unbounded, at render time. */
 function rememberMiss(url: string): string {
     avatarCache.set(url, AVATAR_PLACEHOLDER, AVATAR_MISS_MS, AVATAR_PLACEHOLDER.length);
     return AVATAR_PLACEHOLDER;
@@ -83,7 +82,7 @@ async function fetchAvatarDataUri(url: string): Promise<string> {
 
 // ─── PNG render cache (LRU by URL params) ────────────────────────────
 
-// In-process on purpose: rendered PNGs are this process's satori output, and a miss is one render. Bounded by entries
+// In-process on purpose: rendered PNGs are this process's output, and a miss is one render. Bounded by entries
 // and bytes, so unique query strings from the unauthenticated route cannot grow it.
 const pngCache = lruL1('discord-activity-png', { maxEntries: 100, maxBytes: 32 * 1024 * 1024 });
 const PNG_CACHE_TTL = 60 * 1000; // 1 min
@@ -101,15 +100,13 @@ function setCachedPng(key: string, png: Buffer): void {
 async function renderToPng(element: React.ReactElement, width = 480, height = 240): Promise<Buffer> {
     await loadFonts();
 
-    const svg = await satori(element, {
+    // 2x resolution for crisp Discord embeds
+    return renderCard(element, {
         width,
         height,
-        fonts: satoriFontFaces({ weights: [400, 700, 800], mono: true }),
+        fonts: cardFontFaces({ weights: [400, 700, 800], mono: true }),
+        scale: 2,
     });
-
-    // Render at 2x resolution for crisp Discord embeds
-    const resvg = new Resvg(svg, { fitTo: { mode: 'width' as const, value: width * 2 } });
-    return Buffer.from(resvg.render().asPng());
 }
 
 // ─── Shared styles ───────────────────────────────────────────────────

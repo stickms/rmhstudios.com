@@ -1,5 +1,5 @@
 /**
- * Cards draw emoji and non-Latin text through satori's loadAdditionalAsset. A miss
+ * A card draws an emoji as a fetched picture. A miss
  * must never fail the render (an unfurl has no error state), and the Twemoji name
  * rule decides whether a sequence finds its picture at all.
  */
@@ -9,7 +9,7 @@ vi.mock('@/lib/cached.server', () => ({
   cached: (_k: string, _t: number, loader: () => Promise<unknown>) => loader(),
 }));
 
-import { loadFallbackAsset, twemojiFileName } from '@/lib/og/fallback-glyphs.server';
+import { emojiDataUri, twemojiFileName } from '@/lib/og/fallback-glyphs.server';
 import { truncate } from '@/lib/og/shared.server';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -21,22 +21,22 @@ describe('fallback glyphs', () => {
     expect(twemojiFileName('👨‍👩‍👧')).toBe('1f468-200d-1f469-200d-1f467');
   });
 
-  it('answers "no asset" instead of throwing when the network is down', async () => {
+  it('answers "no picture" instead of throwing when the network is down', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-    expect(await loadFallbackAsset('emoji', '😀')).toEqual([]);
+    expect(await emojiDataUri('😀')).toBe('');
   });
 
-  it('fetches no font for a script the card faces lack', async () => {
+  it('asks for nothing when there is no emoji, or a sequence no emoji is as long as', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    expect(await loadFallbackAsset('ja-JP', '日本語')).toEqual([]);
-    expect(await loadFallbackAsset('symbol', '☆')).toEqual([]);
+    expect(await emojiDataUri('')).toBe('');
+    expect(await emojiDataUri('😀'.repeat(200))).toBe('');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('returns the emoji as a data URI', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<svg/>', { status: 200 })));
-    expect(await loadFallbackAsset('emoji', '😀')).toMatch(/^data:image\/svg\+xml;base64,/);
+    expect(await emojiDataUri('😀')).toMatch(/^data:image\/svg\+xml;base64,/);
   });
 
   it('truncates by grapheme, never splitting an emoji', () => {

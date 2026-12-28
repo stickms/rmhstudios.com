@@ -477,7 +477,7 @@ ENV DATABASE_URL=${DATABASE_URL} \
 #             which does NOT ship: the runner takes the same files from the cached
 #             public-static stage, and build-gates checks the two are equal.
 #   traced  — .output/server/node_modules, the packages Nitro traced (vite.config.ts
-#             traceDeps: sharp, esbuild, resvg, satori, ...; ~40 MB): change with the
+#             traceDeps: sharp, esbuild, takumi, ...; ~40 MB): change with the
 #             lockfile.
 #   output  — the rest: the server bundle, the hashed client assets, the islands.
 #             Changes when the build's output does, which is most commits, but not a

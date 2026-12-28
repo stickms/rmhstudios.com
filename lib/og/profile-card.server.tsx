@@ -11,8 +11,8 @@
  */
 
 import React from 'react';
-import satori from '@/lib/og/satori.server';
-import { dedupeOgRender, svgToPng } from './render.server';
+import { renderCard } from '@/lib/og/card.server';
+import { dedupeOgRender } from './render.server';
 import {
   DIM,
   HAIRLINE,
@@ -24,7 +24,7 @@ import {
   SURFACE,
   fetchAvatarDataUri,
   loadFonts,
-  satoriFonts,
+  cardFonts,
   cardText,
   truncate as sharedTruncate,
 } from '@/lib/og/shared.server';
@@ -44,7 +44,7 @@ const TTL = 10 * 60 * 1000;
 const MAX = 60;
 
 // Everything below is sized against `frameMetrics(LANDSCAPE)`: the frame leaves the pane ~382px of
-// height (at SCALE 2), minus its hairlines and padding. satori does not clip, so a column taller than
+// height (at SCALE 2), minus its hairlines and padding. Takumi does not clip, so a column taller than
 // that paints straight out of the pane: the QR plate and the identity column each fit inside `innerH`.
 const PANE_PAD = 20 * SCALE;
 const AVATAR = 40 * SCALE;
@@ -190,7 +190,7 @@ async function renderProfileCardUncached(data: ProfileCardData): Promise<Buffer>
               border: `${HAIRLINE_W}px solid ${HAIRLINE}`,
             }}
           >
-            {/* Handed to satori, not the DOM: `alt` is inert here. */}
+            {/* Handed to Takumi, not the DOM: `alt` is inert here. */}
             <img src={qrSvgDataUri(data.url, 4)} alt="" width={QR_MODULES_PX} height={QR_MODULES_PX} />
           </div>
           <span
@@ -219,11 +219,10 @@ async function renderProfileCardUncached(data: ProfileCardData): Promise<Buffer>
     ),
   });
 
-  const svg = await satori(element, {
+  const png = await renderCard(element, {
     ...LANDSCAPE,
-    fonts: satoriFonts(),
+    fonts: cardFonts(),
   });
-  const png = await svgToPng(svg, LANDSCAPE.width);
 
   if (cache.size >= MAX) {
     const oldest = cache.keys().next().value;

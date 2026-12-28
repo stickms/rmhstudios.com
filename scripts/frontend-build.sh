@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Coarse frontend leaf: builds the Vite/TanStack Start app via pnpm.
 # Deliberately NON-hermetic — runs in the source tree and reuses the repo's
-# node_modules (native deps like @napi-rs/canvas / @resvg/resvg-js). Invoked
+# node_modules (native deps like @napi-rs/canvas / @takumi-rs/core). Invoked
 # through `bazel run //:frontend`, which provides BUILD_WORKSPACE_DIRECTORY.
 set -euo pipefail
 

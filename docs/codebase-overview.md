@@ -29,7 +29,7 @@ fleet behind it.
 | Realtime            | Socket.io (Node) hubs; a Go worker fleet (Bazel) for background jobs / status / assets                                                            |
 | 3D / audio / canvas | React Three Fiber + Rapier, Pixi.js, Howler, Tone.js                                                                                              |
 | i18n                | i18next / react-i18next — 9 locales, RTL for ar                                                                                                   |
-| Media / OG          | satori + `@resvg/resvg-js` (dynamic OG cards), sharp                                                                                              |
+| Media / OG          | Takumi (dynamic OG cards), sharp                                                                                                                   |
 
 ---
 

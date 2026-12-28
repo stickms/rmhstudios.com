@@ -392,13 +392,10 @@ export default defineConfig({
       // side effect isn't tree-shaken away — the startup plugin below relies on
       // it. traceDeps also copies it into .output/node_modules for runtime.
       traceDeps: [
-        '@resvg/resvg-js',
-        'satori',
-        // satori (>= 0.33) shapes text with harfbuzzjs, which reads `hb.wasm`
-        // from beside its own module at runtime. An import trace copies the .js
-        // and misses the .wasm, so every OG card 500s; the trailing `*` asks
-        // for a full-package trace instead.
-        'harfbuzzjs*',
+        'takumi-js',
+        // Its native renderer is a package per platform, required by a name built at runtime, which an import trace
+        // misses. The trailing `*` asks for a full-package trace instead.
+        '@takumi-rs/core*',
         'esbuild',
         'reflect-metadata',
       ],
@@ -520,7 +517,7 @@ export default defineConfig({
     // lib/maplibre.ts). The dep optimizer rewrites that to a `.vite/deps` path it
     // never emits, so the worker 404s and the map never loads; excluding it makes
     // Vite serve the real ESM, whose worker + shared siblings sit on disk.
-    exclude: ['@resvg/resvg-js', 'satori', 'maplibre-gl'],
+    exclude: ['takumi-js', '@takumi-rs/core', 'maplibre-gl'],
     // Vite 8's optimizer otherwise waits for the full static-import crawl to end
     // before committing optimized deps. With 130 eager routes the crawl never
     // settles, so optimized-dep requests (react.js, etc.) are held forever and
@@ -530,6 +527,6 @@ export default defineConfig({
   ssr: {
     // ssr.external only affects Vite's dev SSR bundling, NOT the Nitro production
     // server build. For production, traceDeps in the nitro() plugin config is used.
-    external: [...heavyExternals, ...ssrOnlyExternals, '@resvg/resvg-js', 'satori'],
+    external: [...heavyExternals, ...ssrOnlyExternals, 'takumi-js', '@takumi-rs/core'],
   },
 });

@@ -56,7 +56,7 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   `staking/`, `gifting/`, `shop/`, `store/`, `storefront/`, `listings/` (the one `Listing` model behind the cosmetics
   market, the card market and storefront products; only it touches those tables), `wheel/`, `wrapped/`, `ranked/` (elo).
 - **Media:** `storage/`, `media/` (upload/attach/quota/sweep/policy), `image-optimize.ts`, `video-optimize.server.ts`,
-  `og/post-image.server.tsx` (satori/resvg OG cards), `library/`, `albums*.ts`.
+  `og/post-image.server.tsx` (OG cards, drawn by Takumi through `og/card.server.ts`), `library/`, `albums*.ts`.
 - **RMHLadder:** `rmhladder/` — job-discovery pipeline (`adapters/` for Ashby/Greenhouse/Lever/SmartRecruiters/generic,
   `classifiers/`, `pipeline/`, `scoring.ts`, `verification.ts`, `seed/`, `server/`). Driven by `server/ladder-worker` on
   a cron; **heavily unit-tested** — keep colocated `.test.ts` files passing.

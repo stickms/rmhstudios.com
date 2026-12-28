@@ -264,7 +264,7 @@ services:
       - DATABASE_IDLE_TX_TIMEOUT_MS=${DATABASE_IDLE_TX_TIMEOUT_MS:-30000}
       # Per-WORKER V8 old-space cap (perf audit §1.5). With node-cluster the
       # master forks NITRO_CLUSTER_WORKERS workers, each with its OWN heap, so
-      # this is per-process: 2 × 640m heap + master + native (sharp/resvg) fits
+      # this is per-process: 2 × 640m heap + master + native (sharp/Takumi) fits
       # under the 2.25g cgroup. Kept below the limit because V8 does not reliably
       # size its heap to a container limit (OOM-flap or GC-thrash otherwise).
       # MEASURED (local production-like load test, 2026-10-21): after warm-up a web worker's LIVE heap is
@@ -275,7 +275,7 @@ services:
       # RSS peaks ~850 MB/worker at c=150, hence mem_limit 2304m for 2 workers.
       - NODE_OPTIONS=--max-old-space-size=640
       # libuv threadpool (default 4) is shared by fs, dns.lookup, crypto, zlib AND
-      # now resvg `renderAsync` (OG cards). Four concurrent OG rasterizations (a
+      # now Takumi (OG cards). Four concurrent OG rasterizations (a
       # Discord/crawler unfurl burst) would occupy every thread and stall DNS
       # lookups + file reads for ordinary requests. 16 keeps headroom.
       - UV_THREADPOOL_SIZE=16

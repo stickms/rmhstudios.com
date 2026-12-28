@@ -11,13 +11,13 @@
  *
  * The card is the head of the paper: the same paper ground and ink, a kind word set small over a rule, the title, the
  * byline and one figure with its label. The palette restates `--pp-*` in `components/rmh-research/paper/paper.css`
- * (Day) by hand, because satori cannot read CSS custom properties; `lib/og/__tests__/research-card.test.ts` holds
+ * (Day) by hand, because a card loads no stylesheet; `lib/og/__tests__/research-card.test.ts` holds
  * them equal.
  */
 
 import React from 'react';
-import satori from '@/lib/og/satori.server';
-import { dedupeOgRender, svgToPng } from './render.server';
+import { renderCard } from '@/lib/og/card.server';
+import { dedupeOgRender } from './render.server';
 import { OG_FONT_LITERATA, researchFontFaces } from './fonts.server';
 import { truncate, cardText } from './shared.server';
 import { fitText } from './chrome.server';
@@ -153,8 +153,7 @@ async function renderUncached(m: ResearchCardModel): Promise<Buffer> {
   const key = researchCardKey(m);
   const hit = pngCache.get<Buffer>(key);
   if (hit) return hit;
-  const svg = await satori(researchCardElement(m), { width: W, height: H, fonts: researchFontFaces() });
-  const png = await svgToPng(svg, W);
+  const png = await renderCard(researchCardElement(m), { width: W, height: H, fonts: researchFontFaces() });
   pngCache.set(key, png, PNG_KEEP_MS, png.byteLength);
   return png;
 }

@@ -17,7 +17,7 @@ export const route = apiRoute('/api/profile/$id/card', {
   GET: defineHandler(
     {
       auth: 'none',
-      // Rendering is CPU work (satori + resvg), so the bucket is tight.
+      // Rendering is CPU work (layout and paint), so the bucket is tight.
       rateLimit: { limit: 20, windowMs: 60_000, prefix: 'profile-card' },
       query,
       etag: false,

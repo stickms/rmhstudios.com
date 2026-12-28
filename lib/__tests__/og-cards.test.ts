@@ -378,7 +378,7 @@ describe('collageTiles', () => {
   });
 
   it('keeps every tile inside the box', () => {
-    // The property that matters: satori does not clip, so a tile that overhangs
+    // The property that matters: Takumi does not clip, so a tile that overhangs
     // paints over the pane's rim and the text column beside it.
     for (let count = 1; count <= MAX_COLLAGE_TILES; count++) {
       for (const tile of collageTiles(count, box, gap)) {
@@ -432,7 +432,7 @@ describe('fitText', () => {
   });
 
   it('never exceeds the box at the size it picks', () => {
-    // The property that matters: satori does not clip, so a size that overflows
+    // The property that matters: Takumi does not clip, so a size that overflows
     // paints over the rows around it.
     const text = 'x'.repeat(400);
     const size = fitText(text, box);

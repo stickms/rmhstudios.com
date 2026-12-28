@@ -37,7 +37,6 @@ publicHoistPattern:
 overrides:
   # Better Auth ships an adapter for every ORM; ours is the Drizzle one.
   'better-auth>@better-auth/prisma-adapter': '-'
-  'satori>fflate': '0.7.5'
   'quick-temp>rimraf': '^6.1.4'
   'anymatch>picomatch': '4.0.7'
   '@discord/embedded-app-sdk@2.5.0>zod': '4.6.7'

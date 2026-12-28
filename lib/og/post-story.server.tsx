@@ -12,15 +12,15 @@
  */
 
 import React from 'react';
-import satori from '@/lib/og/satori.server';
-import { dedupeOgRender, svgToPng } from './render.server';
+import { renderCard } from '@/lib/og/card.server';
+import { dedupeOgRender } from './render.server';
 import {
   INK,
   MUTED,
   SCALE,
   fetchAvatarDataUri,
   loadFonts,
-  satoriFonts,
+  cardFonts,
   cardText,
   truncate as sharedTruncate,
 } from '@/lib/og/shared.server';
@@ -35,7 +35,7 @@ import {
   pane,
 } from '@/lib/og/chrome.server';
 
-/** This card strips emoji before truncating (satori renders them as tofu). */
+/** This card strips emoji before truncating (Takumi renders them as tofu). */
 function truncate(s: string, n: number): string {
   return sharedTruncate(cardText(s), n);
 }
@@ -96,7 +96,7 @@ async function renderPostStoryImageUncached(data: PostStoryData): Promise<Buffer
   const initial = (name || 'R')[0]?.toUpperCase() ?? 'R';
 
   // The pane sits above the globe, so it gets what's left after the mark and the
-  // gap under it — worked out rather than eyeballed, because satori won't clip.
+  // gap under it — worked out rather than eyeballed, because Takumi won't clip.
   const frame = frameMetrics(STORY.width, STORY.height, true);
   const inner = frame.width - PANE_PAD * 2;
   const bodyBox = frame.height - MARK - 60 * SCALE - PANE_PAD * 2 - AVATAR - 30 * SCALE;
@@ -192,11 +192,10 @@ async function renderPostStoryImageUncached(data: PostStoryData): Promise<Buffer
     ],
   });
 
-  const svg = await satori(element, {
+  const png = await renderCard(element, {
     ...STORY,
-    fonts: satoriFonts(),
+    fonts: cardFonts(),
   });
-  const png = await svgToPng(svg, STORY.width);
 
   if (pngCache.size >= PNG_MAX) {
     const oldest = pngCache.keys().next().value;

@@ -101,7 +101,7 @@ describe('postStoryCacheKey', () => {
   });
 
   it('keys on the drawn text: emoji are drawn now, and a difference past the cut is not', () => {
-    // Emoji used to be stripped before drawing; satori now draws them (lib/og/fallback-glyphs.server),
+    // Emoji used to be stripped before drawing; Takumi now draws them (lib/og/fallback-glyphs.server),
     // so they are part of the drawn body and of the key.
     expect(postStoryCacheKey({ ...base, content: '😀 first' })).not.toBe(
       postStoryCacheKey({ ...base, content: '😀 second' }),

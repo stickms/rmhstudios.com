@@ -164,7 +164,7 @@ Optional pacing / behaviour overrides (see `.env.example`): `ALEX_GROWTH_SCALE`,
 - `discord_alex_caretaker` — one row per user (keyed by the `"global"` sentinel) — the global leaderboard, including
   each caretaker's `avatarHash` for the rendered leaderboard image.
 
-The `/caretakers` image is rendered by the web app (Satori) at `/api/discord/activity-image?type=caretakers` — reusing
+The `/caretakers` image is rendered by the web app (Takumi) at `/api/discord/activity-image?type=caretakers` — reusing
 the existing Discord image pipeline (fonts, avatar pre-fetch, PNG cache). The Go bot fetches it from
 `ALEX_PUBLIC_BASE_URL` and attaches it, falling back to a text table on any error.
 

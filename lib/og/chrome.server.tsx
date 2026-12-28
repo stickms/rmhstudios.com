@@ -18,16 +18,10 @@
  * size, so the 8px radius and 1px rule are drawn at 16px and 2px to arrive
  * correct.
  *
- * ## Two satori rules that will bite you
+ * ## Nothing clips
  *
- * 1. **Never pass a fragment as `children`.** satori collapses `<>…</>` into one
- *    anonymous flex box with the DEFAULT row direction, so a column pane silently
- *    lays its children out side by side. Pass a keyed **array** instead — that is
- *    why every helper here takes `React.ReactNode` and every caller hands it a
- *    literal array.
- * 2. **There is no emoji font.** Anything pictographic renders as tofu. Run user
- *    text through `cardText`, and label figures with words ("replies") rather
- *    than glyphs.
+ * Text that overflows its box paints over the rows around it. Run user text through `cardText`, cap its length, and size
+ * type with `fitText` against `frameMetrics`. Label figures with words ("replies") rather than glyphs.
  */
 
 import React from 'react';
@@ -48,7 +42,6 @@ import {
 } from '@/lib/og/shared.server';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { Resvg } from '@resvg/resvg-js';
 
 /* -------------------------------------------------------------------------- */
 /* Card sizes                                                                 */
@@ -77,18 +70,15 @@ const FAVICON_PATHS = [
 
 /**
  * The favicon is its own white disc inside a margin (125 of a 150 viewBox). Its viewBox is narrowed to the disc, so
- * the flower fills the mark instead of floating in that margin inside the mark's own ring.
+ * the flower fills the mark instead of floating in that margin inside the mark's own ring. A test holds this to the
+ * picture (`__tests__/card.test.ts`).
  */
-function cropToContent(svg: string): string {
-  const box = new Resvg(svg).getBBox();
-  if (!box || box.width <= 0 || box.height <= 0) return svg;
-  return svg.replace(/viewBox="[^"]*"/, `viewBox="${box.x} ${box.y} ${box.width} ${box.height}"`);
-}
+export const FAVICON_DISC = '12.5 12.5 125 125';
 
 let faviconUri: string | null | undefined;
 
 /**
- * The favicon as an SVG data URI, read once per process. It stays a vector: resvg draws an SVG `<image>` as paths, so
+ * The favicon as an SVG data URI, read once per process. It stays a vector: it is drawn at the size it has on the card, so
  * its hairline petals are drawn at the size the mark is, instead of a large bitmap shrunk into a few dozen pixels
  * (which aliased the strokes into blots).
  */
@@ -97,7 +87,7 @@ function faviconDataUri(): string | null {
   faviconUri = null;
   for (const file of FAVICON_PATHS) {
     try {
-      const svg = cropToContent(readFileSync(file, 'utf8'));
+      const svg = readFileSync(file, 'utf8').replace(/viewBox="[^"]*"/, `viewBox="${FAVICON_DISC}"`);
       faviconUri = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
       break;
     } catch {
@@ -130,7 +120,7 @@ export function brandMark(size: number, layoutSize: number = size): React.ReactE
       }}
     >
       {src ? (
-        // satori is handed this tree, not the DOM: `alt` is inert here.
+        // Takumi is handed this tree, not the DOM: `alt` is inert here.
         <img src={src} alt="" width={size} height={size} />
       ) : null}
     </div>
@@ -190,7 +180,7 @@ export interface FitOptions {
 /**
  * Pick the largest step at which `text` still fits the box.
  *
- * **satori does not clip overflow** and offers no measurement API, so a body
+ * **Takumi does not clip overflow** and offers no measurement API, so a body
  * that turns out one line too tall paints straight over the rows above and below
  * it — which is exactly how the old cards produced their overlapping text. This
  * estimates the wrap (characters per line from the average advance, lines from
@@ -368,7 +358,7 @@ export function avatarDisc(dataUri: string | null, initial: string, size: number
           height: size,
         }}
       >
-        {/* This tree is handed to satori, not to the DOM — `alt` is inert here,
+        {/* This tree is handed to Takumi, not to the DOM — `alt` is inert here,
             and the card's text alternative is the route's `og:image:alt`. */}
         <img
           src={dataUri}
@@ -423,13 +413,13 @@ export function avatarDisc(dataUri: string | null, initial: string, size: number
  * takes.
  *
  * The rim is drawn as a sibling overlay rather than as a `border` on the `<img>`
- * because a border would sit *outside* the width satori was told to lay out,
+ * because a border would sit *outside* the width Takumi was told to lay out,
  * pushing a collage's tiles past the box they were measured into. It matters
  * for the same reason it matters on `avatarDisc`: a screenshot that is white at
  * the edges dissolves into the pane without it, and most screenshots are.
  *
  * `image` carries the size it was encoded at (see `lib/og/media.server`), so the
- * element always draws at its real pixel size — nothing here relies on satori's
+ * element always draws at its real pixel size — nothing here relies on Takumi's
  * `objectFit`, and nothing is scaled twice.
  */
 export function framedImage(
@@ -450,7 +440,7 @@ export function framedImage(
         height: image.height,
       }}
     >
-      {/* satori is handed this tree, not the DOM: `alt` is inert here, and the
+      {/* Takumi is handed this tree, not the DOM: `alt` is inert here, and the
           card's text alternative is the route's `og:image:alt`. */}
       <img
         src={image.src}
@@ -581,7 +571,7 @@ export interface FrameMetrics {
 /**
  * What `cardFrame` will actually leave for the body.
  *
- * Exported because satori has no layout feedback: a card has to know how much
+ * Exported because Takumi has no layout feedback: a card has to know how much
  * room it has BEFORE it picks a type size (see `fitText`). Keeping the
  * arithmetic here — rather than as a magic number in each renderer — is what
  * stops the two drifting apart the next time the frame's padding changes.
