@@ -99,7 +99,6 @@ model DoctrinePuzzle {
 
   @@unique([mode, date])
   @@index([date(sort: Desc)])
-  @@index([mode, date])
   @@map("doctrine_puzzle")
 }
 
@@ -211,7 +210,6 @@ model DoctrineRecruitmentCode {
   convertedIds    String[]
   createdAt       DateTime @default(now())
 
-  @@index([code])
   @@index([recruiterId])
   @@map("doctrine_recruitment_code")
 }
@@ -294,6 +292,5 @@ model DoctrineSahurSession {
   participantCount Int       @default(0)
 
   @@unique([dateKey, timezone])
-  @@index([dateKey])
   @@map("doctrine_sahur_session")
 }

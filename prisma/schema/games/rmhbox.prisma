@@ -120,6 +120,5 @@ model RmhboxSettingsPreset {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, minigameId, name])
-  @@index([userId, minigameId])
   @@map("rmhbox_settings_preset")
 }

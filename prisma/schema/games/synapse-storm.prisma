@@ -53,7 +53,6 @@ model SSLobbyMember {
   lobby SSLobby @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
 
   @@unique([lobbyId, userId])
-  @@index([lobbyId])
   @@map("ss_lobby_member")
 }
 
@@ -89,7 +88,6 @@ model SSPlayerMatch {
   match SSMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
 
   @@unique([matchId, userId])
-  @@index([matchId])
   @@index([lobbyId])
   @@index([userId, lastUpdateAt(sort: Desc)])
   @@map("ss_player_match")

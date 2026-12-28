@@ -155,7 +155,6 @@ model NewsArticle {
   @@index([status, publishedAt(sort: Desc)])
   @@index([status, category, publishedAt(sort: Desc)])
   @@index([category])
-  @@index([slug])
   @@index([sourceUrl])
   @@index([featuredAt(sort: Desc)])
   @@map("news_article")
@@ -278,7 +277,6 @@ model LibraryCollectionItem {
   createdAt    DateTime          @default(now())
 
   @@unique([collectionId, bookSlug])
-  @@index([collectionId])
   @@map("library_collection_item")
 }
 
@@ -573,7 +571,6 @@ model ReadingTimeDay {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day, docKind, docKey])
-  @@index([userId, day])
   @@map("reading_time_day")
 }
 
@@ -694,7 +691,6 @@ model LibraryReaderMark {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, docSlug, clientId])
-  @@index([userId, docSlug])
   @@index([userId, kind, updatedAt(sort: Desc)])
   @@map("library_reader_mark")
 }
