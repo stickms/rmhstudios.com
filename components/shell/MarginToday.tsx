@@ -42,7 +42,7 @@ export function MarginToday() {
     ? [
         {
           id: 'check-in',
-          to: '/progress',
+          to: '/progress?tab=today',
           done: data.streak.checkedInToday,
           label: t('margin-today-check-in', { defaultValue: 'Check in' }),
           meta:
@@ -60,7 +60,7 @@ export function MarginToday() {
           : [
               {
                 id: 'wheel',
-                to: '/progress',
+                to: '/progress?tab=today#wheel',
                 done: data.wheel.spunToday,
                 label: t('margin-today-wheel', { defaultValue: 'Coin wheel' }),
                 meta: null,
@@ -75,7 +75,7 @@ export function MarginToday() {
         },
         {
           id: 'quests',
-          to: '/progress',
+          to: '/progress?tab=today',
           done: data.quests.completed >= data.quests.total,
           label: t('margin-today-quests', { defaultValue: 'Daily quests' }),
           meta: `${fmt.number(data.quests.completed)}/${fmt.number(data.quests.total)}`,
@@ -88,7 +88,7 @@ export function MarginToday() {
   if (!viewerId && !isPending) return null;
   if (!data) return isError ? null : <MarginListsReserve only={['today']} />;
   return (
-    <MarginSection title={t('today-title', { defaultValue: 'Today' })} to="/progress">
+    <MarginSection title={t('today-title', { defaultValue: 'Today' })} to="/progress?tab=today">
       <ul className={arrival}>
         {rows.map((row) => (
           <li key={row.id}>

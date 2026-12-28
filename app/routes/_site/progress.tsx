@@ -23,11 +23,11 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { ProgressColumn } from '@/components/feed/ProgressColumn';
-import { StreakColumn } from '@/components/feed/StreakColumn';
 import { AchievementsColumn } from '@/components/feed/AchievementsColumn';
 import { RecapColumn } from '@/components/feed/RecapColumn';
 import { WrappedColumn } from '@/components/feed/WrappedColumn';
-import { TodaySection } from '@/components/discovery/TodaySection';
+import { StreaksPanel } from '@/components/today/StreaksPanel';
+import { TodayPanel } from '@/components/today/TodayPanel';
 import { useSession } from '@/components/Providers';
 import { Spinner } from '@/components/ui/spinner';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
@@ -40,6 +40,8 @@ import { getYearlyWrapped } from '@/lib/wrapped/wrapped.server';
 import { getLatestDigest } from '@/lib/discovery/today.server';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { battlepassQuery, progressSummaryQuery } from '@/lib/progress.queries';
+import { dayKey } from '@/lib/streaks/kinds';
+import { streakQuery, todaySummaryQuery, wheelQuery } from '@/lib/today.queries';
 import { definePage } from '@/lib/route/define-page';
 
 const PROGRESS_TABS = ['progress', 'streaks', 'achievements', 'today', 'week', 'year'] as const;
@@ -83,6 +85,8 @@ export interface ProgressLoaderData {
   recap?: Awaited<ReturnType<typeof fetchRecap>>;
   wrapped?: Awaited<ReturnType<typeof fetchWrapped>>;
   digest?: Awaited<ReturnType<typeof fetchToday>>;
+  /** The UTC day the Today tab was rendered on, so the client hydrates the sheet the server drew. */
+  day?: string;
 }
 
 export const Route = createFileRoute('/_site/progress')({
@@ -114,8 +118,18 @@ export const Route = createFileRoute('/_site/progress')({
         return { recap: await fetchRecap() };
       case 'year':
         return { wrapped: await fetchWrapped() };
-      case 'today':
-        return { digest: await fetchToday() };
+      case 'streaks':
+        await prefetchRouteQuery(context.queryClient, streakQuery());
+        return {};
+      case 'today': {
+        const [digest] = await Promise.all([
+          fetchToday(),
+          ...[streakQuery(), wheelQuery(), todaySummaryQuery(), progressSummaryQuery()].map((q) =>
+            prefetchRouteQuery(context.queryClient, q as ReturnType<typeof streakQuery>),
+          ),
+        ]);
+        return { digest, day: dayKey() };
+      }
       default:
         return {};
     }
@@ -138,14 +152,20 @@ function ProgressPage() {
   // Today has no column of its own to fetch it, so its query runs when the tab opens cold.
   const todayQuery = useQuery({ ...todayPageQuery(), enabled: tab === 'today' && !data.digest });
   const digest = data.digest ?? todayQuery.data;
-  const todayArrival = useArrival(digest !== undefined || tab !== 'today');
   const prefetchTab = useCallback(
     (next: string) => {
       if (next === 'progress') {
         void queryClient.prefetchQuery(progressSummaryQuery());
         void queryClient.prefetchQuery(battlepassQuery());
-      } else if (next === 'today') void queryClient.prefetchQuery(todayPageQuery());
-      else if (!session) return;
+      } else if (next === 'today') {
+        void queryClient.prefetchQuery(todayPageQuery());
+        void queryClient.prefetchQuery(wheelQuery());
+        if (!session) return;
+        void queryClient.prefetchQuery(streakQuery());
+        void queryClient.prefetchQuery(todaySummaryQuery());
+        void queryClient.prefetchQuery(progressSummaryQuery());
+      } else if (!session) return;
+      else if (next === 'streaks') void queryClient.prefetchQuery(streakQuery());
       else if (next === 'achievements') void queryClient.prefetchQuery(achievementsPageQuery());
       else if (next === 'week') void queryClient.prefetchQuery(recapPageQuery());
       else if (next === 'year') void queryClient.prefetchQuery(wrappedPageQuery());
@@ -206,7 +226,7 @@ function ProgressPage() {
     return (
       <div className={arrival}>
         {tab === 'progress' && <ProgressColumn hideHeader />}
-        {tab === 'streaks' && <StreakColumn hideHeader />}
+        {tab === 'streaks' && <StreaksPanel />}
         {tab === 'achievements' && (
           <AchievementsColumn
             userId={userId}
@@ -236,13 +256,7 @@ function ProgressPage() {
         aria-label={tFeed('journey-sections-label', { defaultValue: 'Journey sections' })}
       />
       <div role="tabpanel" id={`progress-panel-${tab}`} aria-labelledby={`progress-tab-${tab}`}>
-        {tab === 'today'
-          ? digest
-            ? <div className={todayArrival}><TodaySection digest={digest} /></div>
-            : todayQuery.isError
-              ? null
-              : <div className="flex justify-center py-20"><Spinner /></div>
-          : personal()}
+        {tab === 'today' ? <TodayPanel first={data.day ?? dayKey()} digest={digest} /> : personal()}
       </div>
     </PageLayout>
   );

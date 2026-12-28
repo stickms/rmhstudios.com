@@ -28,6 +28,9 @@ export const SANCTIONED: Record<string, string> = {
   // --- components/hubs/ventures.css: the Ventures hub ---------------------------------------------
   'hv-stand':
     "the front folder's papers stand up out of it once on arrival, 640ms; there is no state before the page exists for a transition to start from; off under Still",
+  // --- components/today/today.css: the Streaks tab of /progress ------------------------------------
+  'td-stack':
+    'the piles of check-in sheets build once, a sheet a step, 0.3 to 0.9s, staggered 70ms a pile; there is no state before the tab opens for a transition to start from; off under Still and reduced motion',
   // --- app/globals.css: site-wide ---------------------------------------------------------------
   arrive: 'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
   'route-arrive':

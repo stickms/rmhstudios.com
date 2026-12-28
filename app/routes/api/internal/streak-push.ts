@@ -39,7 +39,7 @@ export const Route = createFileRoute('/api/internal/streak-push')({
             sendPushToUser(r.userId, {
               title: 'Keep your streak alive 🔥',
               body: `Your ${r.current}-day streak ends soon — check in to keep it going.`,
-              url: '/progress',
+              url: '/progress?tab=today',
               tag: 'streak-reminder',
             }),
           ),

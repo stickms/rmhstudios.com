@@ -393,7 +393,7 @@ export function CommandPalette({
       keywords: 'streak coins claim daily reward',
       icon: Flame,
       requiresAuth: true,
-      run: () => go('/progress?tab=streaks'),
+      run: () => go('/progress?tab=today'),
     });
     list.push(surprise);
     list.push({

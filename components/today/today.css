@@ -1,0 +1,769 @@
+/* Today and Streaks, two tabs of /progress: the check-in as a tear-off calendar, the days kept as a pile of its sheets,
+   the coin wheel at its real odds, and what is left of the day (REFERENCES.md). Site tokens only, plus the numerals'
+   outlines (CREDITS.md). Cost: at rest nothing here runs. Moving: one 2D canvas while a sheet comes off (tear.ts), one
+   more while the wheel turns (wheel-spin.ts), and one-shot effects under half a second. */
+.td-today,
+.td-streaks,
+.td-scope {
+  --td-ink: var(--site-text);
+  --td-paper: var(--site-surface);
+  --td-line: color-mix(in srgb, var(--site-text) 14%, var(--site-surface));
+  container-type: inline-size;
+}
+.td-today,
+.td-streaks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 72px;
+  padding-block: 40px 56px;
+}
+.style-graphite :is(.td-today, .td-streaks, .td-scope) {
+  --td-paper: color-mix(in srgb, var(--site-text) 7%, var(--site-surface));
+  --td-line: color-mix(in srgb, var(--site-text) 20%, var(--site-surface));
+}
+.td-today h2:focus,
+.td-scope h2:focus,
+.td-streaks h2:focus {
+  outline: none;
+}
+
+/* ── The pad and the pile ─────────────────────────────────────────────────────────────────────────────────────────── */
+.td-desk {
+  display: grid;
+  gap: 32px;
+}
+.td-desk--pending {
+  min-block-size: 430px;
+}
+.td-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 52px;
+  align-items: end;
+}
+.td-pad {
+  position: relative;
+  aspect-ratio: 320 / 340;
+  user-select: none;
+}
+.td-pad[data-open] {
+  cursor: pointer;
+}
+/* The days still under today's: a few edges and the pad's own soft shadow, both still. */
+.td-pad__rest {
+  position: absolute;
+  inset: 8px 0 0;
+  /* tear.ts reads these two: the back of a sheet, and the light along its cut edge. */
+  background-color: var(--td-paper);
+  color: rgb(8 9 12 / 0.16);
+  box-shadow:
+    0 1.5px 0 var(--td-paper),
+    0 2.5px 0 var(--td-line),
+    0 4px 0 var(--td-paper),
+    0 5px 0 var(--td-line),
+    0 6.5px 0 var(--td-paper),
+    0 7.5px 0 var(--td-line),
+    0 26px 34px -22px rgb(8 9 12 / 0.34);
+}
+/* A dark sheet turned over catches more light than its face, or the fold would be lost in the page. */
+.style-graphite .td-pad__rest {
+  background-color: color-mix(in srgb, var(--site-text) 19%, var(--site-surface));
+  color: rgb(255 255 255 / 0.3);
+}
+.td-sheet {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.td-sheet__paper {
+  fill: var(--td-paper);
+  stroke: var(--td-line);
+  stroke-width: 1;
+}
+.td-sheet__label {
+  fill: var(--td-ink);
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.td-sheet__day {
+  fill: var(--td-ink);
+}
+.td-sheet[data-sunday] .td-sheet__day {
+  fill: var(--site-accent);
+}
+/* Tomorrow: set, not printed. */
+.td-sheet[data-unprinted] .td-sheet__day {
+  fill: none;
+  stroke: color-mix(in srgb, var(--td-ink) 42%, var(--td-paper));
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+.td-sheet[data-unprinted] .td-sheet__label {
+  fill: var(--site-text-muted);
+}
+/* The canvas has the sheet now. */
+.td-pad[data-lifted] .td-sheet--today {
+  visibility: hidden;
+}
+.td-pad__corner {
+  position: absolute;
+  inset-block-end: -10px;
+  inset-inline-end: -10px;
+  inline-size: 58%;
+  block-size: 58%;
+  touch-action: none;
+  cursor: grab;
+}
+.td-pad__corner:active {
+  cursor: grabbing;
+}
+.td-pad__binding {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: calc(300px * 340 / 320 - 9px);
+  inset-inline-start: -4px;
+  inline-size: 308px;
+  block-size: 15px;
+  background: var(--td-ink);
+}
+.style-graphite .td-pad__binding {
+  background: color-mix(in srgb, var(--site-text) 34%, var(--site-surface));
+}
+.td-stage__paper {
+  position: absolute;
+  z-index: 2;
+  inset: -40px -24px -32px;
+  inline-size: calc(100% + 48px);
+  block-size: calc(100% + 72px);
+  pointer-events: none;
+}
+.td-tally {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+}
+.td-tally__pile svg,
+.td-column__sheets svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.td-tally__pile {
+  max-inline-size: 260px;
+  border-block-end: 1px solid var(--site-edge);
+}
+.td-pile__week {
+  stroke: var(--td-ink);
+}
+.td-pile__sunday {
+  stroke: var(--site-accent);
+}
+.td-numeral {
+  display: inline-block;
+  line-height: 0.75;
+}
+.td-numeral svg {
+  display: block;
+  block-size: 0.75em;
+  /* Round figures and the 1's flag stand a little over the line. */
+  overflow: visible;
+}
+.td-count {
+  display: grid;
+  gap: 10px;
+}
+.td-count__number {
+  font-size: 104px;
+}
+.td-count__unit {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.td-say {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.td-say__words {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+/* ── The coin wheel ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.td-wheel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 44px;
+  align-items: center;
+  scroll-margin-block-start: 96px;
+}
+.td-wheel--pending {
+  min-block-size: 336px;
+}
+.td-dial {
+  position: relative;
+  order: 2;
+  aspect-ratio: 1;
+  inline-size: 100%;
+  max-inline-size: 320px;
+  margin-inline: auto;
+  border-radius: 50%;
+  user-select: none;
+  touch-action: pan-y;
+}
+.td-dial[data-live] {
+  cursor: grab;
+}
+.td-dial[data-live]:active {
+  cursor: grabbing;
+}
+.td-disc,
+.td-turning {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+/* While it turns, a picture of it does, the pointer with it (wheel-print.ts). */
+.td-turning {
+  inset: -5%;
+  inline-size: 110%;
+  block-size: 110%;
+  pointer-events: none;
+}
+.td-turning,
+.td-dial[data-moving] :is(.td-disc, .td-pointer) {
+  visibility: hidden;
+}
+.td-dial[data-moving] .td-turning {
+  visibility: visible;
+}
+.td-disc svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.td-spokes {
+  stroke: var(--td-ink);
+  transition: opacity 0.32s ease;
+}
+.td-spokes[data-top] {
+  stroke: var(--site-accent);
+}
+.td-dial[data-chosen] .td-spokes:not([data-hit]) {
+  opacity: 0.2;
+}
+.td-pointer {
+  position: absolute;
+  inset-block-start: -13px;
+  left: calc(50% - 7px);
+  inline-size: 14px;
+  block-size: 22px;
+  background: var(--td-ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.td-hub {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.td-hub__button {
+  pointer-events: auto;
+  inline-size: 26%;
+  block-size: 26%;
+  min-inline-size: 76px;
+  min-block-size: 76px;
+  padding: 0;
+  white-space: normal;
+}
+.td-hub__reading {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.td-odds {
+  display: grid;
+  gap: 20px;
+}
+.td-odds__list {
+  display: grid;
+  font-size: 14px;
+  line-height: 28px;
+}
+.td-odds__list li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  color: var(--site-text-muted);
+}
+.td-odds__coins {
+  color: var(--td-ink);
+  text-align: end;
+}
+.td-odds__chance {
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+}
+.td-odds__bar {
+  block-size: 2px;
+  inline-size: calc(var(--share) * 100%);
+  background: var(--site-edge);
+}
+.td-odds__list li:is([data-under], [data-hit]) {
+  color: var(--td-ink);
+  font-weight: 600;
+}
+.td-odds__list li:is([data-under], [data-hit]) .td-odds__bar {
+  block-size: 6px;
+  background: var(--site-accent);
+}
+
+/* ── The rest of the day ──────────────────────────────────────────────────────────────────────────────────────────── */
+.td-block {
+  display: grid;
+  gap: 20px;
+}
+.td-block + .td-block {
+  margin-block-start: 56px;
+}
+.td-block__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.td-puzzles {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+}
+.td-puzzle {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--td-ink);
+  text-align: center;
+}
+.td-puzzle__tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  max-inline-size: 72px;
+  aspect-ratio: 1;
+  border: 1px solid var(--td-line);
+  border-radius: var(--site-radius);
+  background: var(--td-paper);
+  transition:
+    transform 0.24s var(--ease-out-expo),
+    background-color 0.16s ease;
+}
+.td-puzzle__tile svg:first-child {
+  inline-size: 56%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.td-puzzle:hover .td-puzzle__tile {
+  transform: translateY(-3px) rotate(-1.5deg);
+}
+.td-puzzle__name {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.td-puzzle[data-done] .td-puzzle__tile {
+  border-color: var(--td-ink);
+  background: var(--td-ink);
+  color: var(--site-bg);
+}
+.td-puzzle[data-done] .td-puzzle__name {
+  color: var(--site-text-muted);
+}
+.td-puzzle__check {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+  inline-size: 12px;
+  block-size: 12px;
+}
+.td-quest {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-block-size: 64px;
+  padding-block: 10px;
+}
+.td-quest__words {
+  display: grid;
+}
+.td-quest__name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+a.td-quest__name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+a.td-quest__name:hover {
+  text-decoration: underline;
+}
+.td-quest__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--site-text-muted);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+}
+.td-quest__end svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.td-quest__rule {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  background: var(--site-border);
+}
+.td-quest__rule::after {
+  content: '';
+  position: absolute;
+  inset: -0.5px 0;
+  background: var(--td-ink);
+  transform: scaleX(var(--done));
+  transform-origin: left;
+  transition: transform 0.6s var(--ease-out-expo);
+}
+[dir='rtl'] .td-quest__rule::after {
+  transform-origin: right;
+}
+
+/* ── The last 24 hours ────────────────────────────────────────────────────────────────────────────────────────────── */
+.td-lead {
+  display: grid;
+  gap: 12px;
+}
+.td-lead__words {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.td-lead:hover .td-lead__words,
+.td-story:hover > span:first-child {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.td-story {
+  display: grid;
+  gap: 2px;
+  padding-block: 9px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.td-story--post {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: baseline;
+  padding-block: 13px;
+  border-block-start: 1px solid var(--site-border);
+  font-size: 15px;
+}
+.td-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 28px;
+  margin-block-start: 12px;
+}
+.td-columns h3 {
+  margin-block-end: 4px;
+}
+.td-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+}
+.td-tag {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-size: calc(14px + 16px * var(--loud));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.td-tag:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+/* ── Streaks ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.td-streaks {
+  gap: 44px;
+}
+.td-streaks--pending {
+  min-block-size: 640px;
+}
+.td-run {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.td-run__title {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.td-run__title .td-count__number {
+  font-size: 120px;
+}
+.td-piles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: 12px;
+}
+.td-piles__line {
+  min-block-size: 1.45em;
+}
+.td-piles__scene {
+  position: relative;
+  margin-block-start: 8px;
+  padding-block-start: 52px;
+  border-radius: var(--site-radius);
+  touch-action: pan-x pan-y;
+}
+.td-marks {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: var(--floor);
+}
+.td-marks li {
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: 1px dashed var(--site-border);
+}
+.td-marks li[data-reached] {
+  border-block-start: 1px solid var(--site-border);
+}
+.td-marks span {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--site-text-muted);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.td-marks svg {
+  inline-size: 11px;
+  block-size: 11px;
+}
+.td-strip {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin-block-start: -40px;
+  padding-block-start: 40px;
+  margin-inline-end: 44px;
+  scrollbar-width: none;
+}
+.td-strip__row {
+  display: flex;
+  align-items: end;
+  gap: 22px;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  block-size: var(--floor);
+  border-block-end: 1px solid var(--site-edge);
+  padding-inline: 4px 14px;
+}
+.td-column {
+  position: relative;
+  flex: none;
+  display: grid;
+  align-content: end;
+  inline-size: 84px;
+  block-size: 100%;
+}
+.td-column__count {
+  position: absolute;
+  inset-inline: 0;
+  padding-block-end: 7px;
+  color: var(--site-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  animation: arrive 160ms ease backwards;
+  animation-delay: calc(var(--order) * 70ms + 220ms + var(--sheets) * 14ms);
+}
+.td-column[data-current] .td-column__count {
+  color: var(--td-ink);
+}
+.td-column__sheets {
+  position: relative;
+  animation: td-stack calc(260ms + var(--sheets) * 14ms) steps(var(--sheets), end) backwards;
+  animation-delay: calc(var(--order) * 70ms);
+}
+/* Past runs are the same sheets, quieter. */
+.td-column:not([data-current]) .td-pile .td-pile__week {
+  stroke: color-mix(in srgb, var(--td-ink) 46%, var(--site-bg));
+}
+.td-column:not([data-current]) .td-pile .td-pile__sunday {
+  stroke: color-mix(in srgb, var(--site-accent) 58%, var(--site-bg));
+}
+.td-column__drawn {
+  position: absolute;
+  inset: 0;
+}
+.td-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.td-facts dd {
+  margin-block-start: 12px;
+  font-size: 40px;
+}
+.td-freezes {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.td-freezes__words {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+.td-freezes__sheets {
+  position: relative;
+  flex: none;
+  inline-size: 84px;
+  block-size: 68px;
+}
+.td-freezes__sheets span {
+  position: absolute;
+  inset-block-start: calc(4px * var(--i, 0));
+  inline-size: 46px;
+  block-size: 56px;
+  border: 1px dashed var(--site-edge);
+}
+.td-freezes__sheets span:nth-child(1) {
+  transform: rotate(-5deg);
+}
+.td-freezes__sheets span:nth-child(2) {
+  inset-inline-start: 18px;
+  inset-block-start: 5px;
+  transform: rotate(2deg);
+}
+.td-freezes__sheets span:nth-child(3) {
+  inset-inline-start: 36px;
+  inset-block-start: 2px;
+  transform: rotate(7deg);
+}
+.td-freezes__sheets span[data-held] {
+  border: 1px solid color-mix(in srgb, var(--td-ink) 40%, transparent);
+  background: color-mix(in srgb, var(--site-surface) 62%, transparent);
+}
+
+/* The sheets land on their pile one at a time. */
+@keyframes td-stack {
+  from {
+    clip-path: inset(100% -20px 0);
+  }
+  to {
+    clip-path: inset(0 -20px);
+  }
+}
+html[data-jelly-motion='still'] :is(.td-column__sheets, .td-column__count) {
+  animation: none;
+}
+html[data-jelly-motion='still'] :is(.td-spokes, .td-puzzle__tile, .td-quest__rule::after) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.td-column__sheets, .td-column__count) {
+    animation: none;
+  }
+}
+
+/* ── A narrow column: a phone, or the shell between two frames ────────────────────────────────────────────────────── */
+@container (max-width: 599px) {
+  .td-stage {
+    grid-template-columns: 188px minmax(0, 1fr);
+    gap: 24px;
+  }
+  .td-pad__binding {
+    inset-block-end: calc(188px * 340 / 320 - 7px);
+    inset-inline-start: -3px;
+    inline-size: 194px;
+    block-size: 11px;
+  }
+  .td-stage__paper {
+    inset-inline: -16px;
+    inline-size: calc(100% + 32px);
+  }
+  .td-count__number {
+    font-size: 64px;
+  }
+  .td-wheel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .td-dial {
+    order: 0;
+    max-inline-size: 300px;
+  }
+  .td-puzzles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+  .td-run__title {
+    display: grid;
+    gap: 10px;
+  }
+  .td-run__title .td-count__number {
+    font-size: 88px;
+  }
+  .td-lead__words {
+    font-size: 24px;
+  }
+  .td-story--post {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .td-freezes {
+    flex-wrap: wrap;
+  }
+  .td-freezes__words {
+    min-inline-size: 180px;
+  }
+}

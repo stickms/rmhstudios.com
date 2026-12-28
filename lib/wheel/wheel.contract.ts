@@ -5,6 +5,8 @@ import { endpoint } from '@/lib/contract/endpoint';
 
 export interface WheelStateView {
   segments: number[];
+  /** Each segment's chance, in the same order; they add up to 100. */
+  weights: number[];
   signedIn: boolean;
   canSpin: boolean;
   today: {

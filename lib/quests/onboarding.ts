@@ -79,7 +79,7 @@ export const FIRST_WEEK_STEPS: FirstWeekStep[] = [
     title: 'Do a daily check-in',
     description: 'Check in to start your streak and cap off your first week.',
     coins: 50,
-    href: '/progress?tab=streaks',
+    href: '/progress?tab=today',
   },
 ];
 

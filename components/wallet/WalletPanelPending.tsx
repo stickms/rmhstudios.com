@@ -6,7 +6,7 @@
  * Kept out of the panels' lazy chunks on purpose: WalletPage imports this statically for its fallbacks.
  */
 import { useTranslation } from 'react-i18next';
-import { PiggyBank, Sparkles } from 'lucide-react';
+import { PiggyBank } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
@@ -167,32 +167,13 @@ export function GiftsPanelPending() {
   );
 }
 
-/** The daily wheel's heading. */
-export function WheelHead() {
-  const { t } = useTranslation('feed');
-  return (
-    <div className="mb-3 flex items-center gap-2">
-      <Sparkles className="h-4 w-4 text-site-accent" aria-hidden />
-      <h2 className="text-sm font-semibold text-site-text">{t('daily-wheel', { defaultValue: 'Daily wheel' })}</h2>
-    </div>
-  );
-}
-
-/** The wheel before its state: the heading, the wheel's disc and the button's place. */
+/** The coin wheel before its state: its dial, in the place the dial takes. */
 export function WheelPending() {
   const { t } = useTranslation('feed');
   return (
-    <section className="relative py-5">
-      <WheelHead />
-      <div
-        className="flex flex-col items-center gap-4"
-        role="status"
-        aria-label={t('wheel-loading', { defaultValue: 'Loading the daily wheel…' })}
-      >
-        <Skeleton className="size-56 rounded-full" aria-hidden />
-        <Skeleton className="h-9 w-32 pointer-coarse:h-11" aria-hidden />
-      </div>
-    </section>
+    <div role="status" aria-label={t('wheel-loading', { defaultValue: 'Loading the daily wheel…' })}>
+      <Skeleton className="mx-auto size-75 rounded-full sm:me-0 sm:size-80" aria-hidden />
+    </div>
   );
 }
 
@@ -262,7 +243,9 @@ export function VaultPending() {
 export function EarnPanelPending() {
   return (
     <div className="divide-y divide-site-border">
-      <WheelPending />
+      <div className="py-8">
+        <WheelPending />
+      </div>
       <VaultPending />
     </div>
   );

@@ -2,6 +2,8 @@
 import { endpoint } from '@/lib/contract/endpoint';
 
 export interface TodaySummary {
+  /** The UTC day this describes, "YYYY-MM-DD". */
+  dateKey: string;
   streak: {
     current: number;
     checkedInToday: boolean;
