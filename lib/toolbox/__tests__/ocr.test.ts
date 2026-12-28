@@ -6,7 +6,7 @@ import * as ort from 'onnxruntime-web/wasm';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { LOCALES } from '@/lib/i18n/config';
-import { joinLines, languageForLocale, modelFor, readingSize } from '../ocr';
+import { NOTHING_READ, addPage, isPdf, joinLines, languageForLocale, modelFor, readingSize } from '../ocr';
 import { findBoxes, type TextBox } from '../ocr-boxes';
 import { loadTesseract } from '../ocr-core';
 import { decode, networkReader, oneScript, readText, type Network, type Pixels } from '../ocr-engine';
@@ -39,6 +39,24 @@ describe('picture to text', () => {
   it('joins the lines of a paragraph and mends split words', () => {
     expect(joinLines('An exam-\nple of a\nparagraph.\n\nWell-\nKnown\n')).toBe('An example of a paragraph.\n\nWell- Known');
     expect(joinLines('这是\n中文')).toBe('这是中文');
+  });
+
+  it('knows a PDF by its type or its name', () => {
+    expect(isPdf({ name: 'scan', type: 'application/pdf' })).toBe(true);
+    expect(isPdf({ name: 'Scan.PDF', type: '' })).toBe(true);
+    expect(isPdf({ name: 'pdf.png', type: 'image/png' })).toBe(false);
+  });
+
+  it('puts the pages of a PDF together, and says which to check', () => {
+    const pages = [{ text: 'One', confidence: 97 }, { text: '', confidence: 0 }, { text: 'Thr3e', confidence: 60 }, null];
+    const read = pages.reduce(addPage, { ...NOTHING_READ, pages: 4 });
+    expect(read).toEqual({ text: 'One\n\nThr3e', pagesRead: 4, pages: 4, found: true, unsure: [3, 4] });
+    expect(addPage({ ...NOTHING_READ, pages: 1 }, { text: '', confidence: 0 })).toMatchObject({ found: false, unsure: [], text: '' });
+  });
+
+  it('adds a page after text that was edited meanwhile', () => {
+    const first = addPage({ ...NOTHING_READ, pages: 2 }, { text: 'Onc', confidence: 90 });
+    expect(addPage({ ...first, text: 'Once' }, { text: 'Two', confidence: 90 }).text).toBe('Once\n\nTwo');
   });
 });
 
@@ -172,5 +190,8 @@ describe('the reader', () => {
     const read = arabicReader(await loadTesseract({ wasmBinary: file('tesseract.js-core/tesseract-core-simd-lstm.wasm') }), { ara: unpacked('ara'), eng: unpacked('eng') });
     const page = await readText(find, read, await pixelsOf(sharp(path.join(import.meta.dirname, 'fixtures/ocr-arabic.png'))));
     expect(page.text).toBe('السعر 1,250 ريال (شامل الضريبة) لغاية 31/12/2026.\n\nراسلنا على info@example.com أو اتصل بالرقم 0501234567');
+    // An English page, which an Arabic reader's site starts on Arabic for.
+    const english = await readText(find, read, await pixelsOf(sharp(path.join(import.meta.dirname, 'fixtures/ocr-page.png'))));
+    expect(joinLines(english.text)).toBe('The quick brown fox jumps over the lazy dog. Total: $1,284.50\n\nSecond paragraph, page 14.');
   });
 });

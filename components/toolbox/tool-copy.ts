@@ -124,7 +124,7 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
         name: t('tool-ocr-name', { ns: 'toolbox', defaultValue: 'Image to text' }),
         description: t('tool-ocr-desc', {
           ns: 'toolbox',
-          defaultValue: 'Copy the text out of a photo, scan or screenshot, in 12 languages. Nothing is uploaded.',
+          defaultValue: 'Copy the text out of a photo, scan, screenshot or PDF, in 12 languages. Nothing is uploaded.',
         }),
         icon: ScanText,
       };

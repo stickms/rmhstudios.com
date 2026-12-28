@@ -118,6 +118,13 @@ export function bestOf(arabic: string, both: string): string {
   return out.join(' ');
 }
 
+/** Whether a line is written in Arabic, whatever else is in it. */
+function inArabic(line: string): boolean {
+  const words = line.split(/\s+/);
+  const arabic = words.filter((word) => /\p{Script=Arabic}/u.test(word)).length;
+  return arabic > 0 && arabic >= words.filter((word) => LATIN.test(word)).length;
+}
+
 export function arabicReader(core: TesseractCore, models: { ara: Uint8Array; eng: Uint8Array }): LineReader {
   core.FS.writeFile('ara.traineddata', models.ara);
   core.FS.writeFile('eng.traineddata', models.eng);
@@ -137,6 +144,8 @@ export function arabicReader(core: TesseractCore, models: { ara: Uint8Array; eng
     const width = Math.max(8, Math.round((box.width / box.height) * LINE_HEIGHT));
     core.FS.writeFile('/input', toPgm(drawLine(pixels, box, width, LINE_HEIGHT), width, LINE_HEIGHT));
     const [one, other] = [arabic(), both()];
+    // A line of English or of numbers. The Arabic model's noise for one has Arabic words in it, which would be kept.
+    if (!inArabic(other.text) && other.confidence > one.confidence) return other;
     return { text: bestOf(one.text, other.text), confidence: Math.max(one.confidence, other.confidence) };
   };
 }

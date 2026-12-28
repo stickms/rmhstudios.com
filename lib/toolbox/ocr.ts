@@ -69,3 +69,40 @@ export function joinLines(text: string): string {
 
 /** The reader's own confidence, 0 to 100, under which the text is likely wrong in places. */
 export const LOW_CONFIDENCE = 85;
+
+/** A PDF by its type, or by its name where the browser gives none. */
+export const isPdf = (file: Pick<File, 'name' | 'type'>): boolean => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+
+/**
+ * How much larger than its own size, 72 dots to the inch, a PDF's page is drawn to be read: 200 dpi. A 300 dpi scan
+ * reads as well at that size, and one enlarged past its own takes longer and reads worse.
+ */
+export const PDF_SCALE = 200 / 72;
+
+/** What has been read of a file so far. A picture is one page. */
+export interface Reading {
+  /** As read, then as edited. */
+  text: string;
+  pagesRead: number;
+  /** 0 until the file is open. */
+  pages: number;
+  /** Whether any page had text. */
+  found: boolean;
+  /** Pages, from 1, that are likely wrong in places, or could not be drawn. */
+  unsure: readonly number[];
+}
+
+export const NOTHING_READ: Reading = { text: '', pagesRead: 0, pages: 0, found: false, unsure: [] };
+
+/** `reading` with its next page, or with null for one that could not be drawn. */
+export function addPage(reading: Reading, page: { text: string; confidence: number } | null): Reading {
+  const pagesRead = reading.pagesRead + 1;
+  const poor = !page || (page.text !== '' && page.confidence < LOW_CONFIDENCE);
+  return {
+    ...reading,
+    pagesRead,
+    text: [reading.text, page?.text].filter(Boolean).join('\n\n'),
+    found: reading.found || Boolean(page?.text),
+    unsure: poor ? [...reading.unsure, pagesRead] : reading.unsure,
+  };
+}

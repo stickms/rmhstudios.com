@@ -14,9 +14,9 @@ import { FieldError, ToolFrame, ToolSection } from '@/components/toolbox/ToolFra
 import { readJson, writeJson } from '@/lib/core/persist';
 import { downloadBlob, safeFileName } from '@/lib/shared/download';
 import { formatBytes } from '@/lib/toolbox/image-resize';
-import { LOW_CONFIDENCE, OCR_LANGUAGES, isOcrLanguage, joinLines, languageForLocale, modelFor, type OcrLanguage } from '@/lib/toolbox/ocr';
+import { OCR_LANGUAGES, isOcrLanguage, isPdf, joinLines, languageForLocale, modelFor, type OcrLanguage, type OcrModel } from '@/lib/toolbox/ocr';
 import type { OcrFailure } from './read-picture';
-import { useOcr, type OcrItem } from './use-ocr';
+import { canGoOn, useOcr, type OcrItem } from './use-ocr';
 
 const LANGUAGE_KEY = 'rmh-ocr-language';
 
@@ -44,19 +44,21 @@ function failureText(t: TFunction, reason: OcrFailure | undefined): string {
     case 'outdated':
       return t('fc-err-outdated', { ns: 'toolbox', defaultValue: 'The site was updated while this page was open. Reload the page and add your files again.' });
     case 'memory':
-      return t('ocr-err-memory', { ns: 'toolbox', defaultValue: 'The browser ran out of memory. Close other tabs, or crop the picture to the text.' });
+      return t('ocr-err-memory', { ns: 'toolbox', defaultValue: 'The browser ran out of memory. Close other tabs, or try a smaller file.' });
+    case 'locked':
+      return t('ocr-err-locked', { ns: 'toolbox', defaultValue: 'This PDF needs a password. Save a copy without one and add that.' });
     case 'start':
       return t('ocr-err-start', { ns: 'toolbox', defaultValue: 'The text reader stopped. Try again, or use an up-to-date browser.' });
     default:
-      return t('ocr-err-unreadable', { ns: 'toolbox', defaultValue: 'This file could not be opened as a picture. Try a PNG or JPEG.' });
+      return t('ocr-err-unreadable', { ns: 'toolbox', defaultValue: 'This file could not be opened. Try a PNG, a JPEG or a PDF.' });
   }
 }
 
 const saveText = (text: string, name: string) => downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${safeFileName(name.replace(/\.[^.]+$/, ''), 'text')}.txt`);
 
 /**
- * Text out of pictures: photos, scans and screenshots, chosen, dropped or pasted, each read on the device as
- * soon as it is added. The text can be corrected in place, copied, and saved.
+ * Text out of pictures and PDFs: photos, scans and screenshots, chosen, dropped or pasted, each read on the device as
+ * soon as it is added, a PDF page by page. The text can be corrected in place, copied, and saved.
  */
 export function OcrTool() {
   const { t } = useTranslation('toolbox');
@@ -65,21 +67,18 @@ export function OcrTool() {
   const ocr = useOcr(model);
 
   const busy = ocr.items.some((i) => i.status === 'reading' || i.status === 'waiting');
-  const done = ocr.items.filter((i) => i.status === 'done');
-  const stale = done.filter((i) => i.readWith !== model);
-  const everything = done
-    .map((i) => i.text)
-    .filter(Boolean)
-    .join('\n\n');
+  const stale = ocr.items.filter((i) => i.status === 'done' && i.readWith !== model);
+  const texts = ocr.items.map((i) => i.text).filter(Boolean);
+  const everything = texts.join('\n\n');
 
   return (
     <ToolFrame slug="ocr">
       <FileDrop
-        accept="image/*,.heic,.heif"
-        label={t('ocr-drop-label', { defaultValue: 'Choose pictures with text in them' })}
-        hint={t('ocr-drop-hint', { defaultValue: 'Photos, scans and screenshots. They stay on this device.' })}
-        buttonLabel={t('ocr-choose', { defaultValue: 'Choose pictures' })}
-        addLabel={t('ocr-add', { defaultValue: 'Add pictures' })}
+        accept="image/*,.heic,.heif,application/pdf,.pdf"
+        label={t('ocr-drop-label', { defaultValue: 'Choose pictures or PDFs with text in them' })}
+        hint={t('ocr-drop-hint', { defaultValue: 'Photos, screenshots and scanned documents. They stay on this device.' })}
+        buttonLabel={t('ocr-choose', { defaultValue: 'Choose files' })}
+        addLabel={t('ocr-add', { defaultValue: 'Add files' })}
         compact={ocr.items.length > 0}
         onFiles={ocr.add}
       />
@@ -108,10 +107,10 @@ export function OcrTool() {
       </div>
 
       {ocr.items.map((item) => (
-        <OcrResultSection key={item.id} item={item} ocr={ocr} />
+        <OcrResultSection key={item.id} item={item} model={model} ocr={ocr} />
       ))}
 
-      {done.length > 1 && everything && (
+      {texts.length > 1 && !busy && (
         <ToolSection title={t('ocr-all', { defaultValue: 'All the text' })}>
           <div className="flex flex-wrap items-center gap-3">
             <CopyButton variant="primary" value={everything}>
@@ -134,21 +133,30 @@ export function OcrTool() {
   );
 }
 
-function OcrResultSection({ item, ocr }: { item: OcrItem; ocr: ReturnType<typeof useOcr> }) {
+function OcrResultSection({ item, model, ocr }: { item: OcrItem; model: OcrModel; ocr: ReturnType<typeof useOcr> }) {
   const { t } = useTranslation('toolbox');
-  const { id, file, status, stage, text } = item;
-  const progress = stage && 'progress' in stage ? stage.progress : null;
+  const { id, file, status, stage, text, pages, pagesRead, unsure } = item;
+  const progress = stage && 'progress' in stage ? (pagesRead + stage.progress) / Math.max(1, pages) : null;
   const doing =
     status === 'waiting'
       ? t('ocr-waiting', { defaultValue: 'Waiting' })
       : stage && 'downloaded' in stage
         ? t('ocr-downloading', { defaultValue: 'Downloading the text reader once ({{size}})', size: formatBytes(stage.downloaded) })
-        : t('ocr-reading', { defaultValue: 'Reading the text' });
+        : pages > 1
+          ? t('ocr-reading-page', { defaultValue: 'Reading page {{page}} of {{pages}}', page: Math.min(pages, pagesRead + 1), pages })
+          : t('ocr-reading', { defaultValue: 'Reading the text' });
+  const found = !item.found
+    ? t('ocr-none', { defaultValue: 'No text was found. Try a sharper picture, or crop it to the text.' })
+    : unsure.length === 0
+      ? t('ocr-done', { defaultValue: 'Text found' })
+      : pages > 1
+        ? t('ocr-unsure-pages', { defaultValue: 'Some pages were hard to read, so check them: {{list}}', list: unsure.join(', ') })
+        : t('ocr-unsure', { defaultValue: 'This was hard to read, so check it. A sharper picture or another language may do better.' });
 
   return (
     <ToolSection title={file.name} action={<IconButton icon={X} label={t('ocr-remove', { defaultValue: 'Remove {{name}}', name: file.name })} onClick={() => ocr.remove(id)} />}>
       <div className="flex items-start gap-4">
-        <Thumb blob={file} className="size-20" />
+        <Thumb blob={item.preview ?? (isPdf(file) ? undefined : file)} className="size-20" />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           {(status === 'waiting' || status === 'reading') && (
             <>
@@ -159,26 +167,27 @@ function OcrResultSection({ item, ocr }: { item: OcrItem; ocr: ReturnType<typeof
             </>
           )}
           {status === 'failed' && <FieldError>{failureText(t, item.error)}</FieldError>}
+          {(status === 'failed' || status === 'stopped') && pagesRead > 0 && pagesRead < pages && (
+            <p className="t-meta" role="status">
+              {t('ocr-stopped-at', { defaultValue: 'Read {{page}} of {{pages}} pages', page: pagesRead, pages })}
+            </p>
+          )}
           {(status === 'failed' || status === 'stopped') && (
             <div>
               <Button onClick={() => ocr.again([id])}>
                 <RotateCcw aria-hidden />
-                {t('ocr-again', { defaultValue: 'Read again' })}
+                {canGoOn(item, model) ? t('ocr-go-on', { defaultValue: 'Read the rest' }) : t('ocr-again', { defaultValue: 'Read again' })}
               </Button>
             </div>
           )}
           {status === 'done' && (
             <p className="t-meta" role="status">
-              {item.confidence === 0 && !text
-                ? t('ocr-none', { defaultValue: 'No text was found. Try a sharper picture, or crop it to the text.' })
-                : item.confidence < LOW_CONFIDENCE
-                  ? t('ocr-unsure', { defaultValue: 'This was hard to read, so check it. A sharper picture or another language may do better.' })
-                  : t('ocr-done', { defaultValue: 'Text found' })}
+              {found}
             </p>
           )}
         </div>
       </div>
-      {status === 'done' && (item.confidence > 0 || text) && (
+      {(item.found || text) && (
         <>
           <Textarea aria-label={t('ocr-text-of', { defaultValue: 'Text in {{name}}', name: file.name })} value={text} onChange={(e) => ocr.edit(id, e.target.value)} dir="auto" rows={8} autosize />
           <div className="flex flex-wrap items-center gap-3">

@@ -61,7 +61,7 @@ export const TOOLS: readonly ToolEntry[] = [
   {
     slug: 'ocr',
     category: 'files',
-    keywords: ['ocr', 'text recognition', 'image to text', 'photo', 'picture', 'scan', 'screenshot', 'extract text', 'copy text', 'read', 'scanner', 'document', 'receipt'],
+    keywords: ['ocr', 'text recognition', 'image to text', 'photo', 'picture', 'scan', 'screenshot', 'extract text', 'copy text', 'read', 'scanner', 'document', 'receipt', 'pdf', 'scanned pdf', 'pdf to text'],
   },
   {
     slug: 'metadata',
