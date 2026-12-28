@@ -116,6 +116,10 @@ function AdminDashboardPage() {
           <AdminHubCard
             to="/admin/emoji-packs"
             title={t('emoji-packs-review-title', { defaultValue: 'Emoji Pack Review' })}
+            description={t('emoji-packs-review-description', {
+              defaultValue:
+                'Approve or remove new and edited emoji and sticker packs before other people can install them.',
+            })}
             badge={
               counts.emojiPacks > 0 ? (
                 <Badge variant="danger" icon={false}>

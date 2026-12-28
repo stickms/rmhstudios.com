@@ -444,6 +444,7 @@
   "emoji-pack-removed": "Pack removed.",
   "emoji-pack-unlisted": "Unlisted",
   "emoji-packs-loading": "Loading emoji packs",
+  "emoji-packs-review-description": "Approve or remove new and edited emoji and sticker packs before other people can install them.",
   "emoji-packs-review-empty": "No packs are waiting for review.",
   "emoji-packs-review-subtitle": "New and edited packs wait here. Only approved packs can be found and installed by other people.",
   "emoji-packs-review-title": "Emoji Pack Review",
