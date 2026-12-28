@@ -1,5 +1,5 @@
 /**
- * s06-05 feedback inbox, through the real endpoint wrapper with Prisma stood in for by a small in-memory table:
+ * s06-05 feedback inbox, through the real endpoint wrapper with the database stood in for by a small in-memory table:
  * non-admins are refused on every admin endpoint, "mine" never returns another member's rows or the internal note,
  * unticked context is not stored, over-cap context is refused, a query string is stripped, a reply notifies once, a
  * status change is audited in the same transaction, and the export leaves out the internal note.
@@ -71,7 +71,7 @@ vi.mock('@/lib/notifications.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const user = {
     name: 'Ada',
     handle: 'ada',
@@ -200,7 +200,7 @@ vi.mock('@/lib/prisma.server', () => {
     feedback,
   };
   h.txObject = tx;
-  const prisma = {
+  const db = {
     feedback,
     $queryRaw: vi.fn(async (sql: unknown) => {
       h.sqlSeen.push(sql);
@@ -221,7 +221,7 @@ vi.mock('@/lib/prisma.server', () => {
     }),
   };
   return {
-    prisma,
+    db,
   };
 });
 

@@ -65,7 +65,7 @@ vi.mock('@/lib/admin-audit.server', () => ({
     },
   ),
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const userRow = (u: { id: string; handle: string; name: string }) => ({
     id: u.id,
     handle: u.handle,
@@ -114,7 +114,7 @@ vi.mock('@/lib/prisma.server', () => {
       },
     ),
   };
-  const prisma = {
+  const db = {
     featureFlag,
     user: {
       findMany: vi.fn(
@@ -161,7 +161,7 @@ vi.mock('@/lib/prisma.server', () => {
     ),
   };
   return {
-    prisma,
+    db,
   };
 });
 

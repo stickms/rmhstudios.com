@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import { buildRecapEmbed, computePuzzleMeta, type RecapParticipant } from '../lights-out/recap-embed';

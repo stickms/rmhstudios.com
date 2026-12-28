@@ -9,8 +9,8 @@ const h = vi.hoisted(() => ({
   create: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { notificationPreference: { findUnique: async () => h.prefs } },
+vi.mock('@/lib/db.server', () => ({
+  db: { notificationPreference: { findUnique: async () => h.prefs } },
 }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: h.create }));
 vi.mock('@/lib/push/send.server', () => ({ sendPushToUser: h.sendPush, pushTitleFor: () => 'RMH Studios' }));

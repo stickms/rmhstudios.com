@@ -12,7 +12,7 @@
  *    made with the old switches still shows, and is kept, in the grid;
  *  - the per-type API (kept for API clients) writes the category back too (`matrixFromColumns`).
  *
- * Client-safe: pure data, no Prisma.
+ * Client-safe: pure data, no database.
  */
 
 import { resolveChannels, type NotifyCategory, type NotifyMatrix } from './categories';

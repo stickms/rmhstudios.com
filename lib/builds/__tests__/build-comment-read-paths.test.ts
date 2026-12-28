@@ -30,7 +30,7 @@ describe('BUILD_COMMENT_READ_PATHS', () => {
     const src = read('lib/api/routes/user-builds.$id.comments.server.ts');
     expect(src).toContain('canReadBuildComments');
     expect(src).toContain('listComments');
-    expect(src).not.toMatch(/prisma\.buildComment/);
+    expect(src).not.toMatch(/db\.buildComment/);
   });
 
   it('the service filters deleted rows out of the list query and the reply counts', () => {
@@ -44,7 +44,7 @@ describe('BUILD_COMMENT_READ_PATHS', () => {
   it('every file that queries buildComment or build_comment is listed', () => {
     const out = execFileSync(
       'git',
-      ['grep', '-l', '-E', 'prisma\\.buildComment|"build_comment"', '--', 'lib', 'app', 'components', 'server'],
+      ['grep', '-l', '-E', 'db\\.buildComment|"build_comment"', '--', 'lib', 'app', 'components', 'server'],
       {
         cwd: root,
         encoding: 'utf8',

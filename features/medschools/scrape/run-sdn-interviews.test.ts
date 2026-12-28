@@ -4,7 +4,7 @@ import { normalizeQuestion } from '../engine/sdn-rules';
 import { readFixture } from './adapters/sdn/test-fixtures';
 import { summaryPageUrl } from './adapters/sdn';
 import { runSdnInterviews, type SdnInterviewsDeps } from './run-sdn-interviews';
-import { NEEDLES, assertNoLeak, createFakeHost, createFakePrisma, httpStatusRoute } from './test-support';
+import { NEEDLES, assertNoLeak, createFakeHost, createFakeDb, httpStatusRoute } from './test-support';
 
 const SECRET = 'test-secret-0123456789abcdef';
 const NOW = new Date('2026-11-20T18:00:00.000Z');
@@ -38,7 +38,7 @@ const report = (questionsAsked: string, over: Record<string, unknown> = {}) => (
 });
 
 function setup(routes: Record<string, string | null>, deps: Partial<SdnInterviewsDeps> = {}, maxFailures = 3) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push(
     {
       id: 's1',
@@ -76,7 +76,7 @@ function setup(routes: Record<string, string | null>, deps: Partial<SdnInterview
   const run = () =>
     runSdnInterviews(
       {
-        prisma: fake.prisma,
+        db: fake.db,
         host: host.host,
         secret: SECRET,
         shouldStop: () => false,
@@ -378,8 +378,8 @@ describe('runSdnInterviews', () => {
     const t = setup({
       [COL_URL]: columbia,
     });
-    const real = t.prisma.medInterviewQuestion.createMany;
-    t.prisma.medInterviewQuestion.createMany = async () => {
+    const real = t.db.medInterviewQuestion.createMany;
+    t.db.medInterviewQuestion.createMany = async () => {
       throw new Error('db down');
     };
     const s = await t.run();
@@ -388,7 +388,7 @@ describe('runSdnInterviews', () => {
       profiles: 0,
     });
     expect(t.table('medInterviewProfile')).toHaveLength(0);
-    t.prisma.medInterviewQuestion.createMany = real;
+    t.db.medInterviewQuestion.createMany = real;
     expect((await t.run()).profiles).toBe(1);
   });
 

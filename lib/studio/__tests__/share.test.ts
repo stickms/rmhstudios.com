@@ -1,6 +1,6 @@
 /**
  * Studio shares (feature 07): ownership, the cap under the lock, revoke, the one 404, the token, the server's own
- * sanitising, and what a read returns. Prisma is an in-memory fake: nothing here touches a database.
+ * sanitising, and what a read returns. The database is an in-memory fake: nothing here touches a database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -55,7 +55,7 @@ const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =
     return row[key] === want;
   });
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const p = {
     studioProject: {
       findFirst: async ({ where }: { where: Record<string, unknown> }) =>
@@ -106,7 +106,7 @@ const prismaMock = vi.hoisted(() => {
   };
   return p;
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 const { randomBytes } = await import('node:crypto');
 const { createShare, listShares, newShareToken, readShare, revokeShare } = await import('@/lib/studio/share.server');

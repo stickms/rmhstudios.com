@@ -22,8 +22,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     // `findUnique` is the edit path's read of the announcement state; a missing post reads as null.
     blogPost: {
       create: mocks.create,

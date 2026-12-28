@@ -18,7 +18,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Keys older than this are swept; a client retrying after a day is a new request. */
 export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -64,7 +64,7 @@ export async function claimIdempotency(
   if (!key || key.length > MAX_KEY_LENGTH) return { kind: 'invalid' };
 
   try {
-    const existing = await prisma.siteIdempotencyKey.findUnique({
+    const existing = await db.siteIdempotencyKey.findUnique({
       where: { userId_idempotency: { userId, idempotency: key } },
       select: { requestHash: true, statusCode: true, responseBody: true, createdAt: true },
     });
@@ -73,7 +73,7 @@ export async function claimIdempotency(
       // An expired key is treated as absent — but the unique constraint still
       // holds the row, so delete it and fall through to a fresh claim.
       if (Date.now() - existing.createdAt.getTime() > IDEMPOTENCY_TTL_MS) {
-        await prisma.siteIdempotencyKey
+        await db.siteIdempotencyKey
           .delete({ where: { userId_idempotency: { userId, idempotency: key } } })
           .catch(() => undefined);
       } else {
@@ -87,7 +87,7 @@ export async function claimIdempotency(
       }
     }
 
-    await prisma.siteIdempotencyKey.create({
+    await db.siteIdempotencyKey.create({
       data: { userId, idempotency: key, method, path, requestHash },
     });
     return { kind: 'claimed' };
@@ -111,13 +111,13 @@ export async function recordIdempotency(
   // transient failure to the key for a day, so a client retrying after an
   // outage could never succeed.
   if (status >= 500) {
-    await prisma.siteIdempotencyKey
+    await db.siteIdempotencyKey
       .delete({ where: { userId_idempotency: { userId, idempotency: key } } })
       .catch(() => undefined);
     return;
   }
   try {
-    await prisma.siteIdempotencyKey.update({
+    await db.siteIdempotencyKey.update({
       where: { userId_idempotency: { userId, idempotency: key } },
       data: {
         statusCode: status,
@@ -131,14 +131,14 @@ export async function recordIdempotency(
 
 /** Release a claim so a genuine retry can run. Used when the handler throws. */
 export async function releaseIdempotency(userId: string, key: string): Promise<void> {
-  await prisma.siteIdempotencyKey
+  await db.siteIdempotencyKey
     .delete({ where: { userId_idempotency: { userId, idempotency: key } } })
     .catch(() => undefined);
 }
 
 /** Sweep expired keys. Called from the jobs worker. */
 export async function sweepIdempotencyKeys(): Promise<number> {
-  const { count } = await prisma.siteIdempotencyKey.deleteMany({
+  const { count } = await db.siteIdempotencyKey.deleteMany({
     where: { createdAt: { lt: new Date(Date.now() - IDEMPOTENCY_TTL_MS) } },
   });
   return count;

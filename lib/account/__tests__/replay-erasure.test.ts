@@ -14,7 +14,7 @@ interface Op {
 
 const state = vi.hoisted(() => ({ mine: [{ id: 'r1' }, { id: 'r2' }, { id: 'r3' }], proofs: ['r2'] }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -33,7 +33,7 @@ const prismaMock = vi.hoisted(() => {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 import { replayErasureOps } from '@/lib/replays.server';
@@ -41,7 +41,7 @@ import { replayErasureOps } from '@/lib/replays.server';
 describe('anonymizeAccount (replays)', () => {
   it('deletes the member’s replays except the proofs behind speedrun entries', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const ops = tx.filter((o) => o.model === 'gameReplay');
     expect(ops).toEqual([
       { model: 'gameReplay', method: 'deleteMany', args: { where: { userId: 'user-1', id: { notIn: ['r2'] } } } },

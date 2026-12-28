@@ -16,7 +16,7 @@
  */
 import { notice, noticeColumns } from '@/lib/notifications/notice-keys';
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sendPushToUser } from '@/lib/push/send.server';
 
 export const STREAK_REMINDER_QUEUE = 'streak.reminder-sweep';
@@ -108,7 +108,7 @@ function notificationRow(r: Reminder) {
   };
 }
 
-/** The slice of Prisma the sweep needs (mockable). */
+/** The slice of the database the sweep needs (mockable). */
 export interface StreakDb {
   $queryRaw<T = unknown>(query: Db.Sql): Promise<T>;
   notification: {
@@ -123,13 +123,13 @@ export interface StreakDb {
  * key) fall back to per-user creates so one bad row costs only itself.
  */
 export async function insertAll(
-  db: StreakDb,
+  tx: StreakDb,
   targets: Reminder[],
   log: Pick<Console, 'error'> = console,
 ): Promise<Reminder[]> {
   if (targets.length === 0) return [];
   try {
-    await db.notification.createMany({ data: targets.map(notificationRow) });
+    await tx.notification.createMany({ data: targets.map(notificationRow) });
     return targets;
   } catch (err) {
     log.error('[streak-saver] batch insert failed; retrying per user', (err as Error)?.message);
@@ -137,7 +137,7 @@ export async function insertAll(
   const out: Reminder[] = [];
   for (const t of targets) {
     try {
-      await db.notification.create({ data: notificationRow(t) });
+      await tx.notification.create({ data: notificationRow(t) });
       out.push(t);
     } catch (err) {
       log.error('[streak-saver] insert reminder failed', t.userId, (err as Error)?.message);
@@ -156,15 +156,15 @@ export interface SweepDeps {
 export async function runStreakSweep(
   deps: SweepDeps = {},
 ): Promise<{ candidates: number; reminded: number }> {
-  const db = deps.db ?? (prisma as unknown as StreakDb);
+  const tx = deps.db ?? (db as unknown as StreakDb);
   const push = deps.push ?? sendPushToUser;
   const log = deps.log ?? console;
 
   const rows =
-    await db.$queryRaw<{ userId: string; current: number | bigint }[]>(findAtRiskQuery());
+    await tx.$queryRaw<{ userId: string; current: number | bigint }[]>(findAtRiskQuery());
   const targets: Reminder[] = rows.map((r) => ({ userId: r.userId, current: Number(r.current) }));
 
-  const reminded = await insertAll(db, targets, log);
+  const reminded = await insertAll(tx, targets, log);
   if (reminded.length > 0) {
     log.info(`[streak-saver] reminders sent count=${reminded.length} candidates=${targets.length}`);
     // Mirror to web push, best-effort (no-op without VAPID); never fails the sweep.

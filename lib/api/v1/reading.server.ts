@@ -10,7 +10,7 @@
  * again removes whatever the site had counted for it.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { SITE_URL } from '@/lib/seo';
 import { rateLimit, RATE_LIMIT_POLICIES } from '@/lib/rate-limit';
@@ -85,19 +85,19 @@ async function liveDocumentTitles(rows: readonly DocRef[]): Promise<Map<string, 
   const lib = keysOf('library');
   const [blogRows, newsRows, libRows] = await Promise.all([
     blog.length
-      ? prisma.blogPost.findMany({
+      ? db.blogPost.findMany({
           where: { slug: { in: blog }, ...publishedLogWhere(new Date()) },
           select: { slug: true, title: true },
         })
       : [],
     news.length
-      ? prisma.newsArticle.findMany({
+      ? db.newsArticle.findMany({
           where: { slug: { in: news }, status: 'PUBLISHED' },
           select: { slug: true, title: true },
         })
       : [],
     lib.length
-      ? prisma.libraryDocument.findMany({
+      ? db.libraryDocument.findMany({
           where: { slug: { in: lib } },
           select: { slug: true, title: true, hidden: true },
         })
@@ -175,7 +175,7 @@ export async function listMyHighlightsForKey(
     ...(and.length ? { AND: and } : {}),
   };
   const order = syncMode ? 'asc' : 'desc';
-  const rows = await prisma.readingHighlight.findMany({
+  const rows = await db.readingHighlight.findMany({
     where,
     orderBy: [{ [field]: order }, { id: order }],
     take: q.limit + 1,
@@ -208,7 +208,7 @@ export async function patchMyHighlight(
     ...(body.isPublic !== undefined ? { isPublic: body.isPublic } : {}),
   });
   if (!updated) return null;
-  const row = await prisma.readingHighlight.findFirst({
+  const row = await db.readingHighlight.findFirst({
     where: { id, userId },
     select: HIGHLIGHT_SELECT,
   });
@@ -252,7 +252,7 @@ export async function putMyShelf(userId: string, slug: string, body: PutShelfBod
   if (!result.ok) return null;
   let entry = result.entry;
   if (body.shelf === 'read' && body.finishedAt) {
-    const row = await prisma.readingShelfEntry.update({
+    const row = await db.readingShelfEntry.update({
       where: { userId_docSlug: { userId, docSlug: slug } },
       data: { finishedAt: new Date(body.finishedAt) },
       select: { finishedAt: true, updatedAt: true },

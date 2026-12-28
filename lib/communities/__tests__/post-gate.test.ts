@@ -46,8 +46,8 @@ const h = vi.hoisted(() => ({
   removed: [] as Record<string, unknown>[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     communityMember: {
       findUnique: async () =>
         h.member

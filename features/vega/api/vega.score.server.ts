@@ -7,7 +7,7 @@ import { plausibleFacts, vegaAchievementsFor, type VegaRunFacts } from '@feature
 import type { TowerType } from '@features/vega/engine/data';
 import { validateScore } from '@/lib/game/registry';
 import { grantAchievement } from '@/lib/achievements/engine.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import { consumeAssistRun } from '@/lib/game/assist-run.server';
 
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/vega/score', {
 
       if (assisted) {
         await recordGamePlay(userId);
-        const best = await prisma.vegaPlayer.findUnique({ where: { userId } });
+        const best = await db.vegaPlayer.findUnique({ where: { userId } });
         return Response.json({
           success: true,
           isRecord: false,
@@ -65,10 +65,10 @@ export const route = apiRoute('/api/vega/score', {
       }
 
       const username = session.user.name || session.user.email || 'Anonymous';
-      const existing = await prisma.vegaPlayer.findUnique({ where: { userId } });
+      const existing = await db.vegaPlayer.findUnique({ where: { userId } });
       const isRecord = !existing || score > existing.highestLevel;
       const row = existing
-        ? await prisma.vegaPlayer.update({
+        ? await db.vegaPlayer.update({
             where: { userId },
             data: {
               highestLevel: Math.max(existing.highestLevel, score),
@@ -77,7 +77,7 @@ export const route = apiRoute('/api/vega/score', {
               username,
             },
           })
-        : await prisma.vegaPlayer.create({
+        : await db.vegaPlayer.create({
             data: { userId, username, highestLevel: score, highestLoop: cleared, gamesPlayed: 1 },
           });
       await recordGamePlay(userId);

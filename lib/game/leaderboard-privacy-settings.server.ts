@@ -8,7 +8,7 @@
  * (`lib/__tests__/api-micro-cache-optout.test.ts`). Only this settings path invalidates.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateCached } from '@/lib/cached.server';
 import { LEADERBOARD_HIDDEN_CACHE_KEY } from '@/lib/game/leaderboard-privacy.server';
 
@@ -18,7 +18,7 @@ export async function invalidateLeaderboardHidden(): Promise<void> {
 }
 
 export async function getLeaderboardPrivacy(userId: string): Promise<{ hidden: boolean }> {
-  const row = await prisma.userProfile.findUnique({
+  const row = await db.userProfile.findUnique({
     where: { userId },
     select: { hideFromLeaderboards: true },
   });
@@ -27,7 +27,7 @@ export async function getLeaderboardPrivacy(userId: string): Promise<{ hidden: b
 
 /** Set the caller's own switch (the profile row is created on first use). */
 export async function setLeaderboardHidden(userId: string, hidden: boolean): Promise<{ hidden: boolean }> {
-  const row = await prisma.userProfile.upsert({
+  const row = await db.userProfile.upsert({
     where: { userId },
     create: { userId, hideFromLeaderboards: hidden },
     update: { hideFromLeaderboards: hidden },

@@ -12,7 +12,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -33,8 +33,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -43,7 +43,7 @@ import { exportBuildComments } from '@/lib/builds/comments.server';
 describe('anonymizeAccount (build comments)', () => {
   it("keeps the member's comments and only unlinks where they hid", async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const ops = tx.filter((o) => o.model === 'buildComment');
     expect(ops).toHaveLength(1);
     expect(ops[0]).toMatchObject({
@@ -75,7 +75,7 @@ describe('exportBuildComments', () => {
         },
       },
     ]);
-    (prismaMock as Record<string, unknown>).buildComment = {
+    (dbMock as Record<string, unknown>).buildComment = {
       findMany,
     };
     const rows = await exportBuildComments('user-1');

@@ -1,18 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '@/lib/auth';
 import { refuseIfBanned } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import {
   ladderAiProviderConfigured,
   LadderAiConfigurationError,
   type LadderAiProviderName,
 } from '@/lib/rmhladder/ai/provider.server';
-import { analyzeResume, type ResumePrisma } from '@/lib/rmhladder/resume/service.server';
+import { analyzeResume, type ResumeDb } from '@/lib/rmhladder/resume/service.server';
 import { analyzeResumeSchema } from '@/lib/rmhladder/resume/schemas';
 import { readTextBodyLimited, RequestBodyTooLargeError } from '@/lib/http-body.server';
 
-const resumePrisma = prisma as unknown as ResumePrisma;
+const resumeDb = db as unknown as ResumeDb;
 
 export const Route = createFileRoute('/api/rmhladder/resume/$id/analyze')({
   server: {
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id/analyze')({
           if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
           const suspended = refuseIfBanned(request, session.user);
           if (suspended) return suspended;
-          const owner = await prisma.user.findUnique({
+          const owner = await db.user.findUnique({
             where: { id: session.user.id },
             select: { emailVerified: true },
           });
@@ -69,7 +69,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id/analyze')({
             return Response.json({ error: 'AI resume review is not configured.' }, { status: 503 });
           }
           const staleAt = new Date(Date.now() - 15 * 60 * 1000);
-          await prisma.ladderAiTask.updateMany({
+          await db.ladderAiTask.updateMany({
             where: {
               resumeVersionId: parsed.data.versionId,
               kind: 'resume_review',
@@ -87,7 +87,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id/analyze')({
           // UI shows a review "processing" forever. (A late worker can no longer
           // complete either: analyzeResume's writes are conditional on
           // `processing`.)
-          await prisma.ladderResumeReview.updateMany({
+          await db.ladderResumeReview.updateMany({
             where: {
               resumeVersionId: parsed.data.versionId,
               status: 'processing',
@@ -103,7 +103,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id/analyze')({
           const configuredLimit = Number(process.env.LADDER_AI_DAILY_REVIEW_LIMIT ?? 200);
           const globalLimit =
             Number.isInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 200;
-          const reservation = await prisma.$transaction(async (tx) => {
+          const reservation = await db.$transaction(async (tx) => {
             // One cross-process transaction lock makes the count + reservation
             // atomic for both the per-user and global daily budgets.
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('rmhladder-ai-review-budget'))`;
@@ -157,7 +157,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id/analyze')({
           }
           if (!('taskId' in reservation)) throw new Error('AI review reservation failed');
           reservedTaskId = reservation.taskId;
-          const result = await analyzeResume(resumePrisma, {
+          const result = await analyzeResume(resumeDb, {
             userId: session.user.id,
             resumeId: params.id,
             versionId: parsed.data.versionId,
@@ -166,7 +166,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id/analyze')({
           return Response.json(result);
         } catch (error) {
           if (reservedTaskId) {
-            await prisma.ladderAiTask
+            await db.ladderAiTask
               .updateMany({
                 where: { id: reservedTaskId, status: 'queued' },
                 data: {

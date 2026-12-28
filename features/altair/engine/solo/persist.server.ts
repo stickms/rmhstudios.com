@@ -4,7 +4,7 @@
  * coin credit and the leaderboard rows, and only one caller can win it.
  */
 import { randomUUID } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import { MAX_COINS } from '@features/altair/engine/meta-guard';
@@ -16,10 +16,10 @@ export type SoloPersistOutcome =
   | { saved: false; reason: 'duplicate' };
 
 export async function persistVerifiedSoloRun(runId: string, userId: string, run: SoloResult): Promise<SoloPersistOutcome> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: userChipSelect });
+  const user = await db.user.findUnique({ where: { id: userId }, select: userChipSelect });
   const baseName = (user?.name || 'Player').slice(0, 32);
 
-  const saved = await prisma.$transaction(async (tx) => {
+  const saved = await db.$transaction(async (tx) => {
     // The status flip is the idempotency key: only the caller that wins it pays anything.
     const flipped = await tx.altairSoloRun.updateMany({
       where: { id: runId, userId, status: 'submitted' },
@@ -29,7 +29,7 @@ export async function persistVerifiedSoloRun(runId: string, userId: string, run:
 
     // The meta row exists from here on, and is locked so two victories of one class verified at the same
     // moment cannot both find "no first clear yet".
-    // (Insert-if-absent in SQL: a Prisma upsert is not atomic and loses a race to a concurrent first save.)
+    // (Insert-if-absent in SQL: a database upsert is not atomic and loses a race to a concurrent first save.)
     await tx.$executeRaw`INSERT INTO "altair_meta_progress" ("id", "userId", "updatedAt")
       VALUES (${randomUUID()}, ${userId}, NOW()) ON CONFLICT ("userId") DO NOTHING`;
     await tx.$queryRaw`SELECT "id" FROM "altair_meta_progress" WHERE "userId" = ${userId} FOR UPDATE`;

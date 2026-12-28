@@ -15,7 +15,7 @@
  * are self-reported comfort data and are kept strictly out of that path.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   DEFAULT_LAYOUT,
   isTypingLayout,
@@ -53,7 +53,7 @@ export async function recordKeyStats(
   if (clean.length === 0) return { keysRecorded: 0 };
 
   for (const stat of clean) {
-    await prisma.rmhTypeKeyStat.upsert({
+    await db.rmhTypeKeyStat.upsert({
       where: { userId_key_layout: { userId, key: stat.key, layout } },
       create: {
         userId,
@@ -87,7 +87,7 @@ export async function getKeyStats(
   layout: TypingLayout,
   worstLimit = 10,
 ): Promise<KeyStatsView> {
-  const rows = await prisma.rmhTypeKeyStat.findMany({
+  const rows = await db.rmhTypeKeyStat.findMany({
     where: { userId, layout },
     take: MAX_STORED_KEYS,
     select: { key: true, attempts: true, errors: true, totalMs: true },
@@ -113,7 +113,7 @@ export async function getKeyAggregates(
   userId: string,
   layout: TypingLayout,
 ): Promise<KeyStatAggregate[]> {
-  const rows = await prisma.rmhTypeKeyStat.findMany({
+  const rows = await db.rmhTypeKeyStat.findMany({
     where: { userId, layout },
     take: MAX_STORED_KEYS,
     select: { key: true, attempts: true, errors: true, totalMs: true },
@@ -134,7 +134,7 @@ export async function getKeyAggregates(
  * settings will eventually have to bolt a delete onto anyway.
  */
 export async function clearKeyStats(userId: string, layout: TypingLayout): Promise<number> {
-  const result = await prisma.rmhTypeKeyStat.deleteMany({ where: { userId, layout } });
+  const result = await db.rmhTypeKeyStat.deleteMany({ where: { userId, layout } });
   return result.count;
 }
 
@@ -148,7 +148,7 @@ export interface RmhTypeKeyStatExportRow {
 
 /** The member's own key counters for the account export: the three counters per key and layout, nothing else. */
 export async function exportRmhTypeKeyStats(userId: string): Promise<RmhTypeKeyStatExportRow[]> {
-  const rows = await prisma.rmhTypeKeyStat.findMany({
+  const rows = await db.rmhTypeKeyStat.findMany({
     where: { userId },
     orderBy: [{ layout: 'asc' }, { key: 'asc' }],
     select: { key: true, layout: true, attempts: true, errors: true, totalMs: true },

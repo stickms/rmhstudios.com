@@ -41,8 +41,8 @@ function sorted(rows: Row[], timeKey: string): Row[] {
   });
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     altairSoloRun: {
       findMany: vi.fn(async (args: { where: Where; take: number }) =>
         sorted(

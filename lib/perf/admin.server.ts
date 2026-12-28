@@ -167,10 +167,10 @@ export function plain<T>(value: T): T {
  */
 async function runDiagnostic<T>(sql: string): Promise<T[] | null> {
   try {
-    const { prisma } = await import('../prisma.server');
-    const work = prisma.$transaction([
-      prisma.$executeRawUnsafe(`SET LOCAL statement_timeout = ${DB_QUERY_TIMEOUT_MS}`),
-      prisma.$queryRawUnsafe<T[]>(sql),
+    const { db } = await import('../db.server');
+    const work = db.$transaction([
+      db.$executeRawUnsafe(`SET LOCAL statement_timeout = ${DB_QUERY_TIMEOUT_MS}`),
+      db.$queryRawUnsafe<T[]>(sql),
     ]);
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {
@@ -293,7 +293,7 @@ export async function collectDbDiagnostics(): Promise<DbDiagnostics> {
 
   let pool: unknown = null;
   try {
-    pool = (await import('../prisma.server')).dbPoolStats();
+    pool = (await import('../db.server')).dbPoolStats();
   } catch {
     /* no database configured */
   }

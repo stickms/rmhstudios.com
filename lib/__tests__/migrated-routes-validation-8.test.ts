@@ -43,8 +43,8 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: h.getSession } } }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: { findFirst: h.userFindFirst },
     vibePage: { updateMany: h.vibeUpdateMany },
   },

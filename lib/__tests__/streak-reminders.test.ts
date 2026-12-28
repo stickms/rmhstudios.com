@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderSql } from '@/lib/db/render-sql';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('@/lib/push/send.server', () => ({
   sendPushToUser: vi.fn(),

@@ -80,7 +80,7 @@ import type { Server, Socket } from 'socket.io';
 import { generateRoomCode, sanitizeString } from '../../../server/socket-server/utils';
 import { checkRateLimit } from '../../../server/socket-server/rate-limit';
 import { logger } from '../../../server/socket-server/logger';
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+import { getDb } from '../../../server/socket-server/db-client';
 import { bindEvents, type Handlers } from '../../../server/shared/typed-socket';
 import {
   CHAT_HISTORY,
@@ -1415,7 +1415,7 @@ async function persistResults(lobby: Lobby, standings: FinalStanding[]): Promise
   if (!songId || standings.length === 0) return;
 
   try {
-    const prisma = getPrismaClient();
+    const db = getDb();
     for (const standing of standings) {
       if (standing.score <= 0 || !standing.finished) continue;
       // A guest seat. Not an error and not worth a log line — it is the
@@ -1452,7 +1452,7 @@ async function persistResults(lobby: Lobby, standings: FinalStanding[]): Promise
       const difficulty = standing.modifiers.difficulty;
       const modPool = poolOf(standing.modifiers);
 
-      const existing = await prisma.songLeaderboard.findUnique({
+      const existing = await db.songLeaderboard.findUnique({
         where: {
           songId_difficulty_modPool_userId: {
             songId,
@@ -1477,14 +1477,14 @@ async function persistResults(lobby: Lobby, standings: FinalStanding[]): Promise
         createdAt: new Date(),
       };
       if (existing) {
-        await prisma.songLeaderboard.update({
+        await db.songLeaderboard.update({
           where: {
             id: existing.id,
           },
           data,
         });
       } else {
-        await prisma.songLeaderboard.create({
+        await db.songLeaderboard.create({
           data: {
             songId,
             userId: standing.userId,
@@ -1607,8 +1607,8 @@ function checkElimination(io: Server, lobby: Lobby): void {
  */
 async function resolveSong(songId: string): Promise<LobbySong | null> {
   try {
-    const prisma = getPrismaClient();
-    const song = await prisma.song.findFirst({
+    const db = getDb();
+    const song = await db.song.findFirst({
       where: {
         id: songId,
         isPublic: true,

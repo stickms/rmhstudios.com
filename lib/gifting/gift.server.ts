@@ -4,7 +4,7 @@
  * and folded into getUserTier via an active-grant lookup.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { debitCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import { invalidateUserTier, type Tier } from '@/lib/entitlements';
 
@@ -26,7 +26,7 @@ export class GiftError extends Error {}
 
 /** Highest active gifted tier for a user (expiresAt in the future), or null. */
 export async function activeGiftTier(userId: string): Promise<Tier | null> {
-  const grants = await prisma.giftMembership.findMany({
+  const grants = await db.giftMembership.findMany({
     where: { userId, expiresAt: { gt: new Date() } },
     select: { tier: true },
   });
@@ -52,7 +52,7 @@ export async function giftMembership(params: {
   if (gifterId === recipientId) throw new GiftError('SELF');
   const cost = GIFT_PRICES[tier] * months;
 
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     // A gifted membership is a SINK, not a transfer: the recipient receives
     // membership time, not coins, so the coins leave circulation. The old code
     // wrote a ledger row naming the recipient as the receiver of `cost` coins

@@ -8,7 +8,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/call/calls.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateNotificationPrefs } from '@/lib/notifications.server';
 import { CALL_PRIVACY_VALUES } from '@/lib/call/state';
 import { getCallPrivacy } from '@/lib/settings/prefs.server';
@@ -26,7 +26,7 @@ export const route = apiRoute('/api/calls/privacy', {
       }),
     },
     async ({ userId, body }) => {
-      await prisma.notificationPreference.upsert({
+      await db.notificationPreference.upsert({
         where: { userId },
         create: { userId, callPrivacy: body.callPrivacy },
         update: { callPrivacy: body.callPrivacy },

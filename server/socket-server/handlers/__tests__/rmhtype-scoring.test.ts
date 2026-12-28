@@ -1,7 +1,7 @@
 /**
  * RMHType results the server can stand behind (sprint 12 17): a solo finish and a room finish are scored from the
  * hub's own clock and a position clamped to the passage, and a run that does not reach the end, computes above the
- * ceiling or has no believable curve is shown but not ranked. The hub's Prisma client is an in-memory recorder;
+ * ceiling or has no believable curve is shown but not ranked. The hub's database client is an in-memory recorder;
  * timers are fake, so the countdown and the run's length are advanced by hand.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +10,7 @@ type Row = Record<string, unknown>;
 
 const state = vi.hoisted(() => ({ db: null as unknown, award: vi.fn() }));
 
-vi.mock('../../prisma-client', () => ({ getPrismaClient: () => state.db }));
+vi.mock('../../db-client', () => ({ getDb: () => state.db }));
 vi.mock('../../economy', () => ({ awardAppProgress: state.award }));
 vi.mock('../../logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },

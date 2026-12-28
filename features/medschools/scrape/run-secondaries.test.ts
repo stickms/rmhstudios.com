@@ -14,7 +14,7 @@ import {
 } from './run-secondaries';
 import { ADMIT_SECONDARY_URL, SOURCES } from './sources';
 import { essayQuestionsUrl } from './adapters/sdn';
-import { NEEDLES, assertNoLeak, createFakeHost, createFakePrisma, httpStatusRoute } from './test-support';
+import { NEEDLES, assertNoLeak, createFakeHost, createFakeDb, httpStatusRoute } from './test-support';
 import type { MedSecondaryObservationRow, MedSecondaryPromptRow } from './types';
 
 const readAdmitFixture = (name: string): string =>
@@ -44,7 +44,7 @@ interface Opts {
 }
 
 function setup(o: Opts = {}) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   const schools = o.schools ?? [
     { id: 's1', slug: 'harvard', active: true },
     { id: 's2', slug: 'columbia', active: true },
@@ -69,7 +69,7 @@ function setup(o: Opts = {}) {
   const run = (trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP' = 'MANUAL', deps: Partial<SecondariesDeps> = {}) =>
     runSecondaries(
       {
-        prisma: fake.prisma,
+        db: fake.db,
         admitHost: admit.host,
         sdnHost: sdn.host,
         shouldStop: () => false,
@@ -356,15 +356,15 @@ describe('runSecondaries', () => {
     it('a ledger read error fails closed: the run is skipped', async () => {
       const t = setup();
       const broken = {
-        ...t.prisma,
+        ...t.db,
         medSourceRun: {
-          ...t.prisma.medSourceRun,
+          ...t.db.medSourceRun,
           findMany: async () => {
             throw new Error('ledger down');
           },
         },
       };
-      const s = await t.run('CRON', { prisma: broken });
+      const s = await t.run('CRON', { db: broken });
       expect(s.outcome).toBe('skipped-min-interval');
       expect(t.admit.requested).toHaveLength(0);
     });

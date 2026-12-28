@@ -11,8 +11,8 @@ const h = vi.hoisted(() => ({
   muteCount: 0,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     userBlock: {
       findMany: vi.fn(async (args: Record<string, unknown>) => {
         h.calls.push({ model: 'userBlock', args });

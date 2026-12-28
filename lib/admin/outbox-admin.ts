@@ -1,6 +1,6 @@
 /**
  * Pure shaping for the outbox console (`/admin/outbox`): topic ordering, ages, id lists and the
- * rows the browser sees. Client-safe: no Prisma, no zod. A payload goes through `toJsonField` from
+ * rows the browser sees. Client-safe: no database, no zod. A payload goes through `toJsonField` from
  * the jobs console (redacted, formatted, capped at 8 KB).
  */
 import { errorFirstLine } from '@/lib/admin/jobs';

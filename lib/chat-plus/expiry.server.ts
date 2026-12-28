@@ -2,7 +2,7 @@
  * M3 — disappearing messages. Server-only.
  *
  * Two halves, like custom status:
- *  1. **Read time.** `liveMessages()` is the Prisma clause every read path ANDs
+ *  1. **Read time.** `liveMessages()` is the database clause every read path ANDs
  *     in, so an expired message is invisible the instant it expires, whether or
  *     not the sweep has run.
  *  2. **A sweep job** that deletes the rows, registered like the other pg-boss
@@ -11,7 +11,7 @@
  */
 
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** `AND` this into any `chatMessage` where-clause. */
 export function liveMessages(now: Date = new Date()) {
@@ -45,7 +45,7 @@ export async function sweepExpiredMessages(now: Date = new Date()): Promise<Expi
   // DMs: a message with a pending report is kept (see above). Groups never
   // had that exemption and still do not.
   for (let i = 0; i < MAX_BATCHES; i++) {
-    const rows = await prisma.$queryRaw<{ id: string }[]>`
+    const rows = await db.$queryRaw<{ id: string }[]>`
       DELETE FROM "chat_message" WHERE "id" IN (
         SELECT m."id" FROM "chat_message" m
         JOIN "chat" c ON c."id" = m."chatId" AND c."kind" = 'dm'
@@ -60,7 +60,7 @@ export async function sweepExpiredMessages(now: Date = new Date()): Promise<Expi
     if (rows.length < BATCH) break;
   }
   for (let i = 0; i < MAX_BATCHES; i++) {
-    const rows = await prisma.$queryRaw<{ id: string }[]>`
+    const rows = await db.$queryRaw<{ id: string }[]>`
       DELETE FROM "chat_message" WHERE "id" IN (
         SELECT m."id" FROM "chat_message" m
         JOIN "chat" c ON c."id" = m."chatId" AND c."kind" = 'group'
@@ -74,7 +74,7 @@ export async function sweepExpiredMessages(now: Date = new Date()): Promise<Expi
 
   // Pins have no FK to the message (they predate the one message table).
   for (let i = 0; i < ids.length; i += 1000) {
-    const res = await prisma.chatPin.deleteMany({
+    const res = await db.chatPin.deleteMany({
       where: { messageId: { in: ids.slice(i, i + 1000) } },
     });
     result.pinsDeleted += res.count;

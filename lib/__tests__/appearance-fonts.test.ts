@@ -1,6 +1,6 @@
 /**
  * The reader's fonts on the account (owner, 2026-11-23; lib/appearance/fonts.ts). Drives the real
- * `/api/preferences/appearance` handler (auth and Prisma mocked): font ids are validated per slot, stored as explicit
+ * `/api/preferences/appearance` handler (auth and the database mocked): font ids are validated per slot, stored as explicit
  * ids (defaults and `same` included), and GET returns them with the row's `updatedAt` for the turn-on merge.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -18,8 +18,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     appearancePreference: {
       upsert,
       findUnique,

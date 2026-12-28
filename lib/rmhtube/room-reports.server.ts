@@ -9,12 +9,12 @@
  * - `takeDownRoom`: stamp `moderatedAt` and `closedAt` once, tell the members going, tell the hub through Redis.
  * - `recentlyModeratedName`: whether a host's room of this name was removed in the last 30 days.
  *
- * The hub never imports this file: it reads the row through its own Prisma client (`server/rmhtube/room-manager.ts`)
+ * The hub never imports this file: it reads the row through its own database client (`server/rmhtube/room-manager.ts`)
  * and applies the same pure rules from `./room-reports`.
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import { createNotification } from '@/lib/notifications.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { redisPublish } from '@/lib/redis.server';
 import { ROOM_CLOSED_CHANNEL } from '@/lib/rmhtube/events';
 import { partyPath } from '@/lib/rmhtube/parties';
@@ -32,7 +32,7 @@ const FALLBACK_NAME = 'Watch party';
 
 /** The member who hosts the room, with no membership check (the report route's best-effort target lookup). */
 export async function roomReportAuthor(roomId: string): Promise<string | null> {
-  const room = await prisma.rmhTubeRoom.findUnique({
+  const room = await db.rmhTubeRoom.findUnique({
     where: { id: roomId },
     select: { hostId: true, moderatedAt: true },
   });
@@ -46,14 +46,14 @@ export type RoomReportTarget = { ok: true; hostId: string } | { ok: false; reaso
  * room and an unknown code all answer `missing`; the host's own room answers `own`.
  */
 export async function roomReportable(roomId: string, reporterId: string): Promise<RoomReportTarget> {
-  const room = await prisma.rmhTubeRoom.findUnique({
+  const room = await db.rmhTubeRoom.findUnique({
     where: { id: roomId },
     select: { hostId: true, isPublic: true, moderatedAt: true },
   });
   if (!room || room.moderatedAt !== null) return { ok: false, reason: 'missing' };
   if (room.hostId === reporterId) return { ok: false, reason: 'own' };
   if (!room.isPublic) {
-    const member = await prisma.rmhTubeRoomMember.findUnique({
+    const member = await db.rmhTubeRoomMember.findUnique({
       where: { roomId_userId: { roomId, userId: reporterId } },
       select: { id: true },
     });
@@ -66,7 +66,7 @@ export async function roomReportable(roomId: string, reporterId: string): Promis
 export async function roomPreviews(ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (ids.length === 0) return out;
-  const rows = await prisma.rmhTubeRoom.findMany({
+  const rows = await db.rmhTubeRoom.findMany({
     where: { id: { in: [...ids] } },
     select: {
       id: true,
@@ -100,7 +100,7 @@ export async function recentlyModeratedName(
   now: Date = new Date(),
 ): Promise<boolean> {
   if (!name?.trim()) return false;
-  const rows = await prisma.rmhTubeRoom.findMany({
+  const rows = await db.rmhTubeRoom.findMany({
     where: { hostId, moderatedAt: { gte: removedNameSince(now) } },
     select: { name: true },
   });
@@ -125,7 +125,7 @@ export interface RoomTakedown {
  * stamped only when the room is still open: an earlier close time is never overwritten.
  */
 export async function takeDownRoom(roomId: string, now: Date = new Date()): Promise<RoomTakedown> {
-  const claim = await prisma.$transaction(async (tx) => {
+  const claim = await db.$transaction(async (tx) => {
     const stamped = await tx.rmhTubeRoom.updateMany({
       where: { id: roomId, moderatedAt: null },
       data: { moderatedAt: now },
@@ -139,7 +139,7 @@ export async function takeDownRoom(roomId: string, now: Date = new Date()): Prom
   });
   if (!claim) return { taken: false, notified: 0, published: false };
 
-  const going = await prisma.rmhTubeRoomRsvp.findMany({ where: { roomId }, select: { userId: true } });
+  const going = await db.rmhTubeRoomRsvp.findMany({ where: { roomId }, select: { userId: true } });
   const name = claim.name?.trim() || FALLBACK_NAME;
   await Promise.all(
     going.map((g) =>

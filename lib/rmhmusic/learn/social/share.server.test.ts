@@ -85,7 +85,7 @@ const h = vi.hoisted(() => {
     profiles,
     users,
     blocked,
-    prisma: {
+    db: {
       musicShare: {
         findFirst: vi.fn(async ({ where }: { where: ShareWhere }) => {
           const hits = shares.filter((s) => shareOk(s, where));
@@ -261,8 +261,8 @@ const h = vi.hoisted(() => {
     }),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 vi.mock('@/lib/moderation.server', () => ({
   getBlockedAuthorIds: h.getBlockedAuthorIds,

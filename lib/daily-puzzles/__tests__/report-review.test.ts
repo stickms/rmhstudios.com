@@ -1,7 +1,7 @@
 /**
  * s15-07 an admin's review of a mode-day's puzzle reports: one conditional claim per report, one notice per claimed
  * reporter, a second review changes and sends nothing, a later report on a reviewed day is stored reviewed with the
- * outcome answered at once and no notice, the notice carries no answer, the audit row, and the export. Prisma is an
+ * outcome answered at once and no notice, the notice carries no answer, the audit row, and the export. The database is an
  * in-memory fake wrapped in `shapeChecked`; the real `PUT /api/daily-puzzles/report` and review modules run on it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,7 +45,7 @@ vi.mock('@/lib/notifications.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const rows = () => h.reports as Row[];
   const sameKey = (r: Row, k: Key) => r.userId === k.userId && r.gameMode === k.gameMode && r.dateKey === k.dateKey;
@@ -125,7 +125,7 @@ vi.mock('@/lib/prisma.server', async () => {
       }
     },
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 type Handler = (a: { request: Request; params: Record<string, string> }) => Promise<Response>;
@@ -351,12 +351,12 @@ describe('a second review', () => {
     h.reports[0]!.reviewedAt = new Date('2026-12-10T14:59:00Z');
     h.reports[0]!.reviewOutcome = 'fault';
     // A reader that still sees it open: re-open it for the read only.
-    const { prisma } = await import('@/lib/prisma.server');
-    const spy = vi.spyOn(prisma.dailyPuzzleReport, 'findMany').mockImplementationOnce((() =>
+    const { db } = await import('@/lib/db.server');
+    const spy = vi.spyOn(db.dailyPuzzleReport, 'findMany').mockImplementationOnce((() =>
       Promise.resolve([
         { id: 'r1', userId: 'u1' },
         { id: 'r2', userId: 'u2' },
-      ])) as unknown as typeof prisma.dailyPuzzleReport.findMany);
+      ])) as unknown as typeof db.dailyPuzzleReport.findMany);
     const res = await postReview(review());
     expect(res.json).toEqual({ ok: true, reviewed: 1 });
     expect(h.notices.map((n) => n.userId)).toEqual(['u2']);

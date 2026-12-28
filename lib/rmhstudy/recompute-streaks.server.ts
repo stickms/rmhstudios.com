@@ -11,7 +11,7 @@ export interface ProfileRow {
   longestStreak: number;
 }
 
-/** The slice of the Prisma client the recompute uses, so a test can fake it. */
+/** The slice of the database client the recompute uses, so a test can fake it. */
 export interface RecomputeDb {
   rmhStudyProfile: {
     findMany(args: {

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 
-// Mock prisma.server so the module loads without a real DATABASE_URL.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+// Mock db.server so the module loads without a real DATABASE_URL.
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import { hasApiImageUpload } from '@/lib/entitlements';

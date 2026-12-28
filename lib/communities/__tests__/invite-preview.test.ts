@@ -64,7 +64,7 @@ describe('getInvitePreview on a public community', () => {
 
 describe('getInvitePreview with input that is not a string', () => {
   // A server function's input is JSON the caller wrote: the TypeScript types are not a runtime check, and an object
-  // code reaching the invite lookup is a Prisma filter that matches any live invite.
+  // code reaching the invite lookup is a database filter that matches any live invite.
   it.each([
     ['{ not: "" }', { not: '' }],
     ['{ startsWith: "a" }', { startsWith: 'a' }],

@@ -4,7 +4,7 @@
  * count; see docs/superpowers/specs/2026-10-30-game-community-hub-design.md.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listCuratedBuilds } from '@/lib/builds/curated';
 import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
 import { isTrackableTitle } from '@/lib/games/route-match';
@@ -56,7 +56,7 @@ const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 
 async function assertNotBanned(userId: string): Promise<void> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
+  const u = await db.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
   if (u?.bannedUntil && u.bannedUntil.getTime() > Date.now()) throw new HubError('BANNED');
 }
 
@@ -70,11 +70,11 @@ export async function createThread(input: {
   if (!v.ok) throw new HubError('BAD_INPUT');
   if (!isTrackableTitle(input.gameId)) throw new HubError('NOT_FOUND');
   await assertNotBanned(input.userId);
-  const recent = await prisma.gameThread.count({
+  const recent = await db.gameThread.count({
     where: { authorId: input.userId, createdAt: { gte: new Date(Date.now() - DAY_MS) } },
   });
   if (recent >= MAX_THREADS_PER_DAY) throw new HubError('RATE_LIMITED');
-  const t = await prisma.gameThread.create({
+  const t = await db.gameThread.create({
     data: { gameId: input.gameId, authorId: input.userId, title: v.title, body: v.body },
     select: { id: true },
   });
@@ -98,7 +98,7 @@ export async function createPost(input: {
   const v = validatePost(input.body);
   if (!v.ok) throw new HubError('BAD_INPUT');
   await assertNotBanned(input.userId);
-  const made = await prisma.$transaction(async (tx) => {
+  const made = await db.$transaction(async (tx) => {
     const thread = await tx.gameThread.findUnique({
       where: { id: input.threadId },
       select: { id: true, locked: true, authorId: true, gameId: true, title: true },
@@ -149,15 +149,15 @@ export async function deleteThread(input: {
   isAdmin: boolean;
   threadId: string;
 }): Promise<void> {
-  const t = await prisma.gameThread.findUnique({
+  const t = await db.gameThread.findUnique({
     where: { id: input.threadId },
     select: { authorId: true },
   });
   if (!t) throw new HubError('NOT_FOUND');
   if (t.authorId !== input.userId && !input.isAdmin) throw new HubError('FORBIDDEN');
-  await prisma.gameThread.delete({ where: { id: input.threadId } });
+  await db.gameThread.delete({ where: { id: input.threadId } });
   // Notices about replies in the removed thread would open a page that is gone.
-  await prisma.notification.deleteMany({ where: { entityType: 'hub-thread', entityId: input.threadId } });
+  await db.notification.deleteMany({ where: { entityType: 'hub-thread', entityId: input.threadId } });
 }
 
 export async function deletePost(input: {
@@ -165,7 +165,7 @@ export async function deletePost(input: {
   isAdmin: boolean;
   postId: string;
 }): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const p = await tx.gameThreadPost.findUnique({
       where: { id: input.postId },
       select: { authorId: true, threadId: true },
@@ -185,7 +185,7 @@ export async function moderateThread(input: {
   threadId: string;
   action: 'lock' | 'unlock' | 'pin' | 'unpin';
 }): Promise<void> {
-  const t = await prisma.gameThread.findUnique({ where: { id: input.threadId }, select: { id: true } });
+  const t = await db.gameThread.findUnique({ where: { id: input.threadId }, select: { id: true } });
   if (!t) throw new HubError('NOT_FOUND');
   const data =
     input.action === 'lock'
@@ -195,7 +195,7 @@ export async function moderateThread(input: {
         : input.action === 'pin'
           ? { pinned: true }
           : { pinned: false };
-  await prisma.gameThread.update({ where: { id: input.threadId }, data });
+  await db.gameThread.update({ where: { id: input.threadId }, data });
 }
 
 type AuthorRow = Parameters<typeof resolveUserDisplay>[0] & { id: string; handle: string | null };
@@ -208,7 +208,7 @@ function person(u: AuthorRow): PersonRef {
 /** The titles each of these members holds a badge for, i.e. whose emoticons they own. */
 async function emoteTitlesFor(userIds: string[]): Promise<Record<string, string[]>> {
   if (userIds.length === 0) return {};
-  const rows = await prisma.gameBadge.findMany({
+  const rows = await db.gameBadge.findMany({
     where: { userId: { in: userIds } },
     select: { userId: true, gameId: true },
   });
@@ -227,7 +227,7 @@ export async function getHub(
   const skip = Math.max(0, page - 1) * PAGE_SIZE;
 
   const [rows, extras, guides, reviews, onSale, mine, workshop] = await Promise.all([
-    prisma.gameThread.findMany({
+    db.gameThread.findMany({
       where: { gameId },
       orderBy: [{ pinned: 'desc' }, { lastPostAt: 'desc' }],
       skip,
@@ -293,7 +293,7 @@ export async function getThreadPage(
 ): Promise<ThreadPage | null> {
   const title = listCuratedBuilds().find((b) => b.id === gameId);
   if (!title) return null;
-  const t = await prisma.gameThread.findUnique({
+  const t = await db.gameThread.findUnique({
     where: { id: threadId },
     select: {
       id: true,

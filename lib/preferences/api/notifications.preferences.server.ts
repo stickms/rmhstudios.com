@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { z } from 'zod';
 import { getNotificationToggles } from '@/lib/settings/prefs.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { matrixFromColumns } from '@/lib/notify/legacy-columns';
 import type { NotifyMatrix } from '@/lib/notify/categories';
 import { invalidateNotificationPrefs } from '@/lib/notifications.server';
@@ -30,13 +30,13 @@ export const route = apiRoute('/api/notifications/preferences', {
   ),
 
   PUT: implement(setNotificationTogglesApi, { body: prefsSchema }, async ({ session, body }) => {
-    let prefs = await prisma.notificationPreference.upsert({
+    let prefs = await db.notificationPreference.upsert({
       where: { userId: session.user.id },
       create: { userId: session.user.id, ...body },
       update: body,
     });
     // Keep the grid (/settings/notifications) in step, so the two stores never disagree (lib/notify/legacy-columns.ts).
-    prefs = await prisma.notificationPreference.update({
+    prefs = await db.notificationPreference.update({
       where: { userId: session.user.id },
       data: { matrix: matrixFromColumns((prefs.matrix as NotifyMatrix | null) ?? {}, prefs) },
     });

@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { GROUP_KIND } from '@/lib/chat/chat.server';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
 import { folderChatIds } from '@/lib/chat-plus/folders.server';
@@ -23,7 +23,7 @@ export async function listGroupChats(
 ): Promise<{ groups: GroupChatRow[]; signedIn: true }> {
   // M1: a folder narrows the (already complete, unpaginated) list server-side.
   const inFolder = opts.folderId ? await folderChatIds(userId, opts.folderId, 'group') : undefined;
-  const memberships = await prisma.chatMember.findMany({
+  const memberships = await db.chatMember.findMany({
     where: {
       userId,
       chat: { kind: GROUP_KIND },

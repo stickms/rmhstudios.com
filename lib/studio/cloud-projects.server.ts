@@ -12,7 +12,7 @@
  *   (`project-history.server.ts`).
  * - The list never selects `data`: its size is kept beside it in `sizeBytes`.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { captureVersion, getVersion, trimVersions } from '@/lib/studio/project-history.server';
 import { MAX_CLOUD_PROJECTS, MAX_PROJECT_BYTES } from '@/lib/studio/project-schema';
@@ -56,7 +56,7 @@ export type CloudSaveResult =
 
 /** The member's projects, newest first, without their JSON. */
 export async function listCloudProjects(userId: string): Promise<CloudProjectSummary[]> {
-  const rows = await prisma.studioProject.findMany({
+  const rows = await db.studioProject.findMany({
     where: { userId },
     orderBy: { updatedAt: 'desc' },
     select: SUMMARY_SELECT,
@@ -66,7 +66,7 @@ export async function listCloudProjects(userId: string): Promise<CloudProjectSum
 
 /** One of the member's projects with its JSON, or null (also for another member's id). */
 export async function getCloudProject(userId: string, id: string): Promise<CloudProject | null> {
-  const row = await prisma.studioProject.findFirst({
+  const row = await db.studioProject.findFirst({
     where: { id, userId },
     select: { ...SUMMARY_SELECT, data: true },
   });
@@ -98,12 +98,12 @@ export async function saveCloudProject(
   const json = JSON.stringify(input.data);
   const sizeBytes = Buffer.byteLength(json, 'utf8');
   if (sizeBytes > MAX_PROJECT_BYTES) return { ok: false, reason: 'too-large' };
-  // JSON.parse returns `any`, which is what Prisma's Json input wants; the value is the validated project.
+  // JSON.parse returns `any`, which is what the query layer's Json input wants; the value is the validated project.
   const data = JSON.parse(json);
 
   if (input.baseRevision === undefined) {
     try {
-      return await prisma.$transaction(async (tx) => {
+      return await db.$transaction(async (tx) => {
         await lockKey(tx, `studio-projects:${userId}`);
         const existing = await tx.studioProject.findUnique({
           where: { id: input.id },
@@ -131,7 +131,7 @@ export async function saveCloudProject(
 
   // Capture, trim and the compare-and-set save are one transaction under the member's lock (earlier versions:
   // lib/studio/project-history.server.ts).
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `studio-projects:${userId}`);
     const current = await tx.studioProject.findUnique({
       where: { id: input.id },
@@ -196,7 +196,7 @@ export async function restoreVersion(
 /** Delete one of the member's projects. False when there was none (also for another member's id). */
 export async function deleteCloudProject(userId: string, id: string): Promise<boolean> {
   // The project's versions go with it (explicitly as well as by the foreign key's cascade).
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await tx.studioProjectRevision.deleteMany({ where: { projectId: id, userId } });
     const { count } = await tx.studioProject.deleteMany({ where: { id, userId } });
     return count > 0;
@@ -215,7 +215,7 @@ export interface StudioProjectExport {
 
 /** Everything the member has stored here, for the account export (names, sizes and the project JSON). */
 export async function exportStudioProjects(userId: string): Promise<StudioProjectExport[]> {
-  const rows = await prisma.studioProject.findMany({
+  const rows = await db.studioProject.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     select: { ...SUMMARY_SELECT, createdAt: true, data: true },

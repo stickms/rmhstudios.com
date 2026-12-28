@@ -20,7 +20,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { safeFetch, SsrfError } from '@/lib/ssrf-guard.server';
 import { htmlVerifiesHandle } from '@/lib/profile-links/rel-me';
 
@@ -151,8 +151,8 @@ export async function verifyProfileLink(
   linkId: string,
 ): Promise<VerifyResult | null> {
   const [link, user] = await Promise.all([
-    prisma.profileLink.findFirst({ where: { id: linkId, userId } }),
-    prisma.user.findUnique({ where: { id: userId }, select: { handle: true } }),
+    db.profileLink.findFirst({ where: { id: linkId, userId } }),
+    db.user.findUnique({ where: { id: userId }, select: { handle: true } }),
   ]);
   if (!link) return null;
   // No handle means no canonical profile URL to link back TO, so there is
@@ -161,7 +161,7 @@ export async function verifyProfileLink(
 
   const outcome = await checkRelMe(link.url, user.handle);
   const now = new Date();
-  const updated = await prisma.profileLink.update({
+  const updated = await db.profileLink.update({
     where: { id: link.id },
     data: {
       lastCheckedAt: now,
@@ -192,7 +192,7 @@ export async function reverifyStaleProfileLinks(
   const { batchSize = 25, now = new Date() } = options;
   const cutoff = new Date(now.getTime() - REVERIFY_AFTER_MS);
 
-  const due = await prisma.profileLink.findMany({
+  const due = await db.profileLink.findMany({
     where: {
       verifiedAt: { not: null },
       OR: [{ lastCheckedAt: null }, { lastCheckedAt: { lt: cutoff } }],

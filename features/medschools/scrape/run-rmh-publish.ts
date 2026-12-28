@@ -16,7 +16,7 @@
  * is fired by the `jobs` timekeeper.
  */
 import type { Db } from '@/lib/db';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 import { brief, closeStaleRuns, lastRealRunWithin } from './run-support';
 
 export const RMH_PUBLISH_JOB = 'rmh-publish';
@@ -27,9 +27,9 @@ export const RMH_PUBLISH_MIN_INTERVAL_MS = 20 * 3_600_000;
 
 export interface RmhPublishDeps {
   /** The structural client for the run ledger. */
-  prisma: MedPrisma;
+  db: MedDb;
   /** The real client: the snapshot is one raw statement. */
-  db: Pick<Db.Database, '$transaction'>;
+  sqlDb: Pick<Db.Database, '$transaction'>;
   now?: () => Date;
   log: Logger;
 }
@@ -45,13 +45,13 @@ export interface RmhPublishSummary {
 }
 
 /**
- * The snapshot itself, one statement under the school locks. Exported for tests; `db` is a transaction client.
+ * The snapshot itself, one statement under the school locks. Exported for tests; `sqlDb` is a transaction client.
  * `source = 'RMH'` is the only filter on what is touched: another source's rows are never read or written.
  */
 export async function publishRmhCounts(
-  db: Pick<Db.Database, '$transaction'>,
+  sqlDb: Pick<Db.Database, '$transaction'>,
 ): Promise<{ published: number; removed: number }> {
-  return db.$transaction(async (tx) => {
+  return sqlDb.$transaction(async (tx) => {
     // The writer locks `med-rmh:<school>` ascending; do the same so a writer mid-update and this delete never cross.
     await tx.$executeRaw`
       SELECT pg_advisory_xact_lock(hashtextextended('med-rmh:' || s."schoolId", 0))
@@ -76,12 +76,12 @@ export async function runRmhPublish(
   deps: RmhPublishDeps,
   opts: { trigger: 'CRON' | 'MANUAL' },
 ): Promise<RmhPublishSummary | null> {
-  const { prisma, db, log } = deps;
+  const { db, sqlDb, log } = deps;
   const now = deps.now ?? (() => new Date());
-  await closeStaleRuns(prisma, 'RMH', RMH_PUBLISH_JOB, now, log);
+  await closeStaleRuns(db, 'RMH', RMH_PUBLISH_JOB, now, log);
   let run: { id: string };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: { source: 'RMH', job: RMH_PUBLISH_JOB, trigger: opts.trigger, status: 'RUNNING', startedAt: now() },
     });
   } catch (e) {
@@ -91,7 +91,7 @@ export async function runRmhPublish(
   const close = async (summary: RmhPublishSummary, error: string | null): Promise<RmhPublishSummary> => {
     const { runId: _id, status, ...stats } = summary;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: { id: run.id },
         data: { status, finishedAt: now(), stats, error },
       });
@@ -106,14 +106,14 @@ export async function runRmhPublish(
     let recent = true; // a ledger read error fails closed: the next cron tick tries again
     try {
       // The run just opened is RUNNING, not OK, so it does not count itself.
-      recent = await lastRealRunWithin(prisma, 'RMH', RMH_PUBLISH_JOB, RMH_PUBLISH_MIN_INTERVAL_MS, now());
+      recent = await lastRealRunWithin(db, 'RMH', RMH_PUBLISH_JOB, RMH_PUBLISH_MIN_INTERVAL_MS, now());
     } catch (e) {
       log.warn(`rmh-publish: could not read the last run: ${brief(e)}`);
     }
     if (recent) return close({ ...base, status: 'OK', outcome: 'skipped-min-interval' }, null);
   }
   try {
-    const r = await publishRmhCounts(db);
+    const r = await publishRmhCounts(sqlDb);
     log.info(`rmh-publish: published=${r.published} removed=${r.removed}`);
     return await close({ ...base, ...r, status: 'OK', outcome: 'ran' }, null);
   } catch (e) {

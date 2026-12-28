@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * RMH Med Schools (phase 4): the member's private tracker, school lists and preferences are erased with the account.
@@ -20,15 +20,15 @@ import { prisma } from '@/lib/prisma.server';
  */
 export function medschoolsErasureOps(userId: string) {
   return [
-    prisma.medTrackerCycle.deleteMany({ where: { userId } }),
-    prisma.medSchoolList.deleteMany({ where: { userId } }),
-    prisma.medUserPrefs.deleteMany({ where: { userId } }),
+    db.medTrackerCycle.deleteMany({ where: { userId } }),
+    db.medSchoolList.deleteMany({ where: { userId } }),
+    db.medUserPrefs.deleteMany({ where: { userId } }),
     // The member's private applicant stats (phase D): MCAT attempts, GPAs, hours and their notes go by the cascade.
-    prisma.medApplicantProfile.deleteMany({ where: { userId } }),
+    db.medApplicantProfile.deleteMany({ where: { userId } }),
     // Q&A limit requests (phase 6, R19): the member's own requests, with the reason they wrote and the reply they got
     // (no question text is in them). Where this member decided others' requests as an admin, the reference is nulled.
-    prisma.medQaLimitRequest.deleteMany({ where: { userId } }),
-    prisma.medQaLimitRequest.updateMany({ where: { decidedBy: userId }, data: { decidedBy: null } }),
-    prisma.medQaLimitRequest.updateMany({ where: { revokedBy: userId }, data: { revokedBy: null } }),
+    db.medQaLimitRequest.deleteMany({ where: { userId } }),
+    db.medQaLimitRequest.updateMany({ where: { decidedBy: userId }, data: { decidedBy: null } }),
+    db.medQaLimitRequest.updateMany({ where: { revokedBy: userId }, data: { revokedBy: null } }),
   ];
 }

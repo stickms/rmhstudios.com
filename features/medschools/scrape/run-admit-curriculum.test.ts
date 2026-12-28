@@ -5,7 +5,7 @@ import { ADMIT_SOURCE_LABEL, ADMIT_SOURCE_URL, CURRICULUM_CYCLE, isCurriculumKin
 import { ADMIT_GRAPHQL_PATH, SOURCES } from './sources';
 import { createPoliteHost } from './http';
 import { createDailyBudget } from './request-budget';
-import { createFakeHost, createFakePrisma, gqlKey } from './test-support';
+import { createFakeHost, createFakeDb, gqlKey } from './test-support';
 import {
   ADMIT_CURRICULUM_MIN_INTERVAL_MS,
   admitCurriculumOwed,
@@ -20,7 +20,7 @@ const NOW = new Date('2026-11-24T12:00:00.000Z');
 const log = { info: () => undefined, warn: () => undefined, error: () => undefined };
 
 function setup(reply: string | null = body) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push(
     { id: 's1', slug: 'alpha-md', active: true, degree: 'MD' },
     { id: 's2', slug: 'bravo-do', active: true, degree: 'DO' },
@@ -35,7 +35,7 @@ function setup(reply: string | null = body) {
   const clock = { t: NOW };
   const run = (trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP' = 'MANUAL', over: Partial<AdmitCurriculumDeps> = {}) =>
     runAdmitCurriculum(
-      { prisma: fake.prisma, host: host.host, shouldStop: () => false, log, now: () => clock.t, ...over },
+      { db: fake.db, host: host.host, shouldStop: () => false, log, now: () => clock.t, ...over },
       { trigger },
     );
   const facts = () => fake.tables.medSchoolFact as unknown as MedSchoolFactRow[];
@@ -191,10 +191,10 @@ describe('runAdmitCurriculum', () => {
 describe('once per interval and the first run', () => {
   it('a scheduled run inside the interval of a real run is skipped with no request; a manual one is not', async () => {
     const t = setup();
-    expect(await admitCurriculumOwed(t.fake.prisma)).toBe(true);
+    expect(await admitCurriculumOwed(t.fake.db)).toBe(true);
     const first = await t.run('CRON');
     expect(first.outcome).toBe('ran');
-    expect(await admitCurriculumOwed(t.fake.prisma)).toBe(false);
+    expect(await admitCurriculumOwed(t.fake.db)).toBe(false);
     t.clock.t = new Date(NOW.getTime() + ADMIT_CURRICULUM_MIN_INTERVAL_MS - 60_000);
     const early = await t.run('CRON');
     expect(early).toMatchObject({ outcome: 'skipped-min-interval', status: 'OK' });
@@ -210,15 +210,15 @@ describe('once per interval and the first run', () => {
   it('a failed first run leaves the first run owed', async () => {
     const t = setup(null);
     await t.run('BOOTSTRAP');
-    expect(await admitCurriculumOwed(t.fake.prisma)).toBe(true);
+    expect(await admitCurriculumOwed(t.fake.db)).toBe(true);
   });
 });
 
 describe('the Admit host budget', () => {
-  const realHost = (limit: number, fake: ReturnType<typeof createFakePrisma>) => {
+  const realHost = (limit: number, fake: ReturnType<typeof createFakeDb>) => {
     const calls: string[] = [];
     const budget = createDailyBudget(
-      fake.prisma,
+      fake.db,
       'ADMIT',
       () => limit,
       () => NOW,

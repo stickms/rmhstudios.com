@@ -28,7 +28,7 @@ const h = vi.hoisted(() => {
         }),
       },
     );
-  const prismaMock = new Proxy(
+  const dbMock = new Proxy(
     {
       $transaction: vi.fn(async (ops: unknown[]) => ops),
     } as Record<string, unknown>,
@@ -37,7 +37,7 @@ const h = vi.hoisted(() => {
     },
   );
   return {
-    prismaMock,
+    dbMock,
     deleteObject: vi.fn(async (_key: string) => undefined),
     calls: [] as string[],
     plus: {
@@ -48,8 +48,8 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: h.dbMock,
 }));
 vi.mock('@/lib/storage/s3.server', () => ({
   deleteObject: h.deleteObject,
@@ -263,7 +263,7 @@ describe('privateDataErasureOps', () => {
   });
 
   it('runs inside anonymizeAccount, and leaves a deleted member another member own data alone', async () => {
-    const fn = h.prismaMock.$transaction as ReturnType<typeof vi.fn>;
+    const fn = h.dbMock.$transaction as ReturnType<typeof vi.fn>;
     fn.mockClear();
     await anonymizeAccount('user-1');
     const all = fn.mock.calls[0]![0] as Op[];
@@ -295,7 +295,7 @@ describe('POST /api/account/delete pronunciation clip', () => {
     h.plus = {
       pronunciationKey: 'profile-pronunciation/u1.webm',
     };
-    const p = h.prismaMock as Record<string, unknown>;
+    const p = h.dbMock as Record<string, unknown>;
     p.user = {
       findUnique: async () => ({
         handle: 'me',

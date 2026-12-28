@@ -1,6 +1,6 @@
 /**
  * `/api/v1/me/feeds*` and `/api/v1/feeds/{id}/posts`, driven through the real developer-API wrapper, the real v1
- * adapters, the real `replaceListMembers` and the real serialiser. Prisma and the site's feed reader are stand-ins
+ * adapters, the real `replaceListMembers` and the real serialiser. The database and the site's feed reader are stand-ins
  * (the reader has its own suite), so this file holds the wiring: scopes, 404 for a private feed of someone else,
  * `readableByOthers` on both fields, 409 for a query kind, quiet counts through the serialiser and the members write.
  */
@@ -78,10 +78,10 @@ vi.mock('@/lib/feeds/feeds.server', async (orig) => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const rows = () => h.feeds as FeedRowT[];
   return {
-    prisma: {
+    db: {
       customFeed: {
         findMany: vi.fn(async ({ where, take }: { where: { ownerId: string; kind?: string }; take: number }) =>
           rows()

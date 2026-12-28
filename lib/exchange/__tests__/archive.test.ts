@@ -1,5 +1,5 @@
 /**
- * RMexcHange research archive job (lib/exchange/archive.server.ts) against a mocked S3 and Prisma: CSV formatting,
+ * RMexcHange research archive job (lib/exchange/archive.server.ts) against a mocked S3 and the database: CSV formatting,
  * a day built from rmx-server's segments (header member + segments) and from Postgres pages, the verify-before-record
  * rule (no `exchange_archive` row unless the HEAD matched), open segments holding a day back, and backfill order.
  */
@@ -40,8 +40,8 @@ const minTs = (rows: { ts: Date }[]) => ({
   _min: { ts: rows.length ? rows.reduce((a, r) => (r.ts < a ? r.ts : a), rows[0].ts) : null },
 });
 const inRange = (ts: Date, w: { ts: { gte: Date; lt: Date } }) => ts >= w.ts.gte && ts < w.ts.lt;
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     exchangeArchive: {
       findMany: async () => h.archived,
       upsert: async ({ create }: { create: (typeof h.upserts)[number] }) => {

@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { deleteObject } from '@/lib/storage/s3.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 
@@ -13,7 +13,7 @@ import { logAdminAction } from '@/lib/admin-audit.server';
  */
 export const route = apiRoute('/api/library/$slug', {
   DELETE: defineHandler({}, async ({ params, session }) => {
-    const doc = await prisma.libraryDocument.findUnique({ where: { slug: params.slug } });
+    const doc = await db.libraryDocument.findUnique({ where: { slug: params.slug } });
     if (!doc) {
       return Response.json({ error: 'Not found.' }, { status: 404 });
     }
@@ -24,7 +24,7 @@ export const route = apiRoute('/api/library/$slug', {
     }
     await deleteObject(doc.pdfKey).catch(() => {});
     if (doc.coverKey) await deleteObject(doc.coverKey).catch(() => {});
-    await prisma.libraryDocument.delete({ where: { id: doc.id } });
+    await db.libraryDocument.delete({ where: { id: doc.id } });
     // Record admin moderation (deleting a book the admin didn't upload).
     if (isAdmin && !isOwner) {
       await logAdminAction(session.user.id, 'library.delete', {
@@ -37,14 +37,14 @@ export const route = apiRoute('/api/library/$slug', {
   }),
 
   POST: defineHandler({}, async ({ params }) => {
-    const doc = await prisma.libraryDocument.findUnique({
+    const doc = await db.libraryDocument.findUnique({
       where: { slug: params.slug },
       select: { id: true },
     });
     if (!doc) {
       return Response.json({ error: 'Not found.' }, { status: 404 });
     }
-    await prisma.libraryDocument.update({ where: { id: doc.id }, data: { reported: true } });
+    await db.libraryDocument.update({ where: { id: doc.id }, data: { reported: true } });
     return Response.json({ ok: true });
   }),
 });

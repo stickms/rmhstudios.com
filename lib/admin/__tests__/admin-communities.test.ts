@@ -51,8 +51,8 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
 const rec = (model: string, op: string, args: Record<string, unknown>) => h.calls.push({ model, op, args });
 const callsOf = (model: string, op: string) => h.calls.filter((c) => c.model === model && c.op === op);
 
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     community: {
       findUnique: vi.fn(async (a: Row) => {
         rec('community', 'findUnique', a);
@@ -133,7 +133,7 @@ vi.mock('@/lib/prisma.server', () => {
       const audits = h.audits.length;
       h.txDepth++;
       try {
-        return await fn(prisma);
+        return await fn(db);
       } catch (e) {
         h.communities = snapshot;
         h.audits.length = audits;
@@ -143,7 +143,7 @@ vi.mock('@/lib/prisma.server', () => {
       }
     },
   };
-  return { prisma };
+  return { db };
 });
 
 const community = (over: Row = {}): Row => ({

@@ -16,7 +16,7 @@
  * why something is flagged cannot judge it.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect, type ResolvedUser } from '@/lib/user-display';
 import { ESCALATE_WINDOW_DAYS, REVIEW_SUSPICION, shouldEscalate } from './sharing';
 
@@ -50,7 +50,7 @@ export interface ReviewRun {
  * spend them on the most anomalous runs, not the most recent ones.
  */
 export async function reviewQueue(limit = 50): Promise<ReviewRun[]> {
-  const runs = await prisma.sliceRun.findMany({
+  const runs = await db.sliceRun.findMany({
     where: { suspicion: { gt: REVIEW_SUSPICION } },
     orderBy: [{ suspicion: 'desc' }, { createdAt: 'desc' }],
     take: limit,
@@ -78,7 +78,7 @@ export async function reviewQueue(limit = 50): Promise<ReviewRun[]> {
   // row: the queue is ordered by suspicion, so one prolific account can fill it
   // and N+1 here would be fifty identical counts.
   const since = new Date(Date.now() - ESCALATE_WINDOW_DAYS * 86_400_000);
-  const grouped = await prisma.sliceRun.groupBy({
+  const grouped = await db.sliceRun.groupBy({
     by: ['userId'],
     where: {
       userId: { in: [...new Set(runs.map((run) => run.userId))] },
@@ -126,7 +126,7 @@ export async function reviewQueue(limit = 50): Promise<ReviewRun[]> {
  * distribution the flag was measured against.
  */
 export async function chartTimingPopulation(songId: string, difficulty: string) {
-  const agg = await prisma.sliceRun.aggregate({
+  const agg = await db.sliceRun.aggregate({
     where: { songId, difficulty, timingSdMs: { not: null } },
     _count: { _all: true },
     _avg: { timingSdMs: true, timingMeanMs: true },
@@ -150,7 +150,7 @@ export async function chartTimingPopulation(songId: string, difficulty: string) 
  */
 export async function recentFlagCount(userId: string): Promise<number> {
   const since = new Date(Date.now() - ESCALATE_WINDOW_DAYS * 86_400_000);
-  return prisma.sliceRun.count({
+  return db.sliceRun.count({
     where: { userId, suspicion: { gt: REVIEW_SUSPICION }, createdAt: { gte: since } },
   });
 }

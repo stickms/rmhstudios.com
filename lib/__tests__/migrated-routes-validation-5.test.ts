@@ -11,7 +11,7 @@ import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
 const h = vi.hoisted(() => ({ getSession: vi.fn() }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: h.getSession } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/economy/ledger.server', () => ({ transferCoins: vi.fn() }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn() }));
 vi.mock('@/lib/achievements/engine.server', () => ({ grantAchievement: vi.fn() }));

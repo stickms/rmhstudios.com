@@ -10,8 +10,8 @@ const h = vi.hoisted(() => ({
   created: [] as unknown[],
 }));
 
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     flashcardDeck: {
       findUnique: vi.fn(async (_args: unknown) => {
         h.reads.push('deck');
@@ -30,7 +30,7 @@ vi.mock('@/lib/prisma.server', () => {
     userBlock: { findFirst: vi.fn(async () => null) },
     deckSuggestion: { create: vi.fn(async (a: unknown) => h.created.push(a)) },
   };
-  return { prisma };
+  return { db };
 });
 vi.mock('@/lib/db/advisory-lock.server', () => ({ lockKey: async () => {} }));
 vi.mock('@/lib/notifications.server', () => ({
@@ -41,7 +41,7 @@ vi.mock('@/lib/notifications.server', () => ({
 vi.mock('@/lib/study/card-images.server', () => ({ deleteCardImageObjects: async () => {} }));
 
 const { createSuggestion } = await import('@/lib/study/suggestions.server');
-const { prisma } = await import('@/lib/prisma.server');
+const { db } = await import('@/lib/db.server');
 
 const input = { cardId: 'c1', front: 'Capital of France', back: 'Paris, France' };
 const deck = (over: Record<string, unknown> = {}) => ({
@@ -66,7 +66,7 @@ describe('createSuggestion on a moderated deck', () => {
   it('reads moderatedAt with the deck', async () => {
     h.deck = deck();
     await createSuggestion('me', 'd1', input);
-    const args = vi.mocked(prisma.flashcardDeck.findUnique).mock.calls[0]![0] as { select: Record<string, boolean> };
+    const args = vi.mocked(db.flashcardDeck.findUnique).mock.calls[0]![0] as { select: Record<string, boolean> };
     expect(args.select.moderatedAt).toBe(true);
   });
 
@@ -74,7 +74,7 @@ describe('createSuggestion on a moderated deck', () => {
     h.deck = deck({ isPublic: false, moderatedAt: new Date('2026-12-01T00:00:00Z') });
     expect(await createSuggestion('me', 'd1', input)).toMatchObject({ ok: false, status: 404, reason: 'not-found' });
     expect(h.reads).toEqual(['deck']);
-    expect(prisma.flashcardDeck.findFirst).not.toHaveBeenCalled();
+    expect(db.flashcardDeck.findFirst).not.toHaveBeenCalled();
     expect(h.created).toEqual([]);
     expect(h.notices).toEqual([]);
   });

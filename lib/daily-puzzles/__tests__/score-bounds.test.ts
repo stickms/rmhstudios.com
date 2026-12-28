@@ -13,8 +13,8 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/auth', () => ({
   auth: { api: { getSession: async () => ({ user: { id: 'ana' }, session: {} }) } },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { dailyPuzzleScore: { findUnique: h.findUnique, create: h.create, update: h.update } },
+vi.mock('@/lib/db.server', () => ({
+  db: { dailyPuzzleScore: { findUnique: h.findUnique, create: h.create, update: h.update } },
 }));
 vi.mock('@/lib/cached.server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/cached.server')>()),

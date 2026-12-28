@@ -20,7 +20,7 @@
  */
 
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getUserTier } from '@/lib/entitlements';
 import { getObject, putObject } from '@/lib/storage/s3.server';
 import { validateVoiceUpload, type VoiceRejection } from '@/lib/media/voice-policy';
@@ -160,8 +160,8 @@ export async function sendVoiceMessage(args: {
   // written is a bubble that can only ever fail to play.
   await putObject(key, args.buffer, args.contentType.split(';')[0].trim());
 
-  const [message] = await prisma.$transaction([
-    prisma.chatMessage.create({
+  const [message] = await db.$transaction([
+    db.chatMessage.create({
       data: {
         chatId: args.conversationId,
         senderId: args.userId,
@@ -194,7 +194,7 @@ export async function sendVoiceMessage(args: {
         expiresAt: true,
       },
     }),
-    prisma.chat.update({
+    db.chat.update({
       where: { id: args.conversationId },
       data: { lastMessageAt: now },
     }),
@@ -256,7 +256,7 @@ export async function readVoiceObject(
   if (!conversation) return { ok: false, status: 404 };
 
   const url = voicePlaybackUrl(filename);
-  const message = await prisma.chatMessage.findFirst({
+  const message = await db.chatMessage.findFirst({
     where: { chatId: parsed.conversationId, audioUrl: url },
     select: { deletedAt: true },
   });

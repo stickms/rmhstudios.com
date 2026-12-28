@@ -30,9 +30,9 @@ const db = vi.hoisted(() => ({
   links: [] as Link[],
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const base = makeStudyPrisma(db as unknown as FakeDb);
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const base = makeStudyDb(db as unknown as FakeDb);
   const readingHighlight = {
     findMany: async ({ where }: { where: { id: { in: string[] }; userId: string } }) =>
       db.highlights.filter((h) => where.id.in.includes(h.id) && h.userId === where.userId),
@@ -45,7 +45,7 @@ vi.mock('@/lib/prisma.server', async () => {
     },
   };
   return {
-    prisma: {
+    db: {
       ...base,
       // The link table and the highlight table join the fake's transaction client.
       $transaction: (fn: (tx: object) => Promise<unknown>) =>

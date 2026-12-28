@@ -11,7 +11,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
 import { generateWebhookSecret } from '@/lib/webhooks/signature';
@@ -53,7 +53,7 @@ async function loadTarget(actorId: string, targetId: string): Promise<SecureOutc
       error: 'Use your own settings to secure your account',
     };
   }
-  const target = await prisma.user.findUnique({
+  const target = await db.user.findUnique({
     where: {
       id: targetId,
     },
@@ -98,7 +98,7 @@ export async function previewSecureAccount(
   if (!loaded.ok) return loaded;
   const now = new Date();
   const [sessions, apiKeys, rmhCodeTokens, webhooks, feed, passkeys, accounts] = await Promise.all([
-    prisma.session.count({
+    db.session.count({
       where: {
         userId: targetId,
         expiresAt: {
@@ -106,30 +106,30 @@ export async function previewSecureAccount(
         },
       },
     }),
-    prisma.developerApiKey.count({
+    db.developerApiKey.count({
       where: {
         userId: targetId,
         revokedAt: null,
       },
     }),
-    prisma.rmhCodeToken.count({
+    db.rmhCodeToken.count({
       where: {
         userId: targetId,
         revokedAt: null,
       },
     }),
-    prisma.webhookEndpoint.count({
+    db.webhookEndpoint.count({
       where: {
         userId: targetId,
         enabled: true,
       },
     }),
-    prisma.calendarFeed.count({
+    db.calendarFeed.count({
       where: {
         userId: targetId,
       },
     }),
-    prisma.passkey.findMany({
+    db.passkey.findMany({
       where: {
         userId: targetId,
       },
@@ -143,7 +143,7 @@ export async function previewSecureAccount(
         createdAt: true,
       },
     }),
-    prisma.account.findMany({
+    db.account.findMany({
       where: {
         userId: targetId,
       },
@@ -272,7 +272,7 @@ export async function secureAccount(
   const reason = input.reason.trim();
   const now = new Date();
 
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     const out: SecureAccountResult = {
       at: now.toISOString(),
       groups,
@@ -421,7 +421,7 @@ async function notifyMember(userId: string, result: SecureAccountResult): Promis
       link: SECURITY_PAGE_PATH,
       urgency: 'critical',
     });
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: {
         id: userId,
       },

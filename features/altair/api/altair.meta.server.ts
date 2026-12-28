@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import type { Db } from '@/lib/db';
 import { reconcileMetaSave, type MetaRow } from '@features/altair/engine/meta-guard';
@@ -38,7 +38,7 @@ function altairMetaMessage(error: z.ZodError): string {
 
 export const route = apiRoute('/api/altair/meta', {
   GET: defineHandler({}, async ({ session }) => {
-    const progress = await prisma.altairMetaProgress.findUnique({
+    const progress = await db.altairMetaProgress.findUnique({
       where: { userId: session.user.id },
     });
 
@@ -93,7 +93,7 @@ export const route = apiRoute('/api/altair/meta', {
         process.env.ALTAIR_LEGACY_META === '0';
       const fallbackRun = request.headers.get('x-altair-fallback-run');
       if (verifiedOnly && fallbackRun) {
-        const used = await prisma.altairSoloRun.updateMany({
+        const used = await db.altairSoloRun.updateMany({
           where: { id: fallbackRun, userId, status: 'unverified' },
           data: { status: 'unverified_paid' },
         });
@@ -110,7 +110,7 @@ export const route = apiRoute('/api/altair/meta', {
         bestiary: bestiary ?? {},
       };
       for (let attempt = 0; attempt < 3; attempt++) {
-        const row = await prisma.altairMetaProgress.findUnique({ where: { userId } });
+        const row = await db.altairMetaProgress.findUnique({ where: { userId } });
         const prev: MetaRow | null = row
           ? {
               coins: row.coins,
@@ -143,7 +143,7 @@ export const route = apiRoute('/api/altair/meta', {
         };
         if (!row) {
           try {
-            await prisma.altairMetaProgress.create({
+            await db.altairMetaProgress.create({
               data: { userId, ...money, ...shared, classFirstClears },
             });
           } catch {
@@ -151,7 +151,7 @@ export const route = apiRoute('/api/altair/meta', {
           }
         } else {
           // Optimistic concurrency on the balance we reconciled against.
-          const done = await prisma.altairMetaProgress.updateMany({
+          const done = await db.altairMetaProgress.updateMany({
             where: { userId, coins: row.coins, updatedAt: row.updatedAt },
             data: { ...money, ...shared, classFirstClears },
           });

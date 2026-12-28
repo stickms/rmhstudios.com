@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../scrape/test-support';
+import { createFakeDb } from '../scrape/test-support';
 
-const fake = vi.hoisted(() => ({ current: null as null | { prisma: unknown }, reads: [] as string[] }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return fake.current?.prisma;
+const fake = vi.hoisted(() => ({ current: null as null | { db: unknown }, reads: [] as string[] }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return fake.current?.db;
   },
 }));
 
@@ -12,7 +12,7 @@ import { getOverlap } from './secondaries-overlap.server';
 
 const NOW = new Date('2026-11-23T12:00:00Z');
 const CHECKED = new Date('2026-11-20T00:00:00Z');
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 
 const school = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -46,7 +46,7 @@ const obs = (promptId: string, cycleYear = 2027, over: Record<string, unknown> =
 });
 
 beforeEach(() => {
-  f = createFakePrisma();
+  f = createFakeDb();
   fake.current = f;
   f.tables.medSchool.push(school('a'), school('b'), school('c'), school('off', { active: false }));
   f.tables.medSecondaryPrompt.push(
@@ -121,9 +121,9 @@ describe('getOverlap (list)', () => {
   });
 
   it('reads the prompts of every school in one query, not one per school', async () => {
-    const real = f.prisma.medSecondaryPrompt.findMany.bind(f.prisma.medSecondaryPrompt);
+    const real = f.db.medSecondaryPrompt.findMany.bind(f.db.medSecondaryPrompt);
     let calls = 0;
-    f.prisma.medSecondaryPrompt.findMany = async (a) => {
+    f.db.medSecondaryPrompt.findMany = async (a) => {
       calls += 1;
       return real(a);
     };
@@ -190,7 +190,7 @@ describe('getOverlap (tracker)', () => {
     f.tables.medTrackerCycle.push({ id: 'ca', userId: 'alice', cycleYear: 2027 });
     const wheres: { table: string; where: Record<string, unknown> }[] = [];
     for (const t of ['medSchoolList', 'medTrackerCycle'] as const) {
-      const d = (f.prisma as unknown as Record<string, unknown>)[t] as {
+      const d = (f.db as unknown as Record<string, unknown>)[t] as {
         findFirst: (a?: { where?: Record<string, unknown> }) => Promise<unknown>;
       };
       const real = d.findFirst.bind(d);

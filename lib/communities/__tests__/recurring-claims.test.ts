@@ -3,7 +3,7 @@
  * `lastPostedAt`; with the two on different columns a tick and a click in the same instant both posted. Now each
  * claim touches both columns in one compare-and-set, so whichever comes second loses, in either order.
  *
- * Prisma is a small stateful fake whose `updateMany` is atomic and understands the `where` shapes the claims use.
+ * the database is a small stateful fake whose `updateMany` is atomic and understands the `where` shapes the claims use.
  * Publishing is held open so the two paths genuinely overlap.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,8 +36,8 @@ function matches(r: Row, where: Record<string, unknown>): boolean {
   });
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     communityRecurringThread: {
       findMany: vi.fn(async (a: { where: Record<string, unknown> }) =>
         matches(getRow(), a.where) ? [{ ...getRow(), createdBy: { deletionScheduledAt: null } }] : [],

@@ -30,8 +30,8 @@ const db = vi.hoisted(() => ({
   },
   $transaction: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 vi.mock('@/lib/feed/audience.server', () => ({
   canViewPost: vi.fn(async () => true),

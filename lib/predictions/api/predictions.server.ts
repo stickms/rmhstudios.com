@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import type { PredictionStatus } from '@/lib/db/schema/tables';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { createPredictionSchema, predictionListQuery } from '@/lib/predictions/predictions-schema';
 import { createPredictionApi, listPredictionsApi } from '@/lib/predictions/predictions.contract';
@@ -39,7 +39,7 @@ export const route = apiRoute('/api/predictions', {
       if (filter === 'mine') {
         if (!viewerId) return Response.json({ markets: [] });
         // Markets the viewer created or holds a position in.
-        const rows = await prisma.prediction.findMany({
+        const rows = await db.prediction.findMany({
           where: {
             OR: [{ creatorId: viewerId }, { positions: { some: { userId: viewerId } } }],
           },
@@ -90,7 +90,7 @@ export const route = apiRoute('/api/predictions', {
       }
 
       // Cap how many pending submissions a single user can have open.
-      const pending = await prisma.prediction.count({
+      const pending = await db.prediction.count({
         where: { creatorId: userId, status: 'PENDING' },
       });
       if (pending >= 10) {
@@ -100,7 +100,7 @@ export const route = apiRoute('/api/predictions', {
         );
       }
 
-      const created = await prisma.prediction.create({
+      const created = await db.prediction.create({
         data: {
           title,
           description: description || null,

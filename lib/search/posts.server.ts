@@ -13,7 +13,7 @@
 
 import { previewTextFor } from '@/lib/feed/content-warning';
 import { Db } from '@/lib/db';
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { db, dbRead } from '@/lib/db.server';
 import { DISCOVERABLE_POST_SQL } from '@/lib/communities/discovery';
 import { communityVisibleWhere } from '@/lib/feed/audience.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -101,7 +101,7 @@ export async function searchPostsScored(
       ) DESC, "likeCount" DESC`
     : Db.sql`"createdAt" DESC`;
 
-  const matches = await prismaRead.$queryRaw<{ id: string }[]>(Db.sql`
+  const matches = await dbRead.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT id
     FROM rmheet
     WHERE ${Db.join(filters, ' AND ')}
@@ -134,12 +134,12 @@ export async function searchPostsScored(
 
   const ids = fused.slice(0, CANDIDATE_POOL).map((h) => h.id);
   // Hydrate on the PRIMARY and re-apply the visibility rule. The candidate scan
-  // above is lag-tolerant (prismaRead), but the ids can also come from the
+  // above is lag-tolerant (dbRead), but the ids can also come from the
   // semantic retriever, which never saw any of the SQL filters, and "deleted /
   // not public / in a private community / by a hidden author" are facts that must
   // be fresh: a post hidden a moment ago must not be listed because a replica is
   // behind. It is a primary-key lookup of <= CANDIDATE_POOL ids.
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: {
       id: { in: ids },
       deletedAt: null,
@@ -233,7 +233,7 @@ export async function searchPostsScored(
 
 /** Resolve `in:<slug>` to a community id. Returns `undefined` when unknown. */
 export async function resolveCommunityId(slug: string): Promise<string | undefined> {
-  const row = await prismaRead.community.findFirst({
+  const row = await dbRead.community.findFirst({
     where: { slug, isPrivate: false },
     select: { id: true },
   });

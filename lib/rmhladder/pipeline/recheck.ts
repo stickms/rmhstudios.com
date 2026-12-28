@@ -68,7 +68,7 @@ export function circuitBreaker(args: { activeCount: number; wouldStrikeOrExpire:
 
 // ── Structural type for DB access ─────────────────────────────────────────────
 
-export interface RecheckPrismaLike {
+export interface RecheckDbLike {
   ladderJob: {
     update(args: {
       where: {
@@ -108,7 +108,7 @@ export interface RecheckPrismaLike {
 
 export async function recheckSource(
   deps: {
-    prisma: RecheckPrismaLike;
+    db: RecheckDbLike;
     fetchImpl?: typeof fetch;
     /** Injected for determinism in tests; defaults to new Date(). */
     now?: Date;
@@ -212,7 +212,7 @@ export async function recheckSource(
     })
   ) {
     // Apply nothing to jobs. Mark source as errored and create a review task.
-    await deps.prisma.ladderSource.update({
+    await deps.db.ladderSource.update({
       where: {
         id: source.id,
       },
@@ -223,7 +223,7 @@ export async function recheckSource(
 
     // Dedupe: skip task creation if an open mass_expiry_suspected task already
     // exists for this source (sourceId is a plain String field on LadderReviewTask).
-    const existingTask = await deps.prisma.ladderReviewTask.findFirst({
+    const existingTask = await deps.db.ladderReviewTask.findFirst({
       where: {
         sourceId: source.id,
         reason: 'mass_expiry_suspected',
@@ -231,7 +231,7 @@ export async function recheckSource(
       },
     });
     if (!existingTask) {
-      await deps.prisma.ladderReviewTask.create({
+      await deps.db.ladderReviewTask.create({
         data: {
           jobId: null,
           sourceId: source.id,
@@ -264,7 +264,7 @@ export async function recheckSource(
         break;
 
       case 'reset':
-        await deps.prisma.ladderJob.update({
+        await deps.db.ladderJob.update({
           where: {
             id: job.id,
           },
@@ -278,7 +278,7 @@ export async function recheckSource(
         break;
 
       case 'strike':
-        await deps.prisma.ladderJob.update({
+        await deps.db.ladderJob.update({
           where: {
             id: job.id,
           },
@@ -291,7 +291,7 @@ export async function recheckSource(
         break;
 
       case 'expire':
-        await deps.prisma.ladderJob.update({
+        await deps.db.ladderJob.update({
           where: {
             id: job.id,
           },
@@ -301,7 +301,7 @@ export async function recheckSource(
             lastCheckedAt: now,
           },
         });
-        await deps.prisma.ladderVerification.create({
+        await deps.db.ladderVerification.create({
           data: {
             jobId: job.id,
             status: 'expired',

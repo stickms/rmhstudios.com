@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { admitForumCursorHash, admitForumPostKey, admitMemberKey } from './adapters/admit/member-key';
 import { forumYearsFor, runAdmitForums, type AdmitForumsDeps } from './run-admit-forums';
 import { ADMIT_GRAPHQL_PATH } from './sources';
-import { assertNoLeak, createFakeHost, createFakePrisma } from './test-support';
+import { assertNoLeak, createFakeHost, createFakeDb } from './test-support';
 import type { SdnAi } from './sdn/extract';
 
 const SECRET = 'test-secret-0123456789abcdef';
@@ -57,7 +57,7 @@ function world(threads: Record<string, RawPost[]>) {
 }
 
 function setup(w: ReturnType<typeof world>, deps: Partial<AdmitForumsDeps> = {}) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push(
     { id: 's1', slug: 'harvard', active: true, degree: 'MD' },
     { id: 's2', slug: 'yale', active: true, degree: 'MD' },
@@ -132,7 +132,7 @@ function setup(w: ReturnType<typeof world>, deps: Partial<AdmitForumsDeps> = {})
   const run = (trigger: 'CRON' | 'MANUAL' = 'MANUAL', over: Partial<AdmitForumsDeps> = {}) =>
     runAdmitForums(
       {
-        prisma: fake.prisma,
+        db: fake.db,
         host: fh.host,
         ai,
         budget: { allow: async () => flags.allow },

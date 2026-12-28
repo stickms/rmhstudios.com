@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { FLAG_KEY_PATTERN } from '@/lib/flags/evaluate';
 import { invalidateFlags } from '@/lib/flags/flags.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
@@ -33,13 +33,13 @@ const deleteSchema = z.object({ key: z.string().regex(FLAG_KEY_PATTERN) });
  */
 export const route = apiRoute('/api/admin/flags', {
   GET: implement(C.listAdminFlagsApi, { auth: 'admin' }, async () =>
-    Response.json({ flags: await prisma.featureFlag.findMany({ select: flagSelect, orderBy: { key: 'asc' } }) }),
+    Response.json({ flags: await db.featureFlag.findMany({ select: flagSelect, orderBy: { key: 'asc' } }) }),
   ),
   PUT: implement(
     C.upsertAdminFlagApi,
     { auth: 'admin', rateLimit: 'write', body: upsertSchema },
     async ({ userId, body }) => {
-      const flag = await prisma.featureFlag.upsert({
+      const flag = await db.featureFlag.upsert({
         where: { key: body.key },
         create: { ...body, updatedBy: userId },
         update: { ...body, updatedBy: userId },
@@ -60,11 +60,11 @@ export const route = apiRoute('/api/admin/flags', {
     async ({ userId, body }) => {
       // The lists live on the flag's row, so deleting it deletes them; the audit line says how many people were
       // named, since the history is all that is left of them.
-      const row = await prisma.featureFlag.findUnique({
+      const row = await db.featureFlag.findUnique({
         where: { key: body.key },
         select: { allowUserIds: true, denyUserIds: true },
       });
-      await prisma.featureFlag.deleteMany({ where: { key: body.key } });
+      await db.featureFlag.deleteMany({ where: { key: body.key } });
       invalidateFlags();
       const named = row ? row.allowUserIds.length + row.denyUserIds.length : 0;
       await logAdminAction(userId, 'flag.delete', {

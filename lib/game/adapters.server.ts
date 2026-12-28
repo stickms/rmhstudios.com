@@ -1,5 +1,5 @@
 /**
- * Storage adapters — the one place that knows which Prisma model backs which
+ * Storage adapters — the one place that knows which database model backs which
  * game.
  *
  * The per-game player tables were added independently over time and do not
@@ -19,7 +19,7 @@
  * by returning `undefined`.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getGameScoreRules, scoredGameIds } from '@/lib/game/registry';
 import { genericAdapter } from '@/lib/game/generic-adapter.server';
 import {
@@ -109,7 +109,7 @@ async function visibleBoard<T extends OwnedRow>(
 const voidBreaker: GameAdapter = {
   metric: 'highScore',
   async personalBest(userId) {
-    const row = await prisma.voidBreakerPlayer.findUnique({ where: { userId }, select: { highScore: true } });
+    const row = await db.voidBreakerPlayer.findUnique({ where: { userId }, select: { highScore: true } });
     return row?.highScore ?? null;
   },
   async rankOf(score) {
@@ -117,15 +117,15 @@ const voidBreaker: GameAdapter = {
     const hidden = await leaderboardHiddenUserIds();
     return (
       1 +
-      (await prisma.voidBreakerPlayer.count({
+      (await db.voidBreakerPlayer.count({
         where: { highScore: { gt: score }, ...notHiddenWhere(hidden) },
       }))
     );
   },
   async submit({ userId, score, progress, username, durationMs }) {
-    const existing = await prisma.voidBreakerPlayer.findUnique({ where: { userId } });
+    const existing = await db.voidBreakerPlayer.findUnique({ where: { userId } });
     if (existing) {
-      await prisma.voidBreakerPlayer.update({
+      await db.voidBreakerPlayer.update({
         where: { id: existing.id },
         data: {
           highScore: Math.max(existing.highScore, score),
@@ -138,7 +138,7 @@ const voidBreaker: GameAdapter = {
       });
       return;
     }
-    await prisma.voidBreakerPlayer.create({
+    await db.voidBreakerPlayer.create({
       data: {
         userId,
         username: username ?? `${ANON}-${userId.slice(0, 6)}`,
@@ -151,7 +151,7 @@ const voidBreaker: GameAdapter = {
   },
   async leaderboard(limit) {
     const rows = await visibleBoard(limit, (take) =>
-      prisma.voidBreakerPlayer.findMany({
+      db.voidBreakerPlayer.findMany({
         take,
         orderBy: { highScore: 'desc' },
         select: { username: true, highScore: true, bestWave: true, userId: true },
@@ -170,7 +170,7 @@ const voidBreaker: GameAdapter = {
 const neonDriftway: GameAdapter = {
   metric: 'highScore',
   async personalBest(userId) {
-    const row = await prisma.neonDriftwayPlayer.findUnique({ where: { userId }, select: { highScore: true } });
+    const row = await db.neonDriftwayPlayer.findUnique({ where: { userId }, select: { highScore: true } });
     return row?.highScore ?? null;
   },
   async rankOf(score) {
@@ -178,7 +178,7 @@ const neonDriftway: GameAdapter = {
     const hidden = await leaderboardHiddenUserIds();
     return (
       1 +
-      (await prisma.neonDriftwayPlayer.count({
+      (await db.neonDriftwayPlayer.count({
         where: { highScore: { gt: score }, ...notHiddenWhere(hidden) },
       }))
     );
@@ -186,9 +186,9 @@ const neonDriftway: GameAdapter = {
   async submit({ userId, score, progress, username, durationMs, meta }) {
     // Difficulty level (1-3); tracked as a personal best alongside the score.
     const level = Math.min(Math.max(Math.round(meta?.level ?? 1), 1), 3);
-    const existing = await prisma.neonDriftwayPlayer.findUnique({ where: { userId } });
+    const existing = await db.neonDriftwayPlayer.findUnique({ where: { userId } });
     if (existing) {
-      await prisma.neonDriftwayPlayer.update({
+      await db.neonDriftwayPlayer.update({
         where: { id: existing.id },
         data: {
           highScore: Math.max(existing.highScore, score),
@@ -202,7 +202,7 @@ const neonDriftway: GameAdapter = {
       });
       return;
     }
-    await prisma.neonDriftwayPlayer.create({
+    await db.neonDriftwayPlayer.create({
       data: {
         userId,
         username: username ?? `${ANON}-${userId.slice(0, 6)}`,
@@ -216,7 +216,7 @@ const neonDriftway: GameAdapter = {
   },
   async leaderboard(limit) {
     const rows = await visibleBoard(limit, (take) =>
-      prisma.neonDriftwayPlayer.findMany({
+      db.neonDriftwayPlayer.findMany({
         take,
         orderBy: { highScore: 'desc' },
         select: { username: true, highScore: true, bestDistance: true, userId: true },
@@ -235,7 +235,7 @@ const neonDriftway: GameAdapter = {
 const nightrail: GameAdapter = {
   metric: 'highScore',
   async personalBest(userId) {
-    const row = await prisma.nightrailPlayer.findUnique({ where: { userId }, select: { highScore: true } });
+    const row = await db.nightrailPlayer.findUnique({ where: { userId }, select: { highScore: true } });
     return row?.highScore ?? null;
   },
   async rankOf(score) {
@@ -243,7 +243,7 @@ const nightrail: GameAdapter = {
     const hidden = await leaderboardHiddenUserIds();
     return (
       1 +
-      (await prisma.nightrailPlayer.count({
+      (await db.nightrailPlayer.count({
         where: { highScore: { gt: score }, ...notHiddenWhere(hidden) },
       }))
     );
@@ -259,9 +259,9 @@ const nightrail: GameAdapter = {
     // the client sends 1/0 and anything else is treated as unfinished.
     const finished = meta?.finished === 1 ? 1 : 0;
 
-    const existing = await prisma.nightrailPlayer.findUnique({ where: { userId } });
+    const existing = await db.nightrailPlayer.findUnique({ where: { userId } });
     if (existing) {
-      await prisma.nightrailPlayer.update({
+      await db.nightrailPlayer.update({
         where: { id: existing.id },
         data: {
           highScore: Math.max(existing.highScore, score),
@@ -276,7 +276,7 @@ const nightrail: GameAdapter = {
       });
       return;
     }
-    await prisma.nightrailPlayer.create({
+    await db.nightrailPlayer.create({
       data: {
         userId,
         username: username ?? `${ANON}-${userId.slice(0, 6)}`,
@@ -291,7 +291,7 @@ const nightrail: GameAdapter = {
   },
   async leaderboard(limit) {
     const rows = await visibleBoard(limit, (take) =>
-      prisma.nightrailPlayer.findMany({
+      db.nightrailPlayer.findMany({
         take,
         orderBy: { highScore: 'desc' },
         select: { username: true, highScore: true, bestDistance: true, userId: true },
@@ -310,7 +310,7 @@ const nightrail: GameAdapter = {
 const signalForge: GameAdapter = {
   metric: 'highScore',
   async personalBest(userId) {
-    const row = await prisma.signalForgePlayer.findUnique({ where: { userId }, select: { highScore: true } });
+    const row = await db.signalForgePlayer.findUnique({ where: { userId }, select: { highScore: true } });
     return row?.highScore ?? null;
   },
   async rankOf(score) {
@@ -318,15 +318,15 @@ const signalForge: GameAdapter = {
     const hidden = await leaderboardHiddenUserIds();
     return (
       1 +
-      (await prisma.signalForgePlayer.count({
+      (await db.signalForgePlayer.count({
         where: { highScore: { gt: score }, ...notHiddenWhere(hidden) },
       }))
     );
   },
   async submit({ userId, score, progress, username }) {
-    const existing = await prisma.signalForgePlayer.findUnique({ where: { userId } });
+    const existing = await db.signalForgePlayer.findUnique({ where: { userId } });
     if (existing) {
-      await prisma.signalForgePlayer.update({
+      await db.signalForgePlayer.update({
         where: { id: existing.id },
         data: {
           highScore: Math.max(existing.highScore, score),
@@ -337,7 +337,7 @@ const signalForge: GameAdapter = {
       });
       return;
     }
-    await prisma.signalForgePlayer.create({
+    await db.signalForgePlayer.create({
       data: {
         userId,
         username: username ?? `${ANON}-${userId.slice(0, 6)}`,
@@ -349,7 +349,7 @@ const signalForge: GameAdapter = {
   },
   async leaderboard(limit) {
     const rows = await visibleBoard(limit, (take) =>
-      prisma.signalForgePlayer.findMany({
+      db.signalForgePlayer.findMany({
         take,
         orderBy: { highScore: 'desc' },
         select: { username: true, highScore: true, floorReached: true, userId: true },
@@ -368,14 +368,14 @@ const signalForge: GameAdapter = {
 const synapseStorm: GameAdapter = {
   metric: 'highScore',
   async personalBest(userId) {
-    const row = await prisma.synapseStormPlayer.findUnique({ where: { userId }, select: { highScore: true } });
+    const row = await db.synapseStormPlayer.findUnique({ where: { userId }, select: { highScore: true } });
     return row?.highScore ?? null;
   },
   async rankOf(score) {
     const hidden = await leaderboardHiddenUserIds();
     return (
       1 +
-      (await prisma.synapseStormPlayer.count({
+      (await db.synapseStormPlayer.count({
         where: { highScore: { gt: score }, ...userNotHiddenWhere(hidden) },
       }))
     );
@@ -391,7 +391,7 @@ const synapseStorm: GameAdapter = {
     // bests and wrote `Math.max(read, new)`, which loses an update whenever two
     // submissions overlap: both read the old best and the worse one lands last,
     // silently demoting the player.
-    await prisma.synapseStormPlayer.upsert({
+    await db.synapseStormPlayer.upsert({
       where: { userId },
       create: {
         userId,
@@ -407,22 +407,22 @@ const synapseStorm: GameAdapter = {
       },
       select: { userId: true },
     });
-    await prisma.synapseStormPlayer.updateMany({
+    await db.synapseStormPlayer.updateMany({
       where: { userId, highScore: { lt: score } },
       data: { highScore: score },
     });
-    await prisma.synapseStormPlayer.updateMany({
+    await db.synapseStormPlayer.updateMany({
       where: { userId, maxCombo: { lt: progress } },
       data: { maxCombo: progress },
     });
-    await prisma.synapseStormPlayer.updateMany({
+    await db.synapseStormPlayer.updateMany({
       where: { userId, peakDifficulty: { lt: peakDifficulty } },
       data: { peakDifficulty },
     });
   },
   async leaderboard(limit) {
     const rows = await visibleBoard(limit, (take) =>
-      prisma.synapseStormPlayer.findMany({
+      db.synapseStormPlayer.findMany({
         take,
         orderBy: { highScore: 'desc' },
         select: {
@@ -454,7 +454,7 @@ const vega: GameAdapter = {
   metric: 'highestLevel',
   async leaderboard(limit) {
     const rows = await visibleBoard(limit, (take) =>
-      prisma.vegaPlayer.findMany({
+      db.vegaPlayer.findMany({
         take,
         orderBy: { highestLevel: 'desc' },
         select: { username: true, highestLevel: true, highestLoop: true, userId: true },
@@ -474,7 +474,7 @@ const laundrySort: GameAdapter = {
   metric: 'highScore',
   async leaderboard(limit) {
     const rows = await visibleBoard(limit, (take) =>
-      prisma.laundryPlayer.findMany({
+      db.laundryPlayer.findMany({
         take,
         orderBy: { highScore: 'desc' },
         select: { username: true, highScore: true, gamesPlayed: true, userId: true },
@@ -494,7 +494,7 @@ const sliceIt: GameAdapter = {
   metric: 'totalScore',
   async leaderboard(limit) {
     const rows = await visibleBoard(limit, (take) =>
-      prisma.player.findMany({
+      db.player.findMany({
         take,
         orderBy: { totalScore: 'desc' },
         select: { username: true, totalScore: true, gamesPlayed: true, userId: true },
@@ -524,7 +524,7 @@ const ADAPTERS: Record<string, GameAdapter> = {
 };
 
 /**
- * True when `gameId` has a hand-written adapter above (its own Prisma model),
+ * True when `gameId` has a hand-written adapter above (its own database model),
  * as opposed to falling through to the shared `GameStat` table.
  *
  * Callers need this to know which storage they are talking to: a `GameStat`

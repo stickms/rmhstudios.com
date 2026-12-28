@@ -14,8 +14,8 @@ const h = vi.hoisted(() => ({
   session: { user: { id: 'u1' } } as { user: { id: string } } | null,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
+vi.mock('@/lib/db.server', () => ({
+  get db() {
     return h.fake.db;
   },
 }));

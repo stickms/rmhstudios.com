@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { createDeveloperKeyApi, listDeveloperKeysApi } from '@/lib/developer/keys.contract';
 import { createKeyBody } from '@/lib/developer/keys-schema';
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/developer/keys', {
       });
       if (!allowed) return Response.json({ error: 'Too many requests' }, { status: 429 });
 
-      const count = await prisma.developerApiKey.count({ where: { userId, revokedAt: null } });
+      const count = await db.developerApiKey.count({ where: { userId, revokedAt: null } });
       if (count >= MAX_KEYS)
         return Response.json(
           { error: `You can have at most ${MAX_KEYS} active keys.` },
@@ -67,7 +67,7 @@ export const route = apiRoute('/api/developer/keys', {
         : null;
 
       const { plaintext, hashedKey, prefix, lastFour } = generateApiKey(body.testMode === true);
-      const key = await prisma.developerApiKey.create({
+      const key = await db.developerApiKey.create({
         data: {
           userId,
           name: body.name.trim(),

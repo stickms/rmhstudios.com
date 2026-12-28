@@ -21,7 +21,7 @@ import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadThread } from '@/lib/feed/audience.server';
 import { deletedReplyText } from '@/lib/moderation/removed-text';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
@@ -95,7 +95,7 @@ async function buildCommentChain(
       rmheetId: string;
       deletedAt: Date | null;
       deletedByAdmin: boolean;
-    } | null = await prisma.rMHarkComment.findUnique({
+    } | null = await db.rMHarkComment.findUnique({
       where: { id: currentId },
       select: { content: true, parentId: true, rmheetId: true, deletedAt: true, deletedByAdmin: true },
     });
@@ -169,7 +169,7 @@ export const route = apiRoute('/api/rmharks/ai-generate', {
         unlockPrice: true,
         unlocks: { where: { userId }, select: { id: true } },
       } as const;
-      const post = await prisma.rMHark.findUnique({
+      const post = await db.rMHark.findUnique({
         where: { id: data.rmharkId },
         select: { ...readable, original: { select: readable } },
       });

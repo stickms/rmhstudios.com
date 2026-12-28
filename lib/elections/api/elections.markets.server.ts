@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { getElectionMarketsApi } from '@/lib/elections/elections.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { serializeMarket } from '@/lib/predictions/predictions.server';
 import { ELECTION_MARKET_KEYS } from '@/lib/elections/markets.server';
 
@@ -21,7 +21,7 @@ export const route = apiRoute('/api/elections/markets', {
       label: 'elections.markets',
     },
     async () => {
-      const rows = await prisma.prediction.findMany({
+      const rows = await db.prediction.findMany({
         where: {
           resolverKey: { in: [...ELECTION_MARKET_KEYS] },
           status: { in: ['OPEN', 'RESOLVED_YES', 'RESOLVED_NO'] },

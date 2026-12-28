@@ -10,7 +10,7 @@
  * is about to destroy three hours of someone's work.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { DIFFICULTIES, type Difficulty } from '@features/slice-it/engine/constants';
 import { resolveSlices } from '@features/slice-it/engine/chart';
 import type { BeatMap, Slice } from '@features/slice-it/engine/types';
@@ -112,7 +112,7 @@ export async function ensureCharts(
   authorId: string,
   keys: number,
 ): Promise<SeedResult> {
-  const song = await prisma.song.findUnique({
+  const song = await db.song.findUnique({
     where: { id: songId },
     select: { id: true, analysisData: true },
   });
@@ -125,7 +125,7 @@ export async function ensureCharts(
   const rawVersion = (analysis as unknown as { analysisVersion?: unknown } | null)?.analysisVersion;
   const generatorVersion = typeof rawVersion === 'number' ? rawVersion : null;
 
-  const existing = await prisma.chart.findMany({
+  const existing = await db.chart.findMany({
     where: { songId, authorId, keys },
     select: { difficulty: true, name: true },
   });
@@ -136,7 +136,7 @@ export async function ensureCharts(
   );
 
   if (missing.length > 0) {
-    await prisma.chart.createMany({
+    await db.chart.createMany({
       data: missing.map((difficulty) => {
         const notes = seedNotesFor(analysis, difficulty);
         return {
@@ -159,7 +159,7 @@ export async function ensureCharts(
     });
   }
 
-  const rows = await prisma.chart.findMany({
+  const rows = await db.chart.findMany({
     where: { songId, authorId, keys },
     orderBy: { createdAt: 'asc' },
   });

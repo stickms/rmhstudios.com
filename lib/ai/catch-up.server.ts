@@ -35,7 +35,7 @@ import { peekL1, putL1 } from '@/lib/cached.server';
 import { assertAiBudget } from '@/lib/ai/budget.server';
 import { isAiConfigured, runTask } from '@/lib/ai/provider.server';
 import { asData, systemFor, CATCH_UP } from '@/lib/ai/prompts';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findGroupMembership } from '@/lib/chat/chat.server';
 import { loadThreadPage } from '@/lib/messages/mutations.server';
 import { groupMessageSelect, serializeGroupMessages } from '@/lib/group-chat/serialize.server';
@@ -125,7 +125,7 @@ async function gatherGroupChat(id: string, userId: string, since: Date | null): 
   const membership = await findGroupMembership(id, userId, { id: true });
   if (!membership) return { ok: false, reason: 'no-access' };
 
-  const rows = await prisma.chatMessage.findMany({
+  const rows = await db.chatMessage.findMany({
     where: {
       chatId: id,
       // Disappearing messages (M3) never reach the summarizer once expired.
@@ -158,7 +158,7 @@ async function gatherSpace(id: string, userId: string, since: Date | null): Prom
   // never wrote a row, so there is genuinely nothing to summarize.
   if (!space.recordChat) return { ok: false, reason: 'unavailable' };
 
-  const rows = await prisma.groupCallMessage.findMany({
+  const rows = await db.groupCallMessage.findMany({
     where: { callId: id, ...(since ? { createdAt: { gt: since } } : {}) },
     orderBy: { createdAt: 'desc' },
     take: MAX_ITEMS,

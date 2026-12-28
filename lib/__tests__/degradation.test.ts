@@ -328,7 +328,7 @@ const DEGRADATION_MATRIX: readonly DegradationEntry[] = [
     expectation:
       'No fallback exists and none should be added. Postgres is the system of record; ' +
       'a cached-read degradation would serve stale coin balances and stale ' +
-      'entitlements. Routes fail closed: defineHandler turns the thrown Prisma error ' +
+      'entitlements. Routes fail closed: defineHandler turns the thrown database error ' +
       'into a bare 500 with no message leaked.',
     severity: 'fatal',
     verified: 'review',

@@ -6,7 +6,7 @@
  * their own SSR loader — the server calling its own public origin. That put a
  * full network round trip (DNS/TLS to the public name, the CDN hop, Apache, then
  * a SECOND complete Nitro request cycle with its own session resolution and its
- * own Prisma queries) in front of the first byte of HTML on both routes.
+ * own database queries) in front of the first byte of HTML on both routes.
  *
  * These helpers let a loader do the same read in-process. The API route uses
  * them too, so the wire shape cannot drift between the two paths — which is the
@@ -21,7 +21,7 @@
  * HTML, which is a different (and much more delicate) change than removing a
  * round trip. See `BuildDetail.tsx`.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { RELEASES_PAGE } from '@/lib/builds/releases';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 
@@ -39,13 +39,13 @@ const buildInclude = {
 
 /** Resolve a build by id, then by slug — the order the API route has always used. */
 export async function findBuild(idOrSlug: string) {
-  const byId = await prisma.userBuild.findUnique({
+  const byId = await db.userBuild.findUnique({
     where: { id: idOrSlug },
     include: buildInclude,
   });
   if (byId) return byId;
 
-  return prisma.userBuild.findUnique({
+  return db.userBuild.findUnique({
     where: { slug: idOrSlug },
     include: buildInclude,
   });
@@ -54,7 +54,7 @@ export async function findBuild(idOrSlug: string) {
 export type BuildRecord = NonNullable<Awaited<ReturnType<typeof findBuild>>>;
 
 /**
- * `technologies` is a Prisma `Json` column, so it is typed `JsonValue` and can be
+ * `technologies` is a database `Json` column, so it is typed `JsonValue` and can be
  * null or any shape. Every consumer (`BuildDetail`, the build cards) treats it as
  * `string[]`. That mismatch was invisible while the loaders received it through
  * `res.json()` as `any`; reading in-process made the compiler surface it. Coerce

@@ -14,7 +14,7 @@ import {
 } from '../group-call';
 
 const mocks = vi.hoisted(() => ({
-  prisma: {
+  db: {
     communityMember: {
       findUnique: vi.fn(),
       findMany: vi.fn(),
@@ -62,8 +62,8 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../prisma-client', () => ({
-  getPrismaClient: () => mocks.prisma,
+vi.mock('../../db-client', () => ({
+  getDb: () => mocks.db,
 }));
 
 vi.mock('../../logger', () => ({
@@ -162,7 +162,7 @@ function gate<T>(): {
 
 /** Peer-row lookups that hang for the listed users until released. */
 function holdPeerRows(held: Map<string, Promise<unknown>>): void {
-  mocks.prisma.user.findUnique.mockImplementation(
+  mocks.db.user.findUnique.mockImplementation(
     ({
       where,
     }: {
@@ -207,8 +207,8 @@ function blocksBetween(
     rows.filter((row) =>
       where.OR.some((c) => matches(c.blockerId, row.blockerId) && matches(c.blockedId, row.blockedId)),
     );
-  mocks.prisma.userBlock.findMany.mockImplementation(async (args) => select(args));
-  mocks.prisma.userBlock.findFirst.mockImplementation(async (args) => select(args)[0] ?? null);
+  mocks.db.userBlock.findMany.mockImplementation(async (args) => select(args));
+  mocks.db.userBlock.findFirst.mockImplementation(async (args) => select(args)[0] ?? null);
 }
 
 const joinedCallId = (client: FakeClient): string | undefined =>
@@ -216,12 +216,12 @@ const joinedCallId = (client: FakeClient): string | undefined =>
 
 describe('group-call admission races', () => {
   beforeEach(() => {
-    mocks.prisma.communityMember.findUnique.mockReset().mockResolvedValue({
+    mocks.db.communityMember.findUnique.mockReset().mockResolvedValue({
       userId: 'member',
     });
-    mocks.prisma.communityMember.findMany.mockReset().mockResolvedValue([]);
-    mocks.prisma.user.findUnique.mockReset();
-    mocks.prisma.user.findMany.mockReset().mockImplementation(
+    mocks.db.communityMember.findMany.mockReset().mockResolvedValue([]);
+    mocks.db.user.findUnique.mockReset();
+    mocks.db.user.findMany.mockReset().mockImplementation(
       ({
         where,
       }: {
@@ -240,10 +240,10 @@ describe('group-call admission races', () => {
           })),
         ),
     );
-    mocks.prisma.userBlock.findMany.mockReset();
-    mocks.prisma.userBlock.findFirst.mockReset();
+    mocks.db.userBlock.findMany.mockReset();
+    mocks.db.userBlock.findFirst.mockReset();
     blocksBetween([]);
-    mocks.prisma.notificationPreference.findMany.mockReset().mockImplementation(
+    mocks.db.notificationPreference.findMany.mockReset().mockImplementation(
       ({
         where,
       }: {
@@ -260,12 +260,12 @@ describe('group-call admission races', () => {
           })),
         ),
     );
-    mocks.prisma.follow.findMany.mockReset().mockResolvedValue([]);
-    mocks.prisma.callMute.findMany.mockReset().mockResolvedValue([]);
-    mocks.prisma.groupCall.create.mockReset().mockResolvedValue({});
-    mocks.prisma.chat.findFirst.mockReset().mockResolvedValue(null);
-    mocks.prisma.groupCall.update.mockReset().mockResolvedValue({});
-    mocks.prisma.groupCallParticipant.upsert.mockReset().mockResolvedValue({});
+    mocks.db.follow.findMany.mockReset().mockResolvedValue([]);
+    mocks.db.callMute.findMany.mockReset().mockResolvedValue([]);
+    mocks.db.groupCall.create.mockReset().mockResolvedValue({});
+    mocks.db.chat.findFirst.mockReset().mockResolvedValue(null);
+    mocks.db.groupCall.update.mockReset().mockResolvedValue({});
+    mocks.db.groupCallParticipant.upsert.mockReset().mockResolvedValue({});
   });
 
   it('does not leave a joiner busy when the room ends while their peer row loads', async () => {
@@ -669,7 +669,7 @@ describe('group-call admission races', () => {
     await handleGroupCallDisconnect(io, away.socket);
 
     // Removed from the community while their socket was down.
-    mocks.prisma.communityMember.findUnique.mockResolvedValue(null);
+    mocks.db.communityMember.findUnique.mockResolvedValue(null);
     const back = connect('reclaim-away', 'reclaim-away-again');
     await back.send(GCALL_C2S.JOIN, {
       callId,
@@ -776,7 +776,7 @@ describe('group-call admission races', () => {
     expect(__liveGroupCallCount()).toBe(0);
     // History is written on a fire-and-forget chain.
     await vi.waitFor(() =>
-      expect(mocks.prisma.groupCall.update).toHaveBeenCalledWith(
+      expect(mocks.db.groupCall.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             id: callId,
@@ -802,7 +802,7 @@ describe('group-call admission races', () => {
       callId,
     });
 
-    mocks.prisma.communityMember.findMany.mockResolvedValue([
+    mocks.db.communityMember.findMany.mockResolvedValue([
       {
         userId: 'sweep-stays',
       },
@@ -816,7 +816,7 @@ describe('group-call admission races', () => {
     });
 
     // An unreadable membership table evicts nobody.
-    mocks.prisma.communityMember.findMany.mockRejectedValue(new Error('db down'));
+    mocks.db.communityMember.findMany.mockRejectedValue(new Error('db down'));
     await sweepCommunityMembership(io);
     expect(getBusy('sweep-stays')).toEqual({
       kind: 'gcall',
@@ -902,7 +902,7 @@ describe('group-call admission races', () => {
     });
 
     await vi.waitFor(() =>
-      expect(mocks.prisma.groupCall.update).toHaveBeenCalledWith(
+      expect(mocks.db.groupCall.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             id: callId,
@@ -932,7 +932,7 @@ describe('group-call admission races', () => {
     it("runs the voice on the Space's own row and leaves the room live when the voice empties", async () => {
       holdPeerRows(new Map());
       blocksBetween([]);
-      mocks.prisma.groupCall.findFirst.mockImplementation(liveProfileRoom('space-host'));
+      mocks.db.groupCall.findFirst.mockImplementation(liveProfileRoom('space-host'));
       const host = connect('space-host');
       await host.send(GCALL_C2S.START, {
         origin: 'profile',
@@ -944,11 +944,11 @@ describe('group-call admission races', () => {
         callId: 'space-1',
       });
       expect(__liveGroupCallCount()).toBe(0);
-      await vi.waitFor(() => expect(mocks.prisma.groupCall.updateMany).toHaveBeenCalled());
+      await vi.waitFor(() => expect(mocks.db.groupCall.updateMany).toHaveBeenCalled());
       // Never inserted, never ended: only its host ends a Space.
-      expect(mocks.prisma.groupCall.create).not.toHaveBeenCalled();
-      expect(mocks.prisma.groupCall.update).not.toHaveBeenCalled();
-      mocks.prisma.groupCall.findFirst.mockReset().mockResolvedValue(null);
+      expect(mocks.db.groupCall.create).not.toHaveBeenCalled();
+      expect(mocks.db.groupCall.update).not.toHaveBeenCalled();
+      mocks.db.groupCall.findFirst.mockReset().mockResolvedValue(null);
     });
 
     it("keeps someone the host has blocked out of a profile Space's voice", async () => {
@@ -959,7 +959,7 @@ describe('group-call admission races', () => {
           blockedId: 'blocked-guest',
         },
       ]);
-      mocks.prisma.groupCall.findFirst.mockImplementation(liveProfileRoom('space-host-2'));
+      mocks.db.groupCall.findFirst.mockImplementation(liveProfileRoom('space-host-2'));
       const guest = connect('blocked-guest');
       await guest.send(GCALL_C2S.START, {
         origin: 'profile',
@@ -972,14 +972,14 @@ describe('group-call admission races', () => {
         }),
       );
       expect(__liveGroupCallCount()).toBe(0);
-      mocks.prisma.groupCall.findFirst.mockReset().mockResolvedValue(null);
+      mocks.db.groupCall.findFirst.mockReset().mockResolvedValue(null);
       blocksBetween([]);
     });
 
     it('closes the voice when the Space ends', async () => {
       holdPeerRows(new Map());
       blocksBetween([]);
-      mocks.prisma.groupCall.findFirst.mockImplementation(liveProfileRoom('space-host-3'));
+      mocks.db.groupCall.findFirst.mockImplementation(liveProfileRoom('space-host-3'));
       const host = connect('space-host-3');
       await host.send(GCALL_C2S.START, {
         origin: 'profile',
@@ -989,8 +989,8 @@ describe('group-call admission races', () => {
       closeAdoptedRoom(io, 'space-3');
       expect(__liveGroupCallCount()).toBe(0);
       // Ending the room's voice never writes the room's end: `space:end` does.
-      expect(mocks.prisma.groupCall.update).not.toHaveBeenCalled();
-      mocks.prisma.groupCall.findFirst.mockReset().mockResolvedValue(null);
+      expect(mocks.db.groupCall.update).not.toHaveBeenCalled();
+      mocks.db.groupCall.findFirst.mockReset().mockResolvedValue(null);
     });
   });
 
@@ -1005,7 +1005,7 @@ describe('group-call admission races', () => {
 
     // Busy elsewhere, and not a member of community-k.
     expect(claimBusy('hidden-outsider', 'gcall', 'elsewhere')).toBe(true);
-    mocks.prisma.communityMember.findUnique.mockResolvedValue(null);
+    mocks.db.communityMember.findUnique.mockResolvedValue(null);
     const outsider = connect('hidden-outsider');
     await outsider.send(GCALL_C2S.START, {
       origin: 'community',
@@ -1052,7 +1052,7 @@ describe('group-call admission races', () => {
     }
 
     await vi.waitFor(() => {
-      const rows = mocks.prisma.groupCallParticipant.upsert.mock.calls
+      const rows = mocks.db.groupCallParticipant.upsert.mock.calls
         .map(([args]) => args)
         .filter((args) => args.where.callId_userId.userId === 'stint-guest');
       expect(rows.at(-1)?.update).toMatchObject({
@@ -1105,7 +1105,7 @@ describe('group-call admission races', () => {
     });
     const callId = joinedCallId(member) as string;
 
-    mocks.prisma.communityMember.findUnique.mockResolvedValue(null);
+    mocks.db.communityMember.findUnique.mockResolvedValue(null);
     const outsider = connect('same-outsider');
     await outsider.send(GCALL_C2S.START, {
       origin: 'community',
@@ -1290,7 +1290,7 @@ describe('group-call admission races', () => {
     const callId = joinedCallId(host) as string;
     const before = host.emitted.length;
 
-    mocks.prisma.communityMember.findUnique.mockResolvedValue(null);
+    mocks.db.communityMember.findUnique.mockResolvedValue(null);
     await host.send(GCALL_C2S.INVITE, {
       callId,
       userIds: ['quiet-outsider'],
@@ -1371,7 +1371,7 @@ describe('group-call admission races', () => {
 
     // Tab A answers; its block check is slow. Tab B declines meanwhile.
     const check = gate<null>();
-    mocks.prisma.userBlock.findFirst.mockImplementationOnce(() => check.promise);
+    mocks.db.userBlock.findFirst.mockImplementationOnce(() => check.promise);
     const answering = tabA.send(GCALL_C2S.JOIN, {
       callId,
     });

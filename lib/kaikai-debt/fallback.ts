@@ -10,7 +10,7 @@
  * are used. When it does not, these are, and the reader sees a slightly less
  * inventive receipt instead of an error. The ledger extends either way.
  *
- * Pure and client-safe: no Prisma, no network, no `Math.random` unless the
+ * Pure and client-safe: no database, no network, no `Math.random` unless the
  * caller passes it. Every draw comes from an injected source so a batch is
  * reproducible in tests and so callers can seed it.
  *

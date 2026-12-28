@@ -2,7 +2,7 @@
  * RMHHomes — the member's saved homes for the data export (s12 10): each saved listing with the member's own note,
  * their price-drop alert setting and when they saved it. Only the member's own favourite rows are read.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Most rows the export carries (the Saved tab itself lists the newest 500). */
 const EXPORT_LIMIT = 5000;
@@ -21,7 +21,7 @@ export async function exportSavedHomes(userId: string): Promise<
     status: string | null;
   }>
 > {
-  const rows = await prisma.homeFavorite.findMany({
+  const rows = await db.homeFavorite.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take: EXPORT_LIMIT,

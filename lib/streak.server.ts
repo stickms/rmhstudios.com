@@ -9,7 +9,7 @@
  * achievements.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { creditCoins, debitCoins, getBalance } from '@/lib/economy/ledger.server';
 import { grantAchievement } from '@/lib/achievements/engine.server';
 import { awardXp } from '@/lib/xp/engine.server';
@@ -40,7 +40,7 @@ export interface StreakState {
 }
 
 export async function getStreak(userId: string): Promise<StreakState> {
-  const s = await prisma.streak.findUnique({ where: key(userId) });
+  const s = await db.streak.findUnique({ where: key(userId) });
   const today = todayKey();
   // The visible streak survives if the last check-in was today/yesterday, or
   // if the user holds enough freezes to bridge the gap at the next check-in.
@@ -69,7 +69,7 @@ const HISTORY_DAYS = 400;
  */
 async function getCheckInDays(userId: string): Promise<StreakDay[]> {
   // bounded: one check-in a day at most, over HISTORY_DAYS
-  const rows = await prisma.coinTransaction.findMany({
+  const rows = await db.coinTransaction.findMany({
     where: {
       recipientId: userId,
       type: 'REWARD',
@@ -93,7 +93,7 @@ export async function getStreakHistory(userId: string): Promise<StreakHistoryVie
 /** Record a check-in for today. Idempotent within a day. */
 export async function checkIn(userId: string): Promise<StreakState> {
   const today = todayKey();
-  const existing = await prisma.streak.findUnique({ where: key(userId) });
+  const existing = await db.streak.findUnique({ where: key(userId) });
 
   if (existing?.lastDay === today) {
     return {
@@ -123,7 +123,7 @@ export async function checkIn(userId: string): Promise<StreakState> {
   const longest = Math.max(existing?.longest ?? 0, current);
   const reward = checkInReward(current);
 
-  const claimed = await prisma.$transaction(async (tx) => {
+  const claimed = await db.$transaction(async (tx) => {
     // Ensure a row exists WITHOUT recording today's check-in (neutral lastDay),
     // so the atomic claim below is what actually books the day and its reward.
     await tx.streak.upsert({
@@ -160,7 +160,7 @@ export async function checkIn(userId: string): Promise<StreakState> {
   if (!claimed) {
     // A concurrent request already booked today's check-in — return current state
     // with no additional reward.
-    const s = await prisma.streak.findUnique({ where: key(userId) });
+    const s = await db.streak.findUnique({ where: key(userId) });
     return {
       current: s?.current ?? current,
       longest: s?.longest ?? longest,
@@ -198,7 +198,7 @@ export async function checkIn(userId: string): Promise<StreakState> {
 export async function buyFreeze(
   userId: string
 ): Promise<{ freezeTokens: number; newBalance: number }> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const streak = await tx.streak.findUnique({
       where: key(userId),
       select: { freezeTokens: true },

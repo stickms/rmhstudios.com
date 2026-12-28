@@ -15,7 +15,7 @@
  * deletion (`lib/account/deletion.server.ts`) drop the cached set as the switch does.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { HIDDEN_ID_CAP } from '@/lib/game/leaderboard-privacy';
 
@@ -30,12 +30,12 @@ export async function leaderboardHiddenUserIds(): Promise<ReadonlySet<string>> {
     LEADERBOARD_HIDDEN_TTL_MS,
     async () => {
       const [optedOut, hiddenAccounts] = await Promise.all([
-        prisma.userProfile.findMany({
+        db.userProfile.findMany({
           where: { hideFromLeaderboards: true },
           select: { userId: true },
           take: HIDDEN_ID_CAP,
         }),
-        prisma.user.findMany({
+        db.user.findMany({
           where: { OR: [{ bannedUntil: { gt: new Date() } }, { deletionScheduledAt: { not: null } }] },
           select: { id: true },
           take: HIDDEN_ID_CAP,
@@ -61,21 +61,21 @@ export async function leaderboardHiddenUserIds(): Promise<ReadonlySet<string>> {
 export function leaderboardErasureOps(userId: string) {
   const where = { where: { userId } };
   return [
-    prisma.laundryPlayer.deleteMany(where),
-    prisma.voidBreakerPlayer.deleteMany(where),
-    prisma.neonDriftwayPlayer.deleteMany(where),
-    prisma.nightrailPlayer.deleteMany(where),
-    prisma.signalForgePlayer.deleteMany(where),
-    prisma.vegaPlayer.deleteMany(where),
-    prisma.dreamRiftPlayer.deleteMany(where),
-    prisma.gabrielsHornPlayer.deleteMany(where),
-    prisma.player.deleteMany(where),
-    prisma.globeSetPlayer.deleteMany(where),
-    prisma.synapseStormPlayer.deleteMany(where),
-    prisma.songLeaderboard.deleteMany(where),
-    prisma.altairPlayer.deleteMany(where),
-    prisma.gameStat.deleteMany(where),
-    prisma.dreamRiftCoopRun.updateMany({
+    db.laundryPlayer.deleteMany(where),
+    db.voidBreakerPlayer.deleteMany(where),
+    db.neonDriftwayPlayer.deleteMany(where),
+    db.nightrailPlayer.deleteMany(where),
+    db.signalForgePlayer.deleteMany(where),
+    db.vegaPlayer.deleteMany(where),
+    db.dreamRiftPlayer.deleteMany(where),
+    db.gabrielsHornPlayer.deleteMany(where),
+    db.player.deleteMany(where),
+    db.globeSetPlayer.deleteMany(where),
+    db.synapseStormPlayer.deleteMany(where),
+    db.songLeaderboard.deleteMany(where),
+    db.altairPlayer.deleteMany(where),
+    db.gameStat.deleteMany(where),
+    db.dreamRiftCoopRun.updateMany({
       where: { hostUserId: userId },
       data: { hostUserId: null },
     }),

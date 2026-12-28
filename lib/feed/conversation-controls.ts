@@ -1,7 +1,7 @@
 /**
  * Conversation controls on feed posts: mute a post's whole conversation, and pin one reply to the top of it.
  *
- * Pure and client-safe (no Prisma): the thread-root rule, the mute durations and the reply order live here so the server and
+ * Pure and client-safe (no database): the thread-root rule, the mute durations and the reply order live here so the server and
  * the reply list read one definition. The persistence is `conversation-controls.server.ts`.
  */
 

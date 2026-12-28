@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dmsOf } from '@/lib/chat/chat.server';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
 import { applyHides } from '@/lib/messages/message-view';
@@ -35,7 +35,7 @@ export const route = apiRoute('/api/ai/smart-replies', {
   POST: defineHandler({ rateLimit: 'ai', body: schema }, async ({ userId, body }) => {
     if (!isAITextConfigured()) return Response.json({ replies: [] });
 
-    const conversation = await prisma.chat.findFirst({
+    const conversation = await db.chat.findFirst({
       where: { id: body.conversationId, ...dmsOf(userId) },
       select: {
         id: true,
@@ -61,7 +61,7 @@ export const route = apiRoute('/api/ai/smart-replies', {
     // out of their suggestions too (the same rule `loadThreadPage` applies).
     const hidden = conversation.messages.length
       ? // bounded: at most CONTEXT_MESSAGES ids, one hide row each
-        await prisma.directMessageHide.findMany({
+        await db.directMessageHide.findMany({
           where: { userId, messageId: { in: conversation.messages.map((m) => m.id) } },
           select: { messageId: true },
         })

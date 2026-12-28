@@ -7,7 +7,7 @@
  * still reachable; only the root post's author can toggle them.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { clearPinnedReplyIf } from '@/lib/feed/conversation-controls.server';
 
 export type SetReplyHiddenResult =
@@ -19,7 +19,7 @@ export async function setReplyHidden(
   actorId: string,
   hidden: boolean,
 ): Promise<SetReplyHiddenResult> {
-  const comment = await prisma.rMHarkComment.findUnique({
+  const comment = await db.rMHarkComment.findUnique({
     where: { id: commentId },
     select: { rmheetId: true, rmhark: { select: { userId: true } } },
   });
@@ -29,7 +29,7 @@ export async function setReplyHidden(
   if (comment.rmhark.userId !== actorId) {
     return { ok: false, status: 403, error: 'Only the post author can hide replies' };
   }
-  await prisma.rMHarkComment.update({
+  await db.rMHarkComment.update({
     where: { id: commentId },
     data: { hiddenAt: hidden ? new Date() : null },
   });

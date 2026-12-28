@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../prisma-client', () => ({
-  getPrismaClient: () => {
+vi.mock('../db-client', () => ({
+  getDb: () => {
     throw new Error('the recorder tests inject their own database');
   },
 }));
 
 import { StatsRecorder, type RecorderRoom } from '../stats-recorder';
 
-/** A tiny in-memory stand-in for the four Prisma models the recorder touches. Operations are lazy thunks the
+/** A tiny in-memory stand-in for the four database models the recorder touches. Operations are lazy thunks the
  * transaction runs, so a failed transaction applies nothing, as in Postgres. */
 function fakeDb() {
   const users = new Map<

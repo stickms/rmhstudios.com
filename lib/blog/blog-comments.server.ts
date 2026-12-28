@@ -3,7 +3,7 @@
  * Contract: ./blog-comments.contract.ts
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { getActiveBan } from '@/lib/admin-audit.server';
@@ -26,7 +26,7 @@ export interface CommentViewer {
 export async function findAnnouncementPost(slug: string): Promise<{
   id: string;
 } | null> {
-  return prisma.blogPost.findFirst({
+  return db.blogPost.findFirst({
     where: {
       slug,
       announcement: true,

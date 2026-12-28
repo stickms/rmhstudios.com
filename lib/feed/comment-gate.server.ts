@@ -8,7 +8,7 @@
  * is logged and an AutoMod hold is filed in the mod queue here, because both store the same rows whoever asked; the
  * caller shapes its own answer and, on `allow`, creates the comment and files the flag.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadThread } from '@/lib/feed/audience.server';
 import { canReplyToPost, type ReplyControl } from '@/lib/feed/reply-control.server';
 import { gateCommunityContent, logRemoved } from '@/lib/communities/gate.server';
@@ -47,7 +47,7 @@ export async function prepareComment(args: {
   parentId: string | null;
 }): Promise<PreparedComment> {
   const { postId, userId, content } = args;
-  const target = await prisma.rMHark.findUnique({
+  const target = await db.rMHark.findUnique({
     where: { id: postId },
     select: {
       userId: true,

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../test-support';
+import { createFakeDb } from '../test-support';
 import { BACKFILL_SHARE, createBudgetGate, monthStartUtc, monthlyCapUsd } from './budget';
 
 const NOW = new Date('2026-11-20T10:00:00Z');
 
 function seed(rows: Array<Record<string, unknown>>) {
-  const { prisma, tables } = createFakePrisma();
+  const { db, tables } = createFakeDb();
   tables.aiUsage!.push(...rows);
-  return prisma;
+  return db;
 }
 const row = (costMicros: number, over: Record<string, unknown> = {}) => ({
   task: 'medschools-extract',
@@ -42,8 +42,8 @@ describe('budget', () => {
     expect(await createBudgetGate(seed([row(10_000_000)]), () => NOW, 10).allow('live')).toBe(false);
   });
   it('refuses backfill at 80% while live still runs', async () => {
-    const prisma = seed([row(10_000_000 * BACKFILL_SHARE)]);
-    const gate = createBudgetGate(prisma, () => NOW, 10);
+    const db = seed([row(10_000_000 * BACKFILL_SHARE)]);
+    const gate = createBudgetGate(db, () => NOW, 10);
     expect(await gate.allow('backfill')).toBe(false);
     expect(await gate.allow('live')).toBe(true);
   });
@@ -53,7 +53,7 @@ describe('budget', () => {
     expect(await gate.allow('backfill')).toBe(false);
   });
   it('counts only this task and this UTC month', async () => {
-    const prisma = seed([
+    const db = seed([
       row(5_000_000),
       row(50_000_000, {
         task: 'moderate',
@@ -62,16 +62,16 @@ describe('budget', () => {
         createdAt: new Date('2026-10-31T23:59:59Z'),
       }),
     ]);
-    expect(await createBudgetGate(prisma, () => NOW, 10).allow('live')).toBe(true);
+    expect(await createBudgetGate(db, () => NOW, 10).allow('live')).toBe(true);
   });
   it('fails closed on a ledger read error', async () => {
-    const prisma = {
+    const db = {
       aiUsage: {
         aggregate: async () => {
           throw new Error('db down');
         },
       },
     } as unknown as Parameters<typeof createBudgetGate>[0];
-    expect(await createBudgetGate(prisma, () => NOW, 10).allow('live')).toBe(false);
+    expect(await createBudgetGate(db, () => NOW, 10).allow('live')).toBe(false);
   });
 });

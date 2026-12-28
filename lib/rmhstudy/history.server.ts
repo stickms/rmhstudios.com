@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { FocusHistory, FocusSessionsPage } from '@/lib/rmhstudy/history.contract';
 import {
   HEATMAP_DAYS,
@@ -47,7 +47,7 @@ export async function getFocusHistory(
   const windowStart = addDays(today, -(HISTORY_WINDOW_DAYS - 1));
 
   const [dayRows, totals, profile] = await Promise.all([
-    prisma.$queryRaw<DayRow[]>`
+    db.$queryRaw<DayRow[]>`
       SELECT to_char((("startedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}::text)::date, 'YYYY-MM-DD') AS day,
              round(sum("focusTimeMs") / 60000.0)::int AS minutes,
              round(sum("breakTimeMs") / 60000.0)::int AS "breakMinutes",
@@ -55,7 +55,7 @@ export async function getFocusHistory(
       FROM rmhstudy_session
       WHERE "userId" = ${userId} AND "startedAt" >= ${since}
       GROUP BY 1`,
-    prisma.rmhStudySession.aggregate({
+    db.rmhStudySession.aggregate({
       where: {
         userId,
       },
@@ -66,7 +66,7 @@ export async function getFocusHistory(
         _all: true,
       },
     }),
-    prisma.rmhStudyProfile.findUnique({
+    db.rmhStudyProfile.findUnique({
       where: {
         userId,
       },
@@ -147,7 +147,7 @@ export async function listFocusSessions(userId: string, cursor: string | undefin
           id,
         }
       : null;
-  const rows = await prisma.rmhStudySession.findMany({
+  const rows = await db.rmhStudySession.findMany({
     where: {
       userId,
       ...(after
@@ -203,7 +203,7 @@ export async function listFocusSessions(userId: string, cursor: string | undefin
 
 /** Sets the member's weekly goal in minutes, or clears it with null. */
 export async function setWeeklyGoal(userId: string, minutes: number | null): Promise<number | null> {
-  const profile = await prisma.rmhStudyProfile.upsert({
+  const profile = await db.rmhStudyProfile.upsert({
     where: {
       userId,
     },

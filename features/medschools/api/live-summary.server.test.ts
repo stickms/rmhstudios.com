@@ -8,7 +8,7 @@ const m = vi.hoisted(() => {
   });
   return { medSchool: d(), medCycleCount: d(), medCycleEvent: d() };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: m }));
+vi.mock('@/lib/db.server', () => ({ db: m }));
 
 import { getLiveSummary } from './live-summary.server';
 

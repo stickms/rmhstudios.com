@@ -12,7 +12,7 @@
  *
  * `feed-entries.ts` (`attendanceBetween`, `feedEntries`) turns each into dates.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { OFFICE_HOURS_KIND, WHOLE_EVENT } from './event-model';
 import type { FeedAnswer, FeedInput } from './feed-entries';
 import { loadPeople } from './people.server';
@@ -23,7 +23,7 @@ import { eventCommunityVisibleWhere } from '@/lib/events.server';
 
 const DAY_MS = 86_400_000;
 
-/** Prisma `where`: an event that has a start inside [from, ∞) or a series still running. */
+/** The database `where`: an event that has a start inside [from, ∞) or a series still running. */
 export const liveWhere = (from: Date) => ({
   OR: [
     { startsAt: { gte: from } },
@@ -66,7 +66,7 @@ export async function myEventInputs(userId: string, from: Date, to: Date): Promi
 
   const [answers, hosted, pollResponses] = await Promise.all([
     // Every answer the member gave: about a whole event, or about one date of a series.
-    prisma.rsvp.findMany({
+    db.rsvp.findMany({
       where: {
         userId,
         // A date moved into the window may be answered under an original start just outside it (s06-10).
@@ -89,7 +89,7 @@ export async function myEventInputs(userId: string, from: Date, to: Date): Promi
         event: { select: feedEventSelect },
       },
     }),
-    prisma.event.findMany({
+    db.event.findMany({
       where: { hostId: userId, kind: OFFICE_HOURS_KIND, startsAt: { gte: from, lte: to }, AND: [visible] },
       take: 100,
       select: {
@@ -97,7 +97,7 @@ export async function myEventInputs(userId: string, from: Date, to: Date): Promi
         rsvps: { where: { occurrenceAt: WHOLE_EVENT }, select: { userId: true }, take: 1 },
       },
     }),
-    prisma.availabilityPollResponse.findMany({
+    db.availabilityPollResponse.findMany({
       where: { userId },
       select: { pollId: true },
       take: 100,
@@ -120,7 +120,7 @@ export async function myEventInputs(userId: string, from: Date, to: Date): Promi
   }
   const pollIds = pollResponses.map((r) => r.pollId);
   if (pollIds.length) {
-    const pollEvents = await prisma.event.findMany({
+    const pollEvents = await db.event.findMany({
       where: { pollId: { in: pollIds }, ...inWindow },
       take: 100,
       select: feedEventSelect,

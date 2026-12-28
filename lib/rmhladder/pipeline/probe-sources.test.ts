@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { probeUnconfiguredSources, type ProbePrisma } from './probe-sources';
+import { probeUnconfiguredSources, type ProbeDb } from './probe-sources';
 import { candidateSlugs } from '../adapters/prober';
 
 type AnyRow = Record<string, unknown>;
 
-function makeFakePrisma(sources: AnyRow[]) {
+function makeFakeDb(sources: AnyRow[]) {
   const updates: AnyRow[] = [];
-  const prisma: ProbePrisma = {
+  const db: ProbeDb = {
     ladderSource: {
       async findMany({ where }: AnyRow) {
         const w = where as AnyRow;
@@ -24,7 +24,7 @@ function makeFakePrisma(sources: AnyRow[]) {
     },
   };
   return {
-    prisma,
+    db,
     updates,
   };
 }
@@ -43,11 +43,11 @@ const src = (id: string, companyId: string, name: string, platform: string): Any
 describe('probeUnconfiguredSources', () => {
   it('activates the first live slug and stops probing further candidates', async () => {
     // Two-word name → multiple slug candidates ('testco' alone would yield one)
-    const { prisma, updates } = makeFakePrisma([src('s1', 'c1', 'Test Co', 'greenhouse')]);
+    const { db, updates } = makeFakeDb([src('s1', 'c1', 'Test Co', 'greenhouse')]);
     const probedSlugs: string[] = [];
     const secondSlug = candidateSlugs('Test Co')[1];
 
-    const result = await probeUnconfiguredSources(prisma, {
+    const result = await probeUnconfiguredSources(db, {
       sleepMs: 0,
       probe: async (_plt, slug) => {
         probedSlugs.push(slug);
@@ -82,12 +82,9 @@ describe('probeUnconfiguredSources', () => {
   });
 
   it('backs off sources when no slug is live', async () => {
-    const { prisma, updates } = makeFakePrisma([
-      src('s1', 'c1', 'DeadCo', 'greenhouse'),
-      src('s2', 'c1', 'DeadCo', 'lever'),
-    ]);
+    const { db, updates } = makeFakeDb([src('s1', 'c1', 'DeadCo', 'greenhouse'), src('s2', 'c1', 'DeadCo', 'lever')]);
 
-    const result = await probeUnconfiguredSources(prisma, {
+    const result = await probeUnconfiguredSources(db, {
       sleepMs: 0,
       probe: async () => ({
         live: false,
@@ -110,13 +107,13 @@ describe('probeUnconfiguredSources', () => {
   });
 
   it('respects the limit and platform filters', async () => {
-    const { prisma, updates } = makeFakePrisma([
+    const { db, updates } = makeFakeDb([
       src('s1', 'c1', 'Alpha', 'greenhouse'),
       src('s2', 'c1', 'Alpha', 'lever'),
       src('s3', 'c2', 'Beta', 'greenhouse'),
     ]);
 
-    const result = await probeUnconfiguredSources(prisma, {
+    const result = await probeUnconfiguredSources(db, {
       sleepMs: 0,
       limit: 1,
       platforms: ['greenhouse'],
@@ -139,10 +136,10 @@ describe('probeUnconfiguredSources', () => {
   it('uses exponential retry backoff capped at fourteen days', async () => {
     const source = src('s1', 'c1', 'Dead Co', 'greenhouse');
     source.consecutiveFailures = 3;
-    const { prisma, updates } = makeFakePrisma([source]);
+    const { db, updates } = makeFakeDb([source]);
     const now = new Date('2026-07-12T12:00:00.000Z');
 
-    await probeUnconfiguredSources(prisma, {
+    await probeUnconfiguredSources(db, {
       sleepMs: 0,
       now,
       retryAfterMs: 60_000,
@@ -160,10 +157,10 @@ describe('probeUnconfiguredSources', () => {
   });
 
   it('continues after an individual probe throws', async () => {
-    const { prisma, updates } = makeFakePrisma([src('s1', 'c1', 'Test Co', 'greenhouse')]);
+    const { db, updates } = makeFakeDb([src('s1', 'c1', 'Test Co', 'greenhouse')]);
     let calls = 0;
 
-    const result = await probeUnconfiguredSources(prisma, {
+    const result = await probeUnconfiguredSources(db, {
       sleepMs: 0,
       probe: async () => {
         calls++;
@@ -187,10 +184,10 @@ describe('probeUnconfiguredSources', () => {
     source.status = 'error';
     source.slug = 'known-board';
     source.nextProbeAt = new Date('2026-07-12T08:00:00.000Z');
-    const { prisma, updates } = makeFakePrisma([source]);
+    const { db, updates } = makeFakeDb([source]);
     const slugs: string[] = [];
 
-    await probeUnconfiguredSources(prisma, {
+    await probeUnconfiguredSources(db, {
       sleepMs: 0,
       now: new Date('2026-07-12T12:00:00.000Z'),
       probe: async (_platform, slug) => {

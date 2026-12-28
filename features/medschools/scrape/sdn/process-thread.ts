@@ -12,7 +12,7 @@ import { SdnPageError, assertPage, canonicalThreadUrl, parseThreadPage, threadPa
 import type { ParsedThreadPage, SdnPost } from '../adapters/sdn';
 import { SourceHaltedError, type PoliteClient } from '../http';
 import type { TouchedCell } from '../rollup-events';
-import type { Logger, MedPrisma, MedSdnThreadRow } from '../types';
+import type { Logger, MedDb, MedSdnThreadRow } from '../types';
 import type { BudgetGate } from './budget';
 import { chunkPosts, extractBatch, type ExtractedPost, type ExtractRejected, type SdnAi } from './extract';
 import type { PromptSink } from './secondaries';
@@ -29,7 +29,7 @@ export interface RunState {
 }
 
 export interface ThreadDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   client: PoliteClient;
   ai: SdnAi;
   budget: BudgetGate;
@@ -84,7 +84,7 @@ const isoDay = (d: Date): string => d.toISOString().slice(0, 10);
 type ChunkStop = 'outage' | 'budget' | 'failed';
 
 export async function processThread(deps: ThreadDeps, thread: MedSdnThreadRow): Promise<ThreadResult> {
-  const { prisma, client, ai, budget, kind, secret, log, limits, state } = deps;
+  const { db, client, ai, budget, kind, secret, log, limits, state } = deps;
   const hashPostId = (id: string): string => dedupeHash(secret, 'SDN', `post:${id}`);
 
   const counters: ThreadCounters = {
@@ -210,7 +210,7 @@ export async function processThread(deps: ThreadDeps, thread: MedSdnThreadRow): 
     }
     const last = span[span.length - 1];
     if (!last) return;
-    const counts = await prisma.$transaction(async (tx) => {
+    const counts = await db.$transaction(async (tx) => {
       const ev = events.length
         ? await tx.medCycleEvent.createMany({
             data: events,
@@ -430,7 +430,7 @@ export async function processThread(deps: ThreadDeps, thread: MedSdnThreadRow): 
 
   if (thread.repliesDone !== thread.repliesSeen) {
     try {
-      await prisma.medSdnThread.update({
+      await db.medSdnThread.update({
         where: {
           threadId: thread.threadId,
         },

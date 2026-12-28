@@ -9,7 +9,7 @@
  *
  * Fetches go through `safeFetch` (`lib/ssrf-guard.server.ts`): the feed URLs are
  * server-configured, but a feed can redirect, and the guard re-validates every
- * hop and pins the connection to a public address. No Prisma here.
+ * hop and pins the connection to a public address. No database here.
  */
 
 import { createHash } from 'node:crypto';

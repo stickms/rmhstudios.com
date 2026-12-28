@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { coinGiftBody } from '@/lib/gifting/coin-gift-schema';
 import { coinGiftApi } from '@/lib/gifting/gift.contract';
 import { assertNoRecoveryHold } from '@/lib/recovery/hold.server';
@@ -32,7 +32,7 @@ export const route = apiRoute('/api/coins/gift', {
         const held = await assertNoRecoveryHold(userId);
         if (held) return held;
 
-        const recipient = await prisma.user.findFirst({
+        const recipient = await db.user.findFirst({
           where: { OR: [{ id: body.recipient }, { handle: body.recipient }] },
           select: { id: true },
         });

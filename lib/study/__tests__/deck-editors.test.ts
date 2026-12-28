@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { columnOf, indexesOf, tableOf } from '@/lib/db/schema-facts';
 import { newFakeDb, type FakeDb } from './fake-study-db';
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   decks: [] as unknown[],
   cards: [] as unknown[],
   reviews: [] as unknown[],
@@ -41,7 +41,7 @@ vi.mock('@/lib/notifications.server', () => ({
 }));
 vi.mock('@/lib/handles/lookup.server', () => ({
   findUsersByHandles: async (handles: string[]) =>
-    (db.users as { id: string; handle?: string | null }[])
+    (tx.users as { id: string; handle?: string | null }[])
       .filter((u) => handles.map((h) => h.toLowerCase()).includes((u.handle ?? '').toLowerCase()))
       .map((u) => ({ id: u.id, handle: u.handle ?? null })),
 }));
@@ -51,21 +51,21 @@ vi.mock('@/lib/storage/s3.server', () => ({
   getObject: async () => null,
   getObjectRange: async () => null,
 }));
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const prisma = makeStudyPrisma(db);
-  realCardFindMany.run = prisma.flashcard.findMany as unknown as (args: unknown) => Promise<unknown[]>;
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const db = makeStudyDb(tx);
+  realCardFindMany.run = db.flashcard.findMany as unknown as (args: unknown) => Promise<unknown[]>;
   return {
-    prisma: {
-      ...prisma,
+    db: {
+      ...db,
       $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
         const { renderSql } = await import('@/lib/db/render-sql');
         raw.push(renderSql(strings, ...values));
         return [] as unknown[];
       }),
       flashcardReviewLog: { findFirst: vi.fn(async () => null) },
-      flashcardReview: { ...prisma.flashcardReview, findMany: reviewFindMany, count: vi.fn(async () => 0) },
-      flashcard: { ...prisma.flashcard, findMany: cardFindMany, groupBy: vi.fn(async () => []) },
+      flashcardReview: { ...db.flashcardReview, findMany: reviewFindMany, count: vi.fn(async () => 0) },
+      flashcard: { ...db.flashcard, findMany: cardFindMany, groupBy: vi.fn(async () => []) },
     },
   };
 });
@@ -83,7 +83,7 @@ const { createSuggestion } = await import('@/lib/study/suggestions.server');
 const { recordTestResult } = await import('@/lib/study/tests.server');
 const { MAX_DECK_EDITORS, MAX_PENDING_DECK_INVITES, DECK_INVITE_MS, inviteOpen } =
   await import('@/lib/study/deck-access');
-const { prisma } = await import('@/lib/prisma.server');
+const { db } = await import('@/lib/db.server');
 
 const NOW = new Date('2026-12-01T12:00:00Z');
 const DAY = 86_400_000;
@@ -96,24 +96,24 @@ const user = (id: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 const sound = (id: string) => ({ url: `/api/study/card-sound/owner-${id}.webm`, transcript: 'hola', durationMs: 1500 });
-const cardsOf = (deckId: string) => db.cards.filter((c) => c.deckId === deckId && !c.sourceId);
-const editorRows = () => db.editors ?? [];
+const cardsOf = (deckId: string) => tx.cards.filter((c) => c.deckId === deckId && !c.sourceId);
+const editorRows = () => tx.editors ?? [];
 
 /** A coded refusal: the status and the taxonomy code, never prose a test would have to keep in step. */
 const refused = (result: { ok: boolean }) => result as { ok: false; status: number; code: string };
 
 beforeEach(() => {
-  Object.assign(db, newFakeDb());
+  Object.assign(tx, newFakeDb());
   notices.length = 0;
   raw.length = 0;
   reviewFindMany.mockReset();
   reviewFindMany.mockResolvedValue([]);
   cardFindMany.mockReset();
   cardFindMany.mockImplementation((args) => realCardFindMany.run(args));
-  db.users = [user('owner'), user('ed'), user('other'), user('third'), user('pending')];
-  db.blocks = [];
-  db.editors = [];
-  db.media = [
+  tx.users = [user('owner'), user('ed'), user('other'), user('third'), user('pending')];
+  tx.blocks = [];
+  tx.editors = [];
+  tx.media = [
     {
       id: 'm1',
       userId: 'owner',
@@ -124,7 +124,7 @@ beforeEach(() => {
       bytes: 100,
     },
   ];
-  db.decks = [
+  tx.decks = [
     { id: 'd1', userId: 'owner', title: 'Spanish', description: null, isPublic: false, cardCount: 0 },
     { id: 'pub', userId: 'owner', title: 'Public', description: null, isPublic: true, cardCount: 0 },
     {
@@ -168,7 +168,7 @@ describe('inviting', () => {
 
   it('takes the deck lock and then the owner lock before it counts, so two invitations cannot both pass a cap', async () => {
     await editors.inviteEditor('owner', 'd1', 'ed', NOW);
-    expect(db.locks).toEqual(['deck-editors:d1', 'deck-invites:owner']);
+    expect(tx.locks).toEqual(['deck-editors:d1', 'deck-invites:owner']);
   });
 
   it('is the owner’s alone: an editor, a stranger and a missing deck find nothing', async () => {
@@ -191,14 +191,14 @@ describe('inviting', () => {
 
   it('invites the canonical lowercase handle when a case variant also matches, never whichever row came first', async () => {
     // An impostor row written before handles were server-only, listed first so a "first match" would pick it.
-    db.users = [user('impostor', { handle: 'Ed' }), ...(db.users as ReturnType<typeof user>[])];
+    tx.users = [user('impostor', { handle: 'Ed' }), ...(tx.users as ReturnType<typeof user>[])];
     const res = await editors.inviteEditor('owner', 'd1', 'ED', NOW);
     expect(res).toMatchObject({ ok: true, editor: { userId: 'ed' } });
   });
 
   it('refuses a handle that stays ambiguous with no canonical row', async () => {
-    db.users = [
-      ...(db.users as ReturnType<typeof user>[]),
+    tx.users = [
+      ...(tx.users as ReturnType<typeof user>[]),
       user('x1', { handle: 'Zed' }),
       user('x2', { handle: 'ZED' }),
     ];
@@ -207,15 +207,15 @@ describe('inviting', () => {
   });
 
   it('refuses a member blocked either way, banned or with a deletion pending, all with the same answer', async () => {
-    db.blocks = [{ id: 'b1', blockerId: 'ed', blockedId: 'owner' }];
+    tx.blocks = [{ id: 'b1', blockerId: 'ed', blockedId: 'owner' }];
     const blockedByThem = refused(await editors.inviteEditor('owner', 'd1', 'ed', NOW));
-    db.blocks = [{ id: 'b2', blockerId: 'owner', blockedId: 'other' }];
+    tx.blocks = [{ id: 'b2', blockerId: 'owner', blockedId: 'other' }];
     const blockedByMe = refused(await editors.inviteEditor('owner', 'd1', 'other', NOW));
-    (db.users as { id: string; bannedUntil?: Date }[]).find((u) => u.id === 'third')!.bannedUntil = new Date(
+    (tx.users as { id: string; bannedUntil?: Date }[]).find((u) => u.id === 'third')!.bannedUntil = new Date(
       NOW.getTime() + DAY,
     );
     const banned = refused(await editors.inviteEditor('owner', 'd1', 'third', NOW));
-    (db.users as { id: string; deletionScheduledAt?: Date }[]).find((u) => u.id === 'pending')!.deletionScheduledAt =
+    (tx.users as { id: string; deletionScheduledAt?: Date }[]).find((u) => u.id === 'pending')!.deletionScheduledAt =
       NOW;
     const deleting = refused(await editors.inviteEditor('owner', 'd1', 'pending', NOW));
     for (const r of [blockedByThem, blockedByMe, banned, deleting]) {
@@ -332,7 +332,7 @@ describe('answering an invitation', () => {
   });
 
   it('cannot be taken up once the owner blocked the invitee', async () => {
-    db.blocks = [{ id: 'b', blockerId: 'owner', blockedId: 'ed' }];
+    tx.blocks = [{ id: 'b', blockerId: 'owner', blockedId: 'ed' }];
     expect(refused(await editors.acceptInvitation('ed', 'd1', NOW))).toMatchObject({ status: 403 });
     expect(await deckRole('ed', 'd1')).toBeNull();
   });
@@ -359,7 +359,7 @@ describe('what an editor may do', () => {
     });
     expect(await deleteCard('ed', id)).toEqual({ ok: true });
     expect(cardsOf('d1')).toHaveLength(2);
-    expect((db.decks as { id: string; cardCount: number }[]).find((d) => d.id === 'd1')!.cardCount).toBe(2);
+    expect((tx.decks as { id: string; cardCount: number }[]).find((d) => d.id === 'd1')!.cardCount).toBe(2);
   });
 
   it('adds ten cards and the owner sees all ten', async () => {
@@ -381,14 +381,14 @@ describe('what an editor may do', () => {
   });
 
   it('is refused the title, visibility, suggestions, deleting the deck and the pace', async () => {
-    const before = JSON.stringify(db.decks);
+    const before = JSON.stringify(tx.decks);
     expect(await updateDeck('ed', 'd1', { title: 'Mine now' })).toMatchObject({ ok: false, status: 404 });
     expect(await updateDeck('ed', 'd1', { isPublic: true })).toMatchObject({ ok: false, status: 404 });
     expect(await updateDeck('ed', 'd1', { acceptsSuggestions: true })).toMatchObject({ ok: false, status: 404 });
     expect(await deleteDeck('ed', 'd1')).toMatchObject({ ok: false, status: 404 });
     expect(await setDeckPace('ed', 'd1', { newPerDay: 50 })).toMatchObject({ ok: false, status: 404 });
-    expect(JSON.stringify(db.decks)).toBe(before);
-    expect(db.decks).toHaveLength(3);
+    expect(JSON.stringify(tx.decks)).toBe(before);
+    expect(tx.decks).toHaveLength(3);
     // The owner still can.
     expect(await updateDeck('owner', 'd1', { title: 'Renamed' })).toEqual({ ok: true });
   });
@@ -402,7 +402,7 @@ describe('what an editor may do', () => {
       ok: false,
       status: 404,
     });
-    (db.decks as { id: string; acceptsSuggestions?: boolean }[]).find((d) => d.id === 'pub')!.acceptsSuggestions = true;
+    (tx.decks as { id: string; acceptsSuggestions?: boolean }[]).find((d) => d.id === 'pub')!.acceptsSuggestions = true;
     accept('pub', 'ed');
     expect(await createSuggestion('ed', 'pub', { cardId: 'c', front: 'a' })).toMatchObject({
       ok: false,
@@ -426,7 +426,7 @@ describe('sounds stay with their recorder', () => {
     expect(res).toMatchObject({ ok: true });
     expect(res).not.toHaveProperty('card.backSound');
     expect(cardsOf('d1')[0]).toMatchObject({ backSoundUrl: null });
-    expect(db.media!.find((m) => m.id === 'm1')!.status).toBe('PENDING');
+    expect(tx.media!.find((m) => m.id === 'm1')!.status).toBe('PENDING');
   });
 
   it('a card an editor saves keeps the sounds the owner recorded, and an editor cannot replace or remove them', async () => {
@@ -436,7 +436,7 @@ describe('sounds stay with their recorder', () => {
     expect(await updateCard('ed', id, { back: 'hi', backSound: null })).toEqual({ ok: true });
     expect(cardsOf('d1')[0]).toMatchObject({ back: 'hi', backSoundUrl: sound('a').url, backSoundText: 'hola' });
     // The owner's recording is not released by an editor's attempt to remove it.
-    expect(db.media!.find((m) => m.url === sound('a').url)?.status).toBe('ATTACHED');
+    expect(tx.media!.find((m) => m.url === sound('a').url)?.status).toBe('ATTACHED');
     expect(await updateCard('ed', id, { frontSound: sound('b') })).toEqual({ ok: true });
     expect(cardsOf('d1')[0]!.frontSoundUrl ?? null).toBeNull();
   });
@@ -458,14 +458,14 @@ describe('sounds stay with their recorder', () => {
     const made = await addCard('owner', 'd1', { front: 'hola', back: 'hello', backSound: sound('a') });
     const id = (made as { card: { id: string } }).card.id;
     expect(await deleteCard('ed', id)).toEqual({ ok: true });
-    expect(db.media!.find((m) => m.id === 'm1')).toBeUndefined();
+    expect(tx.media!.find((m) => m.id === 'm1')).toBeUndefined();
   });
 });
 
 describe('what an editor reads', () => {
   beforeEach(async () => {
     accept('d1', 'ed');
-    (db.decks as { id: string; folderId?: string; notifyUpdates?: boolean }[])[0]!.folderId = 'owners-folder';
+    (tx.decks as { id: string; folderId?: string; notifyUpdates?: boolean }[])[0]!.folderId = 'owners-folder';
     await importCards('owner', 'd1', [{ front: 'a', back: 'b' }]);
   });
 
@@ -508,7 +508,7 @@ describe('what an editor reads', () => {
       status: 'pending',
       createdAt: ago(DAY),
     });
-    const count = (where: object) => prisma.flashcardDeck.count({ where });
+    const count = (where: object) => db.flashcardDeck.count({ where });
     expect(await count({ id: 'd1', ...studiedDeckWhere('ed') })).toBe(1);
     expect(await count({ id: 'd1', ...studiedDeckWhere('owner') })).toBe(1);
     expect(await count({ id: 'd1', ...studiedDeckWhere('pending') })).toBe(0);
@@ -519,11 +519,11 @@ describe('what an editor reads', () => {
   });
 
   it('a block either way, or a ban, ends an editor’s access', async () => {
-    db.blocks = [{ id: 'b', blockerId: 'ed', blockedId: 'owner' }];
+    tx.blocks = [{ id: 'b', blockerId: 'ed', blockedId: 'owner' }];
     expect(await deckRole('ed', 'd1')).toBeNull();
-    db.blocks = [];
+    tx.blocks = [];
     expect(await deckRole('ed', 'd1')).toBe('editor');
-    (db.users as { id: string; bannedUntil?: Date }[]).find((u) => u.id === 'ed')!.bannedUntil = new Date(
+    (tx.users as { id: string; bannedUntil?: Date }[]).find((u) => u.id === 'ed')!.bannedUntil = new Date(
       Date.now() + DAY,
     );
     expect(await deckRole('ed', 'd1')).toBeNull();
@@ -604,7 +604,7 @@ describe('removing an editor stops every read', () => {
   });
 
   it('the owner can withdraw a pending invitation, and a leaver’s review history stays', async () => {
-    db.reviews = [{ id: 'r1', cardId: cardsOf('d1')[0]!.id as string, userId: 'ed', dueAt: ago(DAY) }];
+    tx.reviews = [{ id: 'r1', cardId: cardsOf('d1')[0]!.id as string, userId: 'ed', dueAt: ago(DAY) }];
     editorRows().push({
       deckId: 'd1',
       userId: 'pending',
@@ -614,7 +614,7 @@ describe('removing an editor stops every read', () => {
     });
     expect(await editors.removeEditor('owner', 'd1', 'pending')).toEqual({ ok: true });
     await editors.leaveDeck('ed', 'd1');
-    expect(db.reviews).toHaveLength(1);
+    expect(tx.reviews).toHaveLength(1);
   });
 });
 
@@ -647,8 +647,8 @@ describe('who sees whom in the list', () => {
 
   it('"Shared with you" carries the deck, the owner’s name and the viewer’s own due count, never a folder or pace', async () => {
     accept('d1', 'ed');
-    (db.decks as { folderId?: string; newPerDay?: number }[])[0]!.folderId = 'f';
-    (db.decks as { folderId?: string; newPerDay?: number }[])[0]!.newPerDay = 5;
+    (tx.decks as { folderId?: string; newPerDay?: number }[])[0]!.folderId = 'f';
+    (tx.decks as { folderId?: string; newPerDay?: number }[])[0]!.newPerDay = 5;
     const list = await listDecks('ed');
     expect(list.shared).toEqual([
       {

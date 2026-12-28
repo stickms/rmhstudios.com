@@ -20,8 +20,8 @@ const db = vi.hoisted(() => ({
   notify: vi.fn(async (_a: unknown) => undefined),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chatMember: {
       findMany: (a: unknown) => (db.memberFind(a), Promise.resolve(db.members)),
     },

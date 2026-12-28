@@ -9,8 +9,8 @@ const h = vi.hoisted(() => ({
   findUnique: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     developerApiKey: {
       findUnique: h.findUnique,
       update: vi.fn(),

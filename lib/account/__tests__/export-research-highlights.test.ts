@@ -16,7 +16,10 @@ const findMany = vi.hoisted(() =>
       origin: 'member',
       createdAt: new Date('2026-12-14T01:00:00Z'),
       updatedAt: new Date('2026-12-14T02:00:00Z'),
-      savedWork: { workId: 'W2045435533', title: 'A Programmable Dual-RNA-Guided DNA Endonuclease in Adaptive Bacterial Immunity' },
+      savedWork: {
+        workId: 'W2045435533',
+        title: 'A Programmable Dual-RNA-Guided DNA Endonuclease in Adaptive Bacterial Immunity',
+      },
     },
   ]),
 );
@@ -28,8 +31,8 @@ const emptyModel = new Proxy(
   },
 );
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, model: string) => (model === 'researchHighlight' ? { findMany } : emptyModel) }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, model: string) => (model === 'researchHighlight' ? { findMany } : emptyModel) }),
 }));
 vi.mock('@/lib/auth', () => ({
   auth: { api: { getSession: vi.fn(async () => ({ user: { id: 'u1' }, session: { id: 's1', userId: 'u1' } })) } },

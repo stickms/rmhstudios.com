@@ -17,10 +17,10 @@ import type { MedResidence } from '../engine/types';
 import { createAdmitClient, type NormalizedAdmitStats } from './adapters/admit';
 import { SourceHaltedError, type PoliteHost } from './http';
 import { brief, closeStaleRuns, recordAliasMiss } from './run-support';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export interface AdmitInterviewsDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: PoliteHost;
   secret: string;
   shouldStop(): boolean;
@@ -68,7 +68,7 @@ export async function runAdmitInterviews(
   deps: AdmitInterviewsDeps,
   opts: { trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP' },
 ): Promise<AdmitInterviewsSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const t0 = now().getTime();
   const summary: AdmitInterviewsSummary = {
@@ -99,11 +99,11 @@ export async function runAdmitInterviews(
     return finish();
   }
 
-  await closeStaleRuns(prisma, 'ADMIT', 'interviews', now, log);
+  await closeStaleRuns(db, 'ADMIT', 'interviews', now, log);
 
   let run: { id: string };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: { source: 'ADMIT', job: 'interviews', trigger: opts.trigger, status: 'RUNNING' },
     });
   } catch (e) {
@@ -118,8 +118,8 @@ export async function runAdmitInterviews(
   let incomplete = false;
 
   try {
-    const aliases = await prisma.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
-    const active = new Set((await prisma.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
+    const aliases = await db.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
+    const active = new Set((await db.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
     const schoolBySlug = new Map(aliases.map((a) => [a.sourceKey, a.schoolId]));
     log.info(`interviews: ${aliases.length} Admit aliases, ${active.size} active schools`);
     const missed = new Set<string>();
@@ -129,7 +129,7 @@ export async function runAdmitInterviews(
       if (schoolId === undefined) {
         if (!missed.has(slug)) {
           missed.add(slug);
-          if (await recordAliasMiss(prisma, 'ADMIT', slug, now)) summary.misses++;
+          if (await recordAliasMiss(db, 'ADMIT', slug, now)) summary.misses++;
         }
         return null;
       }
@@ -186,7 +186,7 @@ export async function runAdmitInterviews(
         if (schoolId === null || seen.has(schoolId)) continue;
         seen.add(schoolId);
         try {
-          if (await writeStats(prisma, schoolId, cycleYear, now(), r)) summary.statsRows++;
+          if (await writeStats(db, schoolId, cycleYear, now(), r)) summary.statsRows++;
         } catch (e) {
           summary.statsFailed++;
           incomplete = true;
@@ -224,7 +224,7 @@ export async function runAdmitInterviews(
           continue;
         }
         try {
-          const stored = await prisma.medInterviewProfile.findFirst({
+          const stored = await db.medInterviewProfile.findFirst({
             where: { schoolId: t.schoolId, source: 'ADMIT' },
           });
           // The listed count is compared only when Admit published a total; with none, the stored profile is
@@ -241,7 +241,7 @@ export async function runAdmitInterviews(
           const questions = await client.fetchQuestions(t.slug);
           // Missing data is not zero: an absent profile or list, or an empty list over stored questions,
           // leaves the school's stored rows as they are.
-          const existing = await prisma.medInterviewQuestion.findMany({
+          const existing = await db.medInterviewQuestion.findMany({
             where: { schoolId: t.schoolId, source: 'ADMIT' },
           });
           if (profile === null || questions === null || (questions.length === 0 && existing.length > 0)) {
@@ -253,7 +253,7 @@ export async function runAdmitInterviews(
           const fresh = new Set(questions.map((q) => q.dedupeHash));
           const toCreate = questions.filter((q) => !byHash.has(q.dedupeHash));
           if (toCreate.length > 0) {
-            const res = await prisma.medInterviewQuestion.createMany({
+            const res = await db.medInterviewQuestion.createMany({
               data: toCreate.map((q) => ({
                 schoolId: t.schoolId,
                 text: q.text,
@@ -269,13 +269,13 @@ export async function runAdmitInterviews(
           for (const q of questions) {
             const prior = byHash.get(q.dedupeHash);
             if (prior && prior.votes !== q.votes) {
-              await prisma.medInterviewQuestion.update({ where: { id: prior.id }, data: { votes: q.votes } });
+              await db.medInterviewQuestion.update({ where: { id: prior.id }, data: { votes: q.votes } });
               summary.questionsUpdated++;
             }
           }
           const gone = existing.filter((q) => !fresh.has(q.dedupeHash)).map((q) => q.id);
           if (gone.length > 0) {
-            const res = await prisma.medInterviewQuestion.deleteMany({ where: { id: { in: gone } } });
+            const res = await db.medInterviewQuestion.deleteMany({ where: { id: { in: gone } } });
             summary.questionsDeleted += res.count;
           }
           // The profile goes last: it is what the 6-day skip reads, so a failed question write retries tomorrow.
@@ -289,7 +289,7 @@ export async function runAdmitInterviews(
             feedbackBefore: profile.before,
             fetchedAt: now(),
           };
-          await prisma.medInterviewProfile.upsert({
+          await db.medInterviewProfile.upsert({
             where: { schoolId_source: { schoolId: t.schoolId, source: 'ADMIT' } },
             create: { schoolId: t.schoolId, source: 'ADMIT', ...fields },
             update: fields,
@@ -321,7 +321,7 @@ export async function runAdmitInterviews(
     finish();
     const { runId: _id, status: _s, ...counters } = summary;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: { id: run.id },
         data: { status, finishedAt: now(), stats: counters, error },
       });
@@ -340,7 +340,7 @@ export async function runAdmitInterviews(
  * key). An unchanged row is not written. Returns true when something was written.
  */
 async function writeStats(
-  prisma: MedPrisma,
+  db: MedDb,
   schoolId: string,
   cycleYear: number,
   at: Date,
@@ -362,13 +362,13 @@ async function writeStats(
     nonClinicalHours: r.nonClinicalHours,
   };
   const where = { schoolId, source: 'ADMIT', residence: r.residence, program: null, cycleYear };
-  const prior = (await prisma.medSchoolStats.findFirst({ where })) as unknown as Row | null;
+  const prior = (await db.medSchoolStats.findFirst({ where })) as unknown as Row | null;
   if (!prior) {
-    await prisma.medSchoolStats.create({ data: { ...where, ...figures, sourceUpdatedAt: at } });
+    await db.medSchoolStats.create({ data: { ...where, ...figures, sourceUpdatedAt: at } });
     return true;
   }
   if (Object.entries(figures).every(([k, v]) => (prior[k] ?? null) === v)) return false;
-  await prisma.medSchoolStats.update({
+  await db.medSchoolStats.update({
     where: { id: (prior as { id: string }).id },
     data: { ...figures, sourceUpdatedAt: at },
   });

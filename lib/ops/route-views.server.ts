@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { STATIC_ROUTES, catalogRoutes } from '@/lib/sitemap';
 
@@ -36,7 +36,7 @@ export async function flushRouteViews(): Promise<void> {
   buffer.clear();
   const day = new Date().toISOString().slice(0, 10);
   try {
-    await prisma.$executeRaw`
+    await db.$executeRaw`
       INSERT INTO "route_view_day" ("route", "day", "views")
       SELECT r, ${day}::date, v FROM unnest(${batch.map(([r]) => r)}::text[], ${batch.map(([, v]) => v)}::int[]) AS t(r, v)
       ON CONFLICT ("route", "day") DO UPDATE SET "views" = "route_view_day"."views" + EXCLUDED."views"`;
@@ -61,12 +61,12 @@ export async function getRouteViews() {
 async function compute() {
   const since = new Date(Date.now() - 90 * 86_400_000);
   const [rows, first] = await Promise.all([
-    prisma.routeViewDay.groupBy({
+    db.routeViewDay.groupBy({
       by: ['route'],
       where: { day: { gte: since } },
       _sum: { views: true },
     }),
-    prisma.routeViewDay.aggregate({ _min: { day: true } }),
+    db.routeViewDay.aggregate({ _min: { day: true } }),
   ]);
   const views = new Map(rows.map((r) => [r.route, r._sum.views ?? 0]));
   const known = knownRoutes();

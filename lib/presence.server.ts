@@ -28,7 +28,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { getFollowingIds } from '@/lib/social/follow-graph.server';
 import { cached } from '@/lib/cached.server';
@@ -153,13 +153,13 @@ export async function getOnlineFriends(viewerId: string, limit = 12): Promise<On
   // Which of them follow the viewer back: `mutuals` (the default) needs it.
   // Applied in the query, before `take`, so dropped rows never eat the cap.
   // bounded: at most one follow row per id in follows.ids
-  const backEdges = await prisma.follow.findMany({
+  const backEdges = await db.follow.findMany({
     where: { followerId: { in: follows.ids }, followingId: viewerId },
     select: { followerId: true },
   });
   const mutualIds = backEdges.map((f) => f.followerId);
 
-  const online = await prisma.user.findMany({
+  const online = await db.user.findMany({
     where: onlineRowsWhere(follows, follows.ids, presenceAudienceWhere(mutualIds)),
     select: {
       ...userDisplaySelect,
@@ -175,7 +175,7 @@ export async function getOnlineFriends(viewerId: string, limit = 12): Promise<On
 
   // Active room memberships (leftAt null, room still open + public) so we can
   // show "watching together" with a join link.
-  const tubeMembers = await prisma.rmhTubeRoomMember.findMany({
+  const tubeMembers = await db.rmhTubeRoomMember.findMany({
     where: {
       userId: { in: onlineIds },
       leftAt: null,
@@ -283,14 +283,14 @@ export async function getActiveFriends(viewerId: string, limit = 20): Promise<Ac
   // against the *online* subset rather than the whole follow list, so on the Redis
   // path this is a small indexed read instead of a 5000-wide IN list.
   // bounded: at most one follow row per id in follows.ids
-  const backEdges = await prisma.follow.findMany({
+  const backEdges = await db.follow.findMany({
     where: { followerId: { in: follows.ids }, followingId: viewerId },
     select: { followerId: true },
   });
   if (backEdges.length === 0) return [];
   const mutualIds = backEdges.map((f) => f.followerId);
 
-  const online = await prisma.user.findMany({
+  const online = await db.user.findMany({
     where: onlineRowsWhere(follows, mutualIds),
     select: {
       ...userDisplaySelect,

@@ -12,7 +12,7 @@
  *
  * `COUNT(*)` is `bigint` in Postgres, so every count goes through `Number()` before it is JSON.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -50,7 +50,7 @@ export async function listRivals(userId: string): Promise<RivalsPage> {
   const excluded = [...new Set([...blocked, ...hidden])];
   const guestLike = `${GUEST_PREFIX}%`;
   const tombLike = `${TOMBSTONE_PREFIX}%`;
-  const rows = await prisma.$queryRaw<RivalRow[]>`
+  const rows = await db.$queryRaw<RivalRow[]>`
     SELECT o."userId" AS "userId",
            (ARRAY_AGG(o."id" ORDER BY m."lastUpdateAt" DESC, m."id" DESC))[1] AS "key",
            COUNT(*) AS "matches",
@@ -74,7 +74,7 @@ export async function listRivals(userId: string): Promise<RivalsPage> {
   const found = Array.isArray(rows) ? rows : [];
   if (found.length === 0) return { rivals: [] };
 
-  const userRows = await prisma.user.findMany({
+  const userRows = await db.user.findMany({
     where: { id: { in: found.map((r) => r.userId) } },
     select: { ...userChipSelect, bannedUntil: true, banReason: true },
   });
@@ -106,15 +106,15 @@ export async function listRivals(userId: string): Promise<RivalsPage> {
  * row is another listable account (never the viewer's own, a guest's, an erased member's, a blocked or hidden one).
  */
 export async function resolveRivalKey(viewerId: string, key: string): Promise<string | null> {
-  const row = await prisma.sSPlayerMatch.findUnique({ where: { id: key }, select: { matchId: true, userId: true } });
+  const row = await db.sSPlayerMatch.findUnique({ where: { id: key }, select: { matchId: true, userId: true } });
   if (!row || row.userId === viewerId || !isRivalAccountId(row.userId)) return null;
-  const mine = await prisma.sSPlayerMatch.findFirst({
+  const mine = await db.sSPlayerMatch.findFirst({
     where: { matchId: row.matchId, userId: viewerId },
     select: { id: true },
   });
   if (!mine) return null;
   const [user, { blocked, hidden }] = await Promise.all([
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: row.userId },
       select: { ...userChipSelect, bannedUntil: true, banReason: true },
     }),

@@ -162,7 +162,7 @@ export function directorEnabled(gameId: string): boolean {
  * How many rows of the board to sample.
  *
  * `GameAdapter` exposes `leaderboard(limit)` and nothing else — there is no
- * per-player read on the interface, and reaching around it into a game's Prisma
+ * per-player read on the interface, and reaching around it into a game's database
  * model would put knowledge of that model in a second file, which is exactly
  * what `adapters.server.ts` exists to prevent. So the standing is derived from
  * a bounded head sample.

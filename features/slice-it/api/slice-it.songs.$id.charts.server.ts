@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/slice-it/engine/slice-it.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { chartsForSong } from '@features/slice-it/engine/charts.server';
 
 /**
@@ -21,7 +21,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/charts', {
       // Visibility is checked on the SONG, not just the charts: a private
       // song's public chart is still a private song, and listing its charts
       // would confirm it exists to anyone who guessed the id.
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: params.id },
         select: { id: true, isPublic: true, uploadedBy: true },
       });

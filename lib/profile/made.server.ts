@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
 import { MADE_PER_KIND, type MadeItem, type MadeKind } from '@/lib/profile/made';
 
@@ -29,7 +29,7 @@ export async function madeBy(
   const isOwner = viewerId === profileUserId;
   const now = new Date();
 
-  const person = await prisma.user.findUnique({
+  const person = await db.user.findUnique({
     where: { id: profileUserId },
     select: { id: true, banReason: true, bannedUntil: true, deletionScheduledAt: true },
   });
@@ -40,7 +40,7 @@ export async function madeBy(
     if (person.deletionScheduledAt) return null;
     if (person.bannedUntil && person.bannedUntil > now) return null;
     if (viewerId) {
-      const block = await prisma.userBlock.findFirst({
+      const block = await db.userBlock.findFirst({
         where: {
           OR: [
             { blockerId: viewerId, blockedId: profileUserId },
@@ -57,7 +57,7 @@ export async function madeBy(
   const take = MADE_PER_KIND;
   const [grids, boards, decks, charts, builds, deadlockBuilds] = await Promise.all([
     want.has('connections')
-      ? prisma.connectionsGrid.findMany({
+      ? db.connectionsGrid.findMany({
           where: { authorId: profileUserId, draft: false, hidden: false },
           orderBy: { createdAt: 'desc' },
           take,
@@ -65,7 +65,7 @@ export async function madeBy(
         })
       : [],
     want.has('lights-out')
-      ? prisma.lightsOutBoard.findMany({
+      ? db.lightsOutBoard.findMany({
           where: { authorId: profileUserId, hidden: false },
           orderBy: { createdAt: 'desc' },
           take,
@@ -73,7 +73,7 @@ export async function madeBy(
         })
       : [],
     want.has('deck')
-      ? prisma.flashcardDeck.findMany({
+      ? db.flashcardDeck.findMany({
           where: { userId: profileUserId, isPublic: true, moderatedAt: null, cardCount: { gt: 0 } },
           orderBy: { createdAt: 'desc' },
           take,
@@ -81,7 +81,7 @@ export async function madeBy(
         })
       : [],
     want.has('chart')
-      ? prisma.chart.findMany({
+      ? db.chart.findMany({
           where: {
             authorId: profileUserId,
             status: { in: ['public', 'ranked'] },
@@ -93,7 +93,7 @@ export async function madeBy(
         })
       : [],
     want.has('build')
-      ? prisma.userBuild.findMany({
+      ? db.userBuild.findMany({
           where: { userId: profileUserId, visibility: 'PUBLIC', publishedAt: { not: null } },
           orderBy: { publishedAt: 'desc' },
           take,
@@ -101,7 +101,7 @@ export async function madeBy(
         })
       : [],
     want.has('deadlock-build')
-      ? prisma.deadlockBuild.findMany({
+      ? db.deadlockBuild.findMany({
           where: { ownerId: profileUserId, visibility: 'PUBLIC', moderatedAt: null },
           orderBy: { updatedAt: 'desc' },
           take,

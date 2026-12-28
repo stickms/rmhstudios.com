@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import {
   apiAuthorSelect,
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/api/v1/feed')({
           request,
           async ({ userId, json }) => {
             const { limit, cursor } = parsePage(new URL(request.url));
-            const posts = await prisma.rMHark.findMany({
+            const posts = await db.rMHark.findMany({
               where: {
                 deletedAt: null,
                 audience: 'PUBLIC',

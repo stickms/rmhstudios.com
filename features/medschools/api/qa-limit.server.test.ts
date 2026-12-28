@@ -61,13 +61,13 @@ const m = vi.hoisted(() => {
   return {
     rows,
     clock,
-    prisma: { medQaLimitRequest },
+    db: { medQaLimitRequest },
     getUserTier: vi.fn(async (): Promise<string> => 'free'),
     audit: vi.fn(async () => undefined),
     notify: vi.fn(async (..._a: unknown[]) => undefined),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: m.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: m.db }));
 vi.mock('@/lib/entitlements', () => ({ getUserTier: m.getUserTier }));
 vi.mock('@/lib/ai/budget.server', () => ({ assertAiBudget: vi.fn() }));
 vi.mock('@/lib/admin-audit.server', () => ({ logAdminAction: m.audit }));

@@ -12,7 +12,7 @@
 
 import { refusalBeside } from '@/lib/errors/codes';
 import { normalizeGifAlt } from '@/lib/feed/gif-alt';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findDm, findGroupMembership } from '@/lib/chat/chat.server';
 import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { ownsFeedImageUrl } from '@/lib/storage/keys';
@@ -95,7 +95,7 @@ export async function resolveChatTarget(userId: string, chatId: string): Promise
 }
 
 export async function listScheduledMessages(userId: string, chatId?: string): Promise<ScheduledMessageRow[]> {
-  const rows = await prisma.scheduledChatMessage.findMany({
+  const rows = await db.scheduledChatMessage.findMany({
     where: {
       senderId: userId,
       ...(chatId
@@ -191,7 +191,7 @@ export async function scheduleMessage(
 
   // Count and insert under a per-sender transaction lock, so two requests in
   // flight cannot both see 19 and both insert.
-  const created = await prisma.$transaction(async (tx) => {
+  const created = await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`scheduled-msg:${userId}`}, 0))`;
     const pending = await tx.scheduledChatMessage.count({
       where: {
@@ -235,7 +235,7 @@ export async function editScheduledMessage(
   },
   now: number = Date.now(),
 ): Promise<ScheduleResult> {
-  const existing = await prisma.scheduledChatMessage.findFirst({
+  const existing = await db.scheduledChatMessage.findFirst({
     where: {
       id,
       senderId: userId,
@@ -257,7 +257,7 @@ export async function editScheduledMessage(
   }
 
   // Only a still-pending row: the cron may have claimed it since the read above.
-  const updated = await prisma.scheduledChatMessage.updateMany({
+  const updated = await db.scheduledChatMessage.updateMany({
     where: {
       id,
       senderId: userId,
@@ -278,7 +278,7 @@ export async function editScheduledMessage(
   });
   if (updated.count === 0) return refuse(409, 'This message can no longer be changed');
 
-  const row = await prisma.scheduledChatMessage.findFirst({
+  const row = await db.scheduledChatMessage.findFirst({
     where: {
       id,
       senderId: userId,
@@ -306,7 +306,7 @@ export async function cancelScheduledMessage(
       error: string;
     }
 > {
-  const removed = await prisma.scheduledChatMessage.deleteMany({
+  const removed = await db.scheduledChatMessage.deleteMany({
     where: {
       id,
       senderId: userId,
@@ -319,7 +319,7 @@ export async function cancelScheduledMessage(
     return {
       ok: true,
     };
-  const inFlight = await prisma.scheduledChatMessage.findFirst({
+  const inFlight = await db.scheduledChatMessage.findFirst({
     where: {
       id,
       senderId: userId,
@@ -372,7 +372,7 @@ export type DeliveryOutcome =
  */
 async function deliver(row: Row): Promise<DeliveryOutcome> {
   const finishFailed = async (code: ScheduledFailCode): Promise<DeliveryOutcome> => {
-    await prisma.scheduledChatMessage.updateMany({
+    await db.scheduledChatMessage.updateMany({
       where: {
         id: row.id,
         status: 'sending',
@@ -417,7 +417,7 @@ async function deliver(row: Row): Promise<DeliveryOutcome> {
         });
   if (!sent.ok) return finishFailed(failCodeFor(sent.code));
 
-  await prisma.scheduledChatMessage.deleteMany({
+  await db.scheduledChatMessage.deleteMany({
     where: {
       id: row.id,
     },
@@ -430,7 +430,7 @@ async function deliver(row: Row): Promise<DeliveryOutcome> {
 
 /** Claim a pending row for delivery: only one caller can move it to `sending`. */
 async function claim(id: string, senderId: string | null, dueBy: Date | null): Promise<Row | null> {
-  const claimed = await prisma.scheduledChatMessage.updateMany({
+  const claimed = await db.scheduledChatMessage.updateMany({
     where: {
       id,
       status: 'pending',
@@ -455,7 +455,7 @@ async function claim(id: string, senderId: string | null, dueBy: Date | null): P
     },
   });
   if (claimed.count === 0) return null;
-  return prisma.scheduledChatMessage.findUnique({
+  return db.scheduledChatMessage.findUnique({
     where: {
       id,
     },
@@ -478,7 +478,7 @@ export type SendNowResult =
 export async function sendScheduledNow(userId: string, id: string): Promise<SendNowResult> {
   const row = await claim(id, userId, null);
   if (!row) {
-    const existing = await prisma.scheduledChatMessage.findFirst({
+    const existing = await db.scheduledChatMessage.findFirst({
       where: {
         id,
         senderId: userId,
@@ -519,7 +519,7 @@ export interface RunSummary {
  */
 export async function runDueScheduledMessages(now: Date = new Date()): Promise<RunSummary> {
   const stuckBefore = new Date(now.getTime() - STUCK_AFTER_MS);
-  await prisma.scheduledChatMessage.updateMany({
+  await db.scheduledChatMessage.updateMany({
     where: {
       status: 'sending',
       updatedAt: {
@@ -534,7 +534,7 @@ export async function runDueScheduledMessages(now: Date = new Date()): Promise<R
       failCode: 'error',
     },
   });
-  await prisma.scheduledChatMessage.updateMany({
+  await db.scheduledChatMessage.updateMany({
     where: {
       status: 'sending',
       updatedAt: {
@@ -548,7 +548,7 @@ export async function runDueScheduledMessages(now: Date = new Date()): Promise<R
       status: 'pending',
     },
   });
-  await prisma.scheduledChatMessage.deleteMany({
+  await db.scheduledChatMessage.deleteMany({
     where: {
       status: 'failed',
       updatedAt: {
@@ -557,7 +557,7 @@ export async function runDueScheduledMessages(now: Date = new Date()): Promise<R
     },
   });
 
-  const due = await prisma.scheduledChatMessage.findMany({
+  const due = await db.scheduledChatMessage.findMany({
     where: {
       status: 'pending',
       sendAt: {
@@ -602,7 +602,7 @@ export async function runDueScheduledMessages(now: Date = new Date()): Promise<R
 
 /** Everything a member has scheduled, for the account export. */
 export async function exportScheduledMessages(userId: string) {
-  const rows = await prisma.scheduledChatMessage.findMany({
+  const rows = await db.scheduledChatMessage.findMany({
     where: {
       senderId: userId,
     },

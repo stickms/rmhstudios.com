@@ -16,7 +16,7 @@
  * image is put in an item (no media column is selected), so there is nothing to describe or to cover.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SITE_URL } from '@/lib/seo';
 import type { RssItem } from '@/lib/rss';
 import { contentWarningOrNull } from '@/lib/feed/content-warning';
@@ -110,13 +110,13 @@ export interface CommunityFeed {
 
 /** The feed of a public community, or null for a missing or private one (the route answers 404 for both). */
 export async function communityFeed(slug: string, now: Date = new Date()): Promise<CommunityFeed | null> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: { slug },
     select: { id: true, slug: true, name: true, description: true, isPrivate: true },
   });
   if (!community || community.isPrivate) return null;
 
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: communityFeedWhere(community.id, now),
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: COMMUNITY_FEED_LIMIT,

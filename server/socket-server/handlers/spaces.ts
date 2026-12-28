@@ -30,7 +30,7 @@
 
 import type { Server, Socket } from 'socket.io';
 import { Db } from '@/lib/db';
-import { getPrismaClient } from '../prisma-client';
+import { getDb } from '../db-client';
 import { logger } from '../logger';
 import { checkRateLimit } from '../rate-limit';
 import { sanitizeString } from '../utils';
@@ -51,7 +51,7 @@ function spaceStatus(status: string): 'SCHEDULED' | 'LIVE' | 'ENDED' {
 const SLOW = slowModeEvents('space');
 // S3: host-set slow mode + raid protection, one gate per live space.
 const slowMode = new RoomSlowMode(async (userId) => {
-  const row = await getPrismaClient().user.findUnique({
+  const row = await getDb().user.findUnique({
     where: {
       id: userId,
     },
@@ -117,8 +117,8 @@ async function ensureSpace(spaceId: string): Promise<LiveSpace | null> {
   const cached = spaces.get(spaceId);
   if (cached) return cached.status === 'ENDED' ? null : cached;
 
-  const prisma = getPrismaClient();
-  const row = await prisma.groupCall
+  const db = getDb();
+  const row = await db.groupCall
     .findFirst({
       where: {
         id: spaceId,
@@ -168,7 +168,7 @@ async function ensureSpace(spaceId: string): Promise<LiveSpace | null> {
 async function mayJoinSpace(space: LiveSpace, userId: string): Promise<boolean> {
   if (!space.privateCommunityId) return true;
   if (!userId) return false;
-  const member = await getPrismaClient()
+  const member = await getDb()
     .communityMember.findUnique({
       where: {
         communityId_userId: {
@@ -298,7 +298,7 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
     // s14-17: a member a moderator timed out of "Messages and chats" cannot
     // write here either (the line is broadcast and, with recordChat, saved to
     // the public transcript). Before slow mode, so a refused line costs no cooldown.
-    const restricted = await isMemberRestricted(getPrismaClient(), userId, 'message', (err) =>
+    const restricted = await isMemberRestricted(getDb(), userId, 'message', (err) =>
       logger.error({ event: 'restriction_check_failed', userId, error: String(err) }),
     );
     if (restricted) {
@@ -331,8 +331,8 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
 
     // Persist to the transcript (fire-and-forget) only when the host opted in.
     if (space.recordChat) {
-      const prisma = getPrismaClient();
-      prisma.groupCallMessage
+      const db = getDb();
+      db.groupCallMessage
         .create({
           data: {
             callId: spaceId,
@@ -405,8 +405,8 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
 
     // Persist the pinned choice (fire-and-forget). JsonNull clears the column
     // on unpin so a hub restart doesn't reload a stale pin.
-    const prisma = getPrismaClient();
-    prisma.groupCall
+    const db = getDb();
+    db.groupCall
       .update({
         where: {
           id: spaceId,
@@ -447,8 +447,8 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
     // The room's voice ends with the room: one room, one end.
     closeAdoptedRoom(io, spaceId);
 
-    const prisma = getPrismaClient();
-    prisma.groupCall
+    const db = getDb();
+    db.groupCall
       .update({
         where: {
           id: spaceId,

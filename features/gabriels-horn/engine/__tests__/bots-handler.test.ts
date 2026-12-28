@@ -23,8 +23,8 @@ const db = vi.hoisted(() => ({
   readUpsert: vi.fn(async () => ({})),
 }));
 
-vi.mock('../../../../server/socket-server/prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../../../../server/socket-server/db-client', () => ({
+  getDb: () => ({
     gabrielsHornPlayer: {
       findMany: db.playerFindMany,
       create: db.playerCreate,
@@ -34,7 +34,7 @@ vi.mock('../../../../server/socket-server/prisma-client', () => ({
       upsert: db.readUpsert,
     },
   }),
-  disconnectPrisma: async () => {},
+  disconnectDb: async () => {},
 }));
 
 // Wraps the real decision function so a test can see exactly what a bot was handed.

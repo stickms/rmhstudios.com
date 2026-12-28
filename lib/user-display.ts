@@ -1,5 +1,5 @@
 /**
- * Shared Prisma select and resolver for user display data.
+ * Shared database select and resolver for user display data.
  * Resolves custom profile fields (displayName, customImage) with
  * fallback to User model fields (name, image from Discord OAuth).
  * Also joins equipped shop cosmetics so names/avatars render with their
@@ -30,7 +30,7 @@ import { resolveEquippedCosmetics, type EquippedCosmetics } from '@/lib/shop/equ
  * | `userProfileSelect`  | profile headers — adds the denormalized counts + join date |
  *
  * All three are `as const satisfies Db.Select<'user'>`: `as const` keeps the
- * literal `true`s that Prisma's `GetPayload` needs to infer a result type, and
+ * literal `true`s that the query layer's `GetPayload` needs to infer a result type, and
  * `satisfies` catches a field renamed in the schema at compile time instead of
  * at query time.
  */

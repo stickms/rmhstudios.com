@@ -25,8 +25,8 @@
 
 // Relative, never `@/`: this module is bundled into the socket hub
 // (server/CLAUDE.md gotcha 7). `escrow-core` imports no client and no `.server`
-// module, so the read runs on the hub's own Prisma client.
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+// module, so the read runs on the hub's own database client.
+import { getDb } from '../../../server/socket-server/db-client';
 import { readSettledKeys } from '../../../lib/economy/escrow-core';
 import type { StakeFate, StakeKeys } from './stake-keys';
 
@@ -41,7 +41,7 @@ export async function readStakeFates(keys: StakeKeys, stakeIds: Iterable<string>
   // No ids, no query: `readSettledKeys` returns [] for an empty map without
   // touching the client.
   if (byKey.size === 0) return fates;
-  for (const [stakeId, fate] of await readSettledKeys(getPrismaClient(), byKey)) {
+  for (const [stakeId, fate] of await readSettledKeys(getDb(), byKey)) {
     fates.set(stakeId, fate);
   }
   return fates;

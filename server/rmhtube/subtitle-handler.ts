@@ -12,7 +12,7 @@ import { C2S, S2C } from '../../lib/rmhtube/events';
 import { SubtitleAddSchema, SubtitleRemoveSchema } from '../../lib/rmhtube/schemas';
 import { addSubtitle, removeSubtitle, type SubtitleFailure } from '../../lib/rmhtube/subtitles.server';
 import { logger } from './logger';
-import { getPrismaClient } from './prisma-client';
+import { getDb } from './db-client';
 import { validated } from './schemas';
 import type { RoomManager } from './room-manager';
 import type { QueueItem, RmhTubeRoom } from './types';
@@ -55,7 +55,7 @@ export function registerSubtitleHandlers(socket: Socket, roomManager: RoomManage
       // Cheap in-memory refusal first; the database call checks again (membership, adder, the cap of three).
       if (item.addedBy !== userId && room.hostUserId !== userId) return refuse('forbidden');
       if (item.live) return refuse('live');
-      void addSubtitle(getPrismaClient(), {
+      void addSubtitle(getDb(), {
         roomId: room.id,
         itemId: item.id,
         userId,
@@ -89,7 +89,7 @@ export function registerSubtitleHandlers(socket: Socket, roomManager: RoomManage
       const userId = s.data.userId as string;
       const room = roomManager.getRoomForUser(userId);
       if (!room) return;
-      void removeSubtitle(getPrismaClient(), { roomId: room.id, subtitleId: p.subtitleId, userId })
+      void removeSubtitle(getDb(), { roomId: room.id, subtitleId: p.subtitleId, userId })
         .then((result) => {
           if (!result.ok) return refuse(result.reason);
           const item = findItem(room, result.queueItemId);

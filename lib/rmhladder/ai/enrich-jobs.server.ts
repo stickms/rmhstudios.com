@@ -1,11 +1,11 @@
-import { ensureCachedJobProfile, type JobProfilePrisma } from './job-profile.server';
+import { ensureCachedJobProfile, type JobProfileDb } from './job-profile.server';
 import { ladderAiProviderConfigured, type LadderAiProviderName } from './provider.server';
 import { catalogJobWhere } from '../own-jobs';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural Prisma boundary
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural the database boundary
 type AnyRow = Record<string, any>;
 
-export interface JobEnrichmentPrisma extends JobProfilePrisma {
+export interface JobEnrichmentDb extends JobProfileDb {
   ladderJob: {
     findMany(args: AnyRow): Promise<AnyRow[]>;
   };
@@ -23,7 +23,7 @@ export interface JobEnrichmentResult {
  * fan-out across users. Missing provider credentials are an expected no-op.
  */
 export async function enrichRecentLadderJobs(
-  prisma: JobEnrichmentPrisma,
+  db: JobEnrichmentDb,
   options: { limit?: number; provider?: LadderAiProviderName } = {},
 ): Promise<JobEnrichmentResult> {
   const provider =
@@ -42,7 +42,7 @@ export async function enrichRecentLadderJobs(
     company: { enabled: true },
   };
   const [pending, recentlyChanged] = await Promise.all([
-    prisma.ladderJob.findMany({
+    db.ladderJob.findMany({
       where: {
         ...baseWhere,
         OR: [{ profile: { is: null } }, { profile: { is: { provider: 'deterministic' } } }],
@@ -52,7 +52,7 @@ export async function enrichRecentLadderJobs(
       orderBy: [{ profile: { updatedAt: 'asc' } }, { discoveredAt: 'asc' }],
       take: limit * 4,
     }),
-    prisma.ladderJob.findMany({
+    db.ladderJob.findMany({
       where: baseWhere,
       include: { company: true },
       // The scraper stamps lastSeenAt in the write that changes a job, so it is the freshest-change order.
@@ -68,7 +68,7 @@ export async function enrichRecentLadderJobs(
   for (const job of jobs) {
     try {
       await ensureCachedJobProfile(
-        prisma,
+        db,
         {
           id: job.id as string,
           title: job.title as string,

@@ -7,13 +7,13 @@
  * generation, so a rebuild already running elsewhere cannot put the old list back); other viewers'
  * cached friends lists expire within 30 s.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dropLearnerBoardCaches } from './board-cache.server';
 import { readSocial, type MusicSocialPrefs } from './prefs';
 
 /** The learner's switches; never creates a row. */
 export async function getMusicSocial(userId: string): Promise<MusicSocialPrefs> {
-  const row = await prisma.musicSocial.findUnique({
+  const row = await db.musicSocial.findUnique({
     where: {
       userId,
     },
@@ -40,7 +40,7 @@ export async function setMusicSocial(
   } = {};
   if (patch.board !== undefined) data.board = patch.board;
   if (patch.friends !== undefined) data.friends = patch.friends;
-  const row = await prisma.musicSocial.upsert({
+  const row = await db.musicSocial.upsert({
     where: {
       userId,
     },

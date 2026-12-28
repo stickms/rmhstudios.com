@@ -33,8 +33,8 @@ class FakeGiftError extends Error {
   }
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     giftExchange: {
       findUnique: async () => ({
         kind: 'GIFT',

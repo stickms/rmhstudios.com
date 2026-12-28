@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lruL1 } from '@/lib/cached.server';
 import { getObject, getObjectRange, getObjectStream } from '@/lib/storage/s3.server';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -84,7 +84,7 @@ export const Route = createFileRoute('/api/library/file/$id')({
           hidden: boolean;
         } | null;
         try {
-          doc = await prisma.libraryDocument.findUnique({
+          doc = await db.libraryDocument.findUnique({
             where: { id },
             select: { format: true, pdfKey: true, sizeBytes: true, hidden: true },
           });

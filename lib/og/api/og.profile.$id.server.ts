@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUserDisplay } from '@/lib/user-display';
 import { renderProfileOgImage } from '@/lib/og/profile-image.server';
 
@@ -24,8 +24,8 @@ export const route = apiRoute('/api/og/profile/$id', {
     } as const;
 
     const user =
-      (await prisma.user.findUnique({ where: { handle: id }, select })) ??
-      (await prisma.user.findUnique({ where: { id }, select }));
+      (await db.user.findUnique({ where: { handle: id }, select })) ??
+      (await db.user.findUnique({ where: { id }, select }));
 
     // An account in its deletion grace period is hidden at once, like its profile page.
     if (!user || user.deletionScheduledAt) {
@@ -33,7 +33,7 @@ export const route = apiRoute('/api/og/profile/$id', {
     }
 
     const resolved = resolveUserDisplay(user);
-    const postCount = await prisma.rMHark.count({
+    const postCount = await db.rMHark.count({
       where: { userId: user.id, deletedAt: null },
     });
 

@@ -11,14 +11,14 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   return new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 import { exportAwayMessage } from '@/lib/messages/away.server';
@@ -26,7 +26,7 @@ import { exportAwayMessage } from '@/lib/messages/away.server';
 describe('anonymizeAccount (away message)', () => {
   it('deletes the away message and its reply markers', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const markers = tx.find((o) => o.model === 'awayReplySent' && o.method === 'deleteMany');
     expect(markers?.args).toEqual({ where: { away: { userId: 'user-1' } } });
     const away = tx.find((o) => o.model === 'awayMessage' && o.method === 'deleteMany');
@@ -37,7 +37,7 @@ describe('anonymizeAccount (away message)', () => {
 describe('exportAwayMessage', () => {
   it('returns the text and dates, or null when none is set', async () => {
     const find = vi.fn();
-    (prismaMock as Record<string, unknown>)['awayMessage'] = { findUnique: find };
+    (dbMock as Record<string, unknown>)['awayMessage'] = { findUnique: find };
     find.mockResolvedValueOnce(null);
     expect(await exportAwayMessage('u')).toBeNull();
     find.mockResolvedValueOnce({

@@ -5,11 +5,11 @@
  * public again; the stamp is what the readers check as well, so a persona answers 404 to every member but its owner.
  * The owner keeps it and can still chat with it.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Take a persona down. Idempotent: a persona already taken down keeps its first stamp. Returns whether this call did it. */
 export async function moderatePersona(personaId: string, now: Date = new Date()): Promise<boolean> {
-  const done = await prisma.aiPersona.updateMany({
+  const done = await db.aiPersona.updateMany({
     where: { id: personaId, moderatedAt: null },
     data: { moderatedAt: now, isPublic: false },
   });
@@ -27,7 +27,7 @@ export function personaVisibleTo(
 
 /** The owner of a persona a member may report: a public one that has not been taken down. Otherwise `null`. */
 export async function personaReportAuthor(personaId: string): Promise<string | null> {
-  const row = await prisma.aiPersona.findUnique({
+  const row = await db.aiPersona.findUnique({
     where: { id: personaId },
     select: { ownerId: true, isPublic: true, moderatedAt: true },
   });
@@ -42,7 +42,7 @@ export async function personaReportTexts(
   ids: readonly string[],
 ): Promise<Map<string, { name: string; systemPrompt: string }>> {
   if (ids.length === 0) return new Map();
-  const rows = await prisma.aiPersona.findMany({
+  const rows = await db.aiPersona.findMany({
     where: { id: { in: [...ids] } },
     select: { id: true, name: true, systemPrompt: true },
   });

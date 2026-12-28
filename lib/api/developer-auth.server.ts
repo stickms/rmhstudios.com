@@ -14,7 +14,7 @@
  */
 
 import { createHash, randomBytes } from 'crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getUserTier, hasApiAccess, type Tier } from '@/lib/entitlements';
 import { getActiveBan } from '@/lib/admin-audit.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
@@ -89,7 +89,7 @@ function extractKey(request: Request): string | null {
  * never marks the key used.
  */
 export function touchApiKeyLastUsed(keyId: string): void {
-  prisma.developerApiKey.update({ where: { id: keyId }, data: { lastUsedAt: new Date() } }).catch(() => {});
+  db.developerApiKey.update({ where: { id: keyId }, data: { lastUsedAt: new Date() } }).catch(() => {});
 }
 
 /**
@@ -105,7 +105,7 @@ export async function authenticateApiKey(request: Request): Promise<ApiAuthSucce
     return { ok: false, status: 401, code: 'invalid_key', message: 'Malformed API key.' };
   }
 
-  const record = await prisma.developerApiKey.findUnique({
+  const record = await db.developerApiKey.findUnique({
     where: { hashedKey: hashApiKey(plaintext) },
     select: {
       id: true,

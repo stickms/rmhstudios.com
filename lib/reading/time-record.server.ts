@@ -5,7 +5,7 @@
  * jobs bundle) must not pull in.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { addDays } from '@/lib/calendar/tz';
 import { getBook } from '@/lib/library/library.server';
@@ -47,7 +47,7 @@ export async function recordReadingTime(
   },
   now: Date = new Date(),
 ): Promise<RecordResult> {
-  const prefs = await prisma.readingPrefs.findUnique({
+  const prefs = await db.readingPrefs.findUnique({
     where: {
       userId,
     },
@@ -69,7 +69,7 @@ export async function recordReadingTime(
     };
   }
   const day = dayKeyFor(now, input.tz);
-  const recorded = await prisma.$transaction(async (tx) => {
+  const recorded = await db.$transaction(async (tx) => {
     await lockKey(tx, `reading-time:${userId}:${day}`);
     const used =
       (
@@ -127,7 +127,7 @@ async function titlesFor(
   const news = keysOf('news');
   const [posts, articles, books] = await Promise.all([
     blog.length
-      ? prisma.blogPost.findMany({
+      ? db.blogPost.findMany({
           // A Log taken back to draft keeps its minutes but no longer shows its title (s03-05).
           where: {
             slug: {
@@ -142,7 +142,7 @@ async function titlesFor(
         })
       : [],
     news.length
-      ? prisma.newsArticle.findMany({
+      ? db.newsArticle.findMany({
           where: {
             slug: {
               in: news,
@@ -177,7 +177,7 @@ export async function readingTimeSummary(
   const monthStart = `${today.slice(0, 7)}-01`;
   const [prefs, perDay, perDoc] = await Promise.all([
     getTimePrefs(userId),
-    prisma.readingTimeDay.groupBy({
+    db.readingTimeDay.groupBy({
       by: ['day'],
       where: {
         userId,
@@ -190,7 +190,7 @@ export async function readingTimeSummary(
         seconds: true,
       },
     }),
-    prisma.readingTimeDay.groupBy({
+    db.readingTimeDay.groupBy({
       by: ['docKind', 'docKey'],
       where: {
         userId,

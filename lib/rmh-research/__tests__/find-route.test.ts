@@ -25,7 +25,7 @@ vi.mock('@/lib/rmh-research/scholar/find/resolve.server', async (orig) => {
   return { ...real, resolve: (input: Parameters<typeof real.resolve>[0]) => real.resolve(shortDeadline.ms === undefined ? input : { ...input, deadlineMs: shortDeadline.ms }) };
 });
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => null) } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {}, prismaRead: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {}, dbRead: {} }));
 vi.mock('@/lib/rmh-research/scholar/openalex.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rmh-research/scholar/openalex.server')>()),
   oaGet: m.oaGet,

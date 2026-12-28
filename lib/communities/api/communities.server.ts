@@ -2,7 +2,7 @@ import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/communities/communities.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listCommunities } from '@/lib/communities/directory.server';
 import { createCommunityBody } from '@/lib/communities/communities-schema';
 
@@ -43,11 +43,11 @@ export const route = apiRoute('/api/communities', {
       let slug = slugify(body.name);
       if (!slug) return Response.json({ error: 'Invalid name' }, { status: 400 });
       // Ensure uniqueness.
-      if (await prisma.community.findUnique({ where: { slug }, select: { id: true } })) {
+      if (await db.community.findUnique({ where: { slug }, select: { id: true } })) {
         slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
       }
 
-      const community = await prisma.community.create({
+      const community = await db.community.create({
         data: {
           slug,
           name: body.name.trim(),

@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import { ENEMIES } from '@features/altair/engine/data/enemies';
@@ -60,7 +60,7 @@ export const route = apiRoute('/api/altair/score', {
       // Get username from auth session
       const username = (user.name || user.username || 'Player').slice(0, 32);
 
-      const existingProfile = await prisma.altairPlayer.findUnique({ where: { userId } });
+      const existingProfile = await db.altairPlayer.findUnique({ where: { userId } });
 
       // LEGACY intake. Current clients never call this: their runs are replayed server-side and the
       // leaderboard rows are written from the replay (features/altair/engine/solo/persist.server.ts). What still
@@ -83,7 +83,7 @@ export const route = apiRoute('/api/altair/score', {
       }
 
       if (existingProfile) {
-        await prisma.altairPlayer.update({
+        await db.altairPlayer.update({
           where: { id: existingProfile.id },
           data: {
             bestTime: Math.max(existingProfile.bestTime, timeSurvived),
@@ -101,7 +101,7 @@ export const route = apiRoute('/api/altair/score', {
       }
 
       // Create new
-      await prisma.altairPlayer.create({
+      await db.altairPlayer.create({
         data: {
           userId,
           username,

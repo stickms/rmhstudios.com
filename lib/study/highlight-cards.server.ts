@@ -5,7 +5,7 @@
  * request, only checked against the stored highlight, and the card is built from the stored text by the pure module.
  */
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { documentTitles } from '@/lib/reading/highlights.server';
 import { insertCards, lockDeckCards, type EditResult } from '@/lib/study/deck-editor.server';
 import { rowsFor, validateCard, type CardInput } from '@/lib/study/card-types';
@@ -34,7 +34,7 @@ export async function createCardsFromHighlights(
 ): Promise<EditResult<HighlightCardsMade>> {
   if (items.length === 0 || items.length > MAX_HIGHLIGHT_CARD_BATCH) return INVALID;
   const ids = [...new Set(items.map((i) => i.highlightId))];
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockDeckCards(tx, deckId);
     const deck = await tx.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: { id: true } });
     if (!deck) return NOT_FOUND;

@@ -1,7 +1,7 @@
 /**
  * Your standing in a ranked season (sprint 13 #13): the database half.
  *
- * Prisma is a small fake that applies the `where`, `orderBy` and `take` the code sends, so the place is counted from
+ * the database is a small fake that applies the `where`, `orderBy` and `take` the code sends, so the place is counted from
  * the same rows `getLadder` ranks.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,11 +51,11 @@ const model = {
   count: async (args: { where: Where }) => state.rows.filter((r) => matches(r, args.where)).length,
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
+vi.mock('@/lib/db.server', () => ({
+  get db() {
     return { rankedSeasonRating: model };
   },
-  get prismaRead() {
+  get dbRead() {
     return { rankedSeasonRating: model };
   },
 }));

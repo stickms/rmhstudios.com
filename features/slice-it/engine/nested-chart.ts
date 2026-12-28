@@ -10,7 +10,7 @@
  * Two things live here, and they are deliberately independent:
  *
  *  1. {@link trimToDifficulty} — a wire-level trim that works on charts already
- *     in the database. The win is on the wire, not in the query: Prisma cannot
+ *     in the database. The win is on the wire, not in the query: the query layer cannot
  *     `select` inside a Json column, so the read is unchanged and the response
  *     shrinks. This is the one that helps today.
  *  2. {@link packNested} / {@link unpackNested} — the representation that makes

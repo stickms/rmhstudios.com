@@ -8,7 +8,7 @@ import {
   postAchievementTipApi,
   voteAchievementTipApi,
 } from '@/lib/arcade/arcade.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
 
@@ -33,7 +33,7 @@ export const route = apiRoute('/api/arcade/tips', {
     async ({ userId, query }) => {
       if (!known(query.achievementId)) return notFound('Unknown achievement');
       // Other players see only tips no moderator removed; the author also sees their own, marked removed (s14-08).
-      const rows = await prisma.achievementTip.findMany({
+      const rows = await db.achievementTip.findMany({
         where: {
           achievementId: query.achievementId,
           OR: [{ moderatedAt: null }, ...(userId ? [{ userId }] : [])],
@@ -70,7 +70,7 @@ export const route = apiRoute('/api/arcade/tips', {
       const restricted = await restrictionResponse(userId, 'comment');
       if (restricted) return restricted;
       if (!known(body.achievementId)) return notFound('Unknown achievement');
-      const mine = await prisma.achievementTip.count({
+      const mine = await db.achievementTip.count({
         where: { userId, achievementId: body.achievementId },
       });
       if (mine >= 3) {
@@ -79,7 +79,7 @@ export const route = apiRoute('/api/arcade/tips', {
           { status: 409 },
         );
       }
-      const tip = await prisma.achievementTip.create({
+      const tip = await db.achievementTip.create({
         data: { userId, achievementId: body.achievementId, body: body.body },
         select: { id: true },
       });
@@ -90,7 +90,7 @@ export const route = apiRoute('/api/arcade/tips', {
     voteAchievementTipApi,
     { rateLimit: 'write', body: voteBody },
     async ({ userId, body }) => {
-      const tip = await prisma.achievementTip.findUnique({
+      const tip = await db.achievementTip.findUnique({
         where: { id: body.tipId },
         select: { userId: true, moderatedAt: true },
       });
@@ -100,7 +100,7 @@ export const route = apiRoute('/api/arcade/tips', {
         return Response.json({ error: "You can't vote on your own tip." }, { status: 409 });
       }
       const key = { tipId_userId: { tipId: body.tipId, userId } };
-      const voted = await prisma.$transaction(async (tx) => {
+      const voted = await db.$transaction(async (tx) => {
         const existing = await tx.achievementTipVote.findUnique({ where: key });
         if (existing) {
           await tx.achievementTipVote.delete({ where: key });

@@ -1,6 +1,6 @@
 /**
  * Bug reports on user builds (s10-09), the pure half: statuses and which moves are allowed, limits, who may do what to
- * an issue, and what a reader sees of one. Client-safe: no Prisma, no server imports, no zod.
+ * an issue, and what a reader sees of one. Client-safe: no database, no server imports, no zod.
  */
 
 export const ISSUE_TITLE_MAX = 120;

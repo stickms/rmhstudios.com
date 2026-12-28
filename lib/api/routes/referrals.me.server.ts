@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { getMyReferralApi } from '@/lib/referrals.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getOrCreateReferralCode, REFERRAL_REWARD } from '@/lib/referrals.server';
 
 /**
@@ -13,8 +13,8 @@ export const route = apiRoute('/api/referrals/me', {
     const userId = session.user.id;
     const [code, invited, rewarded] = await Promise.all([
       getOrCreateReferralCode(userId),
-      prisma.referral.count({ where: { referrerId: userId } }),
-      prisma.referral.count({ where: { referrerId: userId, rewardedAt: { not: null } } }),
+      db.referral.count({ where: { referrerId: userId } }),
+      db.referral.count({ where: { referrerId: userId, rewardedAt: { not: null } } }),
     ]);
     const origin = new URL(request.url).origin;
     return {

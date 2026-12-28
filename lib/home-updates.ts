@@ -10,7 +10,7 @@
  *   game, app   the catalog entries a deployed commit added (the note's `catalogIds`)
  *   announcement the live sitewide announcement (the "What's new" popup's post), and posts announced in the last weeks
  *
- * Isomorphic: no prisma, no zod (the home route's client chunk imports the types).
+ * Isomorphic: no db, no zod (the home route's client chunk imports the types).
  */
 
 export type HomeUpdateKind = 'patch' | 'game' | 'app' | 'announcement';

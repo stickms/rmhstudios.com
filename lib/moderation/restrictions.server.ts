@@ -7,7 +7,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { createNotification } from '@/lib/notifications.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
@@ -40,7 +40,7 @@ const restrictionsKey = (userId: string) => `feature-restrictions:${userId}`;
  */
 async function activeRows(userId: string): Promise<ActiveRestrictionRow[]> {
   const rows = await cached<ActiveRestrictionRow[]>(restrictionsKey(userId), RESTRICTIONS_TTL_MS, async () => {
-    const found = await prisma.featureRestriction.findMany({
+    const found = await db.featureRestriction.findMany({
       where: activeRestrictionWhere(userId),
       select: {
         feature: true,
@@ -140,7 +140,7 @@ function toView(
 
 /** Every restriction on a user, newest first (history included). */
 export async function listRestrictions(userId: string): Promise<FeatureRestrictionView[]> {
-  const rows = await prisma.featureRestriction.findMany({
+  const rows = await db.featureRestriction.findMany({
     where: {
       userId,
     },
@@ -170,7 +170,7 @@ export async function restrictFeature(input: {
   durationDays: number | null;
 }): Promise<FeatureRestrictionView> {
   const expiresAt = input.durationDays != null ? new Date(Date.now() + input.durationDays * 24 * 60 * 60 * 1000) : null;
-  const row = await prisma.featureRestriction.create({
+  const row = await db.featureRestriction.create({
     data: {
       userId: input.userId,
       adminId: input.adminId,
@@ -214,7 +214,7 @@ export async function liftRestriction(input: { id: string; adminId: string }): P
   lifted: boolean;
   userId: string | null;
 }> {
-  const row = await prisma.featureRestriction.findUnique({
+  const row = await db.featureRestriction.findUnique({
     where: {
       id: input.id,
     },
@@ -228,7 +228,7 @@ export async function liftRestriction(input: { id: string; adminId: string }): P
       lifted: false,
       userId: null,
     };
-  const { count } = await prisma.featureRestriction.updateMany({
+  const { count } = await db.featureRestriction.updateMany({
     where: {
       id: input.id,
       liftedAt: null,

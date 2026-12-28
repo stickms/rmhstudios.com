@@ -12,12 +12,12 @@
  */
 import type { Db } from '@/lib/db';
 import type { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { RATE_LIMIT_POLICIES, rateLimit } from '@/lib/rate-limit';
 import { JobNotFoundError, deadlineToDay, ownerOrCatalogJobWhere } from '@/lib/rmhladder/own-jobs';
 import { ownJobBody, type OwnJobBody } from '@/lib/rmhladder/own-jobs-schema';
 import { createOwnJob } from '@/lib/rmhladder/own-jobs.server';
-import { updateApplication, type ActionsPrisma, type ApplicationPatch } from '@/lib/rmhladder/server/actions';
+import { updateApplication, type ActionsDb, type ApplicationPatch } from '@/lib/rmhladder/server/actions';
 import {
   createOwnJobBody,
   decodeApplicationCursor,
@@ -160,7 +160,7 @@ export async function listApplicationsForKey(
       ? { OR: [{ updatedAt: { lt: new Date(cur.ms) } }, { updatedAt: new Date(cur.ms), id: { lt: cur.id } }] }
       : {}),
   } satisfies Db.Where<'ladderApplication'>;
-  const rows = await prisma.ladderApplication.findMany({
+  const rows = await db.ladderApplication.findMany({
     where,
     orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
     take: q.limit + 1,
@@ -177,12 +177,12 @@ export async function listApplicationsForKey(
 
 /** One of the key owner's applications with its newest events; `null` for anyone else's or one that does not exist. */
 export async function getApplicationForKey(userId: string, id: string): Promise<LadderApplicationDetailV1 | null> {
-  const row = await prisma.ladderApplication.findFirst({
+  const row = await db.ladderApplication.findFirst({
     where: { id, userId, job: ownerOrCatalogJobWhere(userId) },
     select: applicationSelect,
   });
   if (!row) return null;
-  const events = await prisma.ladderApplicationEvent.findMany({
+  const events = await db.ladderApplicationEvent.findMany({
     where: { applicationId: row.id, userId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: EVENT_LIMIT,
@@ -213,13 +213,13 @@ export async function patchApplicationForKey(
   id: string,
   body: PatchApplicationBody,
 ): Promise<PatchResult> {
-  const own = await prisma.ladderApplication.findFirst({
+  const own = await db.ladderApplication.findFirst({
     where: { id, userId, job: ownerOrCatalogJobWhere(userId) },
     select: { jobId: true },
   });
   if (!own) return { ok: false, reason: 'not_found' };
   try {
-    await updateApplication(prisma as unknown as ActionsPrisma, userId, own.jobId, toSitePatch(body));
+    await updateApplication(db as unknown as ActionsDb, userId, own.jobId, toSitePatch(body));
   } catch (e) {
     // Never echo the caught error: a missing job is a 404, anything the site's validation refuses is a 400.
     return { ok: false, reason: e instanceof JobNotFoundError ? 'not_found' : 'invalid' };

@@ -1,7 +1,7 @@
 /**
  * The admin speedrun review queue's contracts and row types (sprint 10, feature 16).
  *
- * Client-safe: every type is `import type`, nothing here touches Prisma. The page (`/admin/speedruns`) renders
+ * Client-safe: every type is `import type`, nothing here touches the database. The page (`/admin/speedruns`) renders
  * {@link SpeedrunQueueRow}s; the server module that fills them is `lib/speedrun/review-queue.server.ts`.
  */
 import { endpoint } from '@/lib/contract/endpoint';

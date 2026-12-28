@@ -1,6 +1,6 @@
 /**
  * `GET /api/v1/me/decks/{id}/review` and `POST /api/v1/me/decks/{id}/cards/{cardId}/review` (s12-12), driven through
- * the real developer-API wrapper, the real queue and the real `reviewCard` on a stand-in Prisma: the explicit
+ * the real developer-API wrapper, the real queue and the real `reviewCard` on a stand-in database: the explicit
  * `write:study-reviews` scope (no wildcard and no `write:study` grades), no quest or XP from an API grade, the
  * 120-a-minute ceiling per key owner, a card of another deck or an unreadable deck is 404, a suspended card is 409,
  * a retried `Idempotency-Key` grades once, no card sound in any response, and the deck's pace limits new cards.
@@ -49,8 +49,8 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/lib/study/review-log.server', () => ({ saveReview: h.saveReview }));
 vi.mock('@/lib/quests/engine.server', () => ({ recordStudyReview: h.recordStudyReview }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     flashcardDeck: {
       findUnique: vi.fn(async (a: { where: { id: string } }) => h.decks.get(a.where.id) ?? null),
     },

@@ -7,7 +7,7 @@
  * request rather than risk overspending the (small) xAI credit balance.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const DEFAULT_DAILY_CAP = 50;
 
@@ -68,7 +68,7 @@ export function tryConsumeUserImageBudget(userId: string): Promise<boolean> {
  */
 export async function releaseUserImageBudget(userId: string): Promise<void> {
   try {
-    await prisma.imageGenBudget.updateMany({
+    await db.imageGenBudget.updateMany({
       where: { day: userBudgetKey(userId), count: { gt: 0 } },
       data: { count: { decrement: 1 } },
     });
@@ -80,7 +80,7 @@ export async function releaseUserImageBudget(userId: string): Promise<void> {
 async function reserve(day: string, cap: number): Promise<boolean> {
   try {
     // Ensure today's row exists (no-op update if present)...
-    await prisma.imageGenBudget.upsert({
+    await db.imageGenBudget.upsert({
       where: { day },
       create: { day, count: 0 },
       update: {},
@@ -88,7 +88,7 @@ async function reserve(day: string, cap: number): Promise<boolean> {
     // ...then conditionally increment ONLY while under cap. updateMany returns
     // the number of rows it changed: 1 => we were under cap and reserved a
     // slot; 0 => already at cap.
-    const res = await prisma.imageGenBudget.updateMany({
+    const res = await db.imageGenBudget.updateMany({
       where: { day, count: { lt: cap } },
       data: { count: { increment: 1 } },
     });

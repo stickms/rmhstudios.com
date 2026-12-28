@@ -2,7 +2,7 @@
  * The "Friends online" list (`getOnlineFriends`, POST /api/pulse want:['friends']) honours each person's presence
  * audience: following is open, so `mutuals` (the default, and what a user with no profile row gets) needs the
  * person to follow the viewer back; `followers` admits any follower; `nobody` no one. Presence detail off hides the
- * RMHTube room. Prisma is a small in-memory fake that evaluates the where-clause the function builds.
+ * RMHTube room. The database is a small in-memory fake that evaluates the where-clause the function builds.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -33,7 +33,7 @@ const db = vi.hoisted(() => ({
   tube: [] as { userId: string; roomId: string }[],
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   type Where = Record<string, unknown>;
   const matches = (where: Where | undefined, row: Record<string, unknown> | null): boolean => {
     if (!where) return true;
@@ -52,7 +52,7 @@ vi.mock('@/lib/prisma.server', () => {
     });
   };
   return {
-    prisma: {
+    db: {
       follow: {
         findMany: async ({ where }: { where: Where }) =>
           db.follows.filter((f) => matches(where, f as unknown as Record<string, unknown>)),
@@ -157,7 +157,10 @@ describe('getOnlineFriends', () => {
   });
 
   it('presence detail off hides the room, not the person', async () => {
-    db.users = [person('quiet', { presenceVisibility: 'followers', presenceDetail: false }), person('loud', { presenceVisibility: 'followers' })];
+    db.users = [
+      person('quiet', { presenceVisibility: 'followers', presenceDetail: false }),
+      person('loud', { presenceVisibility: 'followers' }),
+    ];
     follow('viewer', 'quiet');
     follow('viewer', 'loud');
     db.tube = [

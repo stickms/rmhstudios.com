@@ -9,7 +9,7 @@
  * The worker rewrites today's briefing after a sync that brought new games (at most once an hour), and yesterday's once
  * more if a late game landed after it was written, so the briefing follows the day as it is played.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { aiChat, isAITextConfigured } from '@/lib/ai/text.server';
 import { getAssets, heroName, rankName } from './assets.server';
 import { DEFAULT_MODE_WEIGHTS, impactInput, modeImpactBoard, type ModeInputs, type ModeWeights } from './impact';
@@ -232,7 +232,7 @@ export async function writeBriefing(day: string): Promise<boolean> {
   if (!isAITextConfigured()) return false;
   const tz = trackerTimeZone();
   // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
-  const members = await prisma.deadlockStackMember.findMany({
+  const members = await db.deadlockStackMember.findMany({
     select: { accountId: true, displayName: true, player: { select: { personaName: true } } },
   });
   if (!members.length) return false;
@@ -248,7 +248,7 @@ export async function writeBriefing(day: string): Promise<boolean> {
   const body = await writeBriefingText(facts);
   if (!body) return false;
   const date = new Date(`${day}T00:00:00Z`);
-  await prisma.deadlockBriefing.upsert({
+  await db.deadlockBriefing.upsert({
     where: { day: date },
     create: { day: date, body, facts: facts as object },
     update: { body, facts: facts as object },
@@ -266,7 +266,7 @@ export async function refreshBriefings(): Promise<string[]> {
   const now = Math.floor(Date.now() / 1000);
   const days = [dayKey(now - 86_400, tz), dayKey(now, tz)];
   // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
-  const ids = (await prisma.deadlockStackMember.findMany({ select: { accountId: true } })).map((m) => m.accountId);
+  const ids = (await db.deadlockStackMember.findMany({ select: { accountId: true } })).map((m) => m.accountId);
   if (!ids.length) return [];
   const lines = (await loadLines(ids, now - 3 * 86_400)).filter((m) => impactMode(m) !== null);
   const written: string[] = [];
@@ -274,7 +274,7 @@ export async function refreshBriefings(): Promise<string[]> {
     const dayLines = lines.filter((m) => dayKey(m.startedAt, tz) === day);
     if (!dayLines.length) continue;
     const latest = Math.max(...dayLines.map((m) => m.startedAt));
-    const existing = await prisma.deadlockBriefing.findUnique({
+    const existing = await db.deadlockBriefing.findUnique({
       where: { day: new Date(`${day}T00:00:00Z`) },
       select: { facts: true, updatedAt: true },
     });
@@ -292,6 +292,6 @@ export async function refreshBriefings(): Promise<string[]> {
 }
 
 export async function recentBriefings(limit = 14): Promise<Briefing[]> {
-  const rows = await prisma.deadlockBriefing.findMany({ orderBy: { day: 'desc' }, take: limit });
+  const rows = await db.deadlockBriefing.findMany({ orderBy: { day: 'desc' }, take: limit });
   return rows.map((r) => ({ day: r.day.toISOString().slice(0, 10), body: r.body, updatedAt: r.updatedAt.getTime() }));
 }

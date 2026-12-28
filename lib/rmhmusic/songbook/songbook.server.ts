@@ -9,7 +9,7 @@
  * (a song that is not yours or not visible reads the same as one that does not exist), `QUOTA_EXCEEDED`
  * (the per-tier song cap) and `INVALID_INPUT`.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getUserTier } from '@/lib/entitlements';
 import type { Tier } from '@/lib/entitlements/tiers';
 import { AppError } from '@/lib/errors/codes';
@@ -74,12 +74,9 @@ function assertSize(bytes: number) {
 export async function createSong(userId: string, input: z.infer<typeof createSongBody>): Promise<SongFull> {
   const bytes = scoreBytes(input.score);
   assertSize(bytes);
-  const [tier, count] = await Promise.all([
-    getUserTier(userId),
-    prisma.musicSong.count({ where: { ownerId: userId } }),
-  ]);
+  const [tier, count] = await Promise.all([getUserTier(userId), db.musicSong.count({ where: { ownerId: userId } })]);
   if (count >= SONG_CAP[tier]) throw new AppError('QUOTA_EXCEEDED', { scope: 'music-songs', limit: SONG_CAP[tier] });
-  const row = await prisma.musicSong.create({
+  const row = await db.musicSong.create({
     data: {
       ownerId: userId,
       title: input.title,
@@ -96,12 +93,12 @@ export async function createSong(userId: string, input: z.infer<typeof createSon
 
 /** The song, or null when it does not exist or the viewer may not see it. */
 export async function getSong(viewerId: string, id: string): Promise<SongFull | null> {
-  const row = await prisma.musicSong.findUnique({ where: { id } });
+  const row = await db.musicSong.findUnique({ where: { id } });
   return row && canSee(viewerId, row) ? fullOf(row, viewerId) : null;
 }
 
 export async function updateSong(userId: string, id: string, patch: z.infer<typeof updateSongBody>): Promise<SongFull> {
-  const row = await prisma.musicSong.findUnique({ where: { id } });
+  const row = await db.musicSong.findUnique({ where: { id } });
   if (!row || row.ownerId !== userId) throw new AppError('NOT_FOUND');
   if (patch.visibility === 'public' && row.visibility !== 'public' && patch.attested !== true) {
     throw new AppError('INVALID_INPUT', { reason: 'attestation-required' });
@@ -118,17 +115,17 @@ export async function updateSong(userId: string, id: string, patch: z.infer<type
     data.score = patch.score as Db.InputJsonValue;
     data.bytes = bytes;
   }
-  const next = await prisma.musicSong.update({ where: { id }, data });
+  const next = await db.musicSong.update({ where: { id }, data });
   return fullOf(next, userId);
 }
 
 /** Delete a song and, with it, every score anyone kept on it. Folder links go by cascade. */
 export async function deleteSong(userId: string, id: string): Promise<void> {
-  const row = await prisma.musicSong.findUnique({ where: { id }, select: { ownerId: true } });
+  const row = await db.musicSong.findUnique({ where: { id }, select: { ownerId: true } });
   if (!row || row.ownerId !== userId) throw new AppError('NOT_FOUND');
-  await prisma.$transaction([
-    prisma.musicSongBest.deleteMany({ where: { songId: id } }),
-    prisma.musicSong.delete({ where: { id } }),
+  await db.$transaction([
+    db.musicSongBest.deleteMany({ where: { songId: id } }),
+    db.musicSong.delete({ where: { id } }),
   ]);
 }
 
@@ -145,7 +142,7 @@ export async function listMine(
   userId: string,
   opts: { folderId?: string | undefined; cursor?: string | undefined },
 ): Promise<SongPage> {
-  const rows = await prisma.musicSong.findMany({
+  const rows = await db.musicSong.findMany({
     where: { ownerId: userId, ...(opts.folderId ? { folders: { some: { folderId: opts.folderId } } } : {}) },
     orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
     take: PAGE_SIZE + 1,
@@ -160,7 +157,7 @@ export async function searchPublic(
   opts: { q?: string | undefined; instrument?: string | undefined; cursor?: string | undefined },
 ): Promise<SongPage> {
   const q = opts.q?.trim();
-  const rows = await prisma.musicSong.findMany({
+  const rows = await db.musicSong.findMany({
     where: {
       visibility: 'public',
       hidden: false,
@@ -193,7 +190,7 @@ export async function songTitles(
 ): Promise<Map<string, { title: string; composer: string }>> {
   const unique = [...new Set(ids)].slice(0, 200);
   if (unique.length === 0) return new Map();
-  const rows = await prisma.musicSong.findMany({
+  const rows = await db.musicSong.findMany({
     where: { id: { in: unique }, OR: [{ ownerId: viewerId }, { visibility: 'public', hidden: false }] },
     select: { id: true, title: true, composer: true },
     take: 200,
@@ -211,7 +208,7 @@ const folderRow = (f: { id: string; name: string; parentId: string | null; _coun
 });
 
 export async function listFolders(userId: string): Promise<FolderRow[]> {
-  const rows = await prisma.musicFolder.findMany({
+  const rows = await db.musicFolder.findMany({
     where: { ownerId: userId },
     orderBy: { name: 'asc' },
     take: MAX_FOLDERS,
@@ -222,13 +219,13 @@ export async function listFolders(userId: string): Promise<FolderRow[]> {
 
 export async function createFolder(userId: string, name: string, parentId?: string | null): Promise<FolderRow> {
   if (parentId) {
-    const parent = await prisma.musicFolder.findUnique({ where: { id: parentId }, select: { ownerId: true } });
+    const parent = await db.musicFolder.findUnique({ where: { id: parentId }, select: { ownerId: true } });
     if (!parent || parent.ownerId !== userId) throw new AppError('NOT_FOUND');
   }
-  if ((await prisma.musicFolder.count({ where: { ownerId: userId } })) >= MAX_FOLDERS) {
+  if ((await db.musicFolder.count({ where: { ownerId: userId } })) >= MAX_FOLDERS) {
     throw new AppError('QUOTA_EXCEEDED', { scope: 'music-folders', limit: MAX_FOLDERS });
   }
-  const f = await prisma.musicFolder.create({
+  const f = await db.musicFolder.create({
     data: { ownerId: userId, name, parentId: parentId ?? null },
     select: { id: true, name: true, parentId: true, _count: { select: { songs: true } } },
   });
@@ -236,13 +233,13 @@ export async function createFolder(userId: string, name: string, parentId?: stri
 }
 
 async function ownFolder(userId: string, id: string) {
-  const f = await prisma.musicFolder.findUnique({ where: { id }, select: { ownerId: true } });
+  const f = await db.musicFolder.findUnique({ where: { id }, select: { ownerId: true } });
   if (!f || f.ownerId !== userId) throw new AppError('NOT_FOUND');
 }
 
 export async function renameFolder(userId: string, id: string, name: string): Promise<FolderRow> {
   await ownFolder(userId, id);
-  const f = await prisma.musicFolder.update({
+  const f = await db.musicFolder.update({
     where: { id },
     data: { name },
     select: { id: true, name: true, parentId: true, _count: { select: { songs: true } } },
@@ -253,15 +250,15 @@ export async function renameFolder(userId: string, id: string, name: string): Pr
 /** Delete a folder and its sub-folders; the songs in them stay. */
 export async function deleteFolder(userId: string, id: string): Promise<void> {
   await ownFolder(userId, id);
-  await prisma.musicFolder.delete({ where: { id } });
+  await db.musicFolder.delete({ where: { id } });
 }
 
 /** Only the member's own songs go in the member's own folders. */
 export async function addToFolder(userId: string, folderId: string, songId: string): Promise<void> {
   await ownFolder(userId, folderId);
-  const song = await prisma.musicSong.findUnique({ where: { id: songId }, select: { ownerId: true } });
+  const song = await db.musicSong.findUnique({ where: { id: songId }, select: { ownerId: true } });
   if (!song || song.ownerId !== userId) throw new AppError('NOT_FOUND');
-  await prisma.musicFolderSong.upsert({
+  await db.musicFolderSong.upsert({
     where: { folderId_songId: { folderId, songId } },
     create: { folderId, songId },
     update: {},
@@ -270,5 +267,5 @@ export async function addToFolder(userId: string, folderId: string, songId: stri
 
 export async function removeFromFolder(userId: string, folderId: string, songId: string): Promise<void> {
   await ownFolder(userId, folderId);
-  await prisma.musicFolderSong.deleteMany({ where: { folderId, songId } });
+  await db.musicFolderSong.deleteMany({ where: { folderId, songId } });
 }

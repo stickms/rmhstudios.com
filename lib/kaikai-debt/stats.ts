@@ -5,7 +5,7 @@
  * has to redraw against a clock that is still moving after the response landed.
  * The server hands over *aggregates* (counts, principals, and per-group **bases**
  * — see below); the browser turns those into whatever they are worth right now.
- * Anything that touches Prisma lives in `stats.server.ts`.
+ * Anything that touches the database lives in `stats.server.ts`.
  *
  * ## Why every aggregate carries a basis
  *

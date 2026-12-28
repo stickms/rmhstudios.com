@@ -1,6 +1,6 @@
 /**
  * s10-18: the profile form's handle change goes through `changeHandle`, so the 30-day reclaim block, the 30-day
- * cooldown and the `HandleChange` row hold on the path most members use. Prisma is a small stateful fake.
+ * cooldown and the `HandleChange` row hold on the path most members use. The database is a small stateful fake.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -72,7 +72,7 @@ function makeDb() {
   return db;
 }
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: makeDb() }));
+vi.mock('@/lib/db.server', () => ({ db: makeDb() }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => h.session) } } }));
 vi.mock('@/lib/auth/security-log.server', () => ({ recordSecurityEvent: vi.fn(async () => undefined) }));
 vi.mock('@/lib/user-display.server', () => ({ invalidateUserDisplay: vi.fn() }));

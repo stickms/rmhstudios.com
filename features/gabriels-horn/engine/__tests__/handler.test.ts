@@ -25,17 +25,17 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The hub's Prisma client is only touched by the fire-and-forget results write.
+// The hub's database client is only touched by the fire-and-forget results write.
 // Stubbed so a test run never reaches for a database.
-vi.mock('../../../server/socket-server/prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../../../server/socket-server/db-client', () => ({
+  getDb: () => ({
     gabrielsHornPlayer: {
       findUnique: async () => null,
       create: async () => ({}),
       update: async () => ({}),
     },
   }),
-  disconnectPrisma: async () => {},
+  disconnectDb: async () => {},
 }));
 
 import { registerGabrielsHornHandlers, handleGabrielsHornDisconnect } from '../../server/handlers';

@@ -2,7 +2,7 @@
  * s15-07 telling a jam's entrants that a deadline moved: a save after the start that changes `submitEndsAt` or
  * `ratingEndsAt` tells each entrant and accepted teammate (not an invited one, not the admin who saved) once with the
  * new times, at most 500 a save; a description-only edit and any edit before the start tell nobody; the notice's
- * params are the title and the two times only. Prisma is an in-memory fake wrapped in `shapeChecked`.
+ * params are the title and the two times only. The database is an in-memory fake wrapped in `shapeChecked`.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NOTICE_TEMPLATES, noticeParamNames } from '@/lib/notifications/notice-keys';
@@ -38,7 +38,7 @@ vi.mock('@/lib/notifications.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const find = (where: { id?: string; slug?: string }) =>
     h.jams.find((j) => (where.id ? j.id === where.id : j.slug === where.slug)) ?? null;
@@ -79,7 +79,7 @@ vi.mock('@/lib/prisma.server', async () => {
     gameJamTeamMember: members('team', () => h.team),
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ gameJam }),
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 import { updateJam } from '@/lib/competitive/jams.server';

@@ -11,7 +11,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -32,8 +32,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -42,7 +42,7 @@ import { exportGroupInvites } from '@/lib/group-chat/invites.server';
 describe('anonymizeAccount (group invite links)', () => {
   it('deletes the links the account made and the removals on record about it', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const invites = tx.find((o) => o.model === 'chatInvite' && o.method === 'deleteMany');
     expect(invites?.args).toEqual({
       where: {

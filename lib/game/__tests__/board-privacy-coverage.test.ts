@@ -1,6 +1,6 @@
 /**
  * "Hide me from leaderboards" on every board (sprint 09 #07): each reader that can be driven in-process against an
- * in-memory Prisma leaves a hidden member out, closes the ranks up, and (where it shows one) keeps the member's own
+ * in-memory database leaves a hidden member out, closes the ranks up, and (where it shows one) keeps the member's own
  * place. The hidden set is read through the real `leaderboardHiddenUserIds`, so these also show that the readers
  * and the helper agree. The registry and the source scan are `board-privacy-paths.test.ts`.
  */
@@ -9,7 +9,7 @@ import { handlersOf, type TestHandler } from '@/lib/__tests__/api-handlers-of';
 
 type Row = Record<string, unknown>;
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   tables: {} as Record<string, Row[]>,
   calls: [] as { model: string; op: string; args: unknown }[],
 }));
@@ -65,9 +65,9 @@ function sorted(rows: Row[], orderBy: unknown): Row[] {
 }
 
 function model(name: string) {
-  const rows = () => db.tables[name] ?? [];
+  const rows = () => tx.tables[name] ?? [];
   const find = (args: { where?: Row; orderBy?: unknown; take?: number; skip?: number } = {}) => {
-    db.calls.push({ model: name, op: 'findMany', args });
+    tx.calls.push({ model: name, op: 'findMany', args });
     const out = sorted(
       rows().filter((r) => matches(r, args.where)),
       args.orderBy,
@@ -92,9 +92,9 @@ function model(name: string) {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = new Proxy({}, { get: (_t, name: string) => model(name) });
-  return { prisma, prismaRead: prisma };
+vi.mock('@/lib/db.server', () => {
+  const db = new Proxy({}, { get: (_t, name: string) => model(name) });
+  return { db, dbRead: db };
 });
 // The boards read straight through (no cache hit hides a filter); the rest of the module is the real one.
 vi.mock('@/lib/cached.server', async (importOriginal) => ({
@@ -112,7 +112,7 @@ vi.mock('@/lib/auth', () => ({
   auth: {
     api: {
       getSession: async () =>
-        db.tables.__viewer?.[0] ? { user: { id: db.tables.__viewer[0].id }, session: {} } : null,
+        tx.tables.__viewer?.[0] ? { user: { id: tx.tables.__viewer[0].id }, session: {} } : null,
     },
   },
 }));
@@ -138,8 +138,8 @@ const person = (id: string) => ({ id, name: id, username: id, handle: id, image:
 
 /** Three members, `b` in the middle, who turned the switch on. `c` is also banned in one test. */
 function seed(extra: Record<string, Row[]> = {}) {
-  db.calls = [];
-  db.tables = {
+  tx.calls = [];
+  tx.tables = {
     userProfile: [{ userId: 'b', hideFromLeaderboards: true }],
     user: ['a', 'b', 'c'].map((id) => ({ ...person(id), bannedUntil: null })),
     ...extra,
@@ -334,7 +334,7 @@ describe("Nightrail's trick of the week", () => {
       })),
     });
     // b has the most votes in this arrangement.
-    (db.tables.nightrailTrick as Row[])[1].votes = 20;
+    (tx.tables.nightrailTrick as Row[])[1].votes = 20;
     const winner = await getTrickOfTheWeek();
     expect(winner?.id).toBe('t-a');
   });
@@ -449,7 +449,7 @@ describe('routes', () => {
 describe('readers that filter in the query', () => {
   /** The `where` the reader sent to `model.findMany` names the hidden member in a `notIn`. */
   const excludesHidden = (model: string) => {
-    const call = db.calls.find((c) => c.model === model && c.op === 'findMany');
+    const call = tx.calls.find((c) => c.model === model && c.op === 'findMany');
     expect(call, `${model}.findMany was not called`).toBeDefined();
     expect(JSON.stringify((call?.args as { where?: unknown }).where)).toContain('"notIn":["b"]');
   };
@@ -472,9 +472,9 @@ describe('readers that filter in the query', () => {
     expect(game).toBeDefined();
     await listReplaysForGame(game, 10, 'c');
     excludesHidden('gameReplay');
-    db.calls = [];
+    tx.calls = [];
     await listReplaysForGame(game, 10, 'b');
-    const call = db.calls.find((c) => c.model === 'gameReplay');
+    const call = tx.calls.find((c) => c.model === 'gameReplay');
     expect(JSON.stringify((call?.args as { where?: unknown }).where)).not.toContain('"b"');
   });
 });

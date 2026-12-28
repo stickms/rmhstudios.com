@@ -31,8 +31,8 @@ vi.mock('@/lib/messages/requests.server', () => ({
   clearStaleDraft: async () => {},
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: async () => ({
         requireAltText: h.require,
@@ -84,8 +84,8 @@ vi.mock('@/lib/prisma.server', () => ({
           }[],
     ) => {
       if (typeof arg === 'function') {
-        const { prisma } = await import('@/lib/prisma.server');
-        return arg(prisma);
+        const { db } = await import('@/lib/db.server');
+        return arg(db);
       }
       h.created(arg[0]);
       const d = arg[0]!.data!;

@@ -17,10 +17,10 @@
  */
 
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { hiddenFromRecipient, type RequestFacts } from '@/lib/messages/requests';
 
-export type ChatDb = Db.Tx | typeof prisma;
+export type ChatDb = Db.Tx | typeof db;
 
 export const DM_KIND = 'dm';
 export const GROUP_KIND = 'group';
@@ -76,8 +76,8 @@ export function toDmRow(chat: DmChat): DmRow | null {
 }
 
 /** A DM by id. Never returns a group chat. */
-export async function findDm(id: string, db: ChatDb = prisma): Promise<DmRow | null> {
-  const chat = await db.chat.findFirst({ where: { id, kind: DM_KIND }, select: dmChatSelect });
+export async function findDm(id: string, tx: ChatDb = db): Promise<DmRow | null> {
+  const chat = await tx.chat.findFirst({ where: { id, kind: DM_KIND }, select: dmChatSelect });
   return chat ? toDmRow(chat) : null;
 }
 
@@ -86,8 +86,8 @@ export async function findDm(id: string, db: ChatDb = prisma): Promise<DmRow | n
  * request still waits for `userId` to decide does not exist for them: it is
  * answered from the Requests folder alone, so nothing else can open it.
  */
-export async function findDmFor(id: string, userId: string, db: ChatDb = prisma): Promise<DmRow | null> {
-  const dm = await findDm(id, db);
+export async function findDmFor(id: string, userId: string, tx: ChatDb = db): Promise<DmRow | null> {
+  const dm = await findDm(id, tx);
   if (!dm) return null;
   if (dm.participantOneId !== userId && dm.participantTwoId !== userId) return null;
   return hiddenFromRecipient(dm.request, userId) ? null : dm;
@@ -97,9 +97,9 @@ export async function findDmFor(id: string, userId: string, db: ChatDb = prisma)
 export async function findDmByPair(
   participantOneId: string,
   participantTwoId: string,
-  db: ChatDb = prisma,
+  tx: ChatDb = db,
 ): Promise<DmRow | null> {
-  const chat = await db.chat.findUnique({
+  const chat = await tx.chat.findUnique({
     where: { dmKey: dmKeyOf(participantOneId, participantTwoId) },
     select: { ...dmChatSelect, kind: true },
   });
@@ -111,12 +111,8 @@ export async function findDmByPair(
  * `conversation.upsert` on the pair did). Two racing creates meet on the
  * `dmKey` unique index; the loser reads the winner's row.
  */
-export async function upsertDm(
-  participantOneId: string,
-  participantTwoId: string,
-  db: ChatDb = prisma,
-): Promise<DmRow> {
-  const existing = await findDmByPair(participantOneId, participantTwoId, db);
+export async function upsertDm(participantOneId: string, participantTwoId: string, tx: ChatDb = db): Promise<DmRow> {
+  const existing = await findDmByPair(participantOneId, participantTwoId, tx);
   if (existing) return existing;
   const members =
     participantOneId === participantTwoId
@@ -126,7 +122,7 @@ export async function upsertDm(
           { userId: participantTwoId, slot: 2 },
         ];
   try {
-    const chat = await db.chat.create({
+    const chat = await tx.chat.create({
       data: {
         kind: DM_KIND,
         dmKey: dmKeyOf(participantOneId, participantTwoId),
@@ -139,7 +135,7 @@ export async function upsertDm(
   } catch (e) {
     if (!(e instanceof Db.DbError && e.code === 'P2002')) throw e;
   }
-  const raced = await findDmByPair(participantOneId, participantTwoId, db);
+  const raced = await findDmByPair(participantOneId, participantTwoId, tx);
   if (!raced) throw new Error('DM upsert lost a race and found no row');
   return raced;
 }
@@ -182,9 +178,9 @@ export async function findGroupMembership<S extends Db.Select<'chatMember'>>(
   groupId: string,
   userId: string,
   select: S,
-  db: ChatDb = prisma,
+  tx: ChatDb = db,
 ): Promise<Db.Payload<'chatMember', { select: S }> | null> {
-  return db.chatMember.findFirst({
+  return tx.chatMember.findFirst({
     where: { chatId: groupId, userId, chat: { kind: GROUP_KIND } },
     select,
   }) as Promise<Db.Payload<'chatMember', { select: S }> | null>;

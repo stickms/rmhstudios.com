@@ -10,7 +10,7 @@
  * release notes as plain text and the release date, linked to the build page. It never carries a repository, demo or
  * download URL, and never a commit hash, so a priced build gives nothing away that its page keeps behind the unlock.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SITE_URL } from '@/lib/seo';
 import type { RssItem } from '@/lib/rss';
 import { summarize } from '@/lib/feed/rss.server';
@@ -43,7 +43,7 @@ export interface BuildFeed {
 
 /** The feed of a public build, or null (the route answers 404). */
 export async function buildFeed(slug: string, now: Date = new Date()): Promise<BuildFeed | null> {
-  const build = await prisma.userBuild.findUnique({
+  const build = await db.userBuild.findUnique({
     where: { slug },
     select: {
       id: true,
@@ -60,7 +60,7 @@ export async function buildFeed(slug: string, now: Date = new Date()): Promise<B
   if (build.user.bannedUntil && build.user.bannedUntil.getTime() > now.getTime()) return null;
 
   const link = `${SITE_URL}/builds/${build.slug}`;
-  const versions = await prisma.buildVersion.findMany({
+  const versions = await db.buildVersion.findMany({
     where: { buildId: build.id },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: BUILD_FEED_LIMIT,

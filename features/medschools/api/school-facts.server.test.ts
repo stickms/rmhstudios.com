@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({
   medSchool: { findFirst: vi.fn(async (..._a: unknown[]): Promise<unknown> => null) },
   medSchoolFact: { findMany: vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []) },
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: m }));
+vi.mock('@/lib/db.server', () => ({ db: m }));
 
 import { classProfilesOf, getSchoolFacts } from './school-facts.server';
 

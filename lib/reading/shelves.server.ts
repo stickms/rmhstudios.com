@@ -9,7 +9,7 @@
  */
 
 import { recordTombstone } from '@/lib/sync/tombstones.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { emitReadingFinished } from '@/lib/webhooks/activity-emit.server';
 import { getBook } from '@/lib/library/library.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
@@ -36,7 +36,7 @@ function toView(r: {
 }
 
 export async function getPrefs(userId: string): Promise<ShelfPrefs> {
-  const row = await prisma.readingPrefs.findUnique({
+  const row = await db.readingPrefs.findUnique({
     where: { userId },
     select: { wantPublic: true, readingPublic: true, readPublic: true },
   });
@@ -44,7 +44,7 @@ export async function getPrefs(userId: string): Promise<ShelfPrefs> {
 }
 
 export async function setPrefs(userId: string, patch: Partial<ShelfPrefs>): Promise<ShelfPrefs> {
-  const row = await prisma.readingPrefs.upsert({
+  const row = await db.readingPrefs.upsert({
     where: { userId },
     create: { userId, ...patch },
     update: patch,
@@ -55,7 +55,7 @@ export async function setPrefs(userId: string, patch: Partial<ShelfPrefs>): Prom
 
 export async function getMyShelves(userId: string) {
   const [rows, prefs] = await Promise.all([
-    prisma.readingShelfEntry.findMany({
+    db.readingShelfEntry.findMany({
       where: { userId },
       orderBy: { updatedAt: 'desc' },
       take: MAX_ENTRIES,
@@ -82,13 +82,13 @@ export async function setShelf(
 ): Promise<SetShelfResult> {
   const book = await getBook(input.slug);
   if (!book) return { ok: false, status: 404, error: 'Book not found' };
-  const existing = await prisma.readingShelfEntry.findUnique({
+  const existing = await db.readingShelfEntry.findUnique({
     where: { userId_docSlug: { userId, docSlug: input.slug } },
     select: { finishedAt: true, pages: true },
   });
   const finishedAt = input.shelf === 'read' ? (existing?.finishedAt ?? new Date()) : null;
   const pages = book.pages > 0 ? book.pages : input.pages || existing?.pages || 0;
-  const row = await prisma.readingShelfEntry.upsert({
+  const row = await db.readingShelfEntry.upsert({
     where: { userId_docSlug: { userId, docSlug: input.slug } },
     create: {
       userId,
@@ -121,9 +121,9 @@ export async function setShelf(
 }
 
 export async function removeShelf(userId: string, slug: string): Promise<boolean> {
-  const { count } = await prisma.readingShelfEntry.deleteMany({ where: { userId, docSlug: slug } });
+  const { count } = await db.readingShelfEntry.deleteMany({ where: { userId, docSlug: slug } });
   // The entry's id in the API is its slug; one statement, so the tombstone follows it.
-  if (count > 0) await recordTombstone(prisma, userId, 'shelf_entry', slug);
+  if (count > 0) await recordTombstone(db, userId, 'shelf_entry', slug);
   return count > 0;
 }
 
@@ -148,7 +148,7 @@ export async function getPublicShelves(
         ] as Array<ShelfId | null>
       ).filter((s): s is ShelfId => s !== null);
   if (shelves.length === 0) return { isOwner, prefs, entries: [] };
-  const rows = await prisma.readingShelfEntry.findMany({
+  const rows = await db.readingShelfEntry.findMany({
     where: { userId: ownerId, shelf: { in: shelves } },
     orderBy: { updatedAt: 'desc' },
     take: 120,
@@ -167,14 +167,14 @@ export async function getPublicShelves(
 /* ── L3: yearly challenge ─────────────────────────────────────────────────── */
 
 export async function getGoalProgress(userId: string, year: number): Promise<GoalProgress | null> {
-  const goal = await prisma.readingGoal.findUnique({
+  const goal = await db.readingGoal.findUnique({
     where: { userId_year: { userId, year } },
     select: { year: true, unit: true, target: true },
   });
   if (!goal) return null;
   const from = new Date(Date.UTC(year, 0, 1));
   const to = new Date(Date.UTC(year + 1, 0, 1));
-  const agg = await prisma.readingShelfEntry.aggregate({
+  const agg = await db.readingShelfEntry.aggregate({
     where: { userId, shelf: 'read', finishedAt: { gte: from, lt: to } },
     _count: { _all: true },
     _sum: { pages: true },
@@ -188,7 +188,7 @@ export async function setGoal(
   userId: string,
   input: { year: number; unit: 'books' | 'pages'; target: number },
 ): Promise<GoalProgress> {
-  await prisma.readingGoal.upsert({
+  await db.readingGoal.upsert({
     where: { userId_year: { userId, year: input.year } },
     create: { userId, ...input },
     update: { unit: input.unit, target: input.target },
@@ -197,5 +197,5 @@ export async function setGoal(
 }
 
 export async function clearGoal(userId: string, year: number): Promise<void> {
-  await prisma.readingGoal.deleteMany({ where: { userId, year } });
+  await db.readingGoal.deleteMany({ where: { userId, year } });
 }

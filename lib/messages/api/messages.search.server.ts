@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { searchConversationsApi } from '@/lib/messages/messages.contract';
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { requestOut } from '@/lib/messages/requests';
 import { dmChatSelect, dmKeyOf, dmsOf, inboxVisibleTo, toDmRow } from '@/lib/chat/chat.server';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
@@ -42,7 +42,7 @@ export const route = apiRoute('/api/messages/search', {
         profile: { select: { displayName: true, customImage: true } },
       } as const;
 
-      const rows = await prisma.chat.findMany({
+      const rows = await db.chat.findMany({
         where: {
           AND: [
             dmsOf(userId),
@@ -110,11 +110,11 @@ export const route = apiRoute('/api/messages/search', {
       // DISTINCT ON in the database: at most one row per conversation (<= 30),
       // instead of fetching every matching message in those conversations and
       // de-duplicating in Node. Same ordering (newest match wins) and the same
-      // case-insensitive substring semantics as Prisma's `contains`, which does
+      // case-insensitive substring semantics as the query layer's `contains`, which does
       // not escape LIKE metacharacters either (verified on the seeded dataset).
       const like = `%${q}%`;
       const matches = ids.length
-        ? await prisma.$queryRaw<{ chatId: string; content: string }[]>`
+        ? await db.$queryRaw<{ chatId: string; content: string }[]>`
                 SELECT DISTINCT ON ("chatId") "chatId", "content"
                 FROM "chat_message"
                 WHERE "chatId" IN (${Db.join(ids)})

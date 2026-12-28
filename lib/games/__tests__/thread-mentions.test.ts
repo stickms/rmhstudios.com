@@ -52,10 +52,10 @@ const display = (u: FakeUser) => ({
   profile: null,
 });
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       user: {
         findUnique: async ({ where }: { where: { id: string } }) => {
           const u = db.users.get(where.id);

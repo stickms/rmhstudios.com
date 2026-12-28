@@ -10,8 +10,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
-import { getOverview, listJobs, type QueriesPrisma } from '@/lib/rmhladder/server/queries';
+import { db } from '@/lib/db.server';
+import { getOverview, listJobs, type QueriesDb } from '@/lib/rmhladder/server/queries';
 import { LandingPage } from '@/components/rmhladder/front/LandingPage';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { preloadFont } from '@/lib/fonts/self-hosted';
@@ -19,7 +19,7 @@ import boardCss from '@/components/rmhladder/front/index.css?url';
 // The board headline is IBM Plex Sans Condensed (preloaded by the site route); DM Mono sets the flap cells.
 import dmMonoLatin from '@/app/fonts/vendor/@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2?url';
 
-const queriesPrisma = prisma as unknown as QueriesPrisma;
+const queriesDb = db as unknown as QueriesDb;
 
 // The front is a public page: its headline, method and tools are printed copy, so a database that cannot answer costs
 // the board's rows, not the page. (The working app pages still treat a failed lookup as an error.)
@@ -36,13 +36,13 @@ async function readLedger() {
   const session = await auth.api.getSession({ headers: request.headers });
   const userId = session?.user?.id ?? null;
   const adminRow = userId
-    ? await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true } })
+    ? await db.user.findUnique({ where: { id: userId }, select: { isAdmin: true } })
     : null;
   const isAdmin = adminRow?.isAdmin === true;
   const [overview, top, expiring] = await Promise.all([
-    getOverview(queriesPrisma, userId, { includeAdminStats: isAdmin }),
-    listJobs(queriesPrisma, userId, { sort: 'relevance', take: 8 }),
-    listJobs(queriesPrisma, userId, { preset: 'expiring', sort: 'deadline', take: 8 }),
+    getOverview(queriesDb, userId, { includeAdminStats: isAdmin }),
+    listJobs(queriesDb, userId, { sort: 'relevance', take: 8 }),
+    listJobs(queriesDb, userId, { preset: 'expiring', sort: 'deadline', take: 8 }),
   ]);
   return {
     overview,

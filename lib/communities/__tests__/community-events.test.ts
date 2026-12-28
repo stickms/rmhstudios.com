@@ -19,8 +19,8 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     community: h.community,
     event: h.event,
     rsvp: h.rsvp,

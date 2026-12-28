@@ -7,7 +7,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { listingMatchesWatch } from './watch-match';
 import type { Watch, WatchInput } from './types';
@@ -52,7 +52,7 @@ function toDTO(row: {
 }
 
 export async function listWatches(userId: string): Promise<Watch[]> {
-  const rows = await prisma.homeWatch.findMany({
+  const rows = await db.homeWatch.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take: MAX_WATCHES,
@@ -64,7 +64,7 @@ export async function createWatch(
   userId: string,
   input: WatchInput,
 ): Promise<{ ok: boolean; error?: string; watch?: Watch }> {
-  const count = await prisma.homeWatch.count({ where: { userId } });
+  const count = await db.homeWatch.count({ where: { userId } });
   if (count >= MAX_WATCHES) {
     return { ok: false, error: 'You have reached the maximum number of watches.' };
   }
@@ -84,16 +84,16 @@ export async function createWatch(
     minBaths: input.minBaths ?? null,
     petsRequired: Boolean(input.petsRequired),
   };
-  const row = await prisma.homeWatch.create({ data });
+  const row = await db.homeWatch.create({ data });
   return { ok: true, watch: toDTO(row) };
 }
 
 export async function setWatchActive(userId: string, id: string, active: boolean): Promise<void> {
-  await prisma.homeWatch.updateMany({ where: { id, userId }, data: { active } });
+  await db.homeWatch.updateMany({ where: { id, userId }, data: { active } });
 }
 
 export async function deleteWatch(userId: string, id: string): Promise<void> {
-  await prisma.homeWatch.deleteMany({ where: { id, userId } });
+  await db.homeWatch.deleteMany({ where: { id, userId } });
 }
 
 /**
@@ -103,13 +103,13 @@ export async function deleteWatch(userId: string, id: string): Promise<void> {
  */
 export async function notifyWatchersOfNewListing(listingId: string): Promise<void> {
   try {
-    const listing = await prisma.homeListing.findUnique({ where: { id: listingId } });
+    const listing = await db.homeListing.findUnique({ where: { id: listingId } });
     if (!listing || listing.status !== 'ACTIVE') return;
 
     // Bounded scan of active watches (excluding the poster, if any). The
     // `active` index keeps this cheap; matching is done in memory since
     // criteria are heterogeneous.
-    const watches = await prisma.homeWatch.findMany({
+    const watches = await db.homeWatch.findMany({
       where: {
         active: true,
         ...(listing.authorId ? { userId: { not: listing.authorId } } : {}),
@@ -139,7 +139,7 @@ export async function notifyWatchersOfNewListing(listingId: string): Promise<voi
       });
     }
     if (toNotify.length) {
-      await prisma.homeWatch.updateMany({
+      await db.homeWatch.updateMany({
         where: { id: { in: toNotify.map((w) => w.id) } },
         data: { lastNotifiedAt: new Date() },
       });

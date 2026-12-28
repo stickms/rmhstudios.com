@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { LeaderboardRow, leaderboardUpstream } from '@/lib/exchange/contracts';
 import type { z } from 'zod';
 import { excludeHidden } from '@/lib/game/leaderboard-privacy';
@@ -13,7 +13,7 @@ type LeaderboardUpstreamRow = z.infer<typeof leaderboardUpstream>[number];
 export async function withDisplayNames(upstream: LeaderboardUpstreamRow[]): Promise<LeaderboardRow[]> {
   const rows = excludeHidden(upstream, await leaderboardHiddenUserIds(), upstream.length);
   const users = rows.length
-    ? await prisma.user.findMany({
+    ? await db.user.findMany({
         where: { id: { in: rows.map((r) => r.userId) } },
         select: { id: true, name: true, handle: true },
       })

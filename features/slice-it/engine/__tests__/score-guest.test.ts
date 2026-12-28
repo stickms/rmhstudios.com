@@ -13,7 +13,7 @@
  * regress silently: adding a write above the guard, or turning the guard into a
  * flag some later branch has to remember to check, breaks it without breaking a
  * single visible behaviour. So the assertion here is not "the response looks
- * right" — it is that **every Prisma method on the client was called zero
+ * right" — it is that **every database method on the client was called zero
  * times**, whether or not this file knows the route uses it.
  *
  * The rest pins the R1 board key: a run is addressed by
@@ -23,13 +23,13 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/* ─── Prisma, recorded rather than executed ──────────────────────────────── */
+/* ─── the database, recorded rather than executed ──────────────────────────────── */
 
 // `vi.mock` factories are hoisted above every `const` in the file, so the mock
 // state has to be hoisted with them or the factory closes over a binding that
 // does not exist yet.
-const { calls, song, prismaMock, getSession } = vi.hoisted(() => {
-  /** Every Prisma call the route makes, in order. `[model.method, args]`. */
+const { calls, song, dbMock, getSession } = vi.hoisted(() => {
+  /** Every database call the route makes, in order. `[model.method, args]`. */
   const calls: [string, unknown][] = [];
 
   const song = {
@@ -58,7 +58,7 @@ const { calls, song, prismaMock, getSession } = vi.hoisted(() => {
       return result ? result(args) : null;
     });
 
-  const prismaMock = {
+  const dbMock = {
     song: {
       findUnique: stub('song.findUnique', () => song),
     },
@@ -94,7 +94,7 @@ const { calls, song, prismaMock, getSession } = vi.hoisted(() => {
   return {
     calls,
     song,
-    prismaMock,
+    dbMock,
     getSession: vi.fn(),
   };
 });
@@ -106,8 +106,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 // The rate limiter reaches for Redis and an in-process Map keyed by IP; neither
 // is what this file is about, and a shared bucket would make the tenth test in
@@ -188,7 +188,7 @@ const callsTo = (label: string) => calls.filter(([name]) => name === label).map(
 beforeEach(() => {
   calls.length = 0;
   getSession.mockReset();
-  for (const model of Object.values(prismaMock)) {
+  for (const model of Object.values(dbMock)) {
     for (const method of Object.values(model))
       (
         method as {
@@ -211,7 +211,7 @@ describe('a guest submission', () => {
     expect(json.success).toBe(true);
   });
 
-  it('persists NOTHING — no Prisma method is called at all', async () => {
+  it('persists NOTHING — no database method is called at all', async () => {
     await submit({});
     // Deliberately not "the leaderboard was not written": the assertion is that
     // the guard is a return, so nothing downstream of it ran and no future write
@@ -372,7 +372,7 @@ describe('a signed-in submission', () => {
   });
 
   it('passes an explicit select to the leaderboard upsert', async () => {
-    // Without one, Prisma returns the whole row — including the `modifiers`
+    // Without one, the query layer returns the whole row — including the `modifiers`
     // blob — into a variable nobody reads. A recent security pass fixed exactly
     // this twice.
     await submit({});

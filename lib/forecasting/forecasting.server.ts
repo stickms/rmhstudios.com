@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { OVERFETCH_CAP } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -47,12 +47,12 @@ export const advocateSchema = z.object({ side: z.enum(['YES', 'NO']) });
 /** Admin: define a season over existing, publicly visible markets. */
 export async function createSeason(input: z.infer<typeof createSeasonSchema>) {
   const ids = [...new Set(input.marketIds)];
-  const found = await prisma.prediction.count({
+  const found = await db.prediction.count({
     where: { id: { in: ids }, status: { in: ['OPEN', 'RESOLVED_YES', 'RESOLVED_NO'] } },
   });
   if (found !== ids.length)
     return { ok: false as const, error: 'Every market must exist and be open or resolved' };
-  const season = await prisma.predictionSeason.create({
+  const season = await db.predictionSeason.create({
     data: {
       title: input.title,
       ...seasonDates(input),
@@ -79,7 +79,7 @@ export interface SeasonBoard {
 }
 
 export async function listSeasons(): Promise<SeasonSummary[]> {
-  const rows = await prisma.predictionSeason.findMany({
+  const rows = await db.predictionSeason.findMany({
     orderBy: { endsAt: 'desc' },
     take: 12,
     include: { _count: { select: { markets: true } } },
@@ -117,19 +117,19 @@ async function getSeasonBoardCached(seasonId: string): Promise<SeasonBoard | nul
     key,
     60_000,
     async () => {
-      const season = await prisma.predictionSeason.findUnique({
+      const season = await db.predictionSeason.findUnique({
         where: { id: seasonId },
         include: { markets: { select: { predictionId: true } } },
       });
       if (!season) return null;
       const marketIds = season.markets.map((m) => m.predictionId);
-      const resolved = await prisma.prediction.findMany({
+      const resolved = await db.prediction.findMany({
         where: { id: { in: marketIds }, status: { in: [...RESOLVED] } },
         select: { id: true, status: true },
       });
       const outcome = new Map(resolved.map((m) => [m.id, m.status === 'RESOLVED_YES']));
       const positions = outcome.size
-        ? await prisma.predictionPosition.findMany({
+        ? await db.predictionPosition.findMany({
             where: { predictionId: { in: [...outcome.keys()] } },
             select: {
               userId: true,
@@ -148,7 +148,7 @@ async function getSeasonBoardCached(seasonId: string): Promise<SeasonBoard | nul
         return p == null || o == null ? [] : [{ userId: pos.userId, p, outcomeYes: o }];
       });
       const ranked = rankSeason(rows).slice(0, SEASON_BOARD_SIZE + OVERFETCH_CAP);
-      const users = await prisma.user.findMany({
+      const users = await db.user.findMany({
         where: { id: { in: ranked.map((r) => r.userId) } },
         select: userChipSelect,
       });
@@ -177,7 +177,7 @@ export async function getCalibration(userId: string): Promise<Calibration> {
     key,
     10 * 60_000,
     async () => {
-      const positions = await prisma.predictionPosition.findMany({
+      const positions = await db.predictionPosition.findMany({
         where: { userId, prediction: { status: { in: [...RESOLVED] } } },
         orderBy: { updatedAt: 'desc' },
         take: 500,
@@ -211,7 +211,7 @@ export function heldSide(pos: { yesShares: number; noShares: number } | null | u
 }
 
 async function visibleMarket(id: string, viewerId?: string) {
-  const m = await prisma.prediction.findUnique({
+  const m = await db.prediction.findUnique({
     where: { id },
     select: { id: true, title: true, description: true, status: true, creatorId: true },
   });
@@ -248,7 +248,7 @@ export async function listComments(predictionId: string, viewerId?: string, curs
       ? { OR: [{ createdAt: { lt: at.createdAt } }, { createdAt: at.createdAt, id: { lt: at.id } }] }
       : {}),
   } satisfies Db.Where<'predictionComment'>;
-  const rows = await prisma.predictionComment.findMany({
+  const rows = await db.predictionComment.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: COMMENT_PAGE_SIZE + 1,
@@ -268,13 +268,13 @@ export async function listComments(predictionId: string, viewerId?: string, curs
  * removing another member's comment is audited in the same transaction.
  */
 export async function deleteComment(id: string, userId: string, isAdmin: boolean): Promise<'deleted' | 'not_found'> {
-  const row = await prisma.predictionComment.findUnique({
+  const row = await db.predictionComment.findUnique({
     where: { id },
     select: { id: true, userId: true, predictionId: true },
   });
   if (!row || (row.userId !== userId && !isAdmin)) return 'not_found';
   const asAdmin = row.userId !== userId;
-  const removed = await prisma.$transaction(async (tx) => {
+  const removed = await db.$transaction(async (tx) => {
     const res = await tx.predictionComment.deleteMany({ where: { id: row.id } });
     if (res.count > 0 && asAdmin) {
       await recordAdminActionIn(tx, userId, 'prediction-comment.delete', {
@@ -290,7 +290,7 @@ export async function deleteComment(id: string, userId: string, isAdmin: boolean
 
 /** The member's own comments for the account export: market title, words, the side held then, and when. */
 export async function exportPredictionComments(userId: string) {
-  const rows = await prisma.predictionComment.findMany({
+  const rows = await db.predictionComment.findMany({
     where: { userId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     select: { id: true, body: true, side: true, shares: true, createdAt: true, prediction: { select: { title: true } } },
@@ -307,12 +307,12 @@ export async function exportPredictionComments(userId: string) {
 
 export async function addComment(predictionId: string, userId: string, body: string) {
   if (!(await visibleMarket(predictionId, userId))) return null;
-  const pos = await prisma.predictionPosition.findUnique({
+  const pos = await db.predictionPosition.findUnique({
     where: { predictionId_userId: { predictionId, userId } },
     select: { yesShares: true, noShares: true },
   });
   const { side, shares } = heldSide(pos);
-  const row = await prisma.predictionComment.create({
+  const row = await db.predictionComment.create({
     data: { predictionId, userId, body, side, shares },
     select: {
       id: true,

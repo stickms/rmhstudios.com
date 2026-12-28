@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transitionIncidentStatus, addIncidentEvent } from '@features/doctrine/engine/incidents';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import type { IncidentStatus } from '@features/doctrine/engine/types';
@@ -14,7 +14,7 @@ export const route = apiRoute('/api/doctrine/admin/incidents', {
     },
     async ({ request, session }) => {
       try {
-        const admin = await prisma.user.findUnique({
+        const admin = await db.user.findUnique({
           where: { id: session.user.id },
           select: { isAdmin: true },
         });
@@ -32,7 +32,7 @@ export const route = apiRoute('/api/doctrine/admin/incidents', {
 
         // Update narrative if provided
         if (narrative && typeof narrative === 'string') {
-          await prisma.doctrineIncident.update({
+          await db.doctrineIncident.update({
             where: { id },
             data: { narrative },
           });
@@ -48,7 +48,7 @@ export const route = apiRoute('/api/doctrine/admin/incidents', {
           await transitionIncidentStatus(id, status);
         }
 
-        const incident = await prisma.doctrineIncident.findUnique({
+        const incident = await db.doctrineIncident.findUnique({
           where: { id },
           include: { timeline: { orderBy: { createdAt: 'asc' } } },
         });

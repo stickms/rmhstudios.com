@@ -7,7 +7,7 @@
  * from it over the existing time index.
  */
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
@@ -51,12 +51,12 @@ function fromCatalog(kind: 'game' | 'app', not?: string): Surprise | null {
 async function libraryItem(not?: string): Promise<Surprise | null> {
   const b = await bounds('discovery:b:library', async () => {
     const [a, z] = await Promise.all([
-      prisma.libraryDocument.findFirst({
+      db.libraryDocument.findFirst({
         where: { hidden: false },
         orderBy: { createdAt: 'asc' },
         select: { createdAt: true },
       }),
-      prisma.libraryDocument.findFirst({
+      db.libraryDocument.findFirst({
         where: { hidden: false },
         orderBy: { createdAt: 'desc' },
         select: { createdAt: true },
@@ -68,12 +68,12 @@ async function libraryItem(not?: string): Promise<Surprise | null> {
   const t = randomInstant(...b);
   const where = { hidden: false, ...(not ? { id: { not } } : {}) };
   const row =
-    (await prisma.libraryDocument.findFirst({
+    (await db.libraryDocument.findFirst({
       where: { ...where, createdAt: { gte: t } },
       orderBy: { createdAt: 'asc' },
       select: { id: true, slug: true, title: true },
     })) ??
-    (await prisma.libraryDocument.findFirst({
+    (await db.libraryDocument.findFirst({
       where: { ...where, createdAt: { lt: t } },
       orderBy: { createdAt: 'desc' },
       select: { id: true, slug: true, title: true },
@@ -87,12 +87,12 @@ async function buildItem(not?: string): Promise<Surprise | null> {
   const live = { visibility: 'PUBLIC' as const, publishedAt: { not: null } };
   const b = await bounds('discovery:b:build', async () => {
     const [a, z] = await Promise.all([
-      prisma.userBuild.findFirst({
+      db.userBuild.findFirst({
         where: live,
         orderBy: { publishedAt: 'asc' },
         select: { publishedAt: true },
       }),
-      prisma.userBuild.findFirst({
+      db.userBuild.findFirst({
         where: live,
         orderBy: { publishedAt: 'desc' },
         select: { publishedAt: true },
@@ -105,12 +105,12 @@ async function buildItem(not?: string): Promise<Surprise | null> {
   const base = { visibility: 'PUBLIC' as const, ...(not ? { id: { not } } : {}) };
   const sel = { id: true, slug: true, title: true } as const;
   const row =
-    (await prisma.userBuild.findFirst({
+    (await db.userBuild.findFirst({
       where: { ...base, publishedAt: { gte: t } },
       orderBy: { publishedAt: 'asc' },
       select: sel,
     })) ??
-    (await prisma.userBuild.findFirst({
+    (await db.userBuild.findFirst({
       where: { ...base, publishedAt: { lt: t } },
       orderBy: { publishedAt: 'desc' },
       select: sel,
@@ -124,12 +124,12 @@ async function postItem(viewerId: string | null, not?: string): Promise<Surprise
   const b = await bounds('discovery:b:post', async () => {
     const live = PUBLIC_POST_WHERE;
     const [a, z] = await Promise.all([
-      prisma.rMHark.findFirst({
+      db.rMHark.findFirst({
         where: live,
         orderBy: { createdAt: 'asc' },
         select: { createdAt: true },
       }),
-      prisma.rMHark.findFirst({
+      db.rMHark.findFirst({
         where: live,
         orderBy: { createdAt: 'desc' },
         select: { createdAt: true },
@@ -156,14 +156,14 @@ async function postItem(viewerId: string | null, not?: string): Promise<Surprise
   } as const;
   const t = randomInstant(...b);
   // A bounded window read forward from the random instant (index: createdAt).
-  let rows = await prisma.rMHark.findMany({
+  let rows = await db.rMHark.findMany({
     where: { ...where, createdAt: { gte: t } },
     orderBy: { createdAt: 'asc' },
     take: 60,
     select: sel,
   });
   if (!rows.length)
-    rows = await prisma.rMHark.findMany({
+    rows = await db.rMHark.findMany({
       where: { ...where, createdAt: { lt: t } },
       orderBy: { createdAt: 'desc' },
       take: 60,

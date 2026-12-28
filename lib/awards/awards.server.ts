@@ -4,7 +4,7 @@
  * awards for content, and lets a recipient hide an award.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transferCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import { dispatch } from '@/lib/notify/dispatch.server';
 import {
@@ -23,20 +23,20 @@ async function resolveRecipient(
 ): Promise<string | null> {
   switch (entityType) {
     case 'rmhark': {
-      const row = await prisma.rMHark.findUnique({ where: { id: entityId }, select: { userId: true } });
+      const row = await db.rMHark.findUnique({ where: { id: entityId }, select: { userId: true } });
       return row?.userId ?? null;
     }
     case 'comment': {
-      const row = await prisma.rMHarkComment.findUnique({ where: { id: entityId }, select: { userId: true } });
+      const row = await db.rMHarkComment.findUnique({ where: { id: entityId }, select: { userId: true } });
       return row?.userId ?? null;
     }
     case 'build': {
-      const row = await prisma.userBuild.findUnique({ where: { id: entityId }, select: { userId: true } });
+      const row = await db.userBuild.findUnique({ where: { id: entityId }, select: { userId: true } });
       return row?.userId ?? null;
     }
     case 'review': {
       // A review a moderator removed is gone to everyone else, so it cannot be awarded (s14-08).
-      const row = await prisma.gameReview.findUnique({
+      const row = await db.gameReview.findUnique({
         where: { id: entityId, moderatedAt: null },
         select: { userId: true },
       });
@@ -64,7 +64,7 @@ export async function giveAward(
 
   const share = recipientShare(def);
 
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     // The giver pays `priceCoins`; the recipient receives `share`; the
     // difference is the platform cut and is destroyed. Typed as TIP so it keeps
     // counting toward creator earnings, exactly as the old recipient row did.
@@ -123,7 +123,7 @@ export async function listAwards(
   entityType: AwardEntityType,
   entityId: string,
 ): Promise<AwardsForEntity> {
-  const rows = await prisma.contentAward.groupBy({
+  const rows = await db.contentAward.groupBy({
     by: ['awardId'],
     where: { entityType, entityId, hidden: false },
     _count: { awardId: true },
@@ -137,12 +137,12 @@ export async function listAwards(
 
 /** Hide an award — only the recipient (the entity's owner) may. */
 export async function hideAward(userId: string, awardRowId: string): Promise<void> {
-  const award = await prisma.contentAward.findUnique({
+  const award = await db.contentAward.findUnique({
     where: { id: awardRowId },
     select: { entityType: true, entityId: true },
   });
   if (!award) throw new AwardError('NOT_FOUND');
   const recipientId = await resolveRecipient(award.entityType as AwardEntityType, award.entityId);
   if (recipientId !== userId) throw new AwardError('FORBIDDEN');
-  await prisma.contentAward.update({ where: { id: awardRowId }, data: { hidden: true } });
+  await db.contentAward.update({ where: { id: awardRowId }, data: { hidden: true } });
 }

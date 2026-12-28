@@ -12,21 +12,21 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   return new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 
 async function ops(): Promise<Op[]> {
-  (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+  (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
   await anonymizeAccount('user-1');
-  return (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+  return (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
 }
 
 describe('anonymizeAccount (typing challenges)', () => {

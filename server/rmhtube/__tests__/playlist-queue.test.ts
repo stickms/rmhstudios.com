@@ -1,7 +1,7 @@
 /**
  * QUEUE_ADD_PLAYLIST on the hub: access comes from the authenticated socket
  * user, the same permission and capacity rules as a single add, no probing, one
- * broadcast. Prisma is a fake that answers playlist lookups by evaluating the
+ * broadcast. The database is a fake that answers playlist lookups by evaluating the
  * `where` the hub sends, so a query that forgot the access clause fails here.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,7 +26,7 @@ const db = vi.hoisted(() => ({
   createMany: undefined as unknown as ReturnType<typeof vi.fn>,
 }));
 
-vi.mock('../prisma-client', () => {
+vi.mock('../db-client', () => {
   db.playlistFindFirst = vi.fn(
     async (args: {
       where: { id: string; kind: string; OR: Array<{ userId?: string; collaborators?: { some: { userId: string } } }> };
@@ -43,7 +43,7 @@ vi.mock('../prisma-client', () => {
   );
   db.createMany = vi.fn(async () => ({ count: 0 }));
   return {
-    getPrismaClient: () => ({
+    getDb: () => ({
       playlist: { findFirst: db.playlistFindFirst },
       userBlock: {
         findFirst: async (args: { where: { OR: Array<{ blockerId: string; blockedId: string }> } }) =>
@@ -53,7 +53,7 @@ vi.mock('../prisma-client', () => {
       },
       rmhTubeQueueItem: { createMany: db.createMany },
     }),
-    disconnectPrisma: () => Promise.resolve(),
+    disconnectDb: () => Promise.resolve(),
   };
 });
 

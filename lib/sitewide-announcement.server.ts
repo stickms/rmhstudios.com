@@ -1,10 +1,10 @@
 /**
- * Sitewide announcements — server logic (prisma, cache). Server-only.
+ * Sitewide announcements — server logic (db, cache). Server-only.
  * Shared contract: ./sitewide-announcement.ts
  */
 
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { cached, invalidateCached, invalidateTag } from '@/lib/cached.server';
 import { HOME_UPDATES_TAG } from '@/lib/home-updates';
@@ -20,7 +20,7 @@ export type CurrentAnnouncement = SitewideAnnouncementSummary & { content: strin
 
 async function loadCurrentAnnouncement(): Promise<CurrentAnnouncement | null> {
   const now = Date.now();
-  const rows = await prisma.blogPost.findMany({
+  const rows = await db.blogPost.findMany({
     where: { announcement: true, announcedAt: { not: null }, ...publishedLogWhere(new Date(now)) },
     orderBy: { announcedAt: 'desc' },
     take: CANDIDATE_LIMIT,
@@ -73,7 +73,7 @@ export async function invalidateCurrentAnnouncement(): Promise<void> {
 }
 
 export async function hasSeenAnnouncement(userId: string, postId: string): Promise<boolean> {
-  const row = await prisma.blogAnnouncementSeen.findUnique({
+  const row = await db.blogAnnouncementSeen.findUnique({
     where: { userId_postId: { userId, postId } },
     select: { userId: true },
   });
@@ -83,7 +83,7 @@ export async function hasSeenAnnouncement(userId: string, postId: string): Promi
 /** Record that a member dismissed the announcement. No-op if the post vanished. */
 export async function markAnnouncementSeen(userId: string, postId: string): Promise<void> {
   try {
-    await prisma.blogAnnouncementSeen.upsert({
+    await db.blogAnnouncementSeen.upsert({
       where: { userId_postId: { userId, postId } },
       create: { userId, postId },
       update: { seenAt: new Date() },

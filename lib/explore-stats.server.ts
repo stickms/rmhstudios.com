@@ -4,7 +4,7 @@
  * than showing a made-up figure). A result with a failed count is kept for only thirty seconds, so the card comes back
  * soon after the database does, while a failing database is not asked on every request.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { orFallback } from '@/lib/errors/settle';
 
@@ -28,14 +28,14 @@ async function countStats(): Promise<ExploreStats> {
   const [people, posts] = await Promise.all([
     // People, as the sitemap counts them: no bots, no one under a live ban.
     orFallback(
-      prisma.user.count({
+      db.user.count({
         where: { isBot: false, OR: [{ bannedUntil: null }, { bannedUntil: { lt: now } }] },
       }),
       null,
       { source: 'explore-stats:people' },
     ),
     orFallback(
-      prisma.rMHark.count({ where: { deletedAt: null, createdAt: { gte: new Date(now.getTime() - WEEK) } } }),
+      db.rMHark.count({ where: { deletedAt: null, createdAt: { gte: new Date(now.getTime() - WEEK) } } }),
       null,
       { source: 'explore-stats:posts' },
     ),

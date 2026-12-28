@@ -5,12 +5,12 @@
  * Unlike the other files here this one does not go through the web app. It
  * runs the socket hub's casino tier inside the test process, twice: a real
  * Socket.IO server on a real port, real `socket.io-client` players, the hub's
- * own Prisma client and `ledger-core` on the suite's Postgres, and the durable
+ * own database client and `ledger-core` on the suite's Postgres, and the durable
  * table store. Between the two it does what a deploy does to the hub:
  *
  *   process 1  restoreCasinoTables → listen → players sit, bet and act
  *              → the shutdown sequence of `server/socket-server/index.ts`
- *                (CASINO_SHUTDOWN_REFUNDS, io.close(), close the store, close Prisma)
+ *                (CASINO_SHUTDOWN_REFUNDS, io.close(), close the store, close the database)
  *   process 2  fresh modules (every in-memory table is gone)
  *              → restoreCasinoTables → listen → the same users reconnect
  *
@@ -113,7 +113,7 @@ async function startHub(memoryStore: CasinoTableStore | null): Promise<Hub> {
   vi.resetModules(); // a new process: no table, seat or timer survives in memory
   const casino = await import('../../features/casino/server');
   const { openCasinoTableStore } = await import('../../features/casino/server/table-store');
-  const { disconnectPrisma } = await import('../../server/socket-server/prisma-client');
+  const { disconnectDb } = await import('../../server/socket-server/db-client');
   const { logger } = await import('../../server/socket-server/logger');
 
   const http: HttpServer = createServer();
@@ -146,7 +146,7 @@ async function startHub(memoryStore: CasinoTableStore | null): Promise<Hub> {
       await new Promise<void>((resolve) => io.close(() => resolve()));
       const summaries = await Promise.all(refunds);
       await casino.closeCasinoTableStore();
-      await disconnectPrisma();
+      await disconnectDb();
       return summaries;
     },
   };

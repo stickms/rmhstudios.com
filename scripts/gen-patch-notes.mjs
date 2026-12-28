@@ -201,10 +201,10 @@ const TECHNICAL = [
   /`/,
   /https?:\/\//i,
   /\b[\w.-]+\/[\w.-]+\/[\w./-]+/, // a path (a single slash is often "Day/Night")
-  /\.(?:tsx?|jsx?|mjs|cjs|css|sql|sh|prisma|json|md|ya?ml|go)\b/i,
+  /\.(?:tsx?|jsx?|mjs|cjs|css|sql|sh|db|json|md|ya?ml|go)\b/i,
   /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/, // ENV_NAMES
   /\b\w+\(\)/, // calls
-  /\b(?:refactor|endpoint|migration|schema|vitest|typescript|webpack|vite|prisma|regex|codebase|repo)\b/i,
+  /\b(?:refactor|endpoint|migration|schema|vitest|typescript|webpack|vite|db|regex|codebase|repo)\b/i,
 ];
 
 /** @param {string} s */

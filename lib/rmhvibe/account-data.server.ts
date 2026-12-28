@@ -4,14 +4,14 @@
  * a vibe. The generated HTML is deliberately left out — it is a build artifact, not personal data,
  * and one page can be megabytes.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Per-collection bound, matching the rest of the export. */
 const CAP = 10_000;
 
 export async function exportVibeData(userId: string) {
   const [pages, kv, embeds] = await Promise.all([
-    prisma.vibePage.findMany({
+    db.vibePage.findMany({
       where: {
         ownerId: userId,
       },
@@ -50,7 +50,7 @@ export async function exportVibeData(userId: string) {
         },
       },
     }),
-    prisma.vibeKv.findMany({
+    db.vibeKv.findMany({
       where: {
         scope: 'user',
         ownerKey: userId,
@@ -70,7 +70,7 @@ export async function exportVibeData(userId: string) {
         },
       },
     }),
-    prisma.postVibeEmbed.findMany({
+    db.postVibeEmbed.findMany({
       where: {
         post: {
           userId,

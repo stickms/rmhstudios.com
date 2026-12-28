@@ -7,7 +7,7 @@
  * never rewritten by a move. Notifications and reminder changes happen after the commit, once per person.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { WHOLE_EVENT, durationMs, seriesOf } from '@/lib/calendar/event-model';
 import { effectiveAttendance, occurrencesBetween } from '@/lib/calendar/recurrence';
 import { createNotification } from '@/lib/notifications.server';
@@ -70,8 +70,8 @@ const toOverride = (r: Row): OccurrenceOverride => ({
 });
 
 /** The overrides of one event (at most {@link MAX_OVERRIDES} rows). */
-export async function overridesFor(eventId: string, db: DbHandle = prisma): Promise<OccurrenceOverride[]> {
-  const rows = await db.eventOccurrenceOverride.findMany({
+export async function overridesFor(eventId: string, conn: DbHandle = db): Promise<OccurrenceOverride[]> {
+  const rows = await conn.eventOccurrenceOverride.findMany({
     where: {
       eventId,
     },
@@ -88,7 +88,7 @@ export async function overridesFor(eventId: string, db: DbHandle = prisma): Prom
 export async function overridesForEvents(eventIds: readonly string[]): Promise<Map<string, OccurrenceOverride[]>> {
   const out = new Map<string, OccurrenceOverride[]>();
   if (eventIds.length === 0) return out;
-  const rows = await prisma.eventOccurrenceOverride.findMany({
+  const rows = await db.eventOccurrenceOverride.findMany({
     where: {
       eventId: {
         in: [...eventIds],
@@ -283,7 +283,7 @@ export async function setOverride(
     recurring: true,
     denyWith: 'FORBIDDEN',
   });
-  const applied = await prisma.$transaction(async (tx): Promise<Applied> => {
+  const applied = await db.$transaction(async (tx): Promise<Applied> => {
     await lockEventRsvps(tx, eventId);
     const { event, series } = await loadSeries(tx, eventId);
     const refusal = checkOverride(series, input, now);
@@ -369,7 +369,7 @@ export async function restoreOccurrence(
     recurring: true,
     denyWith: 'FORBIDDEN',
   });
-  const applied = await prisma.$transaction(async (tx): Promise<Applied | null> => {
+  const applied = await db.$transaction(async (tx): Promise<Applied | null> => {
     await lockEventRsvps(tx, eventId);
     const { event, series } = await loadSeries(tx, eventId);
     const refusal = checkOverride(
@@ -419,7 +419,7 @@ export async function restoreOccurrence(
       upcoming: applied.upcoming,
     };
   }
-  const { event, series } = await loadSeries(prisma, eventId);
+  const { event, series } = await loadSeries(db, eventId);
   return {
     upcoming: upcomingDates(series, await overridesFor(eventId), {
       now,
@@ -444,7 +444,7 @@ export function visibleDates<
  */
 export function eventOverrideErasureOps(userId: string) {
   return [
-    prisma.eventOccurrenceOverride.updateMany({
+    db.eventOccurrenceOverride.updateMany({
       where: {
         createdById: userId,
       },

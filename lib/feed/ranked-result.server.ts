@@ -3,19 +3,19 @@
  * write (`ranked-poll.server`) because the poll lifecycle imports this and the ballot write imports the lifecycle.
  */
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isPollEnded } from '@/lib/feed/poll-lifecycle';
 import { computeRankedResult, parseStoredResult, type RankedResult } from '@/lib/feed/ranked-poll';
 
-type ResultDb = Pick<typeof prisma, 'rMHarkPoll' | 'rMHarkPollVote'>;
+type ResultDb = Pick<typeof db, 'rMHarkPoll' | 'rMHarkPollVote'>;
 
 /**
  * The stored result of an ended ranked poll, computing and storing it first when it is not there yet. Returns null
  * for a poll that is not ranked (or does not exist). The write is a compare-and-set on `resultJson` being null, so
  * the end job and a reader that got there first cannot disagree: whoever loses re-reads the winner's result.
  */
-export async function computeAndStoreResult(pollId: string, db: ResultDb = prisma): Promise<RankedResult | null> {
-  const poll = await db.rMHarkPoll.findUnique({
+export async function computeAndStoreResult(pollId: string, tx: ResultDb = db): Promise<RankedResult | null> {
+  const poll = await tx.rMHarkPoll.findUnique({
     where: {
       id: pollId,
     },
@@ -33,7 +33,7 @@ export async function computeAndStoreResult(pollId: string, db: ResultDb = prism
   const stored = parseStoredResult(poll.resultJson);
   if (stored) return stored;
 
-  const votes = await db.rMHarkPollVote.findMany({
+  const votes = await tx.rMHarkPollVote.findMany({
     where: {
       option: {
         pollId,
@@ -49,7 +49,7 @@ export async function computeAndStoreResult(pollId: string, db: ResultDb = prism
     Array.isArray(votes) ? votes : [],
     poll.options.map((o) => o.id),
   );
-  const won = await db.rMHarkPoll.updateMany({
+  const won = await tx.rMHarkPoll.updateMany({
     where: {
       id: pollId,
       resultJson: {
@@ -61,7 +61,7 @@ export async function computeAndStoreResult(pollId: string, db: ResultDb = prism
     },
   });
   if (won.count > 0) return result;
-  const again = await db.rMHarkPoll.findUnique({
+  const again = await tx.rMHarkPoll.findUnique({
     where: {
       id: pollId,
     },
@@ -84,9 +84,9 @@ export async function resolveEndedResult(
     closesAt: Date | null;
     closedAt: Date | null;
   },
-  db: ResultDb = prisma,
+  tx: ResultDb = db,
   now: Date = new Date(),
 ): Promise<RankedResult | null> {
   if (!poll.ranked || !isPollEnded(poll, now)) return null;
-  return parseStoredResult(poll.resultJson) ?? computeAndStoreResult(poll.id, db);
+  return parseStoredResult(poll.resultJson) ?? computeAndStoreResult(poll.id, tx);
 }

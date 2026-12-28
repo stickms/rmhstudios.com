@@ -6,7 +6,7 @@ import { revokeRmhCodeTokenApi } from '@/lib/rmhcode/tokens.contract';
  * POST /api/rmhcode/auth/revoke
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 
 const revokeTokenSchema = z.object({
@@ -22,7 +22,7 @@ export const route = apiRoute('/api/rmhcode/auth/revoke', {
       const { tokenId } = body;
 
       // Find and verify ownership
-      const tokenRecord = await prisma.rmhCodeToken.findUnique({
+      const tokenRecord = await db.rmhCodeToken.findUnique({
         where: { id: tokenId },
       });
 
@@ -35,7 +35,7 @@ export const route = apiRoute('/api/rmhcode/auth/revoke', {
       }
 
       // Revoke the token
-      await prisma.rmhCodeToken.update({
+      await db.rmhCodeToken.update({
         where: { id: tokenId },
         data: { revokedAt: new Date() },
       });

@@ -2,7 +2,7 @@
  * Server-side reads and writes of a user's email preferences
  * (`lib/email/preferences.ts` holds the categories and defaults).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateNotificationPrefs } from '@/lib/notifications.server';
 import {
   EMAIL_CATEGORIES,
@@ -20,7 +20,7 @@ const select = {
 } as const;
 
 export async function getEmailPrefs(userId: string): Promise<EmailPrefs> {
-  const row = await prisma.notificationPreference.findUnique({
+  const row = await db.notificationPreference.findUnique({
     where: {
       userId,
     },
@@ -50,7 +50,7 @@ export async function setEmailPrefs(userId: string, patch: Partial<EmailPrefs>):
     const value = patch[cat];
     if (typeof value === 'boolean') data[EMAIL_COLUMNS[cat]] = value;
   }
-  const row = await prisma.notificationPreference.upsert({
+  const row = await db.notificationPreference.upsert({
     where: {
       userId,
     },

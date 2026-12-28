@@ -1,5 +1,5 @@
 /**
- * s05-03 outbox console, through the real endpoint wrapper with Prisma stood in for by a small
+ * s05-03 outbox console, through the real endpoint wrapper with the database stood in for by a small
  * in-memory table: non-admins are refused on every endpoint, requeue touches only dead, undelivered
  * rows and resets attempts and the next attempt, "requeue all" stops at 500, discard deletes only
  * dead rows, every action is audited in the same transaction, ids and topics are validated, and a
@@ -84,7 +84,7 @@ function matches(r: Row, w: Where): boolean {
   return true;
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const outboxEvent = {
     findMany: vi.fn(
       async (a: {
@@ -134,7 +134,7 @@ vi.mock('@/lib/prisma.server', () => {
       }));
     }),
   };
-  const prisma = {
+  const db = {
     outboxEvent,
     // The transaction rolls back every row change when its callback throws.
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
@@ -143,7 +143,7 @@ vi.mock('@/lib/prisma.server', () => {
       }));
       const audits = h.audits.length;
       try {
-        return await fn(prisma);
+        return await fn(db);
       } catch (e) {
         h.rows = snapshot;
         h.audits.length = audits;
@@ -152,7 +152,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 

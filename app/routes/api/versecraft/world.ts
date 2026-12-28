@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit } from '@/lib/rate-limit';
 import { redisRateLimit } from '@/lib/redis.server';
 import { generateWorld, generateChapterOpening } from '@/lib/versecraft/gen/generate.server';
@@ -15,7 +15,7 @@ import type {
 /** Build the opening payload for a world: prefer a cached full chapter 0,
  *  else a fast partial opening scene. Lets the client start in one round trip. */
 async function openingFor(world: GeneratedWorld, seed: string) {
-  const cached = await prisma.versecraftGenChapter.findUnique({
+  const cached = await db.versecraftGenChapter.findUnique({
     where: { seed_index_choicePathHash: { seed, index: 0, choicePathHash: '' } },
   });
   if (cached) return { chapter: cached.content as unknown as GenChapter, partial: false };
@@ -35,9 +35,9 @@ export const Route = createFileRoute('/api/versecraft/world')({
         const url = new URL(request.url);
         const seed = normalizeSeed(url.searchParams.get('seed') ?? '');
         if (!seed) return Response.json({ error: 'Missing seed' }, { status: 400 });
-        const row = await prisma.versecraftWorld.findUnique({ where: { seed } });
+        const row = await db.versecraftWorld.findUnique({ where: { seed } });
         if (!row) return Response.json({ world: null });
-        await prisma.versecraftWorld.update({ where: { seed }, data: { plays: { increment: 1 } } });
+        await db.versecraftWorld.update({ where: { seed }, data: { plays: { increment: 1 } } });
         return Response.json({ world: row.world });
       },
 
@@ -102,9 +102,9 @@ export const Route = createFileRoute('/api/versecraft/world')({
 
         // Existing version with this seed → return it (shared replay).
         if (seed) {
-          const existing = await prisma.versecraftWorld.findUnique({ where: { seed } });
+          const existing = await db.versecraftWorld.findUnique({ where: { seed } });
           if (existing) {
-            await prisma.versecraftWorld.update({
+            await db.versecraftWorld.update({
               where: { seed },
               data: { plays: { increment: 1 } },
             });
@@ -125,7 +125,7 @@ export const Route = createFileRoute('/api/versecraft/world')({
           body.attraction ?? 'everyone',
         );
 
-        await prisma.versecraftWorld.upsert({
+        await db.versecraftWorld.upsert({
           where: { seed },
           create: {
             seed,
@@ -137,7 +137,7 @@ export const Route = createFileRoute('/api/versecraft/world')({
           },
           update: {}, // race: another request created it first — keep theirs
         });
-        const saved = await prisma.versecraftWorld.findUnique({ where: { seed } });
+        const saved = await db.versecraftWorld.findUnique({ where: { seed } });
         const savedWorld = (saved?.world ?? world) as unknown as GeneratedWorld;
         // Same round trip: hand back the opening scene so the client starts fast.
         const opening = body.withOpening ? await openingFor(savedWorld, seed) : undefined;

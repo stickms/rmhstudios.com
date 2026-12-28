@@ -24,7 +24,7 @@ import {
   TURNAROUND_REFRESH_DELTA,
 } from '../engine/stats/constants';
 import { dayIndex } from '../engine/stats/days';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 /** One flat row per application with both dates, in a cycle whose owner shares. */
 export interface TurnaroundRow {
@@ -45,9 +45,9 @@ export interface TurnaroundResult {
   p75Days: number;
 }
 
-export async function loadTurnaroundRows(db: Pick<Db.Database, '$queryRaw'>): Promise<TurnaroundRow[]> {
+export async function loadTurnaroundRows(sqlDb: Pick<Db.Database, '$queryRaw'>): Promise<TurnaroundRow[]> {
   try {
-    return await db.$queryRaw<TurnaroundRow[]>`
+    return await sqlDb.$queryRaw<TurnaroundRow[]>`
       SELECT a."schoolId" AS "schoolId",
              a."program"::text AS "program",
              c."userId" AS "member",
@@ -119,15 +119,15 @@ export function worthRefreshing(stored: { members: number }, next: { members: nu
 }
 
 export async function runTurnaround(deps: {
-  prisma: MedPrisma;
-  db: Pick<Db.Database, '$queryRaw'>;
+  db: MedDb;
+  sqlDb: Pick<Db.Database, '$queryRaw'>;
   asOf: string;
   log: Logger;
 }): Promise<{ figures: number; removed: number; kept: number }> {
-  const { prisma, db, asOf, log } = deps;
-  const figures = buildTurnarounds(await loadTurnaroundRows(db));
+  const { db, sqlDb, asOf, log } = deps;
+  const figures = buildTurnarounds(await loadTurnaroundRows(sqlDb));
   const asOfDate = new Date(`${asOf}T00:00:00.000Z`);
-  const { removed, kept } = await prisma.$transaction(
+  const { removed, kept } = await db.$transaction(
     async (tx) => {
       const stored = await tx.medSecondaryTurnaround.findMany({
         select: { schoolId: true, program: true, members: true },

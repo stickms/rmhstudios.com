@@ -6,11 +6,11 @@ import { listRmhCodeTokensApi } from '@/lib/rmhcode/tokens.contract';
  * GET /api/rmhcode/auth/list
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export const route = apiRoute('/api/rmhcode/auth/list', {
   GET: implement(listRmhCodeTokensApi, {}, async ({ session }) => {
-    const tokens = await prisma.rmhCodeToken.findMany({
+    const tokens = await db.rmhCodeToken.findMany({
       where: {
         userId: session.user.id,
         revokedAt: null,

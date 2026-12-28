@@ -4,7 +4,7 @@
  * stored preset is never trusted as-is (the schema may have changed since).
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { MINIGAME_REGISTRY } from '@/lib/rmhbox/minigame-registry';
 import {
@@ -63,7 +63,7 @@ export function toPreset(row: PresetRow): RmhboxPreset {
 const select = { id: true, minigameId: true, name: true, values: true, isDefault: true, updatedAt: true } as const;
 
 export async function listPresets(userId: string, minigameId?: string): Promise<RmhboxPreset[]> {
-  const rows = await prisma.rmhboxSettingsPreset.findMany({
+  const rows = await db.rmhboxSettingsPreset.findMany({
     where: { userId, ...(minigameId ? { minigameId } : {}) },
     orderBy: [{ minigameId: 'asc' }, { name: 'asc' }],
     select,
@@ -79,7 +79,7 @@ export async function createPreset(
   if (!schema) return fail('unknown-game');
   const values = normalizePresetValues(schema, input.values).values;
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `rmhbox-presets:${userId}`);
     const [total, inGame, same] = await Promise.all([
       tx.rmhboxSettingsPreset.count({ where: { userId } }),
@@ -117,7 +117,7 @@ export async function updatePreset(
   id: string,
   input: { name?: string | undefined; values?: Record<string, unknown> | undefined; isDefault?: boolean | undefined },
 ): Promise<PresetResult<RmhboxPreset>> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `rmhbox-presets:${userId}`);
     const current = await tx.rmhboxSettingsPreset.findFirst({
       where: { id, userId },
@@ -154,13 +154,13 @@ export async function updatePreset(
 }
 
 export async function deletePreset(userId: string, id: string): Promise<boolean> {
-  const { count } = await prisma.rmhboxSettingsPreset.deleteMany({ where: { id, userId } });
+  const { count } = await db.rmhboxSettingsPreset.deleteMany({ where: { id, userId } });
   return count > 0;
 }
 
 /** The account export: the member's saved presets, values as stored. */
 export async function exportRmhboxPresets(userId: string) {
-  const rows = await prisma.rmhboxSettingsPreset.findMany({
+  const rows = await db.rmhboxSettingsPreset.findMany({
     where: { userId },
     orderBy: [{ minigameId: 'asc' }, { name: 'asc' }],
     select: { minigameId: true, name: true, values: true, isDefault: true, createdAt: true, updatedAt: true },

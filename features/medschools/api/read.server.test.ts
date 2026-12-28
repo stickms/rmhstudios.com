@@ -25,7 +25,7 @@ const m = vi.hoisted(() => {
     $queryRaw: vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: m }));
+vi.mock('@/lib/db.server', () => ({ db: m }));
 type Delegate = typeof m.medSchool;
 
 import {
@@ -472,7 +472,7 @@ describe('getSchool', () => {
       cycleYear,
       gpaMedian: gpa,
     });
-    // Prisma returns them ordered cycleYear desc; the 2025 row is stale, the 2026 ADMIT row stands in for 2027.
+    // the query layer returns them ordered cycleYear desc; the 2025 row is stale, the 2026 ADMIT row stands in for 2027.
     m.medSchoolStats.findMany.mockResolvedValue([
       a(2026, 3.8),
       a(2025, 3.5),
@@ -644,7 +644,16 @@ describe('the program set on the list and the live feed (owner 2026-11-23)', () 
 
   it('searches any name a school is known by (the index matcher), its place and acronyms; filters state and types', async () => {
     m.medSchool.findMany.mockResolvedValue([
-      { id: 's-duke', slug: 'duke', name: 'Duke University', shortName: 'Duke', city: 'Durham', state: 'NC', degree: 'MD', aliases: [] },
+      {
+        id: 's-duke',
+        slug: 'duke',
+        name: 'Duke University',
+        shortName: 'Duke',
+        city: 'Durham',
+        state: 'NC',
+        degree: 'MD',
+        aliases: [],
+      },
       {
         id: 's-usc',
         slug: 'university-of-southern-california',

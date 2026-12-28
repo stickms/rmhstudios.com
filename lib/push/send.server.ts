@@ -8,7 +8,7 @@
 
 // Named imports: web-push 4 is ESM-only with no default export.
 import { sendNotification, setVapidDetails } from 'web-push';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { NotificationType } from '@/lib/db/schema/tables';
 import { isAllowedPushEndpoint } from '@/lib/push/push-endpoint';
 
@@ -116,7 +116,7 @@ export function pushActionsFor(type: NotificationType, entityType?: string | nul
 export async function sendPushToUser(userId: string, payload: PushPayload): Promise<void> {
   if (!pushConfigured()) return;
   try {
-    const subs = await prisma.pushSubscription.findMany({
+    const subs = await db.pushSubscription.findMany({
       where: { userId },
       select: { id: true, endpoint: true, p256dh: true, auth: true },
     });
@@ -140,7 +140,7 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
         } catch (err) {
           const status = (err as { statusCode?: number }).statusCode;
           if (status === 404 || status === 410) {
-            await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
+            await db.pushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
           } else {
             console.error('[push] send failed:', status ?? err);
           }

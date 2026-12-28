@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { followUser, unfollowUser } from '@/lib/social/engagement.server';
 
@@ -16,9 +16,9 @@ export const Route = createFileRoute('/api/v1/users/$handle/follow')({
         withDeveloperApi(
           request,
           async ({ userId, json, error }) => {
-            const target = await prisma.user.findUnique({ where: { handle: params.handle.replace(/^@/, '') }, select: { id: true } });
+            const target = await db.user.findUnique({ where: { handle: params.handle.replace(/^@/, '') }, select: { id: true } });
             if (!target) return error('not_found', 'User not found.', 404);
-            const me = await prisma.user.findUnique({ where: { id: userId }, select: { handle: true } });
+            const me = await db.user.findUnique({ where: { id: userId }, select: { handle: true } });
             const r = await followUser({ followerId: userId, followingId: target.id, followerHandle: me?.handle });
             if (r.selfFollow) return error('invalid_request', 'You cannot follow yourself.', 400);
             return json({ following: r.following });
@@ -30,7 +30,7 @@ export const Route = createFileRoute('/api/v1/users/$handle/follow')({
         withDeveloperApi(
           request,
           async ({ userId, json, error }) => {
-            const target = await prisma.user.findUnique({ where: { handle: params.handle.replace(/^@/, '') }, select: { id: true } });
+            const target = await db.user.findUnique({ where: { handle: params.handle.replace(/^@/, '') }, select: { id: true } });
             if (!target) return error('not_found', 'User not found.', 404);
             const r = await unfollowUser({ followerId: userId, followingId: target.id });
             return json({ following: r.following });

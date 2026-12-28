@@ -34,7 +34,7 @@ const h = vi.hoisted(() => ({
   raw: [] as Array<{ sql: string; values: unknown[] }>,
 }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -60,8 +60,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked(prismaMock),
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked(dbMock),
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -103,9 +103,9 @@ const legacyRun = (over: Partial<RunRow> & { id: string }): RunRow => ({
 });
 
 async function erase(): Promise<Op[]> {
-  (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+  (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
   await anonymizeAccount('u1');
-  return (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+  return (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
 }
 
 /** The players rewrites: `updateMany` by run id (the board erasure's host null is by `hostUserId`). */

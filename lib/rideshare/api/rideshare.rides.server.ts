@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { createRideBody, listRidesQuery } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { isValidLatLng, estimateFareCents } from '@/lib/rideshare/geo';
 import { routeEstimate } from '@/lib/rideshare/osm.server';
@@ -66,7 +66,7 @@ export const route = apiRoute('/api/rideshare/rides', {
     const scope = new URL(request.url).searchParams.get('scope') ?? 'mine';
 
     if (scope === 'available' || scope === 'driving') {
-      const driver = await prisma.rideshareDriver.findUnique({
+      const driver = await db.rideshareDriver.findUnique({
         where: { userId },
         select: { status: true },
       });
@@ -79,7 +79,7 @@ export const route = apiRoute('/api/rideshare/rides', {
         // A rider who has blocked this driver, or whom this driver blocked, is left out in the query itself, so a
         // page of 50 stays full. A failed block lookup fails the request.
         const blocked = await getBlockedAuthorIds(userId);
-        const rides = await prisma.ride.findMany({
+        const rides = await db.ride.findMany({
           where: {
             driverId: null,
             ...blockedRiderFilter(blocked, userId),
@@ -97,7 +97,7 @@ export const route = apiRoute('/api/rideshare/rides', {
         });
         return Response.json({ rides });
       }
-      const rides = await prisma.ride.findMany({
+      const rides = await db.ride.findMany({
         where: { driverId: userId, status: { in: ['ACCEPTED', 'IN_PROGRESS'] } },
         orderBy: { acceptedAt: 'desc' },
         take: 50,
@@ -107,7 +107,7 @@ export const route = apiRoute('/api/rideshare/rides', {
     }
 
     // Default: my rides (newest first; includes upcoming scheduled rides)
-    const rides = await prisma.ride.findMany({
+    const rides = await db.ride.findMany({
       where: { riderId: userId },
       orderBy: { requestedAt: 'desc' },
       take: 40,
@@ -157,7 +157,7 @@ export const route = apiRoute('/api/rideshare/rides', {
       }
 
       if (scheduledFor) {
-        const upcoming = await prisma.ride.count({
+        const upcoming = await db.ride.count({
           where: { riderId: userId, status: 'SCHEDULED' },
         });
         if (upcoming >= MAX_UPCOMING_SCHEDULED) {
@@ -165,7 +165,7 @@ export const route = apiRoute('/api/rideshare/rides', {
         }
       } else {
         // Immediate rides are limited to one active at a time.
-        const active = await prisma.ride.findFirst({
+        const active = await db.ride.findFirst({
           where: { riderId: userId, status: { in: [...ACTIVE_STATUSES] } },
           select: { id: true },
         });
@@ -183,7 +183,7 @@ export const route = apiRoute('/api/rideshare/rides', {
         estimate.durationSeconds,
       );
 
-      const ride = await prisma.ride.create({
+      const ride = await db.ride.create({
         data: {
           riderId: userId,
           rideClass: body.rideClass,

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { renderPostStoryImage } from '@/lib/og/post-story.server';
 import { postCardContentWarning, postCardShowsContent } from '@/lib/og/post-visibility';
 import { contentWarningNotice } from '@/lib/feed/content-warning';
@@ -14,7 +14,7 @@ import { resolveUser, userDisplaySelect } from '@/lib/user-display';
  */
 export const route = apiRoute('/api/og/post/$id/story', {
   GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
-    const post = await prisma.rMHark.findUnique({
+    const post = await db.rMHark.findUnique({
       where: { id: params.id },
       select: {
         content: true,

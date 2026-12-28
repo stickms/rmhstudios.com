@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { extractHashtags } from '@/lib/tags-extract.server';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
 import { draftProfileBio, isAITextConfigured, type BioTone } from '@/lib/ai/text.server';
@@ -35,11 +35,11 @@ export const route = apiRoute('/api/ai/bio', {
         return Response.json({ error: 'AI is unavailable' }, { status: 503 });
 
       const [user, posts, achievements] = await Promise.all([
-        prisma.user.findUnique({
+        db.user.findUnique({
           where: { id: userId },
           select: { name: true, username: true, createdAt: true },
         }),
-        prisma.rMHark.findMany({
+        db.rMHark.findMany({
           where: { userId, deletedAt: null },
           orderBy: { createdAt: 'desc' },
           take: POST_SAMPLE,
@@ -48,7 +48,7 @@ export const route = apiRoute('/api/ai/bio', {
         // Recently-unlocked achievements stand in for "what they do here":
         // there is no per-user game-play table, but an unlock names a real
         // thing they did, in the catalog's own words.
-        prisma.userAchievement.findMany({
+        db.userAchievement.findMany({
           where: { userId, unlockedAt: { not: null } },
           orderBy: { unlockedAt: 'desc' },
           take: 6,

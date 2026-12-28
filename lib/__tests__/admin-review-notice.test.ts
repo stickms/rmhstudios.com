@@ -8,8 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ sent: [] as Record<string, unknown>[] }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { user: { findMany: vi.fn(async () => [{ id: 'a1' }, { id: 'a2' }]) } },
+vi.mock('@/lib/db.server', () => ({
+  db: { user: { findMany: vi.fn(async () => [{ id: 'a1' }, { id: 'a2' }]) } },
 }));
 vi.mock('@/lib/notifications.server', () => ({
   createNotification: vi.fn(async (input: Record<string, unknown>) => {

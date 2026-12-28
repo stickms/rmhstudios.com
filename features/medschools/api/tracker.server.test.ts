@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../scrape/test-support';
+import { createFakeDb } from '../scrape/test-support';
 import { AccountTooNewError, SharingUnavailableError } from './share-sync.server';
 import { addApplicationBody, patchApplicationBody, putCycleBody, putMilestoneBody } from './me-schemas';
 
-const fake = vi.hoisted(() => ({ current: null as null | { prisma: unknown } }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return fake.current?.prisma;
+const fake = vi.hoisted(() => ({ current: null as null | { db: unknown } }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return fake.current?.db;
   },
 }));
 
@@ -24,7 +24,7 @@ import {
 const SECRET = 'unit-test-secret-0123456789';
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const OLD = new Date('2026-01-01T00:00:00.000Z');
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 
 const school = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -46,7 +46,7 @@ const snapshot = () => JSON.stringify(f.tables);
 
 beforeEach(() => {
   process.env.MEDSCHOOLS_DEDUPE_SECRET = SECRET;
-  f = createFakePrisma();
+  f = createFakeDb();
   fake.current = f;
   f.tables.user.push({ id: 'a', createdAt: OLD }, { id: 'b', createdAt: OLD }, { id: 'new', createdAt: NOW });
   f.tables.medSchool.push(school('x'), school('y'), school('off', { active: false }), school('do', { degree: 'DO' }));

@@ -17,7 +17,7 @@
  */
 
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { decodeAudio } from '@/lib/audio/decode.server';
 
 import { requeueFailedAnalyses } from './analysis-queue.server';
@@ -48,7 +48,7 @@ export async function regenerateSong(
   songId: string,
   options: { densityBias?: number } = {},
 ): Promise<RegenResult> {
-  const song = await prisma.song.findUnique({
+  const song = await db.song.findUnique({
     where: { id: songId },
     select: {
       id: true,
@@ -73,13 +73,13 @@ export async function regenerateSong(
     densityBias: options.densityBias,
   });
 
-  const generated = await prisma.chart.findMany({
+  const generated = await db.chart.findMany({
     where: { songId, isGenerated: true },
     select: { id: true, difficulty: true },
   });
 
-  await prisma.$transaction([
-    prisma.song.update({
+  await db.$transaction([
+    db.song.update({
       where: { id: songId },
       data: {
         analysisData: { ...analysis, analysisVersion: BEATMAP_VERSION } as never,
@@ -99,7 +99,7 @@ export async function regenerateSong(
       // rather than being emptied. An empty chart is worse than a stale one.
       if (!Array.isArray(notes)) return [];
       return [
-        prisma.chart.update({
+        db.chart.update({
           where: { id: chart.id },
           data: {
             notes: notes as never,
@@ -138,7 +138,7 @@ export async function backfillStaleCharts(limit = 25): Promise<{
   updated: number;
   failed: number;
 }> {
-  const stale = await prisma.chart.findMany({
+  const stale = await db.chart.findMany({
     where: { isGenerated: true, generatorVersion: { lt: BEATMAP_VERSION } },
     select: { songId: true },
     orderBy: { updatedAt: 'asc' },
@@ -187,7 +187,7 @@ const unreadableSongs = new Set<string>();
  */
 async function staleAnalysisSongIds(limit: number): Promise<string[]> {
   const skip = [...unreadableSongs];
-  const rows = await prisma.$queryRaw<{ id: string }[]>(Db.sql`
+  const rows = await db.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT s.id
     FROM "Song" s
     WHERE s."analysisState" = 'ready'
@@ -209,7 +209,7 @@ async function staleAnalysisSongIds(limit: number): Promise<string[]> {
 /** How many songs the backfill still has to get through. */
 export async function staleChartCount(): Promise<number> {
   const [charts, songs] = await Promise.all([
-    prisma.chart.count({
+    db.chart.count({
       where: { isGenerated: true, generatorVersion: { lt: BEATMAP_VERSION } },
     }),
     staleAnalysisSongIds(1_000_000).then((ids) => ids.length),

@@ -2,7 +2,7 @@
  * Erasure registry: what account deletion does with every model that has a relation to `User`.
  *
  * Data only, no imports, client-safe. The coverage test (`lib/account/__tests__/erasure-coverage.test.ts`) parses
- * `prisma/schema/**` and fails, naming the model, when a model with a `User` relation has no entry here, when an
+ * `db/schema/**` and fails, naming the model, when a model with a `User` relation has no entry here, when an
  * entry has no model, or when an entry says something `anonymizeAccount` does not do. `docs/account-deletion.md`
  * lists the same entries in four groups and is checked against this file.
  *
@@ -1771,7 +1771,7 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
 // `ERASURE_REGISTRY` classifies every model with a relation to `User`. A model that stores a member's id in a plain
 // `String` column has no relation, so the relation scan cannot see it (sprint 13 06 had to add its own operation for
 // `RmhTubeChatMessage`). This second registry closes that: `lib/account/__tests__/erasure-plain-columns.test.ts`
-// parses `prisma/schema/**` and fails, naming the model, for a model with a column matching
+// parses `db/schema/**` and fails, naming the model, for a model with a column matching
 // {@link MEMBER_COLUMN_PATTERN} and no `User` relation that is not listed here, for an `erase` or `deidentify` entry
 // that `anonymizeAccount` does not carry out, and for a column the entry names that the model does not have.
 
@@ -1788,8 +1788,8 @@ export interface PlainMemberEntry extends Omit<ErasureEntry, 'decision'> {
   /** `erase` only: the same operation also de-identifies rows where the member sits in another column. */
   also?: 'deidentify';
   /**
-   * An operation that is raw SQL (a jsonb rewrite or a computed tombstone has no Prisma operation): the file that
-   * holds it and the real `@@map` table it writes. Prisma operations are recorded from `anonymizeAccount` instead.
+   * An operation that is raw SQL (a jsonb rewrite or a computed tombstone has no database operation): the file that
+   * holds it and the real `@@map` table it writes. Database operations are recorded from `anonymizeAccount` instead.
    */
   raw?: { file: string; table: string };
 }

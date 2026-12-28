@@ -7,7 +7,7 @@
  */
 
 import { randomInt } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { InsufficientFundsError, debitCoins } from '@/lib/economy/ledger.server';
 import { isTrackableTitle } from '@/lib/games/route-match';
 import { SET_SIZE, cardName } from '@/lib/cards/cards';
@@ -42,7 +42,7 @@ export class GemError extends Error {
   }
 }
 
-type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
 /** Credit gems and write the entry that explains it. */
 async function credit(tx: Tx, userId: string, gems: number, reason: 'unpack' | 'buy') {
@@ -59,7 +59,7 @@ const stackKey = (userId: string, c: { gameId: string; cardIndex: number; foil: 
 });
 
 export async function getGems(userId: string): Promise<number> {
-  const row = await prisma.userGems.findUnique({ where: { userId }, select: { gems: true } });
+  const row = await db.userGems.findUnique({ where: { userId }, select: { gems: true } });
   return row?.gems ?? 0;
 }
 
@@ -77,7 +77,7 @@ export async function unpackCards(input: {
     throw new GemError('NOT_FOUND');
   }
   const gems = qty * gemValue(input.foil);
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lockCards(tx, userId);
     const stack = await tx.userCard.findUnique({ where: stackKey(userId, input), select: { count: true } });
     if (!stack || stack.count < qty) throw new GemError('NOT_ENOUGH');
@@ -98,7 +98,7 @@ export async function openPack(input: {
 }): Promise<{ cards: (DrawnCard & { name: string })[] }> {
   const { userId, gameId } = input;
   if (!isTrackableTitle(gameId)) throw new GemError('NOT_FOUND');
-  const drawn = await prisma.$transaction(async (tx) => {
+  const drawn = await db.$transaction(async (tx) => {
     await lockCards(tx, userId);
     // The conditional update IS the balance check: two packs racing for one pack's gems
     // cannot both pass it.
@@ -135,7 +135,7 @@ export async function buyGems(input: { userId: string; units: number }): Promise
   if (!validateBuyUnits(units)) throw new GemError('BAD_INPUT');
   const coins = coinCostFor(units);
   const gems = units * BUY_UNIT_GEMS;
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     try {
       await debitCoins(userId, coins, {
         tx,

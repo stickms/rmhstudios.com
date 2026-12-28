@@ -61,7 +61,8 @@ function buildModelMap(): Map<string, ModelInfo> {
       else fields.set(name, { ...base, type: scalarType(column), kind: 'scalar' });
     }
     for (const [name, relation] of model.relations) {
-      const optional = !relation.many && (model.config.relations as Record<string, { optional?: boolean }>)[name]?.optional !== false;
+      const optional =
+        !relation.many && (model.config.relations as Record<string, { optional?: boolean }>)[name]?.optional !== false;
       fields.set(name, { name, type: modelOf(relation.target).label, kind: 'object', optional, list: relation.many });
     }
     const compound = new Map<string, string[]>();
@@ -124,7 +125,7 @@ const READ_KEYS = [
 ];
 const AGGREGATE_KEYS = ['_count', '_avg', '_sum', '_min', '_max'];
 
-/** Operation → the argument keys Prisma accepts for it. */
+/** Operation → the argument keys the query layer accepts for it. */
 const OPERATION_KEYS: Record<string, readonly string[]> = {
   findUnique: READ_KEYS,
   findUniqueOrThrow: READ_KEYS,
@@ -165,7 +166,7 @@ function checkNullScalar(r: Report, path: string, m: ModelInfo, f: FieldInfo, ho
   if (f.optional && !f.list) return;
   r.add(
     path,
-    `${how} compares ${m.name}.${f.name} with null, but it is a ${f.list ? 'list' : 'required'} column (Prisma rejects a null comparison on a column that is not optional)`,
+    `${how} compares ${m.name}.${f.name} with null, but it is a ${f.list ? 'list' : 'required'} column (the query layer rejects a null comparison on a column that is not optional)`,
   );
 }
 
@@ -296,7 +297,7 @@ function checkOrderBy(r: Report, path: string, modelName: string, orderBy: unkno
     if (isObject(v) && 'nulls' in v && v.nulls !== undefined && (!f.optional || f.list)) {
       r.add(
         `${path}.${k}`,
-        `\`nulls\` ordering on ${m.name}.${f.name}, which is a ${f.list ? 'list' : 'required'} column (Prisma only accepts nulls ordering on an optional scalar)`,
+        `\`nulls\` ordering on ${m.name}.${f.name}, which is a ${f.list ? 'list' : 'required'} column (the query layer only accepts nulls ordering on an optional scalar)`,
       );
     }
   }
@@ -505,7 +506,7 @@ function checkAggregates(r: Report, args: Obj, modelName: string): void {
 }
 
 /**
- * Every way `args` would be rejected by Prisma for `model.operation`, as readable lines; empty when the shape is
+ * Every way `args` would be rejected by the database for `model.operation`, as readable lines; empty when the shape is
  * valid. `model` is the model name (`SliceRun`) or its client accessor (`sliceRun`).
  */
 export function queryShapeProblems(model: string, operation: string, args: unknown): string[] {
@@ -570,7 +571,7 @@ export function queryShapeProblems(model: string, operation: string, args: unkno
   return r.problems;
 }
 
-/** Throws with every problem when `args` would be rejected by Prisma for `model.operation`. */
+/** Throws with every problem when `args` would be rejected by the database for `model.operation`. */
 export function assertQueryShape(model: string, operation: string, args: unknown): void {
   const problems = queryShapeProblems(model, operation, args);
   if (problems.length > 0) {
@@ -626,7 +627,7 @@ function wrapDelegate(model: ModelInfo, delegate: object): object {
 }
 
 /**
- * An object that looks like a model delegate: it has at least one Prisma operation as a function. A `Map` or `Set`
+ * An object that looks like a model delegate: it has at least one database operation as a function. A `Map` or `Set`
  * hung on a fake (whose `delete` is a function) is a helper, not a delegate.
  */
 function looksLikeDelegate(v: unknown): v is object {

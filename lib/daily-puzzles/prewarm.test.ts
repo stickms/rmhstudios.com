@@ -2,8 +2,8 @@
 // date key generates a puzzle nobody plays and leaves the visitor waiting.
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('./generate.server', () => ({
   getOrCreateDailyPuzzle: vi.fn(),

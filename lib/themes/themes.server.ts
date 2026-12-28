@@ -8,7 +8,7 @@
  * uses (`getUserTier` !== 'free'). Buying stays open to anyone with coins.
  */
 import { officialThemeView } from '@/lib/themes/official';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transferCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import { type ThemeTokens, type UserThemeView } from '@/lib/themes/tokens';
 import { readTokens } from '@/lib/themes/tokens-schema';
@@ -57,7 +57,7 @@ export async function requireMember(userId: string): Promise<void> {
 }
 
 export async function listMyThemes(authorId: string): Promise<UserThemeView[]> {
-  const rows = await prisma.userTheme.findMany({
+  const rows = await db.userTheme.findMany({
     where: { authorId },
     orderBy: { updatedAt: 'desc' },
     select: { id: true, name: true, tokens: true, status: true, priceCoins: true, sales: true },
@@ -74,7 +74,7 @@ export async function listMyThemes(authorId: string): Promise<UserThemeView[]> {
 }
 
 export async function getTheme(id: string, viewerId: string | null): Promise<UserThemeView | null> {
-  const t = await prisma.userTheme.findUnique({
+  const t = await db.userTheme.findUnique({
     where: { id },
     select: {
       id: true,
@@ -106,7 +106,7 @@ export async function getTheme(id: string, viewerId: string | null): Promise<Use
 }
 
 async function isOwned(userId: string, themeId: string): Promise<boolean> {
-  const row = await prisma.userInventory.findFirst({
+  const row = await db.userInventory.findFirst({
     where: { userId, itemId: inventoryItemId(themeId) },
     select: { id: true },
   });
@@ -116,9 +116,9 @@ async function isOwned(userId: string, themeId: string): Promise<boolean> {
 export async function createTheme(authorId: string, name: string, tokens: unknown): Promise<string> {
   await requireMember(authorId);
   const valid = parseTokens(tokens);
-  const count = await prisma.userTheme.count({ where: { authorId } });
+  const count = await db.userTheme.count({ where: { authorId } });
   if (count >= 50) throw new ThemeError('LIMIT');
-  const theme = await prisma.userTheme.create({
+  const theme = await db.userTheme.create({
     data: { authorId, name, tokens: valid as object },
     select: { id: true },
   });
@@ -131,7 +131,7 @@ export async function updateTheme(
   data: { name?: string; tokens?: unknown },
 ): Promise<void> {
   await requireMember(authorId);
-  const theme = await prisma.userTheme.findUnique({ where: { id }, select: { authorId: true, status: true } });
+  const theme = await db.userTheme.findUnique({ where: { id }, select: { authorId: true, status: true } });
   if (!theme) throw new ThemeError('NOT_FOUND');
   if (theme.authorId !== authorId) throw new ThemeError('FORBIDDEN');
   // Published token maps are immutable (buyers snapshot legibility); name/price stay editable.
@@ -141,7 +141,7 @@ export async function updateTheme(
   if (data.tokens !== undefined) patch.tokens = parseTokens(data.tokens) as object;
   // A token edit is conditional on the theme still being a DRAFT: one racing
   // publish must not land unvalidated tokens on a published theme.
-  const { count } = await prisma.userTheme.updateMany({
+  const { count } = await db.userTheme.updateMany({
     where: { id, ...(data.tokens !== undefined ? { status: 'DRAFT' } : {}) },
     data: patch,
   });
@@ -149,16 +149,16 @@ export async function updateTheme(
 }
 
 export async function deleteOrDelistTheme(authorId: string, id: string): Promise<void> {
-  const theme = await prisma.userTheme.findUnique({ where: { id }, select: { authorId: true, status: true } });
+  const theme = await db.userTheme.findUnique({ where: { id }, select: { authorId: true, status: true } });
   if (!theme) throw new ThemeError('NOT_FOUND');
   if (theme.authorId !== authorId) throw new ThemeError('FORBIDDEN');
-  if (theme.status === 'DRAFT') await prisma.userTheme.delete({ where: { id } });
-  else await prisma.userTheme.update({ where: { id }, data: { status: 'DELISTED' } });
+  if (theme.status === 'DRAFT') await db.userTheme.delete({ where: { id } });
+  else await db.userTheme.update({ where: { id }, data: { status: 'DELISTED' } });
 }
 
 export async function publishTheme(authorId: string, id: string, priceCoins: number): Promise<void> {
   await requireMember(authorId);
-  const theme = await prisma.userTheme.findUnique({
+  const theme = await db.userTheme.findUnique({
     where: { id },
     select: { authorId: true, tokens: true, status: true, updatedAt: true },
   });
@@ -171,7 +171,7 @@ export async function publishTheme(authorId: string, id: string, priceCoins: num
   // CAS on the exact row the gate validated (status + updatedAt): a token edit
   // or a delist landing after the read makes count 0, so the published tokens
   // are always the ones that passed the contrast gate.
-  const { count } = await prisma.userTheme.updateMany({
+  const { count } = await db.userTheme.updateMany({
     where: { id, status: theme.status, updatedAt: theme.updatedAt },
     data: { status: 'PUBLISHED', priceCoins },
   });
@@ -188,7 +188,7 @@ export interface BuyResult {
  * different one charges nothing ({@link ThemePriceChanged}).
  */
 export async function buyTheme(buyerId: string, id: string, expectedPrice: number): Promise<BuyResult> {
-  const theme = await prisma.userTheme.findUnique({
+  const theme = await db.userTheme.findUnique({
     where: { id },
     select: { authorId: true, status: true, priceCoins: true, name: true },
   });
@@ -201,7 +201,7 @@ export async function buyTheme(buyerId: string, id: string, expectedPrice: numbe
   const payout = price - Math.floor(price * FEE_RATE);
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       // Read again under a row lock, so a republish racing this buy waits for it: the charge is the price the buyer
       // was shown or nothing.
       const [row] = await tx.$queryRaw<{ priceCoins: number | null; status: string }[]>`
@@ -257,7 +257,7 @@ export async function buyTheme(buyerId: string, id: string, expectedPrice: numbe
 
 /** Themes the viewer owns (bought or authored) — the inventory shelf (§14.2). */
 export async function listOwnedThemes(userId: string): Promise<UserThemeView[]> {
-  const rows = await prisma.userInventory.findMany({
+  const rows = await db.userInventory.findMany({
     where: { userId, kind: { in: ['THEME', 'SITE_THEME'] } },
     select: { itemId: true, kind: true },
   });
@@ -272,7 +272,7 @@ export async function listOwnedThemes(userId: string): Promise<UserThemeView[]> 
     .map((r) => r.itemId.replace(/^user:/, ''))
     .filter(Boolean);
   if (ids.length === 0) return official;
-  const themes = await prisma.userTheme.findMany({
+  const themes = await db.userTheme.findMany({
     where: { id: { in: ids } },
     select: {
       id: true,
@@ -301,7 +301,7 @@ export async function listOwnedThemes(userId: string): Promise<UserThemeView[]> 
 }
 
 export async function listShop(sort: 'top' | 'new' = 'top'): Promise<UserThemeView[]> {
-  const rows = await prisma.userTheme.findMany({
+  const rows = await db.userTheme.findMany({
     where: { status: 'PUBLISHED' },
     orderBy: sort === 'new' ? { createdAt: 'desc' } : { sales: 'desc' },
     take: 60,

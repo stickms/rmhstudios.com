@@ -17,7 +17,7 @@ import { WebSocketManager, WebSocketShardEvents } from '@discordjs/ws';
 import { GatewayIntentBits } from '@discordjs/core';
 import { DEEPSEEK_FLASH } from '../../lib/ai/deepseek-models';
 import { createLogger } from '../shared/logger';
-import { prisma } from '../../lib/prisma.server';
+import { db } from '../../lib/db.server';
 import { getBool, getDuration, getString } from './config';
 import { ChatService } from './chat';
 import { abandonVibeBuilds, defaultVibeDeps, handleVibeCommand, handleVibeEditButton, handleVibeEditModal, handleVibePlay, type VibeDeps } from './vibe';
@@ -135,7 +135,7 @@ export class DiscordBot {
 
   constructor(
     readonly cfg: BotConfig,
-    raw: RawClient | null = prisma as unknown as RawClient,
+    raw: RawClient | null = db as unknown as RawClient,
   ) {
     this.guard = loadGuardConfig();
     configurePetRates();

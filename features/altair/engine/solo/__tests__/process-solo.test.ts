@@ -2,8 +2,8 @@
 // only when the replay agrees with the claim, and only once per run id.
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('@/lib/jobs/boss.server', () => ({
   getBoss: vi.fn(async () => null),

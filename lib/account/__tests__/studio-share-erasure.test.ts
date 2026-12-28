@@ -12,21 +12,21 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   return new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 
 describe('anonymizeAccount (Studio shares)', () => {
   it('deletes the member’s shares and the opened marks they left elsewhere', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     for (const m of ['studioProjectShare', 'studioProjectShareOpen']) {
       const op = tx.find((o) => o.model === m && o.method === 'deleteMany');
       expect(op, m).toBeDefined();
@@ -36,7 +36,7 @@ describe('anonymizeAccount (Studio shares)', () => {
 
   it('deletes the opened marks before the shares they point at', async () => {
     await anonymizeAccount('user-2');
-    const calls = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls;
+    const calls = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls;
     const tx = calls[calls.length - 1]![0] as Op[];
     const marks = tx.findIndex((o) => o.model === 'studioProjectShareOpen');
     const shares = tx.findIndex((o) => o.model === 'studioProjectShare');

@@ -23,7 +23,7 @@ const state = vi.hoisted(() => ({
 
 const cardKey = (u: string, g: string, i: number, f: boolean): Key => `${u}|${g}|${i}|${f}`;
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const m: Record<string, unknown> = {
     gamePlaytime: {
       findUnique: async ({
@@ -207,8 +207,8 @@ const prismaMock = vi.hoisted(() => {
   return m;
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 vi.mock('@/lib/xp/engine.server', () => ({
   awardXp: vi.fn(async (_u: string, amount: number) => {

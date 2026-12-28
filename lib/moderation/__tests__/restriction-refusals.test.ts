@@ -11,8 +11,8 @@ const h = vi.hoisted(() => ({
   rows: [] as { feature: string; expiresAt: Date | null }[],
 }));
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     featureRestriction: { findMany: vi.fn(async () => h.rows) },
   }),
 }));

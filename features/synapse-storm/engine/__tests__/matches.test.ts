@@ -45,10 +45,10 @@ type Where = {
   OR?: Array<{ lastUpdateAt: { lt: Date } } | { lastUpdateAt: Date; id: { lt: string } }>;
 };
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       sSPlayerMatch: {
         findMany: async (args: { where: Where; take: number }) => {
           const w = args.where;

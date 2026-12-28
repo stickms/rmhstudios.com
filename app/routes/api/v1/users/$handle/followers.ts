@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { encodeFollowCursor, followCursorWhere, parseFollowCursor, FOLLOW_ORDER_BY } from '@/lib/api/follow-cursor';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { canSeeFollowLists, filterBlocked } from '@/lib/social/follow-list-privacy.server';
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/api/v1/users/$handle/followers')({
           request,
           async ({ json, error, userId: viewerId }) => {
             const handle = params.handle.replace(/^@/, '');
-            const user = await prisma.user.findUnique({
+            const user = await db.user.findUnique({
               where: { handle },
               select: { id: true, banReason: true, bannedUntil: true, deletionScheduledAt: true },
             });
@@ -28,7 +28,7 @@ export const Route = createFileRoute('/api/v1/users/$handle/followers')({
             }
 
             const { limit, cursor } = parsePage(new URL(request.url));
-            const follows = await prisma.follow.findMany({
+            const follows = await db.follow.findMany({
               where: { followingId: user.id, ...followCursorWhere(parseFollowCursor(cursor)) },
               orderBy: FOLLOW_ORDER_BY,
               take: limit,

@@ -2,7 +2,7 @@
  * Moderation read helpers shared across feed/profile queries.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
 import { cached, invalidateCached } from '@/lib/cached.server';
 
@@ -33,12 +33,12 @@ export async function getHiddenAuthorIds(userId: string | null): Promise<string[
     const held = await cached<HiddenAuthors>(hiddenKey(userId), HIDDEN_TTL_MS, async () => {
       const now = new Date();
       const [blocked, muted, blockedBy] = await Promise.all([
-        prisma.userBlock.findMany({ where: { blockerId: userId }, select: { blockedId: true } }),
-        prisma.userMute.findMany({
+        db.userBlock.findMany({ where: { blockerId: userId }, select: { blockedId: true } }),
+        db.userMute.findMany({
           where: { muterId: userId, ...activeMuteWhere(now) },
           select: { mutedId: true, expiresAt: true },
         }),
-        prisma.userBlock.findMany({ where: { blockedId: userId }, select: { blockerId: true } }),
+        db.userBlock.findMany({ where: { blockedId: userId }, select: { blockerId: true } }),
       ]);
       const always = new Set<string>();
       for (const b of blocked) always.add(b.blockedId);
@@ -77,8 +77,8 @@ export async function getBlockedAuthorIds(userId: string | null): Promise<string
   // the post. A failure fails the request instead.
   return cached<string[]>(blockedKey(userId), HIDDEN_TTL_MS, async () => {
     const [blocked, blockedBy] = await Promise.all([
-      prisma.userBlock.findMany({ where: { blockerId: userId }, select: { blockedId: true } }),
-      prisma.userBlock.findMany({ where: { blockedId: userId }, select: { blockerId: true } }),
+      db.userBlock.findMany({ where: { blockerId: userId }, select: { blockedId: true } }),
+      db.userBlock.findMany({ where: { blockedId: userId }, select: { blockerId: true } }),
     ]);
     const ids = new Set<string>();
     for (const b of blocked) ids.add(b.blockedId);

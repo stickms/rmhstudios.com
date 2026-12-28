@@ -5,7 +5,7 @@
  * member of an accepted conversation sends gets one labelled automatic reply per away period. The hook re-checks
  * everything that protects a person (blocks, mutes, message requests, DM privacy) and never trusts the sender's client.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
 import { dmKeyOf, findDmByPair } from '@/lib/chat/chat.server';
 import { getChatAccess } from '@/lib/chat-plus/access.server';
@@ -47,14 +47,14 @@ function toOwn(row: AwayRow, now: Date): OwnAway {
 
 /** The member's own away message, or null when none is set or the last one ended. */
 export async function getAway(userId: string, now: Date = new Date()): Promise<OwnAway | null> {
-  const row = await prisma.awayMessage.findUnique({ where: { userId } });
+  const row = await db.awayMessage.findUnique({ where: { userId } });
   if (!row || isAwayEnded(row, now)) return null;
   return toOwn(row, now);
 }
 
 /** Chats that were answered during the current period, so the member can follow up when back. */
 export async function autoRepliedChatIds(awayId: string): Promise<string[]> {
-  const rows = await prisma.awayReplySent.findMany({ where: { awayId }, select: { chatId: true } });
+  const rows = await db.awayReplySent.findMany({ where: { awayId }, select: { chatId: true } });
   return rows.map((r) => r.chatId);
 }
 
@@ -72,11 +72,11 @@ export async function setAway(
   const window = resolveAwayWindow({ startDay: input.startDay, endDay: input.endDay, tz: input.tz, now });
   if (!window.ok) return { ok: false, code: window.error };
 
-  const existing = await prisma.awayMessage.findUnique({ where: { userId } });
+  const existing = await db.awayMessage.findUnique({ where: { userId } });
   if (existing && !isAwayEnded(existing, now)) {
     // A period that already began keeps its start; only a period still ahead may move it.
     const startsAt = existing.startsAt.getTime() <= now.getTime() ? existing.startsAt : window.startsAt;
-    const row = await prisma.awayMessage.update({
+    const row = await db.awayMessage.update({
       where: { userId },
       data: {
         body: input.body,
@@ -98,22 +98,22 @@ export async function setAway(
     showOnProfile: input.showOnProfile,
   };
   // The ended row (and its reply markers, by cascade) goes with it: a new id is a new period.
-  const [, row] = await prisma.$transaction([
-    prisma.awayMessage.deleteMany({ where: { userId } }),
-    prisma.awayMessage.create({ data }),
+  const [, row] = await db.$transaction([
+    db.awayMessage.deleteMany({ where: { userId } }),
+    db.awayMessage.create({ data }),
   ]);
   return { ok: true, away: toOwn(row, now) };
 }
 
 /** Turn it off (one click). Deleting the row ends the period; its reply markers go with it. */
 export async function clearAway(userId: string): Promise<void> {
-  await prisma.awayMessage.deleteMany({ where: { userId } });
+  await db.awayMessage.deleteMany({ where: { userId } });
 }
 
 /** A block in either direction, or a mute either way, between two members. */
 async function pairIsClosed(a: string, b: string): Promise<boolean> {
   const [block, mute] = await Promise.all([
-    prisma.userBlock.findFirst({
+    db.userBlock.findFirst({
       where: {
         OR: [
           { blockerId: a, blockedId: b },
@@ -122,7 +122,7 @@ async function pairIsClosed(a: string, b: string): Promise<boolean> {
       },
       select: { id: true },
     }),
-    prisma.userMute.findFirst({
+    db.userMute.findFirst({
       where: {
         AND: [
           {
@@ -178,11 +178,11 @@ export async function afterDirectMessage(input: {
     const meta = input.meta as { autoReply?: unknown } | null | undefined;
     if (meta && typeof meta === 'object' && meta.autoReply) return { sent: false, reason: 'automatic' };
 
-    const away = await prisma.awayMessage.findUnique({ where: { userId: recipientId } });
+    const away = await db.awayMessage.findUnique({ where: { userId: recipientId } });
     if (!away || !isAwayActive(away, now)) return { sent: false, reason: 'not-away' };
 
     // Bots and banned members get no reply: a bot would only answer back, and a ban should not be a conversation.
-    const sender = await prisma.user.findUnique({
+    const sender = await db.user.findUnique({
       where: { id: senderId },
       select: { isBot: true, bannedUntil: true },
     });
@@ -190,7 +190,7 @@ export async function afterDirectMessage(input: {
       return { sent: false, reason: 'sender-excluded' };
     }
 
-    const chat = await prisma.chat.findFirst({
+    const chat = await db.chat.findFirst({
       where: { id: chatId, kind: 'dm', dmKey: dmKeyOf(...sortedPair(senderId, recipientId)) },
       select: { id: true, messageRequest: { select: { status: true } } },
     });
@@ -202,7 +202,7 @@ export async function afterDirectMessage(input: {
     if (await pairIsClosed(senderId, recipientId)) return { sent: false, reason: 'closed' };
     if (!(await canDirectMessage(recipientId, senderId))) return { sent: false, reason: 'dm-privacy' };
 
-    const claim = await prisma.awayReplySent.createMany({
+    const claim = await db.awayReplySent.createMany({
       data: [{ awayId: away.id, chatId }],
       skipDuplicates: true,
     });
@@ -236,7 +236,7 @@ function sortedPair(a: string, b: string): [string, string] {
 
 async function releaseClaim(awayId: string, chatId: string): Promise<void> {
   try {
-    await prisma.awayReplySent.deleteMany({ where: { awayId, chatId } });
+    await db.awayReplySent.deleteMany({ where: { awayId, chatId } });
   } catch {
     // Nothing more to do: the member simply gets no reply for this chat this period.
   }
@@ -262,7 +262,7 @@ export async function awayStatusFor(
   now: Date = new Date(),
 ): Promise<AwayStatus> {
   if (viewerId === userId) return NONE;
-  const away = await prisma.awayMessage.findUnique({ where: { userId } });
+  const away = await db.awayMessage.findUnique({ where: { userId } });
   if (!away || !isAwayActive(away, now)) return NONE;
   if (context === 'profile' && !away.showOnProfile) return NONE;
   if (await pairIsClosed(viewerId, userId)) return NONE;
@@ -275,17 +275,17 @@ export async function awayStatusFor(
   return { active: true, endsAt: away.endsAt.toISOString(), tz: away.tz };
 }
 
-/** Prisma operations for `anonymizeAccount`'s transaction: the reply markers, then the away message. */
+/** Database operations for `anonymizeAccount`'s transaction: the reply markers, then the away message. */
 export function awayErasureOps(userId: string) {
   return [
-    prisma.awayReplySent.deleteMany({ where: { away: { userId } } }),
-    prisma.awayMessage.deleteMany({ where: { userId } }),
+    db.awayReplySent.deleteMany({ where: { away: { userId } } }),
+    db.awayMessage.deleteMany({ where: { userId } }),
   ];
 }
 
 /** The member's away message for the account export (text and dates). */
 export async function exportAwayMessage(userId: string) {
-  const row = await prisma.awayMessage.findUnique({ where: { userId } });
+  const row = await db.awayMessage.findUnique({ where: { userId } });
   if (!row) return null;
   return {
     body: row.body,

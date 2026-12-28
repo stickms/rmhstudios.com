@@ -1,7 +1,7 @@
 /**
  * s09-04: the wiki's endpoints keep their paths and limits, an edit based on an older version is refused (409) and
  * rolled back whole, a rollback is a revision of its own, and the moderator actions land in the community mod log.
- * Prisma is an in-memory fake with transactions that undo their writes when the callback throws.
+ * The database is an in-memory fake with transactions that undo their writes when the callback throws.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -88,8 +88,8 @@ const { fakeTx } = vi.hoisted(() => {
   return { fakeTx };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     ...fakeTx,
     community: { findUnique: async () => ({ id: 'c1', isPrivate: false }) },
     communityMember: {

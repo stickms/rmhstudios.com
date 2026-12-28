@@ -9,7 +9,7 @@
 
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { exportVibeData } from '@/lib/rmhvibe/account-data.server';
 import { exportMusicData } from '@/lib/rmhmusic/learn/account-data.server';
 import { cardListingsForExport } from '@/lib/listings/listings.server';
@@ -113,7 +113,7 @@ export const route = apiRoute('/api/account/export', {
         sprint14,
         sprint15,
       ] = await Promise.all([
-        prisma.user.findUnique({
+        db.user.findUnique({
           where: { id: userId },
           // Explicit select: omit password hash + Stripe customer id.
           select: {
@@ -132,39 +132,39 @@ export const route = apiRoute('/api/account/export', {
             updatedAt: true,
           },
         }),
-        prisma.userProfile.findUnique({ where: { userId } }).catch(() => null),
-        prisma.rMHark.findMany({
+        db.userProfile.findUnique({ where: { userId } }).catch(() => null),
+        db.rMHark.findMany({
           where: { userId },
           take: CAP,
           orderBy: { createdAt: 'desc' },
         }),
-        prisma.rMHarkComment.findMany({
+        db.rMHarkComment.findMany({
           where: { userId },
           take: CAP,
           orderBy: { createdAt: 'desc' },
         }),
-        prisma.follow.findMany({ where: { followerId: userId }, take: CAP }),
-        prisma.follow.findMany({ where: { followingId: userId }, take: CAP }),
-        prisma.coinTransaction.findMany({
+        db.follow.findMany({ where: { followerId: userId }, take: CAP }),
+        db.follow.findMany({ where: { followingId: userId }, take: CAP }),
+        db.coinTransaction.findMany({
           where: { senderId: userId },
           take: CAP,
           orderBy: { createdAt: 'desc' },
         }),
-        prisma.coinTransaction.findMany({
+        db.coinTransaction.findMany({
           where: { recipientId: userId },
           take: CAP,
           orderBy: { createdAt: 'desc' },
         }),
-        prisma.notification.findMany({
+        db.notification.findMany({
           where: { userId },
           take: CAP,
           orderBy: { createdAt: 'desc' },
         }),
-        prisma.savedItem.findMany({ where: { userId, entityType: 'rmhark' }, take: CAP }),
-        prisma.userAchievement.findMany({ where: { userId }, take: CAP }),
-        prisma.userBlock.findMany({ where: { blockerId: userId }, take: CAP }),
-        prisma.userMute.findMany({ where: { muterId: userId }, take: CAP }),
-        prisma.session.findMany({
+        db.savedItem.findMany({ where: { userId, entityType: 'rmhark' }, take: CAP }),
+        db.userAchievement.findMany({ where: { userId }, take: CAP }),
+        db.userBlock.findMany({ where: { blockerId: userId }, take: CAP }),
+        db.userMute.findMany({ where: { muterId: userId }, take: CAP }),
+        db.session.findMany({
           where: { userId },
           select: {
             id: true,
@@ -176,18 +176,18 @@ export const route = apiRoute('/api/account/export', {
           },
         }),
         Promise.all([
-          prisma.ladderUserPrefs.findUnique({ where: { userId } }),
-          prisma.ladderAnswerBank.findUnique({ where: { userId } }),
-          prisma.ladderKeyword.findMany({ where: { userId }, take: CAP }),
-          prisma.ladderWatchlistEntry.findMany({ where: { userId }, take: CAP }),
-          prisma.ladderJobAction.findMany({ where: { userId }, take: CAP }),
-          prisma.ladderApplication.findMany({
+          db.ladderUserPrefs.findUnique({ where: { userId } }),
+          db.ladderAnswerBank.findUnique({ where: { userId } }),
+          db.ladderKeyword.findMany({ where: { userId }, take: CAP }),
+          db.ladderWatchlistEntry.findMany({ where: { userId }, take: CAP }),
+          db.ladderJobAction.findMany({ where: { userId }, take: CAP }),
+          db.ladderApplication.findMany({
             where: { userId },
             take: CAP,
             include: { events: { orderBy: { createdAt: 'asc' }, take: CAP } },
           }),
-          prisma.ladderSavedSearch.findMany({ where: { userId }, take: CAP }),
-          prisma.ladderResume.findMany({
+          db.ladderSavedSearch.findMany({ where: { userId }, take: CAP }),
+          db.ladderResume.findMany({
             where: { userId },
             take: CAP,
             include: {
@@ -209,17 +209,17 @@ export const route = apiRoute('/api/account/export', {
               },
             },
           }),
-          prisma.ladderResumeReview.findMany({
+          db.ladderResumeReview.findMany({
             where: { userId },
             take: CAP,
             orderBy: { createdAt: 'desc' },
           }),
-          prisma.ladderJobMatch.findMany({
+          db.ladderJobMatch.findMany({
             where: { userId },
             take: CAP,
             orderBy: { score: 'desc' },
           }),
-          prisma.ladderAlertEvent.findMany({
+          db.ladderAlertEvent.findMany({
             where: { userId },
             take: CAP,
             orderBy: { createdAt: 'desc' },
@@ -229,7 +229,7 @@ export const route = apiRoute('/api/account/export', {
         // Member memory (M3). A store of facts the site asserts about
         // somebody is only defensible if they can read all of it, which
         // means it belongs in the export as much as their posts do.
-        prisma.memberMemory.findMany({
+        db.memberMemory.findMany({
           where: { userId },
           take: CAP,
           select: {
@@ -244,53 +244,53 @@ export const route = apiRoute('/api/account/export', {
         }),
         // Responsible play (W8) and game assists (P7): settings somebody
         // set about themselves, so theirs to take with them.
-        prisma.userPlayLimits.findUnique({ where: { userId } }),
-        prisma.gameAssistPreference.findUnique({ where: { userId } }),
+        db.userPlayLimits.findUnique({ where: { userId } }),
+        db.gameAssistPreference.findUnique({ where: { userId } }),
         // Time played per game and app, and per day: activity the library shows
         // to other members, so the person can read all of it.
-        prisma.gamePlaytime.findMany({
+        db.gamePlaytime.findMany({
           where: { userId },
           take: CAP,
           orderBy: { totalSeconds: 'desc' },
         }),
-        prisma.gamePlaytimeDay.findMany({
+        db.gamePlaytimeDay.findMany({
           where: { userId },
           take: CAP,
           orderBy: { day: 'desc' },
         }),
         // Trading cards the person holds, how each dropped, and their badges.
-        prisma.userCard.findMany({ where: { userId }, take: CAP }),
-        prisma.cardDrop.findMany({ where: { userId }, take: CAP }),
-        prisma.gameBadge.findMany({ where: { userId }, take: CAP }),
+        db.userCard.findMany({ where: { userId }, take: CAP }),
+        db.cardDrop.findMany({ where: { userId }, take: CAP }),
+        db.gameBadge.findMany({ where: { userId }, take: CAP }),
         // Card market listings as seller or buyer.
         cardListingsForExport(userId, CAP),
         // Card trade offers sent or received, with their items.
-        prisma.cardTrade.findMany({
+        db.cardTrade.findMany({
           where: { OR: [{ fromId: userId }, { toId: userId }] },
           take: CAP,
           orderBy: { createdAt: 'desc' },
           include: { items: true },
         }),
         // Community Hub discussions the person started or replied in.
-        prisma.gameThread.findMany({
+        db.gameThread.findMany({
           where: { authorId: userId },
           take: CAP,
           orderBy: { createdAt: 'desc' },
         }),
-        prisma.gameThreadPost.findMany({
+        db.gameThreadPost.findMany({
           where: { authorId: userId },
           take: CAP,
           orderBy: { createdAt: 'desc' },
         }),
-        prisma.cardBuyOrder.findMany({
+        db.cardBuyOrder.findMany({
           where: { buyerId: userId },
           take: CAP,
           orderBy: { createdAt: 'desc' },
         }),
-        prisma.gameCollectionItem.findMany({ where: { userId }, take: CAP }),
-        prisma.gameProfileShowcase.findUnique({ where: { userId } }),
-        prisma.userGems.findUnique({ where: { userId } }),
-        prisma.gemEntry.findMany({ where: { userId }, take: CAP, orderBy: { createdAt: 'desc' } }),
+        db.gameCollectionItem.findMany({ where: { userId }, take: CAP }),
+        db.gameProfileShowcase.findUnique({ where: { userId } }),
+        db.userGems.findUnique({ where: { userId } }),
+        db.gemEntry.findMany({ where: { userId }, take: CAP, orderBy: { createdAt: 'desc' } }),
         // RMH Music: every learning table, Daily runs with their board verdicts included (Q4).
         exportMusicData(userId),
         // RMH Vibes: owned pages, the prompts on them, per-user vibe state and feed embeds.
@@ -298,7 +298,7 @@ export const route = apiRoute('/api/account/export', {
         // Flashcards, typing, security, reading subscriptions, saves and
         // preferences: everything the person wrote, chose or did there.
         Promise.all([
-          prisma.flashcardDeck.findMany({
+          db.flashcardDeck.findMany({
             where: { userId },
             take: CAP,
             orderBy: { createdAt: 'asc' },
@@ -324,17 +324,17 @@ export const route = apiRoute('/api/account/export', {
           exportStudyTestData(userId),
           exportStudyReminder(userId),
           exportLessonProgress(userId),
-          prisma.rmhTypeDailyEntry.findMany({ where: { userId }, take: CAP, orderBy: { day: 'desc' } }),
-          prisma.rmhStudyProfile.findUnique({ where: { userId } }),
+          db.rmhTypeDailyEntry.findMany({ where: { userId }, take: CAP, orderBy: { day: 'desc' } }),
+          db.rmhStudyProfile.findUnique({ where: { userId } }),
           exportSecurityEvents(userId),
           exportReadingSubscriptions(userId),
-          prisma.gameSave.findMany({ where: { userId }, take: CAP }),
+          db.gameSave.findMany({ where: { userId }, take: CAP }),
           exportCloudSaveSnapshots(userId),
-          prisma.keyboardPreference.findUnique({ where: { userId } }),
-          prisma.achievementTrack.findMany({ where: { userId }, take: CAP }),
+          db.keyboardPreference.findUnique({ where: { userId } }),
+          db.achievementTrack.findMany({ where: { userId }, take: CAP }),
           // Only the person's own follow actions: events about who followed or
           // unfollowed THEM stay counts in Audience insights, never names.
-          prisma.followEvent.findMany({
+          db.followEvent.findMany({
             where: { followerId: userId },
             take: CAP,
             orderBy: { id: 'desc' },
@@ -352,7 +352,7 @@ export const route = apiRoute('/api/account/export', {
           // Event answers, waitlist places included (s04-02).
           exportEventRsvps(userId),
           // Per-conversation notification choices, including muted post threads (s03-03).
-          prisma.conversationPref.findMany({ where: { userId }, take: CAP }),
+          db.conversationPref.findMany({ where: { userId }, take: CAP }),
           // Sprint 04: replays they saved (metadata, not the input log), their synced library
           // places, bookmarks and notes, their RMHBox host presets, and message requests they
           // sent or received (who and when; the message itself is in the conversation).

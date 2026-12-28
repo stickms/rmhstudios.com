@@ -58,7 +58,10 @@ const tx = {
 };
 
 // The storefront read (`listStorefront`): the creator, whether the viewer is an admin, and the products.
-const users = new Map<string, { id: string; handle: string | null; isAdmin: boolean; deletionScheduledAt: Date | null }>();
+const users = new Map<
+  string,
+  { id: string; handle: string | null; isAdmin: boolean; deletionScheduledAt: Date | null }
+>();
 const reads = {
   user: {
     findFirst: vi.fn(async ({ where }: { where: { OR: [{ id: string }, { handle: string }] } }) => {
@@ -77,8 +80,8 @@ const reads = {
   listingPurchase: { findMany: vi.fn(async () => []) },
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx), ...reads },
+vi.mock('@/lib/db.server', () => ({
+  db: { $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx), ...reads },
 }));
 
 const { buyProduct, listStorefront, StorefrontError } = await import('@/lib/listings/product.server');

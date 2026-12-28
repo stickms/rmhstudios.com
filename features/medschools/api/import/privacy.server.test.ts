@@ -42,7 +42,9 @@ describe('import privacy pins (tracker and lists)', () => {
 
   it('writes nothing: no create, update, upsert, delete or raw write on any model', () => {
     for (const f of files) {
-      expect(code(f), f).not.toMatch(/\b(prisma|tx)\.\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(/);
+      expect(code(f), f).not.toMatch(
+        /\b(db|tx)\.\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(/,
+      );
       expect(code(f), f).not.toMatch(/\$executeRaw|\$queryRawUnsafe|writeFile|createWriteStream|appendFile/);
     }
   });

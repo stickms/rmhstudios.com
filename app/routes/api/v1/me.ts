@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { levelInfo } from '@/lib/xp/levels';
 
@@ -13,11 +13,11 @@ export const Route = createFileRoute('/api/v1/me')({
           request,
           async ({ userId, tier, json, error }) => {
             const [user, profile, followers, following, posts] = await Promise.all([
-              prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, handle: true, image: true, createdAt: true } }),
-              prisma.userProfile.findUnique({ where: { userId }, select: { coins: true, xp: true } }),
-              prisma.follow.count({ where: { followingId: userId } }),
-              prisma.follow.count({ where: { followerId: userId } }),
-              prisma.rMHark.count({ where: { userId, deletedAt: null } }),
+              db.user.findUnique({ where: { id: userId }, select: { id: true, name: true, handle: true, image: true, createdAt: true } }),
+              db.userProfile.findUnique({ where: { userId }, select: { coins: true, xp: true } }),
+              db.follow.count({ where: { followingId: userId } }),
+              db.follow.count({ where: { followerId: userId } }),
+              db.rMHark.count({ where: { userId, deletedAt: null } }),
             ]);
             if (!user) return error('not_found', 'User not found', 404);
 

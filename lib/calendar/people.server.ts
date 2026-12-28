@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import type { CalPerson } from './types';
 
@@ -12,7 +12,7 @@ export async function loadPeople(ids: readonly string[]): Promise<Map<string, Ca
   const unique = [...new Set(ids)];
   const out = new Map<string, CalPerson>();
   if (unique.length === 0) return out;
-  const rows = await prisma.user.findMany({
+  const rows = await db.user.findMany({
     where: { id: { in: unique } },
     select: userDisplaySelect,
     take: unique.length,

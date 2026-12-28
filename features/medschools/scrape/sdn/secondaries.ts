@@ -19,7 +19,7 @@ import { classifyProgram, parsePromptText } from '../../engine/secondaries/text'
 import type { NormalizedPrompt } from '../../engine/secondaries/types';
 import { programGuard } from '../../engine/sdn-rules';
 import { recordPrompts } from '../secondaries-store';
-import type { MedPrisma } from '../types';
+import type { MedDb } from '../types';
 import type { BudgetGate } from './budget';
 import { buildExtractUser, chunkPosts, parseModelText, type ExtractPost, type SdnAi } from './extract';
 
@@ -93,7 +93,7 @@ function grounded(post: string, candidate: string): boolean {
 export function createPromptSink(deps: {
   ai: SdnAi;
   budget: BudgetGate;
-  prisma: MedPrisma;
+  db: MedDb;
   now(): Date;
   /** The newest cycle a stored observation may carry; default the cycle in progress. */
   siteCycle?: number;
@@ -155,7 +155,7 @@ export function createPromptSink(deps: {
           });
         }
         if (accepted.length === 0) continue;
-        const stored = await recordPrompts(deps.prisma, {
+        const stored = await recordPrompts(deps.db, {
           schoolId: ctx.schoolId,
           source: 'SDN',
           origin: 'forum',

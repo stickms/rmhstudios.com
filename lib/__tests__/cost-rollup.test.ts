@@ -10,11 +10,11 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-// `lib/analytics/cost.server.ts` imports the Prisma singleton, which throws at
+// `lib/analytics/cost.server.ts` imports the database singleton, which throws at
 // module scope without DATABASE_URL. The rollup itself never touches it.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
-  prismaRead: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
+  dbRead: {},
   hasReadReplica: false,
 }));
 

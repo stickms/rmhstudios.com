@@ -1,6 +1,6 @@
 /**
  * "Turn off reposts from X" (sprint 05 #07): the constants and pure helpers the server, the post menu and the settings
- * list share. Client-safe: no Prisma, no zod.
+ * list share. Client-safe: no database, no zod.
  */
 import type { FeedItem } from '@/lib/feed-types';
 

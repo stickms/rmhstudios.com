@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/slice-it/engine/packs.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { PackCreateZ, PackListQueryZ, type PackSummary } from '@features/slice-it/engine/packs';
 import {
   addSongsToPack,
@@ -49,7 +49,7 @@ export const route = apiRoute('/api/slice-it/packs', {
       // simply wrong should not become a dangling row.
       const visible =
         songIds.length > 0
-          ? await prisma.song.findMany({
+          ? await db.song.findMany({
               where: {
                 id: { in: songIds },
                 OR: [{ isPublic: true }, { uploadedBy: userId }],
@@ -61,7 +61,7 @@ export const route = apiRoute('/api/slice-it/packs', {
       // Preserve the caller's order, drop what they may not add.
       const seed = songIds.filter((id) => allowed.has(id));
 
-      const pack = await prisma.$transaction(async (tx) => {
+      const pack = await db.$transaction(async (tx) => {
         const created = await tx.chartPack.create({
           data: {
             curatorId: userId,
@@ -76,7 +76,7 @@ export const route = apiRoute('/api/slice-it/packs', {
         return created;
       });
 
-      const row = await prisma.chartPack.findUniqueOrThrow({
+      const row = await db.chartPack.findUniqueOrThrow({
         where: { id: pack.id },
         select: packSelect,
       });

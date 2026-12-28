@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
  * leaves the room (`liveReplyTarget`), and the hub sends a `replyToId` that is not in the room as a plain message.
  */
 vi.mock('../../../lib/redis.server', () => ({ redisSubscribe: () => () => {} }));
-vi.mock('../prisma-client', () => ({ getPrismaClient: () => ({}) }));
+vi.mock('../db-client', () => ({ getDb: () => ({}) }));
 
 import { ChatHandler } from '../chat-handler';
 import { liveReplyTarget } from '../../../lib/rmhtube/utils';

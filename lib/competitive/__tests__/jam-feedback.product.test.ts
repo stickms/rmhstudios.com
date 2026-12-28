@@ -93,7 +93,7 @@ describe('read paths', () => {
     for (const p of JAM_FEEDBACK_READ_PATHS) expect(() => readFileSync(p, 'utf8')).not.toThrow();
     const server = readFileSync('lib/competitive/jam-feedback.server.ts', 'utf8');
     // The list read applies the team gate before reading any row.
-    expect(server.indexOf('mayListFeedback(viewer)')).toBeLessThan(server.indexOf('prisma.gameJamFeedback.findMany'));
+    expect(server.indexOf('mayListFeedback(viewer)')).toBeLessThan(server.indexOf('db.gameJamFeedback.findMany'));
   });
   it('the SQL table and columns this feature relies on are the real ones', () => {
     expect(tableOf('gameJamFeedback')).toBe('game_jam_feedback');

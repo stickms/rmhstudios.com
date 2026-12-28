@@ -12,7 +12,7 @@
  * that is missing from either function, so a new table cannot be forgotten.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Bound per collection, as the export route bounds every other one. */
 const CAP = 10_000;
@@ -33,30 +33,30 @@ export async function exportMusicData(userId: string) {
     folders,
     folderSongs,
   ] = await Promise.all([
-    prisma.musicLearnProfile.findUnique({
+    db.musicLearnProfile.findUnique({
       where: {
         userId,
       },
     }),
-    prisma.musicLearnLessonProgress.findMany({
-      where: {
-        userId,
-      },
-      take: CAP,
-    }),
-    prisma.musicLearnCard.findMany({
+    db.musicLearnLessonProgress.findMany({
       where: {
         userId,
       },
       take: CAP,
     }),
-    prisma.musicSprintBest.findMany({
+    db.musicLearnCard.findMany({
       where: {
         userId,
       },
       take: CAP,
     }),
-    prisma.musicSprintDaily.findMany({
+    db.musicSprintBest.findMany({
+      where: {
+        userId,
+      },
+      take: CAP,
+    }),
+    db.musicSprintDaily.findMany({
       where: {
         userId,
       },
@@ -65,18 +65,18 @@ export async function exportMusicData(userId: string) {
         date: 'desc',
       },
     }),
-    prisma.musicSongBest.findMany({
+    db.musicSongBest.findMany({
       where: {
         userId,
       },
       take: CAP,
     }),
-    prisma.musicSocial.findUnique({
+    db.musicSocial.findUnique({
       where: {
         userId,
       },
     }),
-    prisma.musicShare.findMany({
+    db.musicShare.findMany({
       where: {
         userId,
       },
@@ -86,7 +86,7 @@ export async function exportMusicData(userId: string) {
       },
     }),
     // The practice log, newest first (oldest entries go first when a log outgrows the cap).
-    prisma.musicPracticeEntry.findMany({
+    db.musicPracticeEntry.findMany({
       where: {
         userId,
       },
@@ -96,7 +96,7 @@ export async function exportMusicData(userId: string) {
       },
     }),
     // The member's own songs (their scores are the data), folders and which songs sit in which.
-    prisma.musicSong.findMany({
+    db.musicSong.findMany({
       where: {
         ownerId: userId,
       },
@@ -105,13 +105,13 @@ export async function exportMusicData(userId: string) {
         createdAt: 'desc',
       },
     }),
-    prisma.musicFolder.findMany({
+    db.musicFolder.findMany({
       where: {
         ownerId: userId,
       },
       take: CAP,
     }),
-    prisma.musicFolderSong.findMany({
+    db.musicFolderSong.findMany({
       where: {
         folder: {
           ownerId: userId,
@@ -143,43 +143,43 @@ export async function exportMusicData(userId: string) {
 /** One `deleteMany` per RMH Music table, for `anonymizeAccount`'s transaction. */
 export function musicErasureOps(userId: string): Db.DbPromise<unknown>[] {
   return [
-    prisma.musicLearnProfile.deleteMany({
+    db.musicLearnProfile.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.musicLearnLessonProgress.deleteMany({
+    db.musicLearnLessonProgress.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.musicLearnCard.deleteMany({
+    db.musicLearnCard.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.musicSprintBest.deleteMany({
+    db.musicSprintBest.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.musicSprintDaily.deleteMany({
+    db.musicSprintDaily.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.musicSongBest.deleteMany({
+    db.musicSongBest.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.musicSocial.deleteMany({
+    db.musicSocial.deleteMany({
       where: {
         userId,
       },
     }),
     // Shared links go dark with the account: their pages and cards read as gone.
-    prisma.musicShare.deleteMany({
+    db.musicShare.deleteMany({
       where: {
         userId,
       },
@@ -187,25 +187,25 @@ export function musicErasureOps(userId: string): Db.DbPromise<unknown>[] {
     // The member's songs and folders go with the account. Their folder links first (a song and a folder
     // are both erased, and the links need neither to be found). Other members' bests on a deleted
     // public song stay as orphans: only a song the viewer can see is ever read back.
-    prisma.musicFolderSong.deleteMany({
+    db.musicFolderSong.deleteMany({
       where: {
         folder: {
           ownerId: userId,
         },
       },
     }),
-    prisma.musicFolder.deleteMany({
+    db.musicFolder.deleteMany({
       where: {
         ownerId: userId,
       },
     }),
-    prisma.musicSong.deleteMany({
+    db.musicSong.deleteMany({
       where: {
         ownerId: userId,
       },
     }),
     // The practice log is personal history: gone with the account.
-    prisma.musicPracticeEntry.deleteMany({
+    db.musicPracticeEntry.deleteMany({
       where: {
         userId,
       },

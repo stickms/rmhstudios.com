@@ -15,7 +15,7 @@
  */
 
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sendOnce } from '@/lib/email/deliveries.server';
 import { isoWeekKey } from '@/lib/email/frequency';
 import { assembleDigest } from '@/lib/digest/assemble.server';
@@ -53,7 +53,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * @param staggerMs delay between sends (default 150ms) to smooth provider load.
  */
 export async function runWeeklyDigest(staggerMs = 150): Promise<DigestRunResult> {
-  const optedIn = await prisma.notificationPreference.findMany({
+  const optedIn = await db.notificationPreference.findMany({
     where: { emailDigest: true },
     select: { userId: true },
   });
@@ -68,7 +68,7 @@ export async function runWeeklyDigest(staggerMs = 150): Promise<DigestRunResult>
   // Addresses for the whole cohort in one query. This was a findUnique per user
   // inside the send loop; the sends themselves stay sequential on purpose, so
   // the run keeps a steady pace against the mail provider rather than bursting.
-  const emailRows = await prisma.user.findMany({
+  const emailRows = await db.user.findMany({
     where: { id: { in: userIds } },
     select: { id: true, email: true },
   });

@@ -4,7 +4,7 @@
  * people they are for (filtered in the query); only the game master sets a DC; the trim keeps 200 under the lock; the
  * limit is 30 a minute per member; a removed player's next read is a 404.
  *
- * Prisma is replaced by a small in-memory store that understands exactly the `where` shapes the module uses.
+ * the database is replaced by a small in-memory store that understands exactly the `where` shapes the module uses.
  */
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -130,8 +130,8 @@ const db = {
     return 1;
   },
 };
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy(
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy(
     {},
     {
       get: (_t, key: string) =>

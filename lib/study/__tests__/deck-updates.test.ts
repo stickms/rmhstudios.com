@@ -15,10 +15,10 @@ const db: FakeDb = vi.hoisted(() => ({
   nextId: 1,
 })) as FakeDb;
 
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
   return {
-    prisma: makeStudyPrisma(db),
+    db: makeStudyDb(db),
   };
 });
 vi.mock('@/lib/moderation.server', () => ({

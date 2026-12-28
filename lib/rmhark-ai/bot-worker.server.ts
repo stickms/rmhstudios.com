@@ -37,7 +37,7 @@
  */
 import { isDeepseekPeak } from '@/lib/ai/deepseek-peak';
 import { deletedReplyText } from '@/lib/moderation/removed-text';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findDmByPair, upsertDm } from '@/lib/chat/chat.server';
 import { Db } from '@/lib/db';
 import { formatDmHistory, type DmPrivacy } from './dm-policy';
@@ -74,7 +74,7 @@ import {
   isRmharkAIConfigured,
 } from './generate.server';
 import { generatePostImage, isImageGenConfigured } from './image.server';
-import { prismaBotQueueRepo, type BotQueueRepo, type QueuedCommentInput } from './bot-queue.server';
+import { dbBotQueueRepo, type BotQueueRepo, type QueuedCommentInput } from './bot-queue.server';
 import {
   FILL_CAP,
   QUEUE_TTL_MS,
@@ -322,9 +322,9 @@ function isReactionKind(v: string): v is ReactionKind {
   return (REACTION_KINDS as readonly string[]).includes(v);
 }
 
-export const prismaBotRepo: BotRepo = {
+export const dbBotRepo: BotRepo = {
   async loadSettings() {
-    const row = await prisma.botWorkerSettings.findUnique({ where: { id: 'default' } });
+    const row = await db.botWorkerSettings.findUnique({ where: { id: 'default' } });
     if (!row) return null;
     return {
       targetBotCount: row.targetBotCount,
@@ -335,12 +335,12 @@ export const prismaBotRepo: BotRepo = {
       updatedAt: row.updatedAt,
     };
   },
-  countBots: () => prisma.user.count({ where: { isBot: true } }),
+  countBots: () => db.user.count({ where: { isBot: true } }),
   async handleExists(handle) {
-    return (await prisma.user.findUnique({ where: { handle }, select: { id: true } })) != null;
+    return (await db.user.findUnique({ where: { handle }, select: { id: true } })) != null;
   },
   async createBotUser(b) {
-    const row = await prisma.user.create({
+    const row = await db.user.create({
       data: {
         name: b.name,
         handle: b.handle,
@@ -354,7 +354,7 @@ export const prismaBotRepo: BotRepo = {
     return row.id;
   },
   async botProfiles() {
-    const rows = await prisma.user.findMany({
+    const rows = await db.user.findMany({
       where: { isBot: true },
       select: {
         id: true,
@@ -391,10 +391,10 @@ export const prismaBotRepo: BotRepo = {
     };
     // updateMany / upsert: a bot deleted mid-run is a no-op, not a throw.
     if (Object.keys(user).length > 0) {
-      await prisma.user.updateMany({ where: { id: userId, isBot: true }, data: user });
+      await db.user.updateMany({ where: { id: userId, isBot: true }, data: user });
     }
     if (Object.keys(profile).length > 0) {
-      await prisma.userProfile.upsert({
+      await db.userProfile.upsert({
         where: { userId },
         create: { userId, ...profile },
         update: profile,
@@ -405,7 +405,7 @@ export const prismaBotRepo: BotRepo = {
     invalidateUserDisplay(userId);
   },
   async loadBots() {
-    const rows = await prisma.user.findMany({
+    const rows = await db.user.findMany({
       where: { isBot: true },
       select: { id: true, botPersona: true, botLastPostAt: true },
     });
@@ -416,24 +416,24 @@ export const prismaBotRepo: BotRepo = {
     }));
   },
   async insertPost(userId, content, imageUrls) {
-    const row = await prisma.rMHark.create({
+    const row = await db.rMHark.create({
       data: { userId, content, imageUrls },
       select: { id: true },
     });
     return row.id;
   },
   async touchBot(userId) {
-    await prisma.user.update({ where: { id: userId }, data: { botLastPostAt: new Date() } });
+    await db.user.update({ where: { id: userId }, data: { botLastPostAt: new Date() } });
   },
   async botPersona(botId) {
-    const row = await prisma.user.findFirst({
+    const row = await db.user.findFirst({
       where: { id: botId, isBot: true },
       select: { botPersona: true },
     });
     return row?.botPersona ?? '';
   },
   async recentComments(since) {
-    const rows = await prisma.rMHarkComment.findMany({
+    const rows = await db.rMHarkComment.findMany({
       where: { createdAt: { gte: since }, deletedAt: null },
       orderBy: { createdAt: 'desc' },
       take: 80,
@@ -461,7 +461,7 @@ export const prismaBotRepo: BotRepo = {
     }));
   },
   async commentAlreadyAnswered(commentId, targetBotId) {
-    const hit = await prisma.rMHarkComment.findFirst({
+    const hit = await db.rMHarkComment.findFirst({
       where: { parentId: commentId, userId: targetBotId, deletedAt: null },
       select: { id: true },
     });
@@ -482,7 +482,7 @@ export const prismaBotRepo: BotRepo = {
         rmheetId: string;
         deletedAt: Date | null;
         deletedByAdmin: boolean;
-      } | null = await prisma.rMHarkComment.findUnique({
+      } | null = await db.rMHarkComment.findUnique({
         where: { id: currentId },
         select: { content: true, parentId: true, rmheetId: true, deletedAt: true, deletedByAdmin: true },
       });
@@ -493,7 +493,7 @@ export const prismaBotRepo: BotRepo = {
       currentId = node.parentId;
     }
     if (!rmheetId) return null;
-    const post = await prisma.rMHark.findFirst({
+    const post = await db.rMHark.findFirst({
       where: { id: rmheetId, deletedAt: null },
       select: { content: true, original: { select: { content: true, deletedAt: true } } },
     });
@@ -502,13 +502,13 @@ export const prismaBotRepo: BotRepo = {
     return { postContent: post.content, quotedPostContent: quoted, thread };
   },
   async insertComment(rmheetId, userId, content, parentId) {
-    await prisma.$transaction([
-      prisma.rMHarkComment.create({ data: { rmheetId, userId, content, parentId } }),
-      prisma.rMHark.update({ where: { id: rmheetId }, data: { commentCount: { increment: 1 } } }),
+    await db.$transaction([
+      db.rMHarkComment.create({ data: { rmheetId, userId, content, parentId } }),
+      db.rMHark.update({ where: { id: rmheetId }, data: { commentCount: { increment: 1 } } }),
     ]);
   },
   async recentBotPosts(since) {
-    const rows = await prisma.rMHark.findMany({
+    const rows = await db.rMHark.findMany({
       where: { deletedAt: null, createdAt: { gte: since }, user: { isBot: true } },
       orderBy: { createdAt: 'desc' },
       take: 20,
@@ -522,7 +522,7 @@ export const prismaBotRepo: BotRepo = {
     }));
   },
   async botsExcept(excludeId) {
-    const rows = await prisma.user.findMany({
+    const rows = await db.user.findMany({
       where: { isBot: true, ...(excludeId ? { id: { not: excludeId } } : {}) },
       select: { id: true, botPersona: true, botLastPostAt: true },
     });
@@ -533,7 +533,7 @@ export const prismaBotRepo: BotRepo = {
     }));
   },
   async commentersOnPost(rmheetId) {
-    const rows = await prisma.rMHarkComment.findMany({
+    const rows = await db.rMHarkComment.findMany({
       where: { rmheetId },
       distinct: ['userId'],
       select: { userId: true },
@@ -542,7 +542,7 @@ export const prismaBotRepo: BotRepo = {
   },
   async recentBotConversations(since) {
     // One statement however many conversations (no per-conversation "who spoke last" lookup).
-    const rows = await prisma.$queryRaw<
+    const rows = await db.$queryRaw<
       {
         id: string;
         participantOneId: string;
@@ -579,7 +579,7 @@ export const prismaBotRepo: BotRepo = {
     }));
   },
   async recentDmHistory(conversationId) {
-    return prisma.chatMessage.findMany({
+    return db.chatMessage.findMany({
       where: { chatId: conversationId },
       orderBy: { createdAt: 'desc' },
       take: 20,
@@ -587,12 +587,12 @@ export const prismaBotRepo: BotRepo = {
     });
   },
   async sendBotDm(conversationId, botId, content) {
-    const [msg] = await prisma.$transaction([
-      prisma.chatMessage.create({
+    const [msg] = await db.$transaction([
+      db.chatMessage.create({
         data: { chatId: conversationId, senderId: botId, content },
         select: { id: true, read: true, createdAt: true },
       }),
-      prisma.chat.update({
+      db.chat.update({
         where: { id: conversationId },
         data: { lastMessageAt: new Date() },
       }),
@@ -607,7 +607,7 @@ export const prismaBotRepo: BotRepo = {
     };
   },
   async dmPrivacy(userId) {
-    const row = await prisma.userProfile.findUnique({
+    const row = await db.userProfile.findUnique({
       where: { userId },
       select: { dmPrivacy: true },
     });
@@ -615,7 +615,7 @@ export const prismaBotRepo: BotRepo = {
   },
   async followExists(followerId, followingId) {
     return (
-      (await prisma.follow.findUnique({
+      (await db.follow.findUnique({
         where: { followerId_followingId: { followerId, followingId } },
         select: { id: true },
       })) != null
@@ -624,7 +624,7 @@ export const prismaBotRepo: BotRepo = {
   async conversationOpenerMessages(pOne, pTwo) {
     const convo = await findDmByPair(pOne, pTwo);
     if (!convo) return null;
-    return prisma.chatMessage.findMany({
+    return db.chatMessage.findMany({
       where: { chatId: convo.id },
       orderBy: { createdAt: 'asc' },
       take: 10,
@@ -638,12 +638,12 @@ export const prismaBotRepo: BotRepo = {
   async recentActiveHumans(since) {
     // Distinct non-bot users who posted or commented in the window (two bounded selects, unioned).
     const [posts, comments] = await Promise.all([
-      prisma.rMHark.findMany({
+      db.rMHark.findMany({
         where: { createdAt: { gte: since }, deletedAt: null, user: { isBot: false } },
         select: { userId: true },
         take: 200,
       }),
-      prisma.rMHarkComment.findMany({
+      db.rMHarkComment.findMany({
         where: { createdAt: { gte: since }, deletedAt: null, user: { isBot: false } },
         select: { userId: true },
         take: 200,
@@ -653,7 +653,7 @@ export const prismaBotRepo: BotRepo = {
   },
   async recordReaction(r) {
     try {
-      await prisma.botReaction.create({
+      await db.botReaction.create({
         data: { botId: r.botId, kind: r.kind, refKey: r.refKey, postId: r.postId },
         select: { id: true },
       });
@@ -666,7 +666,7 @@ export const prismaBotRepo: BotRepo = {
   async reactionCounts(kind, refKeys) {
     const out = new Map<string, number>();
     if (refKeys.length === 0) return out;
-    const rows = await prisma.botReaction.groupBy({
+    const rows = await db.botReaction.groupBy({
       by: ['refKey'],
       where: { kind, refKey: { in: refKeys } },
       _count: { _all: true },
@@ -676,7 +676,7 @@ export const prismaBotRepo: BotRepo = {
   },
   async reactionsBy(botIds, refKeys) {
     if (botIds.length === 0 || refKeys.length === 0) return [];
-    const rows = await prisma.botReaction.findMany({
+    const rows = await db.botReaction.findMany({
       where: { botId: { in: botIds }, refKey: { in: refKeys } },
       select: { botId: true, kind: true, refKey: true },
     });
@@ -688,14 +688,14 @@ export const prismaBotRepo: BotRepo = {
   },
   async announcementDiscussion(blogPostId) {
     const [recent, bots] = await Promise.all([
-      prisma.blogComment.findMany({
+      db.blogComment.findMany({
         where: { postId: blogPostId, deletedAt: null },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: DISCUSSION_CONTEXT_COMMENTS,
         select: discussionSelect,
       }),
       // Every bot comment (the thread cap, plus slack), so both caps see them all.
-      prisma.blogComment.findMany({
+      db.blogComment.findMany({
         where: { postId: blogPostId, deletedAt: null, user: { isBot: true } },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 4 * MAX_BOT_COMMENTS_PER_ANNOUNCEMENT,
@@ -716,14 +716,14 @@ export const prismaBotRepo: BotRepo = {
     return [...byId.values()].sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
   },
   async insertDiscussionComment(blogPostId, userId, content) {
-    const row = await prisma.blogComment.create({
+    const row = await db.blogComment.create({
       data: { postId: blogPostId, userId, content: content.slice(0, BLOG_COMMENT_MAX_LENGTH) },
       select: { id: true },
     });
     return row.id;
   },
   async postForReply(rmheetId) {
-    const post = await prisma.rMHark.findFirst({
+    const post = await db.rMHark.findFirst({
       where: { id: rmheetId, deletedAt: null },
       select: { content: true, original: { select: { content: true } } },
     });
@@ -991,7 +991,7 @@ export function defaultDeps(overrides: Partial<BotDeps> = {}): BotDeps {
   const log = overrides.log ?? consoleLog;
   const random = overrides.random ?? Math.random;
   return {
-    repo: prismaBotRepo,
+    repo: dbBotRepo,
     ai: deepseekAi(cfg.model),
     notify: httpNotifier(log),
     cfg,
@@ -1002,7 +1002,7 @@ export function defaultDeps(overrides: Partial<BotDeps> = {}): BotDeps {
     resolveLink: resolveHeadlineLink,
     announcement: liveAnnouncement,
     look: stockLook(random),
-    queue: prismaBotQueueRepo,
+    queue: dbBotQueueRepo,
     ...overrides,
   };
 }

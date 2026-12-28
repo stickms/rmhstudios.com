@@ -3,7 +3,7 @@ import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { z } from 'zod';
 
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { chartReviews, hasClearedChart } from '@features/slice-it/engine/library.server';
 
 /**
@@ -31,7 +31,7 @@ export const route = apiRoute('/api/slice-it/charts/$id/reviews', {
   PUT: defineHandler({ rateLimit: 'write', body: BodyZ }, async ({ params, userId, body }) => {
     const restricted = await restrictionResponse(userId, 'comment');
     if (restricted) return restricted;
-    const chart = await prisma.chart.findUnique({
+    const chart = await db.chart.findUnique({
       where: { id: params.id },
       select: { id: true, status: true, rankStatus: true, authorId: true },
     });
@@ -52,7 +52,7 @@ export const route = apiRoute('/api/slice-it/charts/$id/reviews', {
     // Upsert, not create: one review per player per chart, and editing
     // replaces it. A history of somebody's changing opinion is not what an
     // aggregate over five reviews needs.
-    await prisma.chartReview.upsert({
+    await db.chartReview.upsert({
       where: { chartId_userId: { chartId: params.id, userId } },
       create: {
         chartId: params.id,
@@ -69,7 +69,7 @@ export const route = apiRoute('/api/slice-it/charts/$id/reviews', {
   }),
 
   DELETE: defineHandler({ rateLimit: 'write' }, async ({ params, userId }) => {
-    await prisma.chartReview
+    await db.chartReview
       .delete({ where: { chartId_userId: { chartId: params.id, userId } } })
       // A delete of a review that is not there is the state the caller
       // asked for, not an error.

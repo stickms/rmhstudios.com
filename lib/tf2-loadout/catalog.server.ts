@@ -15,7 +15,7 @@
  */
 
 import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { safeFetch } from '@/lib/ssrf-guard.server';
 import { applyIcons, BUILDER_VERSION, buildCatalog, schemaHash } from './catalog-build';
 import type { Catalog } from './catalog-types';
@@ -114,7 +114,7 @@ function pack(catalog: Catalog): Buffer {
  * usable source and nothing stored.
  */
 async function refresh(force: boolean): Promise<void> {
-  const row = await prisma.tf2LoadoutCatalog.findUnique({ where: { id: ROW_ID } });
+  const row = await db.tf2LoadoutCatalog.findUnique({ where: { id: ROW_ID } });
   const key = steamKey();
   const now = new Date();
 
@@ -134,7 +134,7 @@ async function refresh(force: boolean): Promise<void> {
   const res = await fetchText(sourceUrl, sourceHosts, conditional);
 
   if (res.status === 304 && row) {
-    await prisma.tf2LoadoutCatalog.update({ where: { id: ROW_ID }, data: { checkedAt: now } });
+    await db.tf2LoadoutCatalog.update({ where: { id: ROW_ID }, data: { checkedAt: now } });
     memo = null;
     return;
   }
@@ -145,7 +145,7 @@ async function refresh(force: boolean): Promise<void> {
   // Same bytes as last time: nothing to rebuild unless icons are newly possible.
   const probe = schemaHash(itemsGame);
   if (!force && row && row.hash === probe && (row.hasIcons || !key)) {
-    await prisma.tf2LoadoutCatalog.update({
+    await db.tf2LoadoutCatalog.update({
       where: { id: ROW_ID },
       data: { checkedAt: now, ...(etag ? { etag: `${BUILDER_VERSION}|${etag}` } : {}) },
     });
@@ -181,7 +181,7 @@ async function refresh(force: boolean): Promise<void> {
     builtAt: new Date(catalog.source.builtAt),
     checkedAt: now,
   };
-  await prisma.tf2LoadoutCatalog.upsert({
+  await db.tf2LoadoutCatalog.upsert({
     where: { id: ROW_ID },
     create: { id: ROW_ID, ...fields },
     update: fields,
@@ -212,7 +212,7 @@ export function refreshCatalog(force = false): Promise<void> {
 
 async function load(): Promise<ServedCatalog | null> {
   if (memo) return memo;
-  const row = await prisma.tf2LoadoutCatalog.findUnique({ where: { id: ROW_ID } });
+  const row = await db.tf2LoadoutCatalog.findUnique({ where: { id: ROW_ID } });
   if (!row) return null;
   const json = brotliDecompressSync(Buffer.from(row.data)).toString('utf8');
   memo = {

@@ -10,7 +10,7 @@
  * Server-only.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import type { Difficulty } from './constants';
 import { DIFFICULTIES } from './constants';
@@ -108,18 +108,18 @@ export async function playerProfile(
 ): Promise<PlayerProfile | null> {
   // Both branches are indexed — `handle` is unique, `id` is the primary key —
   // so this is one index probe or two, never a scan.
-  const user = await prisma.user.findFirst({
+  const user = await db.user.findFirst({
     where: { OR: [{ handle: handleOrId }, { id: handleOrId }] },
     select: userDisplaySelect,
   });
   if (!user) return null;
 
-  const [career, bestRows, recentRows, uploads, charts, lampRows] = await prisma.$transaction([
-    prisma.player.findUnique({
+  const [career, bestRows, recentRows, uploads, charts, lampRows] = await db.$transaction([
+    db.player.findUnique({
       where: { userId: user.id },
       select: { totalScore: true, gamesPlayed: true },
     }),
-    prisma.songLeaderboard.findMany({
+    db.songLeaderboard.findMany({
       where: { userId: user.id },
       orderBy: [{ score: 'desc' }, { createdAt: 'desc' }],
       take: BEST_LIMIT,
@@ -138,7 +138,7 @@ export async function playerProfile(
     }),
     // `id desc` is the same order as `createdAt desc` on an append-only table
     // with a monotonic key, and it is the index the table was given.
-    prisma.sliceRun.findMany({
+    db.sliceRun.findMany({
       where: { userId: user.id },
       orderBy: { id: 'desc' },
       take: RECENT_LIMIT,
@@ -153,13 +153,13 @@ export async function playerProfile(
         song: { select: { id: true, title: true, artist: true } },
       },
     }),
-    prisma.song.count({ where: { uploadedBy: user.id, isPublic: true } }),
-    prisma.chart.count({ where: { authorId: user.id, status: { in: ['public', 'ranked'] } } }),
+    db.song.count({ where: { uploadedBy: user.id, isPublic: true } }),
+    db.chart.count({ where: { authorId: user.id, status: { in: ['public', 'ranked'] } } }),
     // The lamp summary. Fetched as rows rather than four `groupBy`s because
-    // Prisma cannot count a boolean's true-values in a `groupBy`, and four
+    // the query layer cannot count a boolean's true-values in a `groupBy`, and four
     // extra aggregate queries to save reading a few hundred rows of three
     // booleans is the wrong trade.
-    prisma.songLeaderboard.findMany({
+    db.songLeaderboard.findMany({
       where: { userId: user.id },
       select: { difficulty: true, cleared: true, isFullCombo: true, isPerfect: true },
     }),

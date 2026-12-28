@@ -1,6 +1,6 @@
 /**
  * Logs queued in code: every entry would pass the editor's own validation, and the publish job creates each one
- * once, as a scheduled Log, only inside its window. Prisma is stood in for; no database.
+ * once, as a scheduled Log, only inside its window. The database is stood in for; no database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Db } from '@/lib/db';
@@ -13,10 +13,10 @@ const m = vi.hoisted(() => ({
   saveRevision: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = { blogPost: { create: m.create } };
   return {
-    prisma: {
+    db: {
       blogPost: { findMany: m.findMany },
       $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
     },

@@ -28,7 +28,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { claimListing, closeListing, cosmeticFields } from '@/lib/listings/listings.server';
 import { EscrowError } from '@/lib/wager/escrow.server';
 import { transferCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
@@ -153,8 +153,8 @@ export async function listItem({ sellerId, itemId, priceCoins }: ListItemInput):
 
   // Seller eligibility gates (account age + level) — read outside the tx.
   const [user, profile] = await Promise.all([
-    prisma.user.findUnique({ where: { id: sellerId }, select: { createdAt: true } }),
-    prisma.userProfile.findUnique({ where: { userId: sellerId }, select: { xp: true } }),
+    db.user.findUnique({ where: { id: sellerId }, select: { createdAt: true } }),
+    db.userProfile.findUnique({ where: { userId: sellerId }, select: { xp: true } }),
   ]);
   if (!user) throw new MarketError('NOT_FOUND', 'Seller not found', 404);
   const ageDays = (Date.now() - user.createdAt.getTime()) / (24 * 60 * 60 * 1000);
@@ -169,7 +169,7 @@ export async function listItem({ sellerId, itemId, priceCoins }: ListItemInput):
     throw new MarketError('LEVEL_TOO_LOW', `You must be level ${MIN_SELLER_LEVEL}+ to sell`, 403);
   }
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const inv = await tx.userInventory.findUnique({
       where: { userId_itemId: { userId: sellerId, itemId } },
       select: { id: true, equipped: true },
@@ -247,7 +247,7 @@ export interface BuyResult {
  * release would only re-freeze on the very next buy.
  */
 export async function buyListing({ buyerId, listingId }: { buyerId: string; listingId: string }): Promise<BuyResult> {
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     const row = await tx.listing.findUnique({ where: { id: listingId, kind: 'COSMETIC' } });
     if (!row) throw new MarketError('NOT_FOUND', 'Listing not found', 404);
     const listing = { ...row, ...cosmeticFields(row) };
@@ -374,7 +374,7 @@ export async function buyListing({ buyerId, listingId }: { buyerId: string; list
  * won the CAS; a loser changes nothing, so the item is returned exactly once.
  */
 function closeListingAsCanceled(where: Db.Where<'listing'>): Promise<boolean> {
-  return closeListing(prisma, 'COSMETIC', where);
+  return closeListing(db, 'COSMETIC', where);
 }
 
 /**
@@ -419,7 +419,7 @@ export interface HeldListing {
  * 30-day median it was measured against so the admin can judge the price.
  */
 export async function listHeldListings(limit = 100): Promise<HeldListing[]> {
-  const rows = await prisma.listing.findMany({
+  const rows = await db.listing.findMany({
     where: { kind: 'COSMETIC', status: 'HELD' },
     orderBy: { createdAt: 'asc' },
     take: Math.min(Math.max(limit, 1), 200),
@@ -434,7 +434,7 @@ export async function listHeldListings(limit = 100): Promise<HeldListing[]> {
   const since = new Date(Date.now() - THIRTY_DAYS_MS);
   const samples = await Promise.all(
     itemIds.map((itemId) =>
-      prisma.listing.findMany({
+      db.listing.findMany({
         where: { kind: 'COSMETIC', itemId, status: 'SOLD', closedAt: { gte: since } },
         select: { priceCoins: true },
         orderBy: { closedAt: 'desc' },
@@ -488,7 +488,7 @@ export async function resolveHeldListing({
 }): Promise<{ status: 'ACTIVE' | 'CANCELED' }> {
   let applied: boolean;
   if (action === 'release') {
-    const res = await prisma.listing.updateMany({
+    const res = await db.listing.updateMany({
       where: { id: listingId, kind: 'COSMETIC', status: 'HELD' },
       data: { status: 'ACTIVE', reviewedAt: new Date() },
     });
@@ -547,7 +547,7 @@ export async function browse({ itemId, sort = 'recent', limit = 60, viewerId = n
         ? { priceCoins: 'desc' }
         : { createdAt: 'desc' };
 
-  const rows = await prisma.listing.findMany({
+  const rows = await db.listing.findMany({
     where: {
       kind: 'COSMETIC',
       ...(viewerId
@@ -587,7 +587,7 @@ export interface PriceHistory {
 
 /** Recent SOLD-price history for an item — powers the detail sparkline. */
 export async function priceHistory(itemId: string, limit = 30): Promise<PriceHistory> {
-  const rows = await prisma.listing.findMany({
+  const rows = await db.listing.findMany({
     where: { kind: 'COSMETIC', itemId, status: 'SOLD' },
     orderBy: { closedAt: 'desc' },
     take: Math.min(Math.max(limit, 1), 100),

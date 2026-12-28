@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { assignVariant, significance, type Variant } from './schema';
 
@@ -16,7 +16,7 @@ async function running(): Promise<Running[]> {
     RUNNING_KEY,
     60_000,
     async () => {
-      const rows = await prisma.experiment.findMany({
+      const rows = await db.experiment.findMany({
         where: { status: 'RUNNING' },
         select: { id: true, key: true, testPct: true },
         take: 50,
@@ -43,13 +43,13 @@ export async function recordExperimentEvent(
   if (!exp) return false;
   const variant = assignVariant(userId, key, exp.testPct);
   if (event === 'expose') {
-    await prisma.experimentExposure.createMany({
+    await db.experimentExposure.createMany({
       data: [{ experimentId: exp.id, userId, variant }],
       skipDuplicates: true,
     });
   } else {
     // A conversion only counts for a member who was exposed first.
-    await prisma.experimentExposure.updateMany({
+    await db.experimentExposure.updateMany({
       where: { experimentId: exp.id, userId, convertedAt: null },
       data: { convertedAt: new Date() },
     });
@@ -58,8 +58,8 @@ export async function recordExperimentEvent(
 }
 
 export async function listExperiments() {
-  const exps = await prisma.experiment.findMany({ orderBy: { createdAt: 'desc' }, take: 50 });
-  const counts = await prisma.experimentExposure.groupBy({
+  const exps = await db.experiment.findMany({ orderBy: { createdAt: 'desc' }, take: 50 });
+  const counts = await db.experimentExposure.groupBy({
     by: ['experimentId', 'variant'],
     where: { experimentId: { in: exps.map((e) => e.id) } },
     _count: { _all: true, convertedAt: true },
@@ -85,7 +85,7 @@ export async function listExperiments() {
 }
 
 export async function createExperiment(input: { key: string; name: string; testPct: number }) {
-  return prisma.experiment.create({ data: input });
+  return db.experiment.create({ data: input });
 }
 
 export async function updateExperiment(
@@ -101,18 +101,18 @@ export async function updateExperiment(
     // `startedAt` is the start of the analysis window: stamp it on the first
     // start only. Resuming a STOPPED experiment keeps its original start (it
     // used to be reset, silently truncating the window the results cover).
-    res = await prisma.experiment.updateMany({
+    res = await db.experiment.updateMany({
       where: { ...where, startedAt: null },
       data: { ...patch, startedAt: new Date() },
     });
     if (res.count === 0) {
-      res = await prisma.experiment.updateMany({
+      res = await db.experiment.updateMany({
         where: { ...where, startedAt: { not: null } },
         data: patch,
       });
     }
   } else {
-    res = await prisma.experiment.updateMany({ where, data: patch });
+    res = await db.experiment.updateMany({ where, data: patch });
   }
   void invalidateCached(RUNNING_KEY);
   return res.count > 0;

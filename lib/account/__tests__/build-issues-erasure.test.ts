@@ -12,7 +12,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -28,14 +28,14 @@ const prismaMock = vi.hoisted(() => {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 
 describe('anonymizeAccount (build issues)', () => {
   async function ops(): Promise<Op[]> {
     await anonymizeAccount('user-1');
-    return (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    return (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
   }
 
   it('deletes the member\'s "I see this too" marks', async () => {

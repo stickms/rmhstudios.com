@@ -10,7 +10,7 @@
  *    so they are logged (counts only: no object keys, no members) and the page lists the "Run now" runs.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { isFeatureEnabled } from '@/lib/flags/flags.server';
 import { variantKeysFor } from '@/lib/media/ingest.server';
@@ -31,26 +31,26 @@ export const MEDIA_CLIP_SWEEP_CRON = '41 4 * * 0';
 
 /**
  * The real dependencies. Each delegate is named here, so a name the client does not have (`rmhark` for `rMHark`) fails
- * to compile instead of throwing at 03:17; the cast only narrows Prisma's generated signatures to the few arguments
+ * to compile instead of throwing at 03:17; the cast only narrows the query layer's generated signatures to the few arguments
  * the sweep passes.
  */
 export function mediaSweepDeps(): SweepDeps {
   const delegates = {
-    media: prisma.media,
-    scheduledPost: prisma.scheduledPost,
-    flashcard: prisma.flashcard,
-    buildScreenshot: prisma.buildScreenshot,
-    userBuild: prisma.userBuild,
-    rMHark: prisma.rMHark,
-    feedAnnouncement: prisma.feedAnnouncement,
-    chatMessage: prisma.chatMessage,
-    scheduledChatMessage: prisma.scheduledChatMessage,
-    homeListing: prisma.homeListing,
-    emailCampaign: prisma.emailCampaign,
-    siteEra: prisma.siteEra,
-  } satisfies Record<keyof SweepDeps['prisma'], unknown>;
+    media: db.media,
+    scheduledPost: db.scheduledPost,
+    flashcard: db.flashcard,
+    buildScreenshot: db.buildScreenshot,
+    userBuild: db.userBuild,
+    rMHark: db.rMHark,
+    feedAnnouncement: db.feedAnnouncement,
+    chatMessage: db.chatMessage,
+    scheduledChatMessage: db.scheduledChatMessage,
+    homeListing: db.homeListing,
+    emailCampaign: db.emailCampaign,
+    siteEra: db.siteEra,
+  } satisfies Record<keyof SweepDeps['db'], unknown>;
   return {
-    prisma: delegates as unknown as SweepDeps['prisma'],
+    db: delegates as unknown as SweepDeps['db'],
     deleteObject,
     purgeFromCdn,
     variantKeys: variantKeysFor,
@@ -60,7 +60,7 @@ export function mediaSweepDeps(): SweepDeps {
 export function clipSweepDeps(): ClipSweepDeps {
   return {
     listObjectEntries,
-    prisma: { profilePlus: prisma.profilePlus } as unknown as ClipSweepDeps['prisma'],
+    db: { profilePlus: db.profilePlus } as unknown as ClipSweepDeps['db'],
     deleteObject,
     purgeFromCdn,
   };
@@ -115,7 +115,7 @@ export async function runSweepNow(
       ? await sweepMedia(deps.media ?? mediaSweepDeps())
       : await sweepPronunciationClips(deps.clips ?? clipSweepDeps());
   logRun(kind, summary);
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await recordAdminActionIn(tx, adminId, SWEEP_AUDIT_ACTION[kind], {
       targetType: SWEEP_AUDIT_TARGET,
       detail: runDetail(summary),

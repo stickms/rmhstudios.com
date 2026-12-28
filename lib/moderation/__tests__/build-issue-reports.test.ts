@@ -4,14 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { REMOVABLE_REPORT_ENTITY_TYPES, REPORT_ENTITY_TYPES } from '@/lib/moderation/report-schema';
 
 const h = vi.hoisted(() => ({ deleteMany: vi.fn(async () => ({ count: 1 })) }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { buildIssue: { deleteMany: h.deleteMany } } }));
+vi.mock('@/lib/db.server', () => ({ db: { buildIssue: { deleteMany: h.deleteMany } } }));
 
 import { moderatorRemoveIssue } from '@/lib/builds/issues.server';
 
 /**
  * A bug report on a build (s10-09) goes through the existing report flow as `build-issue`: reportable, removable by
  * a moderator (the takedown deletes the issue), shown to the admin with its build, owned by the reporter, and the
- * report route refuses what the reporter could not read. The route and triage pull in Prisma and the session, so
+ * report route refuses what the reporter could not read. The route and triage pull in the database and the session, so
  * they are read at source level, as the music report tests do.
  */
 const root = join(__dirname, '..', '..', '..');

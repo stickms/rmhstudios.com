@@ -23,8 +23,8 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     speedrunEntry: h.entry,
     user: h.user,
     gameReplay: h.replay,
@@ -198,8 +198,8 @@ describe("the reason of a verdict is the runner's own", () => {
       active: true,
     };
     (h.entry as unknown as { findMany: ReturnType<typeof vi.fn> }).findMany.mockResolvedValueOnce([rejected]);
-    const prismaCategory = (await import('@/lib/prisma.server')).prisma as unknown as Record<string, unknown>;
-    prismaCategory.speedrunCategory = { findMany: vi.fn(async () => [category]) };
+    const dbCategory = (await import('@/lib/db.server')).db as unknown as Record<string, unknown>;
+    dbCategory.speedrunCategory = { findMany: vi.fn(async () => [category]) };
     const board = await getBoard({ game: 'lights-out', slug: 'any' });
     expect(board.entries).toHaveLength(1);
     expect(board.entries.every((e) => e.rejectReason === null)).toBe(true);
@@ -215,9 +215,17 @@ describe("the reason of a verdict is the runner's own", () => {
 
 describe('the public board ranks verified runs only', () => {
   it('asks the database for verified runs, so queued or refused entries cannot fill the cut', async () => {
-    const category = { id: 'c1', game: 'lights-out', slug: 'any', name: 'Any%', version: '1', metric: 'time', active: true };
-    const prismaCategory = (await import('@/lib/prisma.server')).prisma as unknown as Record<string, unknown>;
-    prismaCategory.speedrunCategory = { findMany: vi.fn(async () => [category]) };
+    const category = {
+      id: 'c1',
+      game: 'lights-out',
+      slug: 'any',
+      name: 'Any%',
+      version: '1',
+      metric: 'time',
+      active: true,
+    };
+    const dbCategory = (await import('@/lib/db.server')).db as unknown as Record<string, unknown>;
+    dbCategory.speedrunCategory = { findMany: vi.fn(async () => [category]) };
     h.entry.findMany.mockResolvedValueOnce([winnerRow]);
     await getBoard({ game: 'lights-out', slug: 'any' });
     const [args] = h.entry.findMany.mock.calls.at(-1) as [{ where: Record<string, unknown> }];

@@ -19,7 +19,7 @@
  *    is for a browser game.
  *
  * Declaring the contract here means every game gets the same treatment and a
- * new game gets it by default. Client-safe (no Prisma, no server imports) so UI
+ * new game gets it by default. Client-safe (no database, no server imports) so UI
  * can render bounds and labels from the same source the server validates
  * against.
  */

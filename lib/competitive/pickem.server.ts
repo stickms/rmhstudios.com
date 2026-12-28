@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { pickPoints, validatePicks, type PickInput, type PickRole } from './pickem';
@@ -8,14 +8,14 @@ const LEADERBOARD_SIZE = 20;
 const PICK_SCAN_CAP = 8000;
 
 export async function getPickem(tournamentId: string, viewerId: string | null) {
-  const t = await prisma.tournament.findUnique({
+  const t = await db.tournament.findUnique({
     where: { id: tournamentId },
     select: { format: true, status: true },
   });
   if (!t || t.format !== 'SINGLE_ELIM') return null;
   const complete = t.status === 'COMPLETE';
 
-  const picks = await prisma.bracketPick.findMany({
+  const picks = await db.bracketPick.findMany({
     where: { tournamentId },
     take: PICK_SCAN_CAP,
     select: {
@@ -39,7 +39,7 @@ export async function getPickem(tournamentId: string, viewerId: string | null) {
     .filter(([id]) => !hidden.has(id))
     .sort((a, b) => b[1] - a[1])
     .slice(0, LEADERBOARD_SIZE);
-  const users = await prisma.user.findMany({
+  const users = await db.user.findMany({
     where: { id: { in: top.map(([id]) => id) } },
     select: userDisplaySelect,
   });
@@ -71,7 +71,7 @@ export async function setPicks(
 ): Promise<SetPicksResult> {
   const bad = validatePicks(picks);
   if (bad) return { ok: false, error: bad, status: 400 };
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const t = await tx.tournament.findUnique({
       where: { id: tournamentId },
       select: { format: true, status: true },

@@ -1,6 +1,6 @@
 /**
  * s09-14: signing back in restores exactly what the deletion request paused, and nothing the member or an admin
- * had already switched off. Prisma is an in-memory fake.
+ * had already switched off. The database is an in-memory fake.
  */
 import { noticeFallbackText } from '@/lib/notifications/notice-keys';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,8 +13,8 @@ const h = vi.hoisted(() => ({
   queued: [] as string[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
+vi.mock('@/lib/db.server', () => ({
+  get db() {
     return h.fake.db;
   },
 }));

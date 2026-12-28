@@ -29,8 +29,8 @@ vi.mock('@/lib/ai/text.server', () => ({
   isAITextConfigured: () => true,
   translateText: (...a: [string, string]) => h.translate(...a),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHarkComment: {
       findUnique: async () => h.comment,
     },

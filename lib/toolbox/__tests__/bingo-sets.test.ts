@@ -17,7 +17,7 @@ const db = vi.hoisted(() => {
 const blockedEitherWay = vi.hoisted(() => vi.fn());
 const createNotification = vi.hoisted(() => vi.fn());
 const getBlockedAuthorIds = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/prisma.server', () => ({ prisma: db }));
+vi.mock('@/lib/db.server', () => ({ db }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({ lockKey: vi.fn() }));
 vi.mock('@/lib/moderation/user-block.server', () => ({ blockedEitherWay }));
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds }));

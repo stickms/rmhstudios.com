@@ -9,11 +9,11 @@
  * ineligible (no email, or active within the last 48h — the digest is a
  * re-engagement nudge, not a notification for people already on-site).
  *
- * Server-only: touches Prisma and reads server helpers.
+ * Server-only: touches the database and reads server helpers.
  */
 
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { WHOLE_EVENT } from '@/lib/calendar/event-model';
 import { communityVisibleWhere } from '@/lib/feed/audience.server';
@@ -86,7 +86,7 @@ function score(p: {
 }
 
 export async function topPostsFromFollows(userId: string, since: Date): Promise<DigestPost[]> {
-  const follows = await prisma.follow.findMany({
+  const follows = await db.follow.findMany({
     where: { followerId: userId },
     select: { followingId: true },
     take: 5000,
@@ -94,7 +94,7 @@ export async function topPostsFromFollows(userId: string, since: Date): Promise<
   const followingIds = follows.map((f) => f.followingId);
   if (followingIds.length === 0) return [];
 
-  const posts = await prisma.rMHark.findMany({
+  const posts = await db.rMHark.findMany({
     where: {
       userId: { in: followingIds },
       createdAt: { gte: since },
@@ -145,7 +145,7 @@ export async function topPostsFromFollows(userId: string, since: Date): Promise<
 
 async function latestEditorial(): Promise<Editorial | null> {
   const [news, blog] = await Promise.all([
-    prisma.newsArticle
+    db.newsArticle
       .findFirst({
         // The digest's "latest editorial" is something the site wrote, never a wire headline.
         where: { status: 'PUBLISHED', origin: 'EDITORIAL' },
@@ -153,7 +153,7 @@ async function latestEditorial(): Promise<Editorial | null> {
         select: { slug: true, title: true, description: true, date: true },
       })
       .catch(() => null),
-    prisma.blogPost
+    db.blogPost
       .findFirst({
         where: publishedLogWhere(new Date()),
         orderBy: { date: 'desc' },
@@ -209,7 +209,7 @@ async function progressSnapshot(
 async function upcomingEvents(userId: string): Promise<UpcomingEvent[]> {
   try {
     // One-off events the member is going to (an answer about the whole event).
-    const rsvps = await prisma.rsvp.findMany({
+    const rsvps = await db.rsvp.findMany({
       where: {
         userId,
         status: 'going',
@@ -241,7 +241,7 @@ function formatDate(value: Date): string {
  * ineligible or there is not enough fresh content to justify an email.
  */
 export async function assembleDigest(userId: string): Promise<AssembledDigest | null> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     select: { id: true, email: true, name: true, handle: true, lastSeenAt: true, createdAt: true },
   });

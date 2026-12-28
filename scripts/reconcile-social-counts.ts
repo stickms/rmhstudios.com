@@ -20,12 +20,12 @@
  * Run on a cron:  e.g. every 15–60 minutes (alongside the cleanup worker).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 async function main() {
   const startedAt = Date.now();
 
-  const users = await prisma.$executeRawUnsafe(`
+  const users = await db.$executeRawUnsafe(`
     UPDATE "user" u SET
       "followerCount"  = c.followers,
       "followingCount" = c.following,
@@ -45,7 +45,7 @@ async function main() {
     );
   `);
 
-  const pollOptions = await prisma.$executeRawUnsafe(`
+  const pollOptions = await db.$executeRawUnsafe(`
     UPDATE "rmheet_poll_option" o SET "voteCount" = c.votes
     FROM (
       SELECT o2."id", (SELECT COUNT(*) FROM "rmheet_poll_vote" v WHERE v."optionId" = o2."id")::int AS votes
@@ -54,7 +54,7 @@ async function main() {
     WHERE o."id" = c."id" AND o."voteCount" <> c.votes;
   `);
 
-  const comments = await prisma.$executeRawUnsafe(`
+  const comments = await db.$executeRawUnsafe(`
     UPDATE "rmheet_comment" cm SET
       "likeCount"  = c.likes,
       "replyCount" = c.replies
@@ -68,7 +68,7 @@ async function main() {
     WHERE cm."id" = c."id" AND (cm."likeCount" <> c.likes OR cm."replyCount" <> c.replies);
   `);
 
-  const hashtags = await prisma.$executeRawUnsafe(`
+  const hashtags = await db.$executeRawUnsafe(`
     UPDATE "hashtag" h SET "postCount" = c.posts
     FROM (
       SELECT h2."id",
@@ -93,5 +93,5 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await db.$disconnect();
   });

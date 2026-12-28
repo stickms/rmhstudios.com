@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { parseHandles } from '@/lib/feed/mentions';
 
 export type ReplyControl = 'EVERYONE' | 'FOLLOWING' | 'MENTIONED';
@@ -19,7 +19,7 @@ export async function canReplyToPost(
   if (commenterId === post.userId) return true;
 
   if (post.replyControl === 'FOLLOWING') {
-    const follow = await prisma.follow.findUnique({
+    const follow = await db.follow.findUnique({
       where: { followerId_followingId: { followerId: post.userId, followingId: commenterId } },
       select: { followerId: true },
     });
@@ -29,7 +29,7 @@ export async function canReplyToPost(
   if (post.replyControl === 'MENTIONED') {
     const handles = parseHandles(post.content).map((h) => h.toLowerCase());
     if (handles.length === 0) return false;
-    const commenter = await prisma.user.findUnique({
+    const commenter = await db.user.findUnique({
       where: { id: commenterId },
       select: { handle: true },
     });

@@ -6,7 +6,7 @@
  */
 import type { PgBoss } from 'pg-boss';
 import { createNotification } from '@/lib/notifications.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { expireChallenges, resultNoticesFor, type ChallengeDb } from '@/lib/rmhtype/challenges-settle.server';
 
 export const TYPE_CHALLENGE_EXPIRY_QUEUE = 'rmhtype.challenge-expiry';
@@ -14,11 +14,11 @@ export const TYPE_CHALLENGE_EXPIRY_QUEUE = 'rmhtype.challenge-expiry';
 export const TYPE_CHALLENGE_EXPIRY_CRON = '17 * * * *';
 
 /** One pass: expire and settle, then tell both sides of every race it settled. Best-effort on the notices. */
-export async function runChallengeExpiry(db: ChallengeDb = prisma as unknown as ChallengeDb, now: Date = new Date()) {
-  const pass = await expireChallenges(db, now);
+export async function runChallengeExpiry(tx: ChallengeDb = db as unknown as ChallengeDb, now: Date = new Date()) {
+  const pass = await expireChallenges(tx, now);
   for (const settled of pass.settled) {
     try {
-      for (const n of await resultNoticesFor(db, settled)) await createNotification(n);
+      for (const n of await resultNoticesFor(tx, settled)) await createNotification(n);
     } catch (error) {
       console.error('[type-challenges] could not notify', error);
     }

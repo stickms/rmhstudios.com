@@ -2,7 +2,7 @@
  * What the tracker's pages read. A stack member's figures come from the stored lines; any other account is read live
  * from the community API and cached for ten minutes, never stored. Server-only.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { proxied } from './img';
 import { recentBriefings } from './briefing.server';
@@ -93,7 +93,7 @@ function modeWindows(lines: readonly MatchLine[], at: number, tz: string): Recor
 
 async function memberRows() {
   // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
-  return prisma.deadlockStackMember.findMany({
+  return db.deadlockStackMember.findMany({
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     select: {
       accountId: true,
@@ -198,7 +198,7 @@ interface PlayerSource {
 }
 
 async function storedSource(accountId: number): Promise<PlayerSource | null> {
-  const player = await prisma.deadlockPlayer.findUnique({
+  const player = await db.deadlockPlayer.findUnique({
     where: { accountId },
     include: { member: { select: { displayName: true, nickname: true, bio: true } } },
   });
@@ -274,7 +274,7 @@ async function mateLines(mates: readonly MateAggregate[]): Promise<MateLine[]> {
   const ids = mates.map((m) => m.mateId);
   const [stack, profiles] = await Promise.all([
     // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
-    prisma.deadlockStackMember.findMany({ where: { accountId: { in: ids } }, select: { accountId: true } }),
+    db.deadlockStackMember.findMany({ where: { accountId: { in: ids } }, select: { accountId: true } }),
     cached(`deadlock:profiles:${ids.join(',')}`, 6 * 60 * 60_000, async () => [
       ...(await fetchSteamProfiles(ids).catch(() => new Map<number, SteamProfile>())).values(),
     ]),
@@ -391,7 +391,7 @@ export async function lookup(q: string): Promise<LookupHit[]> {
   const stack = new Set(
     // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
     (
-      await prisma.deadlockStackMember.findMany({
+      await db.deadlockStackMember.findMany({
         where: { accountId: { in: profiles.map((p) => p.accountId) } },
         select: { accountId: true },
       })
@@ -466,7 +466,7 @@ export async function getMatchBoard(matchId: number): Promise<MatchBoard | null>
   const stack = new Set(
     // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
     (
-      await prisma.deadlockStackMember.findMany({
+      await db.deadlockStackMember.findMany({
         where: { accountId: { in: board.players.map((p) => p.accountId) } },
         select: { accountId: true },
       })

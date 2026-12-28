@@ -14,12 +14,12 @@ const h = vi.hoisted(() => ({
   songLeaderboardFindMany: vi.fn(),
 }));
 
-// Checked against the schema: Prisma rejects `not: null` and `nulls` ordering on the required `SliceRun.accuracy`
+// Checked against the schema: the query layer rejects `not: null` and `nulls` ordering on the required `SliceRun.accuracy`
 // (sprint 13), and a plain mock let both through.
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       sliceRun: { findMany: h.findMany },
       songLeaderboard: { findMany: h.songLeaderboardFindMany },
     }),
@@ -50,7 +50,7 @@ describe('collectContributions', () => {
       userId: 'user-1',
       modPool: 'none',
       cleared: true,
-      // No accuracy filter or null ordering: `SliceRun.accuracy` is a required column, and Prisma rejects both
+      // No accuracy filter or null ordering: `SliceRun.accuracy` is a required column, and the query layer rejects both
       // (`not: null`, `nulls: 'last'`) on one at run time.
       chartId: { not: null },
       chart: { rankStatus: 'ranked', rating: { not: null } },

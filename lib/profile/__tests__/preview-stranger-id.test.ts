@@ -29,12 +29,12 @@ function fn(rel: string, name: string): string {
 }
 
 /**
- * What a read must not contain: Prisma and Redis writes, counters, raw writes, and the explicit view/visit/seen recorders.
+ * What a read must not contain: the database and Redis writes, counters, raw writes, and the explicit view/visit/seen recorders.
  * A bare `.delete(` is not listed: `getActivity` evicts an expired entry of its own in-process map (`localActivity`, dev
- * without Redis), which is not stored data; `prisma.<model>.delete` is.
+ * without Redis), which is not stored data; `db.<model>.delete` is.
  */
 const WRITE =
-  /\.(create|createMany|update|updateMany|upsert|deleteMany)\s*\(|\bprisma\.\w+\.delete\s*\(|\$executeRaw|\bincrement\b|\bdecrement\b|\bredis(Set|Incr|Del|Publish|SAdd|HSet|ZAdd)\w*\s*\(|\binvalidate\w*\s*\(|\brecord\w*\s*\(|\btrack\w*\s*\(|\bmarkSeen\w*\s*\(|\bbumpView\w*\s*\(|\benqueue\w*\s*\(/;
+  /\.(create|createMany|update|updateMany|upsert|deleteMany)\s*\(|\bdb\.\w+\.delete\s*\(|\$executeRaw|\bincrement\b|\bdecrement\b|\bredis(Set|Incr|Del|Publish|SAdd|HSet|ZAdd)\w*\s*\(|\binvalidate\w*\s*\(|\brecord\w*\s*\(|\btrack\w*\s*\(|\bmarkSeen\w*\s*\(|\bbumpView\w*\s*\(|\benqueue\w*\s*\(/;
 
 /** Every reader the preview calls, with the file it lives in. */
 const READERS: Array<[file: string, names: string[]]> = [

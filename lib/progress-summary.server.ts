@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { levelInfo } from '@/lib/xp/levels';
 import { getActiveQuests } from '@/lib/quests/engine.server';
 import { tierForXp } from '@/lib/battlepass/season';
@@ -13,8 +13,8 @@ import { getActiveSeason } from '@/lib/battlepass/active.server';
 export async function getProgressSummary(userId: string) {
   const season = await getActiveSeason();
   const [profile, seasonProgress, quests] = await Promise.all([
-    prisma.userProfile.findUnique({ where: { userId }, select: { xp: true, coins: true } }),
-    prisma.userSeasonProgress.findUnique({
+    db.userProfile.findUnique({ where: { userId }, select: { xp: true, coins: true } }),
+    db.userSeasonProgress.findUnique({
       where: { userId_seasonId: { userId, seasonId: season.id } },
       select: { seasonXp: true, premium: true },
     }),

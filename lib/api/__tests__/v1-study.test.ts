@@ -20,12 +20,12 @@ const h = vi.hoisted(() => ({
   raw: vi.fn(async (_query: any) => [] as unknown[]),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
-  const { newFakeDb: fresh, makeStudyPrisma: make } = await import('@/lib/study/__tests__/fake-study-db');
+vi.mock('@/lib/db.server', async () => {
+  const { newFakeDb: fresh, makeStudyDb: make } = await import('@/lib/study/__tests__/fake-study-db');
   h.db = fresh();
   const study = make(h.db);
   return {
-    prisma: {
+    db: {
       ...study,
       flashcardDeck: {
         ...study.flashcardDeck,

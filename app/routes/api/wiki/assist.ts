@@ -4,7 +4,7 @@ import { assertAiBudget } from '@/lib/ai/budget.server';
 import { isAiConfigured, streamTask } from '@/lib/ai/provider.server';
 import { WIKI_WRITE, asData, systemFor } from '@/lib/ai/prompts';
 import { isAppError } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { wikiAssistBody } from '@/lib/wiki/wiki-schema';
 import { wikiPublicUrl } from '@/lib/wiki/sso.server';
 
@@ -93,7 +93,7 @@ const assist = defineHandler(
         },
       );
 
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: {
         id: userId,
       },

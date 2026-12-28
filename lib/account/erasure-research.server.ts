@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * RMH Research: the member's saved library of papers, the highlights and margin notes on those papers, and their
@@ -9,8 +9,8 @@ import { prisma } from '@/lib/prisma.server';
  */
 export function researchErasureOps(userId: string) {
   return [
-    prisma.researchHighlight.deleteMany({ where: { userId } }),
-    prisma.researchSavedWork.deleteMany({ where: { userId } }),
-    prisma.researchWatch.deleteMany({ where: { userId } }),
+    db.researchHighlight.deleteMany({ where: { userId } }),
+    db.researchSavedWork.deleteMany({ where: { userId } }),
+    db.researchWatch.deleteMany({ where: { userId } }),
   ];
 }

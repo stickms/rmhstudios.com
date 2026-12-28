@@ -12,7 +12,7 @@
  * unlock).
  */
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rmxRequest } from '@/lib/exchange/client.server';
 import { accountResponse, candlesResponse, fillsResponse, tickerResponse } from '@/lib/exchange/contracts';
 import {
@@ -194,7 +194,7 @@ export async function buildTradeSnapshot(userId: string, ref: ShareRef, now = Da
 
 /** Whether the member is under the hourly share cap. */
 export async function underShareCap(userId: string, now = Date.now()): Promise<boolean> {
-  const recent = await prisma.exchangeTradeShare.count({
+  const recent = await db.exchangeTradeShare.count({
     where: { userId, createdAt: { gt: new Date(now - 3_600_000) } },
   });
   return recent < SHARES_PER_HOUR;
@@ -221,7 +221,7 @@ function authorFrom(user: {
 
 /** The member as their cards show them: display name, handle and avatar. */
 export async function shareAuthor(userId: string): Promise<Author> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: authorSelect });
+  const user = await db.user.findUnique({ where: { id: userId }, select: authorSelect });
   return user ? authorFrom(user) : { name: null, handle: null, image: null };
 }
 
@@ -294,7 +294,7 @@ export async function readTradeCard(
   by: { id: string } | { postId: string },
   viewerId: string | null,
 ): Promise<(TradeCard & { post: { audience: string; isSensitive: boolean; communityPrivate: boolean } }) | null> {
-  const row = await prisma.exchangeTradeShare.findUnique({ where: by, select: shareSelect });
+  const row = await db.exchangeTradeShare.findUnique({ where: by, select: shareSelect });
   if (!row) return null;
   const post = row.post;
   // An expired post (X8 auto-delete) is gone for everyone, as `GET /api/rmharks/:id` answers.
@@ -317,5 +317,5 @@ export async function readTradeCard(
 }
 
 async function unlocksFor(postId: string, userId: string) {
-  return prisma.postUnlock.findMany({ where: { rmheetId: postId, userId }, select: { id: true }, take: 1 });
+  return db.postUnlock.findMany({ where: { rmheetId: postId, userId }, select: { id: true }, take: 1 });
 }

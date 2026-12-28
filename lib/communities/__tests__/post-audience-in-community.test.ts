@@ -15,8 +15,8 @@ const h = vi.hoisted(() => ({
   closeFriendFindMany: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     community: {
       findUnique: h.communityFindUnique,
     },

@@ -6,7 +6,7 @@
  * right. Every query carries the key owner's `userId`.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getUnreadNotificationCount } from '@/lib/notifications.server';
 import { markAllRead, setRead } from '@/lib/notifications/inbox.server';
 import { apiAuthorSelect, serializeAuthor } from '@/lib/api/serializers.server';
@@ -57,7 +57,7 @@ export async function listNotificationsForKey(userId: string, q: ListQuery) {
     : cursor.id === null
       ? { createdAt: { lt: cursor.createdAt } }
       : { OR: [{ createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: cursor.id } }] };
-  const rows = await prisma.notification.findMany({
+  const rows = await db.notification.findMany({
     where: { userId, ...(q.unread === 'true' ? { read: false } : {}), ...after },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: q.limit,

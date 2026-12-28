@@ -10,7 +10,7 @@
 import { refusalBody } from '@/lib/errors/codes';
 import { randomBytes } from 'node:crypto';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { userDisplaySelect } from '@/lib/user-display';
@@ -101,7 +101,7 @@ export async function createInvite(
     maxUses: InviteMaxUses;
   },
 ): Promise<Result<InviteRow>> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const group = await lockedGroup(tx, chatId);
     if (!group) return notFound;
     const refusal = await refuseUnlessManager(tx, group, actorId, 'admin');
@@ -142,7 +142,7 @@ export async function createInvite(
 
 /** Owner or admin: the group's live links, newest first, with who made each. */
 export async function listInvites(actorId: string, chatId: string): Promise<Result<InviteRow[]>> {
-  const group = await prisma.chat.findFirst({
+  const group = await db.chat.findFirst({
     where: {
       id: chatId,
       kind: 'group',
@@ -153,9 +153,9 @@ export async function listInvites(actorId: string, chatId: string): Promise<Resu
     },
   });
   if (!group) return notFound;
-  const refusal = await refuseUnlessManager(prisma, group, actorId, 'admin');
+  const refusal = await refuseUnlessManager(db, group, actorId, 'admin');
   if (refusal) return refusal;
-  const rows = await prisma.chatInvite.findMany({
+  const rows = await db.chatInvite.findMany({
     where: {
       chatId,
       revokedAt: null,
@@ -180,7 +180,7 @@ export async function listInvites(actorId: string, chatId: string): Promise<Resu
 
 /** Owner or admin, any link: stop new joins through a link. Nobody who joined is removed. Idempotent. */
 export async function revokeInvite(actorId: string, chatId: string, inviteId: string): Promise<Result<null>> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const group = await lockedGroup(tx, chatId);
     if (!group) return notFound;
     const refusal = await refuseUnlessManager(tx, group, actorId, 'admin');
@@ -216,7 +216,7 @@ export type RefusalCheck =
  * seat left.
  */
 async function mayJoin(
-  db: DbHandle,
+  client: DbHandle,
   chatId: string,
   creatorId: string,
   userId: string,
@@ -224,7 +224,7 @@ async function mayJoin(
 ): Promise<boolean> {
   if (userId === DELETED_USER_ID) return false;
   if (memberIds.length >= GROUP_MEMBER_CAP) return false;
-  const removed = await db.chatRemoval.findUnique({
+  const removed = await client.chatRemoval.findUnique({
     where: {
       chatId_userId: {
         chatId,
@@ -237,9 +237,9 @@ async function mayJoin(
   });
   if (removed) return false;
   // The joiner chose this group through its link, so their DM privacy is not in play here: nobody is adding them.
-  const vetted = await refusedForGroup(creatorId, [userId], db, { dmPrivacy: false });
+  const vetted = await refusedForGroup(creatorId, [userId], client, { dmPrivacy: false });
   if (!vetted.allowed.some((u) => u.id === userId)) return false;
-  const blocks = await db.userBlock.findFirst({
+  const blocks = await client.userBlock.findFirst({
     where: {
       OR: [
         {
@@ -279,7 +279,7 @@ export async function joinByInvite(userId: string, code: string): Promise<JoinRe
     return {
       ok: false,
     };
-  const found = await prisma.chatInvite.findUnique({
+  const found = await db.chatInvite.findUnique({
     where: {
       code,
     },
@@ -293,7 +293,7 @@ export async function joinByInvite(userId: string, code: string): Promise<JoinRe
     };
   const chatId = found.chatId;
 
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     const group = await lockedGroup(tx, chatId);
     if (!group)
       return {
@@ -450,7 +450,7 @@ export async function previewInvite(code: string, viewerId: string | null): Prom
     return {
       state: 'invalid',
     };
-  const invite = await prisma.chatInvite.findUnique({
+  const invite = await db.chatInvite.findUnique({
     where: {
       code,
     },
@@ -497,7 +497,7 @@ export async function previewInvite(code: string, viewerId: string | null): Prom
       state: 'signed-out',
       name,
     };
-  if (!(await mayJoin(prisma, invite.chat.id, invite.createdById, viewerId, memberIds))) {
+  if (!(await mayJoin(db, invite.chat.id, invite.createdById, viewerId, memberIds))) {
     return {
       state: 'invalid',
     };
@@ -520,15 +520,15 @@ export async function previewInvite(code: string, viewerId: string | null): Prom
   };
 }
 
-/** Account erasure: the links the member made and the removals on record about them. Prisma operations only. */
+/** Account erasure: the links the member made and the removals on record about them. Database operations only. */
 export function groupInviteErasureOps(userId: string) {
   return [
-    prisma.chatInvite.deleteMany({
+    db.chatInvite.deleteMany({
       where: {
         createdById: userId,
       },
     }),
-    prisma.chatRemoval.deleteMany({
+    db.chatRemoval.deleteMany({
       where: {
         userId,
       },
@@ -538,7 +538,7 @@ export function groupInviteErasureOps(userId: string) {
 
 /** Account export: the links the member created. */
 export async function exportGroupInvites(userId: string) {
-  const rows = await prisma.chatInvite.findMany({
+  const rows = await db.chatInvite.findMany({
     where: {
       createdById: userId,
     },

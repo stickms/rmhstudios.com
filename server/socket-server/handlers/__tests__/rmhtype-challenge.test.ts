@@ -1,19 +1,19 @@
 /**
  * The RMHType hub and a challenge race (s11-12): `rmhtype:solo:start` with a challenge id is checked on the server,
  * claims the challenge once and seeds the passage and the challenger's ghost; `rmhtype:solo:finish` settles it from
- * the server's own clock and checks; leaving or disconnecting settles "Did not finish". The hub's Prisma client is an
+ * the server's own clock and checks; leaving or disconnecting settles "Did not finish". The hub's database client is an
  * in-memory fake; timers are fake, so the five-second countdown and the run's length are advanced by hand.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  makeChallengePrisma,
+  makeChallengeDb,
   newFakeChallengeDb,
   type FakeChallengeDb,
 } from '../../../../lib/rmhtype/__tests__/fake-challenge-db';
 
 const state = vi.hoisted(() => ({ db: null as unknown, ghostSaves: 0 }));
 
-vi.mock('../../prisma-client', () => ({ getPrismaClient: () => state.db }));
+vi.mock('../../db-client', () => ({ getDb: () => state.db }));
 vi.mock('../../economy', () => ({ awardAppProgress: vi.fn() }));
 vi.mock('../../logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -111,7 +111,7 @@ beforeEach(() => {
     { id: 'cy', name: 'Cy', handle: 'cy', profile: null, bannedUntil: null, deletionScheduledAt: null },
   );
   fake.follows.push({ followerId: 'ada', followingId: 'bo' }, { followerId: 'bo', followingId: 'ada' });
-  state.db = makeChallengePrisma(fake);
+  state.db = makeChallengeDb(fake);
 });
 
 afterEach(() => {

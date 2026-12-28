@@ -150,7 +150,7 @@ async function record(
   userId: string | null,
 ): Promise<void> {
   try {
-    // Imported lazily so a client module (and its tests) does not pull Prisma in
+    // Imported lazily so a client module (and its tests) does not pull the database in
     // at import time.
     const { recordAiUsage } = await import('./provider.server');
     await recordAiUsage({

@@ -41,8 +41,8 @@ function match(w: Where): Row[] {
   );
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     notification: {
       updateMany: vi.fn(
         async ({

@@ -22,8 +22,8 @@ const h = vi.hoisted(() => ({
   tutorAnswer: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     aiPersona: {
       findUnique: async () => ({
         id: 'p1',

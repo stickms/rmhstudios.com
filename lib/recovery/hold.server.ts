@@ -30,7 +30,7 @@
  * transfer to catch it otherwise.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import {
   RECOVERY_COMPLETED_ACTION,
@@ -55,7 +55,7 @@ export async function getRecoveryHold(
   userId: string,
   now: Date = new Date(),
 ): Promise<RecoveryHold> {
-  const recoveredAt = await recoveredAtOn(prisma, userId, now);
+  const recoveredAt = await recoveredAtOn(db, userId, now);
   if (!recoveredAt) return NO_HOLD;
   return {
     active: true,

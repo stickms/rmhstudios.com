@@ -31,8 +31,8 @@ vi.mock('@/lib/feed/map-feed-item.server', () => ({
   rmharkIncludeLite: () => ({}),
   mapRmharksWithBoundedReactions: async (rows: { id: string }[]) => rows.map((r) => ({ id: r.id })),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: { findUnique: async () => ({ id: 'owner' }) },
     userProfile: { findUnique: async () => ({ showLikes: true }) },
     rMHarkLike: {

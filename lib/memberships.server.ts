@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transferCoins } from '@/lib/economy/ledger.server';
 import { isAppError } from '@/lib/errors/codes';
 
@@ -23,9 +23,9 @@ export async function getMembershipStatus(
 ): Promise<MembershipStatus> {
   const now = new Date();
   const [memberCount, viewerMembership] = await Promise.all([
-    prisma.creatorMembership.count({ where: { creatorId, expiresAt: { gt: now } } }),
+    db.creatorMembership.count({ where: { creatorId, expiresAt: { gt: now } } }),
     viewerId
-      ? prisma.creatorMembership.findUnique({
+      ? db.creatorMembership.findUnique({
           where: { creatorId_supporterId: { creatorId, supporterId: viewerId } },
           select: { expiresAt: true },
         })
@@ -74,7 +74,7 @@ export async function joinOrRenewMembership(
     return { ok: false, error: 'You cannot become a member of yourself', status: 400 };
   }
 
-  const creator = await prisma.userProfile.findUnique({
+  const creator = await db.userProfile.findUnique({
     where: { userId: creatorId },
     select: { membershipPriceCoins: true },
   });
@@ -86,7 +86,7 @@ export async function joinOrRenewMembership(
 
   try {
     const now = new Date();
-    const expiresAt = await prisma.$transaction(async (tx) => {
+    const expiresAt = await db.$transaction(async (tx) => {
       // Read again under a row lock, so a price change racing this join waits for it, and the charge is the price the
       // supporter was shown or nothing.
       const [row] = await tx.$queryRaw<{ membershipPriceCoins: number | null }[]>`
@@ -118,7 +118,7 @@ export async function joinOrRenewMembership(
       return nextExpiry;
     });
 
-    const profile = await prisma.userProfile.findUnique({
+    const profile = await db.userProfile.findUnique({
       where: { userId: supporterId },
       select: { coins: true },
     });

@@ -1,6 +1,6 @@
 /**
  * Communities-plus (N1–N8, S2): shared limits, flair presets and wire shapes.
- * Client-safe — no Prisma, no server imports, and no zod: the flair chip is on
+ * Client-safe — no database, no server imports, and no zod: the flair chip is on
  * every feed card, so this module is on the feed, tag, thread and profile
  * routes. The API input schemas are in `./plus-schema`.
  */

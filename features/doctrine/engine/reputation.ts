@@ -4,7 +4,7 @@
  * XP calculation, rank determination, streak tracking, and decay logic.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached, invalidateCachedPrefix } from '@/lib/cached.server';
 import { RANKS, WEEKLY_DECAY_RATE, XP_ACTIONS } from './constants';
 import type { RankDefinition } from './types';
@@ -56,7 +56,7 @@ export async function awardXp(
     };
 
   // Upsert reputation record
-  const reputation = await prisma.doctrineReputation.upsert({
+  const reputation = await db.doctrineReputation.upsert({
     where: {
       userId,
     },
@@ -74,7 +74,7 @@ export async function awardXp(
   });
 
   // Log to ledger
-  await prisma.doctrineReputationLedger.create({
+  await db.doctrineReputationLedger.create({
     data: {
       reputationId: reputation.id,
       action,
@@ -114,7 +114,7 @@ export async function getReputation(userId: string) {
 }
 
 async function fetchReputation(userId: string) {
-  const rep = await prisma.doctrineReputation.findUnique({
+  const rep = await db.doctrineReputation.findUnique({
     where: {
       userId,
     },
@@ -167,12 +167,12 @@ export async function updateStreak(
   excludeSubmissionId: string,
 ): Promise<{ streak: number; advanced: boolean }> {
   const [rep, previous] = await Promise.all([
-    prisma.doctrineReputation.findUnique({
+    db.doctrineReputation.findUnique({
       where: {
         userId,
       },
     }),
-    prisma.doctrinePuzzleSubmission.findFirst({
+    db.doctrinePuzzleSubmission.findFirst({
       where: { userId, correct: true, id: { not: excludeSubmissionId } },
       orderBy: { puzzle: { date: 'desc' } },
       select: { puzzle: { select: { date: true } } },
@@ -192,7 +192,7 @@ export async function updateStreak(
 
   const longestStreak = Math.max(rep.longestStreak, newStreak);
 
-  await prisma.doctrineReputation.update({
+  await db.doctrineReputation.update({
     where: {
       userId,
     },
@@ -228,7 +228,7 @@ export async function getReputationLeaderboard(limit = 50, excludeUserIds: reado
 }
 
 async function fetchLeaderboard(limit: number, excludeUserIds: readonly string[]) {
-  const entries = await prisma.doctrineReputation.findMany({
+  const entries = await db.doctrineReputation.findMany({
     where: excludeUserIds.length > 0 ? { userId: { notIn: [...excludeUserIds] } } : {},
     take: limit,
     orderBy: {
@@ -261,7 +261,7 @@ async function fetchLeaderboard(limit: number, excludeUserIds: readonly string[]
  */
 export async function calculateCoalitionScore(userId: string): Promise<number> {
   const [hasAltair, hasPuzzles, hasSliceIt, hasRmhbox, hasSafehouse] = await Promise.all([
-    prisma.altairPlayer.findUnique({
+    db.altairPlayer.findUnique({
       where: {
         userId,
       },
@@ -269,7 +269,7 @@ export async function calculateCoalitionScore(userId: string): Promise<number> {
         id: true,
       },
     }),
-    prisma.dailyPuzzleScore.findFirst({
+    db.dailyPuzzleScore.findFirst({
       where: {
         userId,
       },
@@ -277,7 +277,7 @@ export async function calculateCoalitionScore(userId: string): Promise<number> {
         id: true,
       },
     }),
-    prisma.player.findFirst({
+    db.player.findFirst({
       where: {
         userId,
       },
@@ -285,7 +285,7 @@ export async function calculateCoalitionScore(userId: string): Promise<number> {
         id: true,
       },
     }),
-    prisma.rMHboxProfile.findUnique({
+    db.rMHboxProfile.findUnique({
       where: {
         userId,
       },
@@ -293,7 +293,7 @@ export async function calculateCoalitionScore(userId: string): Promise<number> {
         id: true,
       },
     }),
-    prisma.doctrineAccessLog.findFirst({
+    db.doctrineAccessLog.findFirst({
       where: {
         userId,
       },

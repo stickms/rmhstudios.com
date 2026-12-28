@@ -41,7 +41,7 @@
 import { ACTIVE_REVIEW_WHERE, REVIEWABLE_WHERE } from '@/lib/study/card-query.server';
 import { readableDeckWhere } from '@/lib/study/deck-access.server';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { games } from '@/lib/catalog';
 import { shouldResume, progressRatio, RESUME_MAX_RATIO } from '@/lib/history/constants';
 import { listContinueReading } from '@/lib/library/reader-sync.server';
@@ -257,7 +257,7 @@ function describeSave(saveData: Db.JsonValue): { state: ResumeState[]; progress?
 }
 
 async function gameSaveCards(userId: string, take: number): Promise<ResumeCard[]> {
-  const rows = await prisma.gameSave.findMany({
+  const rows = await db.gameSave.findMany({
     where: { userId },
     select: { gameId: true, saveData: true, updatedAt: true },
     orderBy: { updatedAt: 'desc' },
@@ -309,7 +309,7 @@ function watchHref(_entityType: string, _entityId: string): string | null {
 }
 
 async function watchHistoryCards(userId: string, take: number): Promise<ResumeCard[]> {
-  const rows = await prisma.historyEntry.findMany({
+  const rows = await db.historyEntry.findMany({
     where: { userId, entityType: { in: [...WATCH_TYPES] }, position: { not: null } },
     select: { entityType: true, entityId: true, position: true, duration: true, updatedAt: true },
     orderBy: { updatedAt: 'desc' },
@@ -323,7 +323,7 @@ async function watchHistoryCards(userId: string, take: number): Promise<ResumeCa
 
   const songIds = usable.filter((r) => r.entityType === 'song').map((r) => r.entityId);
   const songs = songIds.length
-    ? await prisma.song.findMany({
+    ? await db.song.findMany({
         where: { id: { in: songIds } },
         select: { id: true, title: true },
       })
@@ -359,7 +359,7 @@ async function watchHistoryCards(userId: string, take: number): Promise<ResumeCa
 const DRAFT_TITLE_MAX = 70;
 
 async function draftCards(userId: string, take: number): Promise<ResumeCard[]> {
-  const rows = await prisma.scheduledPost.findMany({
+  const rows = await db.scheduledPost.findMany({
     where: { userId, publishedId: null },
     select: { id: true, content: true, scheduledAt: true, updatedAt: true },
     orderBy: { updatedAt: 'desc' },
@@ -395,7 +395,7 @@ async function draftCards(userId: string, take: number): Promise<ResumeCard[]> {
 /* -------------------------------------------------------------------------- */
 
 async function dueDeckCards(userId: string, take: number): Promise<ResumeCard[]> {
-  const due = await prisma.flashcardReview.findMany({
+  const due = await db.flashcardReview.findMany({
     where: { userId, ...ACTIVE_REVIEW_WHERE, dueAt: { lte: new Date() } },
     select: { updatedAt: true, card: { select: { deckId: true } } },
     orderBy: { updatedAt: 'desc' },
@@ -416,13 +416,13 @@ async function dueDeckCards(userId: string, take: number): Promise<ResumeCard[]>
   }
 
   // Only decks the member may still read: a removed editor's old reviews of a private deck do not name it (s11-10).
-  const decks = await prisma.flashcardDeck.findMany({
+  const decks = await db.flashcardDeck.findMany({
     where: { id: { in: [...tally.keys()] }, ...readableDeckWhere(userId) },
     select: { id: true, title: true },
   });
   // The deck's size is what a member studies (generated cards included), the same rows `tally`
   // counts; `cardCount` is authored cards only and would understate progress.
-  const sizes = await prisma.flashcard.groupBy({
+  const sizes = await db.flashcard.groupBy({
     by: ['deckId'],
     where: { deckId: { in: decks.map((d) => d.id) }, ...REVIEWABLE_WHERE },
     _count: { _all: true },

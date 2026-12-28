@@ -9,7 +9,7 @@ const db = vi.hoisted(() => ({
   rows: [] as Row[],
 }));
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   gameCollectionItem: {
     findMany: async ({
       where,
@@ -82,8 +82,8 @@ const prismaMock = vi.hoisted(() => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import {

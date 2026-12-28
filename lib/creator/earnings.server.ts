@@ -1,6 +1,6 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { creditCoinsOn, debitCoinsOn, InsufficientFundsError } from '@/lib/economy/ledger-core';
 import { logAdminAction } from '@/lib/admin-audit.server';
@@ -52,14 +52,14 @@ export interface CreatorEarnings {
 
 export async function getCreatorEarnings(
   userId: string,
-  db: DbHandle | Db.Tx = prisma,
+  client: DbHandle | Db.Tx = db,
 ): Promise<CreatorEarnings> {
   const [tipsAndMemberships, purchases, redeemedAgg, profile] = await Promise.all([
-    db.coinTransaction.aggregate({
+    client.coinTransaction.aggregate({
       _sum: { amount: true },
       where: { recipientId: userId, amount: { gt: 0 }, type: { in: ['TIP', 'MEMBERSHIP'] } },
     }),
-    db.coinTransaction.aggregate({
+    client.coinTransaction.aggregate({
       _sum: { amount: true },
       where: {
         recipientId: userId,
@@ -68,11 +68,11 @@ export async function getCreatorEarnings(
         entityType: { in: EARNED_ENTITY_TYPES },
       },
     }),
-    db.redemptionRequest.aggregate({
+    client.redemptionRequest.aggregate({
       _sum: { amountCoins: true },
       where: { userId, status: { not: 'REJECTED' } },
     }),
-    db.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
+    client.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
   ]);
 
   const lifetimeEarned =
@@ -90,7 +90,7 @@ const EXCEEDS_EARNED_MESSAGE =
 
 export async function requestRedemption(
   opts: { userId: string; input: RequestRedemptionInput; isVerified?: boolean },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<RedemptionRequest> {
   const cost = redemptionCost(opts.input);
   if (cost < MIN_REDEMPTION_COINS) {
@@ -109,7 +109,7 @@ export async function requestRedemption(
   }
 
   try {
-    const request = await db.$transaction(async (tx) => {
+    const request = await client.$transaction(async (tx) => {
       // The earned-only cap is checked inside the transaction that burns the
       // coins, behind one lock per member. Checked before it, parallel requests
       // all read the same `redeemable`, all passed, and together redeemed more
@@ -169,9 +169,9 @@ export async function requestRedemption(
 
 export async function listMyRedemptions(
   userId: string,
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<RedemptionRequest[]> {
-  return db.redemptionRequest.findMany({
+  return client.redemptionRequest.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take: 30,
@@ -180,11 +180,11 @@ export async function listMyRedemptions(
 
 export async function listPendingRedemptions(
   opts: { take?: number } = {},
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<
   (RedemptionRequest & { user: { id: string; name: string | null; handle: string | null } })[]
 > {
-  return db.redemptionRequest.findMany({
+  return client.redemptionRequest.findMany({
     where: { status: 'PENDING' },
     orderBy: { createdAt: 'asc' },
     take: Math.min(Math.max(opts.take ?? 30, 1), 60),
@@ -221,12 +221,12 @@ export async function reviewRedemption(
     note?: string;
     externalRef?: string;
   },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<{ status: string }> {
   // `changed` is false when this call lost the race or found the request
   // already decided: no second notification, audit row or tier bust.
   let changed = false as boolean;
-  const finalStatus = await db.$transaction(async (tx) => {
+  const finalStatus = await client.$transaction(async (tx) => {
     const req = await tx.redemptionRequest.findUnique({ where: { id: opts.id } });
     if (!req) throw new RedemptionError('Request not found', 'NOT_FOUND', 404);
     if (req.status === 'FULFILLED' || req.status === 'REJECTED') {
@@ -312,7 +312,7 @@ export async function reviewRedemption(
     targetId: opts.id,
   });
   // Tell the creator.
-  const req = await db.redemptionRequest.findUnique({ where: { id: opts.id } });
+  const req = await client.redemptionRequest.findUnique({ where: { id: opts.id } });
   // A fulfilled SUB_CREDIT redemption just granted membership months — drop the
   // creator's cached tier so it takes effect immediately.
   if (req && req.kind === 'SUB_CREDIT' && finalStatus === 'FULFILLED') {

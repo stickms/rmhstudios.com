@@ -6,7 +6,7 @@
  * The creator's decisions (status, hide) are checked inside each function against the build's own `userId`, and the
  * writes are conditional `updateMany`s so a stale tab changes nothing.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { mapWithConcurrency } from '@/lib/async-pool';
 import { createNotification } from '@/lib/notifications.server';
@@ -69,8 +69,8 @@ class Refused extends Error {
 export async function readIssueBuild(idOrSlug: string, viewerId: string | null = null): Promise<IssueBuild | null> {
   const select = { id: true, userId: true, slug: true, title: true, visibility: true } as const;
   const build =
-    (await prisma.userBuild.findUnique({ where: { id: idOrSlug }, select })) ??
-    (await prisma.userBuild.findUnique({ where: { slug: idOrSlug }, select }));
+    (await db.userBuild.findUnique({ where: { id: idOrSlug }, select })) ??
+    (await db.userBuild.findUnique({ where: { slug: idOrSlug }, select }));
   if (!build || !issuesReadable(build.visibility, viewerId !== null && viewerId === build.userId)) return null;
   return build;
 }
@@ -142,7 +142,7 @@ function toView(row: IssueRow, build: IssueBuild, viewerId: string | null, voted
 }
 
 async function isBanned(userId: string): Promise<boolean> {
-  const u = await prisma.user.findUnique({
+  const u = await db.user.findUnique({
     where: { id: userId },
     select: { bannedUntil: true, deletionScheduledAt: true },
   });
@@ -154,7 +154,7 @@ async function isBanned(userId: string): Promise<boolean> {
 async function blockedWithAny(userId: string, others: string[]): Promise<boolean> {
   const ids = others.filter((o) => o !== userId);
   if (ids.length === 0) return false;
-  const hit = await prisma.userBlock.findFirst({
+  const hit = await db.userBlock.findFirst({
     where: {
       OR: [
         { blockerId: userId, blockedId: { in: ids } },
@@ -230,7 +230,7 @@ export async function listIssues(opts: {
       : [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
 
   const [rows, grouped, releases, refusal] = await Promise.all([
-    prisma.buildIssue.findMany({
+    db.buildIssue.findMany({
       where: { AND: [{ buildId: build.id }, seen, filter ? { status: filter } : {}, cursorWhere(sort, cursor)] },
       orderBy,
       take: limit + 1,
@@ -240,14 +240,14 @@ export async function listIssues(opts: {
       },
     }),
     // One query for the filter tabs and for the build page's "N open".
-    prisma.buildIssue.groupBy({
+    db.buildIssue.groupBy({
       by: ['status'],
       where: { AND: [{ buildId: build.id }, seen] },
       _count: { _all: true },
     }),
     cursor
       ? Promise.resolve([])
-      : prisma.buildVersion.findMany({
+      : db.buildVersion.findMany({
           where: { buildId: build.id },
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: 50,
@@ -285,7 +285,7 @@ export async function listIssues(opts: {
 
 /** One issue as the viewer may see it, or a 404 (hidden from them, or not this build's). */
 async function loadIssue(build: IssueBuild, issueId: string, viewerId: string | null) {
-  const row = await prisma.buildIssue.findFirst({
+  const row = await db.buildIssue.findFirst({
     where: { id: issueId, buildId: build.id },
     select: {
       ...issueSelect,
@@ -310,7 +310,7 @@ async function viewOf(build: IssueBuild, issueId: string, viewerId: string): Pro
 
 /** A release id that belongs to this build, or null. */
 async function releaseOf(buildId: string, id: string): Promise<{ id: string; version: string } | null> {
-  return prisma.buildVersion.findFirst({ where: { id, buildId }, select: { id: true, version: true } });
+  return db.buildVersion.findFirst({ where: { id, buildId }, select: { id: true, version: true } });
 }
 
 export interface CreateIssueInput {
@@ -340,7 +340,7 @@ export async function createIssue(
     if (!release) return refuse(400, 'invalid');
     versionId = release.id;
   } else {
-    const latest = await prisma.buildVersion.findFirst({
+    const latest = await db.buildVersion.findFirst({
       where: { buildId: build.id },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { id: true },
@@ -349,7 +349,7 @@ export async function createIssue(
   }
 
   try {
-    const id = await prisma.$transaction(async (tx) => {
+    const id = await db.$transaction(async (tx) => {
       await lockKey(tx, `build-issue:${build.id}:${userId}`);
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
       const today = await tx.buildIssue.count({
@@ -394,7 +394,7 @@ export async function editIssue(
     if (!release) return refuse(400, 'invalid');
     versionId = release.id;
   }
-  const changed = await prisma.buildIssue.updateMany({
+  const changed = await db.buildIssue.updateMany({
     where: { id: issueId, buildId: build.id, reporterId: userId, status: 'open' },
     data: {
       ...(patch.title !== undefined ? { title: patch.title.trim() } : {}),
@@ -411,7 +411,7 @@ export async function editIssue(
 
 /** Why a reporter's conditional write matched nothing: not theirs (403), gone (404), or no longer open (409). */
 async function failureFor(build: IssueBuild, issueId: string, userId: string): Promise<IssueFailure> {
-  const row = await prisma.buildIssue.findFirst({
+  const row = await db.buildIssue.findFirst({
     where: { id: issueId, buildId: build.id },
     select: { reporterId: true, hiddenAt: true },
   });
@@ -429,7 +429,7 @@ export async function closeIssue(
   issueId: string,
   userId: string,
 ): Promise<IssueResult<{ issue: IssueView }>> {
-  const changed = await prisma.buildIssue.updateMany({
+  const changed = await db.buildIssue.updateMany({
     where: { id: issueId, buildId: build.id, reporterId: userId, status: 'open' },
     data: { status: 'closed', statusChangedAt: new Date() },
   });
@@ -451,7 +451,7 @@ export async function setIssueStatus(
   change: StatusChange,
 ): Promise<IssueResult<{ issue: IssueView }>> {
   if (viewerId !== build.userId) return refuse(403, 'forbidden');
-  const row = await prisma.buildIssue.findFirst({
+  const row = await db.buildIssue.findFirst({
     where: { id: issueId, buildId: build.id },
     select: { id: true, status: true, title: true, reporterId: true },
   });
@@ -471,7 +471,7 @@ export async function setIssueStatus(
   if (change.status === 'duplicate') {
     // A duplicate must point at another issue of the same build.
     const target = change.duplicateOfId
-      ? await prisma.buildIssue.findFirst({
+      ? await db.buildIssue.findFirst({
           where: { id: change.duplicateOfId, buildId: build.id },
           select: { id: true },
         })
@@ -479,7 +479,7 @@ export async function setIssueStatus(
     if (!target) return refuse(400, 'invalid');
   }
 
-  const changed = await prisma.buildIssue.updateMany({
+  const changed = await db.buildIssue.updateMany({
     where: { id: issueId, buildId: build.id, status: current },
     data: { ...statusColumns(change), statusChangedAt: new Date() },
   });
@@ -498,7 +498,7 @@ export async function hideIssue(
   hidden: boolean,
 ): Promise<IssueResult<{ hidden: boolean }>> {
   if (viewerId !== build.userId) return refuse(403, 'forbidden');
-  const changed = await prisma.buildIssue.updateMany({
+  const changed = await db.buildIssue.updateMany({
     where: { id: issueId, buildId: build.id },
     data: { hiddenAt: hidden ? new Date() : null },
   });
@@ -523,13 +523,13 @@ export async function setVote(
     const refusal = await interactionRefusal(build, userId, [issue.reporterId]);
     if (refusal) return refuse(403, refusal);
     if (issue.status !== 'open' && issue.status !== 'confirmed') return refuse(409, 'closed');
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const made = await tx.buildIssueVote.createMany({ data: [{ issueId, userId }], skipDuplicates: true });
       if (made.count === 1)
         await tx.buildIssue.updateMany({ where: { id: issueId }, data: { voteCount: { increment: 1 } } });
     });
   } else {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const gone = await tx.buildIssueVote.deleteMany({ where: { issueId, userId } });
       if (gone.count === 1)
         await tx.buildIssue.updateMany({
@@ -538,7 +538,7 @@ export async function setVote(
         });
     });
   }
-  const fresh = await prisma.buildIssue.findUnique({ where: { id: issueId }, select: { voteCount: true } });
+  const fresh = await db.buildIssue.findUnique({ where: { id: issueId }, select: { voteCount: true } });
   return { ok: true, voted, voteCount: fresh?.voteCount ?? 0 };
 }
 
@@ -617,7 +617,7 @@ async function notifyStatus(
 
   if (to !== 'fixed') return;
   try {
-    const voters = await prisma.buildIssueVote.findMany({
+    const voters = await db.buildIssueVote.findMany({
       where: { issueId: issue.id, userId: { notIn: [issue.reporterId, build.userId] } },
       orderBy: { createdAt: 'asc' },
       take: ISSUE_FIXED_NOTIFY_CAP - 1,
@@ -636,29 +636,29 @@ async function notifyStatus(
 
 /** A report's "remove": the issue (and its "me too" marks, by cascade) is deleted. Idempotent. */
 export async function moderatorRemoveIssue(issueId: string): Promise<void> {
-  await prisma.buildIssue.deleteMany({ where: { id: issueId } });
+  await db.buildIssue.deleteMany({ where: { id: issueId } });
 }
 
 /**
  * Account erasure. Published issues stay under "Deleted user" (the reporter row is anonymised in place, as build
  * comments are); the member's "I see this too" marks are deleted and each issue's count is corrected. The marks are
- * read before the transaction, so the returned operations are plain Prisma calls for its array.
+ * read before the transaction, so the returned operations are plain database calls for its array.
  */
 export async function buildIssueErasureOps(userId: string) {
-  const marks = await prisma.buildIssueVote.findMany({ where: { userId }, select: { issueId: true } });
+  const marks = await db.buildIssueVote.findMany({ where: { userId }, select: { issueId: true } });
   const issueIds = Array.isArray(marks) ? marks.map((m) => m.issueId) : [];
   return [
     ...issueIds.map((id) =>
-      prisma.buildIssue.updateMany({ where: { id, voteCount: { gt: 0 } }, data: { voteCount: { decrement: 1 } } }),
+      db.buildIssue.updateMany({ where: { id, voteCount: { gt: 0 } }, data: { voteCount: { decrement: 1 } } }),
     ),
-    prisma.buildIssueVote.deleteMany({ where: { userId } }),
+    db.buildIssueVote.deleteMany({ where: { userId } }),
   ];
 }
 
 /** The data export: the issues the member reported (build, title, text, status) and the issues they see too. */
 export async function exportBuildIssues(userId: string) {
   const [issues, marks] = await Promise.all([
-    prisma.buildIssue.findMany({
+    db.buildIssue.findMany({
       where: { reporterId: userId },
       orderBy: { createdAt: 'asc' },
       take: 5000,
@@ -675,7 +675,7 @@ export async function exportBuildIssues(userId: string) {
         fixedIn: { select: { version: true } },
       },
     }),
-    prisma.buildIssueVote.findMany({
+    db.buildIssueVote.findMany({
       where: { userId },
       orderBy: { createdAt: 'asc' },
       take: 5000,

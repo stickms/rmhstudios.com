@@ -12,7 +12,7 @@ import * as C from '@/lib/user-builds.contract';
 
 import { randomBytes } from 'crypto';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { createBuildSchema } from '@/lib/user-builds-schema';
 import { buildCardSelect, cardGatedLinks } from '@/lib/user-builds-list';
@@ -40,7 +40,7 @@ async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<s
   let counter = 0;
 
   while (true) {
-    const existing = await prisma.userBuild.findUnique({
+    const existing = await db.userBuild.findUnique({
       where: { slug },
       select: { id: true },
     });
@@ -162,7 +162,7 @@ export const route = apiRoute('/api/user-builds', {
     // clock, so it pages by rank offset rather than by keyset: read the signals of everything the filters
     // match, pick this page's ids, then read the cards for those ids.
     if (sort === 'best') {
-      const slim = await prisma.userBuild.findMany({
+      const slim = await db.userBuild.findMany({
         where,
         select: {
           id: true,
@@ -185,7 +185,7 @@ export const route = apiRoute('/api/user-builds', {
         cursor,
         limit,
       );
-      const rows = await prisma.userBuild.findMany({
+      const rows = await db.userBuild.findMany({
         where: { id: { in: ids } },
         select: buildCardSelect(currentUserId),
       });
@@ -206,7 +206,7 @@ export const route = apiRoute('/api/user-builds', {
           ? ('viewCount' as const)
           : ('createdAt' as const);
     if (cursor) {
-      const cursorBuild = await prisma.userBuild.findUnique({
+      const cursorBuild = await db.userBuild.findUnique({
         where: { id: cursor },
         select: { createdAt: true, likeCount: true, viewCount: true },
       });
@@ -217,7 +217,7 @@ export const route = apiRoute('/api/user-builds', {
       }
     }
 
-    const builds = await prisma.userBuild.findMany({
+    const builds = await db.userBuild.findMany({
       where,
       orderBy: [{ [keyset]: 'desc' }, { id: 'desc' }],
       take: limit + 1,
@@ -308,7 +308,7 @@ export const route = apiRoute('/api/user-builds', {
     const slug = await ensureUniqueSlug(baseSlug);
 
     // Create build with tags
-    const build = await prisma.$transaction(async (tx) => {
+    const build = await db.$transaction(async (tx) => {
       const created = await tx.userBuild.create({
         data: {
           userId,
@@ -349,7 +349,7 @@ export const route = apiRoute('/api/user-builds', {
     });
 
     // Fetch tags
-    const buildTags = await prisma.buildTag.findMany({
+    const buildTags = await db.buildTag.findMany({
       where: { buildId: build.id },
       select: { name: true },
     });

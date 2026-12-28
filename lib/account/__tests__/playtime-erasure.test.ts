@@ -13,8 +13,8 @@ type Op = {
   args: unknown;
 };
 
-const prismaMock = vi.hoisted(() => {
-  // Every `prisma.<model>.<method>(args)` returns a descriptor; `$transaction`
+const dbMock = vi.hoisted(() => {
+  // Every `db.<model>.<method>(args)` returns a descriptor; `$transaction`
   // hands the descriptors back so the test can see exactly what would run.
   const model = (name: string) =>
     new Proxy(
@@ -36,8 +36,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -45,7 +45,7 @@ import { anonymizeAccount } from '@/lib/account/deletion.server';
 describe('anonymizeAccount', () => {
   it('erases the account’s per-title and per-day playtime', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     const erased = tx
       .filter((o) => o.method === 'deleteMany')
       .map((o) => o.model)
@@ -63,9 +63,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('erases cloud saves and their snapshots', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     for (const m of ['gameSave', 'gameSaveSnapshot']) {
       expect(tx.find((o) => o.model === m && o.method === 'deleteMany')?.args).toEqual({
         where: {
@@ -76,9 +76,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('erases trading cards, the drop ledger and badges', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     for (const m of ['userCard', 'cardDrop', 'gameBadge', 'achievementTrack']) {
       const op = tx.find((o) => o.model === m && o.method === 'deleteMany');
       expect(op?.args).toEqual({
@@ -90,9 +90,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('removes the account’s live market listings, and only the active ones', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     const op = tx.find((o) => o.model === 'listing' && o.method === 'deleteMany');
     // Card listings are the CARD kind of the one Listing model (lib/listings).
     expect(op?.args).toEqual({
@@ -105,9 +105,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('removes pending trade offers in either direction', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     const op = tx.find((o) => o.model === 'cardTrade' && o.method === 'deleteMany');
     expect(op?.args).toEqual({
       where: {
@@ -125,9 +125,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('erases the account’s hub replies and threads', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     const post = tx.find((o) => o.model === 'gameThreadPost' && o.method === 'deleteMany');
     const thread = tx.find((o) => o.model === 'gameThread' && o.method === 'deleteMany');
     expect(post?.args).toEqual({
@@ -143,9 +143,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('removes open buy orders (no coins were held, so nothing to refund)', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     const op = tx.find((o) => o.model === 'cardBuyOrder' && o.method === 'deleteMany');
     expect(op?.args).toEqual({
       where: {
@@ -156,9 +156,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('erases library collections and favorites', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     const op = tx.find((o) => o.model === 'gameCollectionItem' && o.method === 'deleteMany');
     expect(op?.args).toEqual({
       where: {
@@ -168,9 +168,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('erases the chosen profile showcase', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     const op = tx.find((o) => o.model === 'gameProfileShowcase' && o.method === 'deleteMany');
     expect(op?.args).toEqual({
       where: {
@@ -180,9 +180,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('erases gems and their entries', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     for (const m of ['gemEntry']) {
       const op = tx.find((o) => o.model === m && o.method === 'deleteMany');
       expect(op?.args).toEqual({
@@ -199,9 +199,9 @@ describe('anonymizeAccount', () => {
   });
 
   it('erases the per-user vibe store rows', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0][0] as Op[];
     const op = tx.find((o) => o.model === 'vibeKv' && o.method === 'deleteMany');
     expect(op?.args).toEqual({
       where: {

@@ -9,7 +9,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { notifyUser, type MessagePayload } from '@/lib/message-events';
 import { publishGroupMessage, type GroupMessagePayload } from '@/lib/group-events';
 import { groupMessageSelect, serializeGroupMessages } from '@/lib/group-chat/serialize.server';
@@ -95,9 +95,9 @@ export async function postChatMessage(
 
   if (access.kind === 'dm') {
     const silent = input.silent || access.isSelf;
-    const row = await prisma
+    const row = await db
       .$transaction([
-        prisma.chatMessage.create({
+        db.chatMessage.create({
           data: {
             chatId: access.id,
             senderId: input.senderId,
@@ -114,7 +114,7 @@ export async function postChatMessage(
           },
           select: dmSelect,
         }),
-        prisma.chat.update({
+        db.chat.update({
           where: { id: access.id },
           data: { lastMessageAt: new Date() },
         }),
@@ -157,7 +157,7 @@ export async function postChatMessage(
   }
 
   const ops: Db.DbPromise<unknown>[] = [
-    prisma.chatMessage.create({
+    db.chatMessage.create({
       data: {
         chatId: access.id,
         senderId: input.senderId,
@@ -175,22 +175,22 @@ export async function postChatMessage(
       },
       select: groupMessageSelect,
     }),
-    prisma.chat.update({ where: { id: access.id }, data: { lastMessageAt: new Date() } }),
-    prisma.chatMember.update({
+    db.chat.update({ where: { id: access.id }, data: { lastMessageAt: new Date() } }),
+    db.chatMember.update({
       where: { chatId_userId: { chatId: access.id, userId: input.senderId } },
       data: { lastReadAt: new Date() },
     }),
   ];
   if (input.threadParentId) {
     ops.push(
-      prisma.chatMessage.update({
+      db.chatMessage.update({
         where: { id: input.threadParentId },
         data: { replyCount: { increment: 1 } },
         select: { replyCount: true },
       }),
     );
   }
-  const results = await prisma.$transaction(ops);
+  const results = await db.$transaction(ops);
   const row = results[0] as Parameters<typeof serializeGroupMessages>[0][number];
   const [payload] = await serializeGroupMessages([row], input.senderId);
 

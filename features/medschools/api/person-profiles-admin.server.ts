@@ -1,5 +1,5 @@
 import { logAdminAction } from '@/lib/admin-audit.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { MedPersonProfileDetailRes, MedPersonProfileListRes } from '../medschools.contract';
 
 /**
@@ -15,7 +15,7 @@ const PAGE = 50;
 const prefixOf = (hash: string): string => hash.slice(0, PROFILE_PREFIX_LEN);
 
 export async function listPersonProfiles(cursor?: string): Promise<MedPersonProfileListRes> {
-  const found = await prisma.medAdmitPersonProfile.findMany({
+  const found = await db.medAdmitPersonProfile.findMany({
     // Hex digits sort below 'g', so `prefix + 'g'` is after every hash that starts with the prefix.
     ...(cursor ? { where: { personHash: { gt: `${cursor}g` } } } : {}),
     orderBy: { personHash: 'asc' },
@@ -25,7 +25,7 @@ export async function listPersonProfiles(cursor?: string): Promise<MedPersonProf
   const page = found.slice(0, PAGE);
   const counts = new Map<string, { interviews: number; decisions: number }>();
   if (page.length > 0) {
-    const groups = await prisma.medAdmitPersonEvent.groupBy({
+    const groups = await db.medAdmitPersonEvent.groupBy({
       by: ['personHash', 'eventType'],
       where: { personHash: { in: page.map((r) => r.personHash) } },
       _count: { _all: true },
@@ -51,19 +51,19 @@ export async function getPersonProfile(
   adminId: string,
   prefix: string,
 ): Promise<MedPersonProfileDetailRes | 'not-found' | 'ambiguous'> {
-  const matches = await prisma.medAdmitPersonProfile.findMany({
+  const matches = await db.medAdmitPersonProfile.findMany({
     where: { personHash: { startsWith: prefix } },
     take: 2,
   });
   if (matches.length === 0) return 'not-found';
   if (matches.length > 1) return 'ambiguous';
   const p = matches[0]!;
-  const events = await prisma.medAdmitPersonEvent.findMany({
+  const events = await db.medAdmitPersonEvent.findMany({
     where: { personHash: p.personHash },
     orderBy: { occurredAt: 'asc' },
     select: { schoolId: true, eventType: true, occurredAt: true },
   });
-  const schools = await prisma.medSchool.findMany({
+  const schools = await db.medSchool.findMany({
     where: { id: { in: [...new Set(events.map((e) => e.schoolId))] } },
     select: { id: true, slug: true },
   });

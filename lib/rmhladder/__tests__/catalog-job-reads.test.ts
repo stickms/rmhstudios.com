@@ -23,7 +23,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 
 type Row = Record<string, any>;
 
-const db = vi.hoisted(() => ({
+const conn = vi.hoisted(() => ({
   jobs: [] as Row[],
   companies: [] as Row[],
   reports: [] as Row[],
@@ -32,7 +32,7 @@ const db = vi.hoisted(() => ({
 
 const KNOWN = new Set(['ownerId', 'id', 'status', 'earlyCareerClassification', 'enabled', 'normalizedName']);
 
-/** Enough of Prisma's `where` for the fragments: equality (null included), `in`, `OR`, `AND`. Unknown keys pass. */
+/** Enough of the query layer's `where` for the fragments: equality (null included), `in`, `OR`, `AND`. Unknown keys pass. */
 function ok(row: Row, where: Row | undefined): boolean {
   return Object.entries(where ?? {}).every(([key, want]) => {
     if (key === 'OR') return (want as Row[]).some((w) => ok(row, w));
@@ -43,7 +43,7 @@ function ok(row: Row, where: Row | undefined): boolean {
   });
 }
 
-const company = (id: string) => db.companies.find((c) => c.id === id);
+const company = (id: string) => conn.companies.find((c) => c.id === id);
 const withJob = (job: Row) => ({
   ...job,
   company: company(job.companyId),
@@ -52,7 +52,7 @@ const withJob = (job: Row) => ({
   applications: [],
 });
 
-const fakePrisma = vi.hoisted(() => {
+const fakeDb = vi.hoisted(() => {
   const empty = new Proxy(
     {},
     {
@@ -61,46 +61,46 @@ const fakePrisma = vi.hoisted(() => {
     },
   );
   const overrides: Record<string, unknown> = {};
-  const prisma = new Proxy(overrides, {
+  const db = new Proxy(overrides, {
     get: (t, key: string) => (key in t ? t[key] : empty),
   });
-  return { prisma, overrides };
+  return { db, overrides };
 });
 
-function install(prisma: Record<string, unknown>) {
-  Object.assign(fakePrisma.overrides, prisma);
+function install(db: Record<string, unknown>) {
+  Object.assign(fakeDb.overrides, db);
 }
 
 const finders = {
   ladderJob: {
-    findMany: async ({ where }: Row) => db.jobs.filter((j) => ok(j, where)).map(withJob),
+    findMany: async ({ where }: Row) => conn.jobs.filter((j) => ok(j, where)).map(withJob),
     findUnique: async ({ where }: Row) => {
-      const job = db.jobs.find((j) => ok(j, where));
+      const job = conn.jobs.find((j) => ok(j, where));
       return job ? withJob(job) : null;
     },
     findFirst: async ({ where }: Row) => {
-      const job = db.jobs.find((j) => ok(j, where));
+      const job = conn.jobs.find((j) => ok(j, where));
       return job ? { id: job.id } : null;
     },
-    count: async ({ where }: Row) => db.jobs.filter((j) => ok(j, where)).length,
+    count: async ({ where }: Row) => conn.jobs.filter((j) => ok(j, where)).length,
   },
   ladderCompany: {
     findMany: async ({ where, include }: Row) =>
-      db.companies
+      conn.companies
         .filter((c) => ok(c, where))
         .map((c) => ({
           ...c,
           sources: [],
           _count: include?._count
-            ? { jobs: db.jobs.filter((j) => j.companyId === c.id && ok(j, include._count.select.jobs.where)).length }
+            ? { jobs: conn.jobs.filter((j) => j.companyId === c.id && ok(j, include._count.select.jobs.where)).length }
             : undefined,
         })),
-    findFirst: async ({ where }: Row) => db.companies.find((c) => ok(c, where)) ?? null,
-    findUnique: async ({ where }: Row) => db.companies.find((c) => ok(c, where)) ?? null,
+    findFirst: async ({ where }: Row) => conn.companies.find((c) => ok(c, where)) ?? null,
+    findUnique: async ({ where }: Row) => conn.companies.find((c) => ok(c, where)) ?? null,
   },
 };
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: fakePrisma.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: fakeDb.db }));
 vi.mock('@/lib/redis.server', () => ({ redisEnabled: () => false, redisRateLimit: async () => null }));
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({ options: config }),
@@ -148,11 +148,11 @@ const theirs = (over: Row = {}): Row =>
   catalogue({ id: 'their-job', ownerId: 'u2', companyId: 'their-co', title: 'Secret startup role', ...over });
 
 beforeEach(() => {
-  db.jobs.length = 0;
-  db.companies.length = 0;
-  db.reports.length = 0;
-  db.events.length = 0;
-  db.companies.push(
+  conn.jobs.length = 0;
+  conn.companies.length = 0;
+  conn.reports.length = 0;
+  conn.events.length = 0;
+  conn.companies.push(
     { id: 'cat-co', name: 'Acme', normalizedName: 'acme', ownerId: null, enabled: true, industry: 'tech' },
     {
       id: 'their-co',
@@ -163,7 +163,7 @@ beforeEach(() => {
       industry: 'tech',
     },
   );
-  db.jobs.push(catalogue(), theirs());
+  conn.jobs.push(catalogue(), theirs());
   install(finders);
   getSession.mockReset();
 });
@@ -272,32 +272,32 @@ describe('the read-path registries', () => {
 describe('the catalogue search and detail', () => {
   it('lists only catalogue jobs: no own job, the member’s own included, however well it matches', async () => {
     const { listJobs } = await import('@/lib/rmhladder/server/queries');
-    db.jobs.push(theirs({ id: 'my-job', ownerId: 'u1', companyId: 'cat-co' }));
-    const result = await listJobs(fakePrisma.prisma as any, 'u1', {});
+    conn.jobs.push(theirs({ id: 'my-job', ownerId: 'u1', companyId: 'cat-co' }));
+    const result = await listJobs(fakeDb.db as any, 'u1', {});
     expect(result.rows.map((r) => r.id)).toEqual(['cat-job']);
-    const anonymous = await listJobs(fakePrisma.prisma as any, null, {});
+    const anonymous = await listJobs(fakeDb.db as any, null, {});
     expect(anonymous.rows.map((r) => r.id)).toEqual(['cat-job']);
   });
 
   it('shows an own job to its owner alone, and never to a viewer of null', async () => {
     const { getJobDetail } = await import('@/lib/rmhladder/server/queries');
-    const prisma = fakePrisma.prisma as any;
-    expect(await getJobDetail(prisma, null, 'their-job')).toBeNull();
-    expect(await getJobDetail(prisma, 'u1', 'their-job')).toBeNull();
-    expect(await getJobDetail(prisma, 'u2', 'their-job')).toMatchObject({
+    const db = fakeDb.db as any;
+    expect(await getJobDetail(db, null, 'their-job')).toBeNull();
+    expect(await getJobDetail(db, 'u1', 'their-job')).toBeNull();
+    expect(await getJobDetail(db, 'u2', 'their-job')).toMatchObject({
       id: 'their-job',
       title: 'Secret startup role',
     });
     // the catalogue job is still public
-    expect(await getJobDetail(prisma, null, 'cat-job')).toMatchObject({ id: 'cat-job' });
+    expect(await getJobDetail(db, null, 'cat-job')).toMatchObject({ id: 'cat-job' });
     // with the catalogue fragment (the Open Graph path) not even the owner gets it
     const { catalogJobWhere } = await import('@/lib/rmhladder/own-jobs');
-    expect(await getJobDetail(prisma, 'u2', 'their-job', { where: catalogJobWhere() })).toBeNull();
+    expect(await getJobDetail(db, 'u2', 'their-job', { where: catalogJobWhere() })).toBeNull();
   });
 
   it('does not count an own job in the overview', async () => {
     const { getOverview } = await import('@/lib/rmhladder/server/queries');
-    const overview = await getOverview(fakePrisma.prisma as any, 'u1');
+    const overview = await getOverview(fakeDb.db as any, 'u1');
     expect(overview.verifiedActive).toBe(1);
   });
 });
@@ -305,15 +305,15 @@ describe('the catalogue search and detail', () => {
 describe('company lists', () => {
   it('listCompanies has no own company and counts no own job under a catalogue company', async () => {
     const { listCompanies } = await import('@/lib/rmhladder/server/queries');
-    db.jobs.push(theirs({ id: 'on-catalogue', companyId: 'cat-co' }));
-    const companies = await listCompanies(fakePrisma.prisma as any, {});
+    conn.jobs.push(theirs({ id: 'on-catalogue', companyId: 'cat-co' }));
+    const companies = await listCompanies(fakeDb.db as any, {});
     expect(companies.map((c) => (c as { id?: string }).id)).toEqual(['cat-co']);
     expect(companies[0]!.activeJobCount).toBe(1);
   });
 
   it('the settings watchlist choices have no own company', async () => {
     const { listWatchlistCompanies } = await import('@/lib/rmhladder/server/queries');
-    const choices = await listWatchlistCompanies(fakePrisma.prisma as any);
+    const choices = await listWatchlistCompanies(fakeDb.db as any);
     expect(choices.map((c) => c.id)).toEqual(['cat-co']);
   });
 
@@ -379,14 +379,14 @@ describe('matching, expiry and the pipeline', () => {
   it('a resume is never matched to an own job', async () => {
     const { refreshConfirmedResumeMatches } = await import('@/lib/rmhladder/resume/service.server');
     const upsert = vi.fn(async ({ create }: Row) => ({ id: `m-${create.jobId}`, jobId: create.jobId, score: 80 }));
-    const prisma = {
+    const db = {
       ladderJob: finders.ladderJob,
       ladderUserPrefs: { findFirst: async () => null },
       ladderKeyword: { findMany: async () => [] },
       ladderJobMatch: { upsert, deleteMany: async () => ({}) },
       ladderResumeVersion: { update: async () => ({}) },
     };
-    const matches = await refreshConfirmedResumeMatches(prisma as any, {
+    const matches = await refreshConfirmedResumeMatches(db as any, {
       userId: 'u1',
       versionId: 'v1',
       profile: { skills: [] } as any,
@@ -400,8 +400,8 @@ describe('matching, expiry and the pipeline', () => {
   it('age expiry never touches an own job', async () => {
     const { expireStaleJobs } = await import('@/lib/rmhladder/pipeline/expire-stale');
     const old = new Date('2026-01-01T00:00:00Z');
-    db.jobs.length = 0;
-    db.jobs.push(
+    conn.jobs.length = 0;
+    conn.jobs.push(
       catalogue({ id: 'stale-cat', lastSeenAt: old, discoveredAt: old }),
       theirs({ id: 'stale-own', lastSeenAt: old, discoveredAt: old }),
     );
@@ -421,7 +421,7 @@ describe('matching, expiry and the pipeline', () => {
   it('a recheck skips an own job', async () => {
     const { recheckSource } = await import('@/lib/rmhladder/pipeline/recheck');
     const result = await recheckSource(
-      { prisma: {} as any },
+      { db: {} as any },
       { id: 's', platform: 'unknown-platform', slug: null, company: { name: 'x' } },
       [{ id: 'j', externalId: 'e', failedCheckCount: 0, ownerId: 'u2' }],
     );

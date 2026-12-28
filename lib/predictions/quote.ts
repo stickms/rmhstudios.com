@@ -1,7 +1,7 @@
 /**
  * Client-safe quotes for a Predictions trade. Pure: it uses the same LMSR
  * functions the server prices with, so the number shown under the amount is the
- * number the server computes for the same market state. No Prisma, no zod.
+ * number the server computes for the same market state. No database, no zod.
  */
 import { costToBuyShares, pricePercent, proceedsForShares, sharesForBudget, type Side } from './lmsr';
 

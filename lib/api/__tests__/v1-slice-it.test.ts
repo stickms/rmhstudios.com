@@ -54,8 +54,8 @@ vi.mock('@/lib/game/leaderboard-privacy.server', () => ({ leaderboardHiddenUserI
 const publicSong = (s: Row) => s.isPublic === true && s.takenDownAt === null;
 const songOf = (id: string) => h.songs.find((s) => s.id === id);
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     song: {
       findFirst: vi.fn(async (a: { where: Row }) => {
         h.wheres.push(a.where);
@@ -540,9 +540,9 @@ describe('GET /me/slice-it/runs', () => {
 
 describe('the stand-in is schema-checked', () => {
   it('rejects a query the schema would', async () => {
-    const { prisma } = await import('@/lib/prisma.server');
-    expect(() =>
-      prisma.sliceRun.findMany({ where: { accuracy: { not: null } }, select: { id: true } } as never),
-    ).toThrow(/Query shape rejected/);
+    const { db } = await import('@/lib/db.server');
+    expect(() => db.sliceRun.findMany({ where: { accuracy: { not: null } }, select: { id: true } } as never)).toThrow(
+      /Query shape rejected/,
+    );
   });
 });

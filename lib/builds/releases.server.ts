@@ -5,7 +5,7 @@
  */
 import { refusalBody } from '@/lib/errors/codes';
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { emitBuildReleased } from '@/lib/webhooks/activity-emit.server';
 import { watchBuildRelease } from '@/lib/discovery/watch.server';
 import { RELEASES_PAGE, releasePreview, type ReleaseView } from '@/lib/builds/releases';
@@ -43,8 +43,8 @@ export type ReleaseBuild = {
 export async function findReleaseBuild(idOrSlug: string): Promise<ReleaseBuild | null> {
   const select = { id: true, userId: true, slug: true, title: true, visibility: true } as const;
   return (
-    (await prisma.userBuild.findUnique({ where: { id: idOrSlug }, select })) ??
-    (await prisma.userBuild.findUnique({ where: { slug: idOrSlug }, select }))
+    (await db.userBuild.findUnique({ where: { id: idOrSlug }, select })) ??
+    (await db.userBuild.findUnique({ where: { slug: idOrSlug }, select }))
   );
 }
 
@@ -58,13 +58,13 @@ export async function listReleases(
   viewerId: string | null,
   take: number = RELEASES_PAGE,
 ): Promise<ReleaseView[] | null> {
-  const build = await prisma.userBuild.findUnique({
+  const build = await db.userBuild.findUnique({
     where: { id: buildId },
     select: { userId: true, visibility: true },
   });
   if (!build) return null;
   if (build.visibility === 'PRIVATE' && build.userId !== viewerId) return null;
-  const rows = await prisma.buildVersion.findMany({
+  const rows = await db.buildVersion.findMany({
     where: { buildId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take,
@@ -91,7 +91,7 @@ export async function createRelease(
   let release: ReleaseView;
   let released: Date;
   try {
-    const row = await prisma.buildVersion.create({
+    const row = await db.buildVersion.create({
       data: {
         buildId: build.id,
         version: input.version,
@@ -132,7 +132,7 @@ export async function deleteRelease(
       ? { ok: false, status: 404, ...refusalBody('BUILD_NOT_FOUND') }
       : { ok: false, status: 403, ...refusalBody('BUILD_RELEASE_DELETE_OWNER_ONLY') };
   }
-  const { count } = await prisma.buildVersion.deleteMany({ where: { id: releaseId, buildId: build.id } });
+  const { count } = await db.buildVersion.deleteMany({ where: { id: releaseId, buildId: build.id } });
   return count > 0 ? { ok: true } : { ok: false, status: 404, ...refusalBody('BUILD_RELEASE_NOT_FOUND') };
 }
 

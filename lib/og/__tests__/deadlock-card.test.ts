@@ -24,7 +24,7 @@ const h = vi.hoisted(() => ({
   board: null as unknown,
   fail: false,
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@features/deadlock/engine/read.server', () => ({
   getPlayerReport: vi.fn(async () => {
     if (h.fail) throw new Error('upstream down');

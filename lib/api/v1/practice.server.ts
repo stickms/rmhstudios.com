@@ -10,7 +10,7 @@
  *   RmhStudySession        index (userId, startedAt desc)
  * Not returned: multiplayer match rows (other players' data), ghosts (a replay payload), a focus session's room id.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { MIN_ATTEMPTS_FOR_READING, keyMetrics } from '@/lib/rmhtype/keystats';
 import {
   FOCUS_ID_PATTERN,
@@ -27,7 +27,7 @@ const KEY_CAP = 600;
 
 export async function typingSummary(userId: string) {
   const [profiles, lessons] = await Promise.all([
-    prisma.rmhTypeProfile.findMany({
+    db.rmhTypeProfile.findMany({
       where: { userId },
       orderBy: { difficulty: 'asc' },
       take: 20,
@@ -47,7 +47,7 @@ export async function typingSummary(userId: string) {
         updatedAt: true,
       },
     }),
-    prisma.rmhTypeLessonProgress.findMany({
+    db.rmhTypeLessonProgress.findMany({
       where: { userId },
       orderBy: { lessonId: 'asc' },
       take: LESSON_CAP,
@@ -61,7 +61,7 @@ export async function typingSummary(userId: string) {
 }
 
 export async function typingDaily(userId: string, from: string, to: string) {
-  const rows = await prisma.rmhTypeDailyEntry.findMany({
+  const rows = await db.rmhTypeDailyEntry.findMany({
     where: { userId, day: { gte: from, lte: to } },
     orderBy: { day: 'asc' },
     take: 400,
@@ -75,7 +75,7 @@ export async function typingDaily(userId: string, from: string, to: string) {
 }
 
 export async function typingKeys(userId: string, layout: string | undefined) {
-  const rows = await prisma.rmhTypeKeyStat.findMany({
+  const rows = await db.rmhTypeKeyStat.findMany({
     where: { userId, ...(layout ? { layout } : {}), attempts: { gte: MIN_ATTEMPTS_FOR_READING } },
     take: KEY_CAP,
     select: { key: true, layout: true, attempts: true, errors: true, totalMs: true },
@@ -103,7 +103,7 @@ export async function musicPractice(userId: string, q: PagedQuery) {
   const cursor = q.cursor ? decodePracticeCursor(q.cursor, MUSIC_ID_PATTERN) : null;
   if (q.cursor && !cursor) return 'invalid_cursor' as const;
   const since = q.since ? new Date(q.since) : null;
-  const rows = await prisma.musicPracticeEntry.findMany({
+  const rows = await db.musicPracticeEntry.findMany({
     where: {
       userId,
       ...(since ? { createdAt: { gte: since } } : {}),
@@ -137,7 +137,7 @@ export async function focusSessions(userId: string, q: PagedQuery) {
   if (q.cursor && !cursor) return 'invalid_cursor' as const;
   const since = q.since ? new Date(q.since) : null;
   const [rows, profile] = await Promise.all([
-    prisma.rmhStudySession.findMany({
+    db.rmhStudySession.findMany({
       where: {
         userId,
         ...(since ? { startedAt: { gte: since } } : {}),
@@ -150,7 +150,7 @@ export async function focusSessions(userId: string, q: PagedQuery) {
     // The summary rides the first page only.
     cursor
       ? Promise.resolve(null)
-      : prisma.rmhStudyProfile.findUnique({ where: { userId }, select: { weeklyGoalMinutes: true, timeZone: true } }),
+      : db.rmhStudyProfile.findUnique({ where: { userId }, select: { weeklyGoalMinutes: true, timeZone: true } }),
   ]);
   const page = rows.slice(0, q.limit);
   const last = page[page.length - 1];

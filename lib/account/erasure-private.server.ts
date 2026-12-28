@@ -1,11 +1,11 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Sprint 08 erasure of the member's own profile extras, saved places, ladder data, recipes, inbox arrangement,
  * mutes and rivals, and characters. Account deletion anonymises the `User` row in place, so none of the
  * `onDelete: Cascade` relations fire; each table is deleted here by the member's id.
  *
- * Prisma operations only (no raw SQL, no pre-step read), one `deleteMany` per table; `CallMute` and `ArcadeRival`
+ * Database operations only (no raw SQL, no pre-step read), one `deleteMany` per table; `CallMute` and `ArcadeRival`
  * go both ways (the second pass is the rows that name the member as the muted user or the rival). Every filtered
  * column leads an index except `CallMute.mutedUserId`, a small table scanned once per deletion.
  *
@@ -16,153 +16,153 @@ import { prisma } from '@/lib/prisma.server';
 export function privateDataErasureOps(userId: string) {
   return [
     // Profile extras (`ProfileVisitDay` goes with `ProfilePlus` by the database cascade).
-    prisma.profileLink.deleteMany({
+    db.profileLink.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.profilePlus.deleteMany({
+    db.profilePlus.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.profileLayout.deleteMany({
+    db.profileLayout.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.profileStamp.deleteMany({
+    db.profileStamp.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.loadoutPreset.deleteMany({
+    db.loadoutPreset.deleteMany({
       where: {
         userId,
       },
     }),
     // RMHLadder.
-    prisma.ladderJobMatch.deleteMany({
+    db.ladderJobMatch.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.ladderResumeReview.deleteMany({
+    db.ladderResumeReview.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.ladderAiTask.deleteMany({
+    db.ladderAiTask.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.ladderReferralRequest.deleteMany({
+    db.ladderReferralRequest.deleteMany({
       where: {
         applicantId: userId,
       },
     }),
-    prisma.ladderReferralOffer.deleteMany({
+    db.ladderReferralOffer.deleteMany({
       where: {
         userId,
       },
     }),
     // Recipes, saved places, saved homes and searches.
-    prisma.devRecipe.deleteMany({
+    db.devRecipe.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.rideSavedPlace.deleteMany({
+    db.rideSavedPlace.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.homeFavorite.deleteMany({
+    db.homeFavorite.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.homeWatch.deleteMany({
+    db.homeWatch.deleteMany({
       where: {
         userId,
       },
     }),
     // Seen markers, shelves, alerts, exposures, idempotency records.
-    prisma.blogAnnouncementSeen.deleteMany({
+    db.blogAnnouncementSeen.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.readingShelfEntry.deleteMany({
+    db.readingShelfEntry.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.discordWatchAlert.deleteMany({
+    db.discordWatchAlert.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.experimentExposure.deleteMany({
+    db.experimentExposure.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.siteIdempotencyKey.deleteMany({
+    db.siteIdempotencyKey.deleteMany({
       where: {
         userId,
       },
     }),
     // Inbox arrangement and availability (`ChatFolderItem` and the office-hours windows go by cascade).
-    prisma.chatFolder.deleteMany({
+    db.chatFolder.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.directMessageHide.deleteMany({
+    db.directMessageHide.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.officeHoursConfig.deleteMany({
+    db.officeHoursConfig.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.availabilityPollInvitee.deleteMany({
+    db.availabilityPollInvitee.deleteMany({
       where: {
         userId,
       },
     }),
     // Mutes and rivals, both directions.
-    prisma.callMute.deleteMany({
+    db.callMute.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.callMute.deleteMany({
+    db.callMute.deleteMany({
       where: {
         mutedUserId: userId,
       },
     }),
-    prisma.arcadeRival.deleteMany({
+    db.arcadeRival.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.arcadeRival.deleteMany({
+    db.arcadeRival.deleteMany({
       where: {
         rivalUserId: userId,
       },
     }),
     // Fortunes and characters.
-    prisma.fortuneCookie.deleteMany({
+    db.fortuneCookie.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.rmhCharacter.deleteMany({
+    db.rmhCharacter.deleteMany({
       where: {
         userId,
       },

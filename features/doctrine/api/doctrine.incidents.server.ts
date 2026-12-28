@@ -5,7 +5,7 @@ import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/doctrine/engine/doctrine.contract';
 import { defineHandler } from '@/lib/api/handler.server';
 import { CACHE_POLICY } from '@/lib/api/cache-policies';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   getRecentIncidents,
   createIncident,
@@ -70,7 +70,7 @@ export const route = apiRoute('/api/doctrine/incidents', {
 
         // Check if this is a new incident or a report on an existing one
         // Look for active incidents with similar title
-        const existingIncident = await prisma.doctrineIncident.findFirst({
+        const existingIncident = await db.doctrineIncident.findFirst({
           where: {
             status: { in: ['ACTIVE', 'MITIGATED'] },
             title: { contains: title.slice(0, 20), mode: 'insensitive' },

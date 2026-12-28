@@ -4,7 +4,7 @@ import * as C from '@/lib/communities/handover.contract';
 import { respondHandoverBody } from '@/lib/communities/handover-schema';
 import { refusalMessage, refusalStatus } from '@/lib/communities/handover';
 import { respondHandover } from '@/lib/communities/handover.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * POST /api/communities/$slug/handover/respond — the offered moderator accepts (the community becomes theirs,
@@ -16,7 +16,7 @@ export const route = apiRoute('/api/communities/$slug/handover/respond', {
     C.respondHandoverApi,
     { rateLimit: 'write', body: respondHandoverBody },
     async ({ params, session, body }) => {
-      const community = await prisma.community.findUnique({
+      const community = await db.community.findUnique({
         where: { slug: params.slug },
         select: { id: true, slug: true, name: true },
       });

@@ -55,10 +55,10 @@ const find =
   async ({ where }: { where: Row }) =>
     rows().find((r) => matches(r, where)) ?? null;
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       guestbookEntry: {
         findUnique: vi.fn((a: { where: Row }) => find(() => h.entries)(a)),
         findMany: vi.fn(async ({ where }: { where: Row }) =>

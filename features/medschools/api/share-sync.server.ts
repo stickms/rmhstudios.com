@@ -22,7 +22,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dedupeHash } from '../engine/dedupe';
 import {
   SHARE_MIN_ACCOUNT_AGE_DAYS,
@@ -68,7 +68,7 @@ export function shareSecret(env: NodeJS.ProcessEnv = process.env): string | null
 const hashOf = (secret: string, milestoneId: string): string => dedupeHash(secret, 'RMH', `milestone:${milestoneId}`);
 
 /**
- * Interactive-transaction limits for every share-sync transaction. Prisma's default is a 5 s timeout and a 2 s wait for
+ * Interactive-transaction limits for every share-sync transaction. The query layer's default is a 5 s timeout and a 2 s wait for
  * a connection; enabling sharing on a full tracker reads the milestones, locks, writes the events and rolls up the
  * cells, which can pass 5 s on a busy pool. The user lock serialises a member's own transactions, so a longer timeout
  * cannot pile up.
@@ -393,10 +393,10 @@ export async function withShared<T>(
   userId: string,
   scope: ShareScope,
   mutate: (tx: Tx) => Promise<T>,
-  db: Db.Database = prisma,
+  conn: Db.Database = db,
   now: Date = new Date(),
 ): Promise<T> {
-  return db.$transaction(async (tx) => {
+  return conn.$transaction(async (tx) => {
     await lock(tx, `med-tracker:${userId}`);
     const r = await mutate(tx);
     await reconcileShared(tx, userId, scope, now);
@@ -433,10 +433,10 @@ export async function withSharedErase<T>(
   userId: string,
   scope: ShareScope,
   deleteRows: (tx: Tx) => Promise<T>,
-  db: Db.Database = prisma,
+  conn: Db.Database = db,
   now: Date = new Date(),
 ): Promise<T> {
-  return db.$transaction(async (tx) => {
+  return conn.$transaction(async (tx) => {
     await lock(tx, `med-tracker:${userId}`);
     const before = await readMilestones(tx, userId, scope);
     const r = await deleteRows(tx);
@@ -458,12 +458,12 @@ export async function withSharedErase<T>(
  * every cycle's sharing off, and re-roll the cells. Idempotent: a re-run after a failed sweep finds nothing to do.
  * Runs BEFORE the erasure transaction, which then deletes the tracker rows.
  */
-export async function eraseSharedMedEvents(userId: string, db: Db.Database = prisma): Promise<{ events: number }> {
+export async function eraseSharedMedEvents(userId: string, conn: Db.Database = db): Promise<{ events: number }> {
   // Most accounts never opened the tracker: one indexed count instead of a transaction and a lock. A member whose
   // deletion is requested or finalising is signed out, so nothing can create a cycle between this read and the erasure.
-  const cycles = await db.medTrackerCycle.count({ where: { userId } });
+  const cycles = await conn.medTrackerCycle.count({ where: { userId } });
   if (!(cycles > 0)) return { events: 0 };
-  return db.$transaction(async (tx) => {
+  return conn.$transaction(async (tx) => {
     await lock(tx, `med-tracker:${userId}`);
     const ms = await readMilestones(tx, userId, {});
     const { deleted } = await syncEvents(tx, userId, ms, false, new Date());
@@ -549,19 +549,19 @@ export async function deleteCycleRow(tx: Tx, id: string): Promise<void> {
  * shared, shareable milestones with no event. Needs the secret.
  */
 export async function auditRmh(
-  db: Tx,
+  conn: Tx,
   secret: string | null = shareSecret(),
 ): Promise<{ orphanEvents: number; mismatchedCells: number; missingEvents: number }> {
   if (!secret) throw new SharingUnavailableError();
-  const events = await db.medCycleEvent.findMany({
+  const events = await conn.medCycleEvent.findMany({
     where: { source: 'RMH' },
     select: { dedupeHash: true, schoolId: true, program: true, cycleYear: true, eventType: true, occurredAt: true },
   });
-  const cycles = await db.medTrackerCycle.findMany({ select: { id: true, cycleYear: true, shareAnonymously: true } });
-  const apps = await db.medTrackerApplication.findMany({
+  const cycles = await conn.medTrackerCycle.findMany({ select: { id: true, cycleYear: true, shareAnonymously: true } });
+  const apps = await conn.medTrackerApplication.findMany({
     select: { id: true, cycleId: true, schoolId: true, program: true },
   });
-  const milestones = await db.medTrackerMilestone.findMany({ select: { id: true, applicationId: true, type: true } });
+  const milestones = await conn.medTrackerMilestone.findMany({ select: { id: true, applicationId: true, type: true } });
   const cycleBy = new Map(cycles.map((c) => [c.id, c]));
   const appBy = new Map(apps.map((a) => [a.id, a]));
   const hashes = new Set(milestones.map((m) => hashOf(secret, m.id)));
@@ -577,7 +577,7 @@ export async function auditRmh(
 
   const n = new Map<string, number>();
   for (const e of events) n.set(cellOfRow(e), (n.get(cellOfRow(e)) ?? 0) + 1);
-  const rows = await db.medCycleCount.findMany({
+  const rows = await conn.medCycleCount.findMany({
     where: { source: 'RMH' },
     select: {
       schoolId: true,

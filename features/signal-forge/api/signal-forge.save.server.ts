@@ -6,7 +6,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler, refuseIfBanned } from '@/lib/api/handler.server';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { auth } from '@/lib/auth';
 import { signalForgeSaveBody } from '@features/signal-forge/engine/score-schema';
 
@@ -35,7 +35,7 @@ export const route = apiRoute('/api/signal-forge/save', {
         const runState = parsed.data.runState as Db.InputJsonValue;
         const username = session.user.name || session.user.email || 'Anonymous';
 
-        await prisma.signalForgePlayer.upsert({
+        await db.signalForgePlayer.upsert({
           where: { userId: session.user.id },
           update: { savedRunState: runState, username },
           create: { userId: session.user.id, username, savedRunState: runState, highScore: 0, floorReached: 1 },

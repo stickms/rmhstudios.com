@@ -6,7 +6,7 @@ import { getGameAdapter, adapterGameIds } from '@/lib/game/adapters.server';
  * GET /api/v1/leaderboards/{game} — top scores for a supported game.
  *
  * This route used to carry its own hard-coded game list and a switch statement
- * of Prisma queries — a fourth copy of "which model backs which game", after
+ * of database queries — a fourth copy of "which model backs which game", after
  * the per-game score routes, the per-game leaderboard routes and the site
  * catalog. It now reads the shared adapters, so a new game appears here the
  * moment it has one, and a schema change is made in exactly one place.

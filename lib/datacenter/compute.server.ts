@@ -7,7 +7,7 @@
  * pages exist. The fiction now reports the infrastructure.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { debitCoins } from '@/lib/economy/ledger.server';
 import { AppError } from '@/lib/errors/codes';
@@ -43,7 +43,7 @@ export async function readLoad(now: Date = new Date()): Promise<Meter[]> {
   const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
   const [aiSpend, images, vibePages, grantedMicros] = await Promise.all([
-    prisma.aiUsage.aggregate({
+    db.aiUsage.aggregate({
       where: { createdAt: { gte: monthStart } },
       _sum: { costMicros: true },
     }),
@@ -52,12 +52,12 @@ export async function readLoad(now: Date = new Date()): Promise<Meter[]> {
     // well: the table also holds per-member allowance rows (`user:<id>:<day>`,
     // lib/rmhark-ai/image-budget.server.ts), which sort after every date key and
     // would otherwise count each member image twice.
-    prisma.imageGenBudget.aggregate({
+    db.imageGenBudget.aggregate({
       where: { day: { gte: monthKey(now), lt: monthKey(nextMonthStart) } },
       _sum: { count: true },
     }),
-    prisma.vibePage.count(),
-    prisma.computeGrant.aggregate({
+    db.vibePage.count(),
+    db.computeGrant.aggregate({
       where: { month: monthKey(now) },
       _sum: { aiMicros: true },
     }),
@@ -89,7 +89,7 @@ export async function readLoad(now: Date = new Date()): Promise<Meter[]> {
 
 /** What one member holds this month. */
 export async function grantsFor(userId: string, now: Date = new Date()) {
-  const rows = await prisma.computeGrant.findMany({
+  const rows = await db.computeGrant.findMany({
     where: { userId, month: monthKey(now) },
     select: { aiMicros: true, imageGens: true, librarySlots: true, coinsPaid: true, createdAt: true },
   });
@@ -117,7 +117,7 @@ export async function buyPack(
 
   const month = monthKey(now);
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const holdings = async () => {
       const rows = await tx.computeGrant.findMany({
         where: { userId, month },

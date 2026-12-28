@@ -11,7 +11,7 @@
  */
 
 import { refusalBody, refusalBeside } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { MAX_SAVED_REPLIES, type SavedReplyRow } from '@/lib/messages/saved-replies';
 
@@ -44,7 +44,7 @@ const SELECT = { id: true, title: true, body: true, position: true, useCount: tr
 
 /** The member's replies in their own order. */
 export async function listSavedReplies(userId: string): Promise<SavedReplyRow[]> {
-  const rows = await prisma.savedReply.findMany({
+  const rows = await db.savedReply.findMany({
     where: { userId },
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     select: SELECT,
@@ -57,7 +57,7 @@ export async function createSavedReply(
   userId: string,
   input: { title: string; body: string },
 ): Promise<SavedReplyResult<SavedReplyRow>> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, 'saved-replies:' + userId);
     const count = await tx.savedReply.count({ where: { userId } });
     if (count >= MAX_SAVED_REPLIES) {
@@ -89,14 +89,14 @@ export async function updateSavedReply(
   const data: { title?: string; body?: string } = {};
   if (input.title !== undefined) data.title = input.title;
   if (input.body !== undefined) data.body = input.body;
-  const { count } = await prisma.savedReply.updateMany({ where: { id, userId }, data });
+  const { count } = await db.savedReply.updateMany({ where: { id, userId }, data });
   if (count === 0) return NOT_FOUND;
-  const row = await prisma.savedReply.findFirst({ where: { id, userId }, select: SELECT });
+  const row = await db.savedReply.findFirst({ where: { id, userId }, select: SELECT });
   return row ? { ok: true, value: toSavedReplyRow(row) } : NOT_FOUND;
 }
 
 export async function removeSavedReply(userId: string, id: string): Promise<SavedReplyResult<true>> {
-  const { count } = await prisma.savedReply.deleteMany({ where: { id, userId } });
+  const { count } = await db.savedReply.deleteMany({ where: { id, userId } });
   return count === 0 ? NOT_FOUND : { ok: true, value: true };
 }
 
@@ -109,7 +109,7 @@ export async function reorderSavedReplies(
   userId: string,
   ids: readonly string[],
 ): Promise<SavedReplyResult<SavedReplyRow[]>> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, 'saved-replies:' + userId);
     const owned = await tx.savedReply.findMany({
       where: { userId },
@@ -130,16 +130,16 @@ export async function reorderSavedReplies(
 
 /** A reply was inserted: bump its count and recency. */
 export async function recordSavedReplyUse(userId: string, id: string): Promise<SavedReplyResult<true>> {
-  const { count } = await prisma.savedReply.updateMany({
+  const { count } = await db.savedReply.updateMany({
     where: { id, userId },
     data: { useCount: { increment: 1 }, lastUsedAt: new Date() },
   });
   return count === 0 ? NOT_FOUND : { ok: true, value: true };
 }
 
-/** The operations `anonymizeAccount` runs: the member's replies. Prisma operations only. */
+/** The operations `anonymizeAccount` runs: the member's replies. Database operations only. */
 export function savedReplyErasureOps(userId: string) {
-  return [prisma.savedReply.deleteMany({ where: { userId } })];
+  return [db.savedReply.deleteMany({ where: { userId } })];
 }
 
 /** The member's saved replies for the account export. */
@@ -153,7 +153,7 @@ export async function exportSavedReplies(userId: string): Promise<
     createdAt: string;
   }[]
 > {
-  const rows = await prisma.savedReply.findMany({
+  const rows = await db.savedReply.findMany({
     where: { userId },
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     select: { title: true, body: true, position: true, useCount: true, lastUsedAt: true, createdAt: true },

@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   userFindManyWheres: [] as Record<string, unknown>[],
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const user = {
     findUnique: async () => h.user,
     findMany: async (a: { where: Record<string, unknown> }) => {
@@ -21,7 +21,7 @@ vi.mock('@/lib/prisma.server', () => {
       return [];
     },
   };
-  const prisma = {
+  const db = {
     user,
     rMHark: { count: async () => 0 },
     userMute: { findFirst: async () => null },
@@ -29,7 +29,7 @@ vi.mock('@/lib/prisma.server', () => {
     follow: { findMany: async () => [], findFirst: async () => null },
     $queryRaw: async () => [{ id: 'u1', n: 0 }],
   };
-  return { prisma, prismaRead: prisma };
+  return { db, dbRead: db };
 });
 vi.mock('@/lib/cached.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/cached.server')>()),

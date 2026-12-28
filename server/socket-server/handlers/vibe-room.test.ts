@@ -12,8 +12,8 @@ import { createInstanceVerifier } from '../../shared/discord-instance';
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
 }));
-vi.mock('../prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../db-client', () => ({
+  getDb: () => ({
     vibePage: {
       findUnique: mocks.findUnique,
     },

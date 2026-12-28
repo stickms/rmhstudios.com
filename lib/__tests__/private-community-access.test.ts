@@ -25,8 +25,8 @@ const h = vi.hoisted(() => ({
   cohostDelete: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     community: h.community,
     communityMember: h.member,
     communityAnnouncement: h.announcement,

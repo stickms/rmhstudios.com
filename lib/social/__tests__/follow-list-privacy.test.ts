@@ -64,8 +64,8 @@ vi.mock('@/lib/api/with-developer-api.server', () => ({
       error: (code, m, s) => Response.json({ error: { code, message: m } }, { status: s }),
     }),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: async ({ where }: { where: { id?: string; handle?: string } }) => {
         if (where.handle !== undefined) {
@@ -331,8 +331,7 @@ describe('every path that reveals who follows whom is gated', () => {
       'server/socket-server/handlers/party.ts',
     ]);
     const known = new Set<string>([...FOLLOW_LIST_READ_PATHS, ...OWN]);
-    const followEdge =
-      /(follower|following): \{ select|FROM follow|JOIN follow|\.follow\.findMany|(prisma|tx)\.follow$/m;
+    const followEdge = /(follower|following): \{ select|FROM follow|JOIN follow|\.follow\.findMany|(db|tx)\.follow$/m;
     const files = globSync('{app,lib,features,server}/**/*.{ts,tsx}', { cwd: root }).filter(
       (file) => !/__tests__|\.test\./.test(file) && followEdge.test(src(file)),
     );
@@ -345,7 +344,7 @@ describe('every path that reveals who follows whom is gated', () => {
 
   it('the Steam-style profile shows friends only to a viewer who may see the list', () => {
     const text = src('lib/games/profile.server.ts');
-    expect(text).toMatch(/profile\.canSeeFollowLists\s*\?\s*prisma\.follow\.findMany/);
+    expect(text).toMatch(/profile\.canSeeFollowLists\s*\?\s*db\.follow\.findMany/);
     expect(text).toContain('filterBlocked');
   });
 });

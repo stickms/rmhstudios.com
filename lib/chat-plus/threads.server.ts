@@ -9,7 +9,7 @@
  */
 
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { ChatAccess } from '@/lib/chat-plus/access.server';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
 import { postChatMessage } from '@/lib/chat-plus/post.server';
@@ -26,7 +26,7 @@ export interface ThreadPage {
 }
 
 async function loadParent(access: ChatAccess, parentId: string) {
-  return prisma.chatMessage.findFirst({
+  return db.chatMessage.findFirst({
     where: {
       id: parentId,
       chatId: access.id,
@@ -43,7 +43,7 @@ export async function loadThread(access: ChatAccess, parentId: string): Promise<
   if (access.kind !== 'group') return null;
   const parent = await loadParent(access, parentId);
   if (!parent) return null;
-  const replies = await prisma.chatMessage.findMany({
+  const replies = await db.chatMessage.findMany({
     where: { threadParentId: parentId, deletedAt: null, AND: [liveMessages()] },
     orderBy: { createdAt: 'asc' },
     take: REPLY_LIMIT,

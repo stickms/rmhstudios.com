@@ -7,7 +7,7 @@ import { MUTE_DURATIONS } from '@/lib/feed/muted-expiry';
 type MuteRow = { id: string; muterId: string; mutedId: string; createdAt: Date; expiresAt: Date | null };
 const h = vi.hoisted(() => ({ mutes: [] as MuteRow[], deleteWhere: [] as unknown[] }));
 
-/** Just enough of Prisma's where for `UserMute`: equality plus the `OR` / `gt` / `lte` the code under test writes. */
+/** Just enough of the query layer's where for `UserMute`: equality plus the `OR` / `gt` / `lte` the code under test writes. */
 function matches(row: Record<string, unknown>, where: Record<string, unknown>): boolean {
   return Object.entries(where).every(([k, v]) => {
     if (k === 'OR') return (v as Record<string, unknown>[]).some((w) => matches(row, w));
@@ -29,8 +29,8 @@ vi.mock('@/lib/cached.server', () => ({
   cached: async (_key: string, _ttl: number, load: () => Promise<unknown>) => load(),
   invalidateCached: async () => undefined,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     userBlock: { findMany: async () => [] },
     userMute: {
       findMany: async ({ where, take }: { where: Record<string, unknown>; take?: number }) =>
@@ -182,7 +182,7 @@ describe('POST /api/moderation/mute', () => {
 
   it("the export reads the member's own rows with no select, so expiresAt is carried", () => {
     const src = readFileSync('lib/account/api/account.export.server.ts', 'utf8');
-    const call = src.match(/prisma\.userMute\.findMany\([^\n]*\)/)?.[0] ?? '';
+    const call = src.match(/db\.userMute\.findMany\([^\n]*\)/)?.[0] ?? '';
     expect(call).toContain('where: { muterId: userId }');
     expect(call).not.toContain('select');
   });

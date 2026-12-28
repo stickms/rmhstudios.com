@@ -18,8 +18,8 @@ vi.mock('@/lib/study/deck-access.server', () => ({
   canReadDeck: vi.fn(async () => state.readable),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     flashcard: { findUnique: vi.fn(async () => state.card) },
     flashcardReview: {
       findUnique: vi.fn(async ({ where }: { where: { userId_cardId: { userId: string; cardId: string } } }) => {
@@ -56,11 +56,11 @@ vi.mock('@/lib/prisma.server', () => {
       ),
     },
   };
-  return { prisma };
+  return { db };
 });
 
 import { cardHistory, startCardOver } from '@/lib/study/card-history.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const ROOT = join(__dirname, '..', '..', '..');
 const basic = { id: 'c1', deckId: 'd1', kind: 'basic', sourceId: null, deck: { isPublic: false, userId: 'owner' } };
@@ -113,7 +113,7 @@ describe('cardHistory', () => {
     expect(res?.reviews.map((r) => r.grade)).toEqual([0, 2]);
     expect(res?.total).toBe(2);
     expect(res).toMatchObject({ state: 'learning', lapses: 1, easeFactor: 2.3, resetAt: null });
-    expect(vi.mocked(prisma.flashcardReviewLog.findMany).mock.calls[0]?.[0]).toMatchObject({
+    expect(vi.mocked(db.flashcardReviewLog.findMany).mock.calls[0]?.[0]).toMatchObject({
       where: { userId: 'me', cardId: 'c1' },
       take: 100,
     });
@@ -188,12 +188,12 @@ describe('startCardOver', () => {
     state.readable = true;
     state.card = { ...basic, kind: 'occlusion', sourceId: null };
     expect(await startCardOver('me', 'c1')).toBe(false);
-    expect(prisma.flashcardReview.upsert).not.toHaveBeenCalled();
+    expect(db.flashcardReview.upsert).not.toHaveBeenCalled();
   });
 
   it("only ever writes the caller's own row", async () => {
     await startCardOver('me', 'c1');
-    expect(vi.mocked(prisma.flashcardReview.upsert).mock.calls[0]?.[0]).toMatchObject({
+    expect(vi.mocked(db.flashcardReview.upsert).mock.calls[0]?.[0]).toMatchObject({
       where: { userId_cardId: { userId: 'me', cardId: 'c1' } },
     });
   });

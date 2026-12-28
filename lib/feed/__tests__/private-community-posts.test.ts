@@ -50,8 +50,8 @@ vi.mock('@/lib/moderation.server', () => ({
 vi.mock('@/lib/social/follow-graph.server', () => ({
   getFollowingIds: async () => [],
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findUnique: async () => {
         h.queries += 1;

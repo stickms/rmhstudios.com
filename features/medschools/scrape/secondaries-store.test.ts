@@ -11,7 +11,7 @@ import {
   storedObservationCount,
   type RecordInput,
 } from './secondaries-store';
-import { NEEDLES, assertNoLeak, createFakePrisma } from './test-support';
+import { NEEDLES, assertNoLeak, createFakeDb } from './test-support';
 import type { MedSecondaryObservationRow, MedSecondaryPromptRow } from './types';
 
 const NOW = new Date('2026-11-23T05:35:00Z');
@@ -38,10 +38,10 @@ const input = (over: Partial<RecordInput> = {}): RecordInput => ({
 });
 
 function setup() {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   const prompts = () => fake.tables.medSecondaryPrompt as MedSecondaryPromptRow[];
   const obs = () => fake.tables.medSecondaryObservation as MedSecondaryObservationRow[];
-  /** The rows as the read model takes them (what Task 11's service builds from Prisma). */
+  /** The rows as the read model takes them (what Task 11's service builds from the database). */
   const stored = (schoolId = 's1'): StoredPrompt[] =>
     prompts()
       .filter((p) => p.schoolId === schoolId)
@@ -67,7 +67,7 @@ function setup() {
 describe('recordPrompts', () => {
   it('creates one prompt with its key and themes and one observation', async () => {
     const t = setup();
-    const r = await recordPrompts(t.prisma, input());
+    const r = await recordPrompts(t.db, input());
     expect(r).toEqual({ prompts: 1, created: 1, observed: 1, unchanged: 0, rejected: 0 });
     expect(t.prompts()).toHaveLength(1);
     expect(t.prompts()[0]).toMatchObject({
@@ -93,8 +93,8 @@ describe('recordPrompts', () => {
 
   it('recording the same input again is unchanged: no new rows, only lastCheckedAt moves', async () => {
     const t = setup();
-    await recordPrompts(t.prisma, input());
-    const again = await recordPrompts(t.prisma, input({ now: LATER }));
+    await recordPrompts(t.db, input());
+    const again = await recordPrompts(t.db, input({ now: LATER }));
     expect(again).toEqual({ prompts: 1, created: 0, observed: 0, unchanged: 1, rejected: 0 });
     expect(t.prompts()).toHaveLength(1);
     expect(t.obs()).toHaveLength(1);
@@ -103,9 +103,9 @@ describe('recordPrompts', () => {
 
   it('never double counts: Admit and SDN seeing one prompt share a row and one cycle', async () => {
     const t = setup();
-    await recordPrompts(t.prisma, input({ source: 'ADMIT' }));
+    await recordPrompts(t.db, input({ source: 'ADMIT' }));
     await recordPrompts(
-      t.prisma,
+      t.db,
       input({ source: 'SDN', prompts: [prompt({ sourceRef: 'https://www.studentdoctor.net/x' })] }),
     );
     expect(t.prompts()).toHaveLength(1);
@@ -123,9 +123,9 @@ describe('recordPrompts', () => {
 
   it('wording noise does not fork a prompt; a changed limit updates the observation', async () => {
     const t = setup();
-    await recordPrompts(t.prisma, input());
+    await recordPrompts(t.db, input());
     const r = await recordPrompts(
-      t.prisma,
+      t.db,
       input({
         now: LATER,
         prompts: [
@@ -147,16 +147,16 @@ describe('recordPrompts', () => {
   it("a newer cycle's wording becomes the display text; an older cycle's never overwrites it", async () => {
     const t = setup();
     await recordPrompts(
-      t.prisma,
+      t.db,
       input({
         prompts: [prompt({ cycleYear: 2026, text: 'describe a CHALLENGE you have faced and how you responded.' })],
       }),
     );
     expect(t.prompts()[0]?.text).toBe('describe a CHALLENGE you have faced and how you responded.');
-    await recordPrompts(t.prisma, input({ prompts: [prompt({ cycleYear: 2027 })] }));
+    await recordPrompts(t.db, input({ prompts: [prompt({ cycleYear: 2027 })] }));
     expect(t.prompts()[0]?.text).toBe('Describe a challenge you have faced and how you responded.');
     await recordPrompts(
-      t.prisma,
+      t.db,
       input({
         prompts: [prompt({ cycleYear: 2025, text: 'Describe a challenge you have faced and how you responded?' })],
       }),
@@ -168,7 +168,7 @@ describe('recordPrompts', () => {
   it('collapses two inputs with one key, program and cycle: the first wins', async () => {
     const t = setup();
     const r = await recordPrompts(
-      t.prisma,
+      t.db,
       input({
         prompts: [
           prompt({ limit: { kind: 'WORDS', value: 250 } }),
@@ -184,7 +184,7 @@ describe('recordPrompts', () => {
   it('rejects an empty text or key, a cycle outside the range, a text that is too long and an unknown program', async () => {
     const t = setup();
     const r = await recordPrompts(
-      t.prisma,
+      t.db,
       input({
         prompts: [
           prompt({ text: '' }),
@@ -204,8 +204,8 @@ describe('recordPrompts', () => {
 
   it('the same text in REG and PHD is two prompts, and in two schools two prompts', async () => {
     const t = setup();
-    await recordPrompts(t.prisma, input({ prompts: [prompt({ program: 'REG' }), prompt({ program: 'PHD' })] }));
-    await recordPrompts(t.prisma, input({ schoolId: 's2' }));
+    await recordPrompts(t.db, input({ prompts: [prompt({ program: 'REG' }), prompt({ program: 'PHD' })] }));
+    await recordPrompts(t.db, input({ schoolId: 's2' }));
     expect(t.prompts()).toHaveLength(3);
     expect(
       t
@@ -218,8 +218,8 @@ describe('recordPrompts', () => {
   it('never deletes: a prompt a later run does not list keeps its observation and its lastCheckedAt', async () => {
     const t = setup();
     const other = prompt({ text: 'Why are you interested in our school and our mission?' });
-    await recordPrompts(t.prisma, input({ prompts: [prompt(), other] }));
-    await recordPrompts(t.prisma, input({ now: LATER, prompts: [prompt()] }));
+    await recordPrompts(t.db, input({ prompts: [prompt(), other] }));
+    await recordPrompts(t.db, input({ now: LATER, prompts: [prompt()] }));
     expect(t.prompts()).toHaveLength(2);
     expect(t.obs()).toHaveLength(2);
     const missing = t.prompts().find((p) => p.text.startsWith('Why are you'));
@@ -229,9 +229,9 @@ describe('recordPrompts', () => {
 
   it('a forum-sourced sighting adds but never changes or re-checks an existing observation', async () => {
     const t = setup();
-    await recordPrompts(t.prisma, input({ source: 'SDN' }));
+    await recordPrompts(t.db, input({ source: 'SDN' }));
     const r = await recordPrompts(
-      t.prisma,
+      t.db,
       input({
         source: 'SDN',
         origin: 'forum',
@@ -249,7 +249,7 @@ describe('recordPrompts', () => {
     });
     // A prompt only a forum saw is still stored.
     const fresh = await recordPrompts(
-      t.prisma,
+      t.db,
       input({
         source: 'SDN',
         origin: 'forum',
@@ -267,7 +267,7 @@ describe('recordPrompts', () => {
   it('a page value replaces what a forum sighting stored', async () => {
     const t = setup();
     await recordPrompts(
-      t.prisma,
+      t.db,
       input({
         source: 'SDN',
         origin: 'forum',
@@ -275,7 +275,7 @@ describe('recordPrompts', () => {
       }),
     );
     await recordPrompts(
-      t.prisma,
+      t.db,
       input({ source: 'SDN', now: LATER, prompts: [prompt({ sourceRef: 'https://www.studentdoctor.net/page' })] }),
     );
     expect(t.obs()).toHaveLength(1);
@@ -288,7 +288,7 @@ describe('recordPrompts', () => {
 
   it('keeps a limit out of range out of the row', async () => {
     const t = setup();
-    await recordPrompts(t.prisma, input({ prompts: [prompt({ limit: { kind: 'WORDS', value: 0 } })] }));
+    await recordPrompts(t.db, input({ prompts: [prompt({ limit: { kind: 'WORDS', value: 0 } })] }));
     expect(t.obs()[0]).toMatchObject({ limitKind: null, limitValue: null });
   });
 });
@@ -317,7 +317,7 @@ describe('sourceRef and anonymization', () => {
   it('a post permalink in sourceRef never rides in, and no write holds a needle', async () => {
     const t = setup();
     await recordPrompts(
-      t.prisma,
+      t.db,
       input({
         source: 'SDN',
         prompts: [
@@ -337,9 +337,9 @@ describe('sourceRef and anonymization', () => {
 describe('recordCheck, storedObservationCount and retagThemes', () => {
   it('upserts one check row per school and source', async () => {
     const t = setup();
-    await recordCheck(t.prisma, { schoolId: 's1', source: 'ADMIT', now: NOW, status: 'OK', promptCount: 4 });
-    await recordCheck(t.prisma, { schoolId: 's1', source: 'ADMIT', now: LATER, status: 'UNAVAILABLE', promptCount: 0 });
-    await recordCheck(t.prisma, { schoolId: 's1', source: 'SDN', now: NOW, status: 'EMPTY', promptCount: 0 });
+    await recordCheck(t.db, { schoolId: 's1', source: 'ADMIT', now: NOW, status: 'OK', promptCount: 4 });
+    await recordCheck(t.db, { schoolId: 's1', source: 'ADMIT', now: LATER, status: 'UNAVAILABLE', promptCount: 0 });
+    await recordCheck(t.db, { schoolId: 's1', source: 'SDN', now: NOW, status: 'EMPTY', promptCount: 0 });
     const rows = t.tables.medSecondaryCheck as {
       source: string;
       status: string;
@@ -356,26 +356,26 @@ describe('recordCheck, storedObservationCount and retagThemes', () => {
 
   it("counts a school's stored observations per source", async () => {
     const t = setup();
-    expect(await storedObservationCount(t.prisma, 's1', 'ADMIT')).toBe(0);
-    await recordPrompts(t.prisma, input({ source: 'ADMIT' }));
-    await recordPrompts(t.prisma, input({ source: 'SDN' }));
-    expect(await storedObservationCount(t.prisma, 's1', 'ADMIT')).toBe(1);
-    expect(await storedObservationCount(t.prisma, 's2', 'ADMIT')).toBe(0);
-    expect(await storedObservationCount(t.prisma, 's1', 'SCHOOL')).toBe(0);
+    expect(await storedObservationCount(t.db, 's1', 'ADMIT')).toBe(0);
+    await recordPrompts(t.db, input({ source: 'ADMIT' }));
+    await recordPrompts(t.db, input({ source: 'SDN' }));
+    expect(await storedObservationCount(t.db, 's1', 'ADMIT')).toBe(1);
+    expect(await storedObservationCount(t.db, 's2', 'ADMIT')).toBe(0);
+    expect(await storedObservationCount(t.db, 's1', 'SCHOOL')).toBe(0);
   });
 
   it('re-tags only older theme versions, and again is a no-op', async () => {
     const t = setup();
-    await recordPrompts(t.prisma, input());
+    await recordPrompts(t.db, input());
     const row = t.prompts()[0] as MedSecondaryPromptRow;
     row.themes = ['other'];
     row.themesVersion = 0;
     await recordPrompts(
-      t.prisma,
+      t.db,
       input({ schoolId: 's2', prompts: [prompt({ text: 'Why are you interested in our school and our mission?' })] }),
     );
-    expect(await retagThemes(t.prisma)).toBe(1);
+    expect(await retagThemes(t.db)).toBe(1);
     expect(t.prompts()[0]).toMatchObject({ themes: ['challenge'], themesVersion: THEMES_VERSION });
-    expect(await retagThemes(t.prisma)).toBe(0);
+    expect(await retagThemes(t.db)).toBe(0);
   });
 });

@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import { getPatchNoteApi, publishPatchNoteApi } from '@/lib/arcade/arcade.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateCached } from '@/lib/cached.server';
 import { enqueueGameUpdateFanout } from '@/lib/arcade/updates-jobs.server';
 import { latestForLaunch, latestPatchNoteKey } from '@/lib/arcade/updates.server';
@@ -41,17 +41,17 @@ export const route = apiRoute('/api/arcade/patch-notes', {
         return Response.json({ error: 'Unknown game' }, { status: 404 });
       }
       // Re-publishing a version corrects its text; only a new version is news, so only it notifies followers.
-      const existing = await prisma.gamePatchNote.findUnique({
+      const existing = await db.gamePatchNote.findUnique({
         where: { gameId_version: { gameId: body.gameId, version: body.version } },
         select: { id: true },
       });
       if (existing) {
-        await prisma.gamePatchNote.update({
+        await db.gamePatchNote.update({
           where: { id: existing.id },
           data: { title: body.title, body: body.body },
         });
       } else {
-        const note = await prisma.gamePatchNote.create({ data: body, select: { id: true } });
+        const note = await db.gamePatchNote.create({ data: body, select: { id: true } });
         await enqueueGameUpdateFanout({ kind: 'update', gameId: body.gameId, noteId: note.id });
       }
       await invalidateCached(latestPatchNoteKey(body.gameId));

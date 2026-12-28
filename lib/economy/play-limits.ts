@@ -1,5 +1,5 @@
 /**
- * Responsible play (W8) — the rules, with no database and no Prisma.
+ * Responsible play (W8) — the rules, with no database and no database.
  *
  * Client-safe on purpose: the settings panel needs to say "this takes effect
  * tomorrow at 14:20" *before* it sends anything, and the server needs to decide

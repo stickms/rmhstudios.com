@@ -21,7 +21,7 @@
  * whole harm.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sendPushToUser, type PushPayload } from '@/lib/push/send.server';
 import { inQuietHours, minutesInTz, type NotifyCategory } from '@/lib/notify/categories';
 
@@ -205,7 +205,7 @@ export function summarizeHeld(
  */
 export async function holdNotification(input: HoldInput): Promise<void> {
   try {
-    await prisma.heldNotification.create({
+    await db.heldNotification.create({
       data: {
         userId: input.userId,
         category: input.category,
@@ -253,7 +253,7 @@ export async function flushHeldFor(userId: string, now: Date = new Date()): Prom
   const empty: FlushResult = { flushed: 0, groups: 0, delivered: false };
   try {
     const where = { userId, flushedAt: null, heldAt: { lte: now } } as const;
-    const rows = await prisma.heldNotification.findMany({
+    const rows = await db.heldNotification.findMany({
       where,
       orderBy: { heldAt: 'asc' },
       take: FLUSH_PAGE,
@@ -279,7 +279,7 @@ export async function flushHeldFor(userId: string, now: Date = new Date()): Prom
 
     // Flush the whole window, not just the page we read: anything left behind
     // would be replayed at the next window boundary as stale news.
-    const res = await prisma.heldNotification.updateMany({ where, data: { flushedAt: now } });
+    const res = await db.heldNotification.updateMany({ where, data: { flushedAt: now } });
     return { flushed: res.count, groups: groups.length, delivered: Boolean(payload) };
   } catch (err) {
     console.error('[notify] flushHeldFor failed:', err);
@@ -303,7 +303,7 @@ export async function flushDueHeldNotifications(
   const now = opts.now ?? new Date();
   const limit = Math.min(Math.max(opts.limit ?? 500, 1), 5000);
   try {
-    const pending = await prisma.heldNotification.findMany({
+    const pending = await db.heldNotification.findMany({
       where: { flushedAt: null, heldAt: { lte: now } },
       orderBy: { heldAt: 'asc' },
       take: limit,
@@ -313,7 +313,7 @@ export async function flushDueHeldNotifications(
     if (pending.length === 0) return { scanned: 0, flushedUsers: 0 };
 
     const userIds = pending.map((row) => row.userId);
-    const prefs = await prisma.notificationPreference.findMany({
+    const prefs = await db.notificationPreference.findMany({
       where: { userId: { in: userIds } },
       select: { userId: true, quietStart: true, quietEnd: true, tz: true },
     });

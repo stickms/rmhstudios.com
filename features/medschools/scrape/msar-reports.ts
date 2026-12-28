@@ -24,7 +24,7 @@ import {
   msarReportUrl,
   type FactKindId,
 } from '../engine/school-facts';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -153,12 +153,12 @@ export function factRow(file: MsarReportsFile, fact: MsarFactEntry) {
 }
 
 export async function importMsarReports(
-  prisma: MedPrisma,
+  db: MedDb,
   file: MsarReportsFile,
   log: Pick<Logger, 'info' | 'warn'>,
 ): Promise<MsarImportSummary> {
   const out: MsarImportSummary = { schools: 0, missingSchools: [], facts: 0, removed: 0 };
-  const schools = await prisma.medSchool.findMany({ select: { id: true, slug: true } });
+  const schools = await db.medSchool.findMany({ select: { id: true, slug: true } });
   const idOf = new Map(schools.map((s) => [s.slug, s.id]));
   const keep = new Set<string>();
 
@@ -180,7 +180,7 @@ export async function importMsarReports(
           source: row.source,
         },
       };
-      const saved = await prisma.medSchoolFact.upsert({
+      const saved = await db.medSchoolFact.upsert({
         where,
         create: { schoolId, ...row },
         update: row,
@@ -190,10 +190,10 @@ export async function importMsarReports(
     }
   }
   // A fact the file no longer holds is gone from the table: it equals the file.
-  const existing = await prisma.medSchoolFact.findMany({ where: { source: 'AAMC_MSAR_REPORT' } });
+  const existing = await db.medSchoolFact.findMany({ where: { source: 'AAMC_MSAR_REPORT' } });
   const stale = existing.filter((r) => !keep.has(r.id)).map((r) => r.id);
   if (stale.length > 0 && out.missingSchools.length === 0) {
-    const r = await prisma.medSchoolFact.deleteMany({ where: { id: { in: stale } } });
+    const r = await db.medSchoolFact.deleteMany({ where: { id: { in: stale } } });
     out.removed = r.count;
   }
   log.info(`msar-reports: schools=${out.schools} facts=${out.facts} removed=${out.removed}`);
@@ -220,7 +220,7 @@ export function msarReportsHash(raw: unknown): string {
  * idempotent, so a failed or repeated run is harmless; this only keeps it from re-reading the file on every restart.
  */
 export async function ensureMsarReportsImported(
-  prisma: MedPrisma,
+  db: MedDb,
   raw: unknown,
   log: Pick<Logger, 'info' | 'warn' | 'error'>,
   now: () => Date = () => new Date(),
@@ -231,18 +231,18 @@ export async function ensureMsarReportsImported(
     return 'invalid';
   }
   const hash = msarReportsHash(raw);
-  const last = await prisma.medSourceRun.findFirst({
+  const last = await db.medSourceRun.findFirst({
     where: { source: 'RMH', job: MSAR_REPORTS_JOB, status: 'OK' },
     orderBy: { startedAt: 'desc' },
   });
   const lastHash = (last?.stats as { hash?: unknown } | null | undefined)?.hash;
   if (lastHash === hash) return 'current';
-  const run = await prisma.medSourceRun.create({
+  const run = await db.medSourceRun.create({
     data: { source: 'RMH', job: MSAR_REPORTS_JOB, trigger: 'BOOTSTRAP', status: 'RUNNING' },
   });
   try {
-    const sum = await importMsarReports(prisma, parsed.data, log);
-    await prisma.medSourceRun.update({
+    const sum = await importMsarReports(db, parsed.data, log);
+    await db.medSourceRun.update({
       where: { id: run.id },
       data: { status: 'OK', finishedAt: now(), stats: { hash, ...sum } },
     });
@@ -250,7 +250,7 @@ export async function ensureMsarReportsImported(
     return 'imported';
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
-    await prisma.medSourceRun
+    await db.medSourceRun
       .update({ where: { id: run.id }, data: { status: 'FAILED', finishedAt: now(), error } })
       .catch(() => undefined);
     log.error(`MSAR reports: import failed: ${error}`);

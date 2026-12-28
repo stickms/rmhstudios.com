@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canEditVibe } from '@/lib/rmhvibe/ownership';
 import { vibeTweaksApi } from '@/lib/rmhvibe/vibe-page.contract';
 import { vibeTweaksBodySchema } from '@/lib/rmhvibe/vibe-schema';
@@ -20,7 +20,7 @@ export const route = apiRoute('/api/vibe/page/$slug/tweaks', {
       body: vibeTweaksBodySchema,
     },
     async ({ userId, params, body }) => {
-      const page = await prisma.vibePage.findUnique({
+      const page = await db.vibePage.findUnique({
         where: {
           slug: params.slug,
         },
@@ -49,7 +49,7 @@ export const route = apiRoute('/api/vibe/page/$slug/tweaks', {
         );
       }
       const { tweakSpec } = await getVibeTweaks(params.slug);
-      await prisma.vibePage.update({
+      await db.vibePage.update({
         where: {
           id: page.id,
         },

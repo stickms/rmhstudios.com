@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 import '@/server/shared/load-env';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { runPipeline } from '@/lib/rmhladder/pipeline/run';
 
 const PLATFORMS = ['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'manual'] as const;
@@ -56,7 +56,7 @@ async function main() {
 
   const result = await runPipeline(
     {
-      prisma,
+      db,
     },
     {
       trigger,
@@ -75,4 +75,4 @@ main()
     console.error(e);
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => db.$disconnect());

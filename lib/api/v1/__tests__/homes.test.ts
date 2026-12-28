@@ -67,9 +67,9 @@ function shapeFav(f: Row, select: Row) {
   return out;
 }
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
-  const prisma = {
+  const db = {
     homeFavorite: {
       findMany: async (args: { where: Row; take: number; select: Row }) => {
         h.selects.push(args.select);
@@ -134,7 +134,7 @@ vi.mock('@/lib/prisma.server', async () => {
       deleteMany: vi.fn(async () => ({ count: 0 })),
     },
   };
-  return { prisma: shapeChecked(prisma) };
+  return { db: shapeChecked(db) };
 });
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: vi.fn(async () => h.blocked) }));
 vi.mock('@/lib/entitlements', () => ({ getUserTier: vi.fn(async () => 'starter'), hasApiAccess: () => true }));

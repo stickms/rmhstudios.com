@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { notFound } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
 import { clearBacklogApi, getBacklogApi, setBacklogApi } from '@/lib/arcade/arcade.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { PLAY_STATUSES, FINISH_STATUSES } from '@/lib/arcade/backlog';
 import { completionStats, isKnownGame } from '@/lib/arcade/backlog.server';
 
@@ -28,7 +28,7 @@ export const route = apiRoute('/api/arcade/backlog', {
       const [stats, mine] = await Promise.all([
         completionStats(query.gameId),
         userId
-          ? prisma.gamePlayStatus.findUnique({
+          ? db.gamePlayStatus.findUnique({
               where: { userId_gameId: { userId, gameId: query.gameId } },
               select: { status: true, finishMinutes: true },
             })
@@ -42,7 +42,7 @@ export const route = apiRoute('/api/arcade/backlog', {
     const finishMinutes = (FINISH_STATUSES as readonly string[]).includes(body.status)
       ? (body.finishMinutes ?? null)
       : null;
-    await prisma.gamePlayStatus.upsert({
+    await db.gamePlayStatus.upsert({
       where: { userId_gameId: { userId, gameId: body.gameId } },
       create: { userId, gameId: body.gameId, status: body.status, finishMinutes },
       update: { status: body.status, finishMinutes },
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/arcade/backlog', {
     clearBacklogApi,
     { rateLimit: 'write', query: gameQuery },
     async ({ userId, query }) => {
-      await prisma.gamePlayStatus.deleteMany({ where: { userId, gameId: query.gameId } });
+      await db.gamePlayStatus.deleteMany({ where: { userId, gameId: query.gameId } });
       return Response.json({ ok: true });
     },
   ),

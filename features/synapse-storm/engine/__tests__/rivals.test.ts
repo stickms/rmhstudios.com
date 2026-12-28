@@ -5,7 +5,7 @@ import { assertJsonSafe } from '@/lib/db/query-shape';
  * Rivals (sprint 15 15): the self-join's SQL names and parameters, the people it may never list (guests, erased
  * members, blocks either way, bans, members hidden from the boards), `bigint` counts turned into numbers before JSON,
  * the cut to 50, the key that resolves only inside a match the viewer sat in, and the matches route's `with` filter
- * paging a pair's matches without a repeat. The Prisma fake is wrapped in `shapeChecked`; `$queryRaw` is a recorder,
+ * paging a pair's matches without a repeat. The database fake is wrapped in `shapeChecked`; `$queryRaw` is a recorder,
  * because Postgres runs the join (integration smoke-tests it).
  */
 
@@ -76,10 +76,10 @@ function matchesWhere(p: PlayerRow, w: Where): boolean {
   return true;
 }
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
         db.queries.push({ sql: strings.join('?'), values });
         return db.rawRows;

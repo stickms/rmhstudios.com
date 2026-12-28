@@ -32,10 +32,10 @@ import type { BudgetGate } from './sdn/budget';
 import { chunkPosts, extractBatch, type ExtractedPost, type SdnAi } from './sdn/extract';
 import { SOURCES } from './sources';
 import { signalNewLiveEvents } from '../live-signal.server';
-import type { Logger, MedAdmitForumThreadRow, MedPrisma } from './types';
+import type { Logger, MedAdmitForumThreadRow, MedDb } from './types';
 
 export interface AdmitForumsDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: PoliteHost;
   ai: SdnAi;
   /** The forums job's own share of the monthly model budget (`admit-forums-budget.ts`). */
@@ -139,7 +139,7 @@ export async function runAdmitForums(
   deps: AdmitForumsDeps,
   opts: { trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP' },
 ): Promise<AdmitForumsSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const maxRequests = deps.maxRequests ?? DEFAULT_MAX_REQUESTS;
   const maxLlmCalls = deps.maxLlmCalls ?? DEFAULT_MAX_LLM_CALLS;
@@ -192,15 +192,15 @@ export async function runAdmitForums(
     return finish();
   }
   // The events share the ADMIT member keys: the one-time re-key must precede the first write under them.
-  if (!(await ensureAdmitRekey(prisma, log, now))) {
+  if (!(await ensureAdmitRekey(db, log, now))) {
     log.error('admit-forums: the one-time Admit re-key has not completed; run skipped');
     return finish();
   }
 
-  await closeStaleRuns(prisma, 'ADMIT', 'admit-forums', now, log);
+  await closeStaleRuns(db, 'ADMIT', 'admit-forums', now, log);
   let run: { id: string };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: { source: 'ADMIT', job: 'admit-forums', trigger: opts.trigger, status: 'RUNNING', startedAt: now() },
     });
   } catch (e) {
@@ -248,7 +248,7 @@ export async function runAdmitForums(
     if (opts.trigger !== 'MANUAL') {
       let recent = true; // a ledger read error fails closed: a background job spends unattended
       try {
-        recent = await lastRealRunWithin(prisma, 'ADMIT', 'admit-forums', ADMIT_FORUMS_MIN_INTERVAL_MS, now());
+        recent = await lastRealRunWithin(db, 'ADMIT', 'admit-forums', ADMIT_FORUMS_MIN_INTERVAL_MS, now());
       } catch (e) {
         log.warn(`admit-forums: could not read the last run: ${brief(e)}`);
       }
@@ -258,15 +258,15 @@ export async function runAdmitForums(
       }
     }
 
-    const aliases = await prisma.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
-    const active = new Set((await prisma.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
+    const aliases = await db.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
+    const active = new Set((await db.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
     const schoolBySlug = new Map(aliases.map((a) => [a.sourceKey, a.schoolId]));
     const slugBySchool = new Map(aliases.map((a) => [a.schoolId, a.sourceKey]));
     const missed = new Set<string>();
 
     // 1. The summary: every school's thread and post count (about three requests), at any hour.
     // Keyed by school and cycle: from June 1 to August 31 a school has two threads in play.
-    const rows = await prisma.medAdmitForumThread.findMany({
+    const rows = await db.medAdmitForumThread.findMany({
       where: { cycleYear: { in: forumYears.map((y) => y + 1) } },
     });
     const bySchool = new Map<string, MedAdmitForumThreadRow>(rows.map((r) => [`${r.schoolId}:${r.cycleYear}`, r]));
@@ -282,7 +282,7 @@ export async function runAdmitForums(
           if (!missed.has(t.slug)) {
             missed.add(t.slug);
             try {
-              if (await recordAliasMiss(prisma, 'ADMIT', t.slug, now)) summary.misses++;
+              if (await recordAliasMiss(db, 'ADMIT', t.slug, now)) summary.misses++;
             } catch (e) {
               summary.aliasMissErrors++;
               log.warn(`admit-forums: alias miss write failed: ${brief(e)}`);
@@ -295,7 +295,7 @@ export async function runAdmitForums(
         const prior = bySchool.get(key);
         if (!prior) {
           if (t.commentCount === 0) continue;
-          const row = await prisma.medAdmitForumThread.create({
+          const row = await db.medAdmitForumThread.create({
             data: {
               schoolId,
               cycleYear,
@@ -311,7 +311,7 @@ export async function runAdmitForums(
           continue;
         }
         if (prior.remoteCount !== t.commentCount) {
-          const row = await prisma.medAdmitForumThread.update({
+          const row = await db.medAdmitForumThread.update({
             where: { id: prior.id },
             data: { remoteCount: t.commentCount },
           });
@@ -361,7 +361,7 @@ export async function runAdmitForums(
       if (slug === undefined) continue;
       const res = await processThread(
         {
-          prisma,
+          db,
           client,
           ai: deps.ai,
           budget,
@@ -391,7 +391,7 @@ export async function runAdmitForums(
       summary.malformed += res.counters.malformed;
       if (res.touched.length > 0) {
         try {
-          summary.rolledUp += await rollupEventCounts(prisma, { source: 'ADMIT', touched: res.touched });
+          summary.rolledUp += await rollupEventCounts(db, { source: 'ADMIT', touched: res.touched });
         } catch (e) {
           incomplete = true;
           log.error(`admit-forums: roll-up failed: ${brief(e)}`);
@@ -399,7 +399,7 @@ export async function runAdmitForums(
       }
       const mark = async (data: Record<string, unknown>): Promise<void> => {
         try {
-          await prisma.medAdmitForumThread.update({ where: { id: thread.id }, data });
+          await db.medAdmitForumThread.update({ where: { id: thread.id }, data });
         } catch (e) {
           log.warn(`admit-forums: could not update thread state: ${brief(e)}`);
         }
@@ -450,7 +450,7 @@ export async function runAdmitForums(
     finish();
     const { runId: _id, status: _s, ...counters } = summary;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: { id: run.id },
         data: { status, finishedAt: now(), stats: counters, error },
       });
@@ -465,7 +465,7 @@ export async function runAdmitForums(
 }
 
 interface ThreadDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   client: ReturnType<typeof createAdmitForumClient>;
   ai: SdnAi;
   budget: BudgetGate;
@@ -491,7 +491,7 @@ interface ThreadResult {
  * transaction, so a failure keeps the cursor at the last committed chunk and repeats nothing that was paid for.
  */
 async function processThread(deps: ThreadDeps, thread: MedAdmitForumThreadRow, slug: string): Promise<ThreadResult> {
-  const { prisma, client, ai, budget, log, state } = deps;
+  const { db, client, ai, budget, log, state } = deps;
   const counters: ThreadCounters = {
     scanned: 0,
     filtered: 0,
@@ -548,7 +548,7 @@ async function processThread(deps: ThreadDeps, thread: MedAdmitForumThreadRow, s
         });
       }
     }
-    const res = await prisma.$transaction(async (tx) => {
+    const res = await db.$transaction(async (tx) => {
       const out = await commitAdmitEvents(tx, candidates);
       await tx.medAdmitForumThread.update({
         where: { id: thread.id },
@@ -699,7 +699,7 @@ async function processThread(deps: ThreadDeps, thread: MedAdmitForumThreadRow, s
     if (page.posts.length < FORUM_PAGE_SIZE || total >= page.commentCount || fresh.length === 0) {
       if (fresh.length === 0 || total !== thread.remoteCount) {
         try {
-          await prisma.medAdmitForumThread.update({
+          await db.medAdmitForumThread.update({
             where: { id: thread.id },
             data: { remoteCount: Math.max(page.commentCount, consumed) },
           });

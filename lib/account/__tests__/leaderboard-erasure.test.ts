@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
  * Deleting an account anonymises the user row in place, so a player table's `onDelete: Cascade` never
  * fires: without an explicit delete a deleted member's chosen username stays on every game board.
  * `anonymizeAccount` must delete the member's row in every player table and `GameStat`, and null the
- * co-op run host. The model list below is checked against the Prisma schema, so a player table added
+ * co-op run host. The model list below is checked against the database schema, so a player table added
  * later without an erasure fails here.
  */
 
@@ -14,19 +14,19 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   return new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 import { schemaModels } from '@/lib/db/query-shape';
 
-/** Prisma model name to the client delegate name (`GameStat` to `gameStat`). */
+/** Database model name to the client delegate name (`GameStat` to `gameStat`). */
 const delegate = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
 
 /**
@@ -56,7 +56,7 @@ const LEADERBOARD_ERASED_MODELS = [
  */
 const NOT_A_BOARD = new Set(['AltairMatchPlayer']);
 
-// The schema source, not `Prisma.dmmf`: the client leaves out the relations of `User` that no query uses.
+// The schema source, not `the database.dmmf`: the client leaves out the relations of `User` that no query uses.
 const models = [...schemaModels().values()].map((m) => ({ name: m.name, fields: [...m.fields.values()] }));
 
 /**
@@ -73,7 +73,7 @@ function userIdModels() {
 describe('anonymizeAccount (game boards)', () => {
   it('deletes the account’s row in every player table and in GameStat', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     for (const name of LEADERBOARD_ERASED_MODELS) {
       const op = tx.find((o) => o.model === delegate(name) && o.method === 'deleteMany');
       expect(op, name).toBeDefined();
@@ -82,9 +82,9 @@ describe('anonymizeAccount (game boards)', () => {
   });
 
   it('nulls the co-op run host instead of deleting the squad’s run', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const op = tx.find((o) => o.model === 'dreamRiftCoopRun');
     expect(op?.method).toBe('updateMany');
     expect(op?.args).toEqual({ where: { hostUserId: 'user-1' }, data: { hostUserId: null } });

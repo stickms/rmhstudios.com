@@ -19,7 +19,7 @@
  * single-use even if two code paths somehow both reached it.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { creditCoins, debitCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import { createNotification } from '@/lib/notifications.server';
 import { getShopItem } from '@/lib/shop/catalog';
@@ -78,7 +78,7 @@ export async function scheduleGift(
     throw new ScheduledGiftError('BAD_DATE');
   }
 
-  const recipient = await prisma.user.findFirst({
+  const recipient = await db.user.findFirst({
     where: { handle: { equals: input.recipient, mode: 'insensitive' } },
     select: { id: true },
   });
@@ -86,7 +86,7 @@ export async function scheduleGift(
   if (recipient.id === senderId) throw new ScheduledGiftError('SELF');
 
   const [blocked, owns, dup, pending] = await Promise.all([
-    prisma.userBlock.findFirst({
+    db.userBlock.findFirst({
       where: {
         OR: [
           { blockerId: senderId, blockedId: recipient.id },
@@ -95,15 +95,15 @@ export async function scheduleGift(
       },
       select: { id: true },
     }),
-    prisma.userInventory.findUnique({
+    db.userInventory.findUnique({
       where: { userId_itemId: { userId: recipient.id, itemId: item.id } },
       select: { id: true },
     }),
-    prisma.scheduledGift.findFirst({
+    db.scheduledGift.findFirst({
       where: { recipientId: recipient.id, itemId: item.id, status: 'SCHEDULED' },
       select: { id: true },
     }),
-    prisma.scheduledGift.count({ where: { senderId, status: 'SCHEDULED' } }),
+    db.scheduledGift.count({ where: { senderId, status: 'SCHEDULED' } }),
   ]);
   if (blocked) throw new ScheduledGiftError('BLOCKED');
   if (owns) throw new ScheduledGiftError('RECIPIENT_OWNS');
@@ -111,7 +111,7 @@ export async function scheduleGift(
   if (pending >= SCHEDULED_GIFT_MAX_PENDING) throw new ScheduledGiftError('TOO_MANY');
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       // Row first: its id is the ledger key, so every paid gift is attributable.
       const row = await tx.scheduledGift.create({
         data: {
@@ -144,7 +144,7 @@ export async function scheduleGift(
 
 /** Sender backs out before delivery; the full price comes back. */
 export async function cancelScheduledGift(senderId: string, id: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const claim = await tx.scheduledGift.updateMany({
       where: { id, senderId, status: 'SCHEDULED' },
       data: { status: 'CANCELLED' },
@@ -189,7 +189,7 @@ export interface DeliverySweepResult {
  */
 export async function deliverDueGifts(now: Date = new Date()): Promise<DeliverySweepResult> {
   const res: DeliverySweepResult = { delivered: 0, refunded: 0, skipped: 0, failed: 0 };
-  const due = await prisma.scheduledGift.findMany({
+  const due = await db.scheduledGift.findMany({
     where: { status: 'SCHEDULED', deliverAt: { lte: now } },
     select: { id: true },
     orderBy: { deliverAt: 'asc' },
@@ -209,7 +209,7 @@ export async function deliverDueGifts(now: Date = new Date()): Promise<DeliveryS
 }
 
 async function deliverOne(id: string, now: Date): Promise<Outcome> {
-  const settled = await prisma.$transaction(async (tx) => {
+  const settled = await db.$transaction(async (tx) => {
     const claim = await tx.scheduledGift.updateMany({
       where: { id, status: 'SCHEDULED', deliverAt: { lte: now } },
       data: { status: 'DELIVERED', deliveredAt: now },
@@ -290,7 +290,7 @@ function party(
 
 export async function listScheduledGifts(userId: string): Promise<ScheduledGiftsPayload> {
   const [received, sent] = await Promise.all([
-    prisma.scheduledGift.findMany({
+    db.scheduledGift.findMany({
       where: { recipientId: userId, status: 'DELIVERED' },
       orderBy: { deliveredAt: 'desc' },
       take: 30,
@@ -303,7 +303,7 @@ export async function listScheduledGifts(userId: string): Promise<ScheduledGifts
         sender: { select: userChipSelect },
       },
     }),
-    prisma.scheduledGift.findMany({
+    db.scheduledGift.findMany({
       where: { senderId: userId },
       orderBy: { createdAt: 'desc' },
       take: 30,
@@ -349,11 +349,11 @@ export async function unwrapGift(
   id: string,
   now: Date = new Date(),
 ): Promise<{ itemId: string; itemName: string; message: string | null }> {
-  await prisma.scheduledGift.updateMany({
+  await db.scheduledGift.updateMany({
     where: { id, recipientId: userId, status: 'DELIVERED', unwrappedAt: null },
     data: { unwrappedAt: now },
   });
-  const gift = await prisma.scheduledGift.findFirst({
+  const gift = await db.scheduledGift.findFirst({
     where: { id, recipientId: userId, status: 'DELIVERED' },
     select: { itemId: true, message: true },
   });

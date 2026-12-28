@@ -9,7 +9,7 @@
  */
 
 import { blockedEitherWay } from '@/lib/moderation/user-block.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -23,7 +23,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function modeOf(ownerId: string): Promise<GuestbookMode> {
-  const row = await prisma.userProfile.findUnique({
+  const row = await db.userProfile.findUnique({
     where: { userId: ownerId },
     select: { guestbookMode: true },
   });
@@ -36,7 +36,7 @@ async function maySign(ownerId: string, viewerId: string | null, mode: Guestbook
   if (await blockedEitherWay(ownerId, viewerId)) return false;
   if (mode === 'everyone') return true;
   // 'following' = people the OWNER follows.
-  const follow = await prisma.follow.findUnique({
+  const follow = await db.follow.findUnique({
     where: { followerId_followingId: { followerId: ownerId, followingId: viewerId } },
     select: { id: true },
   });
@@ -48,7 +48,7 @@ export async function readGuestbook(
   viewerId: string | null,
   cursor: string | null,
 ): Promise<GuestbookPage | null> {
-  const owner = await prisma.user.findUnique({ where: { id: ownerId }, select: { id: true } });
+  const owner = await db.user.findUnique({ where: { id: ownerId }, select: { id: true } });
   if (!owner) return null;
   const isOwner = viewerId === ownerId;
   const mode = await modeOf(ownerId);
@@ -62,7 +62,7 @@ export async function readGuestbook(
   }
 
   const hiddenAuthors = await getHiddenAuthorIds(viewerId);
-  const rows = await prisma.guestbookEntry.findMany({
+  const rows = await db.guestbookEntry.findMany({
     where: {
       ownerId,
       ...(isOwner ? {} : { hiddenAt: null }),
@@ -109,14 +109,14 @@ export async function signGuestbook(
   if (!(await maySign(ownerId, authorId, mode))) {
     return { ok: false, code: 'GUESTBOOK_CLOSED' };
   }
-  const recent = await prisma.guestbookEntry.findFirst({
+  const recent = await db.guestbookEntry.findFirst({
     where: { authorId, ownerId, createdAt: { gt: new Date(now.getTime() - DAY_MS) } },
     select: { id: true },
   });
   if (recent) {
     return { ok: false, code: 'GUESTBOOK_DAILY_LIMIT' };
   }
-  const row = await prisma.guestbookEntry.create({
+  const row = await db.guestbookEntry.create({
     data: { ownerId, authorId, body },
     select: { id: true },
   });
@@ -143,12 +143,12 @@ export async function moderateEntry(
   action: 'hide' | 'unhide' | 'delete',
 ): Promise<boolean> {
   if (action === 'delete') {
-    const res = await prisma.guestbookEntry.deleteMany({
+    const res = await db.guestbookEntry.deleteMany({
       where: { id: entryId, authorId: callerId },
     });
     return res.count > 0;
   }
-  const res = await prisma.guestbookEntry.updateMany({
+  const res = await db.guestbookEntry.updateMany({
     where: { id: entryId, ownerId: callerId },
     data: { hiddenAt: action === 'hide' ? new Date() : null },
   });
@@ -156,7 +156,7 @@ export async function moderateEntry(
 }
 
 export async function setGuestbookMode(ownerId: string, mode: GuestbookMode): Promise<void> {
-  await prisma.userProfile.upsert({
+  await db.userProfile.upsert({
     where: { userId: ownerId },
     create: { userId: ownerId, guestbookMode: mode },
     update: { guestbookMode: mode },

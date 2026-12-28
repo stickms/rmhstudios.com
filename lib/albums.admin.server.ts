@@ -10,7 +10,7 @@
 
 import { nanoid } from '@/lib/toolbox/ids';
 import sharp from 'sharp';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { putObject, deleteObject } from '@/lib/storage/s3.server';
 import { purgeFromCdn } from '@/lib/storage/cdn.server';
 import { albumAssetKey } from '@/lib/storage/keys';
@@ -51,16 +51,16 @@ export function slugifyAlbum(title: string): string {
 /** First free slug: `base`, else `base-2`, `base-3`, … (DB-checked). */
 export async function uniqueAlbumSlug(title: string): Promise<string> {
   const base = slugifyAlbum(title);
-  if (!(await prisma.album.findUnique({ where: { slug: base }, select: { id: true } }))) return base;
+  if (!(await db.album.findUnique({ where: { slug: base }, select: { id: true } }))) return base;
   let n = 2;
-  while (await prisma.album.findUnique({ where: { slug: `${base}-${n}` }, select: { id: true } })) n++;
+  while (await db.album.findUnique({ where: { slug: `${base}-${n}` }, select: { id: true } })) n++;
   return `${base}-${n}`;
 }
 
 /** Existing slide with this idempotency key, if any (for retry-safe uploads). */
 async function existingByUploadKey(albumId: string, uploadKey?: string): Promise<SlideRecord | null> {
   if (!uploadKey) return null;
-  return (await prisma.albumSlide.findFirst({
+  return (await db.albumSlide.findFirst({
     where: { albumId, uploadKey },
     select: SLIDE_RECORD_SELECT,
   })) as SlideRecord | null;
@@ -88,7 +88,7 @@ type SlideData = {
  */
 async function commitSlide(data: SlideData): Promise<SlideRecord> {
   try {
-    return (await prisma.$transaction(async (tx) => {
+    return (await db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`album:${data.albumId}`}))`;
       const last = await tx.albumSlide.findFirst({
         where: { albumId: data.albumId },
@@ -236,40 +236,40 @@ async function removeKeys(keys: string[]): Promise<void> {
 
 /** Delete a single slide + its stored objects. Returns true if it existed. */
 export async function deleteSlide(albumId: string, slideId: string): Promise<boolean> {
-  const slide = await prisma.albumSlide.findFirst({
+  const slide = await db.albumSlide.findFirst({
     where: { id: slideId, albumId },
     select: { id: true, fullKey: true, srcKey: true, thumbKey: true },
   });
   if (!slide) return false;
   await removeKeys(slideKeys(slide));
-  await prisma.albumSlide.delete({ where: { id: slide.id } });
+  await db.albumSlide.delete({ where: { id: slide.id } });
   return true;
 }
 
 /** Delete an album, all its slides, and every stored object. */
 export async function deleteAlbum(albumId: string): Promise<boolean> {
-  const album = await prisma.album.findUnique({
+  const album = await db.album.findUnique({
     where: { id: albumId },
     select: { id: true, slides: { select: { fullKey: true, srcKey: true, thumbKey: true } } },
   });
   if (!album) return false;
   await removeKeys(album.slides.flatMap(slideKeys));
-  await prisma.album.delete({ where: { id: album.id } }); // cascades slide rows
+  await db.album.delete({ where: { id: album.id } }); // cascades slide rows
   return true;
 }
 
 /** Persist a new slide order (ids in their desired order) within one album. */
 export async function reorderSlides(albumId: string, orderedIds: string[]): Promise<void> {
-  await prisma.$transaction(
+  await db.$transaction(
     orderedIds.map((id, i) =>
-      prisma.albumSlide.updateMany({ where: { id, albumId }, data: { position: i } })
+      db.albumSlide.updateMany({ where: { id, albumId }, data: { position: i } })
     )
   );
 }
 
 /** Persist a new album order (album ids in their desired order). */
 export async function reorderAlbums(orderedIds: string[]): Promise<void> {
-  await prisma.$transaction(
-    orderedIds.map((id, i) => prisma.album.updateMany({ where: { id }, data: { position: i } }))
+  await db.$transaction(
+    orderedIds.map((id, i) => db.album.updateMany({ where: { id }, data: { position: i } }))
   );
 }

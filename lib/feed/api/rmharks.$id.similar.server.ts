@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadThread } from '@/lib/feed/audience.server';
 import { isLocked, mapRmharksWithBoundedReactions, rmharkIncludeLite } from '@/lib/feed/map-feed-item.server';
 import { rankSimilar, tokenize } from '@/lib/feed/similarity';
@@ -24,7 +24,7 @@ export const route = apiRoute('/api/rmharks/$id/similar', {
     similarPostsApi,
     { auth: 'optional', rateLimit: 'read', label: 'GET /api/rmharks/$id/similar' },
     async ({ params, userId }) => {
-      const source = await prisma.rMHark.findUnique({
+      const source = await db.rMHark.findUnique({
         where: { id: params.id },
         select: {
           userId: true,
@@ -60,7 +60,7 @@ export const route = apiRoute('/api/rmharks/$id/similar', {
       if (terms.length === 0) return Response.json(NONE);
 
       const hidden = await getHiddenAuthorIds(userId);
-      const candidates = await prisma.rMHark.findMany({
+      const candidates = await db.rMHark.findMany({
         where: {
           id: { not: params.id },
           deletedAt: null,

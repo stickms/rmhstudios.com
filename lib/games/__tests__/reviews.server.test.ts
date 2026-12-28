@@ -29,8 +29,8 @@ vi.mock('@/lib/cached.server', () => ({
   cached: (_k: string, _t: number, load: () => Promise<unknown>) => load(),
   invalidateCached: async () => {},
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     gameReview: {
       findMany: async () => [
         review('r1', 'pub', 5),

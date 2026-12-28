@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Synapse Storm's match rows keep their numbers for the other players' history but lose the member's name and id.
  * `SSPlayerMatch`, `SSLobbyMember` and `SSLobby.hostUserId` have no `User` relation, so this test is the record of
- * their erasure. The fake is an in-memory database; its updates are lazy (run by `$transaction`), like Prisma's.
+ * their erasure. The fake is an in-memory database; its updates are lazy (run by `$transaction`), like the query layer's.
  */
 
 interface Seat {
@@ -28,9 +28,9 @@ const db = vi.hoisted(() => ({
 type Op = { run: () => number; sql: string; values: unknown[] };
 
 // The operations are three set-based raw UPDATEs. The fake keeps each one's SQL text and values (asserted below) and
-// applies the same rule to the in-memory rows when run, lazily like Prisma's `$transaction` operations.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+// applies the same rule to the in-memory rows when run, lazily like the query layer's `$transaction` operations.
+vi.mock('@/lib/db.server', () => ({
+  db: {
     $executeRaw: (strings: TemplateStringsArray, ...values: unknown[]): Op => {
       const sql = strings.join('?');
       const table = /^UPDATE "(\w+)"/.exec(sql)![1];

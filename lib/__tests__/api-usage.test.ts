@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     apiUsageDaily: {
       upsert: vi.fn().mockResolvedValue({
         id: 'u1',
@@ -11,11 +11,11 @@ vi.mock('@/lib/prisma.server', () => ({
   },
 }));
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordUsage, flushUsage, getKeyUsage, utcDayKey } from '@/lib/api/usage.server';
 
-const upsert = vi.mocked(prisma.apiUsageDaily.upsert);
-const findMany = vi.mocked(prisma.apiUsageDaily.findMany);
+const upsert = vi.mocked(db.apiUsageDaily.upsert);
+const findMany = vi.mocked(db.apiUsageDaily.findMany);
 
 /**
  * Usage accounting is buffered so it adds no write to the API's hot path. That

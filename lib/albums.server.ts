@@ -9,7 +9,7 @@
  * the carousel viewer + library cards already consume.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { albumAssetUrl } from '@/lib/storage/keys';
 import type { Album, AlbumSlide } from '@/lib/albums';
 
@@ -95,7 +95,7 @@ function mapAlbum(a: AlbumRow): Album {
  * populated) are hidden from the public grid; admins manage them in the panel.
  */
 export async function listAlbums(): Promise<Album[]> {
-  const rows = (await prisma.album.findMany({
+  const rows = (await db.album.findMany({
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     select: ALBUM_SELECT,
   })) as AlbumRow[];
@@ -104,7 +104,7 @@ export async function listAlbums(): Promise<Album[]> {
 
 /** A single album by slug for the carousel viewer, or null if missing/empty. */
 export async function getAlbumBySlug(slug: string): Promise<Album | null> {
-  const row = (await prisma.album.findUnique({
+  const row = (await db.album.findUnique({
     where: { slug },
     select: ALBUM_SELECT,
   })) as AlbumRow | null;

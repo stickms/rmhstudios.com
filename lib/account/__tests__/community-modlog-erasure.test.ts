@@ -12,7 +12,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -33,8 +33,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -42,7 +42,7 @@ import { anonymizeAccount } from '@/lib/account/deletion.server';
 describe('anonymizeAccount (community moderation log)', () => {
   it('nulls the member as actor and as target, and never deletes the rows', async () => {
     await anonymizeAccount('user-1');
-    const ops = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const ops = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const mine = ops.filter((o) => o.model === 'communityModAction');
     expect(mine.map((o) => o.method).sort()).toEqual(['updateMany', 'updateMany']);
     expect(mine.map((o) => o.args)).toEqual(
@@ -69,7 +69,7 @@ describe('anonymizeAccount (community moderation log)', () => {
 
   it('leaves the moderator-written reason and rule untouched', async () => {
     await anonymizeAccount('user-2');
-    const calls = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls;
+    const calls = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls;
     const ops = calls[calls.length - 1]![0] as Op[];
     for (const o of ops.filter((x) => x.model === 'communityModAction')) {
       const data = (

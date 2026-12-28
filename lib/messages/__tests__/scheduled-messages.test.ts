@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Scheduled messages (s03-12): ownership, the 20-pending cap, delivery that
- * re-runs every check, and a cron that cannot send twice. Prisma is a small
+ * re-runs every check, and a cron that cannot send twice. The database is a small
  * in-memory fake; the send functions are mocked so the tests see exactly what
  * the cron hands them.
  */
@@ -67,9 +67,9 @@ vi.mock('@/lib/messages/requests.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
-    $transaction: async (cb: (tx: unknown) => unknown) => cb((await import('@/lib/prisma.server')).prisma),
+vi.mock('@/lib/db.server', () => ({
+  db: {
+    $transaction: async (cb: (tx: unknown) => unknown) => cb((await import('@/lib/db.server')).db),
     $executeRaw: async () => 1,
     userBlock: {
       findFirst: async ({

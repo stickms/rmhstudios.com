@@ -1,5 +1,5 @@
 /**
- * Responsible play (W8) — the enforcement, bound to a caller-supplied Prisma
+ * Responsible play (W8) — the enforcement, bound to a caller-supplied the database
  * client.
  *
  * Same split, and the same reason, as `ledger-core.ts`: the casino tables live

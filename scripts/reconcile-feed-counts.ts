@@ -24,12 +24,12 @@
  * removed (rewrite R0-T7).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 async function main() {
   const startedAt = Date.now();
 
-  const corrected = await prisma.$executeRawUnsafe(`
+  const corrected = await db.$executeRawUnsafe(`
     UPDATE "rmheet" r SET
       "likeCount"    = c.likes,
       "commentCount" = c.comments,
@@ -59,5 +59,5 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await db.$disconnect();
   });

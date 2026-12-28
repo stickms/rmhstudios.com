@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const COHORT_WEEKS = 12;
 
@@ -16,8 +16,8 @@ export async function computeCohortRetention(): Promise<number> {
   // and can legitimately outrun the web tier's DATABASE_STATEMENT_TIMEOUT_MS
   // (this is reachable from the admin "recompute" route). Lift the cap for these
   // two read-only statements only; the interactive transaction needs an explicit
-  // timeout too, because Prisma's default is 5s.
-  const { sizes, active } = await prisma.$transaction(
+  // timeout too, because the query layer's default is 5s.
+  const { sizes, active } = await db.$transaction(
     async (tx) => {
       await tx.$executeRaw`SET LOCAL statement_timeout = 120000`;
       const sizes = await tx.$queryRaw<{ cw: Date; size: bigint }[]>`
@@ -59,15 +59,15 @@ export async function computeCohortRetention(): Promise<number> {
       });
     }
   }
-  await prisma.$transaction([
-    prisma.cohortRetention.deleteMany({ where: { cohortWeek: { gte: start } } }),
-    prisma.cohortRetention.createMany({ data: rows }),
+  await db.$transaction([
+    db.cohortRetention.deleteMany({ where: { cohortWeek: { gte: start } } }),
+    db.cohortRetention.createMany({ data: rows }),
   ]);
   return rows.length;
 }
 
 export async function getCohortRetention() {
-  const rows = await prisma.cohortRetention.findMany({
+  const rows = await db.cohortRetention.findMany({
     orderBy: [{ cohortWeek: 'desc' }, { weeksLater: 'asc' }],
     take: (COHORT_WEEKS + 1) * (COHORT_WEEKS + 1),
   });

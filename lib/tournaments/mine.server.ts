@@ -11,7 +11,7 @@
  * cursor never repeats or skips a row. The hosted half reads `tournament_createdById_createdAt_idx` and the entered half
  * `tournament_entrant_userId_idx` (both added with this feature: without them each half seq-scanned its table).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getWagerGame } from '@/lib/wager/eligible-games';
 import { decodeTimeCursor, encodeTimeCursor, type TimeCursor } from '@/lib/api/v1/tournaments-schema';
 import type { Db } from '@/lib/db';
@@ -62,7 +62,7 @@ export async function listMyTournaments(
   userId: string,
   rawCursor: string | null | undefined,
   limit: number = MINE_PAGE_SIZE,
-  db: DbHandle = prisma,
+  tx: DbHandle = db,
 ): Promise<MyTournamentsPage | 'invalid_cursor'> {
   const cursor = rawCursor ? decodeTimeCursor(rawCursor) : null;
   if (rawCursor && !cursor) return 'invalid_cursor';
@@ -71,7 +71,7 @@ export async function listMyTournaments(
 
   const [entries, hosted] = await Promise.all([
     // A cancelled tournament the member only entered was refunded: it is not a result, so it is left out.
-    db.tournamentEntrant.findMany({
+    tx.tournamentEntrant.findMany({
       where: { userId, tournament: { status: { not: 'CANCELLED' }, ...before } },
       select: {
         placement: true,
@@ -80,7 +80,7 @@ export async function listMyTournaments(
       orderBy: [{ tournament: { createdAt: 'desc' } }, { tournamentId: 'desc' }],
       take,
     }),
-    db.tournament.findMany({
+    tx.tournament.findMany({
       where: { createdById: userId, ...before },
       include: COUNT,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -110,7 +110,7 @@ export async function listMyTournaments(
   // The page's payouts in one read: `userId` is a plain column, so it is filtered by value.
   const ids = page.map((p) => p.t.id);
   const payoutRows = ids.length
-    ? await db.tournamentPayout.findMany({
+    ? await tx.tournamentPayout.findMany({
         where: { tournamentId: { in: ids }, userId },
         select: { tournamentId: true, amountCoins: true },
       })
@@ -153,9 +153,9 @@ export interface MyTournamentsExport {
 }
 
 /** The member's entries (tournament, game, placement, joined, prize), the tournaments they hosted and their payouts. */
-export async function exportMyTournaments(userId: string, db: DbHandle = prisma): Promise<MyTournamentsExport> {
+export async function exportMyTournaments(userId: string, tx: DbHandle = db): Promise<MyTournamentsExport> {
   const [entries, hosted, payouts] = await Promise.all([
-    db.tournamentEntrant.findMany({
+    tx.tournamentEntrant.findMany({
       where: { userId },
       select: {
         placement: true,
@@ -165,13 +165,13 @@ export async function exportMyTournaments(userId: string, db: DbHandle = prisma)
       orderBy: [{ joinedAt: 'desc' }, { id: 'desc' }],
       take: EXPORT_CAP,
     }),
-    db.tournament.findMany({
+    tx.tournament.findMany({
       where: { createdById: userId },
       select: { id: true, name: true, gameId: true, status: true, createdAt: true },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: EXPORT_CAP,
     }),
-    db.tournamentPayout.findMany({
+    tx.tournamentPayout.findMany({
       where: { userId },
       select: { tournamentId: true, placement: true, amountCoins: true, createdAt: true },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

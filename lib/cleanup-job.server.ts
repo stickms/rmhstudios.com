@@ -10,7 +10,7 @@
  * `retryLimit: 0`: `runCleanup` catches every sub-task's error itself, and a retry of a sweep that
  * died mid-way would only run into the next night's tick anyway.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { runCleanup, cleanupOptionsFromEnv } from '@/lib/cleanup.server';
 
 export const CLEANUP_QUEUE = 'ops.data-cleanup';
@@ -22,7 +22,7 @@ export const VIBE_LAUNCH_RETENTION_MS = 30 * 60 * 1000;
 export async function runCleanupTick(): Promise<void> {
   try {
     const result = await runCleanup(
-      prisma,
+      db,
       cleanupOptionsFromEnv((line) => console.warn(`[cleanup] ${line}`)),
     );
     console.warn(
@@ -32,7 +32,7 @@ export async function runCleanupTick(): Promise<void> {
     console.error('[cleanup] run failed:', error);
   }
   try {
-    await prisma.discordVibeLaunch.deleteMany({
+    await db.discordVibeLaunch.deleteMany({
       where: { createdAt: { lt: new Date(Date.now() - VIBE_LAUNCH_RETENTION_MS) } },
     });
   } catch (error) {

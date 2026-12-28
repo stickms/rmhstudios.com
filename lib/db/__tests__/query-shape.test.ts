@@ -318,7 +318,7 @@ describe('shapeChecked', () => {
     expect((db as Record<string, unknown>).ladderJob).toBeUndefined();
   });
 
-  it('refuses an operation Prisma does not have and a model that does not exist', () => {
+  it('refuses an operation the query layer does not have and a model that does not exist', () => {
     const db = shapeChecked({ sliceRun: { findAll: rows }, notAModel: { findMany: rows } });
     expect(() => db.sliceRun.findAll()).toThrow(/unknown operation/);
     expect(() => db.notAModel).toThrow(/unknown model "notAModel"/);

@@ -7,7 +7,7 @@
  * missing from storage right now. A non-durable backend or a list of missing
  * objects is the smoking gun for uploads that "work, then 404 later".
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { s3Configured, objectExists, getBucket } from '@/lib/storage/s3.server';
 
 export type StorageHealth = {
@@ -25,7 +25,7 @@ type DocRow = { slug: string; title: string; pdfKey: string | null };
 
 export async function getLibraryStorageHealth(): Promise<StorageHealth> {
   const durable = s3Configured();
-  const docs = (await prisma.libraryDocument.findMany({
+  const docs = (await db.libraryDocument.findMany({
     select: { slug: true, title: true, pdfKey: true },
     orderBy: { createdAt: 'desc' },
     take: CHECK_CAP,

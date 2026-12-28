@@ -10,7 +10,7 @@
  */
 
 import type { FeedItem } from '@/lib/feed-types';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canViewPost, audienceWhereExact, communityVisibleWhere } from '@/lib/feed/audience.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { decodeCursor, encodeCursor, keysetWhere } from '@/lib/feed/cursor';
@@ -27,7 +27,7 @@ export async function listQuotes(
   viewerId: string | null,
   cursorToken: string | null,
 ): Promise<QuotesPage | null> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id: postId },
     select: { userId: true, audience: true, communityId: true, deletedAt: true },
   });
@@ -44,7 +44,7 @@ export async function listQuotes(
     AND: [audienceWhereExact(viewerId)],
   };
 
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: {
       originalId: postId,
       ...visible,
@@ -59,7 +59,7 @@ export async function listQuotes(
 
   // Quotes of the quotes on this page — one bounded query for the whole page.
   const nestedRows = pageRows.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         where: { originalId: { in: pageRows.map((r) => r.id) }, ...visible },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: QUOTES_PAGE * QUOTES_NESTED_PER_PARENT,

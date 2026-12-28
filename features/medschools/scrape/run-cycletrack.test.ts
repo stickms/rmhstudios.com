@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { schoolUrl } from './adapters/cycletrack';
 import { runCycletrack } from './run-cycletrack';
-import { createFakeHost, createFakePrisma, loadFixture } from './test-support';
+import { createFakeHost, createFakeDb, loadFixture } from './test-support';
 import type { Logger } from './types';
 
 const log: Logger = {
@@ -36,7 +36,7 @@ function setup(
     fixture: string;
   }> = [],
 ) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   const all = [...SCHOOLS, ...extra];
   for (const s of all) {
     fake.tables.medSchool!.push({
@@ -77,7 +77,7 @@ describe('runCycletrack', () => {
     const { host, requested } = createFakeHost(s.routes);
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host,
         shouldStop: () => false,
         log,
@@ -106,7 +106,7 @@ describe('runCycletrack', () => {
     const s = setup();
     await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(s.routes).host,
         shouldStop: () => false,
         log,
@@ -119,7 +119,7 @@ describe('runCycletrack', () => {
     const second = createFakeHost(s.routes);
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: second.host,
         shouldStop: () => false,
         log,
@@ -143,7 +143,7 @@ describe('runCycletrack', () => {
     const s = setup();
     await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(s.routes).host,
         shouldStop: () => false,
         log,
@@ -157,7 +157,7 @@ describe('runCycletrack', () => {
     const before = counts(s.tables);
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(s.routes).host,
         shouldStop: () => false,
         log,
@@ -175,7 +175,7 @@ describe('runCycletrack', () => {
     const s = setup();
     await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(s.routes).host,
         shouldStop: () => false,
         log,
@@ -197,7 +197,7 @@ describe('runCycletrack', () => {
     const s = setup();
     await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(s.routes).host,
         shouldStop: () => false,
         log,
@@ -222,7 +222,7 @@ describe('runCycletrack', () => {
     const n = misses.length;
     await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(s.routes).host,
         shouldStop: () => false,
         log,
@@ -240,7 +240,7 @@ describe('runCycletrack', () => {
     let calls = 0;
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(s.routes).host,
         shouldStop: () => ++calls > 1,
         log,
@@ -267,7 +267,7 @@ describe('runCycletrack', () => {
     const { host, requested } = createFakeHost(s.routes);
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host,
         shouldStop: () => false,
         log,
@@ -295,7 +295,7 @@ describe('runCycletrack', () => {
     const { host, requested } = createFakeHost(s.routes);
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host,
         shouldStop: () => false,
         log,
@@ -313,7 +313,7 @@ describe('runCycletrack', () => {
     const s = setup();
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(() => null).host,
         shouldStop: () => false,
         log,
@@ -331,7 +331,7 @@ describe('runCycletrack', () => {
     s.routes['/explorer/first'] = CHALLENGE;
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(s.routes).host,
         shouldStop: () => false,
         log,
@@ -356,7 +356,7 @@ describe('runCycletrack', () => {
     ]);
     s.routes[schoolUrl('Zzz Fourth')] = null;
     const deps = (host: ReturnType<typeof createFakeHost>['host']) => ({
-      prisma: s.prisma,
+      db: s.db,
       host,
       shouldStop: () => false,
       log,
@@ -389,7 +389,7 @@ describe('runCycletrack', () => {
     s.routes[schoolUrl('Zzz Fourth')] = null;
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: createFakeHost(s.routes).host,
         shouldStop: () => false,
         log,
@@ -404,13 +404,13 @@ describe('runCycletrack', () => {
 
   it('returns a FAILED summary instead of throwing when the run row cannot be created', async () => {
     const s = setup();
-    s.prisma.medSourceRun.create = async () => {
+    s.db.medSourceRun.create = async () => {
       throw new Error('db down');
     };
     const { host, requested } = createFakeHost(s.routes);
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host,
         shouldStop: () => false,
         log,
@@ -423,7 +423,7 @@ describe('runCycletrack', () => {
     expect(requested).toHaveLength(0);
   });
   const deps = (s: ReturnType<typeof setup>, host: ReturnType<typeof createFakeHost>['host']) => ({
-    prisma: s.prisma,
+    db: s.db,
     host,
     shouldStop: () => false,
     log,
@@ -532,7 +532,7 @@ describe('runCycletrack', () => {
     const { host, requested } = createFakeHost(s.routes);
     const r = await runCycletrack(
       {
-        prisma: s.prisma,
+        db: s.db,
         host,
         shouldStop: () => false,
         log,

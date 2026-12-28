@@ -31,7 +31,7 @@ vi.mock('@/lib/moderation.server', () => ({
   getBlockedAuthorIds: vi.fn(async () => h.blocked),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const all = () => h.comments as Comment[];
   const client = {
@@ -72,7 +72,7 @@ vi.mock('@/lib/prisma.server', async () => {
       }),
     },
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 import {
@@ -179,10 +179,10 @@ describe('what the queue and Your reports show', () => {
   });
 
   it('leaves out a comment on a market the reporter can no longer see, but not for its creator', async () => {
-    const { prisma } = await import('@/lib/prisma.server');
+    const { db } = await import('@/lib/db.server');
     expect(await predictionCommentTargets('reporter', ['c1', 'c2'])).toEqual([expect.objectContaining({ id: 'c1' })]);
     // The filter is in the query itself (one read, no per-comment market lookup), and names the viewer as creator.
-    expect(vi.mocked(prisma.predictionComment.findMany).mock.lastCall?.[0]?.where).toMatchObject({
+    expect(vi.mocked(db.predictionComment.findMany).mock.lastCall?.[0]?.where).toMatchObject({
       prediction: { OR: [{ status: { notIn: ['PENDING', 'DENIED'] } }, { creatorId: 'reporter' }] },
     });
     const ids = (await predictionCommentTargets('maker', ['c1', 'c2'])).map((c) => c.id);

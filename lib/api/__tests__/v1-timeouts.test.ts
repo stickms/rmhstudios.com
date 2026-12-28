@@ -14,8 +14,8 @@ const h = vi.hoisted(() => ({
   createComment: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     featureRestriction: {
       findMany: async (args: { where: { userId: string } }) =>
         h.rows

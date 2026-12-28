@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auditRows = vi.hoisted(() => ({ rows: [] as { action: string; targetId: string; createdAt: Date }[] }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     adminAuditLog: {
       findFirst: vi.fn(
         async ({ where }: { where: { action: string; targetId: string; createdAt: { gte: Date } } }) =>

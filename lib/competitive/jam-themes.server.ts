@@ -8,7 +8,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import type { PgBoss } from 'pg-boss';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { ERROR_CODES, type ErrorCode } from '@/lib/errors/codes';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
@@ -31,7 +31,7 @@ const VOTER_PAGE = 200;
 export const candidatesLockKey = (jamId: string) => `jam-theme-candidates:${jamId}`;
 export const voteLockKey = (jamId: string, userId: string) => `jam-theme-vote:${jamId}:${userId}`;
 
-type DbHandle = Db.Tx | typeof prisma;
+type DbHandle = Db.Tx | typeof db;
 
 /** A banned member's marks are not counted (a deleted account is a ban tombstone, and its votes are erased). */
 function notBanned(now: Date): Db.Where<'user'> {
@@ -50,8 +50,8 @@ function notBanned(now: Date): Db.Where<'user'> {
 }
 
 /** One grouped query: marks per candidate of a jam, banned voters filtered out. */
-export async function countMarks(db: DbHandle, jamId: string, now: Date): Promise<Map<string, number>> {
-  const grouped = await db.gameJamThemeVote.groupBy({
+export async function countMarks(client: DbHandle, jamId: string, now: Date): Promise<Map<string, number>> {
+  const grouped = await client.gameJamThemeVote.groupBy({
     by: ['candidateId'],
     where: {
       jamId,
@@ -64,8 +64,8 @@ export async function countMarks(db: DbHandle, jamId: string, now: Date): Promis
   return new Map(grouped.map((g) => [g.candidateId, g._count._all]));
 }
 
-async function listCandidates(db: DbHandle, jamId: string) {
-  return db.gameJamThemeCandidate.findMany({
+async function listCandidates(client: DbHandle, jamId: string) {
+  return client.gameJamThemeCandidate.findMany({
     where: {
       jamId,
     },
@@ -81,10 +81,10 @@ async function listCandidates(db: DbHandle, jamId: string) {
 }
 
 /** The winning candidate of a jam right now (count, then listing order). */
-export async function computeWinner(db: DbHandle, jamId: string, now: Date) {
-  const candidates = await listCandidates(db, jamId);
+export async function computeWinner(client: DbHandle, jamId: string, now: Date) {
+  const candidates = await listCandidates(client, jamId);
   if (candidates.length === 0) return null;
-  const id = winnerOf(candidates, await countMarks(db, jamId, now));
+  const id = winnerOf(candidates, await countMarks(client, jamId, now));
   return candidates.find((c) => c.id === id) ?? null;
 }
 
@@ -109,7 +109,7 @@ export async function effectiveThemes(
     jams
       .filter((j) => j.themeVoting && !j.themeResolvedAt && j.startsAt.getTime() <= now.getTime())
       .map(async (j) => {
-        const w = await computeWinner(prisma, j.id, now);
+        const w = await computeWinner(db, j.id, now);
         if (w) out.set(j.id, w.text);
       }),
   );
@@ -133,7 +133,7 @@ export async function themeVoteView(
   viewerId: string | null,
   now: Date = new Date(),
 ): Promise<JamThemeVoteView | null> {
-  const jam = await prisma.gameJam.findUnique({
+  const jam = await db.gameJam.findUnique({
     where: {
       slug,
     },
@@ -156,9 +156,9 @@ export async function themeVoteView(
       locked: false,
     };
   }
-  const candidates = await listCandidates(prisma, jam.id);
+  const candidates = await listCandidates(db, jam.id);
   const started = phase === 'closed';
-  const counts = started ? await countMarks(prisma, jam.id, now) : null;
+  const counts = started ? await countMarks(db, jam.id, now) : null;
   let winnerId: string | null = null;
   if (started) {
     // After resolution the stored theme is the answer (a later ban must not change it); before it, compute.
@@ -168,7 +168,7 @@ export async function themeVoteView(
   }
   const mine = viewerId
     ? (
-        await prisma.gameJamThemeVote.findMany({
+        await db.gameJamThemeVote.findMany({
           where: {
             jamId: jam.id,
             userId: viewerId,
@@ -182,7 +182,7 @@ export async function themeVoteView(
   // Whether any mark exists is itself a hint before the start, so it is only reported once the jam has started.
   const locked =
     started &&
-    (await prisma.gameJamThemeVote.count({
+    (await db.gameJamThemeVote.count({
       where: {
         jamId: jam.id,
       },
@@ -232,7 +232,7 @@ export async function castVotes(
       error: 'You can mark up to 3 themes',
       status: 400,
     };
-  const found = await prisma.gameJam.findUnique({
+  const found = await db.gameJam.findUnique({
     where: {
       slug,
     },
@@ -246,7 +246,7 @@ export async function castVotes(
       error: 'Jam not found',
       status: 404,
     };
-  return prisma.$transaction(
+  return db.$transaction(
     async (
       tx,
     ): Promise<
@@ -364,7 +364,7 @@ export async function setCandidates(adminId: string, slug: string, raw: readonly
       error: CANDIDATE_PROBLEM_MESSAGE[valid.problem],
       status: 400,
     };
-  const found = await prisma.gameJam.findUnique({
+  const found = await db.gameJam.findUnique({
     where: {
       slug,
     },
@@ -378,7 +378,7 @@ export async function setCandidates(adminId: string, slug: string, raw: readonly
       error: 'Jam not found',
       status: 404,
     };
-  return prisma.$transaction(async (tx): Promise<ThemeOutcome> => {
+  return db.$transaction(async (tx): Promise<ThemeOutcome> => {
     await lockKey(tx, candidatesLockKey(found.id));
     const jam = await tx.gameJam.findUnique({
       where: {
@@ -457,7 +457,7 @@ async function notifyVoters(
 ): Promise<void> {
   let after: string | undefined;
   for (;;) {
-    const page = await prisma.gameJamThemeVote.findMany({
+    const page = await db.gameJamThemeVote.findMany({
       where: {
         jamId: jam.id,
         user: notBanned(now),
@@ -501,7 +501,7 @@ async function notifyVoters(
  * `themeResolvedAt` in one statement), so concurrent runs resolve and notify a jam once. Returns the claimed count.
  */
 export async function resolveDueThemes(now: Date = new Date()): Promise<number> {
-  const due = await prisma.gameJam.findMany({
+  const due = await db.gameJam.findMany({
     where: {
       themeVoting: true,
       themeResolvedAt: null,
@@ -522,9 +522,9 @@ export async function resolveDueThemes(now: Date = new Date()): Promise<number> 
   });
   let claimed = 0;
   for (const jam of due) {
-    const winner = await computeWinner(prisma, jam.id, now);
+    const winner = await computeWinner(db, jam.id, now);
     const theme = winner?.text ?? jam.theme;
-    const { count } = await prisma.gameJam.updateMany({
+    const { count } = await db.gameJam.updateMany({
       where: {
         id: jam.id,
         themeResolvedAt: null,
@@ -560,7 +560,7 @@ export async function registerJamThemeCron(boss: PgBoss): Promise<void> {
 /** Account deletion: the member's marks go (anonymisation never fires the cascade). */
 export function jamThemeErasureOps(userId: string) {
   return [
-    prisma.gameJamThemeVote.deleteMany({
+    db.gameJamThemeVote.deleteMany({
       where: {
         userId,
       },
@@ -570,7 +570,7 @@ export function jamThemeErasureOps(userId: string) {
 
 /** The account export: the jams and themes the member marked. */
 export async function exportJamThemeVotes(userId: string) {
-  const rows = await prisma.gameJamThemeVote.findMany({
+  const rows = await db.gameJamThemeVote.findMany({
     where: {
       userId,
     },

@@ -2,7 +2,7 @@ import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/communities/communities.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { getCommunityBySlug, getRole, canModerate } from '@/lib/communities/access.server';
 import { createAnnouncementBody } from '@/lib/communities/communities-schema';
@@ -24,7 +24,7 @@ export const route = apiRoute('/api/communities/$slug/announcements', {
         const role = session ? await getRole(community.id, session.user.id) : null;
         if (!role) return Response.json({ error: 'Not found' }, { status: 404 });
       }
-      const announcements = await prisma.communityAnnouncement.findMany({
+      const announcements = await db.communityAnnouncement.findMany({
         where: { communityId: community.id },
         orderBy: { createdAt: 'desc' },
         take: 20,
@@ -61,7 +61,7 @@ export const route = apiRoute('/api/communities/$slug/announcements', {
       if (!canModerate(role))
         return Response.json({ ...refusalBody('COMMUNITY_ANNOUNCE_MODS_ONLY') }, { status: 403 });
 
-      const created = await prisma.$transaction(async (tx) => {
+      const created = await db.$transaction(async (tx) => {
         const row = await tx.communityAnnouncement.create({
           data: { communityId: community.id, authorId: session.user.id, body: body.body },
           select: {

@@ -8,7 +8,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { userChipSelect } from '@/lib/user-display';
@@ -106,7 +106,7 @@ function specFromBody(body: CreateRecurringBody): RecurrenceSpec {
 
 /** Templates are visible to the community's moderators only: the caller has passed `requireMod`. */
 export async function listRecurring(communityId: string): Promise<RecurringThreadDTO[]> {
-  const rows = await prisma.communityRecurringThread.findMany({
+  const rows = await db.communityRecurringThread.findMany({
     where: {
       communityId,
     },
@@ -164,7 +164,7 @@ export async function createRecurring(args: {
   await assertFlair(communityId, body.flairId);
   const spec = specFromBody(body);
   const now = (args.now ?? new Date()).getTime();
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     await lockKey(tx, lockOf(communityId));
     await assertRoom(tx, communityId);
     const created = await tx.communityRecurringThread.create({
@@ -221,7 +221,7 @@ export async function updateRecurring(args: {
   const now = (args.now ?? new Date()).getTime();
   const full = 'title' in args.body ? args.body : null;
   if (full) await assertFlair(communityId, full.flairId);
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     await lockKey(tx, lockOf(communityId));
     const current = await tx.communityRecurringThread.findFirst({
       where: {
@@ -297,7 +297,7 @@ export async function updateRecurring(args: {
 
 export async function deleteRecurring(args: { communityId: string; id: string; actorId: string }): Promise<void> {
   const { communityId, id, actorId } = args;
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const current = await tx.communityRecurringThread.findFirst({
       where: {
         id,
@@ -342,7 +342,7 @@ export type OccurrenceResult =
  * caller's job and happens before this runs; nothing here touches the schedule.
  */
 export async function postOccurrence(row: Row, now: Date): Promise<OccurrenceResult> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: {
       id: row.communityId,
     },
@@ -357,7 +357,7 @@ export async function postOccurrence(row: Row, now: Date): Promise<OccurrenceRes
     };
 
   const [member, author] = await Promise.all([
-    prisma.communityMember.findUnique({
+    db.communityMember.findUnique({
       where: {
         communityId_userId: {
           communityId: row.communityId,
@@ -368,7 +368,7 @@ export async function postOccurrence(row: Row, now: Date): Promise<OccurrenceRes
         role: true,
       },
     }),
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: {
         id: row.createdById,
       },
@@ -418,7 +418,7 @@ export async function postOccurrence(row: Row, now: Date): Promise<OccurrenceRes
       reason: 'held_by_automod',
     };
 
-  const draft = await prisma.scheduledPost.create({
+  const draft = await db.scheduledPost.create({
     data: {
       userId: row.createdById,
       content,
@@ -432,7 +432,7 @@ export async function postOccurrence(row: Row, now: Date): Promise<OccurrenceRes
   } finally {
     if (!postId) {
       // A sanction landed in between (or publishing failed): never leave the row in the moderator's drafts.
-      await prisma.scheduledPost
+      await db.scheduledPost
         .deleteMany({
           where: {
             id: draft.id,
@@ -449,7 +449,7 @@ export async function postOccurrence(row: Row, now: Date): Promise<OccurrenceRes
     };
 
   if (row.flairId) {
-    await prisma.communityPostFlair
+    await db.communityPostFlair
       .upsert({
         where: {
           postId,
@@ -464,7 +464,7 @@ export async function postOccurrence(row: Row, now: Date): Promise<OccurrenceRes
       })
       .catch((e: unknown) => console.error('[recurring] flair error:', e));
   }
-  await prisma.communityRecurringThread.updateMany({
+  await db.communityRecurringThread.updateMany({
     where: {
       id: row.id,
     },
@@ -488,7 +488,7 @@ export async function pauseRecurring(
   row: Pick<Row, 'id' | 'communityId' | 'title'>,
   reason: PauseReason,
 ): Promise<boolean> {
-  const { count } = await prisma.communityRecurringThread.updateMany({
+  const { count } = await db.communityRecurringThread.updateMany({
     where: {
       id: row.id,
       active: true,
@@ -504,7 +504,7 @@ export async function pauseRecurring(
   if (count !== 1) return false;
   try {
     const [community, mods] = await Promise.all([
-      prisma.community.findUnique({
+      db.community.findUnique({
         where: {
           id: row.communityId,
         },
@@ -513,7 +513,7 @@ export async function pauseRecurring(
           slug: true,
         },
       }),
-      prisma.communityMember.findMany({
+      db.communityMember.findMany({
         where: {
           communityId: row.communityId,
           role: {
@@ -571,7 +571,7 @@ export function notPostedRecently(now: Date) {
  * schedule stays where it was. Losing the claim is `409 just_posted`; a failed post puts both columns back.
  */
 export async function postRecurringNow(args: { communityId: string; id: string; now?: Date }): Promise<string> {
-  const row = await prisma.communityRecurringThread.findFirst({
+  const row = await db.communityRecurringThread.findFirst({
     where: {
       id: args.id,
       communityId: args.communityId,
@@ -585,7 +585,7 @@ export async function postRecurringNow(args: { communityId: string; id: string; 
   if (dueSoon && row.active) {
     // The due occurrence: take it from the cron in one update (only while `nextAt` is still the value we read).
     claimed = (
-      await prisma.communityRecurringThread.updateMany({
+      await db.communityRecurringThread.updateMany({
         where: {
           id: row.id,
           communityId: args.communityId,
@@ -604,7 +604,7 @@ export async function postRecurringNow(args: { communityId: string; id: string; 
   if (claimed !== 1) {
     // Not due soon (or the cron moved it first): claim `lastPostedAt` alone. Whoever got there first made this fail.
     claimed = (
-      await prisma.communityRecurringThread.updateMany({
+      await db.communityRecurringThread.updateMany({
         where: {
           id: row.id,
           communityId: args.communityId,
@@ -619,7 +619,7 @@ export async function postRecurringNow(args: { communityId: string; id: string; 
   if (claimed !== 1) throw new RecurringError(409, 'just_posted', 'This thread was posted a moment ago');
   // Give the claim back unless the post went out: only while the row still carries our claim.
   const release = () =>
-    prisma.communityRecurringThread
+    db.communityRecurringThread
       .updateMany({
         where: {
           id: row.id,
@@ -649,7 +649,7 @@ export async function postRecurringNow(args: { communityId: string; id: string; 
 /** Account deletion: the templates the member authored. */
 export async function recurringThreadErasureOps(userId: string) {
   // A pre-step outside the transaction: which communities have the member's templates, and who owns them.
-  const mine = await prisma.communityRecurringThread.findMany({
+  const mine = await db.communityRecurringThread.findMany({
     where: {
       createdById: userId,
     },
@@ -661,7 +661,7 @@ export async function recurringThreadErasureOps(userId: string) {
   const communityIds = Array.isArray(mine) ? mine.map((m) => m.communityId) : [];
   const communities =
     communityIds.length > 0
-      ? await prisma.community.findMany({
+      ? await db.community.findMany({
           where: {
             id: {
               in: communityIds,
@@ -676,7 +676,7 @@ export async function recurringThreadErasureOps(userId: string) {
   const reassign = (Array.isArray(communities) ? communities : []).filter((c) => c.createdById !== userId);
   return [
     // First, every template of theirs stops posting, whatever happens to it next.
-    prisma.communityRecurringThread.updateMany({
+    db.communityRecurringThread.updateMany({
       where: {
         createdById: userId,
       },
@@ -687,7 +687,7 @@ export async function recurringThreadErasureOps(userId: string) {
     }),
     // De-identified: handed to the community owner and paused, so nothing posts under their name until a moderator saves it.
     ...reassign.map((c) =>
-      prisma.communityRecurringThread.updateMany({
+      db.communityRecurringThread.updateMany({
         where: {
           createdById: userId,
           communityId: c.id,
@@ -700,7 +700,7 @@ export async function recurringThreadErasureOps(userId: string) {
       }),
     ),
     // What is left (the member owned the community, or it has no owner) goes.
-    prisma.communityRecurringThread.deleteMany({
+    db.communityRecurringThread.deleteMany({
       where: {
         createdById: userId,
       },
@@ -710,7 +710,7 @@ export async function recurringThreadErasureOps(userId: string) {
 
 /** The account export: the templates the member authored. */
 export async function exportRecurringThreads(userId: string) {
-  const rows = await prisma.communityRecurringThread.findMany({
+  const rows = await db.communityRecurringThread.findMany({
     where: {
       createdById: userId,
     },

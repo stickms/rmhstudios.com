@@ -1,7 +1,7 @@
 /**
  * The wire shapes `/sohumtracker` reads.
  *
- * Client-safe: no Prisma, no `node:*`. The page, the charts and the OG card all
+ * Client-safe: no database, no `node:*`. The page, the charts and the OG card all
  * type against this file, so a column added to `discord_watch_day` shows up as a
  * type error at every place that would have needed it rather than silently not
  * being drawn.

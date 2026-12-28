@@ -8,7 +8,7 @@
  * Every change writes `AdminAuditLog`, with the note's id and never its text.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -75,7 +75,7 @@ async function deleterMap(
 ) {
   const ids = [...new Set(notes.map((n) => n.deletedById).filter((id): id is string => !!id))];
   if (ids.length === 0) return new Map<string, ReturnType<typeof resolveUser>>();
-  const users = await prisma.user.findMany({
+  const users = await db.user.findMany({
     where: {
       id: {
         in: ids,
@@ -91,7 +91,7 @@ async function rowsFor(notes: NoteWithAuthor[], now = new Date()): Promise<Moder
   const strikeIds = [...new Set(notes.map((n) => n.strikeId).filter((id): id is string => !!id))];
   const [reports, strikes, deleters] = await Promise.all([
     reportIds.length
-      ? prisma.contentReport.findMany({
+      ? db.contentReport.findMany({
           where: {
             id: {
               in: reportIds,
@@ -105,7 +105,7 @@ async function rowsFor(notes: NoteWithAuthor[], now = new Date()): Promise<Moder
         })
       : [],
     strikeIds.length
-      ? prisma.userStrike.findMany({
+      ? db.userStrike.findMany({
           where: {
             id: {
               in: strikeIds,
@@ -148,7 +148,7 @@ async function rowsFor(notes: NoteWithAuthor[], now = new Date()): Promise<Moder
 
 async function linkChoices(subjectId: string): Promise<NoteLinkChoices> {
   const [reports, strikes] = await Promise.all([
-    prisma.contentReport.findMany({
+    db.contentReport.findMany({
       where: {
         targetUserId: subjectId,
       },
@@ -163,7 +163,7 @@ async function linkChoices(subjectId: string): Promise<NoteLinkChoices> {
         createdAt: true,
       },
     }),
-    prisma.userStrike.findMany({
+    db.userStrike.findMany({
       where: {
         userId: subjectId,
       },
@@ -192,7 +192,7 @@ async function linkChoices(subjectId: string): Promise<NoteLinkChoices> {
 
 /** The member the notes are about; null when there is no such member or the account was erased. */
 async function liveSubject(subjectId: string) {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: {
       id: subjectId,
     },
@@ -228,7 +228,7 @@ export async function listNotes(
       : {}),
   };
   const [rows, total, pinned, choices] = await Promise.all([
-    prisma.moderatorNote.findMany({
+    db.moderatorNote.findMany({
       where,
       orderBy: [
         {
@@ -252,13 +252,13 @@ export async function listNotes(
         : {}),
       include: noteInclude,
     }),
-    prisma.moderatorNote.count({
+    db.moderatorNote.count({
       where: {
         subjectId,
         deletedAt: null,
       },
     }),
-    prisma.moderatorNote.count({
+    db.moderatorNote.count({
       where: {
         subjectId,
         deletedAt: null,
@@ -293,7 +293,7 @@ export async function createNote(input: {
       error: 'User not found',
     };
   if (input.reportId) {
-    const report = await prisma.contentReport.findFirst({
+    const report = await db.contentReport.findFirst({
       where: {
         id: input.reportId,
         targetUserId: input.subjectId,
@@ -310,7 +310,7 @@ export async function createNote(input: {
       };
   }
   if (input.strikeId) {
-    const strike = await prisma.userStrike.findFirst({
+    const strike = await db.userStrike.findFirst({
       where: {
         id: input.strikeId,
         userId: input.subjectId,
@@ -326,7 +326,7 @@ export async function createNote(input: {
         error: 'That strike is not this member’s',
       };
   }
-  const created = await prisma.moderatorNote.create({
+  const created = await db.moderatorNote.create({
     data: {
       subjectId: input.subjectId,
       authorId: input.authorId,
@@ -350,7 +350,7 @@ export async function createNote(input: {
 
 /** The note, only if it belongs to this member. */
 function findOwned(subjectId: string, noteId: string) {
-  return prisma.moderatorNote.findFirst({
+  return db.moderatorNote.findFirst({
     where: {
       id: noteId,
       subjectId,
@@ -409,7 +409,7 @@ export async function updateNote(input: {
 
   if (input.pinned !== undefined && input.pinned !== note.pinned) {
     if (input.pinned) {
-      const pinnedNow = await prisma.moderatorNote.count({
+      const pinnedNow = await db.moderatorNote.count({
         where: {
           subjectId: input.subjectId,
           deletedAt: null,
@@ -436,7 +436,7 @@ export async function updateNote(input: {
     };
   }
 
-  const updated = await prisma.moderatorNote.update({
+  const updated = await db.moderatorNote.update({
     where: {
       id: note.id,
     },
@@ -477,7 +477,7 @@ export async function deleteNote(input: { subjectId: string; noteId: string; adm
       status: 409,
       error: REFUSALS.deleted.error,
     };
-  await prisma.moderatorNote.update({
+  await db.moderatorNote.update({
     where: {
       id: note.id,
     },
@@ -501,7 +501,7 @@ export async function deleteNote(input: { subjectId: string; noteId: string; adm
 export async function noteCountsFor(subjectIds: string[]): Promise<Map<string, number>> {
   const ids = [...new Set(subjectIds)];
   if (ids.length === 0) return new Map();
-  const groups = await prisma.moderatorNote.groupBy({
+  const groups = await db.moderatorNote.groupBy({
     by: ['subjectId'],
     where: {
       subjectId: {

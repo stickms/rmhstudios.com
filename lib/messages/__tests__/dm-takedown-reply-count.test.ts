@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   inTx: 0,
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const chatMessage = {
     findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
@@ -44,7 +44,7 @@ vi.mock('@/lib/prisma.server', async () => {
   };
   const client = shapeChecked({ chatMessage });
   return {
-    prisma: {
+    db: {
       ...client,
       $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
         h.inTx++;

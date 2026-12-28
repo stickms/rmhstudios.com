@@ -8,7 +8,7 @@
  */
 import type { Db } from '@/lib/db';
 import type { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { RATE_LIMIT_POLICIES, rateLimit } from '@/lib/rate-limit';
 import { checkRateLimit } from '@/lib/rate-limit.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -203,7 +203,7 @@ async function serialise(slots: Slot[], ownerId: string): Promise<ApiEvent[]> {
   const ids = [...new Set(slots.map((s) => s.row.id))];
   const originals = slots.flatMap((s) => (s.original ? [s.original] : []));
   const [rsvps, cohostRows] = await Promise.all([
-    prisma.rsvp.findMany({
+    db.rsvp.findMany({
       where: {
         eventId: {
           in: ids,
@@ -232,7 +232,7 @@ async function serialise(slots: Slot[], ownerId: string): Promise<ApiEvent[]> {
       },
       take: RSVP_ROWS,
     }),
-    prisma.eventCohost.findMany({
+    db.eventCohost.findMany({
       where: {
         eventId: {
           in: ids,
@@ -257,7 +257,7 @@ async function serialise(slots: Slot[], ownerId: string): Promise<ApiEvent[]> {
   ]);
   const rotation = [...new Set(slots.flatMap((s) => s.row.rotatingHostIds))];
   const rotationUsers = rotation.length
-    ? await prisma.user.findMany({
+    ? await db.user.findMany({
         where: {
           id: {
             in: rotation,
@@ -428,7 +428,7 @@ export async function listEventsForKey(
   },
 ): Promise<Page<ApiEvent> | 'invalid_cursor'> {
   const rows = arr<Row>(
-    await prisma.event.findMany({
+    await db.event.findMany({
       where: {
         ...inWindowWhere(q.from, q.to),
         ...(q.community
@@ -481,7 +481,7 @@ export async function listMyEventsForKey(
     everyTime: boolean;
     event: Row;
   }>(
-    await prisma.rsvp.findMany({
+    await db.rsvp.findMany({
       where: {
         userId: ownerId,
         status: {
@@ -595,7 +595,7 @@ export interface ApiEventDetail extends ApiEvent {
 }
 
 async function loadVisible(id: string, ownerId: string): Promise<Row | null> {
-  const row = await prisma.event.findFirst({
+  const row = await db.event.findFirst({
     where: {
       id,
       kind: EVENT_KIND,
@@ -673,7 +673,7 @@ export async function getEventForKey(id: string, ownerId: string, now = new Date
     occurrenceAt: Date | null;
     createdAt: Date;
   }>(
-    await prisma.eventUpdate.findMany({
+    await db.eventUpdate.findMany({
       where: {
         eventId: row.id,
         deletedAt: null,
@@ -751,7 +751,7 @@ export async function listAttendeesForKey(
       occurrenceAt: Date;
       everyTime: boolean;
     }>(
-      await prisma.rsvp.findMany({
+      await db.rsvp.findMany({
         where: {
           eventId: id,
           OR: [
@@ -782,7 +782,7 @@ export async function listAttendeesForKey(
       userId: string;
       status: string;
     }>(
-      await prisma.rsvp.findMany({
+      await db.rsvp.findMany({
         where: {
           eventId: id,
           occurrenceAt: WHOLE_EVENT,
@@ -812,7 +812,7 @@ export async function listAttendeesForKey(
     }
   >(
     pageIds.length
-      ? await prisma.user.findMany({
+      ? await db.user.findMany({
           where: {
             id: {
               in: pageIds,
@@ -1134,7 +1134,7 @@ export async function createEventForKey(
   try {
     let communityId: string | null = null;
     if (body.community) {
-      const community = await prisma.community.findUnique({
+      const community = await db.community.findUnique({
         where: {
           slug: body.community,
         },

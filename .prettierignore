@@ -2715,7 +2715,7 @@ lib/prepaint/generated.ts
 /lib/prepaint/types.ts
 /lib/presence.server.ts
 /lib/presence/api/presence.online-count.server.ts
-/lib/prisma.server.ts
+/lib/db.server.ts
 /lib/profile-links/api/profile-links.$id.server.ts
 /lib/profile-links/api/profile-links.$id.verify.server.ts
 /lib/profile-links/api/profile-links.server.ts
@@ -3322,7 +3322,7 @@ lib/prepaint/generated.ts
 /server/rmhtube/config.ts
 /server/rmhtube/index.ts
 /server/shared/logger.ts
-/server/shared/prisma-client.ts
+/server/shared/db-client.ts
 /server/shared/protocol.ts
 /server/shared/redis-adapter.ts
 /server/shared/session-auth.ts

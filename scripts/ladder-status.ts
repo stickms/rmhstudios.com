@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 import '@/server/shared/load-env';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { catalogCompanyWhere, catalogJobWhere } from '@/lib/rmhladder/own-jobs';
 import { formatCoverageSnapshot, type CoverageSnapshot } from '@/lib/rmhladder/coverage';
 import { detectLadderHealthAlerts, resolveAlertThresholds } from '@/lib/rmhladder/health-alerts';
@@ -10,7 +10,7 @@ import { formatLadderStatus, type LadderStatusData } from '@/lib/rmhladder/statu
 
 async function main(): Promise<void> {
   const [lastRun, activeJobs, expiredJobs, sourceGroups] = await Promise.all([
-    prisma.ladderScrapeRun.findFirst({
+    db.ladderScrapeRun.findFirst({
       where: {
         finishedAt: {
           not: null,
@@ -27,19 +27,19 @@ async function main(): Promise<void> {
         errorCount: true,
       },
     }),
-    prisma.ladderJob.count({
+    db.ladderJob.count({
       where: {
         ...catalogJobWhere(),
         status: 'active',
       },
     }),
-    prisma.ladderJob.count({
+    db.ladderJob.count({
       where: {
         ...catalogJobWhere(),
         status: 'expired',
       },
     }),
-    prisma.ladderSource.groupBy({
+    db.ladderSource.groupBy({
       by: ['status'],
       _count: {
         _all: true,
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
   console.log(formatLadderStatus(data));
 
   const [companiesWithActive, enabledCompanies, activeJobsGrouped] = await Promise.all([
-    prisma.ladderCompany.count({
+    db.ladderCompany.count({
       where: {
         ...catalogCompanyWhere(),
         enabled: true,
@@ -88,13 +88,13 @@ async function main(): Promise<void> {
         },
       },
     }),
-    prisma.ladderCompany.count({
+    db.ladderCompany.count({
       where: {
         ...catalogCompanyWhere(),
         enabled: true,
       },
     }),
-    prisma.ladderJob.groupBy({
+    db.ladderJob.groupBy({
       by: ['companyId'],
       where: {
         ...catalogJobWhere(),
@@ -105,7 +105,7 @@ async function main(): Promise<void> {
       },
     }),
   ]);
-  const manualOnly = await prisma.ladderCompany.count({
+  const manualOnly = await db.ladderCompany.count({
     where: {
       ...catalogCompanyWhere(),
       enabled: true,
@@ -121,7 +121,7 @@ async function main(): Promise<void> {
   });
   const companiesUnconfigured = Math.max(0, enabledCompanies - companiesWithActive - manualOnly);
   // Active jobs by firm type (join companyId → firmType).
-  const companies = await prisma.ladderCompany.findMany({
+  const companies = await db.ladderCompany.findMany({
     where: catalogCompanyWhere(),
     select: {
       id: true,
@@ -143,7 +143,7 @@ async function main(): Promise<void> {
   };
   console.log('\n' + formatCoverageSnapshot(coverage));
 
-  const openMassExpiryTasks = await prisma.ladderReviewTask.count({
+  const openMassExpiryTasks = await db.ladderReviewTask.count({
     where: {
       reason: 'mass_expiry_suspected',
       status: 'open',
@@ -170,11 +170,11 @@ async function main(): Promise<void> {
     for (const a of alerts) console.log(`  [${a.severity.toUpperCase()}] ${a.code}: ${a.message}`);
   }
 
-  await prisma.$disconnect();
+  await db.$disconnect();
 }
 
 main().catch(async (error) => {
   console.error(error);
-  await prisma.$disconnect().catch(() => {});
+  await db.$disconnect().catch(() => {});
   process.exit(1);
 });

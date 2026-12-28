@@ -8,7 +8,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import { PostDetail } from '@/components/feed/PostDetail';
 import type { PostSeed } from '@/components/feed/post-detail/PostSkeleton';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo';
 import { postCardContentWarning, postCardShowsContent } from '@/lib/og/post-visibility';
@@ -21,7 +21,7 @@ import { postLinkPreviewUrl, textWithoutPreviewedLink } from '@/lib/feed/first-l
 const fetchPostMeta = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(async ({ data: postid }) => {
-    const rmhark = await prisma.rMHark.findUnique({
+    const rmhark = await db.rMHark.findUnique({
       where: { id: postid },
       select: {
         content: true,

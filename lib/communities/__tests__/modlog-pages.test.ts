@@ -24,8 +24,8 @@ const h = vi.hoisted(() => ({
   queries: [] as { sql: string }[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     // The page's ids, as `listPublicModLog`'s SQL selects them: this community, a public action, before the cursor,
     // an event row only while its event is public, newest first, one more than a page.
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
@@ -81,7 +81,7 @@ vi.mock('@/lib/prisma.server', () => ({
 }));
 
 const { listPublicModLog, listModLog } = await import('@/lib/communities/modlog.server');
-const { prisma } = await import('@/lib/prisma.server');
+const { db } = await import('@/lib/db.server');
 
 const T0 = Date.parse('2026-11-20T10:00:00Z');
 let nextId = 1n;
@@ -174,7 +174,7 @@ describe('listPublicModLog pages', () => {
     const { entries, nextCursor } = await listPublicModLog('c1', undefined);
     expect(entries.map((e) => e.id)).toEqual([String(post), String(kept)]);
     expect(nextCursor).toBeNull();
-    expect(vi.mocked(prisma.event.findMany)).not.toHaveBeenCalled();
+    expect(vi.mocked(db.event.findMany)).not.toHaveBeenCalled();
   });
 
   it('uses an opaque (time, id) cursor: <ms>.<id> of the last row of the page', async () => {

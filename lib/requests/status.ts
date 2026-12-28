@@ -3,7 +3,7 @@
  * socially (F22).
  *
  * Client-safe on purpose: the status list drives the board's filter chips and
- * the admin composer as well as the service layer, and re-exporting the Prisma
+ * the admin composer as well as the service layer, and re-exporting the database
  * enum would drag the database schema into the browser bundle (same reasoning as
  * `lib/activity/types.ts`). `assertRequestStatusValid` is the shared guard, so
  * the UI can disable "Decline" until a note is typed using the *same* predicate

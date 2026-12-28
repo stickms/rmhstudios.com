@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful Prisma/tx mock is untyped by nature; `any` keeps the mock terse. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful database/tx mock is untyped by nature; `any` keeps the mock terse. */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // ── Isolate the module chain ────────────────────────────────────────────────
@@ -18,7 +18,7 @@ vi.mock('@/lib/admin-audit.server', () => ({
   logAdminAction,
 }));
 
-// ── Stateful, rollback-aware Prisma mock ────────────────────────────────────
+// ── Stateful, rollback-aware database mock ────────────────────────────────────
 // Models the two invariants under test: the conditional `updateMany where
 // status:ACTIVE` claim guard (READ COMMITTED idiom) and transactional atomicity
 // (a throw inside `$transaction` rolls every mutation back).
@@ -278,8 +278,8 @@ function clone<T>(v: T): T {
   return v == null ? v : structuredClone(v);
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 
 // Import AFTER the mocks are registered.

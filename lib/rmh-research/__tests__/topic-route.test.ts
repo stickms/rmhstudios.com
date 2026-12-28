@@ -13,7 +13,7 @@ import type { TopicResponse } from '@/lib/rmh-research/topics.contract';
 const m = vi.hoisted(() => ({ session: vi.fn(), findMany: vi.fn(), oaFree: vi.fn(), oaPaid: vi.fn() }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: m.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { researchSavedWork: { findMany: m.findMany } }, prismaRead: {} }));
+vi.mock('@/lib/db.server', () => ({ db: { researchSavedWork: { findMany: m.findMany } }, dbRead: {} }));
 vi.mock('@/lib/rmh-research/cosci/openalex.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rmh-research/cosci/openalex.server')>()),
   oaFree: m.oaFree,

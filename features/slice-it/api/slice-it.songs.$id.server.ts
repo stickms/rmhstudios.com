@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/slice-it/engine/slice-it.contract';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { optimizeImage } from '@/lib/image-optimize';
 import { COVER_MAX_BYTES, COVER_SIZE, DIFFICULTIES } from '@features/slice-it/engine/constants';
 import { SongPatchZ } from '@features/slice-it/engine/api-schemas';
@@ -40,7 +40,7 @@ export const route = apiRoute('/api/slice-it/songs/$id', {
   GET: defineHandler(
     { auth: 'optional', rateLimit: 'read', query: SongQueryZ },
     async ({ params, userId, query }) => {
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: params.id },
         select: {
           ...songSelect,
@@ -91,7 +91,7 @@ export const route = apiRoute('/api/slice-it/songs/$id', {
         return Response.json({ error: 'Upload too large.' }, { status: 413 });
       }
 
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: params.id },
         select: { id: true, uploadedBy: true, coverUrl: true },
       });
@@ -133,7 +133,7 @@ export const route = apiRoute('/api/slice-it/songs/$id', {
         if (previous) await deleteSongAssets({ audioUrl: null, coverUrl: previous });
       }
 
-      const updated = await prisma.song.update({
+      const updated = await db.song.update({
         where: { id: params.id },
         data: {
           ...(fields.data.title !== undefined ? { title: fields.data.title } : {}),
@@ -156,7 +156,7 @@ export const route = apiRoute('/api/slice-it/songs/$id', {
     C.deleteSongApi,
     { rateLimit: 'write' },
     async ({ params, userId, isAdmin }) => {
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: params.id },
         select: { id: true, uploadedBy: true, audioUrl: true, coverUrl: true },
       });
@@ -169,7 +169,7 @@ export const route = apiRoute('/api/slice-it/songs/$id', {
       // plays with it; the files are best-effort cleanup after, because a
       // storage hiccup must not leave the user staring at a song they just
       // asked to delete.
-      await prisma.song.delete({ where: { id: params.id } });
+      await db.song.delete({ where: { id: params.id } });
       await deleteSongAssets(song);
 
       return Response.json({ success: true });

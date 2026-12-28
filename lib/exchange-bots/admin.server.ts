@@ -2,10 +2,10 @@
  * /admin/bots, RMexcHange traders section (R14): the trader settings on the bot worker's settings row, and a table of
  * every trading bot. Saves are picked up by the jobs worker on its next tick (each tick re-reads the row).
  */
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { db, dbRead } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { llmBudget, poolTraderCount, tradingDay, type TraderSettings } from './config';
-import { prismaTraderRepo } from './repo.server';
+import { dbTraderRepo } from './repo.server';
 
 export interface TraderBotRow {
   botId: string;
@@ -39,10 +39,10 @@ export const STARTING_EQUITY = 100_000;
 export async function getTraderAdmin(now = Date.now()): Promise<TraderAdminData> {
   const day = tradingDay(now);
   const [settings, poolSize, rows, llmCallsToday] = await Promise.all([
-    prismaTraderRepo.loadSettings(),
-    prismaRead.user.count({ where: { isBot: true } }),
+    dbTraderRepo.loadSettings(),
+    dbRead.user.count({ where: { isBot: true } }),
     // bounded: one row per trading bot, at most the bot pool (capped at 1000) plus 20 personas.
-    prismaRead.exchangeBotTrader.findMany({
+    dbRead.exchangeBotTrader.findMany({
       orderBy: { createdAt: 'asc' },
       select: {
         botId: true,
@@ -58,7 +58,7 @@ export async function getTraderAdmin(now = Date.now()): Promise<TraderAdminData>
         bot: { select: { name: true, handle: true } },
       },
     }),
-    prismaTraderRepo.llmCallsToday(day),
+    dbTraderRepo.llmCallsToday(day),
   ]);
   const personas = rows.filter((r) => r.persona).length;
   const plannedTraders = poolTraderCount(settings, Math.max(0, poolSize - personas)) + settings.personas;
@@ -100,7 +100,7 @@ export async function saveTraderSettings(adminId: string, s: TraderSettings): Pr
     traderGlobalOrdersPerMin: s.globalOrdersPerMin,
     traderLlmCallsPerDay: s.llmCallsPerDay,
   };
-  await prisma.botWorkerSettings.upsert({
+  await db.botWorkerSettings.upsert({
     where: { id: 'default' },
     create: { id: 'default', ...data, updatedById: adminId },
     update: { ...data, updatedById: adminId },

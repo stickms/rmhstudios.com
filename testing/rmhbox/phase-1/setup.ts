@@ -1,7 +1,7 @@
 /**
  * RMHbox Phase 1 — Test Setup
  *
- * Provides mock factories for Prisma database, Socket.io server/clients,
+ * Provides mock factories for the database database, Socket.io server/clients,
  * and user sessions. Designed to be environment-agnostic (no real DB or
  * network required).
  */
@@ -123,7 +123,7 @@ export function createMockServer() {
   };
 }
 
-// ─── Mock Database (Prisma replacement) ──────────────────────────
+// ─── Mock Database (the database replacement) ──────────────────────────
 
 /**
  * Creates a mock database pool that simulates session lookups.

@@ -5,7 +5,7 @@
  * the author-attributed soft delete that bulk operations route through so a
  * bulk clean-up lands in the bin like any other delete.
  *
- * The rules live in `./types.ts` (pure, unit-tested); this file is the Prisma
+ * The rules live in `./types.ts` (pure, unit-tested); this file is the database
  * half. `.server.ts`: never import it from a component.
  *
  * ── Restore is not `deletedAt = null` ──────────────────────────────────────
@@ -36,7 +36,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { feedEventBus } from '@/lib/feed-sse';
 import { linkPostHashtags, unlinkPostHashtags } from '@/lib/tags-extract.server';
 import { screenNewContent } from '@/lib/moderation/auto-moderate.server';
@@ -129,7 +129,7 @@ export async function listTrash(
 
   const [posts, comments] = await Promise.all([
     wantPosts
-      ? prisma.rMHark.findMany({
+      ? db.rMHark.findMany({
           // A post AutoMod is holding is not in the author's bin: it was never
           // deleted by them and is not theirs to restore or purge. (`not` alone
           // would also drop the NULL legacy rows, hence the OR.)
@@ -156,7 +156,7 @@ export async function listTrash(
         })
       : [],
     wantComments
-      ? prisma.rMHarkComment.findMany({
+      ? db.rMHarkComment.findMany({
           where: { userId, deletedAt: { not: null } },
           orderBy: [{ deletedAt: 'desc' }, { id: 'desc' }],
           take,
@@ -182,7 +182,7 @@ export async function listTrash(
   // the whole page rather than one per row.
   const rootIds = [...new Set(posts.map((p) => p.threadRootId).filter((v): v is string => !!v))];
   const roots = rootIds.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         where: { id: { in: rootIds } },
         select: { id: true, deletedAt: true },
       })
@@ -311,7 +311,7 @@ async function restorePost(
   windowDays: number,
   now: Date,
 ): Promise<TrashResult> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id },
     select: {
       userId: true,
@@ -336,7 +336,7 @@ async function restorePost(
     });
   }
   if (post.threadRootId) {
-    const root = await prisma.rMHark.findUnique({
+    const root = await db.rMHark.findUnique({
       where: { id: post.threadRootId },
       select: { id: true, deletedAt: true },
     });
@@ -351,7 +351,7 @@ async function restorePost(
   );
   if (!eligible.ok) return eligible;
 
-  const restored = await prisma.$transaction(async (tx) => {
+  const restored = await db.$transaction(async (tx) => {
     // `updateMany` with the deleted predicate makes the restore idempotent under
     // a double-submit: the second one matches zero rows and the counter work
     // below is skipped with it.
@@ -434,7 +434,7 @@ async function restoreComment(
   windowDays: number,
   now: Date,
 ): Promise<TrashResult> {
-  const comment = await prisma.rMHarkComment.findUnique({
+  const comment = await db.rMHarkComment.findUnique({
     where: { id },
     select: {
       userId: true,
@@ -475,7 +475,7 @@ async function restoreComment(
   // restore would therefore inflate both by one per restored comment, which is
   // the exact drift this feature is supposed to avoid. Restoring through the
   // same paths that decremented means doing nothing when nothing decremented.
-  const { count } = await prisma.rMHarkComment.updateMany({
+  const { count } = await db.rMHarkComment.updateMany({
     where: { id, userId, ...authorDeletedWhere() },
     data: { deletedAt: null, deletedBy: null, deletedByAdmin: false },
   });
@@ -506,18 +506,18 @@ async function restoreComment(
  */
 export async function purgeItem(userId: string, kind: TrashKind, id: string): Promise<TrashResult> {
   if (kind === 'comment') {
-    const comment = await prisma.rMHarkComment.findUnique({
+    const comment = await db.rMHarkComment.findUnique({
       where: { id },
       select: { userId: true, deletedAt: true, deletedBy: true, deletedByAdmin: true },
     });
     if (!comment) return { ok: false, reason: 'not-found' };
     const eligible = checkPurgeEligibility(userId, { ownerId: comment.userId, ...comment });
     if (!eligible.ok) return eligible;
-    await prisma.rMHarkComment.deleteMany({ where: { id, userId, ...authorDeletedWhere() } });
+    await db.rMHarkComment.deleteMany({ where: { id, userId, ...authorDeletedWhere() } });
     return { ok: true };
   }
 
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id },
     select: { userId: true, deletedAt: true, deletedBy: true, deletedByAdmin: true },
   });
@@ -528,11 +528,11 @@ export async function purgeItem(userId: string, kind: TrashKind, id: string): Pr
   // Delete the row first (CAS on still author-deleted), then release the media
   // it held: a moderator takedown landing after the check keeps its evidence.
   // The FK is SetNull, so the media list is captured before the delete.
-  const media = await prisma.media.findMany({
+  const media = await db.media.findMany({
     where: { postId: id },
     select: { id: true, key: true },
   });
-  const { count } = await prisma.rMHark.deleteMany({
+  const { count } = await db.rMHark.deleteMany({
     where: { id, userId, ...authorDeletedWhere() },
   });
   if (count > 0) await releasePostMedia(media);
@@ -557,7 +557,7 @@ async function releasePostMedia(media: { id: string; key: string }[]): Promise<v
     }
   }
   if (released.length > 0) {
-    await prisma.media.deleteMany({ where: { id: { in: released } } });
+    await db.media.deleteMany({ where: { id: { in: released } } });
   }
 }
 
@@ -584,14 +584,14 @@ export async function softDeletePostAsAuthor(
   postId: string,
   now: Date = new Date(),
 ): Promise<SoftDeleteOutcome> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id: postId },
     select: { userId: true, deletedAt: true, communityId: true },
   });
   if (!post || post.userId !== userId) return 'not-found';
   if (post.deletedAt) return 'already-deleted';
 
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const { count } = await tx.rMHark.updateMany({
       where: { id: postId, userId, deletedAt: null },
       data: { deletedAt: now, deletedBy: 'author', pinnedAt: null },
@@ -633,12 +633,12 @@ export async function softDeleteCommentAsAuthor(
   commentId: string,
   now: Date = new Date(),
 ): Promise<SoftDeleteOutcome> {
-  const { count } = await prisma.rMHarkComment.updateMany({
+  const { count } = await db.rMHarkComment.updateMany({
     where: { id: commentId, userId, deletedAt: null },
     data: { deletedAt: now, deletedBy: 'author' },
   });
   if (count > 0) return 'deleted';
-  const exists = await prisma.rMHarkComment.findFirst({
+  const exists = await db.rMHarkComment.findFirst({
     where: { id: commentId, userId },
     select: { id: true },
   });

@@ -1,7 +1,7 @@
 /**
  * RMHType challenges: the transitions the socket hub makes (claim a race, settle it) and the ones the hourly job
  * makes (expire, settle a stale race). Kept apart from `./challenges.server` so the hub bundle does not load the web
- * tier's Prisma module: the caller passes its own client in, and the imports below are relative (server bundle), the
+ * tier's database module: the caller passes its own client in, and the imports below are relative (server bundle), the
  * same split as `./ghost-save.server`.
  *
  * Every transition is a compare-and-set `updateMany` on `status`, so two requests that race for the same challenge
@@ -23,7 +23,7 @@ import {
   type RaceFigures,
 } from './challenges';
 
-/** The slice of a Prisma client these need (the hub passes its own). */
+/** The slice of a database client these need (the hub passes its own). */
 export type ChallengeDb = Pick<
   Db.Tx,
   'rmhTypeChallenge' | 'userBlock' | 'user' | 'notification' | 'follow' | 'notificationPreference'

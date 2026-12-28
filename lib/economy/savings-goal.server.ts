@@ -8,7 +8,7 @@
  * A goal never moves coins. This module imports no ledger function, and the
  * only write to money-adjacent state is `reachedAt` on the goal's own row.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { getShopItem } from '@/lib/shop/catalog';
 import { isTradable } from '@/lib/market/tradable';
@@ -48,7 +48,7 @@ export async function getNetHistory(userId: string, now: Date = new Date()): Pro
     HISTORY_TTL_MS,
     async () => {
       const since = new Date((Math.floor(now.getTime() / DAY_MS) - HISTORY_DAYS) * DAY_MS);
-      const rows = await prisma.$queryRaw<{ day: number; net: bigint }[]>`
+      const rows = await db.$queryRaw<{ day: number; net: bigint }[]>`
     SELECT floor(extract(epoch FROM "createdAt") / 86400)::int AS day,
            COALESCE(SUM(CASE WHEN "recipientId" = ${userId} THEN amount ELSE 0 END), 0)
          - COALESCE(SUM(CASE WHEN "senderId" = ${userId} THEN amount ELSE 0 END), 0) AS net
@@ -69,12 +69,12 @@ export async function listSavingsGoals(
   now: Date = new Date(),
 ): Promise<SavingsGoalsPayload> {
   const [goals, profile, history] = await Promise.all([
-    prisma.savingsGoal.findMany({
+    db.savingsGoal.findMany({
       where: { userId },
       orderBy: { createdAt: 'asc' },
       take: SAVINGS_GOAL_MAX,
     }),
-    prisma.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
+    db.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
     getNetHistory(userId, now),
   ]);
   const balance = Number(profile?.coins ?? 0);
@@ -102,7 +102,7 @@ export async function listSavingsGoals(
     .filter((g) => !g.reachedAt && balance >= g.targetCoins)
     .map((g) => g.id);
   if (newlyReached.length > 0) {
-    await prisma.savingsGoal
+    await db.savingsGoal
       .updateMany({ where: { id: { in: newlyReached }, userId }, data: { reachedAt: now } })
       .catch(() => undefined);
   }
@@ -114,7 +114,7 @@ export async function createSavingsGoal(
   userId: string,
   input: CreateSavingsGoalInput,
 ): Promise<string> {
-  const count = await prisma.savingsGoal.count({ where: { userId } });
+  const count = await db.savingsGoal.count({ where: { userId } });
   if (count >= SAVINGS_GOAL_MAX) throw new SavingsGoalError('TOO_MANY');
 
   let title: string;
@@ -140,7 +140,7 @@ export async function createSavingsGoal(
     }
   }
 
-  const row = await prisma.savingsGoal.create({
+  const row = await db.savingsGoal.create({
     data: { userId, kind: input.kind, itemId, title, targetCoins },
     select: { id: true },
   });
@@ -148,6 +148,6 @@ export async function createSavingsGoal(
 }
 
 export async function deleteSavingsGoal(userId: string, id: string): Promise<void> {
-  const res = await prisma.savingsGoal.deleteMany({ where: { id, userId } });
+  const res = await db.savingsGoal.deleteMany({ where: { id, userId } });
   if (res.count === 0) throw new SavingsGoalError('NOT_FOUND');
 }

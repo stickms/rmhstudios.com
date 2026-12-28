@@ -3,7 +3,7 @@
  * saved lists, the preferences and (phase D) the applicant stats, with schools named by slug. No row id, no user id, and nothing that identifies a
  * shared anonymous event (the event hash is never stored anywhere a member's row could reach, and is not exported).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { ApplicantStats } from '../engine/applicant';
 import { getStats } from './stats.server';
 
@@ -34,39 +34,39 @@ export interface MedschoolsExport {
 }
 
 export async function exportMedschools(userId: string): Promise<MedschoolsExport> {
-  const cycles = await prisma.medTrackerCycle.findMany({
+  const cycles = await db.medTrackerCycle.findMany({
     where: { userId },
     select: { id: true, cycleYear: true, homeState: true, shareAnonymously: true },
   });
   const apps = cycles.length
-    ? await prisma.medTrackerApplication.findMany({
+    ? await db.medTrackerApplication.findMany({
         where: { cycleId: { in: cycles.map((c) => c.id) } },
         select: { id: true, cycleId: true, schoolId: true, program: true, notes: true },
       })
     : [];
   const milestones = apps.length
-    ? await prisma.medTrackerMilestone.findMany({
+    ? await db.medTrackerMilestone.findMany({
         where: { applicationId: { in: apps.map((a) => a.id) } },
         select: { applicationId: true, type: true, date: true },
       })
     : [];
-  const lists = await prisma.medSchoolList.findMany({
+  const lists = await db.medSchoolList.findMany({
     where: { userId },
     select: { id: true, name: true, position: true },
   });
   const items = lists.length
-    ? await prisma.medSchoolListItem.findMany({
+    ? await db.medSchoolListItem.findMany({
         where: { listId: { in: lists.map((l) => l.id) } },
         select: { listId: true, schoolId: true, program: true, note: true, position: true },
       })
     : [];
   const schoolIds = [...new Set([...apps.map((a) => a.schoolId), ...items.map((i) => i.schoolId)])];
   const schools = schoolIds.length
-    ? await prisma.medSchool.findMany({ where: { id: { in: schoolIds } }, select: { id: true, slug: true } })
+    ? await db.medSchool.findMany({ where: { id: { in: schoolIds } }, select: { id: true, slug: true } })
     : [];
   const slug = new Map(schools.map((s) => [s.id, s.slug]));
   const [prefs, { stats }] = await Promise.all([
-    prisma.medUserPrefs.findUnique({
+    db.medUserPrefs.findUnique({
       where: { userId },
       select: { programFilter: true, degree: true, homeState: true, chartCategories: true, programs: true },
     }),

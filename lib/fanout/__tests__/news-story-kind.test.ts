@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 /** s13-12: `news-story-article` is a fan-out kind, and the reclaim sweep re-queues a stalled one on its own queue. */
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/jobs/boss.server', () => ({ getBoss: async () => null }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn() }));
 

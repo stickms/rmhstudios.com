@@ -1,5 +1,5 @@
 /**
- * s13-18: the hourly billing sweep. Prisma is a recorder over a few hold rows and the queue is a fake pg-boss: the
+ * s13-18: the hourly billing sweep. The database is a recorder over a few hold rows and the queue is a fake pg-boss: the
  * sweep picks holds whose done-stamp is null, oldest first, never an erased member, at most 500, hands each to the
  * queue with the member's singleton key (so two sweeps cannot queue one member twice) and writes nothing.
  */
@@ -22,13 +22,13 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/jobs/boss.server', () => ({ getBoss: vi.fn(async () => null) }));
 vi.mock('@/lib/account-lifecycle', () => ({ DELETED_ACCOUNT_BAN_REASON: 'DELETED_ACCOUNT' }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const write = () => {
     h.writes += 1;
     throw new Error('the sweep writes nothing');
   };
   return {
-    prisma: {
+    db: {
       deletionHold: {
         findMany: vi.fn(
           async (args: { where: { billingSyncedAt: null }; orderBy: { createdAt: 'asc' }; take: number }) => {

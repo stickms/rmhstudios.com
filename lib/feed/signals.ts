@@ -20,7 +20,7 @@ export interface FeedSignalsView {
   followedTags: string[];
 }
 
-/** The muted-tag Prisma `where` fragment for feed queries, or `{}` when none. */
+/** The muted-tag the database `where` fragment for feed queries, or `{}` when none. */
 export function mutedTagWhere(mutedTags: string[]) {
   if (mutedTags.length === 0) return {};
   return {

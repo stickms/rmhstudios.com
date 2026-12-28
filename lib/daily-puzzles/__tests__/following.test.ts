@@ -35,8 +35,8 @@ vi.mock('@/lib/game/leaderboard-privacy.server', () => ({
 vi.mock('@/lib/moderation.server', () => ({
   getBlockedAuthorIds: async () => h.blocked,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { dailyPuzzleScore: { findMany: (...a: unknown[]) => h.findMany(...a) } },
+vi.mock('@/lib/db.server', () => ({
+  db: { dailyPuzzleScore: { findMany: (...a: unknown[]) => h.findMany(...a) } },
 }));
 
 import { followingBoard, followingSummary } from '@/lib/daily-puzzles/following.server';

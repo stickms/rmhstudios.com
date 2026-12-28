@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
 
 /**
- * Community ownership handover (s04-17) against an in-memory Prisma double. The double runs transactions one at a
+ * Community ownership handover (s04-17) against an in-memory database double. The double runs transactions one at a
  * time, which is what the advisory lock does in Postgres, and compare-and-set `updateMany` claims behave as in SQL.
  */
 
@@ -122,10 +122,10 @@ const tx = {
 };
 
 let queue: Promise<unknown> = Promise.resolve();
-const prismaMock = vi.hoisted(() => ({ current: null as unknown }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return prismaMock.current;
+const dbMock = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return dbMock.current;
   },
 }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
@@ -142,7 +142,7 @@ vi.mock('@/lib/notifications.server', () => ({
 const { offerHandover, cancelHandover, respondHandover, assignOwnerAsAdmin, getHandoverStatus } =
   await import('@/lib/communities/handover.server');
 
-prismaMock.current = {
+dbMock.current = {
   ...tx,
   $transaction: (fn: (t: typeof tx) => Promise<unknown>) => {
     const run = queue.then(() => fn(tx));

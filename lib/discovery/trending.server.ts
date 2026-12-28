@@ -5,7 +5,7 @@
  * per tag, so a popular chip costs three indexed reads every ten minutes.
  */
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -17,7 +17,7 @@ const DAY = 86_400_000;
 const TTL_MS = 10 * 60_000;
 
 async function compute(tag: string): Promise<TrendingWhy | null> {
-  const h = await prisma.hashtag.findUnique({
+  const h = await db.hashtag.findUnique({
     where: { tag },
     select: { id: true, createdAt: true },
   });
@@ -27,9 +27,9 @@ async function compute(tag: string): Promise<TrendingWhy | null> {
   const d8 = new Date(now - 8 * DAY);
   const surgeStart = new Date(Math.max(h.createdAt.getTime(), now - 7 * DAY));
   const [last24h, prevWeek, early] = await Promise.all([
-    prisma.postHashtag.count({ where: { hashtagId: h.id, createdAt: { gte: d1 } } }),
-    prisma.postHashtag.count({ where: { hashtagId: h.id, createdAt: { gte: d8, lt: d1 } } }),
-    prisma.postHashtag.findMany({
+    db.postHashtag.count({ where: { hashtagId: h.id, createdAt: { gte: d1 } } }),
+    db.postHashtag.count({ where: { hashtagId: h.id, createdAt: { gte: d8, lt: d1 } } }),
+    db.postHashtag.findMany({
       where: { hashtagId: h.id, createdAt: { gte: surgeStart } },
       orderBy: { createdAt: 'asc' },
       take: 12,
@@ -37,7 +37,7 @@ async function compute(tag: string): Promise<TrendingWhy | null> {
     }),
   ]);
   const posts = early.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         // The shared stranger-readable predicate (PUBLIC, live, no community, no paid unlock): the
         // snippet below is post text served to anyone, so a paid post's opening must never reach it.
         where: {

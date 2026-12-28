@@ -36,7 +36,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBoss } from '@/lib/jobs/boss.server';
 import { SITE_URL } from '@/lib/seo';
 import { EMAIL_BATCH_LIMIT, sendEmail, sendEmailBatch } from '@/lib/email/send.server';
@@ -114,7 +114,7 @@ interface CampaignJob {
 async function memberIds(): Promise<string[]> {
   const now = new Date();
   const [subs, gifts] = await Promise.all([
-    prisma.subscription.findMany({
+    db.subscription.findMany({
       where: {
         status: {
           in: ['active', 'trialing'],
@@ -124,7 +124,7 @@ async function memberIds(): Promise<string[]> {
         referenceId: true,
       },
     }),
-    prisma.giftMembership.findMany({
+    db.giftMembership.findMany({
       where: {
         expiresAt: {
           gt: now,
@@ -265,19 +265,19 @@ export async function previewAudience(
       : null;
   const f = await funnel(audience, category, hash, new Date(), ignoreFrequencyCap);
   const [matched, afterPref, afterDup, eligible, sample] = await Promise.all([
-    prisma.user.count({
+    db.user.count({
       where: f.base,
     }),
-    prisma.user.count({
+    db.user.count({
       where: f.afterPref,
     }),
-    prisma.user.count({
+    db.user.count({
       where: f.afterDup,
     }),
-    prisma.user.count({
+    db.user.count({
       where: f.eligible,
     }),
-    prisma.user.findMany({
+    db.user.findMany({
       where: f.eligible,
       orderBy: [
         {
@@ -391,7 +391,7 @@ function renderFor(
  * preview cannot unsubscribe the admin.
  */
 export async function renderPreview(adminId: string, draft: RenderBody) {
-  const admin = await prisma.user.findUnique({
+  const admin = await db.user.findUnique({
     where: {
       id: adminId,
     },
@@ -424,7 +424,7 @@ export async function sendTestEmail(
   ok: boolean;
   to: string | null;
 }> {
-  const admin = await prisma.user.findUnique({
+  const admin = await db.user.findUnique({
     where: {
       id: adminId,
     },
@@ -472,7 +472,7 @@ export async function createCampaign(
   const contentHash = campaignContentHash(input.category, input.subject, input.body, imageUrls, design);
 
   // Double submit: the same message sent again moments later is the first send.
-  const recent = await prisma.emailCampaign.findFirst({
+  const recent = await db.emailCampaign.findFirst({
     where: {
       contentHash,
       createdAt: {
@@ -498,18 +498,18 @@ export async function createCampaign(
   const now = new Date();
   const f = await funnel(input.audience, input.category, contentHash, now, ignoreFrequencyCap);
   const [matched, afterPref, afterDup] = await Promise.all([
-    prisma.user.count({
+    db.user.count({
       where: f.base,
     }),
-    prisma.user.count({
+    db.user.count({
       where: f.afterPref,
     }),
-    prisma.user.count({
+    db.user.count({
       where: f.afterDup,
     }),
   ]);
 
-  const campaign = await prisma.emailCampaign.create({
+  const campaign = await db.emailCampaign.create({
     data: {
       authorId: adminId,
       subject: input.subject,
@@ -534,7 +534,7 @@ export async function createCampaign(
   let total = 0;
   let cursor: string | undefined;
   for (;;) {
-    const page = await prisma.user.findMany({
+    const page = await db.user.findMany({
       where: f.eligible,
       orderBy: {
         id: 'asc',
@@ -553,7 +553,7 @@ export async function createCampaign(
       },
     });
     if (page.length === 0) break;
-    await prisma.emailCampaignRecipient.createMany({
+    await db.emailCampaignRecipient.createMany({
       data: page.map((u) => ({
         campaignId: campaign.id,
         userId: u.id,
@@ -568,7 +568,7 @@ export async function createCampaign(
   const duplicates = afterPref - afterDup;
   const throttled = Math.max(0, afterDup - total);
   const skipped = Math.max(0, matched - total);
-  await prisma.emailCampaign.update({
+  await db.emailCampaign.update({
     where: {
       id: campaign.id,
     },
@@ -633,7 +633,7 @@ async function startCampaign(campaignId: string): Promise<void> {
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 async function claimBatch(campaignId: string): Promise<string[]> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       userId: string;
     }[]
@@ -651,7 +651,7 @@ async function claimBatch(campaignId: string): Promise<string[]> {
 
 async function finish(campaignId: string): Promise<void> {
   const [left, campaign] = await Promise.all([
-    prisma.emailCampaignRecipient.count({
+    db.emailCampaignRecipient.count({
       where: {
         campaignId,
         status: {
@@ -659,7 +659,7 @@ async function finish(campaignId: string): Promise<void> {
         },
       },
     }),
-    prisma.emailCampaign.findUnique({
+    db.emailCampaign.findUnique({
       where: {
         id: campaignId,
       },
@@ -670,7 +670,7 @@ async function finish(campaignId: string): Promise<void> {
     }),
   ]);
   if (left > 0 || !campaign) return;
-  await prisma.emailCampaign.updateMany({
+  await db.emailCampaign.updateMany({
     where: {
       id: campaignId,
       status: 'sending',
@@ -700,7 +700,7 @@ async function claimForBatch(
   throttled: Set<string>;
   duplicates: Set<string>;
 }> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('email-delivery-claim'))`;
     const throttled = new Set<string>();
     if (category !== 'service' && !ignoreFrequencyCap && userIds.length > 0) {
@@ -739,7 +739,7 @@ async function claimForBatch(
 }
 
 export async function runCampaign(campaignId: string): Promise<void> {
-  const campaign = await prisma.emailCampaign.findUnique({
+  const campaign = await db.emailCampaign.findUnique({
     where: {
       id: campaignId,
     },
@@ -764,7 +764,7 @@ export async function runCampaign(campaignId: string): Promise<void> {
     const ids = await claimBatch(campaignId);
     if (ids.length === 0) break;
 
-    const users = await prisma.user.findMany({
+    const users = await db.user.findMany({
       where: {
         id: {
           in: ids,
@@ -807,7 +807,7 @@ export async function runCampaign(campaignId: string): Promise<void> {
     const deliverable = wanting.filter((u) => claimed.has(u.id));
     const skippedIds = ids.filter((id) => !claimed.has(id));
 
-    // Stored already checked by `createCampaign`; Prisma reads the JSON column as an unknown value.
+    // Stored already checked by `createCampaign`; database reads the JSON column as an unknown value.
     const design = (campaign.design ?? null) as EmailDesign | null;
     const results = await sendEmailBatch(
       deliverable.map((u) =>
@@ -827,8 +827,8 @@ export async function runCampaign(campaignId: string): Promise<void> {
     await releaseDeliveries(failedIds, dedupeKey);
     const now = new Date();
 
-    await prisma.$transaction([
-      prisma.emailCampaignRecipient.updateMany({
+    await db.$transaction([
+      db.emailCampaignRecipient.updateMany({
         where: {
           campaignId,
           userId: {
@@ -840,7 +840,7 @@ export async function runCampaign(campaignId: string): Promise<void> {
           sentAt: now,
         },
       }),
-      prisma.emailCampaignRecipient.updateMany({
+      db.emailCampaignRecipient.updateMany({
         where: {
           campaignId,
           userId: {
@@ -851,7 +851,7 @@ export async function runCampaign(campaignId: string): Promise<void> {
           status: 'failed',
         },
       }),
-      prisma.emailCampaignRecipient.updateMany({
+      db.emailCampaignRecipient.updateMany({
         where: {
           campaignId,
           userId: {
@@ -862,7 +862,7 @@ export async function runCampaign(campaignId: string): Promise<void> {
           status: 'skipped',
         },
       }),
-      prisma.emailCampaign.update({
+      db.emailCampaign.update({
         where: {
           id: campaignId,
         },
@@ -902,7 +902,7 @@ export async function resumeCampaign(
   adminId: string,
   campaignId: string,
 ): Promise<'resumed' | 'not-found' | 'not-sending' | 'busy'> {
-  const campaign = await prisma.emailCampaign.findUnique({
+  const campaign = await db.emailCampaign.findUnique({
     where: {
       id: campaignId,
     },
@@ -917,7 +917,7 @@ export async function resumeCampaign(
   const lastProgress = (campaign.lastBatchAt ?? campaign.createdAt).getTime();
   if (Date.now() - lastProgress < RESUME_AFTER_MS) return 'busy';
 
-  await prisma.emailCampaignRecipient.updateMany({
+  await db.emailCampaignRecipient.updateMany({
     where: {
       campaignId,
       status: 'claimed',
@@ -926,7 +926,7 @@ export async function resumeCampaign(
       status: 'pending',
     },
   });
-  await prisma.emailCampaign.update({
+  await db.emailCampaign.update({
     where: {
       id: campaignId,
     },
@@ -945,7 +945,7 @@ export async function resumeCampaign(
 /* ── History ──────────────────────────────────────────────────────────────── */
 
 export async function listCampaigns(limit = 30) {
-  const rows = await prisma.emailCampaign.findMany({
+  const rows = await db.emailCampaign.findMany({
     orderBy: {
       createdAt: 'desc',
     },
@@ -1010,7 +1010,7 @@ export async function searchRecipients(q: string) {
     contains: q,
     mode: 'insensitive' as const,
   };
-  const users = await prisma.user.findMany({
+  const users = await db.user.findMany({
     where: {
       isBot: false,
       OR: [

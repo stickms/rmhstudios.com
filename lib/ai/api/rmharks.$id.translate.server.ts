@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { translatePostApi } from '@/lib/ai/ai.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isAITextConfigured } from '@/lib/ai/text.server';
 import { TRANSLATE_LANGS, TRANSLATE_RATE_LIMIT, translateShared } from '@/lib/ai/translate.server';
 import { canReadThread } from '@/lib/feed/audience.server';
@@ -26,7 +26,7 @@ export const route = apiRoute('/api/rmharks/$id/translate', {
     // by an author the viewer blocked or is blocked by; `canViewPost` alone
     // checked neither, so removed content was readable here by anyone with the id.
     const viewerId = userId;
-    const post = await prisma.rMHark.findUnique({
+    const post = await db.rMHark.findUnique({
       where: { id: params.id },
       select: {
         content: true,

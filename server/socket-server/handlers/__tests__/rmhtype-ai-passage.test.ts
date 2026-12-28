@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ generate: vi.fn(async () => 'a generated passage about the topic') }));
 
-vi.mock('../../prisma-client', () => ({
-  getPrismaClient: () =>
+vi.mock('../../db-client', () => ({
+  getDb: () =>
     new Proxy(
       {},
       {

@@ -12,7 +12,7 @@ import { isAiConfigured, jsonFromModelText, runTask } from '@/lib/ai/provider.se
 import { getUserTier } from '@/lib/entitlements';
 import type { Tier } from '@/lib/entitlements/tiers';
 import { AppError } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { scoreDocSchema, type ScoreDoc } from '@/lib/rmhmusic/score/schema';
 import type { z } from 'zod';
 import type { ImportQuota, ImportResult, importPageBody } from './import-schema';
@@ -22,7 +22,7 @@ import { IMPORT_PROMPT_ID, IMPORT_PROMPT_VER, IMPORT_RETRY_PROMPT_ID, IMPORT_SYS
 export const PAGE_CAPS: Record<Tier, number> = { free: 3, starter: 15, pro: 60, enterprise: 200 };
 
 async function isAdmin(userId: string): Promise<boolean> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true } });
+  const u = await db.user.findUnique({ where: { id: userId }, select: { isAdmin: true } });
   return u?.isAdmin === true;
 }
 
@@ -30,7 +30,7 @@ export async function importQuota(userId: string): Promise<ImportQuota> {
   const [admin, tier, used] = await Promise.all([
     isAdmin(userId),
     getUserTier(userId),
-    prisma.$queryRaw<{ n: bigint }[]>`
+    db.$queryRaw<{ n: bigint }[]>`
       SELECT COUNT(*)::bigint AS n FROM ai_usage
       WHERE "userId" = ${userId} AND task = 'music-import' AND "promptId" = ${IMPORT_PROMPT_ID}
         AND ok = true AND "createdAt" >= date_trunc('month', now())`,

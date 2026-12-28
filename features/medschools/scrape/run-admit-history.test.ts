@@ -10,7 +10,7 @@ import { createDailyBudget } from './request-budget';
 import { admitHistoryOwed, runAdmitHistory, type AdmitHistoryDeps } from './run-admit-history';
 import { runAdmitLive } from './run-admit-live';
 import { ADMIT_GRAPHQL_PATH } from './sources';
-import { assertNoLeak, createFakeHost, createFakePrisma, gqlKey, NEEDLES } from './test-support';
+import { assertNoLeak, createFakeHost, createFakeDb, gqlKey, NEEDLES } from './test-support';
 
 const SECRET = 'test-secret-0123456789abcdef';
 const NOW = new Date('2026-11-23T03:00:00.000Z');
@@ -54,7 +54,7 @@ function routesFor(users: string[], profiles: Record<string, string | null>): Re
 }
 
 function setup(routes: Record<string, string | null>, deps: Partial<AdmitHistoryDeps> = {}, fail = 3) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push({ id: 's1', slug: 'harvard', active: true }, { id: 's2', slug: 'yale', active: true });
   fake.tables.medSchoolAlias!.push(
     { id: 'a1', schoolId: 's1', source: 'ADMIT', sourceKey: 'harvard-medical-school' },
@@ -71,7 +71,7 @@ function setup(routes: Record<string, string | null>, deps: Partial<AdmitHistory
   const run = (over: Partial<AdmitHistoryDeps> = {}) =>
     runAdmitHistory(
       {
-        prisma: fake.prisma,
+        db: fake.db,
         host: host.host,
         secret: SECRET,
         shouldStop: () => false,
@@ -201,7 +201,7 @@ describe('runAdmitHistory', () => {
     expect(t.counts().map((c) => (c.date as Date).toISOString().slice(0, 10))).toEqual(['2026-11-12']);
     const live = await runAdmitLive(
       {
-        prisma: t.prisma,
+        db: t.db,
         host: t.host,
         secret: SECRET,
         shouldStop: () => false,
@@ -236,7 +236,7 @@ describe('runAdmitHistory', () => {
     });
     const l2 = await runAdmitLive(
       {
-        prisma: u.prisma,
+        db: u.db,
         host: u.host,
         secret: SECRET,
         shouldStop: () => false,
@@ -354,7 +354,7 @@ describe('runAdmitHistory', () => {
 
   it('does not run, and writes nothing, when the re-key cannot complete', async () => {
     const t = setup(routesFor(['u1'], { u1: profile([ent({ interview_received: '2026-10-02T16:00:00.000Z' })]) }));
-    t.prisma.medCycleEvent.deleteMany = (async () => {
+    t.db.medCycleEvent.deleteMany = (async () => {
       throw new Error('boom');
     }) as never;
     const s = await t.run();
@@ -371,13 +371,13 @@ describe('runAdmitHistory', () => {
 
   it('run record is counters only and admitHistoryOwed turns false after a pass', async () => {
     const t = setup(routesFor(['u1'], { u1: profile([ent({ interview_received: '2026-10-02T16:00:00.000Z' })]) }));
-    expect(await admitHistoryOwed(t.prisma)).toBe(true);
+    expect(await admitHistoryOwed(t.db)).toBe(true);
     await t.run();
     const rec = (t.tables.medSourceRun as Array<{ job: string; stats: Record<string, unknown> }>).find(
       (r) => r.job === 'admit-history',
     )!;
     expect(Object.values(rec.stats).every((v) => typeof v === 'number' || typeof v === 'boolean')).toBe(true);
-    expect(await admitHistoryOwed(t.prisma)).toBe(false);
+    expect(await admitHistoryOwed(t.db)).toBe(false);
   });
 });
 
@@ -391,7 +391,7 @@ describe('runAdmitHistory budgets', () => {
     const t = setup(routesFor(users, profiles));
     let day = Date.UTC(2026, 10, 23, 3, 0, 0);
     const quota = createDailyBudget(
-      t.prisma,
+      t.db,
       'ADMIT:history',
       () => 2,
       () => new Date(day),
@@ -401,7 +401,7 @@ describe('runAdmitHistory budgets', () => {
     // a second run the same day (restart, manual) gets nothing: the quota is persisted, not per run
     const again = await t.run({
       quota: createDailyBudget(
-        t.prisma,
+        t.db,
         'ADMIT:history',
         () => 2,
         () => new Date(day),
@@ -415,12 +415,12 @@ describe('runAdmitHistory budgets', () => {
   });
 
   it('the host budget halts the session mid-run: PARTIAL, budgetSpent, written batches kept', async () => {
-    const fake = createFakePrisma();
+    const fake = createFakeDb();
     const t = setup(routesFor(users, profiles));
     const host = createFakeHost((p) => t.live.routes[p] ?? null, 3);
     // a host whose daily budget allows the robots-free fake: 6 discovery pages + 1 profile
     const budget = createDailyBudget(
-      fake.prisma,
+      fake.db,
       'ADMIT',
       () => 7,
       () => new Date(NOW),

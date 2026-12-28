@@ -175,8 +175,8 @@ const h = vi.hoisted(() => {
   return { state, grid, play, transaction, invalidate: vi.fn(async () => undefined) };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { connectionsGrid: h.grid, connectionsPlay: h.play, $transaction: h.transaction },
+vi.mock('@/lib/db.server', () => ({
+  db: { connectionsGrid: h.grid, connectionsPlay: h.play, $transaction: h.transaction },
 }));
 vi.mock('@/lib/cached.server', () => ({
   cached: async (_k: string, _ttl: number, load: () => Promise<unknown>) => load(),

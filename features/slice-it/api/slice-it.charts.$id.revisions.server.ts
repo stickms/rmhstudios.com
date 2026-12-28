@@ -11,7 +11,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { ChartRevisionDto } from '@features/slice-it/engine/editor/api-schemas';
 
 const RevisionQueryZ = z.object({
@@ -22,7 +22,7 @@ export const route = apiRoute('/api/slice-it/charts/$id/revisions', {
   GET: defineHandler(
     { rateLimit: 'read', query: RevisionQueryZ },
     async ({ userId, params, query }) => {
-      const chart = await prisma.chart.findUnique({
+      const chart = await db.chart.findUnique({
         where: { id: params.id },
         select: { id: true, authorId: true },
       });
@@ -32,12 +32,12 @@ export const route = apiRoute('/api/slice-it/charts/$id/revisions', {
       }
 
       /*
-       * Raw, for one reason: `notes` is the whole chart, and a Prisma
+       * Raw, for one reason: `notes` is the whole chart, and a database
        * `select` that includes it to call `.length` on it would ship twenty
        * copies of a 90 KB array to count them. `jsonb_array_length` does the
        * counting in the database and the payload stays a list of metadata.
        */
-      const rows = await prisma.$queryRaw<
+      const rows = await db.$queryRaw<
         { id: bigint; kind: string; label: string | null; createdAt: Date; noteCount: number }[]
       >`
             SELECT "id", "kind", "label", "createdAt",

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { refuseIfBanned } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ownerOrCatalogJobWhere } from '@/lib/rmhladder/own-jobs';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { readTextBodyLimited, RequestBodyTooLargeError } from '@/lib/http-body.server';
@@ -66,14 +66,14 @@ export const Route = createFileRoute('/api/rmhladder/events')({
 
         if (parsed.data.jobId) {
           // An event may name a catalogue job or the caller's own job, never another member's.
-          const exists = await prisma.ladderJob.findFirst({
+          const exists = await db.ladderJob.findFirst({
             where: { id: parsed.data.jobId, ...ownerOrCatalogJobWhere(session.user.id) },
             select: { id: true },
           });
           if (!exists) return Response.json({ error: 'Job not found' }, { status: 404 });
         }
 
-        await prisma.$transaction(async (tx) => {
+        await db.$transaction(async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'rmhladder-event:' + session.user.id}))`;
           const recentCount = await tx.ladderProductEvent.count({
             where: {

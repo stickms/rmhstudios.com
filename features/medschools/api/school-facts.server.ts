@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SCHOOL_SLUG_RE } from '../engine/school-slug';
 import {
   CURRICULUM_KIND_IDS,
@@ -31,10 +31,10 @@ const day = (d: Date): string => d.toISOString().slice(0, 10);
  */
 export async function getSchoolFacts(slug: string): Promise<MedSchoolFactsRes | null> {
   if (!SCHOOL_SLUG_RE.test(slug)) return null;
-  const school = await prisma.medSchool.findFirst({ where: { slug, active: true }, select: { id: true } });
+  const school = await db.medSchool.findFirst({ where: { slug, active: true }, select: { id: true } });
   if (!school) return null;
   const [rows, phdRows, profileRows] = await Promise.all([
-    prisma.medSchoolFact.findMany({
+    db.medSchoolFact.findMany({
       where: { schoolId: school.id, program: 'REG', source: { not: 'SCHOOL_PROFILE' } },
       select: {
         kind: true,
@@ -51,7 +51,7 @@ export async function getSchoolFacts(slug: string): Promise<MedSchoolFactsRes | 
         page: true,
       },
     }),
-    prisma.medSchoolFact.findMany({
+    db.medSchoolFact.findMany({
       where: {
         schoolId: school.id,
         program: 'PHD',
@@ -102,7 +102,7 @@ export async function getSchoolFacts(slug: string): Promise<MedSchoolFactsRes | 
 
 /** One school's `SCHOOL_PROFILE` rows (explicit `select`), for `classProfilesOf`. */
 function profileRowsOf(schoolId: string): Promise<ProfileRow[]> {
-  return prisma.medSchoolFact.findMany({
+  return db.medSchoolFact.findMany({
     where: { schoolId, source: 'SCHOOL_PROFILE', kind: { startsWith: 'PROFILE_' } },
     select: {
       kind: true,

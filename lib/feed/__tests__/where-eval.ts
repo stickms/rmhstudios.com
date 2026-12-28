@@ -1,12 +1,12 @@
 /**
- * A minimal Prisma `where` evaluator for tests: AND / OR / NOT, equality,
+ * A minimal database `where` evaluator for tests: AND / OR / NOT, equality,
  * `in` / `notIn` / `not` / `lt` / `gt`, and one level of relation filter.
  * It lets a test assert on the ROWS a query would return rather than on the
  * shape of the query - which is what a visibility rule is actually about.
  */
 export type Row = Record<string, unknown>;
 
-/** Minimal Prisma `where` evaluator for the operators the timeline uses. */
+/** Minimal the database `where` evaluator for the operators the timeline uses. */
 export function evalWhere(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   for (const [key, cond] of Object.entries(where)) {

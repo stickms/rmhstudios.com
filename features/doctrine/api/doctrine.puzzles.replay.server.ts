@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/doctrine/engine/doctrine.contract';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { doctrinePuzzleSubmitBody } from '@features/doctrine/engine/puzzle-submit-schema';
 import { auth } from '@/lib/auth';
 import {
@@ -57,7 +57,7 @@ export const route = apiRoute('/api/doctrine/puzzles/replay', {
         const puzzleData = generatePuzzle(mode, seed);
 
         // Store the replay puzzle so we can validate the answer later
-        const replay = await prisma.doctrinePuzzleReplay.create({
+        const replay = await db.doctrinePuzzleReplay.create({
           data: {
             userId: session.user.id,
             mode: mode.toUpperCase() as 'ALIBI' | 'SPECTRUM' | 'OUTCAST' | 'CHAINLINK' | 'IMPOSTOR',
@@ -102,7 +102,7 @@ export const route = apiRoute('/api/doctrine/puzzles/replay', {
         // Bounded by the wrapper's schema: a non-integer or negative time, or attempts below one, is a 400.
         const { puzzleId, answer, timeMs, attempts } = body;
 
-        const replay = await prisma.doctrinePuzzleReplay.findUnique({
+        const replay = await db.doctrinePuzzleReplay.findUnique({
           where: { id: puzzleId },
         });
 
@@ -126,7 +126,7 @@ export const route = apiRoute('/api/doctrine/puzzles/replay', {
         const score = calculateScore(timeMs, attempts, replay.difficulty, correct);
 
         // Update the replay record
-        await prisma.doctrinePuzzleReplay.update({
+        await db.doctrinePuzzleReplay.update({
           where: { id: puzzleId },
           data: { answer: answer as Db.InputJsonValue, timeMs, attempts, correct, score },
         });

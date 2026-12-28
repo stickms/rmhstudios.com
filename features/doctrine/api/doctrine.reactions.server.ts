@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { awardXp } from '@features/doctrine/engine/reputation';
 import { invalidateCachedPrefix } from '@/lib/cached.server';
 
@@ -29,13 +29,13 @@ export const route = apiRoute('/api/doctrine/reactions', {
 
         // Determine unique constraint for upsert
         if (safehouseId) {
-          await prisma.doctrineReaction.upsert({
+          await db.doctrineReaction.upsert({
             where: { userId_safehouseId: { userId: session.user.id, safehouseId } },
             create: { userId: session.user.id, reaction, safehouseId },
             update: { reaction },
           });
         } else if (disclosureId) {
-          await prisma.doctrineReaction.upsert({
+          await db.doctrineReaction.upsert({
             where: { userId_disclosureId: { userId: session.user.id, disclosureId } },
             create: { userId: session.user.id, reaction, disclosureId },
             update: { reaction },
@@ -46,11 +46,11 @@ export const route = apiRoute('/api/doctrine/reactions', {
           // (member, incident), and its unique violation means "already reacted" (change the reaction, pay nothing).
           let firstReaction = false;
           try {
-            await prisma.doctrineReaction.create({ data: { userId: session.user.id, reaction, incidentId } });
+            await db.doctrineReaction.create({ data: { userId: session.user.id, reaction, incidentId } });
             firstReaction = true;
           } catch (e) {
             if ((e as { code?: string } | null)?.code !== 'P2002') throw e;
-            await prisma.doctrineReaction.update({
+            await db.doctrineReaction.update({
               where: { userId_incidentId: { userId: session.user.id, incidentId } },
               data: { reaction },
             });

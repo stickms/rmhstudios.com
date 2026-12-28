@@ -11,7 +11,7 @@
  * The notices are claimed once per part by `notifiedAt`, then sent in batches of readers through `mapWithConcurrency`.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { mapWithConcurrency } from '@/lib/async-pool';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
@@ -37,13 +37,13 @@ const NOTICE_CONCURRENCY = 8;
 export async function runDueReadAlongParts(now: Date = new Date()): Promise<number> {
   // A run that died between its claim and the post leaves `postedAt` set with no `postId`; hand those back so the
   // part is not lost. The cut-off is far past any post's duration, so a live run's claim is never taken.
-  await prisma.readAlongPart
+  await db.readAlongPart
     .updateMany({
       where: { postedAt: { lt: new Date(now.getTime() - STALE_CLAIM_MS) }, postId: null },
       data: { postedAt: null },
     })
     .catch((e: unknown) => console.error('[read-along] stale claim release error:', e));
-  const due = await prisma.readAlongPart.findMany({
+  const due = await db.readAlongPart.findMany({
     where: { postedAt: null, opensAt: { lte: now }, readAlong: { status: 'active' } },
     orderBy: { opensAt: 'asc' },
     take: BATCH,
@@ -61,7 +61,7 @@ export async function runDueReadAlongParts(now: Date = new Date()): Promise<numb
     handled.add(part.readAlongId);
     const row = part.readAlong;
     // The claim: whoever stamps `postedAt` on a row that still has none owns this part.
-    const { count } = await prisma.readAlongPart.updateMany({
+    const { count } = await db.readAlongPart.updateMany({
       // The read-along must still be running at the claim: a cancel or pause that landed since the read wins.
       where: { id: part.id, postedAt: null, readAlong: { status: 'active' } },
       data: { postedAt: now },
@@ -69,7 +69,7 @@ export async function runDueReadAlongParts(now: Date = new Date()): Promise<numb
     if (count !== 1) continue;
     // The stamp is a claim, not a post: anything that ends without a post gives it back.
     const unclaim = () =>
-      prisma.readAlongPart
+      db.readAlongPart
         .updateMany({ where: { id: part.id, postedAt: now, postId: null }, data: { postedAt: null } })
         .catch(() => undefined);
     // While the starter's deletion is scheduled nothing posts under their name: skip, keep the part for later.
@@ -107,7 +107,7 @@ export async function runDueReadAlongParts(now: Date = new Date()): Promise<numb
 async function recordPost(partId: string, postId: string): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await prisma.readAlongPart.updateMany({ where: { id: partId }, data: { postId } });
+      await db.readAlongPart.updateMany({ where: { id: partId }, data: { postId } });
       return;
     } catch (e) {
       if (attempt >= 2) throw e;
@@ -117,12 +117,12 @@ async function recordPost(partId: string, postId: string): Promise<void> {
 
 /** After a part posts: the read-along is done when every part has, and late parts move to the weekly times after now. */
 async function afterPosted(readAlongId: string, communityId: string, now: Date): Promise<void> {
-  const remaining = await prisma.readAlongPart.count({ where: { readAlongId, postedAt: null } });
+  const remaining = await db.readAlongPart.count({ where: { readAlongId, postedAt: null } });
   if (remaining === 0) {
-    await prisma.readAlong.updateMany({ where: { id: readAlongId, status: 'active' }, data: { status: 'done' } });
+    await db.readAlong.updateMany({ where: { id: readAlongId, status: 'active' }, data: { status: 'done' } });
     return;
   }
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lockKey(tx, communityLock(communityId));
     const row = await tx.readAlong.findUnique({
       where: { id: readAlongId },
@@ -137,7 +137,7 @@ async function afterPosted(readAlongId: string, communityId: string, now: Date):
  * `notifiedAt`, so a part is announced by one run only; the claim is made after the post exists (`postId` set).
  */
 export async function notifyOpenedParts(now: Date = new Date()): Promise<number> {
-  const parts = await prisma.readAlongPart.findMany({
+  const parts = await db.readAlongPart.findMany({
     where: { postedAt: { not: null }, postId: { not: null }, notifiedAt: null },
     orderBy: { postedAt: 'asc' },
     take: BATCH,
@@ -154,7 +154,7 @@ export async function notifyOpenedParts(now: Date = new Date()): Promise<number>
   });
   let announced = 0;
   for (const part of parts) {
-    const { count } = await prisma.readAlongPart.updateMany({
+    const { count } = await db.readAlongPart.updateMany({
       where: { id: part.id, notifiedAt: null },
       data: { notifiedAt: now },
     });
@@ -164,7 +164,7 @@ export async function notifyOpenedParts(now: Date = new Date()): Promise<number>
     let cursor: string | undefined;
     for (;;) {
       // Joined readers who asked to be told and are still members of the community.
-      const readers = await prisma.readAlongReader.findMany({
+      const readers = await db.readAlongReader.findMany({
         where: {
           readAlongId: readAlong.id,
           notify: true,

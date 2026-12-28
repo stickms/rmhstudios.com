@@ -1,7 +1,7 @@
 /**
  * The follow manager's writes: removing a follower only ever touches the session member's own followers,
  * keeps both counters and the follow log in step in one transaction, bulk actions cap and skip, and an undo
- * re-follows without a notification. Prisma is an in-memory fake; nothing here touches a database.
+ * re-follows without a notification. The database is an in-memory fake; nothing here touches a database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -57,7 +57,7 @@ vi.mock('@/lib/social/follow-events.server', () => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const count = (id: string): Counts => (h.counts[id] ??= { followerCount: 0, followingCount: 0 });
   type FollowWhere = {
     followerId?: string | { in: string[] };
@@ -68,7 +68,7 @@ vi.mock('@/lib/prisma.server', () => {
       v === undefined || (typeof v === 'string' ? v === actual : v.in.includes(actual));
     return ok(w.followerId, e.followerId) && ok(w.followingId, e.followingId);
   };
-  const prisma = {
+  const db = {
     follow: {
       findMany: async ({ where }: { where: FollowWhere }) => h.edges.filter((e) => matches(e, where)),
       findUnique: async ({
@@ -143,7 +143,7 @@ vi.mock('@/lib/prisma.server', () => {
       if (typeof arg === 'function') {
         const snapshot = structuredClone({ edges: h.edges, counts: h.counts, events: h.events });
         try {
-          return await (arg as (tx: unknown) => Promise<unknown>)(prisma);
+          return await (arg as (tx: unknown) => Promise<unknown>)(db);
         } catch (err) {
           h.edges = snapshot.edges;
           h.counts = snapshot.counts;
@@ -156,7 +156,7 @@ vi.mock('@/lib/prisma.server', () => {
       return out;
     },
   };
-  return { prisma };
+  return { db };
 });
 
 import { bulkRemoveFollowers, bulkUnfollow, removeFollower, undoUnfollow } from '@/lib/social/follow-manager.server';

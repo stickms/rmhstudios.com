@@ -19,7 +19,7 @@
  *  - a suppressed push is now HELD, not dropped (B13) — see `held.server.ts`.
  */
 import type { NotificationType } from '@/lib/db/schema/tables';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { sendPushToUser, pushTitleFor } from '@/lib/push/send.server';
 import {
@@ -99,7 +99,7 @@ export async function dispatch(input: DispatchInput): Promise<void> {
       if (!shouldDeliver(pref, isMention)) return;
     }
 
-    const prefs = await prisma.notificationPreference.findUnique({
+    const prefs = await db.notificationPreference.findUnique({
       where: { userId: input.userId },
       select: { matrix: true, quietStart: true, quietEnd: true, tz: true },
     });

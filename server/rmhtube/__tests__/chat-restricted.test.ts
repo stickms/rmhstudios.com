@@ -12,10 +12,10 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('../../../lib/redis.server', () => ({ redisSubscribe: () => () => {} }));
-vi.mock('../prisma-client', async () => {
+vi.mock('../db-client', async () => {
   const { shapeChecked } = await import('../../../lib/db/query-shape');
   return {
-    getPrismaClient: () =>
+    getDb: () =>
       shapeChecked({
         featureRestriction: {
           findMany: async (args: { where: { userId: string } }) => {

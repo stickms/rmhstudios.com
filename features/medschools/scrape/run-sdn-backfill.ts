@@ -27,7 +27,7 @@ import type { SdnAi } from './sdn/extract';
 import { processThread, type ThreadDeps } from './sdn/process-thread';
 import type { PromptSink } from './sdn/secondaries';
 import { addPendingCells, cellKey, readPendingCells } from './sdn/rollup-pending';
-import type { Logger, MedPrisma, MedSdnThreadRow } from './types';
+import type { Logger, MedDb, MedSdnThreadRow } from './types';
 
 export type SdnBackfillStage = 'discover' | 'threads' | 'done';
 
@@ -44,7 +44,7 @@ export interface SdnBackfillCursor {
 }
 
 export interface SdnBackfillDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: import('./http').PoliteHost;
   ai: SdnAi;
   budget: BudgetGate;
@@ -154,7 +154,7 @@ export async function runSdnBackfill(
     rediscover?: boolean;
   },
 ): Promise<SdnBackfillSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const t0 = now().getTime();
   const summary: SdnBackfillSummary = {
@@ -215,7 +215,7 @@ export async function runSdnBackfill(
   if (opts.trigger !== 'MANUAL') {
     let recent = true;
     try {
-      recent = await lastRealRunWithin(prisma, 'SDN', JOB, SDN_MIN_INTERVAL_MS, now());
+      recent = await lastRealRunWithin(db, 'SDN', JOB, SDN_MIN_INTERVAL_MS, now());
     } catch (e) {
       log.warn(`sdn-backfill: could not read the last run: ${brief(e)}`);
     }
@@ -227,7 +227,7 @@ export async function runSdnBackfill(
     }
   }
 
-  await closeStaleRuns(prisma, 'SDN', JOB, now, log);
+  await closeStaleRuns(db, 'SDN', JOB, now, log);
 
   // The newest run that carries a cursor decides where to resume (a crashed run keeps what it persisted).
   let cursor: SdnBackfillCursor = {
@@ -243,7 +243,7 @@ export async function runSdnBackfill(
   /** Roll-up cells a failed roll-up left short; persisted in the stats, retried at the start of every run. */
   const rollupPending = new Map<string, TouchedCell>();
   try {
-    const recent = await prisma.medSourceRun.findMany({
+    const recent = await db.medSourceRun.findMany({
       where: {
         source: 'SDN',
         job: JOB,
@@ -292,7 +292,7 @@ export async function runSdnBackfill(
     id: string;
   };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: {
         source: 'SDN',
         job: JOB,
@@ -340,7 +340,7 @@ export async function runSdnBackfill(
   const rollup = async (cells: TouchedCell[]): Promise<void> => {
     if (cells.length === 0) return;
     try {
-      summary.rolledUp += await rollupEventCounts(prisma, {
+      summary.rolledUp += await rollupEventCounts(db, {
         source: 'SDN',
         touched: cells,
       });
@@ -357,7 +357,7 @@ export async function runSdnBackfill(
     summary.llmCalls = state.llmCalls;
     summary.requests = session.requests;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: {
           id: run.id,
         },
@@ -384,7 +384,7 @@ export async function runSdnBackfill(
         ? prevStreak + 1
         : 0;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: {
           id: run.id,
         },
@@ -443,16 +443,14 @@ export async function runSdnBackfill(
     // ---- Stage discover: list every archive forum.
     if (cursor.stage === 'discover') {
       const archive = deps.forums.archive;
-      const aliases = await prisma.medSchoolAlias.findMany({
+      const aliases = await db.medSchoolAlias.findMany({
         where: {
           source: 'SDN',
         },
       });
       const schoolIdByStem = new Map(aliases.map((a) => [a.sourceKey, a.schoolId]));
-      const schools = new Map((await prisma.medSchool.findMany()).map((s) => [s.id, s]));
-      const known = new Map<number, MedSdnThreadRow>(
-        (await prisma.medSdnThread.findMany()).map((t) => [t.threadId, t]),
-      );
+      const schools = new Map((await db.medSchool.findMany()).map((s) => [s.id, s]));
+      const known = new Map<number, MedSdnThreadRow>((await db.medSdnThread.findMany()).map((t) => [t.threadId, t]));
       const missed = new Set<string>();
 
       let index = 0;
@@ -536,7 +534,7 @@ export async function runSdnBackfill(
               if (!missed.has(parsed.stem)) {
                 missed.add(parsed.stem);
                 try {
-                  if (await recordAliasMiss(prisma, 'SDN', parsed.stem, now)) summary.misses++;
+                  if (await recordAliasMiss(db, 'SDN', parsed.stem, now)) summary.misses++;
                 } catch (e) {
                   summary.aliasMissErrors++;
                   log.warn(`sdn-backfill: alias miss write failed: ${brief(e)}`);
@@ -562,7 +560,7 @@ export async function runSdnBackfill(
               degree: forum.degree,
               archive: true,
             };
-            const row = await prisma.medSdnThread.upsert({
+            const row = await db.medSdnThread.upsert({
               where: {
                 threadId: t.threadId,
               },
@@ -641,7 +639,7 @@ export async function runSdnBackfill(
 
     // ---- Stage threads: newest cycle first.
     const tdeps: ThreadDeps = {
-      prisma,
+      db,
       client: session,
       ai: deps.ai,
       budget: gate,
@@ -658,7 +656,7 @@ export async function runSdnBackfill(
       ...(deps.prompts ? { prompts: deps.prompts } : {}),
     };
     const parkedCutoff = now().getTime() - DAY_MS;
-    const rows = await prisma.medSdnThread.findMany({
+    const rows = await db.medSdnThread.findMany({
       where: {
         archive: true,
       },
@@ -672,7 +670,7 @@ export async function runSdnBackfill(
 
     const mark = async (threadId: number, data: Record<string, unknown>): Promise<void> => {
       try {
-        await prisma.medSdnThread.update({
+        await db.medSdnThread.update({
           where: {
             threadId,
           },
@@ -782,7 +780,7 @@ export async function runSdnBackfill(
     // Not done while a thread is still owed. What is left is parked (404 or repeated failures); the run waits
     // for the earliest park to pass 24 h, which `sdnBackfillOwed` reads from `parkedUntil`. Marking it done here
     // would abandon those threads for good.
-    const left = (await prisma.medSdnThread.findMany({ where: { archive: true } })).filter(
+    const left = (await db.medSdnThread.findMany({ where: { archive: true } })).filter(
       (t) => t.repliesDone !== t.repliesSeen,
     );
     if (left.length > 0 && left.every((t) => t.parkedAt)) {

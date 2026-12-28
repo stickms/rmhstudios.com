@@ -1,5 +1,5 @@
 /**
- * An in-memory stand-in for the slice of Prisma and the ledger that `placeTrade` and `sellShares` touch.
+ * An in-memory stand-in for the slice of the database and the ledger that `placeTrade` and `sellShares` touch.
  * Test-support only (no `.test.ts` suffix). It models what the money properties depend on:
  *
  *  - a conditional `updateMany` is one synchronous check-and-write;

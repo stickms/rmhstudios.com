@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rollupEventCounts } from './rollup-events';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 
 type Ev = {
   program: 'REG' | 'PHD' | null;
@@ -12,7 +12,7 @@ type Ev = {
 };
 let n = 0;
 function setup(events: Ev[]) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   for (const e of events)
     fake.tables.medCycleEvent!.push({
       id: `e${++n}`,
@@ -33,7 +33,7 @@ const cell = (program: 'REG' | 'PHD', date: string, schoolId = 's1') => ({
   cycleYear: 2027,
   date,
 });
-const rows = (f: ReturnType<typeof createFakePrisma>) => f.tables.medCycleCount! as Array<Record<string, unknown>>;
+const rows = (f: ReturnType<typeof createFakeDb>) => f.tables.medCycleCount! as Array<Record<string, unknown>>;
 
 describe('rollupEventCounts', () => {
   it('counts events per UTC day and type', async () => {
@@ -56,7 +56,7 @@ describe('rollupEventCounts', () => {
         type: 'INTERVIEW',
       },
     ]);
-    const n = await rollupEventCounts(f.prisma, {
+    const n = await rollupEventCounts(f.db, {
       source: 'ADMIT',
       touched: [cell('REG', '2026-11-18'), cell('REG', '2026-11-19')],
     });
@@ -79,7 +79,7 @@ describe('rollupEventCounts', () => {
         at: '2026-11-18T10:00:00.000Z',
       },
     ]);
-    await rollupEventCounts(f.prisma, {
+    await rollupEventCounts(f.db, {
       source: 'ADMIT',
       touched: [cell('PHD', '2026-11-18')],
     });
@@ -101,7 +101,7 @@ describe('rollupEventCounts', () => {
         at: '2026-11-18T11:00:00.000Z',
       },
     ]);
-    await rollupEventCounts(f.prisma, {
+    await rollupEventCounts(f.db, {
       source: 'ADMIT',
       touched: [cell('REG', '2026-11-18'), cell('PHD', '2026-11-18')],
     });
@@ -123,9 +123,9 @@ describe('rollupEventCounts', () => {
       source: 'ADMIT' as const,
       touched: [cell('REG', '2026-11-18')],
     };
-    await rollupEventCounts(f.prisma, args);
+    await rollupEventCounts(f.db, args);
     const w = f.writes.length;
-    expect(await rollupEventCounts(f.prisma, args)).toBe(0);
+    expect(await rollupEventCounts(f.db, args)).toBe(0);
     expect(f.writes.length).toBe(w);
   });
 
@@ -140,7 +140,7 @@ describe('rollupEventCounts', () => {
       source: 'ADMIT' as const,
       touched: [cell('REG', '2026-11-18')],
     };
-    await rollupEventCounts(f.prisma, args);
+    await rollupEventCounts(f.db, args);
     f.tables.medCycleEvent!.push({
       id: 'x',
       schoolId: 's1',
@@ -152,7 +152,7 @@ describe('rollupEventCounts', () => {
       dedupeHash: 'hx',
       inState: null,
     });
-    expect(await rollupEventCounts(f.prisma, args)).toBe(1);
+    expect(await rollupEventCounts(f.db, args)).toBe(1);
     expect(rows(f)).toHaveLength(1);
     expect(rows(f)[0]!.count).toBe(2);
     expect(f.writes.some((w) => 'where' in (w as object) && !('create' in (w as object)))).toBe(true);
@@ -181,7 +181,7 @@ describe('rollupEventCounts', () => {
       count: 40,
       contributors: null,
     });
-    await rollupEventCounts(f.prisma, {
+    await rollupEventCounts(f.db, {
       source: 'ADMIT',
       touched: [cell('REG', '2026-11-18')],
     });
@@ -201,7 +201,7 @@ describe('rollupEventCounts', () => {
         at: '2026-11-19T10:00:00.000Z',
       },
     ]);
-    await rollupEventCounts(f.prisma, {
+    await rollupEventCounts(f.db, {
       source: 'ADMIT',
       touched: [cell('REG', '2026-11-18')],
     });

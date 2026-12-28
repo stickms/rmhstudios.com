@@ -6,7 +6,7 @@ import { createSweepDb } from './sweeps-fake-db';
  * it cannot join a transaction of ours; the item row is written `pending` BEFORE the removal and confirmed after
  * (s09-13), so a failure after the removal always leaves the item recorded. What this change adds: that a thrown
  * error after the removal no longer drops the record, and that a FAILED sweep holding only pending rows counts
- * them (it read "0 removed" and refused undo until settled). Prisma is an in-memory fake.
+ * them (it read "0 removed" and refused undo until settled). The database is an in-memory fake.
  */
 
 const h = vi.hoisted(() => ({
@@ -22,8 +22,8 @@ const h = vi.hoisted(() => ({
   beforeRemove: null as null | ((id: string) => void),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, key) => (h.db as Record<string | symbol, unknown>)[key] }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, key) => (h.db as Record<string | symbol, unknown>)[key] }),
 }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: vi.fn(async (_tx: unknown, key: string) => {

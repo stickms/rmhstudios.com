@@ -14,8 +14,8 @@ const store = vi.hoisted(() => ({
   } | null,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { libraryDocument: { findUnique: async () => store.row } },
+vi.mock('@/lib/db.server', () => ({
+  db: { libraryDocument: { findUnique: async () => store.row } },
 }));
 vi.mock('@/lib/storage/s3.server', () => ({
   getObject: store.getObject,
@@ -41,7 +41,11 @@ beforeEach(() => {
   store.getObjectStream.mockImplementation(async (key: string) => {
     const body = store.objects.get(key);
     if (!body) return null;
-    return { body: new Response(new Uint8Array(body)).body, contentType: 'application/pdf', contentLength: body.length };
+    return {
+      body: new Response(new Uint8Array(body)).body,
+      contentType: 'application/pdf',
+      contentLength: body.length,
+    };
   });
   store.getObject.mockImplementation(async (key: string) => {
     const body = store.objects.get(key);

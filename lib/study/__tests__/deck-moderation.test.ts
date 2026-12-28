@@ -15,8 +15,8 @@ const matches = (row: Row, where: Row): boolean =>
     return row[k] === v;
   });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     flashcardDeck: {
       findUnique: vi.fn(async ({ where }: { where: Row }) => h.decks.find((r) => matches(r, where)) ?? null),
       findFirst: vi.fn(async ({ where }: { where: Row }) => h.decks.find((r) => matches(r, where)) ?? null),

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { unlockBattlePassApi } from '@/lib/battlepass/battlepass.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { debitCoins } from '@/lib/economy/ledger.server';
 import { getActiveSeason } from '@/lib/battlepass/active.server';
 
@@ -16,7 +16,7 @@ export const route = apiRoute('/api/battlepass/unlock', {
         const season = await getActiveSeason();
         const price = season.premiumPrice;
 
-        await prisma.$transaction(async (tx) => {
+        await db.$transaction(async (tx) => {
           await tx.userSeasonProgress.upsert({
             where: { userId_seasonId: { userId, seasonId: season.id } },
             create: { userId, seasonId: season.id },

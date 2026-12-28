@@ -13,7 +13,7 @@
  * server-side leaves the dialog unable to offer it, and removing one leaves the
  * dialog offering an option every submission 400s on. Neither shows up in
  * review, and neither shows up in types — because the route file cannot be
- * imported by a component (it pulls in Prisma), which is exactly why the
+ * imported by a component (it pulls in the database), which is exactly why the
  * duplicate was written in the first place.
  *
  * This module is deliberately **client-safe**: zod and plain data only, no

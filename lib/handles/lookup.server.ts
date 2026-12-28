@@ -2,7 +2,7 @@
  * Case-insensitive handle -> user lookup for @mention fan-out.
  *
  * perf: this used to be `OR: handles.map(h => ({ handle: { equals: h, mode:
- * 'insensitive' } }))`, which Prisma compiles to ILIKE — nothing indexes that,
+ * 'insensitive' } }))`, which the query layer compiles to ILIKE — nothing indexes that,
  * so every post/comment/chat with a mention seq-scanned "user". We can't
  * assume every stored handle is lowercase (legacy rows, direct writers), so
  * instead of switching to `handle IN (...)` we match `lower("handle")` against
@@ -14,7 +14,7 @@
  */
 
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export interface HandleMatch {
   id: string;
@@ -28,7 +28,7 @@ export async function findUsersByHandles(
   if (handles.length === 0) return [];
   const lowered = [...new Set(handles.map((h) => h.toLowerCase()))];
   const exclude = opts.excludeUserId ? Db.sql`AND "id" <> ${opts.excludeUserId}` : Db.empty;
-  return prisma.$queryRaw<HandleMatch[]>(Db.sql`
+  return db.$queryRaw<HandleMatch[]>(Db.sql`
     SELECT "id", "handle" FROM "user"
     WHERE lower("handle") = ANY(${lowered}::text[]) ${exclude}`);
 }

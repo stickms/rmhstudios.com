@@ -1,5 +1,5 @@
 /**
- * s05-10 admin lookup, through the real endpoint wrapper with Prisma stood in for by a small
+ * s05-10 admin lookup, through the real endpoint wrapper with the database stood in for by a small
  * in-memory store: non-admins are refused, a user id resolves with its ban state, a post link
  * resolves to the post, an e-mail matches exactly and the audit row never holds it, a message id
  * resolves to nothing and no chat model is ever read, and a resolver runs only for an input that
@@ -30,7 +30,7 @@ vi.mock('@/lib/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const matches = (row: Rec, where: Rec): boolean =>
     Object.entries(where).every(([k, v]) => {
       if (k === 'OR') return (v as Rec[]).some((w) => matches(row, w));
@@ -47,7 +47,7 @@ vi.mock('@/lib/prisma.server', () => {
       findFirst: vi.fn(find),
     };
   };
-  const prisma = {
+  const db = {
     user: model('user'),
     rMHark: model('rMHark'),
     rMHarkComment: model('rMHarkComment'),
@@ -74,7 +74,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 

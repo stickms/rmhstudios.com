@@ -60,8 +60,8 @@ const LISTING = {
   priceDroppedAt: null,
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     homeListing: { findUnique: h.findUnique, update: vi.fn(async () => ({})) },
     homeListingPriceChange: { findMany: vi.fn(async () => []) },
     homeFavorite: { updateMany: h.updateMany, deleteMany: h.deleteMany, findMany: h.findMany },

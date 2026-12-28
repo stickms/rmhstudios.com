@@ -1,7 +1,7 @@
 /**
  * Moderation through `/api/v1/communities/{slug}/modqueue*` and `/sanctions*` (`manage:moderation`), driven through
  * the real developer-API wrapper, the real v1 adapters, the real `decideModItem`, `sanction` and `lift` over mocked
- * Prisma. Held here: the scope (explicit-only), the moderator check on every call, the decision's side effects,
+ * the database. Held here: the scope (explicit-only), the moderator check on every call, the decision's side effects,
  * the site's role rules for sanctions, the `via: 'api'` marker, the error map and the hourly budgets.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,7 +40,7 @@ vi.mock('@/lib/communities/post-alerts.server', () => ({ enqueuePostAlert: h.enq
 vi.mock('@/lib/notifications.server', () => ({ createNotification: h.notify }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({ lockKey: vi.fn(async () => undefined) }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     communityBan: {
       updateMany: vi.fn(async () => ({ count: 1 })),
@@ -59,7 +59,7 @@ vi.mock('@/lib/prisma.server', () => {
     eventCohost: { deleteMany: vi.fn(async () => ({ count: 0 })) },
   };
   return {
-    prisma: {
+    db: {
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       community: {
         findUnique: vi.fn(async ({ where }: { where: { slug?: string; id?: string } }) => {

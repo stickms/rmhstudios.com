@@ -20,7 +20,7 @@ const state = vi.hoisted(() => ({
   lockWorks: true,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/admin-audit.server', () => ({ logAdminAction: vi.fn() }));
 vi.mock('@/lib/admin-review.server', () => ({ notifyAdminsOfReview: vi.fn(async () => {}) }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn(async () => {}) }));
@@ -137,7 +137,10 @@ describe('requestRedemption — earned-only cap', () => {
   it('the race test has teeth: without the lock the cap is overrun', async () => {
     state.lockWorks = false;
     const db = makeDb() as never;
-    const results = await Promise.allSettled([requestRedemption(payout(50_000), db), requestRedemption(payout(50_000), db)]);
+    const results = await Promise.allSettled([
+      requestRedemption(payout(50_000), db),
+      requestRedemption(payout(50_000), db),
+    ]);
     expect(results.filter((r) => r.status === 'fulfilled').length).toBeGreaterThan(1);
   });
 });

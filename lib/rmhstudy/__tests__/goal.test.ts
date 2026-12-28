@@ -8,8 +8,8 @@ const db = vi.hoisted(() => ({
   upsert: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     $queryRaw: db.queryRaw,
     rmhStudySession: {
       aggregate: db.aggregate,

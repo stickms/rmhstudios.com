@@ -18,7 +18,7 @@
  */
 import { isDeletedAccount } from '../../lib/account-lifecycle';
 import { isVideoWatched, retentionCutoffDay, utcDay } from '../../lib/rmhtube/stats';
-import { getPrismaClient } from './prisma-client';
+import { getDb } from './db-client';
 import { logger } from './logger';
 
 /** Sampler tick. */
@@ -34,7 +34,7 @@ const MAX_DELTAS = 5_000;
 /** Members written concurrently by one flush. */
 const FLUSH_CONCURRENCY = 8;
 
-type DbHandle = ReturnType<typeof getPrismaClient>;
+type DbHandle = ReturnType<typeof getDb>;
 
 interface RecorderLog {
   error(entry: Record<string, unknown>): void;
@@ -590,5 +590,5 @@ export class StatsRecorder {
 
 /** The hub's one recorder. Nothing touches the database until the first flush or pause read. */
 export const statsRecorder = new StatsRecorder({
-  getDb: getPrismaClient,
+  getDb: getDb,
 });

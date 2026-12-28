@@ -16,7 +16,7 @@ import { lockKey } from '@/lib/db/advisory-lock.server';
 import { findUsersByHandles } from '@/lib/handles/lookup.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import {
   DECK_INVITE_MS,
@@ -72,7 +72,7 @@ export async function inviteEditor(
   now: Date = new Date(),
 ): Promise<EditorResult<{ editor: DeckEditorRow }>> {
   if ((await deckRole(ownerId, deckId)) !== 'owner') return NOT_FOUND;
-  const deck = await prisma.flashcardDeck.findUnique({
+  const deck = await db.flashcardDeck.findUnique({
     where: { id: deckId },
     select: { title: true, clonedFromId: true },
   });
@@ -88,7 +88,7 @@ export async function inviteEditor(
   const match = matches.length === 1 ? matches[0] : canonical.length === 1 ? canonical[0] : undefined;
   if (!match) return NOT_FOUND;
   if (match.id === ownerId) return refuse(400, 'INVALID_INPUT');
-  const target = await prisma.user.findUnique({
+  const target = await db.user.findUnique({
     where: { id: match.id },
     select: MEMBER_STATE,
   });
@@ -98,7 +98,7 @@ export async function inviteEditor(
   }
 
   const cutoff = inviteCutoff(now);
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     await lockKey(tx, `deck-editors:${deckId}`);
     await lockKey(tx, `deck-invites:${ownerId}`);
     const existing = await tx.deckEditor.findUnique({
@@ -129,7 +129,7 @@ export async function inviteEditor(
   });
   if (!outcome.ok) return outcome;
 
-  const owner = await prisma.user.findUnique({ where: { id: ownerId }, select: MEMBER_NAME });
+  const owner = await db.user.findUnique({ where: { id: ownerId }, select: MEMBER_NAME });
   await tell({
     userId: target.id,
     actorId: ownerId,
@@ -158,7 +158,7 @@ export async function acceptInvitation(
   deckId: string,
   now: Date = new Date(),
 ): Promise<EditorResult<{ accepted: true }>> {
-  const row = await prisma.deckEditor.findUnique({
+  const row = await db.deckEditor.findUnique({
     where: { deckId_userId: { deckId, userId } },
     select: {
       status: true,
@@ -171,8 +171,8 @@ export async function acceptInvitation(
   if (row.status === 'accepted') return { ok: true, accepted: true };
   if (row.createdAt.getTime() < inviteCutoff(now).getTime()) return refuse(410, 'GONE');
   const [me, owner] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: MEMBER_STATE }),
-    prisma.user.findUnique({
+    db.user.findUnique({ where: { id: userId }, select: MEMBER_STATE }),
+    db.user.findUnique({
       where: { id: row.deck.userId },
       select: MEMBER_STATE,
     }),
@@ -187,7 +187,7 @@ export async function acceptInvitation(
   ) {
     return refuse(403, 'FORBIDDEN');
   }
-  const won = await prisma.$transaction(async (tx) => {
+  const won = await db.$transaction(async (tx) => {
     await lockKey(tx, `deck-editors:${deckId}`);
     const done = await tx.deckEditor.updateMany({
       where: { deckId, userId, status: 'pending', createdAt: { gte: inviteCutoff(now) } },
@@ -197,7 +197,7 @@ export async function acceptInvitation(
   });
   if (!won) {
     // Another request accepted it, or the owner withdrew it, between the read and the write.
-    const again = await prisma.deckEditor.findUnique({
+    const again = await db.deckEditor.findUnique({
       where: { deckId_userId: { deckId, userId } },
       select: { status: true },
     });
@@ -217,14 +217,14 @@ export async function acceptInvitation(
 
 /** The invitee declines: the pending row goes (no notice to the owner). */
 export async function declineInvitation(userId: string, deckId: string): Promise<EditorResult> {
-  const { count } = await prisma.deckEditor.deleteMany({ where: { deckId, userId, status: 'pending' } });
+  const { count } = await db.deckEditor.deleteMany({ where: { deckId, userId, status: 'pending' } });
   return count === 0 ? NOT_FOUND : { ok: true };
 }
 
 /** The owner removes an editor, or withdraws a pending invitation. The deck's cards and the member's reviews stay. */
 export async function removeEditor(ownerId: string, deckId: string, editorId: string): Promise<EditorResult> {
   if ((await deckRole(ownerId, deckId)) !== 'owner') return NOT_FOUND;
-  const { count } = await prisma.deckEditor.deleteMany({ where: { deckId, userId: editorId } });
+  const { count } = await db.deckEditor.deleteMany({ where: { deckId, userId: editorId } });
   return count === 0 ? NOT_FOUND : { ok: true };
 }
 
@@ -233,7 +233,7 @@ export async function removeEditor(ownerId: string, deckId: string, editorId: st
  * block's own transaction. `deckRole` checks blocks too; this removes the rows the database-filter readers (the queue
  * and the statistics lists) trust.
  */
-export async function endEditingBetween(tx: Pick<typeof prisma, 'deckEditor'>, a: string, b: string): Promise<void> {
+export async function endEditingBetween(tx: Pick<typeof db, 'deckEditor'>, a: string, b: string): Promise<void> {
   await tx.deckEditor.deleteMany({
     where: {
       OR: [
@@ -246,7 +246,7 @@ export async function endEditingBetween(tx: Pick<typeof prisma, 'deckEditor'>, a
 
 /** An editor leaves. Only an accepted row: a pending invitation is declined instead. */
 export async function leaveDeck(userId: string, deckId: string): Promise<EditorResult> {
-  const { count } = await prisma.deckEditor.deleteMany({ where: { deckId, userId, status: 'accepted' } });
+  const { count } = await db.deckEditor.deleteMany({ where: { deckId, userId, status: 'accepted' } });
   return count === 0 ? NOT_FOUND : { ok: true };
 }
 
@@ -263,7 +263,7 @@ export async function listEditors(
   if (role === null) return NOT_FOUND;
   const cutoff = inviteCutoff(now);
   if (role === 'owner') {
-    const rows = await prisma.deckEditor.findMany({
+    const rows = await db.deckEditor.findMany({
       where: { deckId, OR: [{ status: 'accepted' }, { status: 'pending', createdAt: { gte: cutoff } }] },
       orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
       take: MAX_DECK_EDITORS + MAX_PENDING_DECK_INVITES,
@@ -286,8 +286,8 @@ export async function listEditors(
     };
   }
   const [deck, count] = await Promise.all([
-    prisma.flashcardDeck.findUnique({ where: { id: deckId }, select: { user: { select: MEMBER_NAME } } }),
-    prisma.deckEditor.count({ where: { deckId, status: 'accepted' } }),
+    db.flashcardDeck.findUnique({ where: { id: deckId }, select: { user: { select: MEMBER_NAME } } }),
+    db.deckEditor.count({ where: { deckId, status: 'accepted' } }),
   ]);
   if (!deck) return NOT_FOUND;
   return { ok: true, view: { role: 'editor', owner: { name: nameOf(deck.user), handle: deck.user.handle }, count } };
@@ -296,7 +296,7 @@ export async function listEditors(
 /** How many accepted editors each of these decks has: "By <owner> with N editors" on a public deck. No names. */
 export async function editorCounts(deckIds: readonly string[]): Promise<Map<string, number>> {
   if (deckIds.length === 0) return new Map();
-  const rows = await prisma.deckEditor.groupBy({
+  const rows = await db.deckEditor.groupBy({
     by: ['deckId'],
     where: { deckId: { in: [...deckIds] }, status: 'accepted' },
     _count: { _all: true },
@@ -306,7 +306,7 @@ export async function editorCounts(deckIds: readonly string[]): Promise<Map<stri
 
 /** The member's open invitations, newest first: only the deck's title and the owner's name, nothing of the deck. */
 export async function listInvitations(userId: string, now: Date = new Date()): Promise<DeckInvitation[]> {
-  const rows = await prisma.deckEditor.findMany({
+  const rows = await db.deckEditor.findMany({
     where: { userId, status: 'pending', createdAt: { gte: inviteCutoff(now) } },
     orderBy: [{ createdAt: 'desc' }, { deckId: 'asc' }],
     take: MAX_PENDING_DECK_INVITES,
@@ -326,7 +326,7 @@ export async function invitationTo(
   deckId: string,
   now: Date = new Date(),
 ): Promise<DeckInvitation | null> {
-  const row = await prisma.deckEditor.findFirst({
+  const row = await db.deckEditor.findFirst({
     where: { deckId, userId, status: 'pending', createdAt: { gte: inviteCutoff(now) } },
     select: { deckId: true, createdAt: true, deck: { select: { title: true, user: { select: MEMBER_NAME } } } },
   });
@@ -346,13 +346,13 @@ export async function invitationTo(
  */
 export async function exportDeckEditors(userId: string) {
   const [editing, sent] = await Promise.all([
-    prisma.deckEditor.findMany({
+    db.deckEditor.findMany({
       where: { userId, status: 'accepted' },
       orderBy: { acceptedAt: 'asc' },
       take: 1000,
       select: { deckId: true, acceptedAt: true, deck: { select: { title: true, user: { select: MEMBER_NAME } } } },
     }),
-    prisma.deckEditor.findMany({
+    db.deckEditor.findMany({
       where: { invitedById: userId },
       orderBy: { createdAt: 'asc' },
       take: 1000,

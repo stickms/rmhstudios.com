@@ -240,7 +240,7 @@ describe('protected columns', () => {
   });
 
   it('a BLANKET acknowledgement does not silence it', () => {
-    // The whole point. `prisma migrate dev` proposes this drop on every run, so
+    // The whole point. `db migrate dev` proposes this drop on every run, so
     // a blanket ack written for something else would silence it by accident —
     // and the failure (searches quietly stop matching) is invisible.
     const { code } = run({

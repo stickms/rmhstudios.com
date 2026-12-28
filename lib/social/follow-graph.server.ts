@@ -9,7 +9,7 @@
  * acting user always sees a fresh graph on their next read.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 
 const TTL_MS = 30_000;
@@ -32,7 +32,7 @@ const FOLLOWING_ID_CAP = 5000;
 /** The ids `userId` follows (most-recent first, capped). Cached ~30s; invalidated on follow/unfollow/block. */
 export async function getFollowingIds(userId: string): Promise<string[]> {
   return cached<string[]>(key(userId), TTL_MS, async () => {
-    const rows = await prisma.follow.findMany({
+    const rows = await db.follow.findMany({
       where: { followerId: userId },
       select: { followingId: true },
       orderBy: { createdAt: 'desc' },

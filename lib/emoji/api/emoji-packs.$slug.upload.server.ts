@@ -12,7 +12,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { uploadPackItemImageApi } from '@/lib/emoji/packs.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { putObject } from '@/lib/storage/s3.server';
 import { optimizeImage } from '@/lib/image-optimize';
 import { validateImageBuffer } from '@features/slice-it/engine/upload-validation';
@@ -56,7 +56,7 @@ export const route = apiRoute('/api/emoji-packs/$slug/upload', {
       });
 
       const media = await createMediaFromUpload(
-        { prisma, putObject },
+        { db, putObject },
         { userId, buffer: optimized.buffer },
       );
 

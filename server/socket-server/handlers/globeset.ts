@@ -32,7 +32,7 @@ import type { Server, Socket } from 'socket.io';
 import { generateRoomCode, sanitizeUserName } from '../utils';
 import { checkRateLimit } from '../rate-limit';
 import { logger } from '../logger';
-import { getPrismaClient } from '../prisma-client';
+import { getDb } from '../db-client';
 import { bindEvents, type Handlers } from '../../shared/typed-socket';
 import {
   registerPartyGame,
@@ -581,9 +581,9 @@ async function persistRaceResults(lobby: Lobby, standings: FinalStanding[]): Pro
   const ranked = standings.filter((s) => s.userId && !s.userId.startsWith('guest:'));
   if (ranked.length === 0) return;
 
-  let prisma: ReturnType<typeof getPrismaClient>;
+  let db: ReturnType<typeof getDb>;
   try {
-    prisma = getPrismaClient();
+    db = getDb();
   } catch (error) {
     logger.error({
       event: 'globeset_race_persist_unavailable',
@@ -598,7 +598,7 @@ async function persistRaceResults(lobby: Lobby, standings: FinalStanding[]): Pro
       try {
         // One upsert per player: each touches a distinct `userId`, none reads
         // another's row, so they are independent and go in parallel.
-        const existing = await prisma.globeSetPlayer.findUnique({
+        const existing = await db.globeSetPlayer.findUnique({
           where: {
             userId: row.userId,
           },
@@ -613,7 +613,7 @@ async function persistRaceResults(lobby: Lobby, standings: FinalStanding[]): Pro
             : (existing?.bestRaceMs ?? null);
 
         if (existing) {
-          await prisma.globeSetPlayer.update({
+          await db.globeSetPlayer.update({
             where: {
               id: existing.id,
             },
@@ -633,7 +633,7 @@ async function persistRaceResults(lobby: Lobby, standings: FinalStanding[]): Pro
           return;
         }
 
-        await prisma.globeSetPlayer.create({
+        await db.globeSetPlayer.create({
           data: {
             userId: row.userId,
             racesPlayed: 1,

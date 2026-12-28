@@ -4,7 +4,7 @@
  * crons are idempotent because pg-boss delivers at-least-once.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBoss } from '@/lib/jobs/boss.server';
 import { fanOutKeywordAlerts } from './alerts.server';
 import { watchCommunityPost } from './watch.server';
@@ -38,7 +38,7 @@ export async function enqueuePostDiscovery(postId: string): Promise<void> {
 }
 
 async function handlePostCreated(postId: string): Promise<void> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id: postId },
     select: {
       id: true,
@@ -92,7 +92,7 @@ export async function registerDiscoveryJobs(boss: PgBoss): Promise<void> {
   await boss.schedule(DAILY_QUEUE, DAILY_CRON, {}, { tz: 'UTC' });
   await boss.work(DAILY_QUEUE, async () => {
     await runMemories();
-    await prisma.keywordAlertHit.deleteMany({
+    await db.keywordAlertHit.deleteMany({
       where: { createdAt: { lt: new Date(Date.now() - HIT_RETENTION_MS) } },
     });
   });

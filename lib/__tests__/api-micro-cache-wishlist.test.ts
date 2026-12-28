@@ -7,8 +7,8 @@ import { handlersOf } from '@/lib/__tests__/api-handlers-of';
 
 const { findUnique, findMany } = vi.hoisted(() => ({ findUnique: vi.fn(), findMany: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn() } } }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { userProfile: { findUnique }, wishlistEntry: { findMany } },
+vi.mock('@/lib/db.server', () => ({
+  db: { userProfile: { findUnique }, wishlistEntry: { findMany } },
 }));
 vi.mock('@/lib/user-display', () => ({ resolveUser: vi.fn(), userDisplaySelect: {} }));
 vi.mock('@/lib/shop/catalog', () => ({ getShopItem: vi.fn() }));

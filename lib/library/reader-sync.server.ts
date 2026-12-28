@@ -10,7 +10,7 @@
 import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBook } from '@/lib/library/library.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { RESUME_MAX_RATIO } from '@/lib/history/constants';
 import type { ContinueBook, ReaderMarksRes } from '@/lib/library/reader-sync.contract';
 import type { PutMarksBody } from '@/lib/library/reader-sync-schema';
@@ -67,7 +67,7 @@ export async function getReaderMarks(
   now: number = Date.now(),
 ): Promise<ReaderMarksRes | null> {
   if (!(await readable(slug))) return null;
-  const rows = await prisma.libraryReaderMark.findMany({
+  const rows = await db.libraryReaderMark.findMany({
     where: {
       userId,
       docSlug: slug,
@@ -132,7 +132,7 @@ export async function putReaderMarks(
   }
   const ids = [...incoming.keys()];
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `reader-marks:${userId}`);
 
     await tx.libraryReaderMark.deleteMany({
@@ -305,7 +305,7 @@ export async function putReaderMarks(
 
 /** Remove everything the caller has synced for one book. Own data, so it needs no book access. */
 export async function deleteReaderMarks(userId: string, slug: string): Promise<number> {
-  const { count } = await prisma.libraryReaderMark.deleteMany({
+  const { count } = await db.libraryReaderMark.deleteMany({
     where: {
       userId,
       docSlug: slug,
@@ -316,7 +316,7 @@ export async function deleteReaderMarks(userId: string, slug: string): Promise<n
 
 /** The caller's books by latest place, finished and unreadable ones left out. */
 export async function listContinueReading(userId: string, limit: number = CONTINUE_LIMIT): Promise<ContinueBook[]> {
-  const rows = await prisma.libraryReaderMark.findMany({
+  const rows = await db.libraryReaderMark.findMany({
     where: {
       userId,
       kind: 'place',
@@ -361,7 +361,7 @@ export interface ReaderMarkExport {
 
 /** Everything the member has synced, for the account export. Deleted marks are not included. */
 export async function exportReaderMarks(userId: string): Promise<ReaderMarkExport[]> {
-  const rows = await prisma.libraryReaderMark.findMany({
+  const rows = await db.libraryReaderMark.findMany({
     where: {
       userId,
       deletedAt: null,

@@ -25,7 +25,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isRestricted } from '@/lib/moderation/restrictions.server';
 import { refusalBody } from '@/lib/errors/codes';
 import { userDisplaySelect, resolveUser, resolveUserDisplay } from '@/lib/user-display';
@@ -134,7 +134,7 @@ export async function createSpace(input: CreateSpaceInput): Promise<SpaceView> {
   const { hostId, communityId, title } = input;
 
   if (communityId) {
-    const community = await prisma.community.findUnique({
+    const community = await db.community.findUnique({
       where: { id: communityId },
       select: { isPrivate: true },
     });
@@ -150,7 +150,7 @@ export async function createSpace(input: CreateSpaceInput): Promise<SpaceView> {
     }
   }
 
-  const row = await prisma.groupCall.create({
+  const row = await db.groupCall.create({
     data: {
       hostId,
       origin: communityId ? 'COMMUNITY' : 'PROFILE',
@@ -170,7 +170,7 @@ export async function createSpace(input: CreateSpaceInput): Promise<SpaceView> {
 
 /** Flip a SCHEDULED/LIVE space to LIVE (host only). Idempotent for LIVE. */
 export async function startSpace(id: string, hostId: string): Promise<SpaceView> {
-  const existing = await prisma.groupCall.findFirst({
+  const existing = await db.groupCall.findFirst({
     where: { id, ...TITLED },
     select: { hostId: true, status: true, startedAt: true },
   });
@@ -182,7 +182,7 @@ export async function startSpace(id: string, hostId: string): Promise<SpaceView>
 
   // CAS on not-ENDED: an end landing after the check above must not be undone
   // (ENDED → LIVE). `update` with the extended where throws P2025 on a miss.
-  const row = await prisma.groupCall
+  const row = await db.groupCall
     .update({
       where: { id, status: { in: ['SCHEDULED', 'ACTIVE'] } },
       data: { status: 'ACTIVE', startedAt: existing.startedAt ?? new Date() },
@@ -204,7 +204,7 @@ export async function startSpace(id: string, hostId: string): Promise<SpaceView>
 
 /** End a LIVE/SCHEDULED space (host only). */
 export async function endSpace(id: string, hostId: string): Promise<SpaceView> {
-  const existing = await prisma.groupCall.findFirst({
+  const existing = await db.groupCall.findFirst({
     where: { id, ...TITLED },
     select: { hostId: true, status: true },
   });
@@ -212,14 +212,14 @@ export async function endSpace(id: string, hostId: string): Promise<SpaceView> {
   if (existing.hostId !== hostId) throw new SpaceError(403, 'Only the host can end this Space');
   // Ending twice keeps the first endedAt.
   if (spaceStatus(existing.status) === 'ENDED') {
-    const ended = await prisma.groupCall.findUnique({ where: { id }, select: spaceSelect });
+    const ended = await db.groupCall.findUnique({ where: { id }, select: spaceSelect });
     if (!ended) throw new SpaceError(404, 'Space not found');
     return shapeSpace(ended);
   }
 
   // Ended over HTTP, the room's voice (if anyone is in it) runs on in the hub
   // until it empties; the room page ends over the socket, which closes both.
-  const row = await prisma.groupCall.update({
+  const row = await db.groupCall.update({
     where: { id },
     data: { status: 'ENDED', endedAt: new Date() },
     select: spaceSelect,
@@ -242,7 +242,7 @@ export async function endSpace(id: string, hostId: string): Promise<SpaceView> {
  */
 export async function listLiveSpaces(limit = 20): Promise<LiveSpaceSummary[]> {
   const take = Math.min(Math.max(limit, 1), 50);
-  const rows = await prisma.groupCall.findMany({
+  const rows = await db.groupCall.findMany({
     where: {
       status: 'ACTIVE',
       endedAt: null,
@@ -283,10 +283,10 @@ export async function listLiveSpaces(limit = 20): Promise<LiveSpaceSummary[]> {
  * since, must not hand its title and transcript to a stranger.
  */
 export async function getSpace(id: string, viewerId: string | null = null): Promise<SpaceView | null> {
-  const row = await prisma.groupCall.findFirst({ where: { id, ...TITLED }, select: spaceSelect });
+  const row = await db.groupCall.findFirst({ where: { id, ...TITLED }, select: spaceSelect });
   if (!row) return null;
   if (row.communityId) {
-    const community = await prisma.community.findUnique({
+    const community = await db.community.findUnique({
       where: { id: row.communityId },
       select: { isPrivate: true },
     });
@@ -296,7 +296,7 @@ export async function getSpace(id: string, viewerId: string | null = null): Prom
   const view = shapeSpace(row);
 
   if (view.status === 'ENDED' && row.recordChat) {
-    const msgs = await prisma.groupCallMessage.findMany({
+    const msgs = await db.groupCallMessage.findMany({
       where: { callId: id },
       orderBy: { createdAt: 'asc' },
       take: 1000,
@@ -326,7 +326,7 @@ export async function postSpaceMessage(input: {
   if (await isRestricted(input.userId, 'message')) {
     throw new SpaceError(403, refusalBody('FEATURE_RESTRICTED').error);
   }
-  const space = await prisma.groupCall.findFirst({
+  const space = await db.groupCall.findFirst({
     where: { id: input.spaceId, ...TITLED },
     select: { status: true, recordChat: true },
   });
@@ -336,7 +336,7 @@ export async function postSpaceMessage(input: {
   const body = input.body.trim().slice(0, 500);
   if (!body) throw new SpaceError(400, 'Message cannot be empty');
 
-  const msg = await prisma.groupCallMessage.create({
+  const msg = await db.groupCallMessage.create({
     data: { callId: input.spaceId, userId: input.userId, body },
     select: { id: true, body: true, createdAt: true, user: { select: messageUserSelect } },
   });

@@ -40,7 +40,7 @@ import { eventOverrideErasureOps } from '@/lib/events/occurrences.server';
 import { eventUpdateErasureOps } from '@/lib/events/updates.server';
 import { groupInviteErasureOps } from '@/lib/group-chat/invites.server';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { erasureErrorName } from '@/lib/admin/deletions';
 import { removeMemberFromFlagLists } from '@/lib/flags/targeting.server';
@@ -114,7 +114,7 @@ const DELETION_GRACE_MS = DELETION_GRACE_DAYS * 24 * 60 * 60 * 1000;
  * client keep an account alive forever.
  */
 export async function scheduleDeletion(userId: string, now: Date = new Date()): Promise<Date> {
-  const existing = await prisma.user.findUnique({
+  const existing = await db.user.findUnique({
     where: { id: userId },
     select: { deletionScheduledAt: true },
   });
@@ -131,7 +131,7 @@ export async function scheduleDeletion(userId: string, now: Date = new Date()): 
   const scheduledAt = new Date(now.getTime() + DELETION_GRACE_MS);
   // CAS on "not yet scheduled" so a double-submit cannot push the date out, and
   // never on a tombstone (already erased — there is nothing left to schedule).
-  const { count } = await prisma.user.updateMany({
+  const { count } = await db.user.updateMany({
     where: {
       id: userId,
       deletionScheduledAt: null,
@@ -140,7 +140,7 @@ export async function scheduleDeletion(userId: string, now: Date = new Date()): 
     data: { deletionScheduledAt: scheduledAt },
   });
   if (count === 0) {
-    const fresh = await prisma.user.findUnique({
+    const fresh = await db.user.findUnique({
       where: { id: userId },
       select: { deletionScheduledAt: true },
     });
@@ -172,7 +172,7 @@ export async function scheduleDeletion(userId: string, now: Date = new Date()): 
  * guard, and an anonymised account has no credentials to sign in with anyway.
  */
 export async function cancelDeletion(userId: string): Promise<boolean> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     select: { deletionScheduledAt: true, banReason: true },
   });
@@ -188,7 +188,7 @@ export async function cancelDeletion(userId: string): Promise<boolean> {
 
   // Conditional: a finalisation racing this sign-in has already tombstoned the
   // row (and cleared the date); do not report a cancellation that did not land.
-  const { count } = await prisma.user.updateMany({
+  const { count } = await db.user.updateMany({
     where: {
       id: userId,
       deletionScheduledAt: { not: null },
@@ -262,7 +262,7 @@ export async function claimErasure(
   opts: { now?: Date; inTx?: (tx: Db.Tx) => Promise<void> } = {},
 ): Promise<bigint | null> {
   const now = opts.now ?? new Date();
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `erasure:${userId}`);
     const held = await tx.accountErasureAttempt.findFirst({
       where: {
@@ -288,7 +288,7 @@ export async function finishErasureAttempt(
   outcome: { ok: true } | { ok: false; error: unknown },
   now: Date = new Date(),
 ): Promise<void> {
-  await prisma.accountErasureAttempt.update({
+  await db.accountErasureAttempt.update({
     where: { id },
     data: {
       finishedAt: now,
@@ -337,7 +337,7 @@ export async function finalizeDueDeletions(
   const now = opts.now ?? new Date();
   const limit = Math.min(Math.max(opts.limit ?? 100, 1), 1000);
 
-  const due = await prisma.user.findMany({
+  const due = await db.user.findMany({
     where: {
       deletionScheduledAt: { not: null, lte: now },
       // Already-tombstoned rows would otherwise be re-scrubbed on every sweep.
@@ -370,7 +370,7 @@ export async function finalizeDueDeletions(
   }
 
   // Attempt rows are kept 90 days.
-  await prisma.accountErasureAttempt
+  await db.accountErasureAttempt
     .deleteMany({ where: { startedAt: { lt: new Date(now.getTime() - ERASURE_ATTEMPT_RETENTION_MS) } } })
     .catch((err) => console.error('[account] could not delete old erasure attempts:', err));
 
@@ -431,117 +431,117 @@ export async function anonymizeAccount(userId: string): Promise<void> {
   // s15-20 s14-gaps
   // The account's address, read before the profile scrub below removes it: a security report sent while signed out
   // with this address carries no user id, so it is found by the address alone.
-  const accountRow = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  const accountRow = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   const accountEmail = accountRow && typeof accountRow.email === 'string' ? accountRow.email : null;
 
-  await prisma.$transaction([
+  await db.$transaction([
     // 1. Destroy every way to authenticate as this account. Re-run safe: by the
     //    time the sweep fires these are usually already gone (the schedule step
     //    signs the user out), and deleteMany on an empty set is a no-op.
-    prisma.session.deleteMany({ where: { userId } }),
-    prisma.account.deleteMany({ where: { userId } }),
-    prisma.passkey.deleteMany({ where: { userId } }),
+    db.session.deleteMany({ where: { userId } }),
+    db.account.deleteMany({ where: { userId } }),
+    db.passkey.deleteMany({ where: { userId } }),
     //    Two-step verification: the encrypted authenticator secret and backup codes.
-    prisma.twoFactor.deleteMany({ where: { userId } }),
-    prisma.pushSubscription.deleteMany({ where: { userId } }),
+    db.twoFactor.deleteMany({ where: { userId } }),
+    db.pushSubscription.deleteMany({ where: { userId } }),
     // 1b. Credentials and outbound access that live in their own tables. The user row is anonymised,
     //     not removed, so their `onDelete: Cascade` never fires and each of these would otherwise stay
     //     live for a tombstone. (Stripe billing rows stay for accounting: `subscription` and
     //     `user.stripeCustomerId` hold no secret and cannot authenticate anyone.)
     //     Developer API keys: hashed bearer secrets for /api/v1/**. Deleting a key cascades its usage,
     //     refusal and idempotency rows (and the stored response bodies).
-    prisma.developerApiKey.deleteMany({ where: { userId } }),
+    db.developerApiKey.deleteMany({ where: { userId } }),
     //     Webhook endpoints: would keep POSTing this account's events to third-party URLs, signed with
     //     the stored secret. Deleting an endpoint cascades its queued deliveries and their payloads.
-    prisma.webhookEndpoint.deleteMany({ where: { userId } }),
+    db.webhookEndpoint.deleteMany({ where: { userId } }),
     //     rmhcode CLI tokens (hashed bearer tokens checked by /api/rmhcode/auth/validate).
-    prisma.rmhCodeToken.deleteMany({ where: { userId } }),
+    db.rmhCodeToken.deleteMany({ where: { userId } }),
     //     Account-recovery material: single-use codes, in-flight recovery requests (their token hash),
     //     and the vouch graph in both directions (as the owner, and as someone else's contact).
-    prisma.recoveryCode.deleteMany({ where: { userId } }),
-    prisma.recoveryRequest.deleteMany({ where: { userId } }),
-    prisma.trustedContact.deleteMany({ where: { OR: [{ userId }, { contactId: userId }] } }),
+    db.recoveryCode.deleteMany({ where: { userId } }),
+    db.recoveryRequest.deleteMany({ where: { userId } }),
+    db.trustedContact.deleteMany({ where: { OR: [{ userId }, { contactId: userId }] } }),
     //     Better Auth verification rows (password-reset tokens) carry the user id as `value`.
-    prisma.verification.deleteMany({ where: { value: userId } }),
+    db.verification.deleteMany({ where: { value: userId } }),
     //     Private calendar feed: the URL token is the only credential calendar apps send.
-    prisma.calendarFeed.deleteMany({ where: { userId } }),
+    db.calendarFeed.deleteMany({ where: { userId } }),
     //     Invite links this account created (community invites grant entry without approval) and its
     //     Doctrine recruitment codes.
-    prisma.communityInvite.deleteMany({ where: { createdById: userId } }),
-    prisma.doctrineRecruitmentCode.deleteMany({ where: { recruiterId: userId } }),
+    db.communityInvite.deleteMany({ where: { createdById: userId } }),
+    db.doctrineRecruitmentCode.deleteMany({ where: { recruiterId: userId } }),
     //     Read-only share tokens on the TF2 HUDs they own (the HUDs themselves stay as site content).
-    prisma.tf2HudShare.deleteMany({ where: { hud: { ownerId: userId } } }),
+    db.tf2HudShare.deleteMany({ where: { hud: { ownerId: userId } } }),
     //     Mail still queued for this account in an email campaign: the address is nulled below, and the
     //     row must not be picked up as "pending" by a later send.
-    prisma.emailCampaignRecipient.updateMany({
+    db.emailCampaignRecipient.updateMany({
       where: { userId, status: { in: ['pending', 'claimed'] } },
       data: { status: 'skipped' },
     }),
     // 2. Private RMHLadder data (résumés, applications, salary/EEO answers).
     //    `ladderAnswerBank` has an onDelete: Cascade relation that never fires,
     //    because step 3 anonymises the user row instead of removing it.
-    prisma.ladderAlertEvent.deleteMany({ where: { userId } }),
-    prisma.ladderAlert.deleteMany({ where: { userId } }),
-    prisma.ladderProductEvent.deleteMany({ where: { userId } }),
-    prisma.ladderSavedSearch.deleteMany({ where: { userId } }),
-    prisma.ladderApplication.deleteMany({ where: { userId } }),
-    prisma.ladderJobAction.deleteMany({ where: { userId } }),
-    prisma.ladderWatchlistEntry.deleteMany({ where: { userId } }),
-    prisma.ladderKeyword.deleteMany({ where: { userId } }),
-    prisma.ladderUserPrefs.deleteMany({ where: { userId } }),
-    prisma.ladderAnswerBank.deleteMany({ where: { userId } }),
-    prisma.ladderResume.deleteMany({ where: { userId } }),
+    db.ladderAlertEvent.deleteMany({ where: { userId } }),
+    db.ladderAlert.deleteMany({ where: { userId } }),
+    db.ladderProductEvent.deleteMany({ where: { userId } }),
+    db.ladderSavedSearch.deleteMany({ where: { userId } }),
+    db.ladderApplication.deleteMany({ where: { userId } }),
+    db.ladderJobAction.deleteMany({ where: { userId } }),
+    db.ladderWatchlistEntry.deleteMany({ where: { userId } }),
+    db.ladderKeyword.deleteMany({ where: { userId } }),
+    db.ladderUserPrefs.deleteMany({ where: { userId } }),
+    db.ladderAnswerBank.deleteMany({ where: { userId } }),
+    db.ladderResume.deleteMany({ where: { userId } }),
     // 2b. Per-title playtime. `game_playtime*` cascade from the user row, but step 4
     //     anonymises that row instead of removing it, so the cascade never fires —
     //     and a tombstone would keep showing in "Most played by" with its hours.
-    prisma.gamePlaytime.deleteMany({ where: { userId } }),
-    prisma.gamePlaytimeDay.deleteMany({ where: { userId } }),
+    db.gamePlaytime.deleteMany({ where: { userId } }),
+    db.gamePlaytimeDay.deleteMany({ where: { userId } }),
     // 2b-saves. Cloud saves and their version history: private progress that only cascades from the
     //     user row, which step 4 anonymises instead of removing.
-    prisma.gameSaveSnapshot.deleteMany({ where: { userId } }),
-    prisma.gameSave.deleteMany({ where: { userId } }),
+    db.gameSaveSnapshot.deleteMany({ where: { userId } }),
+    db.gameSave.deleteMany({ where: { userId } }),
     // 2b'. Flashcard review history and SM-2 state: private study activity that only cascades
     //      from the user row, which step 4 anonymises instead of removing.
-    prisma.flashcardReviewLog.deleteMany({ where: { userId } }),
-    prisma.flashcardReview.deleteMany({ where: { userId } }),
+    db.flashcardReviewLog.deleteMany({ where: { userId } }),
+    db.flashcardReview.deleteMany({ where: { userId } }),
     // 2b''. The follow log has no foreign keys, so nothing cascades it: erase this account's own
     //       audience history and de-identify the events where it was the follower.
     ...deleteFollowEventsFor(userId),
     // 2c. Per-user vibe store rows (`scope: 'user'`, `ownerKey` = the user id): the vibe pages
     //     they sit on belong to other people, and the user row is anonymised, not removed.
-    prisma.vibeKv.deleteMany({ where: { scope: 'user', ownerKey: userId } }),
+    db.vibeKv.deleteMany({ where: { scope: 'user', ownerKey: userId } }),
     //     Their vibe pages are not erased (others remixed and embedded them): they move to the
     //     shared "Deleted user" owner, so nothing keeps pointing at this tombstone and nobody's
     //     session can edit them (others remix instead — `lib/rmhvibe/ownership.ts`).
-    prisma.vibePage.updateMany({
+    db.vibePage.updateMany({
       where: { ownerId: userId },
       data: { ownerId: DELETED_USER_ID },
     }),
     // Trading cards, drop ledger and badges — same reason: the cascade never fires.
-    prisma.userCard.deleteMany({ where: { userId } }),
-    prisma.cardDrop.deleteMany({ where: { userId } }),
-    prisma.gameBadge.deleteMany({ where: { userId } }),
+    db.userCard.deleteMany({ where: { userId } }),
+    db.cardDrop.deleteMany({ where: { userId } }),
+    db.gameBadge.deleteMany({ where: { userId } }),
     // Pinned achievements (the achievement tracker): same reason, the cascade never fires.
-    prisma.achievementTrack.deleteMany({ where: { userId } }),
+    db.achievementTrack.deleteMany({ where: { userId } }),
     // Their live market listings (the escrowed card goes with the rest of the inventory);
     // finished sales stay as anonymous price history.
     deleteActiveCardListingsOf(userId),
     // Gems and their entries.
-    prisma.gemEntry.deleteMany({ where: { userId } }),
-    prisma.userGems.deleteMany({ where: { userId } }),
+    db.gemEntry.deleteMany({ where: { userId } }),
+    db.userGems.deleteMany({ where: { userId } }),
     // The achievements and badges they chose to feature.
-    prisma.gameProfileShowcase.deleteMany({ where: { userId } }),
+    db.gameProfileShowcase.deleteMany({ where: { userId } }),
     // Their library collections and favorites.
-    prisma.gameCollectionItem.deleteMany({ where: { userId } }),
+    db.gameCollectionItem.deleteMany({ where: { userId } }),
     // Open buy orders (nothing was held for them, so there is nothing to refund).
-    prisma.cardBuyOrder.deleteMany({ where: { buyerId: userId, status: 'OPEN' } }),
+    db.cardBuyOrder.deleteMany({ where: { buyerId: userId, status: 'OPEN' } }),
     // Pending trade offers in either direction; finished trades stay as anonymous history.
-    prisma.cardTrade.deleteMany({
+    db.cardTrade.deleteMany({
       where: { status: 'PENDING', OR: [{ fromId: userId }, { toId: userId }] },
     }),
     // Community Hub discussions: their replies, then their threads (with everyone's replies).
-    prisma.gameThreadPost.deleteMany({ where: { authorId: userId } }),
-    prisma.gameThread.deleteMany({ where: { authorId: userId } }),
+    db.gameThreadPost.deleteMany({ where: { authorId: userId } }),
+    db.gameThread.deleteMany({ where: { authorId: userId } }),
     // RMH Music: every learning table (owner decision Q4); the cascade never fires here either.
     ...musicErasureOps(userId),
     // Sprint 03 erasures (docs/autonomous/sprint-03/plan.md §Anchors): each feature adds its
@@ -549,14 +549,14 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     // s03-04 mod-notes
     // Moderators' notes about the member go with them. Notes they wrote, or deleted, as a moderator stay for the
     // next moderator but no longer name the erased account.
-    prisma.moderatorNote.deleteMany({ where: { subjectId: userId } }),
-    prisma.moderatorNote.updateMany({ where: { authorId: userId }, data: { authorId: null } }),
-    prisma.moderatorNote.updateMany({ where: { deletedById: userId }, data: { deletedById: null } }),
+    db.moderatorNote.deleteMany({ where: { subjectId: userId } }),
+    db.moderatorNote.updateMany({ where: { authorId: userId }, data: { authorId: null } }),
+    db.moderatorNote.updateMany({ where: { deletedById: userId }, data: { deletedById: null } }),
 
     // s03-05 log-drafts: an editor's id on Log revisions and on the Logs they last saved. The Logs and their
     // history stay (they are the site's), but no longer name the erased account.
-    prisma.blogPostRevision.updateMany({ where: { authorId: userId }, data: { authorId: null } }),
-    prisma.blogPost.updateMany({ where: { updatedById: userId }, data: { updatedById: null } }),
+    db.blogPostRevision.updateMany({ where: { authorId: userId }, data: { authorId: null } }),
+    db.blogPost.updateMany({ where: { updatedById: userId }, data: { updatedById: null } }),
 
     // s03-09 watch-parties
     // Going marks go (the cascade never fires here), and a party the member hosts and has not held is closed so it
@@ -565,34 +565,34 @@ export async function anonymizeAccount(userId: string): Promise<void> {
 
     // s03-10 game-updates
     // Games the member follows: the cascade never fires here, and a row would keep notifying the erased account.
-    prisma.gameFollow.deleteMany({ where: { userId } }),
+    db.gameFollow.deleteMany({ where: { userId } }),
 
     // s03-12 send-later
     // Messages held for later: the cascade never fires here, and a pending row would still deliver as the erased account.
-    prisma.scheduledChatMessage.deleteMany({ where: { senderId: userId } }),
+    db.scheduledChatMessage.deleteMany({ where: { senderId: userId } }),
 
     // s03-14 community-modlog
     // The log keeps the action as "a deleted member" and the moderator's own reason text.
-    prisma.communityModAction.updateMany({ where: { actorId: userId }, data: { actorId: null } }),
-    prisma.communityModAction.updateMany({
+    db.communityModAction.updateMany({ where: { actorId: userId }, data: { actorId: null } }),
+    db.communityModAction.updateMany({
       where: { targetUserId: userId },
       data: { targetUserId: null },
     }),
 
     // s03-15 community-insights
     // The membership history keeps its counts and loses the person: nothing links an event to the account.
-    prisma.communityMemberEvent.updateMany({ where: { userId }, data: { userId: null } }),
+    db.communityMemberEvent.updateMany({ where: { userId }, data: { userId: null } }),
 
     // s03-16 my-reports: the free text a member typed on reports they filed (the report itself stays as the
     // moderators' record of what was reported and why).
-    prisma.contentReport.updateMany({ where: { reporterId: userId }, data: { details: null } }),
+    db.contentReport.updateMany({ where: { reporterId: userId }, data: { details: null } }),
 
     // s03-17 ladder-offers
-    prisma.ladderOffer.deleteMany({ where: { userId } }),
+    db.ladderOffer.deleteMany({ where: { userId } }),
 
     // s03-03 conversation-controls: per-conversation notification choices (muted posts, muted chats). The cascade never
     // fires here, and a leftover row would keep naming the posts the erased account had muted.
-    prisma.conversationPref.deleteMany({ where: { userId } }),
+    db.conversationPref.deleteMany({ where: { userId } }),
 
     // Sprint 04 erasures (docs/autonomous/sprint-04/plan.md §Anchors): each feature adds its
     // operations under its own line.
@@ -603,7 +603,7 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     // s04-05 build-insights
     // A first view is a count on the creator's insights, not the viewer's data: the row stays, without its viewer, so
     // totals do not change. Its `ipHash` is already the one-way hash the view recorder stores.
-    prisma.buildView.updateMany({ where: { userId }, data: { userId: null } }),
+    db.buildView.updateMany({ where: { userId }, data: { userId: null } }),
 
     // s04-06 coin-adjustments
     // Adjustments are financial records and stay with the ledger rows they explain; the admin's free-text note about
@@ -612,26 +612,26 @@ export async function anonymizeAccount(userId: string): Promise<void> {
 
     // s04-07 spending-budget
     // The whole play-limits row: staking caps, cool-off and exclusion dates, the monthly budget and its notice month.
-    prisma.userPlayLimits.deleteMany({ where: { userId } }),
+    db.userPlayLimits.deleteMany({ where: { userId } }),
 
     // s04-09 reading-sync: synced places, bookmarks and notes (and their tombstones). The cascade never fires here.
-    prisma.libraryReaderMark.deleteMany({ where: { userId } }),
+    db.libraryReaderMark.deleteMany({ where: { userId } }),
 
     // s04-13 rmhbox-presets
     // Saved game settings; the cascade never fires for an anonymised member.
-    prisma.rmhboxSettingsPreset.deleteMany({ where: { userId } }),
+    db.rmhboxSettingsPreset.deleteMany({ where: { userId } }),
 
     // s04-16 message-requests
     // Requests the member sent or received: the cascade never fires here. A request of theirs still waiting has its
     // chat deleted with it, so the one message it held cannot surface in the recipient's inbox as "Deleted user".
-    prisma.chat.deleteMany({
+    db.chat.deleteMany({
       where: { messageRequest: { is: { senderId: userId, status: { in: ['draft', 'pending'] } } } },
     }),
-    prisma.messageRequest.deleteMany({ where: { OR: [{ senderId: userId }, { recipientId: userId }] } }),
+    db.messageRequest.deleteMany({ where: { OR: [{ senderId: userId }, { recipientId: userId }] } }),
 
     // s04-17 community-handover
     // Open ownership offers to or from the member. The cascade never fires here; a decided offer only names the tombstone.
-    prisma.communityHandover.deleteMany({
+    db.communityHandover.deleteMany({
       where: { status: 'pending', OR: [{ fromId: userId }, { toId: userId }] },
     }),
 
@@ -644,7 +644,7 @@ export async function anonymizeAccount(userId: string): Promise<void> {
 
     // s05-04 personal-bests
     // The record history is the member's own; the cascade never fires on an anonymised account.
-    prisma.gamePersonalBest.deleteMany({ where: { userId } }),
+    db.gamePersonalBest.deleteMany({ where: { userId } }),
 
     // s05-05 event-cohosts
     // The member's co-host rows, and every row on the events they host (the cascade never fires on an anonymised account).
@@ -652,7 +652,7 @@ export async function anonymizeAccount(userId: string): Promise<void> {
 
     // s05-06 studio-projects
     // Cloud copies of Studio projects (the cascade never fires for an anonymised member).
-    prisma.studioProject.deleteMany({ where: { userId } }),
+    db.studioProject.deleteMany({ where: { userId } }),
 
     // s05-07 repost-mutes
     // Rows where the member is either side: the cascade never fires for an anonymised account.
@@ -672,15 +672,15 @@ export async function anonymizeAccount(userId: string): Promise<void> {
 
     // s05-17 community-post-alerts
     // Memberships survive an anonymised account, so the alert choice is reset: a deleted account never receives one.
-    prisma.communityMember.updateMany({ where: { userId }, data: { postAlerts: 'off' } }),
+    db.communityMember.updateMany({ where: { userId }, data: { postAlerts: 'off' } }),
 
     // s05-19 profile-pins
     // The member's pinned posts stay (posts are not erased here) but stop being pinned: the cascade never fires on an
     // anonymised account, and a pin is a choice made on a profile that no longer exists.
-    prisma.rMHark.updateMany({ where: { userId, pinnedAt: { not: null } }, data: { pinnedAt: null } }),
+    db.rMHark.updateMany({ where: { userId, pinnedAt: { not: null } }, data: { pinnedAt: null } }),
 
     // s05-20 flashcard-reminders
-    prisma.flashcardReminder.deleteMany({ where: { userId } }),
+    db.flashcardReminder.deleteMany({ where: { userId } }),
 
     // Sprint 06 erasures (docs/autonomous/sprint-06/plan.md §Anchors): each feature adds its operations under its own line.
     // s06-01 community-bans
@@ -776,10 +776,10 @@ export async function anonymizeAccount(userId: string): Promise<void> {
 
     // Sprint 09 erasures (docs/autonomous/sprint-09/plan.md §Anchors): each feature adds its operations under its own line.
     // s09-10 api-sync-deletions
-    prisma.syncTombstone.deleteMany({ where: { userId } }),
+    db.syncTombstone.deleteMany({ where: { userId } }),
 
     // s09-14 deletion-pause
-    prisma.deletionHold.deleteMany({ where: { userId } }),
+    db.deletionHold.deleteMany({ where: { userId } }),
 
     // s09-15 erasure-lists
     ...listsErasureOps(userId),
@@ -795,7 +795,7 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     // s10-04 deck-suggestions
     // The suggestions the member made are erased (open ones leave the author's list); suggestions to the member's
     // decks stay with the decks (an open owner decision) until the member, as author, would have decided them.
-    prisma.deckSuggestion.deleteMany({ where: { suggesterId: userId } }),
+    db.deckSuggestion.deleteMany({ where: { suggesterId: userId } }),
 
     // s10-05 type-texts
     ...(await import('@/lib/rmhtype/texts.server')).typeTextErasureOps(userId),
@@ -817,7 +817,7 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     // s11-05 lights-out-maker
     // The member's plays (their best moves and place on a board) are erased; the boards they made are published
     // content and stay under "Deleted user" (erasure registry: rule 3).
-    prisma.lightsOutBoardPlay.deleteMany({ where: { userId } }),
+    db.lightsOutBoardPlay.deleteMany({ where: { userId } }),
 
     // s11-07 studio-share
     // The member's shared links (a share is a link to their work; the copies opened live on the openers' devices)
@@ -832,19 +832,19 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     // s11-10 deck-coeditors
     // The member's own rows as an editor or an invitee (userId): the rows on decks they own stay with those decks
     // (`FlashcardDeck` is the owner's open decision), `invitedById` pointing at the anonymised row.
-    prisma.deckEditor.deleteMany({ where: { userId } }),
+    db.deckEditor.deleteMany({ where: { userId } }),
 
     // s11-12 type-challenges
     // A challenge is a two-person record with no public trace: both sides' rows go, whichever side the member was,
     // with the member's switch and the inbox notices of theirs that name them (the other side's copies).
-    prisma.rmhTypeChallenge.deleteMany({ where: { OR: [{ challengerId: userId }, { opponentId: userId }] } }),
-    prisma.rmhTypeChallengeOptOut.deleteMany({ where: { userId } }),
-    prisma.notification.deleteMany({ where: { entityType: 'type-challenge', actorId: userId } }),
+    db.rmhTypeChallenge.deleteMany({ where: { OR: [{ challengerId: userId }, { opponentId: userId }] } }),
+    db.rmhTypeChallengeOptOut.deleteMany({ where: { userId } }),
+    db.notification.deleteMany({ where: { entityType: 'type-challenge', actorId: userId } }),
 
     // s11-16 rmhtube-subtitles
     // Subtitle tracks the member added (to their own items or, as host, to others'). The queue item they hang from is
     // shared room content and stays; its row of this member's subtitles goes.
-    prisma.rmhTubeSubtitle.deleteMany({ where: { addedById: userId } }),
+    db.rmhTubeSubtitle.deleteMany({ where: { addedById: userId } }),
 
     // Sprint 12 erasures (docs/autonomous/sprint-12/plan.md §Anchors): each feature adds its operations under its own line.
     // s12-01 party-rolls
@@ -854,7 +854,7 @@ export async function anonymizeAccount(userId: string): Promise<void> {
 
     // s12-06 connections-maker
     // Unpublished drafts only: a published grid is content other members use and stays under "Deleted user" (rule 3).
-    prisma.connectionsGrid.deleteMany({ where: { authorId: userId, draft: true } }),
+    db.connectionsGrid.deleteMany({ where: { authorId: userId, draft: true } }),
 
     // s12-08 deck-ratings
     // The member's ratings, and each rated deck's sum and count corrected by what is removed (the decks stay, so no copyCount moves).
@@ -915,8 +915,8 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     // s15-16 removal-appeals
     // The member's own removal records go (their notices and items are separate). A moderator's erased account is
     // dropped from the records they decided; `reviewedById` is a plain column, so no relation nulls it.
-    prisma.contentRemoval.deleteMany({ where: { authorId: userId } }),
-    prisma.contentRemoval.updateMany({ where: { reviewedById: userId }, data: { reviewedById: null } }),
+    db.contentRemoval.deleteMany({ where: { authorId: userId } }),
+    db.contentRemoval.updateMany({ where: { reviewedById: userId }, data: { reviewedById: null } }),
 
     // s15-20 s14-gaps
     ...(await import('@/lib/account/erasure-plain.server')).securityReportEmailErasureOps(accountEmail),
@@ -928,7 +928,7 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     ...researchErasureOps(userId),
 
     // 3. Scrub PII from the profile.
-    prisma.userProfile.updateMany({
+    db.userProfile.updateMany({
       where: { userId },
       data: {
         displayName: null,
@@ -945,7 +945,7 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     }),
     // 4. Anonymize + lock the user record, and clear the schedule so the sweep
     //    does not consider this row again.
-    prisma.user.update({
+    db.user.update({
       where: { id: userId },
       data: {
         name: 'Deleted user',

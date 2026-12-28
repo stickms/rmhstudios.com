@@ -26,8 +26,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     developerApiKey: {
       findUnique: h.findUnique,
       update: h.update,
@@ -475,9 +475,9 @@ describe('refusal summary on the key list', () => {
         findMany: typeof findMany;
       }
     ).findMany = findMany;
-    const { prisma } = await import('@/lib/prisma.server');
+    const { db } = await import('@/lib/db.server');
     (
-      prisma as unknown as {
+      db as unknown as {
         apiKeyRefusalDaily: {
           findMany: typeof findMany;
         };

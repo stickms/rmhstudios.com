@@ -2,7 +2,7 @@ import { notice } from '@/lib/notifications/notice-keys';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { createRankedChallengeApi, getRankedOverviewApi } from '@/lib/ranked/ranked.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { isRankedGame } from '@/lib/ranked/elo';
@@ -40,7 +40,7 @@ export const route = apiRoute('/api/ranked', {
       if (!isRankedGame(body.game))
         return Response.json({ error: 'Unknown game' }, { status: 400 });
 
-      const opponent = await prisma.user.findFirst({
+      const opponent = await db.user.findFirst({
         where: { OR: [{ id: body.opponent }, { handle: body.opponent }] },
         select: { id: true },
       });
@@ -49,7 +49,7 @@ export const route = apiRoute('/api/ranked', {
         return Response.json({ error: "You can't challenge yourself" }, { status: 400 });
 
       // Avoid duplicate open challenges between the same pair for a game.
-      const dup = await prisma.rankedChallenge.findFirst({
+      const dup = await db.rankedChallenge.findFirst({
         where: {
           game: body.game,
           status: { in: ['pending', 'accepted'] },
@@ -66,7 +66,7 @@ export const route = apiRoute('/api/ranked', {
           { status: 400 },
         );
 
-      const challenge = await prisma.rankedChallenge.create({
+      const challenge = await db.rankedChallenge.create({
         data: { game: body.game, challengerId: userId, opponentId: opponent.id },
       });
 

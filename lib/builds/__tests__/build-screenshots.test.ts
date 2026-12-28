@@ -208,8 +208,8 @@ const fake = vi.hoisted(() => {
   };
   return db;
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: fake,
+vi.mock('@/lib/db.server', () => ({
+  db: fake,
 }));
 
 import {

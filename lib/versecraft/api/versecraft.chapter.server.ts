@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit } from '@/lib/rate-limit';
 import { redisRateLimit } from '@/lib/redis.server';
 import { generateChapter, scribeChapter } from '@/lib/versecraft/gen/generate.server';
@@ -94,7 +94,7 @@ export const route = apiRoute('/api/versecraft/chapter', {
       const context = (body.context ?? '').slice(0, 2000);
 
       // A cached full chapter for this exact path always wins.
-      const cached = await prisma.versecraftGenChapter.findUnique({
+      const cached = await db.versecraftGenChapter.findUnique({
         where: { seed_index_choicePathHash: { seed, index, choicePathHash } },
       });
       if (cached) {
@@ -106,7 +106,7 @@ export const route = apiRoute('/api/versecraft/chapter', {
         });
       }
 
-      const worldRow = await prisma.versecraftWorld.findUnique({ where: { seed } });
+      const worldRow = await db.versecraftWorld.findUnique({ where: { seed } });
       if (!worldRow)
         return Response.json({ error: 'Unknown seed — create the world first' }, { status: 404 });
       const world = worldRow.world as unknown as GeneratedWorld;
@@ -135,7 +135,7 @@ async function persistChapter(
   chapter: GenChapter,
   ledgerEntry: LedgerEntry,
 ): Promise<void> {
-  await prisma.versecraftGenChapter.upsert({
+  await db.versecraftGenChapter.upsert({
     where: { seed_index_choicePathHash: { seed, index, choicePathHash } },
     create: {
       seed,

@@ -12,7 +12,7 @@
  */
 
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { prisma } from "@/lib/prisma.server";
+import { db } from "@/lib/db.server";
 import { findUsersByHandles } from "@/lib/handles/lookup.server";
 import { feedEventBus } from "@/lib/feed-sse";
 import { createNotification } from "@/lib/notifications.server";
@@ -59,7 +59,7 @@ export async function notifyMentions(input: NotifyMentionsInput): Promise<void> 
   // A mention must not carry a post's text (preview + link) to someone who may not
   // read the post: followers-only / circle / private posts and private-community
   // posts previously notified every @mentioned user regardless.
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id: input.postId },
     select: { id: true, userId: true, threadRootId: true, audience: true, communityId: true },
   });

@@ -2,7 +2,7 @@
  * Close Friends circle — server logic (§11). One private circle per owner.
  * Membership is silent (no notifications) and never publicly visible.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getFollowingIds } from '@/lib/social/follow-graph.server';
 import { invalidateViewerFeedPages } from '@/lib/feed/timeline';
 import { resolveUser, userDisplaySelect, type ResolvedUser } from '@/lib/user-display';
@@ -17,7 +17,7 @@ export interface CircleData {
 
 export async function getCircleData(ownerId: string): Promise<CircleData> {
   const [memberRows, followingIds] = await Promise.all([
-    prisma.closeFriend.findMany({ where: { ownerId }, select: { memberId: true } }),
+    db.closeFriend.findMany({ where: { ownerId }, select: { memberId: true } }),
     getFollowingIds(ownerId),
   ]);
   const memberIds = new Set(memberRows.map((r) => r.memberId));
@@ -25,7 +25,7 @@ export async function getCircleData(ownerId: string): Promise<CircleData> {
   // member was later unfollowed but should still be manageable).
   const poolIds = Array.from(new Set([...followingIds, ...memberIds]));
   const users = poolIds.length
-    ? await prisma.user.findMany({ where: { id: { in: poolIds } }, select: userDisplaySelect })
+    ? await db.user.findMany({ where: { id: { in: poolIds } }, select: userDisplaySelect })
     : [];
   const resolved = users.map(resolveUser);
   return {
@@ -35,7 +35,7 @@ export async function getCircleData(ownerId: string): Promise<CircleData> {
 }
 
 export async function getCircleMemberIds(ownerId: string): Promise<string[]> {
-  const rows = await prisma.closeFriend.findMany({ where: { ownerId }, select: { memberId: true } });
+  const rows = await db.closeFriend.findMany({ where: { ownerId }, select: { memberId: true } });
   return rows.map((r) => r.memberId);
 }
 
@@ -48,7 +48,7 @@ export async function setCircle(ownerId: string, userIds: string[]): Promise<voi
 
   if (unique.length > 0) {
     // Validate: every id must follow the owner or be followed by the owner.
-    const links = await prisma.follow.findMany({
+    const links = await db.follow.findMany({
       where: {
         OR: [
           { followerId: ownerId, followingId: { in: unique } },
@@ -68,11 +68,11 @@ export async function setCircle(ownerId: string, userIds: string[]): Promise<voi
   // Members before the edit, to know whose cached feed pages this touches.
   const before = await getCircleMemberIds(ownerId);
 
-  await prisma.$transaction([
-    prisma.closeFriend.deleteMany({ where: { ownerId } }),
+  await db.$transaction([
+    db.closeFriend.deleteMany({ where: { ownerId } }),
     ...(unique.length
       ? [
-          prisma.closeFriend.createMany({
+          db.closeFriend.createMany({
             data: unique.map((memberId) => ({ ownerId, memberId })),
             skipDuplicates: true,
           }),

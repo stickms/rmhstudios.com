@@ -48,7 +48,7 @@ function applyData(row: Record<string, unknown>, data: Record<string, unknown>) 
   }
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const held = new Map<string, Promise<void>>();
   const fake: Record<string, unknown> = {
     flashcardDeck: {
@@ -207,7 +207,7 @@ vi.mock('@/lib/prisma.server', () => {
       release.forEach((r) => r());
     }
   };
-  return { prisma: fake };
+  return { db: fake };
 });
 vi.mock('@/lib/study/deck-editors.server', () => ({
   MEMBER_NAME: {},

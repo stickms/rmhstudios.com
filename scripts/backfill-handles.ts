@@ -9,7 +9,7 @@
  *
  * Production is backfilled automatically by the
  * `20260731120000_backfill_user_handles` migration. This script is the
- * re-runnable equivalent for development databases (which use `prisma db push`
+ * re-runnable equivalent for development databases (which use `db db push`
  * and therefore never run migrations) and for stragglers — including bot
  * accounts, which the Go bot-worker inserts directly.
  *

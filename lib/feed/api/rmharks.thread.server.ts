@@ -3,7 +3,7 @@ import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { MAX_RMHARK_LENGTH } from '@/lib/rmhark-schema';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -65,7 +65,7 @@ export const route = apiRoute('/api/rmharks/thread', {
       // identical DB now(), so set explicit millisecond-offset createdAt to
       // keep the thread order deterministic.
       const base = Date.now();
-      const root = await prisma.$transaction(async (tx) => {
+      const root = await db.$transaction(async (tx) => {
         const created = await tx.rMHark.create({
           data: {
             content: segments[0],
@@ -157,7 +157,7 @@ export const route = apiRoute('/api/rmharks/thread', {
       try {
         await awardXp(userId, 25);
         await progressQuests(userId, 'post');
-        const count = await prisma.rMHark.count({ where: { userId, deletedAt: null } });
+        const count = await db.rMHark.count({ where: { userId, deletedAt: null } });
         await progressAchievement(userId, 'social.first_post', { setProgress: count });
         await progressAchievement(userId, 'social.posts_10', { setProgress: count });
         await progressAchievement(userId, 'social.posts_100', { setProgress: count });

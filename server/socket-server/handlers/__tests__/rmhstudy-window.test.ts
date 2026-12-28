@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../prisma-client', () => ({ getPrismaClient: vi.fn() }));
+vi.mock('../../db-client', () => ({ getDb: vi.fn() }));
 vi.mock('../../economy', () => ({ awardAppProgress: vi.fn() }));
 
 import { workSessionWindow } from '../rmhstudy';

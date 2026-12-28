@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 import { lastRealRunWithin, pickWalkTargets } from './run-support';
 
 describe('pickWalkTargets', () => {
@@ -42,9 +42,9 @@ describe('lastRealRunWithin', () => {
     ...over,
   });
   const check = async (rows: Array<Record<string, unknown>>, job = 'sdn-live') => {
-    const fake = createFakePrisma();
-    for (const r of rows) await fake.prisma.medSourceRun.create({ data: r as never });
-    return lastRealRunWithin(fake.prisma, 'SDN', job, MS, NOW);
+    const fake = createFakeDb();
+    for (const r of rows) await fake.db.medSourceRun.create({ data: r as never });
+    return lastRealRunWithin(fake.db, 'SDN', job, MS, NOW);
   };
 
   it('true for a recent non-manual OK or PARTIAL run', async () => {

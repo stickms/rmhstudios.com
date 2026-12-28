@@ -33,7 +33,7 @@ const h = vi.hoisted(() => ({
   fanout: [] as unknown[],
 }));
 
-/** Enough of Prisma's `where` for these queries: equality (null included), `in`, `gte`, `OR`, `AND`, `gt`. */
+/** Enough of the query layer's `where` for these queries: equality (null included), `in`, `gte`, `OR`, `AND`, `gt`. */
 function ok(row: Row, where: Row | undefined): boolean {
   return Object.entries(where ?? {}).every(([key, want]) => {
     if (key === 'OR') return (want as Row[]).some((w) => ok(row, w));
@@ -65,7 +65,7 @@ const user = (id: string) => ({
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const client: Row = {
     gameReview: {
@@ -186,7 +186,7 @@ vi.mock('@/lib/prisma.server', async () => {
     },
     $transaction: async (fn: (tx: unknown) => unknown) => fn(client),
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 vi.mock('@/lib/cached.server', () => ({
   cached: (_k: string, _t: number, load: () => Promise<unknown>) => load(),

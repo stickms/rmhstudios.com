@@ -21,7 +21,7 @@ import { cached } from '@/lib/cached.server';
 import { scopeFilter } from '@/lib/game/leaderboard-scope.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import {
   BOARD_MAX_ROWS,
@@ -112,7 +112,7 @@ const ORDER = [
  */
 export function loadEveryone(date: string, now: number): Promise<BoardEntry[]> {
   return cachedBoard(date, async () => {
-    const rows = await prisma.musicSprintDaily.findMany({
+    const rows = await db.musicSprintDaily.findMany({
       where: {
         date,
         score: {
@@ -149,7 +149,7 @@ export function loadMutuals(viewerId: string): Promise<string[]> {
 /** The date's Friends board: mutuals with either switch on, plus the viewer. */
 async function loadFriendsEntries(viewerId: string, date: string, now: number): Promise<BoardEntry[]> {
   const mutuals = await loadMutuals(viewerId);
-  const rows = await prisma.musicSprintDaily.findMany({
+  const rows = await db.musicSprintDaily.findMany({
     where: {
       date,
       userId: {
@@ -185,7 +185,7 @@ async function loadFriendsEntries(viewerId: string, date: string, now: number): 
 
 /** The viewer's own row of `date`, read fresh (never cached). */
 async function readViewerRow(viewerId: string, date: string): Promise<ViewerRow | null> {
-  const row = await prisma.musicSprintDaily.findUnique({
+  const row = await db.musicSprintDaily.findUnique({
     where: {
       userId_date: {
         userId: viewerId,
@@ -227,7 +227,7 @@ export async function loadBoardMe(viewerId: string, date: string, now: number): 
 async function displayRows(entries: readonly RankedEntry[], viewerId: string): Promise<DailyBoardRow[]> {
   const ids = [...new Set(entries.map((e) => e.userId))];
   const users = ids.length
-    ? await prisma.user.findMany({
+    ? await db.user.findMany({
         where: {
           id: {
             in: ids,

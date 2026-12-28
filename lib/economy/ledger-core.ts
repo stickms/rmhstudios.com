@@ -1,8 +1,8 @@
 /**
- * The coin ledger's movement logic, with no Prisma client of its own.
+ * The coin ledger's movement logic, with no database client of its own.
  *
  * Split out from `ledger.server.ts` for one reason: the realtime tier
- * (`server/socket-server`, where the casino tables live) already owns a Prisma
+ * (`server/socket-server`, where the casino tables live) already owns a database
  * client, and importing the web tier's singleton there would open a second
  * connection pool inside the hottest process in the system. Every function here
  * takes the client to use, so the socket server passes its own and the web tier
@@ -37,7 +37,7 @@ import { assertPlayAllowedOn } from './play-limits-core';
 import { assertNoRecoveryHoldOn } from './recovery-hold-core';
 import { assertSpendAllowedOn } from './spend-budget-core';
 
-/** Any Prisma client: the base client or an interactive-transaction client. */
+/** Any database client: the base client or an interactive-transaction client. */
 export type DbHandle = Db.Tx | Db.Database;
 
 /** A client that can open transactions (i.e. not already inside one). */
@@ -142,7 +142,7 @@ export interface LedgerResult {
   transactionId: string | null;
 }
 
-/** Postgres unique-violation surfaced by Prisma. */
+/** Postgres unique-violation surfaced by the database. */
 function isUniqueViolation(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2002';
 }

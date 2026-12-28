@@ -22,7 +22,7 @@ import {
   KM_REFRESH_DELTA,
 } from '../engine/stats/constants';
 import { binObs, kaplanMeier, maxDayOf, observationOf, type Obs, type SurvivalCurve } from '../engine/stats/km';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 /** One flat row per application with a COMPLETE date, in a cycle whose owner shares. */
 export interface TrackerObservationRow {
@@ -49,9 +49,9 @@ export interface WaitCurveResult {
  * when the member entered no COMPLETE, the chance line's rule, `completeDateOf`), the
  * INTERVIEW date is the event, and the earliest REJECTION, WITHDRAWN or ACCEPTANCE date is the censoring date.
  */
-export async function loadObservationRows(db: Pick<Db.Database, '$queryRaw'>): Promise<TrackerObservationRow[]> {
+export async function loadObservationRows(sqlDb: Pick<Db.Database, '$queryRaw'>): Promise<TrackerObservationRow[]> {
   try {
-    return await db.$queryRaw<TrackerObservationRow[]>`
+    return await sqlDb.$queryRaw<TrackerObservationRow[]>`
       SELECT a."schoolId" AS "schoolId",
              a."program"::text AS "program",
              c."userId" AS "member",
@@ -136,16 +136,16 @@ export function worthRefreshing(
 }
 
 export async function runWaitCurves(deps: {
-  prisma: MedPrisma;
-  db: Pick<Db.Database, '$queryRaw'>;
+  db: MedDb;
+  sqlDb: Pick<Db.Database, '$queryRaw'>;
   asOf: string;
   log: Logger;
 }): Promise<{ curves: number; removed: number; kept: number }> {
-  const { prisma, db, asOf, log } = deps;
-  const curves = buildWaitCurves(await loadObservationRows(db), asOf);
+  const { db, sqlDb, asOf, log } = deps;
+  const curves = buildWaitCurves(await loadObservationRows(sqlDb), asOf);
   const asOfDate = new Date(`${asOf}T00:00:00.000Z`);
-  // The interactive transaction reads every stored row and writes each changed one: more than Prisma's 5 s default.
-  const { removed, kept } = await prisma.$transaction(
+  // The interactive transaction reads every stored row and writes each changed one: more than the query layer's 5 s default.
+  const { removed, kept } = await db.$transaction(
     async (tx) => {
       const stored = await tx.medWaitCurve.findMany({
         select: { schoolId: true, program: true, invited: true, members: true, curve: true },

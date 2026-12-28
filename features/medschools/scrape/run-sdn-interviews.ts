@@ -19,10 +19,10 @@ import { SdnPageError, assertPage, parseSummaryPage, summaryPageUrl } from './ad
 import { SourceHaltedError, type PoliteHost } from './http';
 import { brief, closeStaleRuns, pickWalkTargets } from './run-support';
 import { SOURCES } from './sources';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export interface SdnInterviewsDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   /** The www host (`SOURCES.SDN_WWW`), a separate politeness domain from the forums. */
   host: PoliteHost;
   secret: string;
@@ -60,7 +60,7 @@ export async function runSdnInterviews(
     trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP';
   },
 ): Promise<SdnInterviewsSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const t0 = now().getTime();
   const summary: SdnInterviewsSummary = {
@@ -88,13 +88,13 @@ export async function runSdnInterviews(
     return finish();
   }
 
-  await closeStaleRuns(prisma, 'SDN', 'sdn-interviews', now, log);
+  await closeStaleRuns(db, 'SDN', 'sdn-interviews', now, log);
 
   let run: {
     id: string;
   };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: {
         source: 'SDN',
         job: 'sdn-interviews',
@@ -117,7 +117,7 @@ export async function runSdnInterviews(
 
   try {
     const aliases = (
-      await prisma.medSchoolAlias.findMany({
+      await db.medSchoolAlias.findMany({
         where: {
           source: 'SDN',
         },
@@ -125,7 +125,7 @@ export async function runSdnInterviews(
     ).filter((a) => a.sourceKey.startsWith('summary:'));
     const active = new Set(
       (
-        await prisma.medSchool.findMany({
+        await db.medSchool.findMany({
           where: {
             active: true,
           },
@@ -150,7 +150,7 @@ export async function runSdnInterviews(
         continue;
       }
       try {
-        const stored = await prisma.medInterviewProfile.findFirst({
+        const stored = await db.medInterviewProfile.findFirst({
           where: {
             schoolId: t.schoolId,
             source: 'SDN',
@@ -199,7 +199,7 @@ export async function runSdnInterviews(
           }
         }
         if (hashes.size > 0) {
-          const created = await prisma.medInterviewQuestion.createMany({
+          const created = await db.medInterviewQuestion.createMany({
             data: [...hashes].map(([dedupeHashValue, text]) => ({
               schoolId: t.schoolId,
               text,
@@ -227,7 +227,7 @@ export async function runSdnInterviews(
           feedbackBefore: [],
           fetchedAt: now(),
         };
-        await prisma.medInterviewProfile.upsert({
+        await db.medInterviewProfile.upsert({
           where: {
             schoolId_source: {
               schoolId: t.schoolId,
@@ -268,7 +268,7 @@ export async function runSdnInterviews(
     finish();
     const { runId: _id, status: _s, ...counters } = summary;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: {
           id: run.id,
         },

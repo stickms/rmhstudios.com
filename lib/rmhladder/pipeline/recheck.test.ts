@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { circuitBreaker, decideRecheck, recheckSource } from './recheck';
-import type { RecheckPrismaLike } from './recheck';
+import type { RecheckDbLike } from './recheck';
 
 // ── decideRecheck ─────────────────────────────────────────────────────────────
 
@@ -146,7 +146,7 @@ describe('circuitBreaker', () => {
 
 type AnyRow = Record<string, unknown>;
 
-function makeFakePrisma(): RecheckPrismaLike & {
+function makeFakeDb(): RecheckDbLike & {
   _state: {
     jobUpdates: AnyRow[];
     verifications: AnyRow[];
@@ -269,7 +269,7 @@ const BASE_SOURCE = {
 
 describe('recheckSource', () => {
   it('normal mix: resets present jobs, strikes / expires absent jobs, skips null-externalId', async () => {
-    const prisma = makeFakePrisma();
+    const db = makeFakeDb();
     const activeJobs = [
       {
         id: 'j1',
@@ -301,7 +301,7 @@ describe('recheckSource', () => {
     // Board returns 111 and 333; 222 and 444 are absent
     const result = await recheckSource(
       {
-        prisma,
+        db,
         fetchImpl: makeGreenhouseFetch(['111', '333']),
         now: new Date('2026-07-01'),
       },
@@ -318,20 +318,20 @@ describe('recheckSource', () => {
     });
 
     // j1 reset: failedCheckCount=0, lastCheckedAt set
-    const j1Update = prisma._state.jobUpdates.find((u) => u['id'] === 'j1');
+    const j1Update = db._state.jobUpdates.find((u) => u['id'] === 'j1');
     expect(j1Update).toMatchObject({
       failedCheckCount: 0,
       lastCheckedAt: new Date('2026-07-01'),
     });
 
     // j2 expired: status='expired', failedCheckCount=3, verification row created
-    const j2Update = prisma._state.jobUpdates.find((u) => u['id'] === 'j2');
+    const j2Update = db._state.jobUpdates.find((u) => u['id'] === 'j2');
     expect(j2Update).toMatchObject({
       status: 'expired',
       failedCheckCount: 3,
     });
-    expect(prisma._state.verifications).toHaveLength(1);
-    expect(prisma._state.verifications[0]).toMatchObject({
+    expect(db._state.verifications).toHaveLength(1);
+    expect(db._state.verifications[0]).toMatchObject({
       jobId: 'j2',
       status: 'expired',
       confidence: 90,
@@ -339,18 +339,18 @@ describe('recheckSource', () => {
     });
 
     // j4 struck: failedCheckCount=1, lastCheckedAt set
-    const j4Update = prisma._state.jobUpdates.find((u) => u['id'] === 'j4');
+    const j4Update = db._state.jobUpdates.find((u) => u['id'] === 'j4');
     expect(j4Update).toMatchObject({
       failedCheckCount: 1,
       lastCheckedAt: new Date('2026-07-01'),
     });
 
     // j5 skipped: no update
-    expect(prisma._state.jobUpdates.find((u) => u['id'] === 'j5')).toBeUndefined();
+    expect(db._state.jobUpdates.find((u) => u['id'] === 'j5')).toBeUndefined();
   });
 
   it('trip scenario: 5 active jobs, 4 absent → circuit trips, zero job updates, source errored, review task created', async () => {
-    const prisma = makeFakePrisma();
+    const db = makeFakeDb();
     const activeJobs = [
       {
         id: 'j1',
@@ -382,7 +382,7 @@ describe('recheckSource', () => {
 
     const result = await recheckSource(
       {
-        prisma,
+        db,
         fetchImpl: makeGreenhouseFetch(['1']),
         now: new Date('2026-07-01'),
       },
@@ -397,14 +397,14 @@ describe('recheckSource', () => {
       skipped: 5,
       tripped: true,
     });
-    expect(prisma._state.jobUpdates).toHaveLength(0);
-    expect(prisma._state.verifications).toHaveLength(0);
-    expect(prisma._state.sourceUpdate).toMatchObject({
+    expect(db._state.jobUpdates).toHaveLength(0);
+    expect(db._state.verifications).toHaveLength(0);
+    expect(db._state.sourceUpdate).toMatchObject({
       id: 's1',
       status: 'error',
     });
-    expect(prisma._state.reviewTasks).toHaveLength(1);
-    expect(prisma._state.reviewTasks[0]).toMatchObject({
+    expect(db._state.reviewTasks).toHaveLength(1);
+    expect(db._state.reviewTasks[0]).toMatchObject({
       sourceId: 's1',
       reason: 'mass_expiry_suspected',
       status: 'open',
@@ -413,9 +413,9 @@ describe('recheckSource', () => {
   });
 
   it('trip scenario re-run: does NOT create a duplicate review task', async () => {
-    const prisma = makeFakePrisma();
+    const db = makeFakeDb();
     // Pre-seed an existing open task for this source
-    await prisma.ladderReviewTask.create({
+    await db.ladderReviewTask.create({
       data: {
         sourceId: 's1',
         reason: 'mass_expiry_suspected',
@@ -454,7 +454,7 @@ describe('recheckSource', () => {
 
     await recheckSource(
       {
-        prisma,
+        db,
         fetchImpl: makeGreenhouseFetch(['1']),
         now: new Date('2026-07-01'),
       },
@@ -463,11 +463,11 @@ describe('recheckSource', () => {
     );
 
     // Still only 1 task (the pre-seeded one, no duplicate)
-    expect(prisma._state.reviewTasks).toHaveLength(1);
+    expect(db._state.reviewTasks).toHaveLength(1);
   });
 
   it('all null externalId → all skipped, no DB writes', async () => {
-    const prisma = makeFakePrisma();
+    const db = makeFakeDb();
     const activeJobs = [
       {
         id: 'j1',
@@ -483,7 +483,7 @@ describe('recheckSource', () => {
 
     const result = await recheckSource(
       {
-        prisma,
+        db,
         fetchImpl: makeGreenhouseFetch(['111', '222']),
         now: new Date('2026-07-01'),
       },
@@ -498,11 +498,11 @@ describe('recheckSource', () => {
       skipped: 2,
       tripped: false,
     });
-    expect(prisma._state.jobUpdates).toHaveLength(0);
+    expect(db._state.jobUpdates).toHaveLength(0);
   });
 
   it('fetch failure (HTTP 500) → fetchSucceeded=false → all skipped, no strikes', async () => {
-    const prisma = makeFakePrisma();
+    const db = makeFakeDb();
     const activeJobs = [
       {
         id: 'j1',
@@ -523,7 +523,7 @@ describe('recheckSource', () => {
       });
     const result = await recheckSource(
       {
-        prisma,
+        db,
         fetchImpl: failFetch,
         now: new Date('2026-07-01'),
       },
@@ -538,11 +538,11 @@ describe('recheckSource', () => {
       skipped: 2,
       tripped: false,
     });
-    expect(prisma._state.jobUpdates).toHaveLength(0);
+    expect(db._state.jobUpdates).toHaveLength(0);
   });
 
   it('successful empty board (HTTP 200, jobs=[]) → fetchSucceeded=true → absent jobs get struck/expired', async () => {
-    const prisma = makeFakePrisma();
+    const db = makeFakeDb();
     const activeJobs = [
       {
         id: 'j1',
@@ -559,7 +559,7 @@ describe('recheckSource', () => {
     // Empty board → fetchSucceeded=true, jobs genuinely absent
     const result = await recheckSource(
       {
-        prisma,
+        db,
         fetchImpl: makeGreenhouseFetch([]),
         now: new Date('2026-07-01'),
       },
@@ -574,7 +574,7 @@ describe('recheckSource', () => {
   });
 
   it('successful empty board + circuit breaker: >= 4 active jobs all absent → breaker trips, no jobs expired', async () => {
-    const prisma = makeFakePrisma();
+    const db = makeFakeDb();
     // 4 active jobs, all absent from an empty board (HTTP 200, jobs=[])
     // activeCount=4, wouldStrikeOrExpire=4 → 4/4=100% > 50% AND 4>=4 → trip
     const activeJobs = [
@@ -603,7 +603,7 @@ describe('recheckSource', () => {
     // Empty board (HTTP 200, jobs=[]) — fetchSucceeded=true, but all jobs absent
     const result = await recheckSource(
       {
-        prisma,
+        db,
         fetchImpl: makeGreenhouseFetch([]),
         now: new Date('2026-07-01'),
       },
@@ -615,14 +615,14 @@ describe('recheckSource', () => {
     expect(result.tripped).toBe(true);
 
     // Source must be marked as error
-    expect(prisma._state.sourceUpdate).toMatchObject({
+    expect(db._state.sourceUpdate).toMatchObject({
       id: 's1',
       status: 'error',
     });
 
     // A mass_expiry_suspected review task must be created
-    expect(prisma._state.reviewTasks).toHaveLength(1);
-    expect(prisma._state.reviewTasks[0]).toMatchObject({
+    expect(db._state.reviewTasks).toHaveLength(1);
+    expect(db._state.reviewTasks[0]).toMatchObject({
       sourceId: 's1',
       reason: 'mass_expiry_suspected',
       status: 'open',
@@ -630,12 +630,12 @@ describe('recheckSource', () => {
     });
 
     // No job rows must be expired (breaker blocks mass expiry even though fetch succeeded)
-    expect(prisma._state.jobUpdates).toHaveLength(0);
-    expect(prisma._state.verifications).toHaveLength(0);
+    expect(db._state.jobUpdates).toHaveLength(0);
+    expect(db._state.verifications).toHaveLength(0);
   });
 
   it('unknown platform → all skipped, no DB writes', async () => {
-    const prisma = makeFakePrisma();
+    const db = makeFakeDb();
     const activeJobs = [
       {
         id: 'j1',
@@ -646,7 +646,7 @@ describe('recheckSource', () => {
 
     const result = await recheckSource(
       {
-        prisma,
+        db,
         fetchImpl: makeGreenhouseFetch(['111']),
         now: new Date('2026-07-01'),
       },
@@ -664,11 +664,11 @@ describe('recheckSource', () => {
       skipped: 1,
       tripped: false,
     });
-    expect(prisma._state.jobUpdates).toHaveLength(0);
+    expect(db._state.jobUpdates).toHaveLength(0);
   });
 
   it('null slug → all skipped, no DB writes', async () => {
-    const prisma = makeFakePrisma();
+    const db = makeFakeDb();
     const activeJobs = [
       {
         id: 'j1',
@@ -679,7 +679,7 @@ describe('recheckSource', () => {
 
     const result = await recheckSource(
       {
-        prisma,
+        db,
         fetchImpl: makeGreenhouseFetch(['111']),
         now: new Date('2026-07-01'),
       },
@@ -697,6 +697,6 @@ describe('recheckSource', () => {
       skipped: 1,
       tripped: false,
     });
-    expect(prisma._state.jobUpdates).toHaveLength(0);
+    expect(db._state.jobUpdates).toHaveLength(0);
   });
 });

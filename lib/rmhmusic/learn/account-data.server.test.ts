@@ -19,7 +19,7 @@ type Op = {
   args: unknown;
 };
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -61,8 +61,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -97,13 +97,13 @@ describe('RMH Music account data — every table, both ways', () => {
     for (const o of ops) expect(scopes, `${o.model} erase is not scoped to the account`).toContainEqual(o.args);
 
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const inTx = tx.filter((o) => o.method === 'deleteMany').map((o) => o.model);
     for (const m of musicModels()) expect(inTx, `${m} is not in anonymizeAccount`).toContain(m);
   });
 
   it('the data export reads every music table for the account', async () => {
-    const reads = prismaMock.reads as string[];
+    const reads = dbMock.reads as string[];
     reads.length = 0;
     const data = await exportMusicData('user-1');
     for (const m of musicModels()) {

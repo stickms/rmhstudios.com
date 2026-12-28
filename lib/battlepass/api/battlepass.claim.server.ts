@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { claimBattlePassTierApi } from '@/lib/battlepass/battlepass.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { creditCoins } from '@/lib/economy/ledger.server';
 import { z } from 'zod';
 import { tierForXp } from '@/lib/battlepass/season';
@@ -43,7 +43,7 @@ export const route = apiRoute('/api/battlepass/claim', {
       // and each grant the reward (coin/XP duplication). Serializable isolation makes
       // the DB abort all but one of the racing transactions on the same progress row.
       let alreadyClaimed = false;
-      await prisma.$transaction(
+      await db.$transaction(
         async (tx) => {
           const sp = await tx.userSeasonProgress.findUnique({
             where: { userId_seasonId: { userId, seasonId: season.id } },

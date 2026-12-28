@@ -9,7 +9,7 @@ import {
 import { variantKeysFor } from '@/lib/media/ingest.server';
 
 // ingest.server is imported for its variant naming only; its database and storage doors are never touched here.
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/storage/s3.server', () => ({ putObject: vi.fn() }));
 
 type Target = { id: string; key: string; url: string };
@@ -24,7 +24,7 @@ function makeDeps(
   } = {},
 ) {
   return {
-    prisma: {
+    db: {
       media: {
         findMany: vi.fn(async () => targets),
         deleteMany: vi.fn(async (args: { where: { id: { in: string[] } } }) => ({ count: args.where.id.in.length })),
@@ -67,10 +67,10 @@ describe('sweepUnreferencedMedia', () => {
     expect(deps.deleteObject).toHaveBeenCalledWith('rmharks/a.png');
     expect(deps.deleteObject).toHaveBeenCalledWith('rmharks/b.png');
     expect(deps.purgeFromCdn).toHaveBeenCalledTimes(2);
-    expect(deps.prisma.media.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['media_a', 'media_b'] } } });
+    expect(deps.db.media.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['media_a', 'media_b'] } } });
 
     // Sanity-check the selection query shape (OR of orphan + deleted-post + backstop).
-    const where = firstQuery(deps.prisma.media.findMany).where as { OR: Branch[] };
+    const where = firstQuery(deps.db.media.findMany).where as { OR: Branch[] };
     expect(Array.isArray(where.OR)).toBe(true);
     expect(where.OR).toHaveLength(3);
   });
@@ -80,8 +80,8 @@ describe('sweepUnreferencedMedia', () => {
     const res = await sweepUnreferencedMedia(deps);
     expect(res).toEqual({ deleted: 0 });
     expect(deps.deleteObject).not.toHaveBeenCalled();
-    expect(deps.prisma.media.deleteMany).not.toHaveBeenCalled();
-    expect(deps.prisma.scheduledPost.findMany).not.toHaveBeenCalled();
+    expect(deps.db.media.deleteMany).not.toHaveBeenCalled();
+    expect(deps.db.scheduledPost.findMany).not.toHaveBeenCalled();
   });
 
   it('skips a failing deleteObject, still deletes the other item and returns correct count', async () => {
@@ -94,7 +94,7 @@ describe('sweepUnreferencedMedia', () => {
     consoleSpy.mockRestore();
 
     expect(res).toEqual({ deleted: 1 });
-    expect(deps.prisma.media.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['media_good'] } } });
+    expect(deps.db.media.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['media_good'] } } });
     expect(deps.purgeFromCdn).toHaveBeenCalledTimes(1);
     expect(deps.purgeFromCdn).toHaveBeenCalledWith('rmharks/good.png');
   });
@@ -102,7 +102,7 @@ describe('sweepUnreferencedMedia', () => {
   it('includes ATTACHED media whose post row is gone (third OR branch)', async () => {
     const deps = makeDeps([]);
     await sweepUnreferencedMedia(deps);
-    const where = firstQuery(deps.prisma.media.findMany).where as { OR: Branch[] };
+    const where = firstQuery(deps.db.media.findMany).where as { OR: Branch[] };
     const thirdBranch = where.OR[2]!;
     expect(thirdBranch).toMatchObject({ status: 'ATTACHED', postId: null });
     expect(thirdBranch.createdAt?.lt).toBeInstanceOf(Date);
@@ -135,7 +135,7 @@ describe('sweepUnreferencedMedia', () => {
       expect(res).toEqual({ deleted: 1 });
       expect(deps.deleteObject).toHaveBeenCalledTimes(1);
       expect(deps.deleteObject).toHaveBeenCalledWith(orphan.key);
-      expect(deps.prisma.media.deleteMany).toHaveBeenCalledWith({ where: { id: { in: [orphan.id] } } });
+      expect(deps.db.media.deleteMany).toHaveBeenCalledWith({ where: { id: { in: [orphan.id] } } });
     });
 
     it('asks only about unpublished scheduled posts, and by the candidate URLs', async () => {
@@ -143,9 +143,9 @@ describe('sweepUnreferencedMedia', () => {
       await sweepUnreferencedMedia(deps);
 
       const urls = [sched.url, orphan.url];
-      const schedArgs = firstQuery(deps.prisma.scheduledPost.findMany);
+      const schedArgs = firstQuery(deps.db.scheduledPost.findMany);
       expect(schedArgs.where).toEqual({ publishedId: null, imageUrls: { hasSome: urls } });
-      const cardArgs = firstQuery(deps.prisma.flashcard.findMany);
+      const cardArgs = firstQuery(deps.db.flashcard.findMany);
       expect(cardArgs.where).toEqual({
         OR: [
           { frontImageUrl: { in: urls } },
@@ -154,19 +154,19 @@ describe('sweepUnreferencedMedia', () => {
           { backSoundUrl: { in: urls } },
         ],
       });
-      const shotArgs = firstQuery(deps.prisma.buildScreenshot.findMany);
+      const shotArgs = firstQuery(deps.db.buildScreenshot.findMany);
       expect(shotArgs.where).toEqual({ url: { in: urls } });
-      const buildArgs = firstQuery(deps.prisma.userBuild.findMany);
+      const buildArgs = firstQuery(deps.db.userBuild.findMany);
       expect(buildArgs.where).toEqual({ thumbnailUrl: { in: urls } });
       // The media query selects the URL the reference checks need.
-      expect(firstQuery(deps.prisma.media.findMany).select).toEqual({ id: true, key: true, url: true });
+      expect(firstQuery(deps.db.media.findMany).select).toEqual({ id: true, key: true, url: true });
     });
 
     it('deletes nothing when every candidate is referenced', async () => {
       const deps = makeDeps([sched], { scheduled: [{ imageUrls: [sched.url] }] });
       expect(await sweepUnreferencedMedia(deps)).toEqual({ deleted: 0 });
       expect(deps.deleteObject).not.toHaveBeenCalled();
-      expect(deps.prisma.media.deleteMany).not.toHaveBeenCalled();
+      expect(deps.db.media.deleteMany).not.toHaveBeenCalled();
     });
 
     it('checks references in bounded chunks', async () => {
@@ -174,7 +174,7 @@ describe('sweepUnreferencedMedia', () => {
       const deps = makeDeps(many);
       await sweepUnreferencedMedia(deps);
       // 3 chunks of 500 while selecting, then one check per batch of 200 (7) just before its deletes.
-      const calls = deps.prisma.scheduledPost.findMany.mock.calls as unknown as Array<
+      const calls = deps.db.scheduledPost.findMany.mock.calls as unknown as Array<
         [{ where: { imageUrls: { hasSome: string[] } } }]
       >;
       expect(calls).toHaveLength(3 + 7);
@@ -235,7 +235,7 @@ function tableDeps(
     return { count: gone.size };
   });
   const deps = {
-    prisma: {
+    db: {
       media: { findMany, deleteMany },
       scheduledPost: {
         findMany: vi.fn(async (args: { where: { imageUrls: { hasSome: string[] } } }) => {
@@ -283,7 +283,7 @@ describe('sweepMedia: bounded, ordered, batched', () => {
     expect(summary).toMatchObject({ targets: 2000, deleted: 2000, failed: 0, capped: true });
     // The 500 newest remain, none of the oldest 2000.
     expect(store.map((r) => r.createdAt)).toEqual(Array.from({ length: 500 }, (_, i) => 2001 + i));
-    const batches = deps.prisma.media.deleteMany.mock.calls.map((c) => c[0].where.id.in.length);
+    const batches = deps.db.media.deleteMany.mock.calls.map((c) => c[0].where.id.in.length);
     expect(batches).toEqual(Array.from({ length: 10 }, () => 200));
     // Ordered: the first deleted object is the oldest row's.
     expect(deps.deleteObject.mock.calls[0]![0]).toBe('rmharks/u-1.webp');
@@ -292,7 +292,7 @@ describe('sweepMedia: bounded, ordered, batched', () => {
   it('asks for the oldest rows first, with a take', async () => {
     const { deps } = tableDeps([row(1)]);
     await sweepMedia(deps);
-    const first = deps.prisma.media.findMany.mock.calls[0]![0];
+    const first = deps.db.media.findMany.mock.calls[0]![0];
     expect(first.take).toBe(2000);
     expect(first.orderBy).toEqual([{ createdAt: 'asc' }, { id: 'asc' }]);
   });
@@ -389,7 +389,7 @@ describe('sweepMedia: dryRun', () => {
     expect(preview).toMatchObject({ dryRun: true, targets: 29, deleted: 0, kept: 1 });
     expect(dry.deps.deleteObject).not.toHaveBeenCalled();
     expect(dry.deps.purgeFromCdn).not.toHaveBeenCalled();
-    expect(dry.deps.prisma.media.deleteMany).not.toHaveBeenCalled();
+    expect(dry.deps.db.media.deleteMany).not.toHaveBeenCalled();
     expect(dry.store).toHaveLength(30);
     expect(preview.sampleKeys).not.toContain(scheduled.key);
 
@@ -421,16 +421,16 @@ describe('sweepMedia: a row attached or referenced after selection survives', ()
     const b = row(2);
     const c = row(3);
     const { deps, store } = tableDeps([a, b, c]);
-    const original = deps.prisma.media.findMany;
+    const original = deps.db.media.findMany;
     // After the selection, `a` is attached to a post (no longer matches) and `b` gains a live post that names it.
-    (deps.prisma.media as { findMany: unknown }).findMany = vi.fn(async (args: FindArgs) => {
+    (deps.db.media as { findMany: unknown }).findMany = vi.fn(async (args: FindArgs) => {
       const and = args.where.AND as Array<{ id?: { in: string[] } }> | undefined;
       if (and) return store.filter((r) => and[0]!.id!.in.includes(r.id) && r.id !== a.id);
       return original(args);
     });
-    (deps.prisma.rMHark.findMany as unknown as { mockImplementation(f: unknown): void }).mockImplementation(
+    (deps.db.rMHark.findMany as unknown as { mockImplementation(f: unknown): void }).mockImplementation(
       // The first call is the selection's reference check; later ones are the per-batch re-check.
-      async () => (deps.prisma.rMHark.findMany.mock.calls.length > 1 ? [{ imageUrls: [b.url] }] : []),
+      async () => (deps.db.rMHark.findMany.mock.calls.length > 1 ? [{ imageUrls: [b.url] }] : []),
     );
     const res = await sweepMedia(deps);
     expect(res.deleted).toBe(1);
@@ -441,7 +441,7 @@ describe('sweepMedia: a row attached or referenced after selection survives', ()
   it('keeps a row a live post, an announcement or a chat message names', async () => {
     const live = media('live');
     const deps = makeDeps([live, media('gone')]);
-    deps.prisma.chatMessage.findMany.mockImplementation(async () => [{ imageUrls: [live.url] }]);
+    deps.db.chatMessage.findMany.mockImplementation(async () => [{ imageUrls: [live.url] }]);
     const res = await sweepUnreferencedMedia(deps);
     expect(res).toEqual({ deleted: 1 });
     expect(deps.deleteObject).not.toHaveBeenCalledWith(live.key);
@@ -450,18 +450,18 @@ describe('sweepMedia: a row attached or referenced after selection survives', ()
   it('keeps a row a homes listing photo names (live listing photos survive the orphan rule)', async () => {
     const photo = media('listing');
     const deps = makeDeps([photo, media('gone')]);
-    deps.prisma.homeListing.findMany.mockImplementation(async () => [{ images: [photo.url] }]);
+    deps.db.homeListing.findMany.mockImplementation(async () => [{ images: [photo.url] }]);
     const res = await sweepUnreferencedMedia(deps);
     expect(res).toEqual({ deleted: 1 });
     expect(deps.deleteObject).not.toHaveBeenCalledWith(photo.key);
-    const q = firstQuery(deps.prisma.homeListing.findMany);
+    const q = firstQuery(deps.db.homeListing.findMany);
     expect(q.where).toEqual({ images: { hasSome: expect.arrayContaining([photo.url]) } });
   });
 
   it('keeps a row an admin email campaign picture names', async () => {
     const pic = media('mail');
     const deps = makeDeps([pic, media('gone')]);
-    deps.prisma.emailCampaign.findMany.mockImplementation(async () => [{ imageUrls: [pic.url] }]);
+    deps.db.emailCampaign.findMany.mockImplementation(async () => [{ imageUrls: [pic.url] }]);
     const res = await sweepUnreferencedMedia(deps);
     expect(res).toEqual({ deleted: 1 });
     expect(deps.deleteObject).not.toHaveBeenCalledWith(pic.key);
@@ -470,11 +470,11 @@ describe('sweepMedia: a row attached or referenced after selection survives', ()
   it('keeps a row a museum era screenshot names', async () => {
     const shot = media('era');
     const deps = makeDeps([shot, media('gone')]);
-    deps.prisma.siteEra.findMany.mockImplementation(async () => [{ imageUrl: shot.url }]);
+    deps.db.siteEra.findMany.mockImplementation(async () => [{ imageUrl: shot.url }]);
     const res = await sweepUnreferencedMedia(deps);
     expect(res).toEqual({ deleted: 1 });
     expect(deps.deleteObject).not.toHaveBeenCalledWith(shot.key);
-    const q = firstQuery(deps.prisma.siteEra.findMany);
+    const q = firstQuery(deps.db.siteEra.findMany);
     expect(q.where).toEqual({ imageUrl: { in: expect.arrayContaining([shot.url]) } });
   });
 });

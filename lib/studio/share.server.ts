@@ -13,7 +13,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -66,7 +66,7 @@ function toSummary(row: SummaryRow): ShareSummary {
 
 /** The member's shares, newest first, without their JSON. */
 export async function listShares(userId: string): Promise<ShareSummary[]> {
-  const rows = await prisma.studioProjectShare.findMany({
+  const rows = await db.studioProjectShare.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take: LIST_LIMIT,
@@ -89,10 +89,10 @@ export async function createShare(userId: string, projectId: string): Promise<Cr
   const json = JSON.stringify(copy);
   const sizeBytes = Buffer.byteLength(json, 'utf8');
   if (sizeBytes > MAX_PROJECT_BYTES) return { ok: false, reason: 'too-large' };
-  // JSON.parse returns `any`, which is what Prisma's Json input wants; the value is the validated, sanitised copy.
+  // JSON.parse returns `any`, which is what the query layer's Json input wants; the value is the validated, sanitised copy.
   const data = JSON.parse(json);
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `studio-shares:${userId}`);
     const live = await tx.studioProjectShare.count({ where: { userId, revokedAt: null } });
     if (live >= MAX_LIVE_SHARES) return { ok: false, reason: 'limit', max: MAX_LIVE_SHARES } as const;
@@ -125,7 +125,7 @@ export async function createShare(userId: string, projectId: string): Promise<Cr
 
 /** Stop sharing: clears `data` and stamps the revoke. False when the member has no live share with this token. */
 export async function revokeShare(userId: string, token: string): Promise<boolean> {
-  const { count } = await prisma.studioProjectShare.updateMany({
+  const { count } = await db.studioProjectShare.updateMany({
     where: { token, userId, revokedAt: null },
     data: { revokedAt: new Date(), data: Db.DbNull },
   });
@@ -134,7 +134,7 @@ export async function revokeShare(userId: string, token: string): Promise<boolea
 
 /** A moderator takedown: the same revoke without the owner check (reports name the share by its token). */
 export async function takedownShare(token: string): Promise<void> {
-  await prisma.studioProjectShare.updateMany({
+  await db.studioProjectShare.updateMany({
     where: { token, revokedAt: null },
     data: { revokedAt: new Date(), data: Db.DbNull },
   });
@@ -147,7 +147,7 @@ export async function takedownShare(token: string): Promise<void> {
  * read for a signed-out visitor.
  */
 export async function readShare(token: string, viewerId: string | null): Promise<SharedProject | null> {
-  const row = await prisma.studioProjectShare.findUnique({
+  const row = await db.studioProjectShare.findUnique({
     where: { token },
     select: {
       id: true,
@@ -167,14 +167,14 @@ export async function readShare(token: string, viewerId: string | null): Promise
   const { project, missingSamples } = sanitizeForShare(parsed.data);
 
   if (viewerId) {
-    const first = await prisma.studioProjectShareOpen.createMany({
+    const first = await db.studioProjectShareOpen.createMany({
       data: [{ shareId: row.id, userId: viewerId }],
       skipDuplicates: true,
     });
     if (first.count === 1)
-      await prisma.studioProjectShare.update({ where: { id: row.id }, data: { openCount: { increment: 1 } } });
+      await db.studioProjectShare.update({ where: { id: row.id }, data: { openCount: { increment: 1 } } });
   } else {
-    await prisma.studioProjectShare.update({ where: { id: row.id }, data: { openCount: { increment: 1 } } });
+    await db.studioProjectShare.update({ where: { id: row.id }, data: { openCount: { increment: 1 } } });
   }
 
   return {
@@ -189,8 +189,8 @@ export async function readShare(token: string, viewerId: string | null): Promise
 /** Erasure: the member's shares (their opened marks cascade) and the marks they left on other members' shares. */
 export function studioShareErasureOps(userId: string) {
   return [
-    prisma.studioProjectShareOpen.deleteMany({ where: { userId } }),
-    prisma.studioProjectShare.deleteMany({ where: { userId } }),
+    db.studioProjectShareOpen.deleteMany({ where: { userId } }),
+    db.studioProjectShare.deleteMany({ where: { userId } }),
   ];
 }
 
@@ -203,7 +203,7 @@ export interface StudioShareExport {
 
 /** The account export's section: each share's name, creation, whether it was revoked and its opened count. No token. */
 export async function exportStudioShares(userId: string): Promise<StudioShareExport[]> {
-  const rows = await prisma.studioProjectShare.findMany({
+  const rows = await db.studioProjectShare.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     select: { name: true, createdAt: true, revokedAt: true, openCount: true },

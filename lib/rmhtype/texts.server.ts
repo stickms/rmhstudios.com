@@ -6,7 +6,7 @@
  * ghost through `ghost-save.server`; it never calls the writers for XP, streaks, the daily board, profiles or
  * achievements (`texts.test.ts` scans this file for them).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { saveGhostIfBest, type GhostDb } from '@/lib/rmhtype/ghost-save.server';
 import { textPassageId } from '@/lib/rmhtype/ghost';
@@ -63,7 +63,7 @@ function toDetail(row: TextRow & { body: string }): TextDetail {
 
 /** The caller's texts, most recently changed first. Bodies are left out: the list does not need them. */
 export async function listTexts(userId: string): Promise<TextSummary[]> {
-  const rows = await prisma.rmhTypeText.findMany({
+  const rows = await db.rmhTypeText.findMany({
     where: { userId },
     orderBy: { updatedAt: 'desc' },
     take: MAX_TEXTS_PER_MEMBER,
@@ -77,9 +77,9 @@ export async function getText(
   userId: string,
   textId: string,
 ): Promise<{ text: TextDetail; runs: TextRunRow[] } | null> {
-  const row = await prisma.rmhTypeText.findFirst({ where: { id: textId, userId }, select: DETAIL_SELECT });
+  const row = await db.rmhTypeText.findFirst({ where: { id: textId, userId }, select: DETAIL_SELECT });
   if (!row) return null;
-  const runs = await prisma.rmhTypeTextRun.findMany({
+  const runs = await db.rmhTypeTextRun.findMany({
     where: { textId, userId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: MAX_RUNS_PER_TEXT,
@@ -105,7 +105,7 @@ export async function createText(userId: string, input: { title: string; body: s
   const title = normaliseTextTitle(input.title);
   const body = normaliseTextBody(input.body);
   if (!title.ok || !body.ok) return { ok: false, reason: 'invalid' };
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `rmhtype-texts:${userId}`);
     const count = await tx.rmhTypeText.count({ where: { userId } });
     if (count >= MAX_TEXTS_PER_MEMBER) return { ok: false as const, reason: 'cap' as const };
@@ -133,7 +133,7 @@ export async function updateText(
   const title = input.title === undefined ? null : normaliseTextTitle(input.title);
   const body = input.body === undefined ? null : normaliseTextBody(input.body);
   if ((title && !title.ok) || (body && !body.ok)) return { ok: false, reason: 'invalid' };
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const current = await tx.rmhTypeText.findFirst({ where: { id: textId, userId }, select: { id: true, body: true } });
     if (!current) return { ok: false as const, reason: 'not-found' as const };
     const bodyChanged = body !== null && body.ok && body.value !== current.body;
@@ -151,7 +151,7 @@ export async function updateText(
 
 /** Delete a text with its runs (cascade) and its ghost. False when it is not the caller's. */
 export async function deleteText(userId: string, textId: string): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const { count } = await tx.rmhTypeText.deleteMany({ where: { id: textId, userId } });
     if (count === 0) return false;
     await tx.rmhTypeGhost.deleteMany({ where: { userId, passageId: textPassageId(textId) } });
@@ -172,7 +172,7 @@ export async function recordTextRun(
   textId: string,
   run: TextRunFigures & { samples?: number[] | undefined },
 ): Promise<RecordRunOutcome> {
-  const stored = await prisma.$transaction(async (tx) => {
+  const stored = await db.$transaction(async (tx) => {
     const text = await tx.rmhTypeText.findFirst({ where: { id: textId, userId }, select: { id: true, body: true } });
     if (!text) return { ok: false as const, reason: 'not-found' as const };
     if (!validateTextRun(run, text.body.length)) return { ok: false as const, reason: 'invalid' as const };
@@ -212,7 +212,7 @@ export async function recordTextRun(
   const ghost =
     run.samples === undefined
       ? ('none' as const)
-      : await saveGhostIfBest(prisma as unknown as GhostDb, {
+      : await saveGhostIfBest(db as unknown as GhostDb, {
           userId,
           passageId: textPassageId(textId),
           aiPassage: false,
@@ -227,13 +227,13 @@ export async function recordTextRun(
 
 /** Whether a text is the caller's: the ghost endpoint asks before it reads a `text:<id>` passage. */
 export async function ownsText(userId: string, textId: string): Promise<boolean> {
-  const row = await prisma.rmhTypeText.findFirst({ where: { id: textId, userId }, select: { id: true } });
+  const row = await db.rmhTypeText.findFirst({ where: { id: textId, userId }, select: { id: true } });
   return !!row;
 }
 
 /** The member's texts and their runs, for the data export. */
 export async function exportRmhTypeTexts(userId: string) {
-  const texts = await prisma.rmhTypeText.findMany({
+  const texts = await db.rmhTypeText.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     take: MAX_TEXTS_PER_MEMBER,
@@ -248,7 +248,7 @@ export async function exportRmhTypeTexts(userId: string) {
       createdAt: true,
     },
   });
-  const runs = await prisma.rmhTypeTextRun.findMany({
+  const runs = await db.rmhTypeTextRun.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     select: { textId: true, wpm: true, accuracy: true, timeMs: true, createdAt: true },
@@ -264,8 +264,5 @@ export async function exportRmhTypeTexts(userId: string) {
 
 /** Account deletion anonymises in place, so the texts and runs are deleted explicitly (runs first). Ghosts go with every ghost row. */
 export function typeTextErasureOps(userId: string) {
-  return [
-    prisma.rmhTypeTextRun.deleteMany({ where: { userId } }),
-    prisma.rmhTypeText.deleteMany({ where: { userId } }),
-  ];
+  return [db.rmhTypeTextRun.deleteMany({ where: { userId } }), db.rmhTypeText.deleteMany({ where: { userId } })];
 }

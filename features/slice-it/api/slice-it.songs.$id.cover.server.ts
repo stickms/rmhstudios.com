@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { readSongCover } from '@features/slice-it/engine/songs.server';
 
 /**
@@ -15,7 +15,7 @@ import { readSongCover } from '@features/slice-it/engine/songs.server';
  */
 export const route = apiRoute('/api/slice-it/songs/$id/cover', {
   GET: defineHandler({ auth: 'optional' }, async ({ params, userId }) => {
-    const song = await prisma.song.findUnique({
+    const song = await db.song.findUnique({
       where: { id: params.id },
       select: { coverUrl: true, isPublic: true, uploadedBy: true },
     });

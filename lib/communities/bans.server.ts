@@ -7,7 +7,7 @@
  * same clock every other community check uses; expiry is read-time, no job.
  */
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { userChipSelect } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
@@ -87,7 +87,7 @@ export async function sanction(input: SanctionInput): Promise<SanctionResult> {
       ...refusalBody('COMMUNITY_OWNER_PROTECTED'),
     };
   }
-  const target = await prisma.communityMember.findUnique({
+  const target = await db.communityMember.findUnique({
     where: {
       communityId_userId: {
         communityId: community.id,
@@ -121,7 +121,7 @@ export async function sanction(input: SanctionInput): Promise<SanctionResult> {
     };
   }
   if (!target) {
-    const exists = await prisma.user.findUnique({
+    const exists = await db.user.findUnique({
       where: {
         id: targetUserId,
       },
@@ -148,7 +148,7 @@ export async function sanction(input: SanctionInput): Promise<SanctionResult> {
   const endsAt = endsAtFor(input.duration, now);
   const reason = input.reason?.trim() || null;
 
-  const id = await prisma.$transaction(async (tx) => {
+  const id = await db.$transaction(async (tx) => {
     await lockKey(tx, `community-ban:${community.id}:${targetUserId}`);
     // At most one active sanction per member: the old one is lifted first.
     await tx.communityBan.updateMany({
@@ -262,7 +262,7 @@ export async function lift(args: {
   via?: ModVia | undefined;
 }): Promise<LiftResult> {
   const now = new Date();
-  const row = await prisma.communityBan.findFirst({
+  const row = await db.communityBan.findFirst({
     where: {
       id: args.banId,
       communityId: args.community.id,
@@ -280,7 +280,7 @@ export async function lift(args: {
       status: 404,
       error: 'Not found',
     };
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     await lockKey(tx, `community-ban:${args.community.id}:${row.userId}`);
     // Compare-and-set: a concurrent lift or replace already closed it.
     const res = await tx.communityBan.updateMany({
@@ -332,7 +332,7 @@ export async function listSanctions(
   status: 'active' | 'past',
   now: Date = new Date(),
 ): Promise<SanctionDTO[]> {
-  const rows = await prisma.communityBan.findMany({
+  const rows = await db.communityBan.findMany({
     where:
       status === 'active'
         ? {
@@ -376,7 +376,7 @@ export async function listSanctions(
   const modIds = [...new Set(rows.map((r) => r.createdById).filter((v): v is string => !!v))];
   const [rules, mods] = await Promise.all([
     ruleIds.length
-      ? prisma.communityRule.findMany({
+      ? db.communityRule.findMany({
           where: {
             communityId,
             id: {
@@ -390,7 +390,7 @@ export async function listSanctions(
         })
       : Promise.resolve([]),
     modIds.length
-      ? prisma.user.findMany({
+      ? db.user.findMany({
           where: {
             id: {
               in: modIds,
@@ -434,17 +434,17 @@ export async function listSanctions(
 
 /**
  * Account erasure: sanctions about the member are deleted; where the member was the
- * moderator, the reference is nulled. Prisma operations only, for the erasure
+ * moderator, the reference is nulled. Database operations only, for the erasure
  * `$transaction([...])`.
  */
 export function communityBanErasureOps(userId: string) {
   return [
-    prisma.communityBan.deleteMany({
+    db.communityBan.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.communityBan.updateMany({
+    db.communityBan.updateMany({
       where: {
         createdById: userId,
       },
@@ -452,7 +452,7 @@ export function communityBanErasureOps(userId: string) {
         createdById: null,
       },
     }),
-    prisma.communityBan.updateMany({
+    db.communityBan.updateMany({
       where: {
         liftedById: userId,
       },
@@ -465,7 +465,7 @@ export function communityBanErasureOps(userId: string) {
 
 /** The member's own export: sanctions about them, without the private reason or who set it. */
 export async function exportCommunitySanctions(userId: string) {
-  const rows = await prisma.communityBan.findMany({
+  const rows = await db.communityBan.findMany({
     where: {
       userId,
     },

@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getPersonaChat } from '@/lib/persona-chat.server';
 import { deletePersonaApi, getPersonaApi } from '@/lib/personas/personas.contract';
 
@@ -16,14 +16,14 @@ export const route = apiRoute('/api/personas/$id', {
   }),
 
   DELETE: implement(deletePersonaApi, {}, async ({ params, session }) => {
-    const persona = await prisma.aiPersona.findUnique({
+    const persona = await db.aiPersona.findUnique({
       where: { id: params.id },
       select: { ownerId: true },
     });
     if (!persona || persona.ownerId !== session.user.id) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
-    await prisma.aiPersona.delete({ where: { id: params.id } });
+    await db.aiPersona.delete({ where: { id: params.id } });
     return { success: true as const };
   }),
 });

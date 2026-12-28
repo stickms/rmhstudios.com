@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { seedLadder, WORKDAY_SOURCES, type SeedPrisma } from './run-seed';
+import { seedLadder, WORKDAY_SOURCES, type SeedDb } from './run-seed';
 import { SEED_COMPANIES, MANUAL_EARLY_CAREER_URLS } from './companies';
 import { DEFAULT_RELEVANCE_RULES } from '../scoring';
 
 type AnyRow = Record<string, unknown>;
 
-function makeFakePrisma() {
+function makeFakeDb() {
   const companies = new Map<string, AnyRow>();
   const sources = new Map<string, AnyRow>();
   const rules = new Map<string, AnyRow>();
 
-  const prisma: SeedPrisma = {
+  const db: SeedDb = {
     ladderCompany: {
       async upsert({ where, update, create }) {
         const key = (where as AnyRow).normalizedName as string;
@@ -74,7 +74,7 @@ function makeFakePrisma() {
   };
 
   return {
-    prisma,
+    db,
     companies,
     sources,
     rules,
@@ -83,9 +83,9 @@ function makeFakePrisma() {
 
 describe('seedLadder', () => {
   it('seeds API sources, recorded Workday boards, and curated manual URLs', async () => {
-    const { prisma, companies, sources, rules } = makeFakePrisma();
+    const { db, companies, sources, rules } = makeFakeDb();
 
-    const result = await seedLadder(prisma);
+    const result = await seedLadder(db);
 
     expect(result.companies).toBe(SEED_COMPANIES.length);
     expect(companies.size).toBe(SEED_COMPANIES.length);
@@ -114,15 +114,15 @@ describe('seedLadder', () => {
   });
 
   it('is idempotent — re-running creates nothing new', async () => {
-    const { prisma, companies, sources, rules } = makeFakePrisma();
+    const { db, companies, sources, rules } = makeFakeDb();
 
-    await seedLadder(prisma);
+    await seedLadder(db);
     const afterFirst = {
       c: companies.size,
       s: sources.size,
       r: rules.size,
     };
-    await seedLadder(prisma);
+    await seedLadder(db);
 
     expect({
       c: companies.size,

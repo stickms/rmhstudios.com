@@ -1,6 +1,6 @@
 /**
  * The profile preview (sprint 10 08), end to end over the REAL readers (`getProfile`, the profile posts reader,
- * `getPublicShelves`, the audience helpers) and a small in-memory Prisma that evaluates the `where` shapes those readers
+ * `getPublicShelves`, the audience helpers) and a small in-memory database that evaluates the `where` shapes those readers
  * send. Nothing touches a database. The fake records every write call: a preview must make none.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -88,7 +88,7 @@ const WRITE_METHODS = [
   'deleteMany',
 ];
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -136,7 +136,7 @@ vi.mock('@/lib/prisma.server', () => {
       },
     );
   return {
-    prisma: new Proxy(
+    db: new Proxy(
       {
         $executeRaw: async () => {
           h.writes.push('$executeRaw');
@@ -466,8 +466,8 @@ describe('no write', () => {
   });
 
   it('the fake would record a write (the assertion above can fail)', async () => {
-    const { prisma } = await import('@/lib/prisma.server');
-    await prisma.rMHark.update({ where: { id: 'x' }, data: {} });
+    const { db } = await import('@/lib/db.server');
+    await db.rMHark.update({ where: { id: 'x' }, data: {} });
     expect(h.writes).toEqual(['rMHark.update']);
   });
 });

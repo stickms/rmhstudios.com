@@ -22,7 +22,7 @@ import { lockKey } from '@/lib/db/advisory-lock.server';
 import { newMediaId } from '@/lib/media/id';
 import { checkDailyUploadQuota, keyedLimit, type QuotaDeps } from '@/lib/media/quota.server';
 import { orphanCutoff } from '@/lib/media/sweep-policy';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { AUDIO_CONTAINER_EXT, AUDIO_CONTAINER_TYPE, sniffAudioContainer } from '@/lib/profile/audio-sniff';
 import { deleteObject, getObject, putObject } from '@/lib/storage/s3.server';
 import {
@@ -97,7 +97,7 @@ export async function uploadCardSound(
   const key = cardSoundKey(filename);
   const url = cardSoundUrl(filename);
   await putObject(key, bytes, AUDIO_CONTAINER_TYPE[container]);
-  await prisma.media.create({
+  await db.media.create({
     data: {
       id: newMediaId(),
       userId,
@@ -210,7 +210,7 @@ export async function readCardSound(
 ): Promise<{ body: Buffer; contentType: string } | null> {
   const url = cardSoundUrl(filename);
   if (!cardSoundFilename(url) || !isCardSoundOwnedBy(filename, userId)) return null;
-  const row = await prisma.media.findFirst({ where: { userId, url }, select: { key: true } });
+  const row = await db.media.findFirst({ where: { userId, url }, select: { key: true } });
   if (!row || row.key !== cardSoundKey(filename)) return null;
   const object = await getObject(row.key);
   if (!object) return null;
@@ -224,7 +224,7 @@ export async function readCardSound(
 
 /** The member's cards that carry a sound, for the account export: one row per side. */
 export async function exportCardSounds(userId: string) {
-  const rows = await prisma.flashcard.findMany({
+  const rows = await db.flashcard.findMany({
     where: { sourceId: null, deck: { userId }, ...HAS_SOUND },
     orderBy: [{ deckId: 'asc' }, { position: 'asc' }],
     select: {
@@ -268,7 +268,7 @@ export async function exportCardSounds(userId: string) {
  */
 export function cardSoundErasureOps(userId: string) {
   return [
-    prisma.flashcard.updateMany({
+    db.flashcard.updateMany({
       where: { deck: { userId }, ...HAS_SOUND },
       data: {
         frontSoundUrl: null,
@@ -279,7 +279,7 @@ export function cardSoundErasureOps(userId: string) {
         backSoundMs: null,
       },
     }),
-    prisma.media.updateMany({
+    db.media.updateMany({
       where: { userId, key: { startsWith: CARD_SOUND_PREFIX } },
       data: { status: 'PENDING', postId: null, attachedAt: null },
     }),
@@ -288,7 +288,7 @@ export function cardSoundErasureOps(userId: string) {
 
 /** After the transaction: delete every stored sound object the member made, then its rows. Safe to run twice. */
 export async function deleteMemberCardSoundObjects(userId: string): Promise<void> {
-  const rows = await prisma.media.findMany({
+  const rows = await db.media.findMany({
     where: { userId, key: { startsWith: CARD_SOUND_PREFIX } },
     select: { id: true, key: true },
   });
@@ -307,5 +307,5 @@ export async function deleteMemberCardSoundObjects(userId: string): Promise<void
       }
     }),
   );
-  if (gone.length > 0) await prisma.media.deleteMany({ where: { id: { in: gone } } });
+  if (gone.length > 0) await db.media.deleteMany({ where: { id: { in: gone } } });
 }

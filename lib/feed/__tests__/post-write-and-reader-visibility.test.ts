@@ -77,14 +77,14 @@ vi.mock('@/lib/communities/starboard.server', () => ({
   isStarEmoji: () => false,
   recordStarToggle: async () => {},
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const write = (name: string) => async () => {
     h.writes.push(name);
     return { id: 'x', likeCount: 1, repostCount: 1 };
   };
   const find = (rows: () => Row[]) => async (a: { where?: Row; take?: number }) =>
     rows().filter((r) => evalWhere(r, a.where)).slice(0, a.take ?? 1000);
-  const prisma = {
+  const db = {
     rMHark: {
       findUnique: async (a: { where: { id: string } }) => byId(a.where.id),
       findMany: find(() => h.posts as Row[]),
@@ -155,11 +155,11 @@ vi.mock('@/lib/prisma.server', () => {
     $queryRaw: async () => [{ id: 'mentioned', handle: 'mentioned' }],
     $transaction: async (ops: unknown) => {
       h.writes.push('transaction');
-      if (typeof ops === 'function') return (ops as (tx: unknown) => unknown)(prisma);
+      if (typeof ops === 'function') return (ops as (tx: unknown) => unknown)(db);
       return (ops as unknown[]).map(() => ({ likeCount: 1, repostCount: 1 }));
     },
   };
-  return { prisma };
+  return { db };
 });
 
 import { route as LikeRoute } from '@/lib/feed/api/rmharks.$id.like.server';
@@ -357,8 +357,8 @@ describe('readers', () => {
   it('bookmarks list: only posts still readable by the viewer', async () => {
     h.posts = store();
     const saved = ['pub', 'priv', 'gone', 'comm', 'comm-mine'];
-    const { prisma } = await import('@/lib/prisma.server');
-    (prisma.savedItem.findMany as unknown as (a?: unknown) => Promise<unknown>) = async () =>
+    const { db } = await import('@/lib/db.server');
+    (db.savedItem.findMany as unknown as (a?: unknown) => Promise<unknown>) = async () =>
       saved.map((entityId) => ({ id: `s-${entityId}`, entityId }));
     const out = await listBookmarks('viewer', {});
     // The lite mapper is mocked to ids; the include-based mapper reads real fields.
@@ -371,8 +371,8 @@ describe('readers', () => {
     const readable = ['pub0', 'pub1', 'pub2'];
     h.posts = [...hiddenIds.map((id) => mk(id, { audience: 'PRIVATE' })), ...readable.map((id) => mk(id))];
     const saves = [...hiddenIds, ...readable].map((entityId) => ({ id: `s-${entityId}`, entityId }));
-    const { prisma } = await import('@/lib/prisma.server');
-    (prisma.savedItem.findMany as unknown as (a: unknown) => Promise<unknown>) = async (a: unknown) => {
+    const { db } = await import('@/lib/db.server');
+    (db.savedItem.findMany as unknown as (a: unknown) => Promise<unknown>) = async (a: unknown) => {
       const { take, cursor } = a as { take: number; cursor?: { id: string } };
       const from = cursor ? saves.findIndex((x) => x.id === cursor.id) + 1 : 0;
       return saves.slice(from, from + take);
@@ -436,8 +436,8 @@ describe('readers', () => {
       mk('paid-open', { unlockPrice: 50, unlocks: [{ id: 'u' }] }),
       mk('paid-own', { unlockPrice: 50, userId: 'viewer' }),
     ];
-    const { prisma } = await import('@/lib/prisma.server');
-    (prisma.savedItem.findMany as unknown as (a?: unknown) => Promise<unknown>) = async () =>
+    const { db } = await import('@/lib/db.server');
+    (db.savedItem.findMany as unknown as (a?: unknown) => Promise<unknown>) = async () =>
       ['free', 'paid', 'paid-open', 'paid-own'].map((entityId) => ({ entityId, createdAt: new Date() }));
     const res = await call(V1Bookmarks, 'GET', {});
     expect(res.status).toBe(200);

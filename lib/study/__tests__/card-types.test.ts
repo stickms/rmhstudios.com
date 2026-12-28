@@ -9,7 +9,7 @@ import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
 import { newFakeDb, type FakeDb } from './fake-study-db';
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   decks: [] as unknown[],
   cards: [] as unknown[],
   reviews: [] as unknown[],
@@ -31,12 +31,12 @@ vi.mock('@/lib/quests/engine.server', () => ({ recordStudyReview: vi.fn(async ()
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({ options: config }),
 }));
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const prisma = makeStudyPrisma(db);
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const db = makeStudyDb(tx);
   return {
-    prisma: {
-      ...prisma,
+    db: {
+      ...db,
       $queryRaw: queryRaw,
       flashcardReviewLog: { findFirst: vi.fn(async () => null) },
     },
@@ -58,14 +58,14 @@ const headers = { cookie: 'better-auth.session_token=abc', 'cf-connecting-ip': '
 
 const TEXT = 'The capital of {{c1::France}} is {{c2::Paris}}.';
 
-const rows = (deckId = 'mine') => db.cards.filter((c) => c.deckId === deckId);
-const siblingsOf = (id: string) => db.cards.filter((c) => c.sourceId === id);
+const rows = (deckId = 'mine') => tx.cards.filter((c) => c.deckId === deckId);
+const siblingsOf = (id: string) => tx.cards.filter((c) => c.sourceId === id);
 const authored = (deckId = 'mine') => rows(deckId).filter((c) => !c.sourceId);
-const deck = (id = 'mine') => db.decks.find((d) => d.id === id)!;
+const deck = (id = 'mine') => tx.decks.find((d) => d.id === id)!;
 
 beforeEach(() => {
-  Object.assign(db, newFakeDb());
-  db.decks = [
+  Object.assign(tx, newFakeDb());
+  tx.decks = [
     { id: 'mine', userId: 'me', title: 'Mine', description: null, isPublic: false, cardCount: 0 },
     { id: 'theirs', userId: 'other', title: 'Theirs', description: null, isPublic: true, cardCount: 0 },
   ];
@@ -125,7 +125,7 @@ describe('saving a card', () => {
     ]) {
       expect(await addCard('me', 'mine', draft)).toMatchObject({ ok: false, status: 400, error: 'Invalid card' });
     }
-    expect(db.writes).toBe(0);
+    expect(tx.writes).toBe(0);
   });
 
   it('refuses a foreign deck as not found', async () => {
@@ -134,7 +134,7 @@ describe('saving a card', () => {
       status: 404,
       error: 'Not found',
     });
-    expect(db.writes).toBe(0);
+    expect(tx.writes).toBe(0);
   });
 });
 
@@ -142,7 +142,7 @@ describe('editing a card regenerates its siblings in place', () => {
   async function reviewed() {
     const id = await addCloze();
     const [c1, c2] = siblingsOf(id);
-    db.reviews.push(
+    tx.reviews.push(
       { id: 'rev-c1', cardId: c1.id, userId: 'me' },
       { id: 'rev-c2', cardId: c2.id, userId: 'me' },
       { id: 'rev-other', cardId: c1.id, userId: 'someone-else' },
@@ -155,8 +155,8 @@ describe('editing a card regenerates its siblings in place', () => {
     const next = 'The capital of {{c1::France}} is Paris.';
     expect(await updateCard('me', id, { front: next })).toEqual({ ok: true });
     expect(siblingsOf(id).map((s) => s.id)).toEqual([c1]);
-    expect(db.cards.some((c) => c.id === c2)).toBe(false);
-    expect(db.reviews.map((r) => r.id).sort()).toEqual(['rev-c1', 'rev-other']);
+    expect(tx.cards.some((c) => c.id === c2)).toBe(false);
+    expect(tx.reviews.map((r) => r.id).sort()).toEqual(['rev-c1', 'rev-other']);
     // The surviving card shows the new text.
     expect(siblingsOf(id)[0].front).toBe(next);
     expect(authored()[0].front).toBe(next);
@@ -175,58 +175,58 @@ describe('editing a card regenerates its siblings in place', () => {
     expect(after.find((s) => s.clozeIndex === 1)!.id).toBe(c1);
     expect(after.find((s) => s.clozeIndex === 2)!.id).toBe(c2);
     expect(after.find((s) => s.clozeIndex === 3)!.back).toBe('Seine');
-    expect(db.reviews).toHaveLength(3);
+    expect(tx.reviews).toHaveLength(3);
   });
 
   it('changing an answer updates the generated back in place', async () => {
     const { id, c1 } = await reviewed();
     await updateCard('me', id, { front: 'The capital of {{c1::Italy}} is {{c2::Paris}}.' });
-    expect(db.cards.find((c) => c.id === c1)).toMatchObject({ back: 'Italy' });
+    expect(tx.cards.find((c) => c.id === c1)).toMatchObject({ back: 'Italy' });
   });
 
   it('editing a reversible card keeps its reverse and its review; becoming basic deletes both', async () => {
     const r = await addCard('me', 'mine', { kind: 'reversible', front: 'chat', back: 'cat' });
     if (!r.ok) throw new Error();
     const reverseId = siblingsOf(r.card.id)[0].id;
-    db.reviews.push({ id: 'rev', cardId: reverseId, userId: 'me' });
+    tx.reviews.push({ id: 'rev', cardId: reverseId, userId: 'me' });
 
     await updateCard('me', r.card.id, { back: 'feline' });
     expect(siblingsOf(r.card.id)[0]).toMatchObject({ id: reverseId, front: 'feline', back: 'chat' });
-    expect(db.reviews).toHaveLength(1);
+    expect(tx.reviews).toHaveLength(1);
 
     await updateCard('me', r.card.id, { kind: 'basic' });
     expect(siblingsOf(r.card.id)).toHaveLength(0);
-    expect(db.reviews).toHaveLength(0);
+    expect(tx.reviews).toHaveLength(0);
     expect(authored()[0].kind).toBe('basic');
   });
 
   it('an edit that makes the card invalid is refused and changes nothing', async () => {
     const { id } = await reviewed();
-    const writes = db.writes;
+    const writes = tx.writes;
     expect(await updateCard('me', id, { front: 'no deletions left' })).toMatchObject({
       ok: false,
       status: 400,
       error: 'Invalid card',
     });
-    expect(db.writes).toBe(writes);
+    expect(tx.writes).toBe(writes);
     expect(siblingsOf(id)).toHaveLength(2);
   });
 
   it('takes the deck lock before it reads or writes', async () => {
     const { id } = await reviewed();
-    db.locks = [];
+    tx.locks = [];
     await updateCard('me', id, { front: 'The capital of {{c1::France}} is Paris.' });
-    expect(db.locks).toEqual(['deck-cards:mine']);
+    expect(tx.locks).toEqual(['deck-cards:mine']);
   });
 
   it('non-owners are refused, and a generated card cannot be edited or deleted directly', async () => {
     const { id, c1 } = await reviewed();
-    const writes = db.writes;
+    const writes = tx.writes;
     expect(await updateCard('other', id, { front: '{{c1::hijack}}' })).toMatchObject({ ok: false, status: 404 });
     expect(await deleteCard('other', id)).toMatchObject({ ok: false, status: 404 });
     expect(await updateCard('me', c1, { front: '{{c1::x}}' })).toMatchObject({ ok: false, status: 404 });
     expect(await deleteCard('me', c1)).toMatchObject({ ok: false, status: 404 });
-    expect(db.writes).toBe(writes);
+    expect(tx.writes).toBe(writes);
     expect(siblingsOf(id)).toHaveLength(2);
   });
 });
@@ -235,13 +235,13 @@ describe('deleting an authored card', () => {
   it('cascades to its siblings and every review, and lowers the count by one', async () => {
     const id = await addCloze();
     const [c1] = siblingsOf(id);
-    db.reviews.push({ id: 'r', cardId: c1.id, userId: 'me' });
+    tx.reviews.push({ id: 'r', cardId: c1.id, userId: 'me' });
     const keep = await addCard('me', 'mine', { front: 'keep', back: 'me' });
     expect(deck().cardCount).toBe(2);
 
     expect(await deleteCard('me', id)).toEqual({ ok: true });
-    expect(db.cards.map((c) => c.front)).toEqual(['keep']);
-    expect(db.reviews).toEqual([]);
+    expect(tx.cards.map((c) => c.front)).toEqual(['keep']);
+    expect(tx.reviews).toEqual([]);
     expect(deck().cardCount).toBe(1);
     expect(keep.ok).toBe(true);
   });
@@ -250,18 +250,18 @@ describe('deleting an authored card', () => {
 describe('the deck cap counts every row, under the lock', () => {
   const fill = (n: number) => {
     for (let i = 0; i < n; i++) {
-      db.cards.push({ id: `fill${i}`, deckId: 'mine', front: `f${i}`, back: `b${i}`, position: i });
+      tx.cards.push({ id: `fill${i}`, deckId: 'mine', front: `f${i}`, back: `b${i}`, position: i });
     }
     deck().cardCount = n;
   };
 
   it('refuses a card whose generated cards would pass the cap, and accepts one that fits exactly', async () => {
     fill(MAX_DECK_CARDS - 3);
-    db.locks = [];
+    tx.locks = [];
     // One authored row and three generated ones would make 2,001.
     const over = await addCard('me', 'mine', { kind: 'cloze', front: '{{c1::a}} {{c2::b}} {{c3::c}}' });
     expect(over).toMatchObject({ ok: false, status: 400, error: 'Deck is full' });
-    expect(db.locks).toEqual(['deck-cards:mine']);
+    expect(tx.locks).toEqual(['deck-cards:mine']);
     expect(rows()).toHaveLength(MAX_DECK_CARDS - 3);
     expect((await addCard('me', 'mine', { kind: 'cloze', front: '{{c1::a}} {{c2::b}}' })).ok).toBe(true);
     expect(rows()).toHaveLength(MAX_DECK_CARDS);
@@ -269,11 +269,11 @@ describe('the deck cap counts every row, under the lock', () => {
 
   it('refuses an import whose generated cards pass the cap and writes nothing', async () => {
     fill(MAX_DECK_CARDS - 10);
-    const writes = db.writes;
+    const writes = tx.writes;
     const cards = Array.from({ length: 6 }, (_, i) => ({ kind: 'reversible' as const, front: `q${i}`, back: `a${i}` }));
     // Six reversible cards are twelve rows.
     expect(await importCards('me', 'mine', cards)).toMatchObject({ ok: false, status: 400, error: 'Deck is full' });
-    expect(db.writes).toBe(writes);
+    expect(tx.writes).toBe(writes);
     expect(await importCards('me', 'mine', cards.slice(0, 5))).toMatchObject({ ok: true, created: 5 });
     expect(rows()).toHaveLength(MAX_DECK_CARDS);
   });
@@ -281,7 +281,7 @@ describe('the deck cap counts every row, under the lock', () => {
   it('refuses an edit that adds generated cards past the cap', async () => {
     const id = await addCloze('{{c1::a}}');
     for (let i = 0; i < MAX_DECK_CARDS - 2; i++) {
-      db.cards.push({ id: `pad${i}`, deckId: 'mine', front: 'p', back: 'p', position: 100 + i });
+      tx.cards.push({ id: `pad${i}`, deckId: 'mine', front: 'p', back: 'p', position: 100 + i });
     }
     expect(rows()).toHaveLength(MAX_DECK_CARDS);
     expect(await updateCard('me', id, { front: '{{c1::a}} {{c2::b}}' })).toMatchObject({
@@ -293,10 +293,10 @@ describe('the deck cap counts every row, under the lock', () => {
   });
 
   it('every write that can add rows takes the same lock key', async () => {
-    db.locks = [];
+    tx.locks = [];
     await addCard('me', 'mine', { front: 'a', back: 'b' });
     await importCards('me', 'mine', [{ front: 'c', back: 'd' }]);
-    expect(db.locks).toEqual(['deck-cards:mine', 'deck-cards:mine']);
+    expect(tx.locks).toEqual(['deck-cards:mine', 'deck-cards:mine']);
   });
 });
 
@@ -322,7 +322,7 @@ describe('import', () => {
       { kind: 'cloze', front: 'broken {{c1::' },
     ]);
     expect(r).toMatchObject({ ok: false, status: 400, error: 'Invalid import' });
-    expect(db.writes).toBe(0);
+    expect(tx.writes).toBe(0);
   });
 });
 
@@ -364,7 +364,7 @@ describe('reading a deck', () => {
   it('counts the due cards over reviewable cards only', async () => {
     const id = await addCloze();
     const [c1] = siblingsOf(id);
-    db.reviews.push({ id: 'r', cardId: c1.id, userId: 'me', dueAt: new Date(Date.now() + 86_400_000) });
+    tx.reviews.push({ id: 'r', cardId: c1.id, userId: 'me', dueAt: new Date(Date.now() + 86_400_000) });
     expect((await getDeck('mine', { id: 'me' }))!.dueCount).toBe(1);
   });
 
@@ -441,7 +441,7 @@ describe('review', () => {
 
 describe('clone', () => {
   it('copies the authored cards and regenerates the siblings for the clone, with new ids', async () => {
-    db.decks.push({ id: 'pub', userId: 'other', title: 'Pub', description: null, isPublic: true, cardCount: 0 });
+    tx.decks.push({ id: 'pub', userId: 'other', title: 'Pub', description: null, isPublic: true, cardCount: 0 });
     const made = await importCards('other', 'pub', [
       { front: 'a', back: 'b' },
       { kind: 'reversible', front: 'chat', back: 'cat' },

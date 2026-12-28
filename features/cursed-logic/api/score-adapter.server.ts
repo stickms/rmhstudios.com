@@ -8,7 +8,7 @@
  */
 import type { GameAdapter, SubmitContext } from '@/lib/game/adapters.server';
 import { genericAdapter, genericLeaderboardRows } from '@/lib/game/generic-adapter.server';
-import { prismaRead } from '@/lib/prisma.server';
+import { dbRead } from '@/lib/db.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import type { CursedLogicBoardRow } from '@features/cursed-logic/engine/cursed-logic.contract';
@@ -43,7 +43,7 @@ export const cursedLogicAdapter: GameAdapter = {
 /** The game's own board: the shared rows plus the record run's sector, victory and pacts. */
 export async function cursedLogicBoard(limit: number): Promise<CursedLogicBoardRow[]> {
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prismaRead.gameStat.findMany({
+  const rows = await dbRead.gameStat.findMany({
     where: {
       gameId: CURSED_LOGIC_ID,
       score: { gt: 0 },

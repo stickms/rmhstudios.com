@@ -1,7 +1,7 @@
 /**
  * Private-community invite links and join requests: the privacy/auth contract.
  *
- * Prisma is stood in for here; the atomicity of `acceptInvite` under real
+ * the database is stood in for here; the atomicity of `acceptInvite` under real
  * concurrency is covered by `invites-concurrency.test.ts` (opt-in, needs a DB).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -27,7 +27,7 @@ const h = vi.hoisted(() => ({
 }));
 
 /** `$transaction(cb)` hands the callback a client with the same mocks. */
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = () => ({
     communityInvite: h.invite,
     communityMember: h.member,
@@ -40,7 +40,7 @@ vi.mock('@/lib/prisma.server', () => {
     $executeRaw: h.executeRaw,
   });
   return {
-    prisma: {
+    db: {
       ...client(),
       $transaction: async (cb: (tx: unknown) => unknown) => cb(client()),
     },
@@ -98,7 +98,7 @@ describe('invite codes', () => {
 });
 
 describe('isInviteUsable', () => {
-  it('a code that is not a string (a Prisma filter such as { not: "" }) is unusable, with no query', async () => {
+  it('a code that is not a string (a database filter such as { not: "" }) is unusable, with no query', async () => {
     h.invite.findFirst.mockResolvedValue({ maxUses: null, uses: 0 });
     for (const code of [{ not: '' }, { startsWith: 'a' }, ['x'.repeat(32)], 42, null]) {
       expect(await isInviteUsable('c1', code as unknown as string)).toBe(false);

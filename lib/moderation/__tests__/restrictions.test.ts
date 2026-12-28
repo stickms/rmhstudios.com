@@ -12,8 +12,8 @@ const h = vi.hoisted(() => ({
   where: null as unknown,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     featureRestriction: {
       findMany: vi.fn(async (args: { where: unknown }) => {
         h.where = args.where;

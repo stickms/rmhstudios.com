@@ -6,7 +6,7 @@
  * `createNotification` through `conversationKey`. The scope key is built here from a post the caller can see, never
  * accepted raw. The pin is `RMHark.pinnedCommentId`, a column, written only by the post's author.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
 import { isLocked } from '@/lib/feed/map-feed-item.server';
 import {
@@ -35,7 +35,7 @@ export function postConversationKey(post: { id: string; threadRootId: string | n
  * any reply in a conversation therefore mutes the root's scope.
  */
 export async function visibleConversationRoot(viewerId: string, postId: string): Promise<string | null> {
-  const post = await prisma.rMHark.findFirst({
+  const post = await db.rMHark.findFirst({
     where: {
       id: postId,
       ...(await viewerVisiblePostWhere(viewerId)),
@@ -97,7 +97,7 @@ export async function setConversationMute(
  * off the post's own thread root rather than the visibility gate.
  */
 export async function clearConversationMute(viewerId: string, postId: string): Promise<MuteState | null> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: {
       id: postId,
     },
@@ -107,7 +107,7 @@ export async function clearConversationMute(viewerId: string, postId: string): P
     },
   });
   if (!post) return null;
-  await prisma.conversationPref.deleteMany({
+  await db.conversationPref.deleteMany({
     where: {
       userId: viewerId,
       scopeKey: scopeKeyFor('post', conversationRootId(post)),
@@ -134,7 +134,7 @@ export async function listMutedConversations(
   nextCursor: string | null;
 }> {
   const now = new Date();
-  const rows = await prisma.conversationPref.findMany({
+  const rows = await db.conversationPref.findMany({
     where: {
       userId: viewerId,
       scopeKey: {
@@ -183,7 +183,7 @@ export async function listMutedConversations(
   const rootIds = page.map((r) => r.scopeKey.slice(POST_SCOPE_PREFIX.length));
 
   const posts = rootIds.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         where: {
           id: {
             in: rootIds,
@@ -253,7 +253,7 @@ export type PinReplyResult =
 
 /** Pin one reply to the top of the actor's own post, replacing any earlier pin. */
 export async function pinReply(postId: string, commentId: string, actorId: string): Promise<PinReplyResult> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: {
       id: postId,
     },
@@ -275,7 +275,7 @@ export async function pinReply(postId: string, commentId: string, actorId: strin
       error: 'Only the post author can pin a reply',
     };
   }
-  const comment = await prisma.rMHarkComment.findUnique({
+  const comment = await db.rMHarkComment.findUnique({
     where: {
       id: commentId,
     },
@@ -307,7 +307,7 @@ export async function pinReply(postId: string, commentId: string, actorId: strin
       error: 'Only a direct reply to the post can be pinned',
     };
   }
-  await prisma.rMHark.update({
+  await db.rMHark.update({
     where: {
       id: postId,
     },
@@ -322,7 +322,7 @@ export async function pinReply(postId: string, commentId: string, actorId: strin
 }
 
 export async function unpinReply(postId: string, actorId: string): Promise<PinReplyResult> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: {
       id: postId,
     },
@@ -344,7 +344,7 @@ export async function unpinReply(postId: string, actorId: string): Promise<PinRe
       error: 'Only the post author can unpin a reply',
     };
   }
-  await prisma.rMHark.update({
+  await db.rMHark.update({
     where: {
       id: postId,
     },
@@ -360,7 +360,7 @@ export async function unpinReply(postId: string, actorId: string): Promise<PinRe
 
 /** Called when a reply is hidden or deleted: if it was the pinned one, the post has no pinned reply any more. */
 export async function clearPinnedReplyIf(postId: string, commentId: string): Promise<void> {
-  await prisma.rMHark.updateMany({
+  await db.rMHark.updateMany({
     where: {
       id: postId,
       pinnedCommentId: commentId,
@@ -376,7 +376,7 @@ export async function clearPinnedReplyIf(postId: string, commentId: string): Pro
  * the reply id because those paths do not carry the post.
  */
 export async function clearPinnedForComment(commentId: string): Promise<void> {
-  await prisma.rMHark.updateMany({
+  await db.rMHark.updateMany({
     where: { pinnedCommentId: commentId },
     data: { pinnedCommentId: null },
   });

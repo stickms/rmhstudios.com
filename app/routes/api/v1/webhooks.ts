@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { generateWebhookSecret, validateWebhookUrl } from '@/lib/webhooks/emit.server';
@@ -29,7 +29,7 @@ export const Route = createFileRoute('/api/v1/webhooks')({
         withDeveloperApi(
           request,
           async ({ userId, json }) => {
-            const rows = await prisma.webhookEndpoint.findMany({
+            const rows = await db.webhookEndpoint.findMany({
               where: { userId },
               orderBy: { createdAt: 'desc' },
               select: { id: true, url: true, events: true, description: true, enabled: true, failureCount: true, lastDeliveryAt: true, createdAt: true },
@@ -53,11 +53,11 @@ export const Route = createFileRoute('/api/v1/webhooks')({
             const events = normalizeWebhookEvents(parsed.data.events);
             if (events.length === 0) return error('invalid_request', 'Provide at least one valid event name (or ["*"]).', 400);
 
-            const count = await prisma.webhookEndpoint.count({ where: { userId } });
+            const count = await db.webhookEndpoint.count({ where: { userId } });
             if (count >= MAX_WEBHOOK_ENDPOINTS) return error('invalid_request', `You can register at most ${MAX_WEBHOOK_ENDPOINTS} webhook endpoints.`, 400);
 
             const secret = generateWebhookSecret();
-            const created = await prisma.webhookEndpoint.create({
+            const created = await db.webhookEndpoint.create({
               data: { userId, url: parsed.data.url, events, description: parsed.data.description ?? null, secret },
               select: { id: true, url: true, events: true, description: true, enabled: true, failureCount: true, lastDeliveryAt: true, createdAt: true },
             });

@@ -1,6 +1,6 @@
 /**
  * The pure half of the saved library: tag tidying, the byline and snapshot cut from a paper, the list cursor and the
- * mapping from a stored row to what the page shows. No Prisma client and no I/O (the Prisma names here are types
+ * mapping from a stored row to what the page shows. No database client and no I/O (the database names here are types
  * only), so it is tested without a database and the schemas can share it.
  */
 import type { Db } from '@/lib/db';

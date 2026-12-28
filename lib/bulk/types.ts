@@ -1,9 +1,9 @@
 /**
  * Bulk content management — the pure half (plan I2).
  *
- * A filter description and the translation from a filter into a Prisma
+ * A filter description and the translation from a filter into a database
  * `where` (the zod schema that validates one off the wire is `./schema`, kept
- * apart so the /trash page stays zod-free). Kept free of Prisma imports
+ * apart so the /trash page stays zod-free). Kept free of database imports
  * so the filter→predicate mapping — the part with the actual blast radius — is
  * unit-testable without a database, and so the client can share the vocabulary.
  *
@@ -158,7 +158,7 @@ export function createdBefore(filter: BulkFilter, now: Date): Date | null {
  * Structural `where` shapes. Typed as plain records rather than
  * `Db.Where<'rMHark'>` so this module stays importable without the
  * generated client (the same reason `lib/entitlements/tiers.ts` exists apart
- * from `lib/entitlements.ts`). The server module passes them straight to Prisma,
+ * from `lib/entitlements.ts`). The server module passes them straight to the database,
  * which type-checks them at that call site.
  */
 export type WhereShape = Record<string, unknown>;

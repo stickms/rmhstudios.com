@@ -6,8 +6,8 @@ const db = vi.hoisted(() => ({
   cards: [] as unknown[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { flashcardDeck: { findUnique: async () => db.deck }, flashcard: { findMany: async () => db.cards } },
+vi.mock('@/lib/db.server', () => ({
+  db: { flashcardDeck: { findUnique: async () => db.deck }, flashcard: { findMany: async () => db.cards } },
 }));
 vi.mock('@/lib/study/deck-access.server', () => ({ deckRole: async () => db.role }));
 

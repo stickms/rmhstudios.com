@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newFakeDb, type FakeCard, type FakeDb } from './fake-study-db';
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   decks: [] as unknown[],
   cards: [] as unknown[],
   reviews: [] as unknown[],
@@ -47,10 +47,10 @@ vi.mock('@/lib/media/ingest.server', () => ({
     }
   },
 }));
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const prisma = makeStudyPrisma(db);
-  return { prisma: { ...prisma, $queryRaw: vi.fn(async () => [] as unknown[]) } };
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const db = makeStudyDb(tx);
+  return { db: { ...db, $queryRaw: vi.fn(async () => [] as unknown[]) } };
 });
 
 const { addCard, deleteCard, deleteDeck, importCardsDetailed, updateCard, upsertCardByExternalId } =
@@ -73,28 +73,28 @@ const media = (id: string, userId: string, status: 'PENDING' | 'ATTACHED' = 'PEN
   status,
 });
 const pic = (id: string, alt = 'A heart cut in half') => ({ url: urlOf(id), alt });
-const cards = (deckId: string) => db.cards.filter((c) => c.deckId === deckId && !c.sourceId);
-const mediaIds = () => (db.media ?? []).map((m) => m.id).sort();
+const cards = (deckId: string) => tx.cards.filter((c) => c.deckId === deckId && !c.sourceId);
+const mediaIds = () => (tx.media ?? []).map((m) => m.id).sort();
 
 beforeEach(() => {
-  Object.assign(db, newFakeDb());
+  Object.assign(tx, newFakeDb());
   deleted.length = 0;
   ingestMock.mockReset();
-  db.decks = [
+  tx.decks = [
     { id: 'mine', userId: 'me', title: 'Mine', description: null, isPublic: false, cardCount: 0 },
     { id: 'pub', userId: 'author', title: 'Pub', description: null, isPublic: true, cardCount: 0 },
   ];
-  db.media = [media('m1', 'me'), media('m2', 'me'), media('a1', 'author'), media('a2', 'author')];
+  tx.media = [media('m1', 'me'), media('m2', 'me'), media('a1', 'author'), media('a2', 'author')];
 });
 
 describe('a picture needs a description', () => {
   it('refuses a picture with a blank description and writes nothing', async () => {
-    const before = db.writes;
+    const before = tx.writes;
     const res = await addCard('me', 'mine', { front: 'Heart', back: 'Organ', frontImage: pic('m1', '   ') });
     expect(res).toMatchObject({ ok: false, status: 400 });
-    expect(db.writes).toBe(before);
+    expect(tx.writes).toBe(before);
     expect(cards('mine')).toHaveLength(0);
-    expect(db.media?.find((m) => m.id === 'm1')?.status).toBe('PENDING');
+    expect(tx.media?.find((m) => m.id === 'm1')?.status).toBe('PENDING');
   });
 
   it('refuses a picture on a cloze front, and takes one on its back', async () => {
@@ -126,12 +126,12 @@ describe('a picture needs a description', () => {
 describe('only the member’s own upload can be attached', () => {
   it('claims a pending upload on save', async () => {
     await addCard('me', 'mine', { front: 'Heart', back: 'Organ', frontImage: pic('m1') });
-    expect(db.media?.find((m) => m.id === 'm1')?.status).toBe('ATTACHED');
-    expect(db.locks).toContain('card-images:me');
+    expect(tx.media?.find((m) => m.id === 'm1')?.status).toBe('ATTACHED');
+    expect(tx.locks).toContain('card-images:me');
   });
 
   it('refuses another member’s upload, and an address that was never ingested', async () => {
-    const before = db.writes;
+    const before = tx.writes;
     expect(await addCard('me', 'mine', { front: 'a', back: 'b', frontImage: pic('a1') })).toMatchObject({
       ok: false,
       status: 400,
@@ -142,12 +142,12 @@ describe('only the member’s own upload can be attached', () => {
       ok: false,
       status: 400,
     });
-    expect(db.writes).toBe(before);
-    expect(db.media?.find((m) => m.id === 'a1')?.status).toBe('PENDING');
+    expect(tx.writes).toBe(before);
+    expect(tx.media?.find((m) => m.id === 'a1')?.status).toBe('PENDING');
   });
 
   it('re-checks the flashcard policy at the claim: a pending upload of the member that is not a still image, or is over the cap, is refused', async () => {
-    db.media?.push(
+    tx.media?.push(
       { ...media('g1', 'me'), contentType: 'image/gif' },
       { ...media('big1', 'me'), bytes: 6 * 1024 * 1024 },
     );
@@ -156,7 +156,7 @@ describe('only the member’s own upload can be attached', () => {
         ok: false,
         status: 400,
       });
-      expect(db.media?.find((m) => m.id === id)?.status).toBe('PENDING');
+      expect(tx.media?.find((m) => m.id === id)?.status).toBe('PENDING');
     }
   });
 
@@ -164,7 +164,7 @@ describe('only the member’s own upload can be attached', () => {
     await addCard('me', 'mine', { front: 'Heart', back: 'Organ', frontImage: pic('m1') });
     const again = await importCardsDetailed('me', 'mine', [{ front: 'Atrium', back: 'Chamber', backImage: pic('m1') }]);
     expect(again).toMatchObject({ ok: true });
-    db.media?.push(media('m3', 'me', 'ATTACHED'));
+    tx.media?.push(media('m3', 'me', 'ATTACHED'));
     const stray = await importCardsDetailed('me', 'mine', [{ front: 'x', back: 'y', backImage: pic('m3') }]);
     expect(stray).toMatchObject({ ok: false, status: 400 });
   });
@@ -173,7 +173,7 @@ describe('only the member’s own upload can be attached', () => {
 describe('the cap on cards carrying a picture', () => {
   const fill = (n: number, extra: Partial<FakeCard> = {}) => {
     for (let i = 0; i < n; i++) {
-      db.cards.push({
+      tx.cards.push({
         id: `p${i}${extra.originCardId ? 'c' : ''}`,
         deckId: 'mine',
         front: `f${i}`,
@@ -190,8 +190,8 @@ describe('the cap on cards carrying a picture', () => {
     fill(MAX_CARD_IMAGES);
     const res = await addCard('me', 'mine', { front: 'one more', back: 'x', frontImage: pic('m1') });
     expect(res).toMatchObject({ ok: false, status: 409 });
-    expect(db.locks).toContain('card-images:me');
-    expect(db.media?.find((m) => m.id === 'm1')?.status).toBe('PENDING');
+    expect(tx.locks).toContain('card-images:me');
+    expect(tx.media?.find((m) => m.id === 'm1')?.status).toBe('PENDING');
   });
 
   it('allows the 500th, and a card without a picture at any time', async () => {
@@ -234,7 +234,7 @@ describe('releasing a picture', () => {
     const id = cards('mine')[0]!.id;
     await updateCard('me', id, { frontImage: pic('m2', 'A different heart') });
     expect(mediaIds()).not.toContain('m1');
-    expect(db.media?.find((m) => m.id === 'm2')?.status).toBe('ATTACHED');
+    expect(tx.media?.find((m) => m.id === 'm2')?.status).toBe('ATTACHED');
   });
 
   it('deleting the card, or the deck, releases its pictures', async () => {
@@ -253,7 +253,7 @@ describe('releasing a picture', () => {
   });
 
   it('a pasted address with no upload row releases nothing', async () => {
-    db.cards.push({
+    tx.cards.push({
       id: 'c1',
       deckId: 'mine',
       front: 'a',
@@ -271,18 +271,18 @@ describe('copies share the picture object', () => {
   const author = async () => {
     await addCard('author', 'pub', { front: 'Heart', back: 'Organ', frontImage: pic('a1') });
     await addCard('author', 'pub', { front: 'Lung', back: 'Organ' });
-    db.decks.find((d) => d.id === 'pub')!.cardsChangedAt = new Date(Date.now() - 60_000);
+    tx.decks.find((d) => d.id === 'pub')!.cardsChangedAt = new Date(Date.now() - 60_000);
   };
 
   it('copying keeps the URL, stores no second object and takes the picture locks', async () => {
     await author();
-    const before = db.media?.length;
+    const before = tx.media?.length;
     const cloned = await cloneDeck('me', 'pub');
     if (!cloned.ok) throw new Error(cloned.error);
     const copy = cards(cloned.id).find((c) => c.front === 'Heart')!;
     expect(copy).toMatchObject({ frontImageUrl: urlOf('a1'), frontImageAlt: 'A heart cut in half' });
-    expect(db.media?.length).toBe(before);
-    expect(db.locks).toContain(`card-image:${urlOf('a1')}`);
+    expect(tx.media?.length).toBe(before);
+    expect(tx.locks).toContain(`card-image:${urlOf('a1')}`);
   });
 
   it('the author removing the picture, then the card, keeps the object while a copy shows it; the last reference deletes it', async () => {
@@ -342,7 +342,7 @@ describe('copies share the picture object', () => {
     const added = detail.diff.added.find((a) => a.card.front === 'Kidney')!;
     await applyUpdates('me', cloned.id, [{ type: 'new', sourceCardId: added.sourceCardId }]);
     expect(cards(cloned.id).find((c) => c.front === 'Kidney')).toMatchObject({ backImageUrl: urlOf('a2') });
-    expect(db.media?.filter((m) => m.id === 'a2')).toHaveLength(1);
+    expect(tx.media?.filter((m) => m.id === 'a2')).toHaveLength(1);
   });
 });
 
@@ -389,7 +389,7 @@ describe('the developer API', () => {
   });
 
   it('refuses a media_id that is another member’s or unknown, with invalid_media, and writes nothing', async () => {
-    const before = db.writes;
+    const before = tx.writes;
     const foreign = await createMyCards('me', 'mine', [
       { front: 'a', back: 'b', frontImage: { media_id: 'a1', alt: 'x' } },
     ]);
@@ -398,7 +398,7 @@ describe('the developer API', () => {
     ]);
     expect(foreign).toMatchObject({ ok: false, code: 'invalid_media' });
     expect(unknown).toMatchObject({ ok: false, code: 'invalid_media' });
-    expect(db.writes).toBe(before);
+    expect(tx.writes).toBe(before);
   });
 
   it('patches a picture on and off, and upserts with one', async () => {

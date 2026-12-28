@@ -23,7 +23,7 @@ const REFERENCE_CHUNK = 500;
 
 export interface ClipSweepDeps {
   listObjectEntries(prefix: string, limit: number): Promise<ObjectEntry[]>;
-  prisma: {
+  db: {
     profilePlus: {
       findMany(args: {
         where: { pronunciationKey: { in: string[] } };
@@ -65,7 +65,7 @@ export async function sweepPronunciationClips(
   // A clip is referenced when any member's row names it. Checked per key, after the age rule.
   const referenced = new Set<string>();
   for (let i = 0; i < old.length; i += REFERENCE_CHUNK) {
-    const rows = await deps.prisma.profilePlus.findMany({
+    const rows = await deps.db.profilePlus.findMany({
       where: { pronunciationKey: { in: old.slice(i, i + REFERENCE_CHUNK) } },
       select: { pronunciationKey: true },
     });

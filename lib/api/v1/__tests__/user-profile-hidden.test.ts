@@ -48,13 +48,13 @@ vi.mock('@/lib/social/follow-list-privacy.server', () => ({
   canSeeFollowLists: async () => true,
   filterBlocked: async (_viewer: string, ids: string[]) => ids,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: vi.fn(async ({ where, select }: { where: { handle: string }; select: Record<string, unknown> }) => {
         const u = h.users.find((x) => x.handle === where.handle);
         if (!u) return null;
-        // Like Prisma: only the selected columns come back.
+        // Like the database: only the selected columns come back.
         return Object.fromEntries(Object.keys(select).map((k) => [k, (u as Record<string, unknown>)[k] ?? null]));
       }),
     },

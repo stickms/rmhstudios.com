@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useGifAlt } from '@/components/feed/use-gif-alt';
 import { CoveredLine } from '@/components/feed/CoveredLine';
 import { contentWarningOrNull } from '@/lib/feed/content-warning';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { nullPostCounts } from '@/lib/feed/quiet-counts';
 import { ExternalLink, Heart, MessageCircle, Repeat } from 'lucide-react';
@@ -23,7 +23,7 @@ import { Handle } from '@/components/ui/handle';
 const fetchEmbed = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(async ({ data: id }) => {
-    const post = await prisma.rMHark.findUnique({
+    const post = await db.rMHark.findUnique({
       where: { id },
       select: {
         id: true,

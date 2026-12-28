@@ -1,5 +1,5 @@
 /**
- * s08-08 developer API oversight, through the real endpoint wrapper with Prisma stood in for by a
+ * s08-08 developer API oversight, through the real endpoint wrapper with the database stood in for by a
  * small in-memory key table: admins only; the list reads aggregates for the page's own key ids;
  * suspend needs a reason and audits inside the transaction; lifting restores; a cap is audited;
  * nothing secret is ever in a row.
@@ -80,7 +80,7 @@ function record(model: string, op: string, args: Record<string, unknown>) {
   });
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const developerApiKey = {
     findUnique: vi.fn(
       async (a: {
@@ -162,7 +162,7 @@ vi.mock('@/lib/prisma.server', () => {
       },
     ),
   };
-  const prisma = {
+  const db = {
     developerApiKey,
     apiUsageDaily: {
       groupBy: vi.fn(async (a: Record<string, unknown>) => {
@@ -188,7 +188,7 @@ vi.mock('@/lib/prisma.server', () => {
       }));
       const audits = h.audits.length;
       try {
-        return await fn(prisma);
+        return await fn(db);
       } catch (e) {
         h.keys = snapshot;
         h.audits.length = audits;
@@ -197,7 +197,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 

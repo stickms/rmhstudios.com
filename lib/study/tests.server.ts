@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { REVIEWABLE_WHERE } from '@/lib/study/card-query.server';
 import { TEST_KINDS, type TestKind } from '@/lib/study/practice-test';
 import { canReadDeck } from '@/lib/study/deck-access.server';
@@ -14,7 +14,7 @@ const NOT_FOUND = { ok: false, status: 404, error: 'Not found' } as const;
 
 /** A deck the viewer may test: their own, one they edit, or any public deck. Anything else reads as missing. */
 async function canTestDeck(userId: string, deckId: string): Promise<boolean> {
-  const deck = await prisma.flashcardDeck.findUnique({
+  const deck = await db.flashcardDeck.findUnique({
     where: { id: deckId },
     select: { id: true, userId: true, isPublic: true },
   });
@@ -38,18 +38,18 @@ export async function recordTestResult(
   if (!(await canTestDeck(userId, deckId))) return NOT_FOUND;
 
   // A card is asked about at most once, so a test holds at most one point per reviewable card in the deck.
-  const deckSize = await prisma.flashcard.count({ where: { deckId, ...REVIEWABLE_WHERE } });
+  const deckSize = await db.flashcard.count({ where: { deckId, ...REVIEWABLE_WHERE } });
   if (input.total > deckSize) return { ok: false, status: 400, error: 'Total exceeds the deck' };
 
   const missed = [...new Set(input.missedCardIds)];
   // Every missed card is one lost point.
   if (missed.length > input.total - input.correct) return { ok: false, status: 400, error: 'Too many missed cards' };
   if (missed.length > 0) {
-    const owned = await prisma.flashcard.count({ where: { deckId, id: { in: missed }, ...REVIEWABLE_WHERE } });
+    const owned = await db.flashcard.count({ where: { deckId, id: { in: missed }, ...REVIEWABLE_WHERE } });
     if (owned !== missed.length) return { ok: false, status: 400, error: 'Unknown card' };
   }
 
-  const row = await prisma.flashcardTestResult.create({
+  const row = await db.flashcardTestResult.create({
     data: {
       userId,
       deckId,
@@ -68,7 +68,7 @@ export async function recordTestResult(
 /** The viewer's last results on a deck, newest first. */
 export async function listTestResults(userId: string, deckId: string): Promise<TestStoreResult<TestResultRow[]>> {
   if (!(await canTestDeck(userId, deckId))) return NOT_FOUND;
-  const rows = await prisma.flashcardTestResult.findMany({
+  const rows = await db.flashcardTestResult.findMany({
     where: { userId, deckId },
     orderBy: { createdAt: 'desc' },
     take: TEST_HISTORY_LIMIT,
@@ -92,7 +92,7 @@ const EXPORT_CAP = 50_000;
 
 /** The member's practice-test results, for `GET /api/account/export`. */
 export async function exportStudyTestData(userId: string) {
-  const rows = await prisma.flashcardTestResult.findMany({
+  const rows = await db.flashcardTestResult.findMany({
     where: { userId },
     orderBy: { id: 'asc' },
     take: EXPORT_CAP,

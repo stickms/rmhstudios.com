@@ -34,7 +34,7 @@
  */
 
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   ANNUAL_INTEREST_RATE,
   DEBT_EPOCH_MS,
@@ -107,7 +107,7 @@ const BASIS_SQL_E = basisSql(Db.sql`e."amountCents"`, Db.sql`e."createdAt"`);
 
 /**
  * `createdAt` is `TIMESTAMP(3)` — no time zone, holding a UTC wall clock (the
- * Prisma convention). `EXTRACT(EPOCH …)` on such a value is documented as the
+ * the database convention). `EXTRACT(EPOCH …)` on such a value is documented as the
  * *nominal* seconds since 1970 "without regard to time zone", which for a
  * column that is already UTC is exactly the epoch millis the client wants — and
  * is the same reading `ledger.server.ts` relies on for the basis.
@@ -132,7 +132,7 @@ const num = (value: unknown): number => {
 /* -------------------------------------------------------------------------- */
 
 async function readCategories(): Promise<CategoryStat[]> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       category: string;
       entries: bigint;
@@ -178,7 +178,7 @@ async function readCategories(): Promise<CategoryStat[]> {
 }
 
 async function readTimeline(): Promise<TimelineBucket[]> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     { bucket_ms: number; entries: bigint; principal: bigint | null; basis: number | null }[]
   >(Db.sql`
     SELECT
@@ -213,7 +213,7 @@ async function readTimeline(): Promise<TimelineBucket[]> {
  * and the terrain would slowly go flat for no reason a viewer could see.
  */
 async function readGrid(): Promise<GridCell[]> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       bucket_ms: number;
       category: string;
@@ -263,7 +263,7 @@ async function readGrid(): Promise<GridCell[]> {
  * belongs in the open-ended bucket the chart already draws.
  */
 async function readDistribution(): Promise<DistributionBucket[]> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     { bucket: number; entries: bigint; principal: bigint | null; basis: number | null }[]
   >(Db.sql`
     SELECT
@@ -301,7 +301,7 @@ async function readDistribution(): Promise<DistributionBucket[]> {
 }
 
 async function readRhythm(): Promise<RhythmCell[]> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     { weekday: number; hour: number; entries: bigint; principal: bigint | null; basis: number | null }[]
   >(Db.sql`
     SELECT
@@ -331,7 +331,7 @@ async function readRhythm(): Promise<RhythmCell[]> {
  * code, never from input, and there is no path from a request to this argument.
  */
 async function readPeople(column: Db.Sql, limit: number): Promise<PersonStat[]> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       id: string;
       name: string | null;
@@ -380,7 +380,7 @@ async function readPeople(column: Db.Sql, limit: number): Promise<PersonStat[]> 
  * squared shares, which is one more aggregate over the same scan.
  */
 async function readMoments(): Promise<DebtMoments> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       p10: number | null;
       p25: number | null;
@@ -441,7 +441,7 @@ async function readMoments(): Promise<DebtMoments> {
 }
 
 async function readSources(): Promise<SourceStat[]> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     { source: string; entries: bigint; principal: bigint | null; basis: number | null }[]
   >(Db.sql`
     SELECT
@@ -471,7 +471,7 @@ async function readSpanAndCounts(): Promise<{
   contributorCount: number;
   creditorCount: number;
 }> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     { oldest_ms: number | null; newest_ms: number | null; contributors: bigint; creditors: bigint }[]
   >(Db.sql`
     SELECT
@@ -493,7 +493,7 @@ async function readSpanAndCounts(): Promise<{
 
 /** The handful of individually largest lines, for the "worst offenders" list. */
 async function readLargest(limit: number): Promise<DebtEntryDto[]> {
-  const rows = await prisma.kaikaiDebtEntry.findMany({
+  const rows = await db.kaikaiDebtEntry.findMany({
     orderBy: [{ amountCents: 'desc' }, { id: 'desc' }],
     take: limit,
     select: {

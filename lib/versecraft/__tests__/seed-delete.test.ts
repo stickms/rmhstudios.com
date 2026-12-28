@@ -18,11 +18,11 @@ const h = vi.hoisted(() => ({
   tx: null as unknown,
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const hit = (row: Row, where: Row) => Object.entries(where).every(([k, v]) => row[k] === v);
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       versecraftSeedListing: {
         findUnique: async ({ where }: { where: Row }) => h.listings.find((r) => hit(r, where)) ?? null,
         deleteMany: async ({ where }: { where: Row }) => {
@@ -82,8 +82,8 @@ beforeEach(async () => {
   ];
   h.worlds = [{ seed: 'seed-one' }, { seed: 'seed-two' }];
   h.locks = [];
-  const { prisma } = await import('@/lib/prisma.server');
-  h.tx = prisma;
+  const { db } = await import('@/lib/db.server');
+  h.tx = db;
 });
 
 describe('DELETE /api/versecraft/seeds/:id', () => {

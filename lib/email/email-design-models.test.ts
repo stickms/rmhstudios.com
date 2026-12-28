@@ -11,7 +11,7 @@ vi.mock('@/lib/ai/provider.server', async (orig) => ({
   runTaskJson: h.flash,
   runReasoningTask: h.reasoning,
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/rmhark-ai/image.server', () => ({
   generatePostImage: vi.fn(),
   isImageGenConfigured: () => false,

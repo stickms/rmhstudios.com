@@ -7,7 +7,7 @@
  * the library's own `saveWork`, so the library stays the one place a paper's state lives.
  */
 import type { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { CiteStyle } from '../cite';
 import { HIGHLIGHT_LIMITS, type HighlightExportFormat, type HighlightTag, type HighlightView } from '../highlights.contract';
 import { isSourceFailure, saveWork } from '../library/library.server';
@@ -18,12 +18,12 @@ import type { highlightCreateBody, highlightUpdateBody } from './schemas';
 
 /** The member's highlights on one paper, by page and place; empty when the paper is not saved. */
 export async function listHighlights(userId: string, workId: string): Promise<HighlightView[]> {
-  const saved = await prisma.researchSavedWork.findUnique({
+  const saved = await db.researchSavedWork.findUnique({
     where: { userId_workId: { userId, workId } },
     select: { id: true },
   });
   if (!saved) return [];
-  const rows = await prisma.researchHighlight.findMany({
+  const rows = await db.researchHighlight.findMany({
     where: { userId, savedWorkId: saved.id },
     orderBy: [{ page: 'asc' }, { startOffset: 'asc' }, { createdAt: 'asc' }],
     take: HIGHLIGHT_LIMITS.perPaper,
@@ -44,7 +44,7 @@ export type CreateOutcome =
  */
 export async function createHighlight(userId: string, body: z.infer<typeof highlightCreateBody>): Promise<CreateOutcome> {
   let saved = false;
-  let row = await prisma.researchSavedWork.findUnique({
+  let row = await db.researchSavedWork.findUnique({
     where: { userId_workId: { userId, workId: body.work } },
     select: { id: true, workId: true },
   });
@@ -59,7 +59,7 @@ export async function createHighlight(userId: string, body: z.infer<typeof highl
     if (!work || !isSavedWorkId(work.id)) return { ok: false, reason: 'not-found' };
     const res = await saveWork(userId, work);
     if (!res.ok) return { ok: false, reason: 'library-full' };
-    row = await prisma.researchSavedWork.findUnique({
+    row = await db.researchSavedWork.findUnique({
       where: { userId_workId: { userId, workId: res.item.workId } },
       select: { id: true, workId: true },
     });
@@ -67,12 +67,12 @@ export async function createHighlight(userId: string, body: z.infer<typeof highl
     saved = true;
   }
   const [onPaper, overall] = await Promise.all([
-    prisma.researchHighlight.count({ where: { userId, savedWorkId: row.id } }),
-    prisma.researchHighlight.count({ where: { userId } }),
+    db.researchHighlight.count({ where: { userId, savedWorkId: row.id } }),
+    db.researchHighlight.count({ where: { userId } }),
   ]);
   if (onPaper >= HIGHLIGHT_LIMITS.perPaper) return { ok: false, reason: 'paper-full' };
   if (overall >= HIGHLIGHT_LIMITS.perMember) return { ok: false, reason: 'member-full' };
-  const created = await prisma.researchHighlight.create({
+  const created = await db.researchHighlight.create({
     data: {
       userId,
       savedWorkId: row.id,
@@ -101,10 +101,10 @@ export async function updateHighlight(
   if (body.note !== undefined) data.note = body.note;
   if (body.tag !== undefined) data.tag = body.tag;
   const { count } = Object.keys(data).length
-    ? await prisma.researchHighlight.updateMany({ where: { id: body.id, userId }, data })
+    ? await db.researchHighlight.updateMany({ where: { id: body.id, userId }, data })
     : { count: 1 };
   if (!count) return null;
-  const row = await prisma.researchHighlight.findFirst({
+  const row = await db.researchHighlight.findFirst({
     where: { id: body.id, userId },
     include: { savedWork: { select: { workId: true } } },
   });
@@ -112,7 +112,7 @@ export async function updateHighlight(
 }
 
 export async function deleteHighlight(userId: string, id: string): Promise<boolean> {
-  const { count } = await prisma.researchHighlight.deleteMany({ where: { id, userId } });
+  const { count } = await db.researchHighlight.deleteMany({ where: { id, userId } });
   return count > 0;
 }
 
@@ -124,7 +124,7 @@ export async function exportQuoteBank(
   userId: string,
   opts: { format: HighlightExportFormat; style: CiteStyle; tag?: HighlightTag | undefined },
 ): Promise<QuoteBankFile> {
-  const rows = await prisma.researchHighlight.findMany({
+  const rows = await db.researchHighlight.findMany({
     where: { userId, ...(opts.tag ? { tag: opts.tag } : {}) },
     orderBy: [{ savedWork: { createdAt: 'asc' } }, { savedWorkId: 'asc' }, { page: 'asc' }, { startOffset: 'asc' }],
     take: HIGHLIGHT_LIMITS.perMember,
@@ -171,7 +171,7 @@ export interface HighlightExportRow {
  * note and tag. No row id and no user id. Bounded at `HIGHLIGHT_LIMITS.perMember`, the most a member can keep.
  */
 export async function exportHighlightsForAccount(userId: string): Promise<HighlightExportRow[]> {
-  const rows = await prisma.researchHighlight.findMany({
+  const rows = await db.researchHighlight.findMany({
     where: { userId },
     take: HIGHLIGHT_LIMITS.perMember,
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],

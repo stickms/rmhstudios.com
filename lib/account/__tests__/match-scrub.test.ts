@@ -13,7 +13,7 @@ const h = vi.hoisted(() => {
   return { exec, query, boss };
 });
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: { $executeRaw: h.exec, $queryRaw: h.query } }));
+vi.mock('@/lib/db.server', () => ({ db: { $executeRaw: h.exec, $queryRaw: h.query } }));
 vi.mock('@/lib/cached.server', () => ({ invalidateCached: vi.fn(async () => undefined) }));
 vi.mock('@/lib/jobs/boss.server', () => ({ getBoss: vi.fn(async () => h.boss) }));
 

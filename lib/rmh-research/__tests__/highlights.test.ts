@@ -18,8 +18,8 @@ const db = vi.hoisted(() => ({
   fullWork: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     researchSavedWork: { findUnique: db.savedFindUnique },
     researchHighlight: {
       count: db.hlCount,

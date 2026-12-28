@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   skipOnboarding: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('./stats.server', () => ({
   getStats: mocks.getStats,
@@ -52,14 +52,17 @@ describe('me/stats routes', () => {
     expect(svc).not.toHaveBeenCalled();
   });
 
-  it.each(all)('%s: the user id comes from the session; never publicly cached', async (_n, route, method, body, svc) => {
-    const res = await call(route, method, body);
-    expect(res.status).toBe(200);
-    expect(svc.mock.calls[0]?.[0]).toBe('u1');
-    const cc = res.headers.get('cache-control') ?? '';
-    expect(cc).not.toMatch(/public|s-maxage/);
-    expect(res.headers.get('etag')).toBeNull();
-  });
+  it.each(all)(
+    '%s: the user id comes from the session; never publicly cached',
+    async (_n, route, method, body, svc) => {
+      const res = await call(route, method, body);
+      expect(res.status).toBe(200);
+      expect(svc.mock.calls[0]?.[0]).toBe('u1');
+      const cc = res.headers.get('cache-control') ?? '';
+      expect(cc).not.toMatch(/public|s-maxage/);
+      expect(res.headers.get('etag')).toBeNull();
+    },
+  );
 
   it('a body with a userId, an unknown key or a value out of range is a 400 and never reaches the service', async () => {
     for (const body of [

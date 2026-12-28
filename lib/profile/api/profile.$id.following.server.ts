@@ -1,7 +1,7 @@
 import { pageSize } from '@/lib/pagination';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   encodeFollowCursor,
   followCursorWhere,
@@ -15,7 +15,7 @@ import { LIST_PRIVATE } from '@/lib/social/follow-list-privacy';
 export const route = apiRoute('/api/profile/$id/following', {
   GET: defineHandler({ auth: 'optional' }, async ({ request, params, userId: viewerId }) => {
     const { id: idOrHandle } = params;
-    const resolvedUser = await prisma.user.findUnique({
+    const resolvedUser = await db.user.findUnique({
       where: { handle: idOrHandle },
       select: { id: true },
     });
@@ -28,7 +28,7 @@ export const route = apiRoute('/api/profile/$id/following', {
       return Response.json({ error: 'This list is private', code: LIST_PRIVATE }, { status: 403 });
     }
 
-    const followRecords = await prisma.follow.findMany({
+    const followRecords = await db.follow.findMany({
       where: {
         followerId: id,
         ...followCursorWhere(parseFollowCursor(cursor)),
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/profile/$id/following', {
     let viewerFollowingSet = new Set<string>();
     if (viewerId && visibleRecords.length > 0) {
       const followingIds = visibleRecords.map((r) => r.following.id);
-      const viewerFollows = await prisma.follow.findMany({
+      const viewerFollows = await db.follow.findMany({
         where: { followerId: viewerId, followingId: { in: followingIds } },
         select: { followingId: true },
       });

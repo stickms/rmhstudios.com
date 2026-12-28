@@ -32,10 +32,10 @@ vi.mock('@/lib/game/registry', () => ({
 }));
 vi.mock('@/lib/achievements/engine.server', () => ({ grantAchievement: vi.fn(async () => true) }));
 vi.mock('@/lib/quests/engine.server', () => ({ recordGamePlay: vi.fn(async () => {}) }));
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       vegaPlayer: {
         findUnique: async () => null,
         update: async () => {

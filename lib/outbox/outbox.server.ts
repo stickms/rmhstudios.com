@@ -22,7 +22,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** A transaction client, so `enqueue` can join the caller's transaction. */
 type Tx = Db.Tx | Db.Database;
@@ -65,7 +65,7 @@ export function nextAttemptAt(attempts: number, from = new Date()): Date {
  * Pass the transaction client when there is one — that is the whole point:
  *
  * ```ts
- * await prisma.$transaction(async (tx) => {
+ * await db.$transaction(async (tx) => {
  *   const post = await tx.rMHark.create({ data });
  *   await enqueueOutbox(tx, 'webhook.post.created', { postId: post.id });
  * });
@@ -128,7 +128,7 @@ export interface DrainResult {
  * with an uncaught throw produces.
  */
 export async function drainOutbox(batchSize = 50): Promise<DrainResult> {
-  const due = await prisma.outboxEvent.findMany({
+  const due = await db.outboxEvent.findMany({
     where: { deliveredAt: null, deadAt: null, nextAttempt: { lte: new Date() } },
     orderBy: { nextAttempt: 'asc' },
     take: batchSize,
@@ -148,7 +148,7 @@ export async function drainOutbox(batchSize = 50): Promise<DrainResult> {
     // cron tick starts, or two workers) read the same due rows; only the drain
     // whose claim lands delivers, the rest see count 0 and skip. If this
     // process dies mid-delivery, the lease lapses and the row is retried.
-    const claim = await prisma.outboxEvent
+    const claim = await db.outboxEvent
       .updateMany({
         where: { id: event.id, deliveredAt: null, deadAt: null, nextAttempt: event.nextAttempt },
         data: { nextAttempt: new Date(Date.now() + OUTBOX_LEASE_MS) },
@@ -168,7 +168,7 @@ export async function drainOutbox(batchSize = 50): Promise<DrainResult> {
       // no longer retries forever.
       const attempts = event.attempts + 1;
       const exhausted = attempts >= MAX_ATTEMPTS;
-      await prisma.outboxEvent
+      await db.outboxEvent
         .updateMany({
           where: { id: event.id, deliveredAt: null, attempts: event.attempts },
           data: {
@@ -190,7 +190,7 @@ export async function drainOutbox(batchSize = 50): Promise<DrainResult> {
         payload: event.payload,
         attempts: event.attempts,
       });
-      await prisma.outboxEvent.updateMany({
+      await db.outboxEvent.updateMany({
         where: { id: event.id, deliveredAt: null },
         data: { deliveredAt: new Date(), lastError: null },
       });
@@ -198,7 +198,7 @@ export async function drainOutbox(batchSize = 50): Promise<DrainResult> {
     } catch (err) {
       const attempts = event.attempts + 1;
       const exhausted = attempts >= MAX_ATTEMPTS;
-      await prisma.outboxEvent
+      await db.outboxEvent
         .updateMany({
           // Conditional on the attempt we leased, so a late failure write can
           // never un-deliver a row or clobber a later attempt's bookkeeping.
@@ -225,7 +225,7 @@ export async function drainOutbox(batchSize = 50): Promise<DrainResult> {
 export const OUTBOX_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export async function sweepOutbox(): Promise<number> {
-  const { count } = await prisma.outboxEvent.deleteMany({
+  const { count } = await db.outboxEvent.deleteMany({
     where: {
       deliveredAt: { not: null, lt: new Date(Date.now() - OUTBOX_RETENTION_MS) },
     },

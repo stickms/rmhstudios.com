@@ -1,13 +1,13 @@
 /**
  * "Yours" with RMHLadder on it (s13-09): a follow-up or deadline reaches the grid as an all-day occurrence, an
- * interview as a timed one, and nothing when the setting is off. Prisma and the event reads are mocked.
+ * interview as a timed one, and nothing when the setting is off. The database and the event reads are mocked.
  */
 import { describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({ prefs: null as null | { calendarInFeed: boolean; timezone: string } }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     ladderUserPrefs: { findUnique: vi.fn(async () => db.prefs) },
     ladderApplication: {
       findMany: vi.fn(async () => [

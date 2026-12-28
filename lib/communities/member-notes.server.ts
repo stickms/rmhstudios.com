@@ -8,7 +8,7 @@
  * (community, member); the edit window is judged by the database clock in a single conditional UPDATE.
  * Notes survive the member leaving or being banned; account deletion removes the ones about them.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { logModAction } from '@/lib/communities/modlog.server';
@@ -56,7 +56,7 @@ const authorOf = (a: { id: string; name: string | null; handle: string | null } 
 async function toDTOs(rows: NoteRow[], viewerId: string): Promise<NoteDTO[]> {
   const authorIds = [...new Set(rows.map((r) => r.authorId).filter((x): x is string => !!x))];
   const authors = authorIds.length
-    ? await prisma.user.findMany({
+    ? await db.user.findMany({
         where: { id: { in: authorIds } },
         select: userChipSelect,
       })
@@ -78,7 +78,7 @@ async function toDTOs(rows: NoteRow[], viewerId: string): Promise<NoteDTO[]> {
 
 /** Live notes about one member in one community, newest first. */
 export async function listNotes(communityId: string, subjectId: string, viewerId: string): Promise<NoteDTO[]> {
-  const rows = await prisma.communityMemberNote.findMany({
+  const rows = await db.communityMemberNote.findMany({
     where: { communityId, subjectId, deletedAt: null },
     orderBy: { createdAt: 'desc' },
     take: NOTES_PER_MEMBER_MAX,
@@ -94,7 +94,7 @@ export async function listNotes(communityId: string, subjectId: string, viewerId
 export async function countNotes(communityId: string, subjectIds: string[]): Promise<Record<string, number>> {
   const counts: Record<string, number> = Object.fromEntries(subjectIds.map((id) => [id, 0]));
   if (subjectIds.length === 0) return counts;
-  const grouped = await prisma.communityMemberNote.groupBy({
+  const grouped = await db.communityMemberNote.groupBy({
     by: ['subjectId'],
     where: { communityId, subjectId: { in: subjectIds }, deletedAt: null },
     _count: { _all: true },
@@ -115,23 +115,23 @@ export interface AddNoteInput {
 /** Add a note. The 51st live note about a member is refused (409), under the member's advisory lock. */
 export async function addNote(input: AddNoteInput): Promise<NoteResult> {
   const { communityId, subjectId, authorId } = input;
-  const subject = await prisma.user.findUnique({ where: { id: subjectId }, select: { id: true } });
+  const subject = await db.user.findUnique({ where: { id: subjectId }, select: { id: true } });
   if (!subject) return fail(404, 'Member not found');
   if (input.banId) {
-    const ban = await prisma.communityBan.findFirst({
+    const ban = await db.communityBan.findFirst({
       where: { id: input.banId, communityId, userId: subjectId },
       select: { id: true },
     });
     if (!ban) return fail(400, 'Sanction not found');
   }
   if (input.modItemId) {
-    const item = await prisma.communityModItem.findFirst({
+    const item = await db.communityModItem.findFirst({
       where: { id: input.modItemId, communityId, authorId: subjectId },
       select: { id: true },
     });
     if (!item) return fail(400, 'Queue item not found');
   }
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     await lockKey(tx, `community-note:${communityId}:${subjectId}`);
     const live = await tx.communityMemberNote.count({ where: { communityId, subjectId, deletedAt: null } });
     if (live >= NOTES_PER_MEMBER_MAX) return null;
@@ -163,13 +163,13 @@ export async function editNote(input: {
   viewerId: string;
   body: string;
 }): Promise<NoteResult> {
-  const existing = await prisma.communityMemberNote.findFirst({
+  const existing = await db.communityMemberNote.findFirst({
     where: { id: input.noteId, communityId: input.communityId, subjectId: input.subjectId, deletedAt: null },
     select: { id: true, authorId: true },
   });
   if (!existing) return fail(404, 'Note not found');
   if (existing.authorId !== input.viewerId) return fail(403, 'Only the author can edit a note');
-  const updated = await prisma.$queryRaw<NoteRow[]>`
+  const updated = await db.$queryRaw<NoteRow[]>`
     UPDATE "community_member_note"
     SET "body" = ${input.body}, "editedAt" = now()
     WHERE "id" = ${input.noteId}
@@ -191,7 +191,7 @@ export async function deleteNote(input: {
   noteId: string;
   actorId: string;
 }): Promise<{ ok: true } | NoteFailure> {
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     const claimed = await tx.communityMemberNote.updateMany({
       where: { id: input.noteId, communityId: input.communityId, subjectId: input.subjectId, deletedAt: null },
       data: { deletedAt: new Date(), deletedById: input.actorId },
@@ -211,13 +211,13 @@ export async function deleteNote(input: {
 }
 
 /**
- * Account erasure (Prisma operations only, for the `$transaction([...])`): notes about the member are
+ * Account erasure (database operations only, for the `$transaction([...])`): notes about the member are
  * deleted; where they were the author or the moderator who deleted, the reference is nulled.
  */
 export function communityNoteErasureOps(userId: string) {
   return [
-    prisma.communityMemberNote.deleteMany({ where: { subjectId: userId } }),
-    prisma.communityMemberNote.updateMany({ where: { authorId: userId }, data: { authorId: null } }),
-    prisma.communityMemberNote.updateMany({ where: { deletedById: userId }, data: { deletedById: null } }),
+    db.communityMemberNote.deleteMany({ where: { subjectId: userId } }),
+    db.communityMemberNote.updateMany({ where: { authorId: userId }, data: { authorId: null } }),
+    db.communityMemberNote.updateMany({ where: { deletedById: userId }, data: { deletedById: null } }),
   ];
 }

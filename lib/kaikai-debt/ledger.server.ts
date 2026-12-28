@@ -29,7 +29,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createBus } from '@/lib/realtime-bus.server';
 import {
   ANNUAL_INTEREST_RATE,
@@ -165,10 +165,10 @@ let totalsCache: { at: number; value: DebtTotals } | null = null;
  * would add more to the counter than the whole seed.
  *
  * Written as raw SQL rather than assembled from `groupBy` calls because it is
- * four aggregates over one scan, and because `EXP()` has no Prisma expression.
+ * four aggregates over one scan, and because `EXP()` has no database expression.
  */
 async function readTotals(): Promise<DebtTotals> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       basis: number | null;
       principal: bigint | null;
@@ -199,7 +199,7 @@ async function readTotals(): Promise<DebtTotals> {
       -- The credit meter under the counter needs these on the FIRST paint, so
       -- they ride the aggregate the page already makes rather than a second
       -- request. EXTRACT(EPOCH ...) on a timestamp is the nominal seconds since
-      -- 1970 regardless of zone, which for a column Prisma stores in UTC is
+      -- 1970 regardless of zone, which for a column the database stores in UTC is
       -- exactly the epoch millis the client wants -- and it is the same reading
       -- the basis term above already relies on.
       (EXTRACT(EPOCH FROM MIN("createdAt")) * 1000)::double precision     AS oldest_ms,
@@ -257,7 +257,7 @@ function parseCursor(cursor: string | null | undefined): Date | null {
 }
 
 async function readPage(before: Date | null, take: number): Promise<EntryRow[]> {
-  return prisma.kaikaiDebtEntry.findMany({
+  return db.kaikaiDebtEntry.findMany({
     where: before ? { createdAt: { lt: before } } : undefined,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take,
@@ -407,7 +407,7 @@ async function extendLedger(
   if (!opts.urgent && Date.now() - lastGenerationAt < GENERATION_COOLDOWN_MS) return [];
 
   try {
-    return await prisma.$transaction(
+    return await db.$transaction(
       async (tx) => {
         // This transaction sits idle while the model call below runs (up to the
         // 120s timeout). The web tier sets idle_in_transaction_session_timeout
@@ -604,7 +604,7 @@ export async function getLedgerPage(opts: {
   // "plenty" from "nearly out".
   const tailRow = rows[rows.length - 1];
   const remaining = tailRow
-    ? await prisma.kaikaiDebtEntry.count({
+    ? await db.kaikaiDebtEntry.count({
         where: { createdAt: { lt: tailRow.createdAt } },
         take: GENERATE_AHEAD_ROWS,
       })
@@ -620,7 +620,7 @@ export async function getLedgerPage(opts: {
   // after generation. Point it at the frontier instead; reading from there is
   // the genuine "caught up" case below.
   if (starved && before) {
-    const oldest = await prisma.kaikaiDebtEntry.findFirst({
+    const oldest = await db.kaikaiDebtEntry.findFirst({
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { createdAt: true },
     });
@@ -702,12 +702,12 @@ export async function getDebtFacts(): Promise<{
 }> {
   const [totals, recent, largest] = await Promise.all([
     getTotals(),
-    prisma.kaikaiDebtEntry.findMany({
+    db.kaikaiDebtEntry.findMany({
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 12,
       select: entrySelect,
     }),
-    prisma.kaikaiDebtEntry.findMany({
+    db.kaikaiDebtEntry.findMany({
       orderBy: [{ amountCents: 'desc' }],
       take: 5,
       select: entrySelect,
@@ -738,7 +738,7 @@ export interface AddEntryInput {
  * every miss.
  */
 export async function addEntry(input: AddEntryInput): Promise<DebtEntryDto> {
-  const row = await prisma.kaikaiDebtEntry.create({
+  const row = await db.kaikaiDebtEntry.create({
     data: {
       source: 'member',
       item: input.item,

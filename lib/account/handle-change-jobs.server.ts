@@ -5,7 +5,7 @@
  * the reclaim block. The window and the account check are repeated in the delete, so a row is never removed early.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
 import { HANDLE_RECLAIM_BLOCK_MS } from '@/lib/handles/history';
 
@@ -23,14 +23,14 @@ export async function eraseDeletedHandleChanges(
   const where = { createdAt: { lt: cutoff }, user: { banReason: DELETED_ACCOUNT_BAN_REASON } };
   let total = 0;
   for (;;) {
-    const rows = await prisma.handleChange.findMany({
+    const rows = await db.handleChange.findMany({
       where,
       select: { id: true },
       orderBy: { id: 'asc' },
       take: batch,
     });
     if (rows.length === 0) break;
-    const { count } = await prisma.handleChange.deleteMany({ where: { id: { in: rows.map((r) => r.id) }, ...where } });
+    const { count } = await db.handleChange.deleteMany({ where: { id: { in: rows.map((r) => r.id) }, ...where } });
     total += count;
     if (rows.length < batch) break;
   }

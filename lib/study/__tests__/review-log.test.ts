@@ -18,7 +18,7 @@ const queries = vi.hoisted(() => ({ values: [] as unknown[][] }));
 
 const reminderReset = vi.hoisted(() => ({ updateMany: vi.fn(async (_args: unknown) => ({ count: 0 })) }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     flashcardReview: {
       upsert: vi.fn(async ({ create }: { create: Record<string, unknown> }) => {
@@ -39,7 +39,7 @@ vi.mock('@/lib/prisma.server', () => {
     return [];
   });
   return {
-    prisma: {
+    db: {
       ...tx,
       flashcardReminder: reminderReset,
       $queryRaw: rawQuery,

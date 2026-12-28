@@ -8,7 +8,7 @@
  * no abort signal: it is already a tracked task in bot.ts (drained on shutdown), and bounded by
  * the generator's own stall/total timers.
  */
-import { prisma } from '../../lib/prisma.server';
+import { db } from '../../lib/db.server';
 import { rateLimit } from '../../lib/rate-limit';
 import { findLinkedUserId } from '../../lib/discord-link.server';
 import { generateVibeStream } from '../../lib/rmhvibe/vibe.server';
@@ -119,7 +119,7 @@ export function defaultVibeDeps(baseUrl: string): VibeDeps {
         setTimeout(resolve, ms).unref?.();
       }),
     thumbnailUrl: async (slug) => {
-      const row = await prisma.vibePage.findUnique({
+      const row = await db.vibePage.findUnique({
         where: {
           slug,
         },
@@ -446,7 +446,7 @@ export async function handleVibeEditModal(
 
 /** Record the launch (so the Activity can preselect the vibe) unless it is bogus or just recorded. */
 async function recordLaunch(channelId: string, slug: string): Promise<void> {
-  const page = await prisma.vibePage.findUnique({
+  const page = await db.vibePage.findUnique({
     where: {
       slug,
     },
@@ -455,7 +455,7 @@ async function recordLaunch(channelId: string, slug: string): Promise<void> {
     },
   });
   if (page?.status !== 'ready') return;
-  const recent = await prisma.discordVibeLaunch.findFirst({
+  const recent = await db.discordVibeLaunch.findFirst({
     where: {
       channelId,
       slug,
@@ -468,7 +468,7 @@ async function recordLaunch(channelId: string, slug: string): Promise<void> {
     },
   });
   if (recent) return;
-  await prisma.discordVibeLaunch.create({
+  await db.discordVibeLaunch.create({
     data: {
       channelId,
       slug,

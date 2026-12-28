@@ -7,7 +7,7 @@
  */
 
 import type { Server, Socket } from 'socket.io';
-import { getPrismaClient } from '../prisma-client';
+import { getDb } from '../db-client';
 import { logger } from '../logger';
 import { checkRateLimit } from '../rate-limit';
 import { MM_C2S, MM_S2C } from '../../../lib/matchmaking/events';
@@ -75,7 +75,7 @@ export function initializeMatchmaking(io: Server): void {
  */
 async function ratingFor(userId: string, game: string): Promise<number> {
   try {
-    const row = await getPrismaClient().eloRating.findUnique({
+    const row = await getDb().eloRating.findUnique({
       where: {
         userId_game: {
           userId,

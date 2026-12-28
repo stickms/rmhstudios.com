@@ -4,7 +4,7 @@
  */
 
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canViewPost } from '@/lib/feed/audience.server';
 import { buildTakeState, type TakeState, type TakeVote } from '@/lib/feed/take';
 
@@ -21,7 +21,7 @@ const postSelect = {
 
 async function myVoteOn(postId: string, viewerId: string | null): Promise<TakeVote | null> {
   if (!viewerId) return null;
-  const row = await prisma.rMHarkTakeVote.findUnique({
+  const row = await db.rMHarkTakeVote.findUnique({
     where: { rmheetId_userId: { rmheetId: postId, userId: viewerId } },
     select: { agree: true },
   });
@@ -34,7 +34,7 @@ export async function getTakeState(
   postId: string,
   viewerId: string | null,
 ): Promise<TakeState | null> {
-  const post = await prisma.rMHark.findUnique({ where: { id: postId }, select: postSelect });
+  const post = await db.rMHark.findUnique({ where: { id: postId }, select: postSelect });
   if (!post || post.deletedAt || !post.isTake) return null;
   if (!(await canViewPost(post, viewerId))) return null;
   return buildTakeState(post, viewerId, await myVoteOn(postId, viewerId));
@@ -53,7 +53,7 @@ export async function castTakeVote(
   userId: string,
   vote: TakeVote,
 ): Promise<CastTakeResult> {
-  const post = await prisma.rMHark.findUnique({ where: { id: postId }, select: postSelect });
+  const post = await db.rMHark.findUnique({ where: { id: postId }, select: postSelect });
   if (!post || post.deletedAt || !post.isTake || !(await canViewPost(post, userId))) {
     return { ok: false, status: 404, error: 'Take not found' };
   }
@@ -63,9 +63,9 @@ export async function castTakeVote(
 
   const agree = vote === 'agree';
   try {
-    await prisma.$transaction([
-      prisma.rMHarkTakeVote.create({ data: { rmheetId: postId, userId, agree } }),
-      prisma.rMHark.update({
+    await db.$transaction([
+      db.rMHarkTakeVote.create({ data: { rmheetId: postId, userId, agree } }),
+      db.rMHark.update({
         where: { id: postId },
         data: agree
           ? { takeAgreeCount: { increment: 1 } }
@@ -78,7 +78,7 @@ export async function castTakeVote(
   }
 
   // Re-read after the write so the counts include this vote (and any concurrent ones).
-  const fresh = await prisma.rMHark.findUnique({ where: { id: postId }, select: postSelect });
+  const fresh = await db.rMHark.findUnique({ where: { id: postId }, select: postSelect });
   if (!fresh) return { ok: false, status: 404, error: 'Take not found' };
   return { ok: true, state: buildTakeState(fresh, userId, await myVoteOn(postId, userId)) };
 }

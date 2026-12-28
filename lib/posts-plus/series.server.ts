@@ -10,7 +10,7 @@
 
 import { notice } from '@/lib/notifications/notice-keys';
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCachedPrefix } from '@/lib/cached.server';
 import { createNotification } from '@/lib/notifications.server';
 import {
@@ -51,11 +51,11 @@ export async function createSeries(
   userId: string,
   input: { title: string; description?: string },
 ): Promise<SeriesResult<{ id: string }>> {
-  const count = await prisma.postSeries.count({ where: { userId } });
+  const count = await db.postSeries.count({ where: { userId } });
   if (count >= MAX_SERIES_PER_USER) {
     return { ok: false, status: 400, error: `You can have at most ${MAX_SERIES_PER_USER} series` };
   }
-  const row = await prisma.postSeries.create({
+  const row = await db.postSeries.create({
     data: { userId, title: input.title, description: input.description || null },
     select: { id: true },
   });
@@ -67,7 +67,7 @@ export async function updateSeries(
   seriesId: string,
   input: { title?: string; description?: string },
 ): Promise<SeriesResult> {
-  const res = await prisma.postSeries.updateMany({
+  const res = await db.postSeries.updateMany({
     where: { id: seriesId, userId },
     data: {
       ...(input.title !== undefined ? { title: input.title } : {}),
@@ -80,7 +80,7 @@ export async function updateSeries(
 }
 
 export async function deleteSeries(userId: string, seriesId: string): Promise<SeriesResult> {
-  const series = await prisma.postSeries.findFirst({
+  const series = await db.postSeries.findFirst({
     where: { id: seriesId, userId },
     select: { id: true },
   });
@@ -88,17 +88,17 @@ export async function deleteSeries(userId: string, seriesId: string): Promise<Se
   // Items cascade with the series, but the hint column on the posts does not -
   // clear it by id (the post ids come from the indexed item table, so this never
   // scans rmheet).
-  const members = await prisma.postSeriesItem.findMany({
+  const members = await db.postSeriesItem.findMany({
     where: { seriesId },
     select: { postId: true },
     take: MAX_SERIES_POSTS + 50,
   });
-  await prisma.$transaction([
-    prisma.rMHark.updateMany({
+  await db.$transaction([
+    db.rMHark.updateMany({
       where: { id: { in: members.map((m) => m.postId) }, seriesId },
       data: { seriesId: null },
     }),
-    prisma.postSeries.delete({ where: { id: seriesId } }),
+    db.postSeries.delete({ where: { id: seriesId } }),
   ]);
   bustNav(seriesId);
   return { ok: true };
@@ -114,7 +114,7 @@ export interface SeriesSummary {
 }
 
 export async function listMine(userId: string): Promise<SeriesSummary[]> {
-  const rows = await prisma.postSeries.findMany({
+  const rows = await db.postSeries.findMany({
     where: { userId },
     orderBy: { updatedAt: 'desc' },
     take: MAX_SERIES_PER_USER,
@@ -125,7 +125,7 @@ export async function listMine(userId: string): Promise<SeriesSummary[]> {
 export async function listFollowed(
   userId: string,
 ): Promise<(SeriesSummary & { author: ResolvedUser })[]> {
-  const rows = await prisma.postSeriesFollow.findMany({
+  const rows = await db.postSeriesFollow.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take: 50,
@@ -180,7 +180,7 @@ export async function seriesComposeError(
   seriesId: string,
   audience: string | undefined,
 ): Promise<string | null> {
-  const series = await prisma.postSeries.findFirst({
+  const series = await db.postSeries.findFirst({
     where: { id: seriesId, userId },
     select: { postCount: true },
   });
@@ -213,11 +213,11 @@ export async function addPost(
   postId: string,
 ): Promise<SeriesResult> {
   const [series, post] = await Promise.all([
-    prisma.postSeries.findFirst({
+    db.postSeries.findFirst({
       where: { id: seriesId, userId },
       select: { id: true, postCount: true },
     }),
-    prisma.rMHark.findUnique({
+    db.rMHark.findUnique({
       where: { id: postId },
       select: { userId: true, audience: true, deletedAt: true, seriesId: true, createdAt: true },
     }),
@@ -230,7 +230,7 @@ export async function addPost(
     return { ok: false, status: 400, error: 'This series is full' };
   }
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await appendToSeriesTx(tx, seriesId, postId);
       await tx.rMHark.update({ where: { id: postId }, data: { seriesId } });
     });
@@ -251,12 +251,12 @@ export async function removePost(
   seriesId: string,
   postId: string,
 ): Promise<SeriesResult> {
-  const series = await prisma.postSeries.findFirst({
+  const series = await db.postSeries.findFirst({
     where: { id: seriesId, userId },
     select: { id: true },
   });
   if (!series) return { ok: false, status: 404, error: 'Series not found' };
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const res = await tx.postSeriesItem.deleteMany({ where: { postId, seriesId } });
     if (res.count === 0) return;
     await tx.rMHark.updateMany({ where: { id: postId, seriesId }, data: { seriesId: null } });
@@ -276,17 +276,17 @@ export async function movePost(
   postId: string,
   direction: 'up' | 'down',
 ): Promise<SeriesResult> {
-  const series = await prisma.postSeries.findFirst({
+  const series = await db.postSeries.findFirst({
     where: { id: seriesId, userId },
     select: { id: true },
   });
   if (!series) return { ok: false, status: 404, error: 'Series not found' };
-  const me = await prisma.postSeriesItem.findFirst({
+  const me = await db.postSeriesItem.findFirst({
     where: { postId, seriesId },
     select: { position: true },
   });
   if (!me) return { ok: false, status: 404, error: 'Post is not in this series' };
-  const neighbour = await prisma.postSeriesItem.findFirst({
+  const neighbour = await db.postSeriesItem.findFirst({
     where: {
       seriesId,
       position: direction === 'up' ? { lt: me.position } : { gt: me.position },
@@ -295,9 +295,9 @@ export async function movePost(
     select: { postId: true, position: true },
   });
   if (!neighbour) return { ok: true };
-  await prisma.$transaction([
-    prisma.postSeriesItem.update({ where: { postId }, data: { position: neighbour.position } }),
-    prisma.postSeriesItem.update({
+  await db.$transaction([
+    db.postSeriesItem.update({ where: { postId }, data: { position: neighbour.position } }),
+    db.postSeriesItem.update({
       where: { postId: neighbour.postId },
       data: { position: me.position },
     }),
@@ -313,7 +313,7 @@ export async function setFollow(
   seriesId: string,
   follow: boolean,
 ): Promise<SeriesResult<{ following: boolean }>> {
-  const series = await prisma.postSeries.findUnique({
+  const series = await db.postSeries.findUnique({
     where: { id: seriesId },
     select: { userId: true },
   });
@@ -322,20 +322,20 @@ export async function setFollow(
     return { ok: false, status: 400, error: 'You already own this series' };
   }
   if (follow) {
-    const res = await prisma.postSeriesFollow.createMany({
+    const res = await db.postSeriesFollow.createMany({
       data: [{ seriesId, userId }],
       skipDuplicates: true,
     });
     if (res.count > 0) {
-      await prisma.postSeries.update({
+      await db.postSeries.update({
         where: { id: seriesId },
         data: { followCount: { increment: 1 } },
       });
     }
   } else {
-    const res = await prisma.postSeriesFollow.deleteMany({ where: { seriesId, userId } });
+    const res = await db.postSeriesFollow.deleteMany({ where: { seriesId, userId } });
     if (res.count > 0) {
-      await prisma.postSeries.updateMany({
+      await db.postSeries.updateMany({
         where: { id: seriesId, followCount: { gt: 0 } },
         data: { followCount: { decrement: 1 } },
       });
@@ -353,17 +353,17 @@ export async function notifySeriesFollowers(
 ): Promise<void> {
   try {
     const [series, followers, author] = await Promise.all([
-      prisma.postSeries.findUnique({
+      db.postSeries.findUnique({
         where: { id: seriesId },
         select: { title: true, postCount: true },
       }),
-      prisma.postSeriesFollow.findMany({
+      db.postSeriesFollow.findMany({
         where: { seriesId },
         orderBy: { createdAt: 'asc' },
         take: NOTIFY_CAP,
         select: { userId: true },
       }),
-      prisma.user.findUnique({ where: { id: authorId }, select: userChipSelect }),
+      db.user.findUnique({ where: { id: authorId }, select: userChipSelect }),
     ]);
     if (!series || followers.length === 0) return;
     const link = `/u/${author?.handle ?? authorId}/post/${postId}`;
@@ -400,7 +400,7 @@ async function liveItems(seriesId: string): Promise<LiveItem[]> {
     key,
     NAV_CACHE_MS,
     async () => {
-      const rows = await prisma.postSeriesItem.findMany({
+      const rows = await db.postSeriesItem.findMany({
         where: { seriesId, ...liveItemWhere(new Date()) },
         orderBy: { position: 'asc' },
         take: MAX_SERIES_POSTS,
@@ -426,7 +426,7 @@ export async function navForPost(
   postId: string,
   viewerId: string | null,
 ): Promise<SeriesNav | null> {
-  const item = await prisma.postSeriesItem.findUnique({
+  const item = await db.postSeriesItem.findUnique({
     where: { postId },
     select: {
       seriesId: true,
@@ -438,7 +438,7 @@ export async function navForPost(
   const index = items.findIndex((i) => i.postId === postId);
   if (index === -1) return null;
   const following = viewerId
-    ? !!(await prisma.postSeriesFollow.findUnique({
+    ? !!(await db.postSeriesFollow.findUnique({
         where: { seriesId_userId: { seriesId: item.seriesId, userId: viewerId } },
         select: { userId: true },
       }))
@@ -477,12 +477,12 @@ export async function getSeriesView(
   seriesId: string,
   viewerId: string | null,
 ): Promise<SeriesView | null> {
-  const series = await prisma.postSeries.findUnique({
+  const series = await db.postSeries.findUnique({
     where: { id: seriesId },
     include: { user: { select: userDisplaySelect } },
   });
   if (!series) return null;
-  const rows = await prisma.postSeriesItem.findMany({
+  const rows = await db.postSeriesItem.findMany({
     where: { seriesId, ...liveItemWhere(new Date()) },
     orderBy: { position: 'asc' },
     take: MAX_SERIES_POSTS,
@@ -493,7 +493,7 @@ export async function getSeriesView(
     viewerId,
   );
   const following = viewerId
-    ? !!(await prisma.postSeriesFollow.findUnique({
+    ? !!(await db.postSeriesFollow.findUnique({
         where: { seriesId_userId: { seriesId, userId: viewerId } },
         select: { userId: true },
       }))

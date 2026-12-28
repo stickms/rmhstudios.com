@@ -12,7 +12,7 @@
  * and keywords, and no source scans the posts table.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { alertAnchor, compileAlert, matches } from '@/lib/search/keyword-alerts';
@@ -59,7 +59,7 @@ export function readableByOthers(row: { isPublic: boolean; visibility: string })
 }
 
 export async function feedMemberIds(feedId: string): Promise<string[]> {
-  const rows = await prisma.customFeedMember.findMany({
+  const rows = await db.customFeedMember.findMany({
     where: { feedId },
     select: { userId: true },
   });
@@ -135,7 +135,7 @@ export async function readFeedPage(
   const reads: Promise<Hit[]>[] = [];
   if (people.length) {
     reads.push(
-      prisma.rMHark.findMany({
+      db.rMHark.findMany({
         where: { userId: { in: people }, ...top, AND: and },
         orderBy: order,
         take,
@@ -145,7 +145,7 @@ export async function readFeedPage(
   }
   if (src.tags.length) {
     reads.push(
-      prisma.rMHark.findMany({
+      db.rMHark.findMany({
         where: { ...top, hashtags: { some: { hashtag: { tag: { in: src.tags } } } }, AND: and },
         orderBy: order,
         take,
@@ -155,7 +155,7 @@ export async function readFeedPage(
   }
   if (src.keywords.length) {
     reads.push(
-      prisma.rMHark.findMany({
+      db.rMHark.findMany({
         where: {
           ...top,
           AND: [
@@ -181,7 +181,7 @@ export async function readFeedPage(
     // exact whole-word / phrase / exclude rule is the alert's own matcher.
     const first = alertAnchor(compiled.source);
     reads.push(
-      prisma.rMHark
+      db.rMHark
         .findMany({
           where: {
             ...top,
@@ -223,9 +223,9 @@ export async function setFeedPeople(feedId: string, userIds: string[], tx?: Db.T
     await tx.customFeedMember.createMany({ data: userIds.map((userId) => ({ feedId, userId })), skipDuplicates: true });
     return;
   }
-  await prisma.$transaction([
-    prisma.customFeedMember.deleteMany({ where: { feedId, userId: { notIn: userIds } } }),
-    prisma.customFeedMember.createMany({
+  await db.$transaction([
+    db.customFeedMember.deleteMany({ where: { feedId, userId: { notIn: userIds } } }),
+    db.customFeedMember.createMany({
       data: userIds.map((userId) => ({ feedId, userId })),
       skipDuplicates: true,
     }),

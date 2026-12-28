@@ -1,6 +1,6 @@
 /**
  * `/api/v1/me/rmhtube/*` and `/api/v1/rmhtube/parties*` (s10-14), driven through the real developer-API wrapper, the
- * real adapters and the site's real Watch later functions on a stand-in Prisma. The party and statistics functions are
+ * real adapters and the site's real Watch later functions on a stand-in database. The party and statistics functions are
  * the site's; they are stubbed here so the test checks what the adapter adds (visibility, blocks, shape, refusals).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,8 +37,8 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 const pick = (r: Row) => ({ id: r.id, url: r.url, title: r.title, createdAt: r.createdAt });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rmhTubeWatchLater: {
       findMany: vi.fn(async (args: { where: Row; take: number }) => {
         const w = args.where as { userId: string; OR?: { createdAt: unknown; id?: { gt: string } }[] };

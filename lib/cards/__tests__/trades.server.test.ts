@@ -40,7 +40,7 @@ const db = vi.hoisted(() => ({
 
 const key = (u: string, g: string, i: number, f: boolean) => `${u}|${g}|${i}|${f}`;
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const m: Record<string, unknown> = {
     user: {
       findMany: async ({
@@ -265,8 +265,8 @@ const prismaMock = vi.hoisted(() => {
   return m;
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 const notify = vi.hoisted(() => ({
   offered: vi.fn(async () => {}),

@@ -56,8 +56,8 @@ vi.mock('@/lib/feed/timeline', () => ({
   getMutedWords: async () => [],
   applyMutedWords: (items: unknown[]) => items,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     $queryRaw: async (query: Db.Sql) => {
       const { sql, values } = renderSql(query);
       h.raw.push({ text: sql, values });

@@ -13,7 +13,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -34,8 +34,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 // The med schools pre-step runs its own transaction; this file records the erasure batch, so the pre-step is stubbed
@@ -71,7 +71,7 @@ const modelNames = new Set(allModels.map((m) => m.name));
 // ── The recorded run ─────────────────────────────────────────────────────────────────────────────────────────────
 
 async function recordAnonymize(): Promise<Op[]> {
-  const fn = prismaMock.$transaction as ReturnType<typeof vi.fn>;
+  const fn = dbMock.$transaction as ReturnType<typeof vi.fn>;
   fn.mockClear();
   await anonymizeAccount('user-1');
   return fn.mock.calls[0]![0] as Op[];

@@ -1,6 +1,6 @@
 /**
  * "Turn off reposts from X" (sprint 05 #07): the list, its cap and its lock, the two timeline repost queries, the
- * cached-page reconcile, the block that clears a row and the endpoint's refusals. Prisma is an in-memory fake; nothing
+ * cached-page reconcile, the block that clears a row and the endpoint's refusals. The database is an in-memory fake; nothing
  * here touches a database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -102,8 +102,8 @@ vi.mock('@/lib/feed/audience.server', async (importOriginal) => ({
   circleOwnerIds: async () => [],
 }));
 
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     repostMute: {
       findMany: vi.fn(
         async ({
@@ -260,14 +260,14 @@ vi.mock('@/lib/prisma.server', () => {
       findMany: vi.fn(async () => []),
     },
     $queryRaw: vi.fn(async () => []),
-    $transaction: async (arg: unknown) => (typeof arg === 'function' ? (arg as (t: unknown) => unknown)(prisma) : arg),
+    $transaction: async (arg: unknown) => (typeof arg === 'function' ? (arg as (t: unknown) => unknown)(db) : arg),
   };
   return {
-    prisma,
+    db,
   };
 });
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getTimeline } from '@/lib/feed/timeline';
 import { encodeCursor } from '@/lib/feed/cursor';
 import { reconcileCachedPage } from '@/lib/feed/page-reconcile.server';
@@ -284,7 +284,7 @@ import {
 import { route as repostMutesRoute } from '@/lib/feed/api/feed.repost-mutes.server';
 import { route as blockRoute } from '@/lib/moderation/api/moderation.block.server';
 
-const db = prisma as unknown as {
+const tx = db as unknown as {
   repostMute: Record<string, ReturnType<typeof vi.fn>>;
   rMHark: {
     findMany: ReturnType<typeof vi.fn>;
@@ -419,7 +419,7 @@ describe('getRepostMutedIds', () => {
 
   it('fails open: a failed read serves the timeline unfiltered', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    db.repostMute.findMany!.mockRejectedValueOnce(new Error('db down'));
+    tx.repostMute.findMany!.mockRejectedValueOnce(new Error('db down'));
     expect(await getRepostMutedIds('viewer')).toEqual([]);
     spy.mockRestore();
   });
@@ -446,15 +446,15 @@ describe('the timeline repost queries', () => {
     });
     h.following = ['friend', 'a'];
     await run('following');
-    const repostWhere = db.rMHarkRepost.findMany.mock.calls[0]![0].where;
+    const repostWhere = tx.rMHarkRepost.findMany.mock.calls[0]![0].where;
     expect(repostWhere.userId).toEqual({
       in: ['friend', 'a'],
       notIn: ['a'],
     });
     // Their own posts are still queried: the posts where has no exclusion of them.
-    const postWhere = JSON.stringify(db.rMHark.findMany.mock.calls[0]![0].where);
+    const postWhere = JSON.stringify(tx.rMHark.findMany.mock.calls[0]![0].where);
     expect(postWhere).not.toContain('"notIn":["a"]');
-    expect(db.rMHark.findMany.mock.calls[0]![0].where.userId).toEqual({
+    expect(tx.rMHark.findMany.mock.calls[0]![0].where.userId).toEqual({
       in: ['friend', 'a'],
     });
   });
@@ -468,11 +468,11 @@ describe('the timeline repost queries', () => {
     });
     h.hidden = ['muted-author'];
     await run('foryou');
-    const repostWhere = db.rMHarkRepost.findMany.mock.calls[0]![0].where;
+    const repostWhere = tx.rMHarkRepost.findMany.mock.calls[0]![0].where;
     expect(repostWhere.userId).toEqual({
       notIn: ['muted-author', 'a'],
     });
-    expect(db.rMHark.findMany.mock.calls[0]![0].where.userId).toEqual({
+    expect(tx.rMHark.findMany.mock.calls[0]![0].where.userId).toEqual({
       notIn: ['muted-author'],
     });
   });
@@ -480,7 +480,7 @@ describe('the timeline repost queries', () => {
   it('adds nothing to either query when the list is empty', async () => {
     await run('following');
     await run('foryou');
-    const [following, forYou] = db.rMHarkRepost.findMany.mock.calls.map((c) => c[0].where);
+    const [following, forYou] = tx.rMHarkRepost.findMany.mock.calls.map((c) => c[0].where);
     expect(following.userId).toEqual({
       in: ['friend'],
     });
@@ -525,7 +525,7 @@ describe('cached-page reconcile', () => {
         profile: null,
       },
     }));
-    (prisma.rMHark.findMany as ReturnType<typeof vi.fn>).mockResolvedValue(rows);
+    (db.rMHark.findMany as ReturnType<typeof vi.fn>).mockResolvedValue(rows);
     const out = await reconcileCachedPage([card('own'), card('rp-a', 'a'), card('rp-b', 'b')], 'viewer', 'foryou');
     expect(out.items.map((i) => i.id)).toEqual(['own', 'rp-b']);
   });
@@ -547,7 +547,7 @@ describe('blocking', () => {
         createdAt: new Date(),
       },
     );
-    await clearRepostMuteForBlock(prisma as never, 'viewer', 'a');
+    await clearRepostMuteForBlock(db as never, 'viewer', 'a');
     expect(ids()).toEqual(['b']);
   });
 
@@ -670,9 +670,9 @@ describe('/api/feed/repost-mutes', () => {
 });
 
 describe('erasure and export', () => {
-  it('erases rows where the member is either side, with a Prisma operation', () => {
+  it('erases rows where the member is either side, with a database operation', () => {
     repostMuteErasureOps('u1');
-    expect(db.repostMute.deleteMany).toHaveBeenCalledWith({
+    expect(tx.repostMute.deleteMany).toHaveBeenCalledWith({
       where: {
         OR: [
           {
@@ -687,7 +687,7 @@ describe('erasure and export', () => {
   });
 
   it('exports only the member’s own list', async () => {
-    db.repostMute.findMany!.mockResolvedValueOnce([
+    tx.repostMute.findMany!.mockResolvedValueOnce([
       {
         targetId: 'a',
         createdAt: new Date('2026-11-01T00:00:00Z'),
@@ -703,7 +703,7 @@ describe('erasure and export', () => {
         since: '2026-11-01T00:00:00.000Z',
       },
     ]);
-    expect(db.repostMute.findMany!.mock.calls[0]![0].where).toEqual({
+    expect(tx.repostMute.findMany!.mock.calls[0]![0].where).toEqual({
       userId: 'u1',
     });
   });

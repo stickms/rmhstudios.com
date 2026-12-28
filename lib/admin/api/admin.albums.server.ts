@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { createAlbumSchema } from '@/lib/admin/albums-schema';
 import { adminAlbumCreate, adminAlbumsList } from '@/lib/admin/albums.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { albumAssetUrl } from '@/lib/storage/keys';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { uniqueAlbumSlug } from '@/lib/albums.admin.server';
@@ -16,7 +16,7 @@ import { uniqueAlbumSlug } from '@/lib/albums.admin.server';
 
 export const route = apiRoute('/api/admin/albums', {
   GET: implement(adminAlbumsList, { auth: 'admin' }, async () => {
-    const rows = await prisma.album.findMany({
+    const rows = await db.album.findMany({
       orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
       select: {
         id: true,
@@ -60,12 +60,12 @@ export const route = apiRoute('/api/admin/albums', {
       // only the create below needs both.
       const [slug, last] = await Promise.all([
         uniqueAlbumSlug(body.title),
-        prisma.album.findFirst({
+        db.album.findFirst({
           orderBy: { position: 'desc' },
           select: { position: true },
         }),
       ]);
-      const album = await prisma.album.create({
+      const album = await db.album.create({
         data: {
           slug,
           title: body.title,

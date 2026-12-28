@@ -57,8 +57,8 @@ const listing = (over: Row): Row => ({
   ...over,
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     homeListing: {
       findUnique: vi.fn(async ({ where }: { where: Row }) => h.listings.find((r) => matches(r, where)) ?? null),
       findFirst: vi.fn(async ({ where }: { where: Row }) => h.listings.find((r) => matches(r, where)) ?? null),
@@ -177,7 +177,7 @@ describe('everyone else', () => {
     });
     await notifyPriceDrop(
       {
-        prisma: { homeFavorite: { findMany, updateMany: vi.fn() }, userBlock: { findMany: vi.fn() } } as never,
+        db: { homeFavorite: { findMany, updateMany: vi.fn() }, userBlock: { findMany: vi.fn() } } as never,
         deliver: vi.fn(),
       },
       { listingId: 'l1', authorId: 'owner', title: 't', city: 'c', state: 's', oldCents: 200, newCents: 100 },

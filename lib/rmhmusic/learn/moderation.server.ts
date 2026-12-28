@@ -16,13 +16,13 @@
  * The report route (`resolveTargetUser`) and the admin action (`takedownReportedContent`) call
  * these, so the music rules live in one place.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateBoard } from './social/board-cache.server';
 
 /** The learner a music report is about, for triage; null when unknown or not a music type. */
 export async function musicReportOwner(entityType: string, entityId: string): Promise<string | null> {
   if (entityType === 'music-score') {
-    const row = await prisma.musicSprintDaily.findUnique({
+    const row = await db.musicSprintDaily.findUnique({
       where: {
         id: entityId,
       },
@@ -33,7 +33,7 @@ export async function musicReportOwner(entityType: string, entityId: string): Pr
     return row?.userId ?? null;
   }
   if (entityType === 'music-share') {
-    const row = await prisma.musicShare.findUnique({
+    const row = await db.musicShare.findUnique({
       where: {
         id: entityId,
       },
@@ -45,7 +45,7 @@ export async function musicReportOwner(entityType: string, entityId: string): Pr
   }
   if (entityType === 'music-song') {
     // Only a public song nobody has hidden: a private or removed one reads as missing.
-    const row = await prisma.musicSong.findFirst({
+    const row = await db.musicSong.findFirst({
       where: { id: entityId, visibility: 'public', hidden: false },
       select: { ownerId: true },
     });
@@ -62,7 +62,7 @@ export async function musicReportOwner(entityType: string, entityId: string): Pr
 export async function hideMusicContent(entityType: string, entityId: string, now: Date = new Date()): Promise<void> {
   if (entityType === 'music-share') {
     // The page and the card read `hiddenAt` on every request; the card's HTTP cache is 10 minutes.
-    await prisma.musicShare.updateMany({
+    await db.musicShare.updateMany({
       where: {
         id: entityId,
         hiddenAt: null,
@@ -75,11 +75,11 @@ export async function hideMusicContent(entityType: string, entityId: string, now
   }
   if (entityType === 'music-song') {
     // One write: hidden, and the reports' stamp cleared, so a later dismissal never brings the song back.
-    await prisma.musicSong.updateMany({ where: { id: entityId }, data: { hidden: true, autoHiddenAt: null } });
+    await db.musicSong.updateMany({ where: { id: entityId }, data: { hidden: true, autoHiddenAt: null } });
     return;
   }
   if (entityType !== 'music-score') return;
-  const row = await prisma.musicSprintDaily.findUnique({
+  const row = await db.musicSprintDaily.findUnique({
     where: {
       id: entityId,
     },
@@ -88,7 +88,7 @@ export async function hideMusicContent(entityType: string, entityId: string, now
     },
   });
   if (!row) return;
-  await prisma.musicSprintDaily.updateMany({
+  await db.musicSprintDaily.updateMany({
     where: {
       id: entityId,
       hiddenAt: null,

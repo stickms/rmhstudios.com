@@ -45,8 +45,8 @@ const reply = (id: string, userId: string, parentId: string | null = null) => ({
   reactions: [],
 });
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     rMHark: { findUnique: async () => ({ userId: 'creator' }) },
     rMHarkComment: {
       findMany: async () => [reply('c1', 'supporter'), reply('c2', 'stranger'), reply('c3', 'creator')],

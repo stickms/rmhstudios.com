@@ -10,7 +10,7 @@
 import { refusalBody } from '@/lib/errors/codes';
 import type { Db } from '@/lib/db';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { type ChatAccess, publishChatUpdate } from '@/lib/chat-plus/access.server';
 import { postChatMessage, type PostedMessage } from '@/lib/chat-plus/post.server';
 import type { PollMeta, PollView } from '@/lib/chat-plus/types';
@@ -65,12 +65,12 @@ export async function loadDmPolls(
   if (polls.length === 0) return out;
   const ids = polls.map((p) => p.id);
   const [grouped, mine] = await Promise.all([
-    prisma.chatPollVote.groupBy({
+    db.chatPollVote.groupBy({
       by: ['messageId', 'optionIdx'],
       where: { messageId: { in: ids } },
       _count: { _all: true },
     }),
-    prisma.chatPollVote.findMany({
+    db.chatPollVote.findMany({
       where: { messageId: { in: ids }, userId: viewerId },
       select: { messageId: true, optionIdx: true },
     }),
@@ -98,7 +98,7 @@ export async function voteDmPoll(
   optionIdx: number,
 ): Promise<VoteResult> {
   if (access.kind !== 'dm') return { ok: false, status: 400, error: 'Not a DM poll' };
-  const msg = await prisma.chatMessage.findFirst({
+  const msg = await db.chatMessage.findFirst({
     where: { id: messageId, chatId: access.id, kind: 'poll', deletedAt: null },
     select: { id: true, kind: true, meta: true, expiresAt: true },
   });
@@ -108,7 +108,7 @@ export async function voteDmPoll(
   const meta = msg.meta as unknown as PollMeta;
   if (optionIdx >= meta.options.length) return { ok: false, status: 400, ...refusalBody('CHAT_POLL_OPTION_INVALID') };
 
-  await prisma.chatPollVote.upsert({
+  await db.chatPollVote.upsert({
     where: { messageId_userId: { messageId, userId: access.viewerId } },
     create: { messageId, userId: access.viewerId, optionIdx },
     update: { optionIdx },

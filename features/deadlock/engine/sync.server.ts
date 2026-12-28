@@ -12,7 +12,7 @@
  * A failure on one member is recorded on its row (`lastSyncError`) and does not stop the others.
  */
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateTag } from '@/lib/cached.server';
 import { refreshBriefings } from './briefing.server';
 import {
@@ -66,14 +66,14 @@ export async function upsertPlayer(
     ...(badge !== undefined ? { rankBadge: badge } : {}),
     ...(heroStats ? { heroStats: heroStats as object[] } : {}),
   };
-  await prisma.deadlockPlayer.upsert({ where: { accountId }, create: { accountId, ...data }, update: data });
+  await db.deadlockPlayer.upsert({ where: { accountId }, create: { accountId, ...data }, update: data });
 }
 
 /** Sync one account's matches (and its mates when due). Returns how many matches were new. */
 export async function syncAccount(accountId: number): Promise<number> {
   try {
     const added = await storeNewLines(accountId, await fetchMatchHistory(accountId));
-    const player = await prisma.deadlockPlayer.findUnique({ where: { accountId }, select: { mateStats: true } });
+    const player = await db.deadlockPlayer.findUnique({ where: { accountId }, select: { mateStats: true } });
     const mates = readMates(player?.mateStats);
     const mateUpdate =
       !mates || Date.now() - mates.at > MATE_REFRESH_MS
@@ -81,7 +81,7 @@ export async function syncAccount(accountId: number): Promise<number> {
             rows ? { mateStats: { at: Date.now(), rows } as unknown as Db.InputJsonObject } : {},
           )
         : {};
-    await prisma.deadlockPlayer.update({
+    await db.deadlockPlayer.update({
       where: { accountId },
       data: { lastSyncedAt: new Date(), lastSyncError: null, ...mateUpdate },
     });
@@ -89,7 +89,7 @@ export async function syncAccount(accountId: number): Promise<number> {
   } catch (err) {
     // Recording the error is best effort; the sync's own error is what the caller sees.
     await orFallback(
-      prisma.deadlockPlayer.update({
+      db.deadlockPlayer.update({
         where: { accountId },
         data: { lastSyncError: (err as Error).message.slice(0, 300) },
       }),
@@ -117,7 +117,7 @@ export async function refreshProfiles(accountIds: readonly number[]): Promise<vo
 export async function enrichDetails(accountIds: readonly number[], max = MAX_DETAIL_FETCHES): Promise<number> {
   if (!accountIds.length) return 0;
   const since = new Date(Date.now() - DETAIL_WINDOW_DAYS * 86_400_000);
-  const pending = await prisma.deadlockPlayerMatch.findMany({
+  const pending = await db.deadlockPlayerMatch.findMany({
     where: { accountId: { in: [...accountIds] }, startedAt: { gte: since }, details: { equals: Db.DbNull } },
     select: { matchId: true },
     orderBy: { startedAt: 'desc' },
@@ -131,7 +131,7 @@ export async function enrichDetails(accountIds: readonly number[], max = MAX_DET
     if (!meta) continue;
     for (const p of meta.players) {
       if (!wanted.has(p.accountId)) continue;
-      const res = await prisma.deadlockPlayerMatch.updateMany({
+      const res = await db.deadlockPlayerMatch.updateMany({
         where: { accountId: p.accountId, matchId },
         data: { details: p.details as object },
       });

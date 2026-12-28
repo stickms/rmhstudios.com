@@ -1,6 +1,6 @@
 import { restrictionMessage } from '@/lib/moderation/restrictions.server';
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadThread } from '@/lib/feed/audience.server';
 import { z } from 'zod';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
@@ -42,7 +42,7 @@ export const Route = createFileRoute('/api/v1/posts/$id/comments')({
             // may read comments on a non-public post. Without this, a read:feed key
             // could enumerate comment threads + commenter identities on
             // FOLLOWERS/PRIVATE posts.
-            const parent = await prisma.rMHark.findUnique({
+            const parent = await db.rMHark.findUnique({
               where: { id: params.id },
               select: { audience: true, userId: true, deletedAt: true, communityId: true },
             });
@@ -51,7 +51,7 @@ export const Route = createFileRoute('/api/v1/posts/$id/comments')({
               return error('not_found', 'Post not found.', 404);
             }
             const { limit, cursor } = parsePage(new URL(request.url));
-            const comments = await prisma.rMHarkComment.findMany({
+            const comments = await db.rMHarkComment.findMany({
               where: { rmheetId: params.id, parentId: null, deletedAt: null, ...(cursor ? { createdAt: { lt: new Date(cursor) } } : {}) },
               orderBy: { createdAt: 'desc' },
               take: limit,
@@ -78,7 +78,7 @@ export const Route = createFileRoute('/api/v1/posts/$id/comments')({
             if (!parsed.success) return error('invalid_request', parsed.error.issues[0]?.message ?? 'Invalid request body', 400);
 
             // s06-01: a banned or timed-out member cannot comment on a community post with an API key either.
-            const target = await prisma.rMHark.findUnique({
+            const target = await db.rMHark.findUnique({
               where: { id: params.id },
               select: { communityId: true },
             });

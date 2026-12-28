@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { driverLocationBody } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { isValidLatLng } from '@/lib/rideshare/geo';
 import { refuse } from '@/lib/rideshare/safety.server';
@@ -37,7 +37,7 @@ export const route = apiRoute('/api/rideshare/location', {
 
       // Only a driver on a live trip has a position worth storing: the rider of that trip is the one reader.
       // Without a trip, nothing is kept, so a past rider can never follow the driver afterwards.
-      const live = await prisma.ride.findFirst({
+      const live = await db.ride.findFirst({
         where: { driverId: userId, status: { in: ['ACCEPTED', 'IN_PROGRESS'] } },
         select: { id: true },
       });
@@ -45,7 +45,7 @@ export const route = apiRoute('/api/rideshare/location', {
         return refuse('RIDE_NOT_READY');
       }
 
-      const result = await prisma.rideshareDriver.updateMany({
+      const result = await db.rideshareDriver.updateMany({
         where: { userId, status: 'APPROVED' },
         data: {
           lastLat: body.lat,

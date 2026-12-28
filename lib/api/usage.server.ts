@@ -23,7 +23,7 @@
  * anybody exceed their quota.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** How long counts may sit in memory before being written. */
 const FLUSH_INTERVAL_MS = 15_000;
@@ -70,7 +70,7 @@ export async function flushUsage(): Promise<void> {
   await Promise.all(
     pending.map(async (entry) => {
       try {
-        await prisma.apiUsageDaily.upsert({
+        await db.apiUsageDaily.upsert({
           where: { keyId_day: { keyId: entry.keyId, day: entry.day } },
           create: {
             keyId: entry.keyId,
@@ -145,7 +145,7 @@ export async function getKeyUsage(keyId: string, days = 30): Promise<UsageDay[]>
   const span = Math.min(Math.max(Math.trunc(days), 1), 90);
   const start = new Date(Date.now() - (span - 1) * 24 * 60 * 60 * 1000);
 
-  const rows = await prisma.apiUsageDaily.findMany({
+  const rows = await db.apiUsageDaily.findMany({
     where: { keyId, day: { gte: utcDayKey(start) } },
     orderBy: { day: 'asc' },
     select: { day: true, requests: true, units: true, clientErrors: true, serverErrors: true },

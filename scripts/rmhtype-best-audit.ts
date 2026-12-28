@@ -6,7 +6,7 @@
  *   pnpm exec tsx scripts/rmhtype-best-audit.ts
  */
 import '@/server/shared/load-env';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { MAX_WPM } from '@/lib/rmhtype/typing-run';
 
 const out = (line: string): void => void process.stdout.write(`${line}\n`);
@@ -14,9 +14,9 @@ const out = (line: string): void => void process.stdout.write(`${line}\n`);
 async function main(): Promise<void> {
   const where = { bestWpm: { gt: MAX_WPM } };
   const [count, byDifficulty, top] = await Promise.all([
-    prisma.rmhTypeProfile.count({ where }),
-    prisma.rmhTypeProfile.groupBy({ by: ['difficulty'], where, _count: { _all: true } }),
-    prisma.rmhTypeProfile.findMany({
+    db.rmhTypeProfile.count({ where }),
+    db.rmhTypeProfile.groupBy({ by: ['difficulty'], where, _count: { _all: true } }),
+    db.rmhTypeProfile.findMany({
       where,
       orderBy: { bestWpm: 'desc' },
       take: 10,
@@ -33,4 +33,4 @@ main()
     console.error(err);
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => db.$disconnect());

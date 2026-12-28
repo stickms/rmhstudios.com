@@ -7,7 +7,7 @@
  */
 
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { type ChatAccess, publishChatUpdate } from '@/lib/chat-plus/access.server';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
@@ -36,7 +36,7 @@ async function loadPinnedMessages(
   if (ids.length === 0) return out;
   const live = liveMessages();
   if (access.kind === 'dm') {
-    const rows = await prisma.chatMessage.findMany({
+    const rows = await db.chatMessage.findMany({
       where: { id: { in: ids }, chatId: access.id, deletedAt: null, AND: [live] },
       select: {
         id: true,
@@ -51,7 +51,7 @@ async function loadPinnedMessages(
     });
     for (const r of rows) out.set(r.id, { ...r, senderName: null });
   } else {
-    const rows = await prisma.chatMessage.findMany({
+    const rows = await db.chatMessage.findMany({
       where: { id: { in: ids }, chatId: access.id, deletedAt: null, AND: [live] },
       select: {
         id: true,
@@ -74,7 +74,7 @@ async function loadPinnedMessages(
 
 /** The chat's pins, newest first. Pins whose message is gone are skipped. */
 export async function listPins(access: ChatAccess): Promise<PinView[]> {
-  const pins = await prisma.chatPin.findMany({
+  const pins = await db.chatPin.findMany({
     where: { scopeKey: access.scopeKey },
     orderBy: { createdAt: 'desc' },
     take: MAX_PINS_PER_CHAT,
@@ -115,20 +115,20 @@ export async function setPin(
     if (!msg || msg.kind === 'system' || msg.kind === 'tip') {
       return { ok: false, status: 404, ...refusalBody('MESSAGE_NOT_FOUND') };
     }
-    const existing = await prisma.chatPin.findUnique({
+    const existing = await db.chatPin.findUnique({
       where: { scopeKey_messageId: { scopeKey: access.scopeKey, messageId } },
       select: { id: true },
     });
     if (existing) return { ok: true };
-    const count = await prisma.chatPin.count({ where: { scopeKey: access.scopeKey } });
+    const count = await db.chatPin.count({ where: { scopeKey: access.scopeKey } });
     if (count >= MAX_PINS_PER_CHAT) {
       return { ok: false, status: 409, ...refusalBody('CHAT_PIN_LIMIT', { max: MAX_PINS_PER_CHAT }) };
     }
-    await prisma.chatPin.create({
+    await db.chatPin.create({
       data: { scopeKey: access.scopeKey, messageId, pinnedById: access.viewerId },
     });
   } else {
-    const res = await prisma.chatPin.deleteMany({
+    const res = await db.chatPin.deleteMany({
       where: { scopeKey: access.scopeKey, messageId },
     });
     if (res.count === 0) return { ok: true };

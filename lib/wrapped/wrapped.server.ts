@@ -23,7 +23,7 @@
  * well on its own.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { levelInfo } from '@/lib/xp/levels';
 import { getStreak } from '@/lib/streak.server';
 import { readWrappedNarrative } from '@/lib/wrapped/narrative.server';
@@ -97,18 +97,18 @@ export async function collectWrappedStats(userId: string, year: number): Promise
     streak,
     postDates,
   ] = await Promise.all([
-    prisma.rMHark.count({ where: { userId, deletedAt: null, createdAt: range } }),
-    prisma.rMHarkLike.count({ where: { rmhark: { userId }, createdAt: range } }),
-    prisma.rMHarkComment.count({ where: { rmhark: { userId }, createdAt: range, NOT: { userId } } }),
-    prisma.follow.count({ where: { followingId: userId, createdAt: range } }),
-    prisma.userAchievement.count({ where: { userId, unlockedAt: range } }),
-    prisma.coinTransaction.aggregate({
+    db.rMHark.count({ where: { userId, deletedAt: null, createdAt: range } }),
+    db.rMHarkLike.count({ where: { rmhark: { userId }, createdAt: range } }),
+    db.rMHarkComment.count({ where: { rmhark: { userId }, createdAt: range, NOT: { userId } } }),
+    db.follow.count({ where: { followingId: userId, createdAt: range } }),
+    db.userAchievement.count({ where: { userId, unlockedAt: range } }),
+    db.coinTransaction.aggregate({
       where: { recipientId: userId, amount: { gt: 0 }, createdAt: range },
       _sum: { amount: true },
     }),
-    prisma.userProfile.findUnique({ where: { userId }, select: { xp: true } }),
+    db.userProfile.findUnique({ where: { userId }, select: { xp: true } }),
     getStreak(userId),
-    prisma.rMHark.findMany({
+    db.rMHark.findMany({
       where: { userId, deletedAt: null, createdAt: range },
       select: { createdAt: true },
     }),
@@ -156,13 +156,13 @@ async function collectPlay(userId: string, year: number): Promise<PlaySummary | 
   const start = new Date(Date.UTC(year, 0, 1));
   const end = new Date(Date.UTC(year + 1, 0, 1));
   const [days, cardDrops, badges] = await Promise.all([
-    prisma.gamePlaytimeDay.groupBy({
+    db.gamePlaytimeDay.groupBy({
       by: ['gameId'],
       where: { userId, day: { gte: start, lt: end } },
       _sum: { seconds: true },
     }),
-    prisma.cardDrop.count({ where: { userId, createdAt: { gte: start, lt: end } } }),
-    prisma.gameBadge.count({ where: { userId, craftedAt: { gte: start, lt: end } } }),
+    db.cardDrop.count({ where: { userId, createdAt: { gte: start, lt: end } } }),
+    db.gameBadge.count({ where: { userId, craftedAt: { gte: start, lt: end } } }),
   ]);
   const names = new Map(listCuratedBuilds().map((b) => [b.id, b.title]));
   return summarizePlay(
@@ -177,7 +177,7 @@ export async function generateYearlyWrapped(userId: string, year: number): Promi
 
   const [stats, topPost, play, rows] = await Promise.all([
     collectWrappedStats(userId, year),
-    prisma.rMHark.findFirst({
+    db.rMHark.findFirst({
       where: { userId, deletedAt: null, createdAt: range },
       orderBy: { likeCount: 'desc' },
       select: { id: true, content: true, likeCount: true },

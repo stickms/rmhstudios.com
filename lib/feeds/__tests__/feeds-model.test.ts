@@ -12,8 +12,8 @@ const h = vi.hoisted(() => ({
   notify: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     customFeed: { findMany: h.feedFindMany },
     keywordAlertHit: { createManyAndReturn: h.hitCreate },
   },

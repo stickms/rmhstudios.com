@@ -7,7 +7,7 @@
  * appeal is reviewed in the admin panel and, when approved, raises the user's
  * personal quota. Admins are uncapped and never see any of this.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { s3Configured } from '@/lib/storage/s3.server';
 import { LIBRARY_USER_QUOTA } from './upload-validation';
@@ -31,20 +31,20 @@ export type QuotaStatus = {
 
 /** The effective cap for a user (their override, or the default). */
 export async function effectiveQuota(userId: string): Promise<number> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { libraryUploadQuota: true } });
+  const user = await db.user.findUnique({ where: { id: userId }, select: { libraryUploadQuota: true } });
   return user?.libraryUploadQuota ?? LIBRARY_USER_QUOTA;
 }
 
 /** Current usage + cap + the user's own uploads, for the upload dialog. */
 export async function getQuotaStatus(userId: string, isAdmin: boolean): Promise<QuotaStatus> {
   const [user, docs, pending] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { libraryUploadQuota: true } }),
-    prisma.libraryDocument.findMany({
+    db.user.findUnique({ where: { id: userId }, select: { libraryUploadQuota: true } }),
+    db.libraryDocument.findMany({
       where: { uploadedByUserId: userId },
       orderBy: { createdAt: 'desc' },
       select: { id: true, slug: true, title: true, coverKey: true },
     }),
-    prisma.libraryQuotaRequest.count({ where: { userId, status: 'pending' } }),
+    db.libraryQuotaRequest.count({ where: { userId, status: 'pending' } }),
   ]);
   return {
     used: docs.length,
@@ -70,12 +70,12 @@ export async function requestQuota(
   if (!Number.isFinite(total) || total < 1 || total > QUOTA_MAX) {
     return { ok: false, status: 422, error: 'Requested amount looks invalid.' };
   }
-  const existing = await prisma.libraryQuotaRequest.findFirst({
+  const existing = await db.libraryQuotaRequest.findFirst({
     where: { userId, status: 'pending' },
     select: { id: true },
   });
   if (existing) return { ok: false, status: 409, error: 'You already have a request awaiting review.' };
-  await prisma.libraryQuotaRequest.create({
+  await db.libraryQuotaRequest.create({
     data: { userId, requestedTotal: total, reason: reason.slice(0, REASON_MAX) },
   });
   return { ok: true, value: true };
@@ -91,7 +91,7 @@ export type QuotaRequestView = {
 
 /** Pending appeals for the admin review panel. */
 export async function listPendingQuotaRequests(): Promise<QuotaRequestView[]> {
-  const rows = await prisma.libraryQuotaRequest.findMany({
+  const rows = await db.libraryQuotaRequest.findMany({
     where: { status: 'pending' },
     orderBy: { createdAt: 'asc' },
     select: {
@@ -145,7 +145,7 @@ export async function decideQuotaRequest(
   approve: boolean,
   grantedTotal?: number,
 ): Promise<QuotaResult<true>> {
-  const req = await prisma.libraryQuotaRequest.findUnique({
+  const req = await db.libraryQuotaRequest.findUnique({
     where: { id },
     select: { userId: true, requestedTotal: true, status: true },
   });
@@ -154,7 +154,7 @@ export async function decideQuotaRequest(
 
   // CAS on 'pending' first: two admins deciding at once (or approve vs deny)
   // leave one decision, and the quota is only raised by the winner.
-  const decided = await prisma.$transaction(async (tx) => {
+  const decided = await db.$transaction(async (tx) => {
     const claimed = await tx.libraryQuotaRequest.updateMany({
       where: { id, status: 'pending' },
       data: { status: approve ? 'approved' : 'denied', decidedByUserId: adminId, decidedAt: new Date() },

@@ -19,7 +19,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { asData, NEWS_SUMMARY, systemFor } from '@/lib/ai/prompts';
 import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
 import { isAiConfigured, runTaskJson } from '@/lib/ai/provider.server';
@@ -61,7 +61,7 @@ export function storedSummary(row: { summary: string | null }): NewsSummary | nu
  * The article's summary, written now if it has none. Returns null when there is no published article with that slug.
  */
 export async function getOrCreateSummary(slug: string, now = new Date()): Promise<SummaryResult | null> {
-  const row = await prisma.newsArticle.findUnique({ where: { slug }, select: SUMMARY_SELECT });
+  const row = await db.newsArticle.findUnique({ where: { slug }, select: SUMMARY_SELECT });
   if (!row || row.status !== 'PUBLISHED') return null;
 
   const stored = parseStoredSummary(row.summary);
@@ -82,7 +82,7 @@ type Row = Db.Payload<'newsArticle', { select: typeof SUMMARY_SELECT }>;
 
 async function generate(row: Row, now: Date): Promise<SummaryResult> {
   const since = new Date(now.getTime() - 86_400_000);
-  const today = await prisma.newsArticle.count({
+  const today = await db.newsArticle.count({
     where: { summarizedAt: { gte: since }, summary: { not: '' } },
   });
   if (today >= dailyCap()) return { status: 'unavailable', reason: 'busy' };
@@ -101,7 +101,7 @@ async function generate(row: Row, now: Date): Promise<SummaryResult> {
   }
 
   if (!text) {
-    await prisma.newsArticle.updateMany({
+    await db.newsArticle.updateMany({
       where: { id: row.id, OR: [{ summary: null }, { summary: '' }] },
       data: { summary: '', summarizedAt: now, ...(image ? { image } : {}) },
     });
@@ -131,14 +131,14 @@ async function generate(row: Row, now: Date): Promise<SummaryResult> {
 
   // The model judged the text not to be an article (empty points): remember that like an unreadable page.
   if (!summary) {
-    await prisma.newsArticle.updateMany({
+    await db.newsArticle.updateMany({
       where: { id: row.id, OR: [{ summary: null }, { summary: '' }] },
       data: { summary: '', summarizedAt: now, ...(image ? { image } : {}) },
     });
     return { status: 'unavailable', reason: 'no-text' };
   }
 
-  await prisma.newsArticle.updateMany({
+  await db.newsArticle.updateMany({
     where: { id: row.id, OR: [{ summary: null }, { summary: '' }] },
     data: { summary: JSON.stringify(summary), summarizedAt: now, ...(image ? { image } : {}) },
   });

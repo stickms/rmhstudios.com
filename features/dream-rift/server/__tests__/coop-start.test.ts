@@ -10,10 +10,10 @@ const h = vi.hoisted(() => ({
   create: vi.fn(),
 }));
 
-vi.mock('../../../../server/socket-server/prisma-client', async () => {
+vi.mock('../../../../server/socket-server/db-client', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const client = shapeChecked({ dreamRiftCoopRun: { create: (...args: unknown[]) => h.create(...args) } });
-  return { getPrismaClient: () => client };
+  return { getDb: () => client };
 });
 vi.mock('../../../../server/socket-server/rate-limit', () => ({ checkRateLimit: () => true }));
 

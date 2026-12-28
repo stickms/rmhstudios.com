@@ -2,7 +2,7 @@
  * Who else claims the websites a reported account claims (sprint 14, feature 09): the evidence an impersonation
  * investigation turns on. Admin only (the one caller is `GET /api/admin/reports/claims`).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { accountsClaimingHost } from '@/lib/profile-links/links.server';
 import type { ClaimedHost } from '@/lib/admin/reports-claims.contract';
 
@@ -12,7 +12,7 @@ export const MAX_OTHER_CLAIMANTS = 10;
 
 export async function claimsForAccount(userId: string): Promise<ClaimedHost[]> {
   // `host` is optional on the row (a link that is not a web address has none), so those are left out here.
-  const links = await prisma.profileLink.findMany({
+  const links = await db.profileLink.findMany({
     where: { userId, host: { not: null } },
     orderBy: [{ verifiedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'asc' }],
     take: 50,

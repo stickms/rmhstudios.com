@@ -13,7 +13,7 @@
  * is not a reason to write a loop that never terminates if it happens — a
  * corrupted row would otherwise hang a page render.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   MAX_ANCESTRY_DEPTH,
   type Ancestry,
@@ -41,7 +41,7 @@ export async function recordRemix(opts: {
   // A work cannot be its own parent; that is the one cycle a caller can create.
   if (sourceId === derivedId) return;
 
-  await prisma.remixEdge.upsert({
+  await db.remixEdge.upsert({
     where: { kind_derivedId: { kind, derivedId } },
     create: { kind, sourceId, derivedId, authorId },
     update: {},
@@ -53,7 +53,7 @@ export async function recordRemix(opts: {
  * Walk up the lineage from `derivedId`, nearest parent first.
  *
  * One query per level. That is acceptable at a cap of 20 and simpler than a
- * recursive CTE through Prisma's raw escape hatch; if a hot path ever needs the
+ * recursive CTE through the query layer's raw escape hatch; if a hot path ever needs the
  * full chain per row, this is the function to replace with one.
  */
 export async function getAncestry(
@@ -67,7 +67,7 @@ export async function getAncestry(
   let truncated = false;
 
   for (let depth = 0; depth < maxDepth; depth++) {
-    const edge = await prisma.remixEdge.findUnique({
+    const edge = await db.remixEdge.findUnique({
       where: { kind_derivedId: { kind, derivedId: cursor } },
       select: { sourceId: true },
     });
@@ -85,7 +85,7 @@ export async function getAncestry(
     // If the parent itself has a parent we would keep going; the loop bound
     // decides. Mark truncation only when we stop with more chain remaining.
     if (depth === maxDepth - 1) {
-      const more = await prisma.remixEdge.findUnique({
+      const more = await db.remixEdge.findUnique({
         where: { kind_derivedId: { kind, derivedId: cursor } },
         select: { id: true },
       });
@@ -104,13 +104,13 @@ export async function getAncestry(
 async function resolveAuthor(kind: RemixKind, id: string): Promise<string | null> {
   switch (kind) {
     case 'theme': {
-      const row = await prisma.userTheme.findUnique({ where: { id }, select: { authorId: true } });
+      const row = await db.userTheme.findUnique({ where: { id }, select: { authorId: true } });
       return row?.authorId ?? null;
     }
     case 'build': {
       // UserBuild names its owner `userId` (UserTheme uses `authorId`) — the
       // two models disagree, which is exactly why this lookup is centralised.
-      const row = await prisma.userBuild.findUnique({ where: { id }, select: { userId: true } });
+      const row = await db.userBuild.findUnique({ where: { id }, select: { userId: true } });
       return row?.userId ?? null;
     }
     default: {
@@ -118,7 +118,7 @@ async function resolveAuthor(kind: RemixKind, id: string): Promise<string | null
       // wired to commerce yet. The edge is still recorded (attribution works);
       // only the revenue share needs an author, and it degrades to "no share"
       // rather than guessing.
-      const edge = await prisma.remixEdge.findFirst({
+      const edge = await db.remixEdge.findFirst({
         where: { kind, derivedId: id },
         select: { authorId: true },
       });
@@ -142,7 +142,7 @@ export async function getDerivatives(
   sourceId: string,
   limit = 30,
 ): Promise<{ derivedId: string; authorId: string; createdAt: Date }[]> {
-  return prisma.remixEdge.findMany({
+  return db.remixEdge.findMany({
     where: { kind, sourceId },
     select: { derivedId: true, authorId: true, createdAt: true },
     orderBy: { createdAt: 'desc' },

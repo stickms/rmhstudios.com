@@ -14,7 +14,7 @@
  *
  * 1. A change to anything every test depends on (the install, the Vitest/Vite/TypeScript configuration, the
  *    workflow that runs the unit tests and the setup action it installs with, the global setup and everything it
- *    imports, the Prisma schema whose client lives in node_modules) runs everything (`GLOBAL`). The rest of `.github/`
+ *    imports, the database schema whose client lives in node_modules) runs everything (`GLOBAL`). The rest of `.github/`
  *    is code or data like any other: a test that imports a `.github/scripts` module reaches it through the graph (2),
  *    and one that reads a workflow or an action as data is a reader (3), which runs whatever changed.
  * 2. Otherwise the selection is every test file that reaches a changed file through the import graph. The graph is

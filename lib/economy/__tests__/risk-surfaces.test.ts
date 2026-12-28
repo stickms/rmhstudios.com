@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Self-exclusion hides the coin games (W8). The server half: the one-bit signal the menus read, and the page check the
-// risk surfaces' loaders run. Only self-exclusion hides; a cool-off and an expired exclusion do not. The Prisma fake
+// risk surfaces' loaders run. Only self-exclusion hides; a cool-off and an expired exclusion do not. The database fake
 // is schema-checked, so a query shape Postgres would refuse throws here too.
 
 const h = vi.hoisted(() => ({
@@ -11,8 +11,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => h.session) } } }));
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     userPlayLimits: { findUnique: h.findUnique },
   }),
 }));

@@ -6,7 +6,7 @@
  * storage strategy; this is the one source the resume rail (B2), the cross-app
  * quest chains (F19) and the "now" profile block (F8) project from.
  *
- * This file deliberately holds NO Prisma import. The verbs are re-declared as a
+ * This file deliberately holds NO database import. The verbs are re-declared as a
  * plain union rather than re-exported from the database schema so that a browser
  * bundle can name a verb (the `/api/activity` POST body, an analytics call site
  * in a game) without dragging the client in. `emit.server.ts` asserts the two
@@ -143,7 +143,7 @@ export type ActivityBatchInput = z.infer<typeof activityBatchSchema>;
 /**
  * A row as the API returns it. `id` is a **string**: `Activity.id` is a `BigInt`
  * and `JSON.stringify` throws on one ("Do not know how to serialize a BigInt"),
- * which is a 500 on the read path that no test with a mocked Prisma would catch.
+ * which is a 500 on the read path that no test with a mocked database would catch.
  */
 export interface ActivityView {
   id: string;

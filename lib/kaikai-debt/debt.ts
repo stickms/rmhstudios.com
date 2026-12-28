@@ -3,7 +3,7 @@
  *
  * Client-safe on purpose. The counter has to tick at frame rate in the browser
  * AND render a stable number during SSR, which only works if both sides run the
- * *same* function over the *same* inputs. Anything that reaches for Prisma lives
+ * *same* function over the *same* inputs. Anything that reaches for the database lives
  * in `ledger.server.ts` / `receipts.server.ts`; everything here is pure.
  *
  * ## How the number goes up

@@ -14,14 +14,14 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   return new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 // The med schools pre-step runs its own transaction; this file records the erasure batch (see erasure-coverage.test.ts).
 vi.mock('@features/medschools/api/share-sync.server', () => ({
@@ -123,7 +123,7 @@ const SPECIFIED = [
 // ── The recorded run ─────────────────────────────────────────────────────────────────────────────────────────────
 
 async function recordAnonymize(): Promise<Op[]> {
-  const fn = prismaMock.$transaction as ReturnType<typeof vi.fn>;
+  const fn = dbMock.$transaction as ReturnType<typeof vi.fn>;
   fn.mockClear();
   await anonymizeAccount('user-1');
   return fn.mock.calls[0]![0] as Op[];

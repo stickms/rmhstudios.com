@@ -9,7 +9,7 @@ import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
 
 const h = vi.hoisted(() => ({
   getSession: vi.fn(),
-  prisma: {
+  db: {
     ride: {
       findUnique: vi.fn(async () => null),
       findFirst: vi.fn(async () => null),
@@ -28,7 +28,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: h.getSession } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: h.db }));
 vi.mock('@/lib/rideshare/notify.server', () => ({
   notifyRider: vi.fn(),
   notifyDriver: vi.fn(),
@@ -284,7 +284,7 @@ describe('rideshare routes keep their bespoke 400 messages (the ride routes answ
   });
 
   it('driver apply: the 409 for an existing application still wins over a bad body', async () => {
-    h.prisma.rideshareDriver.findUnique.mockResolvedValueOnce({ status: 'APPROVED' } as never);
+    h.db.rideshareDriver.findUnique.mockResolvedValueOnce({ status: 'APPROVED' } as never);
     const res = await call(await handler('@/lib/rideshare/api/rideshare.driver.server', 'POST'), 'POST', {});
     expect(res.status).toBe(409);
     await expect(res.json()).resolves.toEqual({ error: 'You are already an approved driver.' });

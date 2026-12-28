@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadThread } from '@/lib/feed/audience.server';
 import { isLocked } from '@/lib/feed/map-feed-item.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/api/v1/posts/$id')({
         withDeveloperApi(
           request,
           async ({ userId, json, error }) => {
-            const post = await prisma.rMHark.findUnique({
+            const post = await db.rMHark.findUnique({
               where: { id: params.id },
               select: {
                 id: true, userId: true, content: true, audience: true, communityId: true, createdAt: true, deletedAt: true,

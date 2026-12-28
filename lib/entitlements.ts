@@ -1,9 +1,9 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { TIER_RANK, mapPlanToTier, tierFromSubscription, type Tier } from '@/lib/entitlements/tiers';
 
 // The pure tier vocabulary lives in `lib/entitlements/tiers.ts` so it can be
-// imported without dragging `lib/prisma.server` in (see that file's header).
+// imported without dragging `lib/db.server` in (see that file's header).
 // Re-exported here so `@/lib/entitlements` stays the normal import and no
 // existing call site has to change.
 export {
@@ -37,7 +37,7 @@ const tierCacheKey = (userId: string) => `entitlements:tier:${userId}`;
 export async function getUserTier(userId: string): Promise<Tier> {
   return cached<Tier>(tierCacheKey(userId), TIER_TTL_MS, async () => {
     const [subs, giftGrants] = await Promise.all([
-      prisma.subscription.findMany({
+      db.subscription.findMany({
         where: {
           referenceId: userId,
         },
@@ -46,7 +46,7 @@ export async function getUserTier(userId: string): Promise<Tier> {
           status: true,
         },
       }),
-      prisma.giftMembership.findMany({
+      db.giftMembership.findMany({
         where: {
           userId,
           expiresAt: {

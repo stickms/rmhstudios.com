@@ -18,7 +18,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   MAX_PROFILE_LINKS,
   linkDisplayLabel,
@@ -70,14 +70,14 @@ function parseLegacyBlob(value: unknown): LegacyLink[] {
  * to backfill. Callers never have to know whether it ran.
  */
 export async function backfillProfileLinks(userId: string): Promise<ProfileLinkRow[]> {
-  const profile = await prisma.userProfile.findUnique({
+  const profile = await db.userProfile.findUnique({
     where: { userId },
     select: { links: true },
   });
   const legacy = parseLegacyBlob(profile?.links);
   if (legacy.length === 0) return [];
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const existing = await tx.profileLink.count({ where: { userId } });
     if (existing > 0) {
       return tx.profileLink.findMany({ where: { userId }, orderBy: [{ position: 'asc' }] });
@@ -102,7 +102,7 @@ export async function backfillProfileLinks(userId: string): Promise<ProfileLinkR
  * were handed the same position by an out-of-order reorder.
  */
 export async function listProfileLinks(userId: string): Promise<ProfileLinkRow[]> {
-  const rows = await prisma.profileLink.findMany({
+  const rows = await db.profileLink.findMany({
     where: { userId },
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
   });
@@ -119,7 +119,7 @@ export async function listProfileLinks(userId: string): Promise<ProfileLinkRow[]
  * that the settings panel still shows.
  */
 async function writeLegacyMirror(userId: string): Promise<void> {
-  const rows = await prisma.profileLink.findMany({
+  const rows = await db.profileLink.findMany({
     where: { userId },
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     take: MAX_PROFILE_LINKS,
@@ -128,7 +128,7 @@ async function writeLegacyMirror(userId: string): Promise<void> {
     label: linkDisplayLabel(row).slice(0, 30),
     url: row.url,
   }));
-  await prisma.userProfile.upsert({
+  await db.userProfile.upsert({
     where: { userId },
     create: { userId, links: blob },
     update: { links: blob },
@@ -152,7 +152,7 @@ export async function addProfileLink(
   if (existing.length >= MAX_PROFILE_LINKS) throw new ProfileLinkLimitError();
 
   const url = normalizeLinkUrl(input.url);
-  const row = await prisma.profileLink.create({
+  const row = await db.profileLink.create({
     data: {
       userId,
       url,
@@ -177,13 +177,13 @@ export async function updateProfileLink(
   id: string,
   input: { url?: string; label?: string | null; position?: number },
 ): Promise<ProfileLinkRow | null> {
-  const current = await prisma.profileLink.findFirst({ where: { id, userId } });
+  const current = await db.profileLink.findFirst({ where: { id, userId } });
   if (!current) return null;
 
   const nextUrl = input.url !== undefined ? normalizeLinkUrl(input.url) : undefined;
   const urlChanged = nextUrl !== undefined && nextUrl !== current.url;
 
-  const row = await prisma.profileLink.update({
+  const row = await db.profileLink.update({
     where: { id: current.id },
     data: {
       ...(nextUrl !== undefined ? { url: nextUrl, host: linkHost(nextUrl) } : {}),
@@ -198,7 +198,7 @@ export async function updateProfileLink(
 
 /** Remove a link. Returns false when it is not this user's row. */
 export async function deleteProfileLink(userId: string, id: string): Promise<boolean> {
-  const { count } = await prisma.profileLink.deleteMany({ where: { id, userId } });
+  const { count } = await db.profileLink.deleteMany({ where: { id, userId } });
   if (count === 0) return false;
   await writeLegacyMirror(userId);
   return true;
@@ -225,7 +225,7 @@ export async function accountsClaimingHost(
 > {
   const normalized = linkHost(host.includes('://') ? host : `https://${host}`);
   if (!normalized) return [];
-  const rows = await prisma.profileLink.findMany({
+  const rows = await db.profileLink.findMany({
     where: { host: normalized },
     // Postgres sorts NULLs first in a descending order, so unverified claims would lead without `nulls: 'last'`.
     orderBy: [{ verifiedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'asc' }],

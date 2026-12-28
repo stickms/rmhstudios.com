@@ -1,7 +1,7 @@
 /**
  * WS4 — the /admin/bots activity counts are read-only dashboard numbers: eight
  * queries (three of them relation-filtered counts over the whole post table)
- * that belong on `prismaRead`. The settings row echoes a save and stays on the
+ * that belong on `dbRead`. The settings row echoes a save and stays on the
  * primary.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -12,8 +12,8 @@ const h = vi.hoisted(() => ({
   primarySettings: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy(
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy(
     {
       botWorkerSettings: {
         findUnique: h.primarySettings,
@@ -22,11 +22,11 @@ vi.mock('@/lib/prisma.server', () => ({
     {
       get(t, prop) {
         if (prop in t) return (t as Record<string | symbol, unknown>)[prop];
-        throw new Error(`stats touched the primary (prisma.${String(prop)})`);
+        throw new Error(`stats touched the primary (db.${String(prop)})`);
       },
     },
   ),
-  prismaRead: {
+  dbRead: {
     user: {
       findMany: h.userFindMany,
       count: h.count,
@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe('bot admin reads', () => {
-  it('activity stats: 8 queries, all on prismaRead', async () => {
+  it('activity stats: 8 queries, all on dbRead', async () => {
     await getBotActivityStats(DEFAULT_BOT_SETTINGS);
     expect(h.userFindMany).toHaveBeenCalledTimes(1);
     expect(h.count).toHaveBeenCalledTimes(7);

@@ -4,7 +4,7 @@
  * vote, and lets an admin export accepted ones as JSON. Nothing here writes to
  * locales/.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { LOCALES } from '@/lib/i18n/config';
 import { LOCALE_LOADERS, type LocaleBundle } from '@/lib/i18n/resources';
@@ -87,7 +87,7 @@ export async function listStrings(locale: string, ns: string, offset: number, vi
   }
   const page = todo.slice(offset, offset + PAGE);
   const rows = page.length
-    ? await prisma.translationSuggestion.findMany({
+    ? await db.translationSuggestion.findMany({
         where: { locale, ns, key: { in: page.map((p) => p.key) }, status: { not: 'rejected' } },
         orderBy: [{ votes: 'desc' }, { createdAt: 'asc' }],
         take: 300,
@@ -133,50 +133,50 @@ export async function suggest(
   if (en === undefined) return 'unknown-string';
   if (vars(en) !== vars(i.text)) return 'placeholders';
   const where = { userId_locale_ns_key: { userId, locale: i.locale, ns: i.ns, key: i.key } };
-  const prev = await prisma.translationSuggestion.findUnique({
+  const prev = await db.translationSuggestion.findUnique({
     where,
     select: { id: true, status: true },
   });
   if (prev?.status === 'accepted') return 'accepted';
   if (prev) {
     // New wording: the old votes were for different text.
-    await prisma.$transaction([
-      prisma.translationVote.deleteMany({ where: { suggestionId: prev.id } }),
-      prisma.translationSuggestion.update({
+    await db.$transaction([
+      db.translationVote.deleteMany({ where: { suggestionId: prev.id } }),
+      db.translationSuggestion.update({
         where: { id: prev.id },
         data: { text: i.text, votes: 0, status: 'open' },
       }),
     ]);
   } else {
-    await prisma.translationSuggestion.create({ data: { userId, ...i } });
+    await db.translationSuggestion.create({ data: { userId, ...i } });
   }
   return 'ok';
 }
 
 /** Toggle the member's vote. Null when the suggestion is missing, their own, or closed. */
 export async function toggleVote(userId: string, suggestionId: string): Promise<boolean | null> {
-  const s = await prisma.translationSuggestion.findUnique({
+  const s = await db.translationSuggestion.findUnique({
     where: { id: suggestionId },
     select: { userId: true, status: true },
   });
   if (!s || s.userId === userId || s.status !== 'open') return null;
-  const had = await prisma.translationVote.findUnique({
+  const had = await db.translationVote.findUnique({
     where: { suggestionId_userId: { suggestionId, userId } },
     select: { id: true },
   });
   try {
-    await prisma.$transaction(
+    await db.$transaction(
       had
         ? [
-            prisma.translationVote.delete({ where: { id: had.id } }),
-            prisma.translationSuggestion.update({
+            db.translationVote.delete({ where: { id: had.id } }),
+            db.translationSuggestion.update({
               where: { id: suggestionId },
               data: { votes: { decrement: 1 } },
             }),
           ]
         : [
-            prisma.translationVote.create({ data: { suggestionId, userId } }),
-            prisma.translationSuggestion.update({
+            db.translationVote.create({ data: { suggestionId, userId } }),
+            db.translationSuggestion.update({
               where: { id: suggestionId },
               data: { votes: { increment: 1 } },
             }),
@@ -191,7 +191,7 @@ export async function toggleVote(userId: string, suggestionId: string): Promise<
 /* ── admin ── */
 
 export async function reviewQueue(locale: string) {
-  return prisma.translationSuggestion.findMany({
+  return db.translationSuggestion.findMany({
     where: { locale, status: 'open' },
     orderBy: [{ votes: 'desc' }, { createdAt: 'asc' }],
     take: 100,
@@ -203,29 +203,29 @@ export async function reviewSuggestion(
   id: string,
   status: 'accepted' | 'rejected',
 ): Promise<boolean> {
-  const s = await prisma.translationSuggestion.findUnique({
+  const s = await db.translationSuggestion.findUnique({
     where: { id },
     select: { locale: true, ns: true, key: true },
   });
   if (!s) return false;
-  await prisma.$transaction([
+  await db.$transaction([
     ...(status === 'accepted'
       ? [
           // One accepted wording per string.
-          prisma.translationSuggestion.updateMany({
+          db.translationSuggestion.updateMany({
             where: { locale: s.locale, ns: s.ns, key: s.key, status: 'accepted', id: { not: id } },
             data: { status: 'rejected' },
           }),
         ]
       : []),
-    prisma.translationSuggestion.update({ where: { id }, data: { status } }),
+    db.translationSuggestion.update({ where: { id }, data: { status } }),
   ]);
   return true;
 }
 
 /** `{ [locale]: { [ns]: { [key]: text } } }` of everything accepted. */
 export async function exportAccepted(locale?: string) {
-  const rows = await prisma.translationSuggestion.findMany({
+  const rows = await db.translationSuggestion.findMany({
     where: { status: 'accepted', ...(locale ? { locale } : {}) },
     orderBy: [{ locale: 'asc' }, { ns: 'asc' }, { key: 'asc' }],
     take: 20_000,

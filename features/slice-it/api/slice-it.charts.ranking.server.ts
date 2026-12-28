@@ -39,7 +39,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import {
   RANK_STATUSES,
@@ -90,7 +90,7 @@ export const route = apiRoute('/api/slice-it/charts/ranking', {
   GET: defineHandler(
     { auth: 'admin', rateLimit: 'read', query: RankingQueryZ },
     async ({ query }) => {
-      const charts = await prisma.chart.findMany({
+      const charts = await db.chart.findMany({
         where: { rankStatus: query.status },
         // Oldest decision first: a chart that has been waiting is the one a
         // moderator is keeping waiting.
@@ -144,7 +144,7 @@ export const route = apiRoute('/api/slice-it/charts/ranking', {
         },
       }));
 
-      const counts = await prisma.chart.groupBy({
+      const counts = await db.chart.groupBy({
         by: ['rankStatus'],
         _count: { _all: true },
       });
@@ -191,7 +191,7 @@ export const route = apiRoute('/api/slice-it/charts/ranking', {
       }
 
       const [chart] = await inspectCharts([body.chartId]);
-      const row = await prisma.chart.findUnique({
+      const row = await db.chart.findUnique({
         where: { id: body.chartId },
         select: { id: true, rankStatus: true, rating: true, rankStatusAt: true },
       });

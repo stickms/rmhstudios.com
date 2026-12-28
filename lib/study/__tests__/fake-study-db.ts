@@ -1,7 +1,7 @@
 import { Db } from '@/lib/db';
 
 /**
- * An in-memory stand-in for the Prisma calls the deck, card and review code makes on `flashcard`,
+ * An in-memory stand-in for the database calls the deck, card and review code makes on `flashcard`,
  * `flashcard_deck` and `flashcard_review`. It is small but real where it matters: `where` clauses
  * (equality, `in`, `NOT`, `OR`, the owner join), the self-relation between an authored card and its
  * generated siblings with the foreign key's cascade, `createManyAndReturn`, and a transaction that
@@ -182,7 +182,7 @@ const withDefaults = (c: FakeCard): Required<FakeCard> => ({
   ...c,
 });
 
-export function makeStudyPrisma(db: FakeDb) {
+export function makeStudyDb(db: FakeDb) {
   const cardsOf = (where?: Row) => db.cards.filter((c) => matches(db, withDefaults(c) as unknown as Row, where));
   const asCard = (c: FakeCard) => ({
     ...withDefaults(c),

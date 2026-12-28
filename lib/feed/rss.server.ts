@@ -21,7 +21,7 @@
  *     again there is no viewer to evaluate.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { Db } from '@/lib/db';
 import { SITE_URL } from '@/lib/seo';
 import type { RssItem } from '@/lib/rss';
@@ -106,7 +106,7 @@ const POST_SELECT = {
 
 /** Public posts carrying `tag` (without the leading '#'), newest first. */
 export async function tagFeedItems(tag: string): Promise<RssItem[]> {
-  const posts = await prisma.rMHark.findMany({
+  const posts = await db.rMHark.findMany({
     where: {
       ...PUBLIC_POST_WHERE,
       hashtags: { some: { hashtag: { tag: tag.toLowerCase() } } },
@@ -126,14 +126,14 @@ export async function tagFeedItems(tag: string): Promise<RssItem[]> {
 export async function userFeedItems(
   handle: string,
 ): Promise<{ displayName: string; items: RssItem[] } | null> {
-  const user = await prisma.user.findFirst({
+  const user = await db.user.findFirst({
     // An account in its deletion grace period is hidden at once: its feed 404s like a missing handle.
     where: { handle, deletionScheduledAt: null },
     select: { id: true, name: true, handle: true },
   });
   if (!user) return null;
 
-  const posts = await prisma.rMHark.findMany({
+  const posts = await db.rMHark.findMany({
     where: { ...PUBLIC_POST_WHERE, userId: user.id },
     orderBy: { createdAt: 'desc' },
     take: FEED_LIMIT,

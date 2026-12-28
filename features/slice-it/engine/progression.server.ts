@@ -16,7 +16,7 @@
  *    triggered outside the score endpoint, at their own natural call sites.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { awardCoins } from '@/lib/coins.server';
 import { grantAchievement, progressAchievement } from '@/lib/achievements/engine.server';
 import { sliceItAchievementsForRun, type SliceItRunFacts } from '@/lib/achievements/slice-it';
@@ -56,7 +56,7 @@ function startOfUtcDay(d = new Date()): Date {
 
 /** How many Slice It! coins this user has already earned today (UTC). */
 async function coinsEarnedToday(userId: string): Promise<number> {
-  const result = await prisma.coinTransaction.aggregate({
+  const result = await db.coinTransaction.aggregate({
     where: {
       recipientId: userId,
       entityType: 'slice-it',
@@ -149,7 +149,7 @@ export interface PracticeStreak {
  * this is a read, not a determination that the day is over).
  */
 export async function getPracticeStreak(userId: string, now = new Date()): Promise<PracticeStreak> {
-  const runs = await prisma.sliceRun.findMany({
+  const runs = await db.sliceRun.findMany({
     where: { userId },
     select: { createdAt: true },
     orderBy: { createdAt: 'desc' },
@@ -177,7 +177,7 @@ export async function getPracticeStreak(userId: string, now = new Date()): Promi
 async function bumpPracticeStreak(userId: string): Promise<void> {
   try {
     const start = startOfUtcDay();
-    const todayCount = await prisma.sliceRun.count({
+    const todayCount = await db.sliceRun.count({
       where: { userId, createdAt: { gte: start } },
     });
     // This run's own `SliceRun` row is already written by the time progression
@@ -206,7 +206,7 @@ async function progressCenturion(userId: string): Promise<void> {
     // best (there is nothing to beat yet), so the board already has one row
     // per song a player has ever played, and it is far smaller than the full
     // run history.
-    const rows = await prisma.songLeaderboard.findMany({
+    const rows = await db.songLeaderboard.findMany({
       where: { userId },
       select: { songId: true },
       distinct: ['songId'],

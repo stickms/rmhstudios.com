@@ -10,7 +10,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { adminRidesQuery } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { Db } from '@/lib/db';
 
 const STATUSES = [
@@ -63,7 +63,7 @@ export const route = apiRoute('/api/admin/rideshare/rides', {
         ];
       }
 
-      const rides = await prisma.ride.findMany({
+      const rides = await db.ride.findMany({
         where,
         orderBy: { requestedAt: 'desc' },
         take: 100,

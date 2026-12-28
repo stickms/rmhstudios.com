@@ -19,7 +19,7 @@
  * resumes where it stopped instead of starting over.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import {
   isEmbeddingStoreReady,
@@ -59,7 +59,7 @@ export async function indexBatch(kind: EmbeddableKind): Promise<IndexResult> {
   if (!(await isEmbeddingStoreReady())) return empty;
 
   const name = checkpointName(kind);
-  const checkpoint = await prisma.backfillCheckpoint.findUnique({
+  const checkpoint = await db.backfillCheckpoint.findUnique({
     where: { name },
     select: { cursor: true, processed: true },
   });
@@ -70,7 +70,7 @@ export async function indexBatch(kind: EmbeddableKind): Promise<IndexResult> {
     // End of the corpus: clear the cursor so the next run starts again from the
     // top and picks up everything edited since. The hash check makes that
     // cheap — a full pass over an unchanged corpus writes nothing.
-    await prisma.backfillCheckpoint.upsert({
+    await db.backfillCheckpoint.upsert({
       where: { name },
       create: { name, cursor: null, processed: 0, doneAt: new Date() },
       update: { cursor: null, doneAt: new Date() },
@@ -86,7 +86,7 @@ export async function indexBatch(kind: EmbeddableKind): Promise<IndexResult> {
     else if (result === 'unchanged') unchanged++;
   }
 
-  await prisma.backfillCheckpoint.upsert({
+  await db.backfillCheckpoint.upsert({
     where: { name },
     create: { name, cursor: rows.at(-1)!.id, processed: rows.length },
     update: { cursor: rows.at(-1)!.id, processed: { increment: rows.length }, doneAt: null },
@@ -111,7 +111,7 @@ async function loadBatch(
 
   switch (kind) {
     case 'rmhark': {
-      const rows = await prisma.rMHark.findMany({
+      const rows = await db.rMHark.findMany({
         where: { ...cursor, deletedAt: null, audience: 'PUBLIC' },
         select: { id: true, content: true },
         ...page,
@@ -119,7 +119,7 @@ async function loadBatch(
       return rows.map((r) => ({ id: r.id, text: r.content }));
     }
     case 'library': {
-      const rows = await prisma.libraryDocument.findMany({
+      const rows = await db.libraryDocument.findMany({
         where: cursor,
         select: { id: true, title: true, description: true },
         ...page,
@@ -127,7 +127,7 @@ async function loadBatch(
       return rows.map((r) => ({ id: r.id, text: `${r.title}\n${r.description ?? ''}` }));
     }
     case 'news': {
-      const rows = await prisma.newsArticle.findMany({
+      const rows = await db.newsArticle.findMany({
         where: cursor,
         select: { id: true, title: true, description: true },
         ...page,
@@ -135,7 +135,7 @@ async function loadBatch(
       return rows.map((r) => ({ id: r.id, text: `${r.title}\n${r.description}` }));
     }
     case 'blog': {
-      const rows = await prisma.blogPost.findMany({
+      const rows = await db.blogPost.findMany({
         where: { ...cursor, ...publishedLogWhere(new Date()) },
         select: { id: true, title: true, description: true },
         ...page,
@@ -143,7 +143,7 @@ async function loadBatch(
       return rows.map((r) => ({ id: r.id, text: `${r.title}\n${r.description}` }));
     }
     case 'build': {
-      const rows = await prisma.userBuild.findMany({
+      const rows = await db.userBuild.findMany({
         where: cursor,
         select: { id: true, title: true, description: true },
         ...page,

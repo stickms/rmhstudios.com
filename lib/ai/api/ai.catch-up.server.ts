@@ -18,7 +18,7 @@ import { catchUp } from '@/lib/ai/catch-up.server';
 /**
  * Ids on this platform are cuids (`c` + base36) with a UUID minority on newer
  * tables. Bounded and character-restricted so a malformed id is a 400 here
- * rather than a Prisma error deeper in.
+ * rather than a database error deeper in.
  */
 const idSchema = z
   .string()

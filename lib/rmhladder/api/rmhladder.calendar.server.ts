@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ownerOrCatalogJobWhere } from '@/lib/rmhladder/own-jobs';
 
 function icsDate(value: Date): string {
@@ -21,7 +21,7 @@ function icsText(value: string): string {
 // The description is fixed text or the job's own posting link: never `application.notes` (private to the member).
 export const route = apiRoute('/api/rmhladder/calendar', {
   GET: defineHandler({}, async ({ session }) => {
-    const applications = await prisma.ladderApplication.findMany({
+    const applications = await db.ladderApplication.findMany({
       where: { userId: session.user.id, job: ownerOrCatalogJobWhere(session.user.id) },
       include: { job: { include: { company: true } } },
     });

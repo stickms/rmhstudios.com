@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { DIFFICULTIES, INPUT_COOLDOWN_MS } from '@features/slice-it/engine/constants';
 import { chartHashOf } from '@features/slice-it/engine/editor/hash.server';
 import { uuidv7 } from '@features/slice-it/engine/editor/uuid';
@@ -47,7 +47,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/import-chart', {
       body: BodyZ,
     },
     async ({ params, userId, body }) => {
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: params.id },
         select: { id: true, uploadedBy: true },
       });
@@ -73,7 +73,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/import-chart', {
         throw error;
       }
 
-      const chart = await prisma.chart.create({
+      const chart = await db.chart.create({
         data: {
           id: uuidv7(),
           songId: song.id,

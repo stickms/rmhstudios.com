@@ -16,7 +16,7 @@
  *   - at most MAX_RUNS_PER_HOST_PER_HOUR submissions per host and MAX_VERIFY_BACKLOG waiting jobs;
  *   - the unique `runId` makes a replayed submission a no-op.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { VERIFY_COOP_QUEUE, type CoopRunJob } from './job';
 import { submitToVerifyQueue, type QueueSubmitOutcome } from './submit.server';
 import { persistVerifiedCoopRun, type PersistOutcome } from './persist.server';
@@ -34,7 +34,7 @@ export interface ProcessDeps {
 }
 
 const defaultDeps: ProcessDeps = {
-  recorded: async (runId) => (await prisma.altairMatch.findUnique({ where: { runId }, select: { id: true } })) !== null,
+  recorded: async (runId) => (await db.altairMatch.findUnique({ where: { runId }, select: { id: true } })) !== null,
   persist: persistVerifiedCoopRun,
   verify: verifyCoopRun,
 };

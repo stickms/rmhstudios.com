@@ -9,7 +9,7 @@
 import { randomInt } from 'node:crypto';
 import type { Db } from '@/lib/db';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit } from '@/lib/rate-limit';
 import { aiAvailable, gameMasterReply } from '@/lib/developer/ai.server';
 import type { ChatAccess } from '@/lib/chat-plus/access.server';
@@ -94,7 +94,7 @@ export async function runChatCommand(
       const { allowed } = rateLimit(access.id, { limit: 6, windowMs: 60_000, prefix: 'chat-gm' });
       if (!allowed) return bad('The Game Master needs a moment. Try again shortly.', 429);
       if (!aiAvailable()) return bad('The Game Master is not available right now.', 503);
-      const recent = await prisma.chatMessage.findMany({
+      const recent = await db.chatMessage.findMany({
         where: { chatId: access.id, deletedAt: null },
         orderBy: { createdAt: 'desc' },
         take: 8,

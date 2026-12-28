@@ -126,7 +126,7 @@ Consequences:
     registration order). Balatro is the first (`features/balatro/server/{p2p,queue}.ts`, hub state in `server/hub/`).
     The Dockerfile `server-builder` stage copies `features/` as well as `server/` and `lib/`.
   - The rate-limit rule map in `config.ts` doubles as the catalog of valid inbound events — add new events there.
-  - State: module-level in-memory `Map`s. Persistence (leaderboards, match results) via Prisma on completion.
+  - State: module-level in-memory `Map`s. Persistence (leaderboards, match results) via the database on completion.
 - **`rmhbox/`** — party-game lobby hub, port 7676, path `/rmhbox-ws/`. **Hard auth** (Better Auth session OR Discord
   Activity OAuth token; unlinked Discord users get transient `discord:<id>` identities).
   - Lobby FSM:
@@ -226,7 +226,7 @@ Consequences:
   `MEDSCHOOLS_SDN_INTERVIEWS_CRON`, expires after 1 h: summary-page interview reports, no model). The backfill has its
   own queue (spec section 8 names one shared backfill queue; this is a recorded deviation: its own cadence, budget share
   and host session) and no bootstrap trigger: the live tick queues it, after its own run, while
-  `sdnBackfillOwed(prisma, now, aiConfigured)` says it is owed, and a manual `runNow({ manual: true })` can too. Two
+  `sdnBackfillOwed(db, now, aiConfigured)` says it is owed, and a manual `runNow({ manual: true })` can too. Two
   polite hosts, each separate from the CycleTrack and Admit hosts: `SOURCES.SDN_FORUMS` (forums.studentdoctor.net,
   shared by live and backfill, the backfill taking the slower `backfillSpacingMs` session on it) and `SOURCES.SDN_WWW`
   (www.studentdoctor.net, interviews only). `MEDSCHOOLS_SDN_ENABLED=false` disables the three crons, the live tick's
@@ -255,7 +255,7 @@ Consequences:
   cap and AI-off pauses are benign and never back off). Per-run caps: `MEDSCHOOLS_SDN_MAX_LLM_CALLS` (40) and
   `MEDSCHOOLS_SDN_BACKFILL_MAX_LLM_CALLS` (150). With no `DEEPSEEK_API_KEY` AI is not configured: extraction stores
   nothing and keeps its cursors, the live tick queues no backfill, startup warns, and the interviews job still runs. The
-  real provider's `AiUsage` insert opens at most one extra connection through `lib/prisma.server`, inside the
+  real provider's `AiUsage` insert opens at most one extra connection through `lib/db.server`, inside the
   `DATABASE_POOL_SIZE=3` slack, so the compose value is unchanged. **AI cost.** (a) Extraction runs on `DEEPSEEK_FLASH`
   with thinking off, temperature 0. (b) The system message is byte-identical on every call
   (`systemFor(MEDSCHOOLS_EXTRACT)`: no date, school, cycle or count; all of that is in the user turn), so DeepSeek's
@@ -393,7 +393,7 @@ Consequences:
   `reflect-metadata.ts` (required by the Better Auth passkey plugin — do not remove), `security-headers.ts`
   (defense-in-depth response headers), `anon-html-cache.ts` (marks anonymous default-locale HTML on an audited path
   allowlist edge-cacheable, and authenticated HTML `private, no-cache` — never `no-store`, which would cost every
-  signed-in page its back/forward-cache eligibility), and `warmup.ts` (per-worker cold-start warmup: opens the Prisma
+  signed-in page its back/forward-cache eligibility), and `warmup.ts` (per-worker cold-start warmup: opens the database
   pool + primes the anon homepage feed/sidebar caches so the first request after a deploy/restart isn't cold).
 - **Metrics** — every Node process runs the `lib/perf/` collector (`process-metrics.ts`); each hub serves
   `GET /internal/metrics` (compose-network only, optional `INTERNAL_METRICS_TOKEN`), web workers and `jobs` publish to
@@ -403,7 +403,7 @@ Consequences:
   is the OOM killer) and forwards SIGTERM so the workers drain. It exists because Nitro's own node-cluster primary forks
   once and never replaces a worker: two deaths took the whole container down (2026-10-21). Tested by
   `server/__tests__/web-cluster.test.ts`.
-- **`shared/`** — `createLogger(service)` (structured JSON lines), `createServerPrismaClient(logger)`
+- **`shared/`** — `createLogger(service)` (structured JSON lines), `createServerDb(logger)`
   (Drizzle on a `pg` pool, `SERVER_DB_POOL_SIZE` default 5), `createRateLimiter(rules)` (per `socketId:event` sliding
   window), `session-auth.ts` (the ONE Better Auth session check — see Auth below), `redis-adapter.ts` (opt-in Socket.IO
   Redis adapter) and `redis-state.ts` (`connectStateRedis`: the one bounded boot-time connect to the `redis-state`

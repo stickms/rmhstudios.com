@@ -4,7 +4,7 @@ import { newFakeDb, type FakeDb } from './fake-study-db';
 // A deck's languages (s11-17) describe its cards, so only the owner sets them, a copy takes them along, and applying
 // the author's updates never changes them afterwards. A tag Listen cannot read is refused.
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   decks: [] as unknown[],
   cards: [] as unknown[],
   reviews: [] as unknown[],
@@ -19,10 +19,10 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => [] as string[] }));
 vi.mock('@/lib/rate-limit', () => ({ RATE_LIMIT_POLICIES: {}, rateLimit: vi.fn(async () => ({ allowed: true })) }));
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const prisma = makeStudyPrisma(db);
-  return { prisma: { ...prisma, $queryRaw: vi.fn(async () => [] as unknown[]) } };
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const db = makeStudyDb(tx);
+  return { db: { ...db, $queryRaw: vi.fn(async () => [] as unknown[]) } };
 });
 
 const { addCard, updateDeck } = await import('@/lib/study/deck-editor.server');
@@ -31,11 +31,11 @@ const { applyUpdates, deckUpdates } = await import('@/lib/study/deck-sync.server
 const { updateDeckBody } = await import('@/lib/study/decks-schema');
 const { DECK_LANGUAGE_TAGS } = await import('@/lib/study/listen');
 
-const deckOf = (id: string) => db.decks.find((d) => d.id === id)!;
+const deckOf = (id: string) => tx.decks.find((d) => d.id === id)!;
 
 beforeEach(async () => {
-  Object.assign(db, newFakeDb());
-  db.decks = [
+  Object.assign(tx, newFakeDb());
+  tx.decks = [
     {
       id: 'pub',
       userId: 'author',

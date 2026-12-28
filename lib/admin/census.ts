@@ -402,7 +402,7 @@ export function renderCensusMarkdown(census: Census, origin: string, baseline: C
     "- **Rows**: `n_live_tup`, the planner's estimate of live rows. Not a count.",
     '- **Writes**: rows inserted, updated and deleted since the statistics counters started (above).',
     '- **Index reads**: index scans since the counters started. Sequential scans are left out: a backup makes one per table.',
-    `- **Newest row**: the largest \`updatedAt\` or \`createdAt\`, read only where it is cheap (an index on the column, or a heap of at most ${Math.round(CENSUS_SCAN_MAX_BYTES / 1024)} kB). It dates the last insert (or, for \`updatedAt\`, the last change Prisma made); a delete never shows.`,
+    `- **Newest row**: the largest \`updatedAt\` or \`createdAt\`, read only where it is cheap (an index on the column, or a heap of at most ${Math.round(CENSUS_SCAN_MAX_BYTES / 1024)} kB). It dates the last insert (or, for \`updatedAt\`, the last change the database made); a delete never shows.`,
     '- **Autoanalyze**: when autovacuum last analysed the table, which it does only after enough rows changed.',
     `- **${census.quietDays} days**: \`active\`, \`quiet\` or \`unknown\`, with the sign it rests on (rule: \`tableQuiet\` in lib/admin/census.ts).`,
     '',

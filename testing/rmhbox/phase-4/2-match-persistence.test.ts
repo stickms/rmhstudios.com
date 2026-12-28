@@ -8,18 +8,18 @@
  * - Correctly computes win streaks
  * - Fire-and-forget: errors are logged but never thrown
  *
- * Uses a mock Prisma client for environment-agnostic testing.
+ * Uses a mock database client for environment-agnostic testing.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MOCK_USERS, createPlayer, createMockResults, createMockPrisma } from './setup';
-import type { MockPrismaClient } from './setup';
+import { MOCK_USERS, createPlayer, createMockResults, createMockDb } from './setup';
+import type { MockDb } from './setup';
 
-// Mock the prisma-client module
-let mockPrisma: MockPrismaClient;
+// Mock the db-client module
+let mockDb: MockDb;
 
-vi.mock('../../../server/rmhbox/prisma-client', () => ({
-  getPrismaClient: () => mockPrisma,
+vi.mock('../../../server/rmhbox/db-client', () => ({
+  getDb: () => mockDb,
 }));
 
 // Import after mocking
@@ -29,7 +29,7 @@ describe('Match-End Persistence (§2)', () => {
   let service: InstanceType<typeof LeaderboardService>;
 
   beforeEach(() => {
-    mockPrisma = createMockPrisma();
+    mockDb = createMockDb();
     service = new LeaderboardService();
     vi.clearAllMocks();
   });
@@ -44,19 +44,19 @@ describe('Match-End Persistence (§2)', () => {
     const results = createMockResults([alice, bob]);
 
     // Mock profile creation returns
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-test-1',
     });
-    mockPrisma.rMHboxProfile.findUnique.mockResolvedValue(null);
-    mockPrisma.rMHboxProfile.create.mockResolvedValue({
+    mockDb.rMHboxProfile.findUnique.mockResolvedValue(null);
+    mockDb.rMHboxProfile.create.mockResolvedValue({
       id: 'profile-1',
       userId: alice.userId,
     });
 
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
-    expect(mockPrisma.rMHboxMatch.create).toHaveBeenCalledTimes(1);
-    const createCall = mockPrisma.rMHboxMatch.create.mock.calls[0][0];
+    expect(mockDb.rMHboxMatch.create).toHaveBeenCalledTimes(1);
+    const createCall = mockDb.rMHboxMatch.create.mock.calls[0][0];
     expect(createCall.data.minigameId).toBe('rhyme-time');
     expect(createCall.data.lobbyId).toBe('LOBBY01');
     expect(createCall.data.playerCount).toBe(2);
@@ -72,11 +72,11 @@ describe('Match-End Persistence (§2)', () => {
     ]);
     const results = createMockResults([alice, bob]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-test-2',
     });
-    mockPrisma.rMHboxProfile.findUnique.mockResolvedValue(null);
-    mockPrisma.rMHboxProfile.create
+    mockDb.rMHboxProfile.findUnique.mockResolvedValue(null);
+    mockDb.rMHboxProfile.create
       .mockResolvedValueOnce({
         id: 'profile-alice',
         userId: alice.userId,
@@ -88,15 +88,15 @@ describe('Match-End Persistence (§2)', () => {
 
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
-    expect(mockPrisma.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(2);
+    expect(mockDb.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(2);
 
     // First player (winner) should have wasWinner = true
-    const firstCall = mockPrisma.rMHboxMatchPlayer.create.mock.calls[0][0];
+    const firstCall = mockDb.rMHboxMatchPlayer.create.mock.calls[0][0];
     expect(firstCall.data.wasWinner).toBe(true);
     expect(firstCall.data.rank).toBe(1);
 
     // Second player should have wasWinner = false
-    const secondCall = mockPrisma.rMHboxMatchPlayer.create.mock.calls[1][0];
+    const secondCall = mockDb.rMHboxMatchPlayer.create.mock.calls[1][0];
     expect(secondCall.data.wasWinner).toBe(false);
     expect(secondCall.data.rank).toBe(2);
   });
@@ -106,19 +106,19 @@ describe('Match-End Persistence (§2)', () => {
     const players = new Map([[alice.userId, alice]]);
     const results = createMockResults([alice]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-1',
     });
-    mockPrisma.rMHboxProfile.findUnique.mockResolvedValue(null);
-    mockPrisma.rMHboxProfile.create.mockResolvedValue({
+    mockDb.rMHboxProfile.findUnique.mockResolvedValue(null);
+    mockDb.rMHboxProfile.create.mockResolvedValue({
       id: 'profile-new',
       userId: alice.userId,
     });
 
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
-    expect(mockPrisma.rMHboxProfile.create).toHaveBeenCalledTimes(1);
-    const createData = mockPrisma.rMHboxProfile.create.mock.calls[0][0].data;
+    expect(mockDb.rMHboxProfile.create).toHaveBeenCalledTimes(1);
+    const createData = mockDb.rMHboxProfile.create.mock.calls[0][0].data;
     expect(createData.userId).toBe(alice.userId);
     expect(createData.totalGamesPlayed).toBe(1);
     expect(createData.totalWins).toBe(1); // Alice is rank 1
@@ -131,10 +131,10 @@ describe('Match-End Persistence (§2)', () => {
     const players = new Map([[bob.userId, bob]]);
     const results = createMockResults([bob]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-2',
     });
-    mockPrisma.rMHboxProfile.findMany.mockResolvedValue([
+    mockDb.rMHboxProfile.findMany.mockResolvedValue([
       {
         id: 'profile-bob',
         userId: bob.userId,
@@ -150,8 +150,8 @@ describe('Match-End Persistence (§2)', () => {
 
     await service.persistMatchResults('LOBBY01', 'category-crash', results, players, null);
 
-    expect(mockPrisma.rMHboxProfile.update).toHaveBeenCalledTimes(1);
-    const updateData = mockPrisma.rMHboxProfile.update.mock.calls[0][0].data;
+    expect(mockDb.rMHboxProfile.update).toHaveBeenCalledTimes(1);
+    const updateData = mockDb.rMHboxProfile.update.mock.calls[0][0].data;
     expect(updateData.totalGamesPlayed).toEqual({
       increment: 1,
     });
@@ -169,12 +169,12 @@ describe('Match-End Persistence (§2)', () => {
     ]);
     const results = createMockResults([alice, bob]); // Alice wins, Bob is 2nd
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-3',
     });
     // Profiles are read for the whole match in one query: Bob already has one
     // (with a streak), Alice does not, so she is simply absent from the result.
-    mockPrisma.rMHboxProfile.findMany.mockResolvedValue([
+    mockDb.rMHboxProfile.findMany.mockResolvedValue([
       {
         id: 'profile-bob',
         userId: bob.userId,
@@ -187,7 +187,7 @@ describe('Match-End Persistence (§2)', () => {
         bestWinStreak: 2,
       },
     ]);
-    mockPrisma.rMHboxProfile.create.mockResolvedValue({
+    mockDb.rMHboxProfile.create.mockResolvedValue({
       id: 'profile-alice',
       userId: alice.userId,
     });
@@ -195,7 +195,7 @@ describe('Match-End Persistence (§2)', () => {
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
     // Bob's win streak should be reset to 0
-    const bobUpdate = mockPrisma.rMHboxProfile.update.mock.calls[0][0].data;
+    const bobUpdate = mockDb.rMHboxProfile.update.mock.calls[0][0].data;
     expect(bobUpdate.currentWinStreak).toBe(0);
     expect(bobUpdate.bestWinStreak).toBe(2); // Best stays the same
   });
@@ -205,10 +205,10 @@ describe('Match-End Persistence (§2)', () => {
     const players = new Map([[alice.userId, alice]]);
     const results = createMockResults([alice]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-4',
     });
-    mockPrisma.rMHboxProfile.findMany.mockResolvedValue([
+    mockDb.rMHboxProfile.findMany.mockResolvedValue([
       {
         id: 'profile-alice',
         userId: alice.userId,
@@ -224,7 +224,7 @@ describe('Match-End Persistence (§2)', () => {
 
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
-    const updateData = mockPrisma.rMHboxProfile.update.mock.calls[0][0].data;
+    const updateData = mockDb.rMHboxProfile.update.mock.calls[0][0].data;
     expect(updateData.currentWinStreak).toBe(3); // 2 + 1
     expect(updateData.bestWinStreak).toBe(3); // max(3, 3) = 3
   });
@@ -234,10 +234,10 @@ describe('Match-End Persistence (§2)', () => {
     const players = new Map([[alice.userId, alice]]);
     const results = createMockResults([alice]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-5',
     });
-    mockPrisma.rMHboxProfile.findMany.mockResolvedValue([
+    mockDb.rMHboxProfile.findMany.mockResolvedValue([
       {
         id: 'profile-alice',
         userId: alice.userId,
@@ -253,7 +253,7 @@ describe('Match-End Persistence (§2)', () => {
 
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
-    const updateData = mockPrisma.rMHboxProfile.update.mock.calls[0][0].data;
+    const updateData = mockDb.rMHboxProfile.update.mock.calls[0][0].data;
     expect(updateData.currentWinStreak).toBe(4); // 3 + 1
     expect(updateData.bestWinStreak).toBe(4); // max(3, 4) = 4
   });
@@ -263,10 +263,10 @@ describe('Match-End Persistence (§2)', () => {
     const players = new Map([[alice.userId, alice]]);
     const results = createMockResults([alice]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-6',
     });
-    mockPrisma.rMHboxProfile.findMany.mockResolvedValue([
+    mockDb.rMHboxProfile.findMany.mockResolvedValue([
       {
         id: 'profile-alice',
         userId: alice.userId,
@@ -291,7 +291,7 @@ describe('Match-End Persistence (§2)', () => {
 
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
-    const updateData = mockPrisma.rMHboxProfile.update.mock.calls[0][0].data;
+    const updateData = mockDb.rMHboxProfile.update.mock.calls[0][0].data;
     const updatedStats = updateData.minigameStats['rhyme-time'];
     expect(updatedStats.gamesPlayed).toBe(2);
     expect(updatedStats.wins).toBe(2);
@@ -304,7 +304,7 @@ describe('Match-End Persistence (§2)', () => {
     const players = new Map([[alice.userId, alice]]);
     const results = createMockResults([alice]);
 
-    mockPrisma.rMHboxMatch.create.mockRejectedValue(new Error('DB connection failed'));
+    mockDb.rMHboxMatch.create.mockRejectedValue(new Error('DB connection failed'));
 
     // Should not throw
     await expect(service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null)).resolves.not.toThrow();
@@ -314,14 +314,14 @@ describe('Match-End Persistence (§2)', () => {
     const players = new Map<string, ReturnType<typeof createPlayer>>();
     const results = createMockResults([]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-empty',
     });
 
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
-    expect(mockPrisma.rMHboxMatch.create).toHaveBeenCalledTimes(1);
-    expect(mockPrisma.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(0);
+    expect(mockDb.rMHboxMatch.create).toHaveBeenCalledTimes(1);
+    expect(mockDb.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(0);
   });
 
   it('should skip players not found in the players map', async () => {
@@ -330,11 +330,11 @@ describe('Match-End Persistence (§2)', () => {
     // Results include bob who is NOT in the players map
     const results = createMockResults([alice, createPlayer(MOCK_USERS.bob)]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-skip',
     });
-    mockPrisma.rMHboxProfile.findUnique.mockResolvedValue(null);
-    mockPrisma.rMHboxProfile.create.mockResolvedValue({
+    mockDb.rMHboxProfile.findUnique.mockResolvedValue(null);
+    mockDb.rMHboxProfile.create.mockResolvedValue({
       id: 'profile-alice',
       userId: alice.userId,
     });
@@ -342,8 +342,8 @@ describe('Match-End Persistence (§2)', () => {
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
     // Only Alice should get a profile and match player record
-    expect(mockPrisma.rMHboxProfile.create).toHaveBeenCalledTimes(1);
-    expect(mockPrisma.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(1);
+    expect(mockDb.rMHboxProfile.create).toHaveBeenCalledTimes(1);
+    expect(mockDb.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(1);
   });
 
   it('should skip transient Discord identities, which have no user row', async () => {
@@ -359,11 +359,11 @@ describe('Match-End Persistence (§2)', () => {
     ]);
     const results = createMockResults([alice, guest]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-guest',
     });
-    mockPrisma.rMHboxProfile.findMany.mockResolvedValue([]);
-    mockPrisma.rMHboxProfile.create.mockResolvedValue({
+    mockDb.rMHboxProfile.findMany.mockResolvedValue([]);
+    mockDb.rMHboxProfile.create.mockResolvedValue({
       id: 'profile-alice',
       userId: alice.userId,
     });
@@ -372,11 +372,11 @@ describe('Match-End Persistence (§2)', () => {
 
     // The guest is never looked up or written — RMHboxProfile.userId is a
     // foreign key to User, so a `discord:` id would raise P2003.
-    const lookup = mockPrisma.rMHboxProfile.findMany.mock.calls[0][0];
+    const lookup = mockDb.rMHboxProfile.findMany.mock.calls[0][0];
     expect(lookup.where.userId.in).toEqual([alice.userId]);
-    expect(mockPrisma.rMHboxProfile.create).toHaveBeenCalledTimes(1);
-    expect(mockPrisma.rMHboxProfile.create.mock.calls[0][0].data.userId).toBe(alice.userId);
-    expect(mockPrisma.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(1);
+    expect(mockDb.rMHboxProfile.create).toHaveBeenCalledTimes(1);
+    expect(mockDb.rMHboxProfile.create.mock.calls[0][0].data.userId).toBe(alice.userId);
+    expect(mockDb.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(1);
   });
 
   it('should still persist the other players when one player write fails', async () => {
@@ -388,11 +388,11 @@ describe('Match-End Persistence (§2)', () => {
     ]);
     const results = createMockResults([alice, bob]);
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-partial',
     });
-    mockPrisma.rMHboxProfile.findMany.mockResolvedValue([]);
-    mockPrisma.rMHboxProfile.create.mockRejectedValueOnce(new Error('deleted account')).mockResolvedValueOnce({
+    mockDb.rMHboxProfile.findMany.mockResolvedValue([]);
+    mockDb.rMHboxProfile.create.mockRejectedValueOnce(new Error('deleted account')).mockResolvedValueOnce({
       id: 'profile-bob',
       userId: bob.userId,
     });
@@ -400,8 +400,8 @@ describe('Match-End Persistence (§2)', () => {
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, null);
 
     // Alice's failure must not take Bob's row down with it.
-    expect(mockPrisma.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(1);
-    expect(mockPrisma.rMHboxMatchPlayer.create.mock.calls[0][0].data.userId).toBe(bob.userId);
+    expect(mockDb.rMHboxMatchPlayer.create).toHaveBeenCalledTimes(1);
+    expect(mockDb.rMHboxMatchPlayer.create.mock.calls[0][0].data.userId).toBe(bob.userId);
   });
 
   it('should store gameLog when provided', async () => {
@@ -420,18 +420,18 @@ describe('Match-End Persistence (§2)', () => {
       ],
     };
 
-    mockPrisma.rMHboxMatch.create.mockResolvedValue({
+    mockDb.rMHboxMatch.create.mockResolvedValue({
       id: 'match-log',
     });
-    mockPrisma.rMHboxProfile.findUnique.mockResolvedValue(null);
-    mockPrisma.rMHboxProfile.create.mockResolvedValue({
+    mockDb.rMHboxProfile.findUnique.mockResolvedValue(null);
+    mockDb.rMHboxProfile.create.mockResolvedValue({
       id: 'profile-alice',
       userId: alice.userId,
     });
 
     await service.persistMatchResults('LOBBY01', 'rhyme-time', results, players, gameLog);
 
-    const createData = mockPrisma.rMHboxMatch.create.mock.calls[0][0].data;
+    const createData = mockDb.rMHboxMatch.create.mock.calls[0][0].data;
     expect(createData.gameLog).toEqual(gameLog);
   });
 });

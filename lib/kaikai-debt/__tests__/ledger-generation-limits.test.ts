@@ -33,7 +33,7 @@ vi.mock('@/lib/kaikai-debt/ai.server', () => ({
   generateReceipts: h.generateReceipts,
   isAiConfigured: () => true,
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const entries = {
     findMany: async () => [],
     count: async () => 0,
@@ -53,7 +53,7 @@ vi.mock('@/lib/prisma.server', () => {
     aiUsage: { count: async () => h.modelCalls },
   };
   return {
-    prisma: {
+    db: {
       kaikaiDebtEntry: entries,
       $queryRaw: async () => [{}],
       $transaction: async (fn: (t: typeof tx) => unknown) => {

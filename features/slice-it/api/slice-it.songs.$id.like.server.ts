@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/slice-it/engine/slice-it.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Like / unlike a song.
@@ -22,7 +22,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/like', {
     async ({ params, userId }) => {
       const { id } = params;
 
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id },
         select: { id: true, isPublic: true, uploadedBy: true },
       });
@@ -32,17 +32,17 @@ export const route = apiRoute('/api/slice-it/songs/$id/like', {
 
       let liked: boolean;
       try {
-        await prisma.songLike.create({ data: { songId: id, userId } });
+        await db.songLike.create({ data: { songId: id, userId } });
         liked = true;
       } catch {
         // Already liked — the unique constraint said so. Toggle it off.
-        const removed = await prisma.songLike.deleteMany({ where: { songId: id, userId } });
+        const removed = await db.songLike.deleteMany({ where: { songId: id, userId } });
         // `deleteMany` returning zero means the create failed for some
         // other reason; report the state rather than guessing at it.
         liked = removed.count === 0;
       }
 
-      const likeCount = await prisma.songLike.count({ where: { songId: id } });
+      const likeCount = await db.songLike.count({ where: { songId: id } });
       return Response.json({ success: true, liked, likeCount });
     },
   ),

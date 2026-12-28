@@ -11,7 +11,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -32,8 +32,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -42,7 +42,7 @@ import { exportRmhTubeStats } from '@/lib/rmhtube/stats.server';
 describe('anonymizeAccount (RMHTube watch statistics)', () => {
   it('deletes the account’s counters and per-day minutes', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     for (const m of ['rmhTubeUserStats', 'rmhTubeWatchDay']) {
       const op = tx.find((o) => o.model === m && o.method === 'deleteMany');
       expect(op, m).toBeDefined();

@@ -8,7 +8,7 @@
 
 import { refusalBody } from '@/lib/errors/codes';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getChatAccess } from '@/lib/chat-plus/access.server';
 import {
   FOLDER_NAME_MAX,
@@ -30,7 +30,7 @@ export interface FolderView {
 }
 
 export async function listFolders(userId: string): Promise<FolderView[]> {
-  const folders = await prisma.chatFolder.findMany({
+  const folders = await db.chatFolder.findMany({
     where: { userId },
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     take: MAX_FOLDERS,
@@ -53,11 +53,11 @@ export type FolderOpResult<T = FolderView> =
   { ok: true; value: T } | { ok: false; status: number; error: string };
 
 export async function createFolder(userId: string, name: string): Promise<FolderOpResult> {
-  const count = await prisma.chatFolder.count({ where: { userId } });
+  const count = await db.chatFolder.count({ where: { userId } });
   if (count >= MAX_FOLDERS) {
     return { ok: false, status: 409, ...refusalBody('CHAT_FOLDER_LIMIT', { max: MAX_FOLDERS }) };
   }
-  const f = await prisma.chatFolder.create({
+  const f = await db.chatFolder.create({
     data: { userId, name, position: count },
     select: { id: true, name: true, position: true },
   });
@@ -69,14 +69,14 @@ export async function renameFolder(
   id: string,
   name: string,
 ): Promise<FolderOpResult<{ id: string; name: string }>> {
-  const res = await prisma.chatFolder.updateMany({ where: { id, userId }, data: { name } });
+  const res = await db.chatFolder.updateMany({ where: { id, userId }, data: { name } });
   return res.count
     ? { ok: true, value: { id, name } }
     : { ok: false, status: 404, ...refusalBody('CHAT_FOLDER_NOT_FOUND') };
 }
 
 export async function deleteFolder(userId: string, id: string): Promise<boolean> {
-  const res = await prisma.chatFolder.deleteMany({ where: { id, userId } });
+  const res = await db.chatFolder.deleteMany({ where: { id, userId } });
   return res.count > 0;
 }
 
@@ -87,7 +87,7 @@ export async function setFolderMembership(
   chat: { kind: 'dm' | 'group'; id: string },
   member: boolean,
 ): Promise<FolderOpResult<{ scopeKey: string; member: boolean }>> {
-  const folder = await prisma.chatFolder.findFirst({
+  const folder = await db.chatFolder.findFirst({
     where: { id: folderId, userId },
     select: { id: true },
   });
@@ -95,17 +95,17 @@ export async function setFolderMembership(
   const scopeKey = scopeKeyOf(chat.kind, chat.id);
 
   if (!member) {
-    await prisma.chatFolderItem.deleteMany({ where: { folderId, scopeKey } });
+    await db.chatFolderItem.deleteMany({ where: { folderId, scopeKey } });
     return { ok: true, value: { scopeKey, member } };
   }
   if (!(await getChatAccess(chat.kind, chat.id, userId))) {
     return { ok: false, status: 404, ...refusalBody('CHAT_NOT_FOUND') };
   }
-  const count = await prisma.chatFolderItem.count({ where: { folderId } });
+  const count = await db.chatFolderItem.count({ where: { folderId } });
   if (count >= MAX_FOLDER_CHATS) {
     return { ok: false, status: 409, ...refusalBody('CHAT_FOLDER_FULL') };
   }
-  await prisma.chatFolderItem.upsert({
+  await db.chatFolderItem.upsert({
     where: { folderId_scopeKey: { folderId, scopeKey } },
     create: { folderId, scopeKey },
     update: {},
@@ -119,7 +119,7 @@ export async function folderChatIds(
   folderId: string,
   kind: 'dm' | 'group',
 ): Promise<string[] | null> {
-  const folder = await prisma.chatFolder.findFirst({
+  const folder = await db.chatFolder.findFirst({
     where: { id: folderId, userId },
     select: {
       items: {

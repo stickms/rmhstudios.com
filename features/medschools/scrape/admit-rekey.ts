@@ -16,7 +16,7 @@
  * that would stop them refilling. Concurrent callers in one process share one attempt.
  */
 import { brief, closeStaleRuns } from './run-support';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export const ADMIT_REKEY_JOB = 'admit-rekey';
 
@@ -24,37 +24,37 @@ const done = new WeakSet<object>();
 const attempts = new WeakMap<object, Promise<boolean>>();
 
 /** True when the re-key is done (now or earlier); false when it failed, and the caller must not write events. */
-export function ensureAdmitRekey(prisma: MedPrisma, log: Logger, now: () => Date): Promise<boolean> {
-  if (done.has(prisma)) return Promise.resolve(true);
-  const running = attempts.get(prisma);
+export function ensureAdmitRekey(db: MedDb, log: Logger, now: () => Date): Promise<boolean> {
+  if (done.has(db)) return Promise.resolve(true);
+  const running = attempts.get(db);
   if (running) return running;
-  const attempt = rekeyOnce(prisma, log, now).then(
+  const attempt = rekeyOnce(db, log, now).then(
     (ok) => {
-      attempts.delete(prisma);
-      if (ok) done.add(prisma);
+      attempts.delete(db);
+      if (ok) done.add(db);
       return ok;
     },
     (e: unknown) => {
-      attempts.delete(prisma);
+      attempts.delete(db);
       log.error(`admit-rekey: unexpected failure: ${brief(e)}`);
       return false;
     },
   );
-  attempts.set(prisma, attempt);
+  attempts.set(db, attempt);
   return attempt;
 }
 
-async function rekeyOnce(prisma: MedPrisma, log: Logger, now: () => Date): Promise<boolean> {
-  const flag = await prisma.medSourceRun.findFirst({
+async function rekeyOnce(db: MedDb, log: Logger, now: () => Date): Promise<boolean> {
+  const flag = await db.medSourceRun.findFirst({
     where: { source: 'ADMIT', job: ADMIT_REKEY_JOB, status: 'OK' },
   });
   if (flag) return true;
-  await closeStaleRuns(prisma, 'ADMIT', ADMIT_REKEY_JOB, now, log);
-  const run = await prisma.medSourceRun.create({
+  await closeStaleRuns(db, 'ADMIT', ADMIT_REKEY_JOB, now, log);
+  const run = await db.medSourceRun.create({
     data: { source: 'ADMIT', job: ADMIT_REKEY_JOB, trigger: 'BOOTSTRAP', status: 'RUNNING' },
   });
   try {
-    const { events, cells, members, threads } = await prisma.$transaction(async (tx) => {
+    const { events, cells, members, threads } = await db.$transaction(async (tx) => {
       const events = await tx.medCycleEvent.deleteMany({ where: { source: 'ADMIT' } });
       const cells = await tx.medCycleCount.deleteMany({ where: { source: 'ADMIT' } });
       const members = await tx.medAdmitMember.deleteMany({ where: {} });
@@ -81,7 +81,7 @@ async function rekeyOnce(prisma: MedPrisma, log: Logger, now: () => Date): Promi
   } catch (e) {
     const error = brief(e);
     log.error(`admit-rekey: failed, Admit event jobs will not write until it succeeds: ${error}`);
-    await prisma.medSourceRun
+    await db.medSourceRun
       .update({ where: { id: run.id }, data: { status: 'FAILED', finishedAt: now(), error } })
       .catch(() => undefined);
     return false;

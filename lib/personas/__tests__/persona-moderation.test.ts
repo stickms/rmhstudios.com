@@ -11,8 +11,8 @@ const h = vi.hoisted(() => ({ personas: [] as Row[], listWhere: null as Row | nu
 
 const matches = (row: Row, where: Row): boolean => Object.entries(where).every(([k, v]) => row[k] === v);
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     aiPersona: {
       findUnique: vi.fn(async ({ where }: { where: Row }) => h.personas.find((r) => matches(r, where)) ?? null),
       findMany: vi.fn(async ({ where }: { where: Row }) => {

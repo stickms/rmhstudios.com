@@ -1,6 +1,6 @@
 /**
  * Community oversight for admins (sprint 10 17) — the pure half: filters, thresholds, the shapes both the server and
- * the page read. Client-safe: no Prisma, no zod. The server half is `communities.server.ts`.
+ * the page read. Client-safe: no database, no zod. The server half is `communities.server.ts`.
  *
  * The list answers "which communities need an admin's attention": open reports on their posts, moderators who have
  * gone quiet, and sudden growth. The one action is to take a community out of discovery (and back), with a reason the

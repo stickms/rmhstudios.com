@@ -10,7 +10,7 @@
  * engine's shape (`lib/quests/engine.server.ts`) so the two systems read alike.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { streakKey } from '@/lib/streaks/kinds';
 import { creditCoins } from '@/lib/economy/ledger.server';
 import { writeQuestProgress } from '@/lib/quests/engine.server';
@@ -106,7 +106,7 @@ async function touchArcadeStreak(userId: string): Promise<void> {
   const today = arcadeDayKey();
   const yesterday = arcadeDayKey(new Date(Date.now() - 86_400_000));
   const where = streakKey(userId, 'arcade');
-  const existing = await prisma.streak.findUnique({
+  const existing = await db.streak.findUnique({
     where,
     select: { current: true, longest: true, lastDay: true },
   });
@@ -117,7 +117,7 @@ async function touchArcadeStreak(userId: string): Promise<void> {
   const now = new Date();
   if (!existing) {
     // A concurrent first touch loses the create race and changes nothing.
-    await prisma.streak.upsert({
+    await db.streak.upsert({
       where,
       create: { userId, kind: 'arcade', current, longest, lastDay: today, lastCheckIn: now, totalDays: 1 },
       update: {},
@@ -125,7 +125,7 @@ async function touchArcadeStreak(userId: string): Promise<void> {
     return;
   }
   // Guarded on the day so two concurrent completions book the day once.
-  await prisma.streak.updateMany({
+  await db.streak.updateMany({
     where: { userId, kind: 'arcade', NOT: { lastDay: today } },
     data: { current, longest, lastDay: today, lastCheckIn: now, totalDays: { increment: 1 } },
   });
@@ -142,7 +142,7 @@ export async function reportGameResult(userId: string, payload: GameResultPayloa
     const matching = challengesForDay(dayKey).filter((c) => c.game === payload.game);
     if (matching.length === 0) return;
 
-    const rows = await prisma.userQuest.findMany({
+    const rows = await db.userQuest.findMany({
       where: { userId, periodKey: dayKey, questId: { in: matching.map((c) => c.id) } },
       select: { questId: true, progress: true, completed: true },
     });
@@ -174,11 +174,11 @@ export async function getArcadeState(userId: string): Promise<ArcadeState> {
   const challenges = challengesForDay(dayKey);
 
   const [rows, streak] = await Promise.all([
-    prisma.userQuest.findMany({
+    db.userQuest.findMany({
       where: { userId, periodKey: dayKey, questId: { in: challenges.map((c) => c.id) } },
       select: { questId: true, progress: true, completed: true, claimed: true },
     }),
-    prisma.streak.findUnique({
+    db.streak.findUnique({
       where: streakKey(userId, 'arcade'),
       select: { current: true, longest: true },
     }),
@@ -216,7 +216,7 @@ export async function claimArcadeChallenge(
 
   // Flip and coin credit commit together (see `claimQuest`): a failed credit
   // no longer leaves the challenge claimed with nothing paid.
-  const claimed = await prisma.$transaction(async (tx) => {
+  const claimed = await db.$transaction(async (tx) => {
     const claim = await tx.userQuest.updateMany({
       where: { userId, questId: challengeId, periodKey: dayKey, completed: true, claimed: false },
       data: { claimed: true },

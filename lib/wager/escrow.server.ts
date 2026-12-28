@@ -16,7 +16,7 @@ import { assertNoRecoveryHoldOn } from '@/lib/economy/recovery-hold-core';
 // freshly-committed balance and its `count` comes back 0 — no row locks needed.
 //
 // Every helper takes a transaction client (`Db.Tx`) and MUST
-// be called inside a `prisma.$transaction(async (tx) => { ... })` so the debit,
+// be called inside a `db.$transaction(async (tx) => { ... })` so the debit,
 // the counterparty credit, and the ledger row commit together or not at all.
 
 export type Tx = Db.Tx;

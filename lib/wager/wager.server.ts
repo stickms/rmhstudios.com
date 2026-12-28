@@ -1,7 +1,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import { pageSize } from '@/lib/pagination';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
 import { holdEscrow, settleEscrow, type EscrowCredit } from '@/lib/economy/escrow-core';
@@ -98,7 +98,7 @@ export async function createWager(
     opponentId?: string | null;
     expiresInMs?: number;
   },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<SerializedWager> {
   const game = getWagerGame(opts.gameId);
   if (!game) throw new WagerError('Game is not wager-eligible', 'INELIGIBLE_GAME', 400);
@@ -107,7 +107,7 @@ export async function createWager(
   }
 
   if (opts.opponentId) {
-    const opponent = await db.user.findUnique({
+    const opponent = await client.user.findUnique({
       where: { id: opts.opponentId },
       select: { id: true },
     });
@@ -117,7 +117,7 @@ export async function createWager(
   const expiresAt = new Date(Date.now() + (opts.expiresInMs ?? WAGER_DEFAULT_EXPIRY_MS));
 
   try {
-    const row = await db.$transaction(async (tx) => {
+    const row = await client.$transaction(async (tx) => {
       const created = await tx.wagerMatch.create({
         data: {
           gameId: opts.gameId,
@@ -154,7 +154,7 @@ export async function createWager(
       }).catch(() => {});
     }
 
-    const full = await db.wagerMatch.findUnique({ where: { id: row.id }, include: INCLUDE });
+    const full = await client.wagerMatch.findUnique({ where: { id: row.id }, include: INCLUDE });
     return serializeWager(full as WagerRow, opts.challengerId);
   } catch (err) {
     if (err instanceof EscrowError && err.code === 'INSUFFICIENT_COINS') {
@@ -168,10 +168,10 @@ export async function createWager(
 
 export async function acceptWager(
   opts: { matchId: string; userId: string },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<SerializedWager> {
   try {
-    await db.$transaction(async (tx) => {
+    await client.$transaction(async (tx) => {
       const match = await tx.wagerMatch.findUnique({ where: { id: opts.matchId } });
       if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
       if (match.status !== 'OPEN') {
@@ -216,7 +216,7 @@ export async function acceptWager(
     throw err;
   }
 
-  const full = await db.wagerMatch.findUnique({ where: { id: opts.matchId }, include: INCLUDE });
+  const full = await client.wagerMatch.findUnique({ where: { id: opts.matchId }, include: INCLUDE });
   const wager = serializeWager(full as WagerRow, opts.userId);
   void createNotification({
     userId: wager.challenger!.id,
@@ -287,12 +287,12 @@ async function refundAndCloseTx(
 }
 
 async function refundAndClose(
-  db: DbHandle,
+  client: DbHandle,
   matchId: string,
   finalStatus: 'CANCELLED' | 'EXPIRED',
 ): Promise<WagerMatch['status'] | null> {
   // Cancel and expiry only ever close a challenge nobody accepted.
-  return db.$transaction((tx) =>
+  return client.$transaction((tx) =>
     refundAndCloseTx(tx, matchId, finalStatus, ['OPEN'], {
       note: `Wager ${finalStatus.toLowerCase()} refund`,
     }),
@@ -301,9 +301,9 @@ async function refundAndClose(
 
 export async function cancelWager(
   opts: { matchId: string; userId: string },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<void> {
-  const match = await db.wagerMatch.findUnique({ where: { id: opts.matchId } });
+  const match = await client.wagerMatch.findUnique({ where: { id: opts.matchId } });
   if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
   if (match.status !== 'OPEN') {
     throw new WagerError('Only an open challenge can be cancelled', 'NOT_OPEN', 409);
@@ -314,7 +314,7 @@ export async function cancelWager(
   if (!isChallenger && !isNamedOpponent) {
     throw new WagerError('Not your challenge', 'FORBIDDEN', 403);
   }
-  const closedFrom = await refundAndClose(db, opts.matchId, 'CANCELLED');
+  const closedFrom = await refundAndClose(client, opts.matchId, 'CANCELLED');
   if (closedFrom == null) {
     // Accepted (or otherwise moved) between the check above and the CAS.
     throw new WagerError('Only an open challenge can be cancelled', 'NOT_OPEN', 409);
@@ -322,8 +322,8 @@ export async function cancelWager(
 }
 
 /** Sweep expired-but-unaccepted challenges (called opportunistically on reads). */
-export async function expireStaleWagers(db: DbHandle = prisma, limit = 25): Promise<number> {
-  const stale = await db.wagerMatch.findMany({
+export async function expireStaleWagers(client: DbHandle = db, limit = 25): Promise<number> {
+  const stale = await client.wagerMatch.findMany({
     where: { status: 'OPEN', expiresAt: { lte: new Date() } },
     select: { id: true },
     take: limit,
@@ -331,7 +331,7 @@ export async function expireStaleWagers(db: DbHandle = prisma, limit = 25): Prom
   let n = 0;
   for (const { id } of stale) {
     try {
-      if (await refundAndClose(db, id, 'EXPIRED')) n++;
+      if (await refundAndClose(client, id, 'EXPIRED')) n++;
     } catch {
       // best-effort; skip on contention
     }
@@ -348,9 +348,9 @@ export async function expireStaleWagers(db: DbHandle = prisma, limit = 25): Prom
  */
 export async function settleWager(
   opts: { matchId: string; winnerId: string; source: ResultSource },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<{ settled: boolean; payout: number }> {
-  const result = await db.$transaction(async (tx) => {
+  const result = await client.$transaction(async (tx) => {
     const match = await tx.wagerMatch.findUnique({ where: { id: opts.matchId } });
     if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
     if (match.status === 'SETTLED') return { settled: false, payout: 0 };
@@ -417,9 +417,9 @@ export async function settleWager(
  */
 export async function reportWagerResult(
   opts: { matchId: string; userId: string; winnerId: string },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<{ status: 'recorded' | 'settled' | 'disputed' }> {
-  const match = await db.wagerMatch.findUnique({ where: { id: opts.matchId } });
+  const match = await client.wagerMatch.findUnique({ where: { id: opts.matchId } });
   if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
   if (match.status !== 'ACCEPTED' && match.status !== 'LIVE') {
     throw new WagerError('This match cannot be reported right now', 'NOT_REPORTABLE', 409);
@@ -436,7 +436,7 @@ export async function reportWagerResult(
 
   // Conditional on the match still being reportable: a blind write here could
   // flip a SETTLED/CANCELLED/DISPUTED match back to LIVE.
-  const recorded = await db.wagerMatch.updateMany({
+  const recorded = await client.wagerMatch.updateMany({
     where: { id: opts.matchId, status: { in: ['ACCEPTED', 'LIVE'] } },
     data: isChallenger
       ? { challengerReportedWinnerId: opts.winnerId, status: 'LIVE' }
@@ -446,16 +446,16 @@ export async function reportWagerResult(
     throw new WagerError('This match cannot be reported right now', 'NOT_REPORTABLE', 409);
   }
 
-  const fresh = await db.wagerMatch.findUnique({ where: { id: opts.matchId } });
+  const fresh = await client.wagerMatch.findUnique({ where: { id: opts.matchId } });
   if (!fresh) throw new WagerError('Match not found', 'NOT_FOUND', 404);
   const a = fresh.challengerReportedWinnerId;
   const b = fresh.opponentReportedWinnerId;
   if (a && b) {
     if (a === b) {
-      await settleWager({ matchId: opts.matchId, winnerId: a, source: 'agreement' }, db);
+      await settleWager({ matchId: opts.matchId, winnerId: a, source: 'agreement' }, client);
       return { status: 'settled' };
     }
-    await db.wagerMatch.updateMany({
+    await client.wagerMatch.updateMany({
       where: { id: opts.matchId, status: 'LIVE' },
       data: { status: 'DISPUTED' },
     });
@@ -467,18 +467,18 @@ export async function reportWagerResult(
 /** Admin adjudication: force a winner, or void (`winnerId: null`) → refund. */
 export async function adjudicateWager(
   opts: { matchId: string; winnerId: string | null; adminId: string; note?: string },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<{ status: 'settled' | 'voided' }> {
-  const match = await db.wagerMatch.findUnique({ where: { id: opts.matchId } });
+  const match = await client.wagerMatch.findUnique({ where: { id: opts.matchId } });
   if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
   if (opts.note) {
-    await db.wagerMatch.update({ where: { id: opts.matchId }, data: { adminNote: opts.note } });
+    await client.wagerMatch.update({ where: { id: opts.matchId }, data: { adminNote: opts.note } });
   }
   if (opts.winnerId == null) {
     // Void: refund exactly the stakes in escrow (the opponent's only once the
     // match left OPEN). EXPIRED/CANCELLED/SETTLED already gave the pot back or
     // paid it out, so voiding them is a no-op rather than a second refund.
-    await db.$transaction((tx) =>
+    await client.$transaction((tx) =>
       refundAndCloseTx(tx, opts.matchId, 'CANCELLED', ['OPEN', 'ACCEPTED', 'LIVE', 'DISPUTED'], {
         resultSource: 'admin',
         note: 'Wager voided refund',
@@ -486,7 +486,7 @@ export async function adjudicateWager(
     );
     return { status: 'voided' };
   }
-  await settleWager({ matchId: opts.matchId, winnerId: opts.winnerId, source: 'admin' }, db);
+  await settleWager({ matchId: opts.matchId, winnerId: opts.winnerId, source: 'admin' }, client);
   return { status: 'settled' };
 }
 
@@ -496,16 +496,16 @@ export async function adjudicateWager(
  */
 export async function settleWagerByGameSession(
   opts: { gameSessionRef: string; winnerId: string },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<{ settled: boolean }> {
-  const match = await db.wagerMatch.findFirst({
+  const match = await client.wagerMatch.findFirst({
     where: { gameSessionRef: opts.gameSessionRef, status: { in: ['ACCEPTED', 'LIVE'] } },
     select: { id: true },
   });
   if (!match) return { settled: false };
   const res = await settleWager(
     { matchId: match.id, winnerId: opts.winnerId, source: 'authoritative' },
-    db,
+    client,
   );
   return { settled: res.settled };
 }
@@ -513,16 +513,16 @@ export async function settleWagerByGameSession(
 /** Attach a hub session ref to a match so the authoritative report can find it. */
 export async function linkWagerSession(
   opts: { matchId: string; userId: string; gameSessionRef: string },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<void> {
-  const match = await db.wagerMatch.findUnique({ where: { id: opts.matchId } });
+  const match = await client.wagerMatch.findUnique({ where: { id: opts.matchId } });
   if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
   if (match.challengerId !== opts.userId && match.opponentId !== opts.userId) {
     throw new WagerError('Only participants can link a session', 'FORBIDDEN', 403);
   }
   // Only a match with both stakes in escrow can go LIVE; never revive a
   // settled/cancelled/expired/disputed one.
-  const linked = await db.wagerMatch.updateMany({
+  const linked = await client.wagerMatch.updateMany({
     where: { id: opts.matchId, status: { in: ['ACCEPTED', 'LIVE'] } },
     data: { gameSessionRef: opts.gameSessionRef, status: 'LIVE' },
   });
@@ -536,16 +536,16 @@ export async function linkWagerSession(
 export async function getWager(
   matchId: string,
   viewerId?: string | null,
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<SerializedWager | null> {
-  const row = await db.wagerMatch.findUnique({ where: { id: matchId }, include: INCLUDE });
+  const row = await client.wagerMatch.findUnique({ where: { id: matchId }, include: INCLUDE });
   if (!row) return null;
   return serializeWager(row as WagerRow, viewerId);
 }
 
 export async function listWagers(
   opts: { viewerId?: string | null; filter: 'open' | 'mine'; gameId?: string; take?: number },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<SerializedWager[]> {
   const take = pageSize(opts.take, 30, 60);
   const where =
@@ -558,7 +558,7 @@ export async function listWagers(
           opponentId: null,
           ...(opts.gameId ? { gameId: opts.gameId } : {}),
         };
-  const rows = await db.wagerMatch.findMany({
+  const rows = await client.wagerMatch.findMany({
     where,
     include: INCLUDE,
     orderBy: { createdAt: 'desc' },

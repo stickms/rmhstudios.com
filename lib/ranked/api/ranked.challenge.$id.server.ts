@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { actOnRankedChallengeApi } from '@/lib/ranked/ranked.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { applyChallengeResult } from '@/lib/ranked/engine.server';
@@ -41,7 +41,7 @@ export const route = apiRoute('/api/ranked/challenge/$id', {
       const perUser = rateLimit(userId, { limit: 30, windowMs: 60_000, prefix: 'ranked-act-user' });
       if (!perUser.allowed) return Response.json({ error: 'Too many requests' }, { status: 429 });
 
-      const challenge = await prisma.rankedChallenge.findUnique({ where: { id: params.id } });
+      const challenge = await db.rankedChallenge.findUnique({ where: { id: params.id } });
       if (!challenge) return Response.json({ error: 'Not found' }, { status: 404 });
 
       const isOpponent = challenge.opponentId === userId;
@@ -59,7 +59,7 @@ export const route = apiRoute('/api/ranked/challenge/$id', {
           return Response.json({ error: 'Already responded' }, { status: 409 });
         // CAS on 'pending': a double-tap or accept-vs-decline race cannot
         // flip an already-answered (or already-reported) challenge.
-        const responded = await prisma.rankedChallenge.updateMany({
+        const responded = await db.rankedChallenge.updateMany({
           where: { id: challenge.id, status: 'pending' },
           data: {
             status: body.action === 'accept' ? 'accepted' : 'declined',
@@ -87,7 +87,7 @@ export const route = apiRoute('/api/ranked/challenge/$id', {
       // NOTE: this still trusts a single reporter ("first report wins"); true
       // integrity requires two-sided confirmation or server-authoritative match
       // results — tracked as a follow-up.
-      const claimed = await prisma.rankedChallenge.updateMany({
+      const claimed = await db.rankedChallenge.updateMany({
         where: { id: challenge.id, status: 'accepted' },
         data: { status: 'done', winnerId, resolvedAt: new Date() },
       });
@@ -96,7 +96,7 @@ export const route = apiRoute('/api/ranked/challenge/$id', {
       }
 
       // Pair cap: results this pair already settled in this game today, either way round, this one excluded.
-      const recent = await prisma.rankedChallenge.count({
+      const recent = await db.rankedChallenge.count({
         where: {
           id: { not: challenge.id },
           game: challenge.game,

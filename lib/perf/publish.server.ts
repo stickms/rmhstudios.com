@@ -49,13 +49,13 @@ export function startPerfPublisher(service: string): void {
 }
 
 /**
- * Expose the Prisma pools as gauges (`db.pool.*`, `db.replica.pool.*`).
+ * Expose the database pools as gauges (`db.pool.*`, `db.replica.pool.*`).
  *
- * `lib/prisma.server.ts` throws at import when DATABASE_URL is unset, so it is
+ * `lib/db.server.ts` throws at import when DATABASE_URL is unset, so it is
  * loaded lazily and a failure is swallowed — gauges are simply absent.
  */
-export function registerPrismaPoolGauges(): void {
-  void import('../prisma.server')
+export function registerPoolGauges(): void {
+  void import('../db.server')
     .then(({ dbPoolStats }) => {
       for (const field of ['total', 'idle', 'waiting', 'max'] as const) {
         setGauge(`db.pool.${field}`, () => dbPoolStats().primary?.[field]);

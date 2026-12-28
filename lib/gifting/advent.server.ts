@@ -7,13 +7,13 @@
  * `advent_claim` unique key, and the ledger idempotency key
  * `advent:<user>:<year>:<door>` — so even two racing requests pay one door once.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { awardCoins } from '@/lib/coins.server';
 import { ADVENT_COINS, adventDoorFor, adventRefId, type AdventState } from '@/lib/gifting/advent';
 
 export async function getAdventState(userId: string, now = new Date()): Promise<AdventState> {
   const year = now.getUTCFullYear();
-  const rows = await prisma.adventClaim.findMany({
+  const rows = await db.adventClaim.findMany({
     where: { userId, year },
     select: { door: true },
     orderBy: { door: 'asc' },
@@ -33,7 +33,7 @@ export async function claimAdventDoor(
   if (door === null) return { ok: false, error: 'closed' };
   const year = now.getUTCFullYear();
 
-  const existing = await prisma.adventClaim.findUnique({
+  const existing = await db.adventClaim.findUnique({
     where: { userId_year_door: { userId, year, door } },
     select: { id: true },
   });
@@ -49,7 +49,7 @@ export async function claimAdventDoor(
   if (!paid) return { ok: false, error: 'failed' };
 
   try {
-    await prisma.adventClaim.create({ data: { userId, year, door, coins: ADVENT_COINS } });
+    await db.adventClaim.create({ data: { userId, year, door, coins: ADVENT_COINS } });
   } catch (err) {
     // A racing request created the row; the idempotency key already stopped a second payout.
     if ((err as { code?: string }).code === 'P2002') return { ok: false, error: 'already-opened' };

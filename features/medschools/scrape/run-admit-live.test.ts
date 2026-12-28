@@ -3,7 +3,7 @@ import { dedupeHash } from '../engine/dedupe';
 import { PROFILE_FLAG, RECENT_UPDATES, type AdmitOperation } from './adapters/admit/queries';
 import { runAdmitLive, type AdmitLiveDeps } from './run-admit-live';
 import { ADMIT_GRAPHQL_PATH } from './sources';
-import { createFakeHost, createFakePrisma, gqlKey } from './test-support';
+import { createFakeHost, createFakeDb, gqlKey } from './test-support';
 
 const SECRET = 'test-secret-0123456789abcdef';
 const NOW = new Date('2026-11-20T18:00:00.000Z');
@@ -70,7 +70,7 @@ const mk = (user: string, schoolId: string, cycleYear: number, type: string) =>
 const ACC = (user: string, schoolId = 's1') => mk(user, schoolId, 2027, 'ACCEPTANCE');
 
 function setup(routes: Record<string, string | null>, deps: Partial<AdmitLiveDeps> = {}, fail = 3) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push(
     {
       id: 's1',
@@ -121,7 +121,7 @@ function setup(routes: Record<string, string | null>, deps: Partial<AdmitLiveDep
   const run = () =>
     runAdmitLive(
       {
-        prisma: fake.prisma,
+        db: fake.db,
         host: host.host,
         secret: SECRET,
         shouldStop: () => false,
@@ -282,15 +282,15 @@ describe('runAdmitLive', () => {
       [flagKey('u1')]: flagBody(true),
       [flagKey('u2')]: flagBody(true),
     });
-    const real = t.prisma.medCycleCount.createMany;
-    t.prisma.medCycleCount.createMany = async () => {
+    const real = t.db.medCycleCount.createMany;
+    t.db.medCycleCount.createMany = async () => {
       throw new Error('db down');
     };
     const first = await t.run();
     expect(first.status).toBe('FAILED');
     expect(t.events()).toHaveLength(2);
     expect(t.counts()).toHaveLength(0);
-    t.prisma.medCycleCount.createMany = real;
+    t.db.medCycleCount.createMany = real;
     const second = await t.run();
     expect(second).toMatchObject({
       status: 'OK',
@@ -416,7 +416,7 @@ describe('runAdmitLive', () => {
       [flagKey('u1')]: flagBody(false),
     });
     (
-      t.prisma.medSchoolAliasMiss as unknown as {
+      t.db.medSchoolAliasMiss as unknown as {
         findFirst: () => Promise<never>;
       }
     ).findFirst = () => Promise.reject(new Error('db down'));

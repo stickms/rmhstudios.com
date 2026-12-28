@@ -120,10 +120,10 @@ function fakeClient() {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = fakeClient();
   return {
-    prisma: {
+    db: {
       ...client,
       $transaction: async (fn: (tx: unknown) => unknown) => fn(client),
     },

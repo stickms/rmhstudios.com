@@ -1,9 +1,9 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { mapAliasMissApi } from '@features/medschools/medschools.contract';
-import type { MedPrisma } from '../scrape/types';
+import type { MedDb } from '../scrape/types';
 import { mapAliasMiss } from './alias-admin.server';
 
 /** POST /api/admin/medschools/alias-misses/map — attach a missed source key to a school (409 on a key collision). */
@@ -19,7 +19,7 @@ export const route = apiRoute('/api/admin/medschools/alias-misses/map', {
       }),
     },
     async ({ body }) => {
-      const r = await mapAliasMiss(prisma as unknown as MedPrisma, body);
+      const r = await mapAliasMiss(db as unknown as MedDb, body);
       if (!r.ok) {
         return Response.json(
           {

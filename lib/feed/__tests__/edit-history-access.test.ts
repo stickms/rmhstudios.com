@@ -40,10 +40,10 @@ vi.mock('@/lib/moderation.server', () => ({
   getHiddenAuthorIds: async () => h.blocked,
   getBlockedAuthorIds: async () => h.blocked,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
-      // The unlock relation is filtered to the viewer in the query, the way Prisma would answer it.
+      // The unlock relation is filtered to the viewer in the query, the way the query layer would answer it.
       findUnique: async (args: { select: { unlocks?: { where: { userId: string } } } }) => {
         if (!h.post) return null;
         const who = args.select.unlocks?.where.userId;

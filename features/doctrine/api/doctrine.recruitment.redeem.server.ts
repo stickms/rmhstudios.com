@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { awardXp } from '@features/doctrine/engine/reputation';
 
 export const route = apiRoute('/api/doctrine/recruitment/redeem', {
@@ -15,7 +15,7 @@ export const route = apiRoute('/api/doctrine/recruitment/redeem', {
           return Response.json({ error: 'Recruitment code is required' }, { status: 400 });
         }
 
-        const recruitment = await prisma.doctrineRecruitmentCode.findUnique({
+        const recruitment = await db.doctrineRecruitmentCode.findUnique({
           where: { code },
         });
 
@@ -42,7 +42,7 @@ export const route = apiRoute('/api/doctrine/recruitment/redeem', {
         }
 
         // Check if user already recruited
-        const user = await prisma.user.findUnique({
+        const user = await db.user.findUnique({
           where: { id: session.user.id },
           select: { doctrineRecruitedById: true },
         });
@@ -55,7 +55,7 @@ export const route = apiRoute('/api/doctrine/recruitment/redeem', {
         // the real once-only enforcement lives in the WHERE clauses so concurrent
         // redemptions can't recruit the same user twice (double XP) or push a
         // code past maxUses.
-        const outcome = await prisma
+        const outcome = await db
           .$transaction(async (tx) => {
             const claimUser = await tx.user.updateMany({
               where: { id: session.user.id, doctrineRecruitedById: null },

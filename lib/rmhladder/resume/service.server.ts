@@ -20,9 +20,9 @@ import { RESUME_MAX_BYTES } from './schemas';
 import { candidateProfileSchema } from './schemas';
 import type { CandidateProfile } from './schemas';
 
-// Prisma is intentionally structural here: the schema lands independently of
+// the database is intentionally structural here: the schema lands independently of
 // this feature and route files cast the generated client at one boundary.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural Prisma arguments/results
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural database arguments/results
 type AnyRow = Record<string, any>;
 
 interface ModelMethods {
@@ -35,7 +35,7 @@ interface ModelMethods {
   deleteMany(args: AnyRow): Promise<unknown>;
 }
 
-export interface ResumePrisma {
+export interface ResumeDb {
   ladderResume: Partial<ModelMethods> &
     Pick<ModelMethods, 'findMany' | 'findFirst' | 'create' | 'update' | 'delete'>;
   ladderResumeVersion: Partial<ModelMethods> &
@@ -117,8 +117,8 @@ function publicVersion(version: AnyRow) {
   };
 }
 
-export async function listUserResumes(prisma: ResumePrisma, userId: string) {
-  const rows = await prisma.ladderResume.findMany({
+export async function listUserResumes(db: ResumeDb, userId: string) {
+  const rows = await db.ladderResume.findMany({
     where: { userId },
     orderBy: { updatedAt: 'desc' },
     include: {
@@ -146,7 +146,7 @@ export async function listUserResumes(prisma: ResumePrisma, userId: string) {
 }
 
 export async function uploadResume(
-  prisma: ResumePrisma,
+  db: ResumeDb,
   args: {
     userId: string;
     resumeId?: string;
@@ -165,18 +165,18 @@ export async function uploadResume(
   const sha256 = createHash('sha256').update(args.file.buffer).digest('hex');
   let resume: AnyRow | null = null;
   if (args.resumeId) {
-    resume = await prisma.ladderResume.findFirst({
+    resume = await db.ladderResume.findFirst({
       where: { id: args.resumeId, userId: args.userId },
     });
     if (!resume) throw new Error('Resume not found');
   } else {
     const baseName = args.file.filename.replace(/\.(pdf|docx|txt)$/i, '').trim() || 'Resume';
-    resume = await prisma.ladderResume.create({
+    resume = await db.ladderResume.create({
       data: { userId: args.userId, name: (args.name?.trim() || baseName).slice(0, 160) },
     });
   }
 
-  const latest = await prisma.ladderResumeVersion.findFirst({
+  const latest = await db.ladderResumeVersion.findFirst({
     where: { resumeId: resume.id },
     orderBy: { versionNumber: 'desc' },
     select: { versionNumber: true },
@@ -196,7 +196,7 @@ export async function uploadResume(
   await storage.put(key, encryptedFile, 'application/octet-stream');
   let version: AnyRow;
   try {
-    version = await prisma.ladderResumeVersion.create({
+    version = await db.ladderResumeVersion.create({
       data: {
         resumeId: resume.id,
         userId: args.userId,
@@ -216,11 +216,11 @@ export async function uploadResume(
     await storage.delete(key).catch(() => undefined);
     throw error;
   }
-  await prisma.ladderResume.update({
+  await db.ladderResume.update({
     where: { id: resume.id },
     data: { activeVersionId: version.id },
   });
-  await prisma.ladderAiTask.create({
+  await db.ladderAiTask.create({
     data: {
       userId: args.userId,
       kind: 'resume_parse',
@@ -240,8 +240,8 @@ export async function uploadResume(
   };
 }
 
-async function ownedResumeWithVersions(prisma: ResumePrisma, userId: string, resumeId: string) {
-  const resume = await prisma.ladderResume.findFirst({
+async function ownedResumeWithVersions(db: ResumeDb, userId: string, resumeId: string) {
+  const resume = await db.ladderResume.findFirst({
     where: { id: resumeId, userId },
     include: { versions: { orderBy: { versionNumber: 'desc' } } },
   });
@@ -250,12 +250,12 @@ async function ownedResumeWithVersions(prisma: ResumePrisma, userId: string, res
 }
 
 export async function downloadResume(
-  prisma: ResumePrisma,
+  db: ResumeDb,
   userId: string,
   resumeId: string,
   storage: StorageDeps = DEFAULT_STORAGE,
 ) {
-  const resume = await ownedResumeWithVersions(prisma, userId, resumeId);
+  const resume = await ownedResumeWithVersions(db, userId, resumeId);
   const versions = (resume.versions as AnyRow[] | undefined) ?? [];
   const version =
     versions.find((candidate) => candidate.id === resume.activeVersionId) ?? versions[0];
@@ -270,12 +270,12 @@ export async function downloadResume(
 }
 
 export async function deleteResume(
-  prisma: ResumePrisma,
+  db: ResumeDb,
   userId: string,
   resumeId: string,
   storage: StorageDeps = DEFAULT_STORAGE,
 ) {
-  const resume = await ownedResumeWithVersions(prisma, userId, resumeId);
+  const resume = await ownedResumeWithVersions(db, userId, resumeId);
   for (const version of (resume.versions as AnyRow[] | undefined) ?? []) {
     if (!isOwnedResumeKey(version.storageKey as string, userId))
       throw new Error('Invalid owned resume storage key');
@@ -283,16 +283,16 @@ export async function deleteResume(
     // transient storage failure can then be retried without orphaning PII.
     await storage.delete(version.storageKey as string);
   }
-  await prisma.ladderResume.delete({ where: { id: resumeId } });
+  await db.ladderResume.delete({ where: { id: resumeId } });
   return { ok: true };
 }
 
 async function refreshMatches(
-  prisma: ResumePrisma,
+  db: ResumeDb,
   args: { userId: string; versionId: string; profile: CandidateProfile },
 ) {
   const [jobs, prefs, keywords] = await Promise.all([
-    prisma.ladderJob.findMany({
+    db.ladderJob.findMany({
       where: {
         ...catalogJobWhere(),
         status: 'active',
@@ -306,8 +306,8 @@ async function refreshMatches(
       orderBy: [{ relevanceScoreBase: 'desc' }, { discoveredAt: 'desc' }],
       take: 250,
     }),
-    prisma.ladderUserPrefs.findFirst({ where: { userId: args.userId } }),
-    prisma.ladderKeyword.findMany({ where: { userId: args.userId, type: 'boost' } }),
+    db.ladderUserPrefs.findFirst({ where: { userId: args.userId } }),
+    db.ladderKeyword.findMany({ where: { userId: args.userId, type: 'boost' } }),
   ]);
   const matchPrefs: MatchUserPreferences = {
     preferredCities: (prefs?.preferredCities as string[] | undefined) ?? [],
@@ -324,12 +324,12 @@ async function refreshMatches(
       continue;
     }
     const profile = await ensureCachedJobProfile(
-      prisma,
+      db,
       job as Parameters<typeof ensureCachedJobProfile>[1],
       { allowAi: false },
     );
     const match = scoreCandidateForJob(args.profile, profile, matchPrefs);
-    const stored = await prisma.ladderJobMatch.upsert({
+    const stored = await db.ladderJobMatch.upsert({
       where: { resumeVersionId_jobId: { resumeVersionId: args.versionId, jobId: job.id } },
       create: { userId: args.userId, resumeVersionId: args.versionId, jobId: job.id, ...match },
       update: match,
@@ -340,7 +340,7 @@ async function refreshMatches(
     });
   }
   const eligibleJobIds = matches.map((match) => match.jobId as string);
-  await prisma.ladderJobMatch.deleteMany({
+  await db.ladderJobMatch.deleteMany({
     where: {
       resumeVersionId: args.versionId,
       ...(eligibleJobIds.length ? { jobId: { notIn: eligibleJobIds } } : {}),
@@ -352,14 +352,14 @@ async function refreshMatches(
 
 /** Refresh a previously confirmed profile after a scrape adds or changes jobs. */
 export async function refreshConfirmedResumeMatches(
-  prisma: ResumePrisma,
+  db: ResumeDb,
   args: { userId: string; versionId: string; profile: CandidateProfile },
 ) {
-  const matches = await refreshMatches(prisma, {
+  const matches = await refreshMatches(db, {
     ...args,
     profile: candidateProfileSchema.parse(args.profile),
   });
-  await prisma.ladderResumeVersion.update({
+  await db.ladderResumeVersion.update({
     where: { id: args.versionId },
     data: { matchesRefreshedAt: new Date() },
   });
@@ -367,7 +367,7 @@ export async function refreshConfirmedResumeMatches(
 }
 
 export async function analyzeResume(
-  prisma: ResumePrisma,
+  db: ResumeDb,
   args: {
     userId: string;
     resumeId: string;
@@ -376,7 +376,7 @@ export async function analyzeResume(
     reservedTaskId?: string;
   },
 ) {
-  const resume = await ownedResumeWithVersions(prisma, args.userId, args.resumeId);
+  const resume = await ownedResumeWithVersions(db, args.userId, args.resumeId);
   const versions = (resume.versions as AnyRow[] | undefined) ?? [];
   const version = args.versionId
     ? versions.find((candidate) => candidate.id === args.versionId)
@@ -384,13 +384,13 @@ export async function analyzeResume(
   if (!version?.redactedTextEncrypted) throw new Error('Resume text is not ready for analysis');
   const provider = configuredLadderAiProvider(args.provider);
   const now = new Date();
-  // Every status write below is a compare-and-swap through Prisma's extended
+  // Every status write below is a compare-and-swap through the query layer's extended
   // unique `where` (`{ id, status }`): it throws P2025 when the row is not in
   // the expected state. The route's reaper fails stale `processing` rows, so
   // a late worker must not resurrect one (failed → complete), and a reserved
   // task is claimed only while still `queued`.
   const task = args.reservedTaskId
-    ? await prisma.ladderAiTask.update({
+    ? await db.ladderAiTask.update({
         where: { id: args.reservedTaskId, status: 'queued' },
         data: {
           status: 'processing',
@@ -400,7 +400,7 @@ export async function analyzeResume(
           startedAt: now,
         },
       })
-    : await prisma.ladderAiTask.create({
+    : await db.ladderAiTask.create({
         data: {
           userId: args.userId,
           kind: 'resume_review',
@@ -415,7 +415,7 @@ export async function analyzeResume(
       });
   let review: AnyRow | null = null;
   try {
-    review = await prisma.ladderResumeReview.create({
+    review = await db.ladderResumeReview.create({
       data: {
         userId: args.userId,
         resumeVersionId: version.id,
@@ -432,7 +432,7 @@ export async function analyzeResume(
     // If it was reaped while the model ran, this throws and the catch below
     // fails the (still processing) review instead of completing it.
     try {
-      await prisma.ladderAiTask.update({
+      await db.ladderAiTask.update({
         where: { id: task.id, status: 'processing' },
         data: {
           status: 'complete',
@@ -448,7 +448,7 @@ export async function analyzeResume(
       }
       throw error;
     }
-    const completedReview = await prisma.ladderResumeReview.update({
+    const completedReview = await db.ladderResumeReview.update({
       where: { id: review.id, status: 'processing' },
       data: {
         status: 'complete',
@@ -469,13 +469,13 @@ export async function analyzeResume(
     await Promise.allSettled([
       ...(review
         ? [
-            prisma.ladderResumeReview.update({
+            db.ladderResumeReview.update({
               where: { id: review.id, status: 'processing' },
               data: { status: 'failed', error: message, completedAt: failedAt },
             }),
           ]
         : []),
-      prisma.ladderAiTask.update({
+      db.ladderAiTask.update({
         where: { id: task.id, status: 'processing' },
         data: { status: 'failed', error: message, dedupeKey: null, finishedAt: failedAt },
       }),
@@ -485,17 +485,17 @@ export async function analyzeResume(
 }
 
 export async function confirmResumeProfile(
-  prisma: ResumePrisma,
+  db: ResumeDb,
   args: { userId: string; resumeId: string; versionId: string; profile: CandidateProfile },
 ) {
-  const resume = await ownedResumeWithVersions(prisma, args.userId, args.resumeId);
+  const resume = await ownedResumeWithVersions(db, args.userId, args.resumeId);
   const version = ((resume.versions as AnyRow[] | undefined) ?? []).find(
     (candidate) => candidate.id === args.versionId,
   );
   if (!version) throw new Error('Resume version not found');
   const profile = candidateProfileSchema.parse(args.profile);
   const confirmedAt = new Date();
-  const task = await prisma.ladderAiTask.create({
+  const task = await db.ladderAiTask.create({
     data: {
       userId: args.userId,
       kind: 'match_refresh',
@@ -506,25 +506,25 @@ export async function confirmResumeProfile(
     },
   });
   try {
-    const matches = await refreshMatches(prisma, {
+    const matches = await refreshMatches(db, {
       userId: args.userId,
       versionId: version.id as string,
       profile,
     });
     // Confirmation becomes visible only after the deterministic refresh
     // completes, so a partial failed refresh cannot surface draft matches.
-    await prisma.ladderResumeVersion.update({
+    await db.ladderResumeVersion.update({
       where: { id: version.id },
       data: { confirmedProfile: profile, confirmedAt, matchesRefreshedAt: new Date() },
     });
-    await prisma.ladderAiTask.update({
+    await db.ladderAiTask.update({
       where: { id: task.id },
       data: { status: 'complete', outputRef: version.id, finishedAt: new Date() },
     });
     return { profile, confirmedAt, matches };
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 2000) : 'Match refresh failed';
-    await prisma.ladderAiTask.update({
+    await db.ladderAiTask.update({
       where: { id: task.id },
       data: { status: 'failed', error: message, finishedAt: new Date() },
     });

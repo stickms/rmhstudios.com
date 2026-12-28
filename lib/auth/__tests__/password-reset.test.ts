@@ -15,8 +15,8 @@ const h = vi.hoisted(() => ({
   redisRateLimit: vi.fn(async (..._a: unknown[]): Promise<{ allowed: boolean } | null> => null),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     verification: { deleteMany: h.deleteMany },
     account: { findFirst: h.findFirst },
   },
@@ -47,8 +47,9 @@ const storedFor = (token: string) =>
 
 /** Refusals so far: deletes of one exact token (the send path only deletes by prefix). */
 const refusals = () =>
-  h.deleteMany.mock.calls.filter(([args]) => typeof (args as { where: { identifier: unknown } }).where.identifier === 'string')
-    .length;
+  h.deleteMany.mock.calls.filter(
+    ([args]) => typeof (args as { where: { identifier: unknown } }).where.identifier === 'string',
+  ).length;
 
 /** Run one request and wait for its background work to end in a send or a refusal. */
 async function request_(user: ReturnType<typeof freshUser>, token = 'TOKEN123') {
@@ -143,7 +144,9 @@ describe('revokeResetLinks', () => {
   it('deletes every reset link of the account and nothing else', async () => {
     h.deleteMany.mockResolvedValueOnce({ count: 2 });
     expect(await revokeResetLinks('user-x')).toBe(2);
-    expect(h.deleteMany).toHaveBeenCalledWith({ where: { value: 'user-x', identifier: { startsWith: 'reset-password:' } } });
+    expect(h.deleteMany).toHaveBeenCalledWith({
+      where: { value: 'user-x', identifier: { startsWith: 'reset-password:' } },
+    });
   });
 
   it('never throws', async () => {

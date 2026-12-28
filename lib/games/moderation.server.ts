@@ -9,7 +9,7 @@
  * - `gameContentPreviews`: what a moderator reads in the queue (the game, the kind of item, its text).
  * - `gameContentTargets`: what the reporter sees of their own report in Your reports.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { games } from '@/lib/catalog';
 import { GAME_REPORT_PREVIEW_CHARS, type GameReportType } from '@/lib/games/moderation';
 import { snippet } from '@/lib/games/hub-rules';
@@ -22,27 +22,27 @@ const achievementName = (id: string): string => ACHIEVEMENTS.find((a) => a.id ==
 export async function gameContentOwner(type: GameReportType, id: string): Promise<string | null> {
   switch (type) {
     case 'game-review': {
-      const row = await prisma.gameReview.findUnique({ where: { id }, select: { userId: true, moderatedAt: true } });
+      const row = await db.gameReview.findUnique({ where: { id }, select: { userId: true, moderatedAt: true } });
       return row && !row.moderatedAt ? row.userId : null;
     }
     case 'game-guide': {
       // A draft is private to its author, so it cannot be reported: the same answer as for a missing guide.
-      const row = await prisma.gameGuide.findUnique({
+      const row = await db.gameGuide.findUnique({
         where: { id },
         select: { authorId: true, published: true, moderatedAt: true },
       });
       return row && row.published && !row.moderatedAt ? row.authorId : null;
     }
     case 'game-thread': {
-      const row = await prisma.gameThread.findUnique({ where: { id }, select: { authorId: true } });
+      const row = await db.gameThread.findUnique({ where: { id }, select: { authorId: true } });
       return row?.authorId ?? null;
     }
     case 'game-thread-post': {
-      const row = await prisma.gameThreadPost.findUnique({ where: { id }, select: { authorId: true } });
+      const row = await db.gameThreadPost.findUnique({ where: { id }, select: { authorId: true } });
       return row?.authorId ?? null;
     }
     case 'achievement-tip': {
-      const row = await prisma.achievementTip.findUnique({
+      const row = await db.achievementTip.findUnique({
         where: { id },
         select: { userId: true, moderatedAt: true },
       });
@@ -58,16 +58,16 @@ export async function gameContentOwner(type: GameReportType, id: string): Promis
 export async function takeDownGameContent(type: GameReportType, id: string, now: Date = new Date()): Promise<boolean> {
   switch (type) {
     case 'game-review': {
-      const done = await prisma.gameReview.updateMany({ where: { id, moderatedAt: null }, data: { moderatedAt: now } });
+      const done = await db.gameReview.updateMany({ where: { id, moderatedAt: null }, data: { moderatedAt: now } });
       if (done.count === 1) await invalidateRating(id);
       return done.count === 1;
     }
     case 'game-guide': {
-      const done = await prisma.gameGuide.updateMany({ where: { id, moderatedAt: null }, data: { moderatedAt: now } });
+      const done = await db.gameGuide.updateMany({ where: { id, moderatedAt: null }, data: { moderatedAt: now } });
       return done.count === 1;
     }
     case 'achievement-tip': {
-      const done = await prisma.achievementTip.updateMany({
+      const done = await db.achievementTip.updateMany({
         where: { id, moderatedAt: null },
         data: { moderatedAt: now },
       });
@@ -93,7 +93,7 @@ export async function takeDownGameContent(type: GameReportType, id: string, now:
 
 /** The 60-second rating cache of the review's game is dropped so the removal shows in the rating at once. */
 async function invalidateRating(reviewId: string): Promise<void> {
-  const row = await prisma.gameReview.findUnique({ where: { id: reviewId }, select: { gameId: true } });
+  const row = await db.gameReview.findUnique({ where: { id: reviewId }, select: { gameId: true } });
   if (!row) return;
   const { invalidateRatingCache } = await import('@/lib/games/meta.server');
   invalidateRatingCache(row.gameId);
@@ -116,7 +116,7 @@ export async function gameContentPreviews(type: GameReportType, ids: readonly st
   const where = { id: { in: [...ids] } };
   switch (type) {
     case 'game-review': {
-      const rows = await prisma.gameReview.findMany({
+      const rows = await db.gameReview.findMany({
         where,
         select: { id: true, gameId: true, stars: true, body: true },
       });
@@ -124,7 +124,7 @@ export async function gameContentPreviews(type: GameReportType, ids: readonly st
       break;
     }
     case 'game-guide': {
-      const rows = await prisma.gameGuide.findMany({
+      const rows = await db.gameGuide.findMany({
         where,
         select: { id: true, gameId: true, title: true, body: true },
       });
@@ -133,7 +133,7 @@ export async function gameContentPreviews(type: GameReportType, ids: readonly st
       break;
     }
     case 'game-thread': {
-      const rows = await prisma.gameThread.findMany({
+      const rows = await db.gameThread.findMany({
         where,
         select: { id: true, gameId: true, title: true, body: true },
       });
@@ -141,7 +141,7 @@ export async function gameContentPreviews(type: GameReportType, ids: readonly st
       break;
     }
     case 'game-thread-post': {
-      const rows = await prisma.gameThreadPost.findMany({
+      const rows = await db.gameThreadPost.findMany({
         where,
         select: { id: true, body: true, thread: { select: { gameId: true, title: true } } },
       });
@@ -150,7 +150,7 @@ export async function gameContentPreviews(type: GameReportType, ids: readonly st
       break;
     }
     case 'achievement-tip': {
-      const rows = await prisma.achievementTip.findMany({
+      const rows = await db.achievementTip.findMany({
         where,
         select: { id: true, achievementId: true, body: true },
       });
@@ -173,32 +173,32 @@ export async function gameContentTargets(
   const where = { id: { in: [...ids] } };
   switch (type) {
     case 'game-review': {
-      const rows = await prisma.gameReview.findMany({
+      const rows = await db.gameReview.findMany({
         where: { ...where, moderatedAt: null },
         select: { id: true, userId: true, gameId: true },
       });
       return rows.map((r) => ({ id: r.id, authorId: r.userId, name: gameTitle(r.gameId) }));
     }
     case 'game-guide': {
-      const rows = await prisma.gameGuide.findMany({
+      const rows = await db.gameGuide.findMany({
         where: { ...where, published: true, moderatedAt: null },
         select: { id: true, authorId: true, title: true },
       });
       return rows.map((r) => ({ id: r.id, authorId: r.authorId, name: r.title }));
     }
     case 'game-thread': {
-      const rows = await prisma.gameThread.findMany({ where, select: { id: true, authorId: true, title: true } });
+      const rows = await db.gameThread.findMany({ where, select: { id: true, authorId: true, title: true } });
       return rows.map((r) => ({ id: r.id, authorId: r.authorId, name: r.title }));
     }
     case 'game-thread-post': {
-      const rows = await prisma.gameThreadPost.findMany({
+      const rows = await db.gameThreadPost.findMany({
         where,
         select: { id: true, authorId: true, body: true },
       });
       return rows.map((r) => ({ id: r.id, authorId: r.authorId, name: r.body }));
     }
     case 'achievement-tip': {
-      const rows = await prisma.achievementTip.findMany({
+      const rows = await db.achievementTip.findMany({
         where: { ...where, moderatedAt: null },
         select: { id: true, userId: true, body: true },
       });

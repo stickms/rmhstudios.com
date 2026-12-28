@@ -1,4 +1,4 @@
-/** A database client of a script's or worker's own. The site's is lib/prisma.server.ts, a hub's server/shared/prisma-client.ts. */
+/** A database client of a script's or worker's own. The site's is lib/db.server.ts, a hub's server/shared/db-client.ts. */
 import { Pool } from 'pg';
 import type { Db } from '.';
 import { createClient } from './query/client';

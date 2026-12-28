@@ -193,7 +193,7 @@ export async function readSongCover(coverUrl: string): Promise<StoredFile | null
 /* ─── The client DTO ────────────────────────────────────────────────────── */
 
 /**
- * The Prisma select every song read shares.
+ * The database select every song read shares.
  *
  * Deliberately excludes `analysisData`: it is the chart, hundreds of kilobytes
  * of it, and the list endpoint used to return thirty of them at once. It is
@@ -347,7 +347,7 @@ type SongRow = {
 /**
  * Map a row to the client contract.
  *
- * The old list endpoint spread the Prisma row and hand-picked fields with
+ * The old list endpoint spread the database row and hand-picked fields with
  * `any`, which is how `uploadedBy` — a user id — ended up in a response served
  * to anonymous visitors. Here the shape is declared once and the only identity
  * that leaves is the uploader's public display data.
@@ -502,7 +502,7 @@ export function songDensityStrip(
  * Narrow a stored `densityStrip` JSON value back to the array the client
  * contract promises.
  *
- * `Json?` in Prisma is `JsonValue`, which is "anything" — a row written by an
+ * `Json?` in the database is `JsonValue`, which is "anything" — a row written by an
  * older version of this code, or by hand, could hold a string or an object. A
  * malformed strip renders as no strip, which is a supported state; letting it
  * through as `unknown[]` and having the component index into it is not.

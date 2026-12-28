@@ -55,7 +55,7 @@ const h = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const inSet = (v: unknown, x: unknown) =>
     !!v && typeof v === 'object' && 'in' in (v as object) && (v as { in: unknown[] }).in.includes(x);
   const matchFb = (f: Fb, w: Record<string, unknown>): boolean =>
@@ -172,7 +172,7 @@ vi.mock('@/lib/prisma.server', () => {
   };
   const models = { gameJamEntry, gameJamTeamMember, gameJamRating, gameJamFeedback, user, userBlock };
   return {
-    prisma: {
+    db: {
       ...models,
       async $transaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
         return fn({

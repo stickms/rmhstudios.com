@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { discoverableCommunityWhere } from '@/lib/communities/discovery';
 import type { OwnRequestState } from '@/lib/communities/join-requests.server';
 
@@ -41,7 +41,7 @@ export async function listCommunities(opts: {
   // Private communities are listed as locked cards (name, icon, description,
   // member count, lock badge, request button). Their content stays members-only
   // everywhere else; the sitemap still excludes them.
-  const communities = await prisma.community.findMany({
+  const communities = await db.community.findMany({
     // Out of discovery (s10-17): a delisted community is not offered here; its page and members are unchanged.
     where: discoverableCommunityWhere(q ? { name: { contains: q, mode: 'insensitive' as const } } : {}),
     orderBy: { memberCount: 'desc' },
@@ -63,7 +63,7 @@ export async function listCommunities(opts: {
   const slugs = communities.map((c) => c.slug);
 
   const mems = opts.userId
-    ? await prisma.communityMember.findMany({
+    ? await db.communityMember.findMany({
         where: { userId: opts.userId, community: { slug: { in: slugs } } },
         select: { role: true, community: { select: { slug: true } } },
       })
@@ -79,7 +79,7 @@ export async function listCommunities(opts: {
     .map((c) => c.id);
   const requests =
     opts.userId && lockedIds.length
-      ? await prisma.communityJoinRequest.findMany({
+      ? await db.communityJoinRequest.findMany({
           where: { userId: opts.userId, communityId: { in: lockedIds }, status: { in: ['PENDING', 'DENIED', 'REMOVED'] } },
           select: { communityId: true, status: true },
         })

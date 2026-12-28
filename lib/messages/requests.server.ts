@@ -9,7 +9,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { dmKeyOf } from '@/lib/chat/chat.server';
 import { notifyUser } from '@/lib/message-events';
@@ -33,7 +33,7 @@ const factsSelect = { senderId: true, recipientId: true, status: true, decidedAt
 
 /** The request on the chat between two people, whichever of them sent it. */
 export async function findPairRequest(a: string, b: string): Promise<RequestFacts | null> {
-  return prisma.messageRequest.findFirst({
+  return db.messageRequest.findFirst({
     where: {
       OR: [
         { senderId: a, recipientId: b },
@@ -46,7 +46,7 @@ export async function findPairRequest(a: string, b: string): Promise<RequestFact
 
 async function pairHasHistory(a: string, b: string): Promise<boolean> {
   const [one, two] = a < b ? [a, b] : [b, a];
-  const hit = await prisma.chatMessage.findFirst({
+  const hit = await db.chatMessage.findFirst({
     where: { chat: { dmKey: dmKeyOf(one, two) } },
     select: { id: true },
   });
@@ -79,7 +79,7 @@ export async function requestGate(
   if (senderId === recipientId) return { outcome: 'allowed' };
   const now = opts.now ?? new Date();
   const [recipient, request] = await Promise.all([
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: recipientId },
       select: { profile: { select: { dmPrivacy: true, dmRequests: true } } },
     }),
@@ -90,7 +90,7 @@ export async function requestGate(
 
   const follows =
     privacy === 'FOLLOWERS' && request?.status !== 'pending' && request?.status !== 'accepted'
-      ? !!(await prisma.follow.findUnique({
+      ? !!(await db.follow.findUnique({
           where: { followerId_followingId: { followerId: recipientId, followingId: senderId } },
           select: { followerId: true },
         }))
@@ -101,7 +101,7 @@ export async function requestGate(
   const [hasHistory, sentInWindow] = mayAsk
     ? await Promise.all([
         request ? Promise.resolve(false) : pairHasHistory(senderId, recipientId),
-        prisma.messageRequest.count({
+        db.messageRequest.count({
           where: { senderId, status: { not: 'draft' }, createdAt: { gte: windowStart(now) } },
         }),
       ])
@@ -171,7 +171,7 @@ export async function openRequest<T>(args: {
   const { senderId, chatId, privacy } = args;
   const refused = { ok: false as const, reason: privacy };
 
-  return prisma.$transaction(async (tx): Promise<OpenRequestResult<T>> => {
+  return db.$transaction(async (tx): Promise<OpenRequestResult<T>> => {
     await lockKey(tx, `dm-request:${senderId}`);
     const row = await tx.messageRequest.findUnique({
       where: { chatId },
@@ -244,7 +244,7 @@ export async function clearStaleDraft(
   chatId: string,
 ): Promise<void> {
   if (request?.status !== 'draft') return;
-  await prisma.messageRequest.deleteMany({ where: { chatId, status: 'draft' } });
+  await db.messageRequest.deleteMany({ where: { chatId, status: 'draft' } });
 }
 
 /** Pending requests waiting for `userId`, leaving out anyone they or the sender have since blocked. */
@@ -258,7 +258,7 @@ function pendingWhere(userId: string): Db.Where<'messageRequest'> {
 
 /** How many requests wait for `userId` (the "Requests (n)" in the messages list). */
 export function countPendingRequests(userId: string): Promise<number> {
-  return prisma.messageRequest.count({ where: pendingWhere(userId) });
+  return db.messageRequest.count({ where: pendingWhere(userId) });
 }
 
 /** The Requests folder: newest first, each with the one message the sender left. */
@@ -268,7 +268,7 @@ export async function listRequests(
 ): Promise<MessageRequestPage> {
   const limit = opts.limit ?? 20;
   const [rows, total] = await Promise.all([
-    prisma.messageRequest.findMany({
+    db.messageRequest.findMany({
       where: pendingWhere(userId),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
@@ -281,7 +281,7 @@ export async function listRequests(
   const page = hasMore ? rows.slice(0, limit) : rows;
 
   const messages = page.length
-    ? await prisma.chatMessage.findMany({
+    ? await db.chatMessage.findMany({
         where: { chatId: { in: page.map((r) => r.chatId) }, deletedAt: null },
         orderBy: { createdAt: 'desc' },
         select: { chatId: true, senderId: true, content: true },
@@ -329,14 +329,14 @@ export async function decideRequest(args: {
   now?: Date;
 }): Promise<DecideResult> {
   const now = args.now ?? new Date();
-  const row = await prisma.messageRequest.findFirst({
+  const row = await db.messageRequest.findFirst({
     where: { id: args.requestId, recipientId: args.recipientId, status: 'pending' },
     select: { id: true, chatId: true, senderId: true },
   });
   if (!row) return { ok: false, status: 404 };
 
   const accept = args.action === 'accept';
-  const decided = await prisma.$transaction(async (tx) => {
+  const decided = await db.$transaction(async (tx) => {
     const cas = await tx.messageRequest.updateMany({
       where: { id: row.id, recipientId: args.recipientId, status: 'pending' },
       data: { status: accept ? 'accepted' : 'declined', decidedAt: now },
@@ -384,7 +384,7 @@ export interface MessageRequestExport {
  */
 export async function exportMessageRequests(userId: string): Promise<MessageRequestExport[]> {
   // bounded: the data export returns one member's own rows, whole by design
-  const rows = await prisma.messageRequest.findMany({
+  const rows = await db.messageRequest.findMany({
     where: { OR: [{ senderId: userId }, { recipientId: userId }] },
     orderBy: { createdAt: 'asc' },
     select: { senderId: true, recipientId: true, status: true, createdAt: true, decidedAt: true },

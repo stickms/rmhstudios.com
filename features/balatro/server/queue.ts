@@ -45,7 +45,7 @@ import { notice, noticeColumns } from '../../../lib/notifications/notice-keys';
 import type { Server, Socket } from 'socket.io';
 import { logger } from '../../../server/socket-server/logger';
 import { checkRateLimit } from '../../../server/socket-server/rate-limit';
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+import { getDb } from '../../../server/socket-server/db-client';
 import { bindEvents, type Handlers } from '../../../server/shared/typed-socket';
 import {
   BALATRO_S2C_EVENTS,
@@ -98,9 +98,9 @@ export interface BalatroSocialStore {
   notifyInvite(n: { toUserId: string; fromUserId: string; fromName: string; code: string }): Promise<void>;
 }
 
-const prismaStore: BalatroSocialStore = {
+const dbStore: BalatroSocialStore = {
   async isMutual(a, b) {
-    const n = await getPrismaClient().follow.count({
+    const n = await getDb().follow.count({
       where: {
         OR: [
           {
@@ -117,7 +117,7 @@ const prismaStore: BalatroSocialStore = {
     return n >= 2;
   },
   async notifyInvite({ toUserId, fromUserId, fromName, code }) {
-    await getPrismaClient().notification.create({
+    await getDb().notification.create({
       data: {
         userId: toUserId,
         actorId: fromUserId,
@@ -131,11 +131,11 @@ const prismaStore: BalatroSocialStore = {
   },
 };
 
-let store: BalatroSocialStore = prismaStore;
+let store: BalatroSocialStore = dbStore;
 
-/** Test seam: a fake follow graph and notification sink (null restores Prisma). */
+/** Test seam: a fake follow graph and notification sink (null restores the database). */
 export function setBalatroSocialStoreForTests(s: BalatroSocialStore | null): void {
-  store = s ?? prismaStore;
+  store = s ?? dbStore;
 }
 
 /* ─── State ──────────────────────────────────────────────────────────────── */
@@ -693,7 +693,7 @@ export function resetBalatroQueueForTests(): void {
   wakeTimer = null;
   pollTimer = null;
   ioRef = null;
-  store = prismaStore;
+  store = dbStore;
 }
 
 /** Test seam: what the queue holds. */

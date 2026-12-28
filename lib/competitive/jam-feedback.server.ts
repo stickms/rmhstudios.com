@@ -11,7 +11,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import {
@@ -124,7 +124,7 @@ export async function notifyTeamOfFeedback(
   authorId: string,
   now: Date = new Date(),
 ): Promise<boolean> {
-  const entry = await prisma.gameJamEntry.findUnique({
+  const entry = await db.gameJamEntry.findUnique({
     where: { id: entryId },
     select: {
       id: true,
@@ -134,21 +134,21 @@ export async function notifyTeamOfFeedback(
     },
   });
   if (!entry || !notifyDue(entry.feedbackNotifiedAt, now)) return false;
-  const claimed = await prisma.gameJamEntry.updateMany({
+  const claimed = await db.gameJamEntry.updateMany({
     where: { id: entry.id, feedbackNotifiedAt: entry.feedbackNotifiedAt },
     data: { feedbackNotifiedAt: now },
   });
   if (claimed.count !== 1) return false;
 
   const [count, team] = await Promise.all([
-    prisma.gameJamFeedback.count({
+    db.gameJamFeedback.count({
       where: {
         entryId: entry.id,
         removedAt: null,
         ...(entry.feedbackNotifiedAt ? { createdAt: { gt: entry.feedbackNotifiedAt } } : {}),
       },
     }),
-    prisma.gameJamTeamMember.findMany({ where: { entryId: entry.id, status: 'accepted' }, select: { userId: true } }),
+    db.gameJamTeamMember.findMany({ where: { entryId: entry.id, status: 'accepted' }, select: { userId: true } }),
   ]);
   const n = Math.max(1, count);
   const preview =
@@ -177,7 +177,7 @@ interface EntryFacts {
 }
 
 async function readTeam(slug: string, entryId: string): Promise<EntryFacts | null> {
-  const row = await prisma.gameJamEntry.findUnique({
+  const row = await db.gameJamEntry.findUnique({
     where: { id: entryId },
     select: {
       id: true,
@@ -209,7 +209,7 @@ export async function listFeedback(input: {
     isAdmin: input.isAdmin,
   });
   if (!mayListFeedback(viewer)) return refuse('forbidden');
-  const rows = await prisma.gameJamFeedback.findMany({
+  const rows = await db.gameJamFeedback.findMany({
     where: { entryId: entry.id, removedAt: null },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: FEEDBACK_LIST_CAP,
@@ -235,7 +235,7 @@ export async function markHelpful(input: {
   actorId: string;
   helpful: boolean;
 }): Promise<FeedbackResult<true>> {
-  const row = await prisma.gameJamFeedback.findUnique({
+  const row = await db.gameJamFeedback.findUnique({
     where: { id: input.feedbackId },
     select: { id: true, entryId: true, removedAt: true },
   });
@@ -250,12 +250,12 @@ export async function markHelpful(input: {
   });
   if (!mayMarkHelpful(viewer)) return refuse('forbidden');
   if (input.helpful) {
-    await prisma.gameJamFeedback.updateMany({
+    await db.gameJamFeedback.updateMany({
       where: { id: row.id, removedAt: null, helpfulAt: null },
       data: { helpfulAt: new Date() },
     });
   } else {
-    await prisma.gameJamFeedback.updateMany({
+    await db.gameJamFeedback.updateMany({
       where: { id: row.id, removedAt: null, helpfulAt: { not: null } },
       data: { helpfulAt: null },
     });
@@ -269,7 +269,7 @@ export async function myFeedbackFor(
   entryIds: readonly string[],
 ): Promise<Record<string, MyFeedbackDTO>> {
   if (entryIds.length === 0) return {};
-  const rows = await prisma.gameJamFeedback.findMany({
+  const rows = await db.gameJamFeedback.findMany({
     where: { authorId: raterId, entryId: { in: [...entryIds] }, removedAt: null },
     select: { entryId: true, body: true, anonymous: true, helpfulAt: true },
   });
@@ -283,7 +283,7 @@ export async function myFeedbackFor(
 export async function feedbackCounts(entryIds: readonly string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (entryIds.length === 0) return out;
-  const grouped = await prisma.gameJamFeedback.groupBy({
+  const grouped = await db.gameJamFeedback.groupBy({
     by: ['entryId'],
     where: { entryId: { in: [...entryIds] }, removedAt: null },
     _count: { _all: true },
@@ -297,12 +297,12 @@ export async function feedbackCounts(entryIds: readonly string[]): Promise<Map<s
  * Feedback they received sits on entries that stay (it is other people's words, not theirs to erase).
  */
 export function jamFeedbackErasureOps(userId: string) {
-  return [prisma.gameJamFeedback.deleteMany({ where: { authorId: userId } })] as const;
+  return [db.gameJamFeedback.deleteMany({ where: { authorId: userId } })] as const;
 }
 
 /** The data export: the feedback the member wrote (entry title, text, dates). Feedback received is not exported. */
 export async function exportJamFeedback(userId: string) {
-  const rows = await prisma.gameJamFeedback.findMany({
+  const rows = await db.gameJamFeedback.findMany({
     where: { authorId: userId },
     orderBy: { createdAt: 'asc' },
     take: 1000,

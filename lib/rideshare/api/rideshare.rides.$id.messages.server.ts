@@ -3,7 +3,7 @@ import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { sendRideMessageBody } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { notifyNewMessage } from '@/lib/rideshare/notify.server';
 import { refuse, rideChatClosed } from '@/lib/rideshare/safety.server';
@@ -32,7 +32,7 @@ export const route = apiRoute('/api/rideshare/rides/$id/messages', {
         return refuse('RATE_LIMITED', undefined, { 'Retry-After': String(retryAfter) });
       }
 
-      const ride = await prisma.ride.findUnique({
+      const ride = await db.ride.findUnique({
         where: { id: params.id },
         select: { id: true, riderId: true, driverId: true, status: true },
       });
@@ -50,7 +50,7 @@ export const route = apiRoute('/api/rideshare/rides/$id/messages', {
         return refuse('RIDE_CHAT_CLOSED');
       }
 
-      const message = await prisma.rideMessage.create({
+      const message = await db.rideMessage.create({
         data: { rideId: ride.id, senderId: userId, content: body.content },
         select: { id: true, senderId: true, content: true, createdAt: true },
       });

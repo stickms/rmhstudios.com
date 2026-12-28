@@ -25,8 +25,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('@/lib/rmhmusic/learn/social/friends.server', () => ({
   loadFriendsProgress: h.loadFriendsProgress,

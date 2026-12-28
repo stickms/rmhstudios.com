@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import { deleteElectionChatApi, postElectionChatApi } from '@/lib/elections/elections.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { resolveChannel } from '@/lib/elections/channel.server';
 import { sanitizeChatText } from '@/lib/elections/chat';
@@ -45,7 +45,7 @@ export const route = apiRoute('/api/elections/chat', {
       const clean = sanitizeChatText(body.text);
       if (!clean.ok) return Response.json({ error: REASONS[clean.reason] }, { status: 422 });
 
-      const row = await prisma.user.findUnique({
+      const row = await db.user.findUnique({
         where: { id: userId },
         select: userDisplaySelect,
       });

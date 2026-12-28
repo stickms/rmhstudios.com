@@ -1,6 +1,6 @@
 /**
  * A small in-memory stand-in for the tables the spam-sweep code touches (not a test file: the name does not
- * end in `.test.ts`). It implements the part of Prisma's `where` language the sweep uses, and a `$transaction`
+ * end in `.test.ts`). It implements the part of the query layer's `where` language the sweep uses, and a `$transaction`
  * that rolls back when its callback throws.
  */
 

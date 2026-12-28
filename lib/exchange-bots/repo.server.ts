@@ -8,7 +8,7 @@
  * (`exchange-trade`, 20 per 2 s). rmx-server then applies the member rules itself: fees, STP, sessions, seasons.
  */
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rmxRequest } from '@/lib/exchange/client.server';
 import {
   accountResponse,
@@ -78,9 +78,9 @@ export interface TraderRepo {
   botPersona(botId: string): Promise<string>;
 }
 
-export const prismaTraderRepo: TraderRepo = {
+export const dbTraderRepo: TraderRepo = {
   async loadSettings() {
-    const r = await prisma.botWorkerSettings.findUnique({ where: { id: 'default' } });
+    const r = await db.botWorkerSettings.findUnique({ where: { id: 'default' } });
     if (!r) return DEFAULT_TRADER_SETTINGS;
     return clampTraderSettings({
       enabled: r.tradersEnabled,
@@ -100,7 +100,7 @@ export const prismaTraderRepo: TraderRepo = {
   async traders() {
     // bounded: one row per trading bot, at most the bot pool's size (capped at 1000 by its settings) plus 20 personas.
     // A banned bot stops at once, before the next roster sync removes its row.
-    const rows = await prisma.exchangeBotTrader.findMany({
+    const rows = await db.exchangeBotTrader.findMany({
       where: { bot: { OR: [{ bannedUntil: null }, { bannedUntil: { lt: new Date() } }] } },
       orderBy: { createdAt: 'asc' },
     });
@@ -108,7 +108,7 @@ export const prismaTraderRepo: TraderRepo = {
   },
   async updateTrader(botId, patch) {
     const { strategy, state, ...rest } = patch;
-    await prisma.exchangeBotTrader.update({
+    await db.exchangeBotTrader.update({
       where: { botId },
       data: {
         ...rest,
@@ -121,7 +121,7 @@ export const prismaTraderRepo: TraderRepo = {
   },
   async poolBots() {
     // bounded: the bot pool, capped at 1000 by BOT_SETTINGS_BOUNDS.targetBotCount.
-    const rows = await prisma.user.findMany({
+    const rows = await db.user.findMany({
       where: { isBot: true, OR: [{ bannedUntil: null }, { bannedUntil: { lt: new Date() } }] },
       orderBy: { createdAt: 'asc' },
       select: { id: true, botPersona: true },
@@ -130,7 +130,7 @@ export const prismaTraderRepo: TraderRepo = {
   },
   async upsertRoster(rows) {
     for (const r of rows) {
-      await prisma.exchangeBotTrader.upsert({
+      await db.exchangeBotTrader.upsert({
         where: { botId: r.botId },
         create: r,
         update: { tier: r.tier, liquidity: r.liquidity, poster: r.poster },
@@ -138,29 +138,29 @@ export const prismaTraderRepo: TraderRepo = {
     }
   },
   async removeTraders(botIds) {
-    if (botIds.length) await prisma.exchangeBotTrader.deleteMany({ where: { botId: { in: botIds } } });
+    if (botIds.length) await db.exchangeBotTrader.deleteMany({ where: { botId: { in: botIds } } });
   },
   async takeLlmCall(day, cap) {
     // A new day resets the counter (one row wins the reset), then a guarded increment spends one call.
-    await prisma.botWorkerSettings.updateMany({
+    await db.botWorkerSettings.updateMany({
       where: { id: 'default', OR: [{ traderLlmDay: null }, { traderLlmDay: { not: day } }] },
       data: { traderLlmDay: day, traderLlmCalls: 0 },
     });
-    const r = await prisma.botWorkerSettings.updateMany({
+    const r = await db.botWorkerSettings.updateMany({
       where: { id: 'default', traderLlmDay: day, traderLlmCalls: { lt: cap } },
       data: { traderLlmCalls: { increment: 1 } },
     });
     return r.count === 1;
   },
   async llmCallsToday(day) {
-    const r = await prisma.botWorkerSettings.findUnique({
+    const r = await db.botWorkerSettings.findUnique({
       where: { id: 'default' },
       select: { traderLlmDay: true, traderLlmCalls: true },
     });
     return r?.traderLlmDay === day ? r.traderLlmCalls : 0;
   },
   async botPersona(botId) {
-    const r = await prisma.user.findFirst({ where: { id: botId, isBot: true }, select: { botPersona: true } });
+    const r = await db.user.findFirst({ where: { id: botId, isBot: true }, select: { botPersona: true } });
     return r?.botPersona ?? '';
   },
 };

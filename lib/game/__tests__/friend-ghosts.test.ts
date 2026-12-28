@@ -46,7 +46,7 @@ vi.mock('@/lib/social/follow-graph.server', () => ({
 vi.mock('@/lib/communities/access.server', () => ({ getRole: vi.fn() }));
 vi.mock('@/lib/game/leaderboard-privacy.server', () => ({ leaderboardHiddenUserIds: async () => h.hidden }));
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => [...h.blocked] }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const owned = (userId: string) => {
     const u = h.users.get(userId);
     return !!u && !u.banned && !u.deletion;
@@ -56,7 +56,7 @@ vi.mock('@/lib/prisma.server', () => {
     return { id: userId, name: u.name, handle: u.handle, image: u.image };
   };
   return {
-    prisma: {
+    db: {
       follow: {
         findMany: async ({ where }: { where: { followerId: { in: string[] }; followingId: string } }) =>
           h.follows

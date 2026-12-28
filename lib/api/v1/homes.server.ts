@@ -13,7 +13,7 @@
 import { readInput } from './request-input';
 import type { Db } from '@/lib/db';
 import type { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { RATE_LIMIT_POLICIES, rateLimit } from '@/lib/rate-limit';
 import { SITE_URL } from '@/lib/seo';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
@@ -176,7 +176,7 @@ export async function listSavedForKey(
       : {}),
   } satisfies Db.Where<'homeFavorite'>;
   const [rows, blockedIds] = await Promise.all([
-    prisma.homeFavorite.findMany({
+    db.homeFavorite.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: q.limit + 1,
@@ -196,7 +196,7 @@ export async function listSavedForKey(
 /** One of the key owner's saved homes, or `null` when they have not saved it. */
 export async function getSavedForKey(userId: string, listingId: string): Promise<SavedHomeV1 | null> {
   const [row, blockedIds] = await Promise.all([
-    prisma.homeFavorite.findUnique({ where: { userId_listingId: { userId, listingId } }, select: savedSelect }),
+    db.homeFavorite.findUnique({ where: { userId_listingId: { userId, listingId } }, select: savedSelect }),
     getBlockedAuthorIds(userId),
   ]);
   return row ? toSavedHomeV1(row, new Set(blockedIds)) : null;
@@ -210,7 +210,7 @@ export type PutResult = { ok: true; saved: SavedHomeV1 } | { ok: false; reason: 
  */
 export async function putSavedForKey(userId: string, listingId: string, body: PutSavedBody): Promise<PutResult> {
   const blocked = await getBlockedAuthorIds(userId);
-  const visible = await prisma.homeListing.findFirst({
+  const visible = await db.homeListing.findFirst({
     where: {
       id: listingId,
       moderatedAt: null,

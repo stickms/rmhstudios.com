@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { pageAccess, pageErrorResponse } from '@/lib/communities/page-access.server';
 import { communityPageRollbackSchema } from '@/lib/communities/pages-schema';
 import { listRevisions, rollbackCommunityPage, CommunityPageError } from '@/lib/communities/pages.server';
@@ -19,7 +19,7 @@ export const route = apiRoute('/api/community-pages/$id/revisions', {
   GET: implement(listCommunityPageRevisionsApi, { auth: 'optional', rateLimit: 'read' }, async ({ params, userId, isAdmin }) => {
     // Members-only: the history of a private community's page is invisible to
     // non-members (404, as for a missing page), as it is to a member banned from it.
-    const page = await prisma.communityPage.findUnique({ where: { id: params.id }, select: { communityId: true } });
+    const page = await db.communityPage.findUnique({ where: { id: params.id }, select: { communityId: true } });
     const access = page ? await pageAccess(page.communityId, userId, isAdmin) : null;
     const revisions = access?.read ? await listRevisions(params.id, access) : null;
     if (!revisions) return Response.json({ error: 'Not found' }, { status: 404 });

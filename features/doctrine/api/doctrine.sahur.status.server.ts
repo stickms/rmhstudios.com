@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/doctrine/engine/doctrine.contract';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getSahurStatus, getSahurConfig } from '@features/doctrine/engine/temporal';
 
 export const route = apiRoute('/api/doctrine/sahur/status', {
@@ -20,7 +20,7 @@ export const route = apiRoute('/api/doctrine/sahur/status', {
         let timezone = 'America/New_York';
         const session = await auth.api.getSession({ headers: request.headers });
         if (session?.user?.id) {
-          const user = await prisma.user.findUnique({
+          const user = await db.user.findUnique({
             where: { id: session.user.id },
             select: { doctrineTimezone: true },
           });

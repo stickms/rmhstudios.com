@@ -11,7 +11,7 @@
  *    page calls; a `GET` that silently demoted every `qualified` chart whose
  *    statistics had dipped would be a page nobody could safely refresh.
  *
- * Same in-memory Prisma stand-in as `ranking.test.ts`, extended with the two
+ * Same in-memory database stand-in as `ranking.test.ts`, extended with the two
  * batched calls (`chart.findMany`, the two-key `sliceRun.groupBy`) that the
  * page-sized read uses.
  */
@@ -63,8 +63,8 @@ function inIds(where: unknown): string[] | null {
   return Array.isArray(chartId?.in) ? chartId.in : null;
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chart: {
       findUnique: vi.fn(
         async ({
@@ -441,8 +441,8 @@ describe('the admin read is evidence, not a transition', () => {
     ];
     state.runs = [...healthyRuns('a'), ...healthyRuns('b')];
 
-    const { prisma } = await import('@/lib/prisma.server');
-    const groupBy = prisma.sliceRun.groupBy as unknown as {
+    const { db } = await import('@/lib/db.server');
+    const groupBy = db.sliceRun.groupBy as unknown as {
       mock: {
         calls: unknown[];
       };
@@ -456,8 +456,8 @@ describe('the admin read is evidence, not a transition', () => {
   });
 
   it('answers an empty page without touching the database', async () => {
-    const { prisma } = await import('@/lib/prisma.server');
-    const findMany = prisma.chart.findMany as unknown as {
+    const { db } = await import('@/lib/db.server');
+    const findMany = db.chart.findMany as unknown as {
       mock: {
         calls: unknown[];
       };

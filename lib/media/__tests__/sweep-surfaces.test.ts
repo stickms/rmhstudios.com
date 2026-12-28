@@ -14,7 +14,7 @@ const { putObject } = vi.hoisted(() => ({
   putObject: vi.fn(async (_key: string, _body: Buffer, _type: string) => {}),
 }));
 vi.mock('@/lib/storage/s3.server', () => ({ putObject }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { media: { create: vi.fn(async () => ({})) } } }));
+vi.mock('@/lib/db.server', () => ({ db: { media: { create: vi.fn(async () => ({})) } } }));
 vi.mock('@/lib/storage/asset', () => ({ CDN_BASE: '' }));
 vi.mock('@/lib/media/quota.server', () => ({
   checkDailyUploadQuota: vi.fn(async () => ({ ok: true })),

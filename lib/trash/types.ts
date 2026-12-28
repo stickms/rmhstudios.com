@@ -7,8 +7,8 @@
  * decision logic for giving it back, deliberately separated from
  * `trash.server.ts` so the rules are testable without a database.
  *
- * Nothing here imports Prisma or a `.server` module — `lib/entitlements/features`
- * is the client-safe registry, not the Prisma-backed `lib/entitlements`.
+ * Nothing here imports database or a `.server` module — `lib/entitlements/features`
+ * is the client-safe registry, not the database-backed `lib/entitlements`.
  */
 
 import { canUse } from '@/lib/entitlements/features';

@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newFakeDb, type FakeCard, type FakeDb } from './fake-study-db';
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   decks: [] as unknown[],
   cards: [] as unknown[],
   reviews: [] as unknown[],
@@ -41,10 +41,10 @@ vi.mock('@/lib/storage/s3.server', () => ({
     stored[key] ? { body: stored[key], contentType: 'application/octet-stream' } : null,
   getObjectRange: async () => null,
 }));
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const prisma = makeStudyPrisma(db);
-  return { prisma: { ...prisma, $queryRaw: vi.fn(async () => [] as unknown[]) } };
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const db = makeStudyDb(tx);
+  return { db: { ...db, $queryRaw: vi.fn(async () => [] as unknown[]) } };
 });
 
 const { addCard, deleteCard, deleteDeck, updateCard } = await import('@/lib/study/deck-editor.server');
@@ -76,19 +76,19 @@ const sound = (id: string, transcript = 'hola', userId = 'me') => ({
   transcript,
   durationMs: 1200,
 });
-const cards = (deckId: string) => db.cards.filter((c) => c.deckId === deckId && !c.sourceId);
-const mediaIds = () => (db.media ?? []).map((m) => m.id).sort();
+const cards = (deckId: string) => tx.cards.filter((c) => c.deckId === deckId && !c.sourceId);
+const mediaIds = () => (tx.media ?? []).map((m) => m.id).sort();
 
 beforeEach(() => {
-  Object.assign(db, newFakeDb());
+  Object.assign(tx, newFakeDb());
   put.length = 0;
   deleted.length = 0;
   for (const key of Object.keys(stored)) delete stored[key];
-  db.decks = [
+  tx.decks = [
     { id: 'mine', userId: 'me', title: 'Mine', description: null, isPublic: false, cardCount: 0 },
     { id: 'theirs', userId: 'other', title: 'Theirs', description: null, isPublic: true, cardCount: 0 },
   ];
-  db.media = [media('s1'), media('s2'), media('o1', 'other')];
+  tx.media = [media('s1'), media('s2'), media('o1', 'other')];
 });
 
 describe('the upload follows the media policy', () => {
@@ -97,7 +97,7 @@ describe('the upload follows the media policy', () => {
     const res = await uploadCardSound('me', { audio: html, durationMs: 1000 });
     expect(res).toMatchObject({ ok: false, status: 415 });
     expect(put).toEqual([]);
-    expect(db.media?.length).toBe(3);
+    expect(tx.media?.length).toBe(3);
   });
 
   it('refuses an SVG and a PNG the same way', async () => {
@@ -149,7 +149,7 @@ describe('the upload follows the media policy', () => {
     expect(put[0]!.type).toBe(type);
     expect(put[0]!.key).toMatch(new RegExp(`^card-sound/me-[A-Za-z0-9_-]+\\.${ext}$`));
     expect(res.url).toBe(`/api/study/card-sound/${put[0]!.key.slice('card-sound/'.length)}`);
-    const row = db.media?.find((m) => m.url === res.url);
+    const row = tx.media?.find((m) => m.url === res.url);
     expect(row).toMatchObject({ userId: 'me', status: 'PENDING', contentType: type, key: put[0]!.key });
   });
 
@@ -170,11 +170,11 @@ describe('the upload follows the media policy', () => {
 
 describe('a sound needs its transcript and a side that takes one', () => {
   it('refuses a blank transcript and writes nothing', async () => {
-    const before = db.writes;
+    const before = tx.writes;
     const res = await addCard('me', 'mine', { front: 'hello', back: 'hola', backSound: sound('s1', '   ') });
     expect(res).toMatchObject({ ok: false, status: 400 });
-    expect(db.writes).toBe(before);
-    expect(db.media?.find((m) => m.id === 's1')?.status).toBe('PENDING');
+    expect(tx.writes).toBe(before);
+    expect(tx.media?.find((m) => m.id === 's1')?.status).toBe('PENDING');
   });
 
   it('refuses a front sound on a cloze card and on an occlusion card, and takes one on the back', async () => {
@@ -192,7 +192,7 @@ describe('a sound needs its transcript and a side that takes one', () => {
       frontSoundUrl: null,
     });
     // The generated cloze siblings carry no sound columns of their own.
-    expect(db.cards.filter((c) => c.sourceId).every((c) => !c.backSoundUrl && !c.frontSoundUrl)).toBe(true);
+    expect(tx.cards.filter((c) => c.sourceId).every((c) => !c.backSoundUrl && !c.frontSoundUrl)).toBe(true);
   });
 
   it('refuses a switch to cloze while a front sound is on the card', async () => {
@@ -228,31 +228,31 @@ describe('a sound must be the member’s own fresh upload, claimed once', () => 
   it('claims the upload on save, by compare-and-set, under the member’s sound lock', async () => {
     const res = await addCard('me', 'mine', { front: 'hello', back: 'hola', backSound: sound('s1') });
     expect(res).toMatchObject({ ok: true });
-    expect(db.media?.find((m) => m.id === 's1')?.status).toBe('ATTACHED');
-    expect(db.locks).toContain('card-sounds:me');
+    expect(tx.media?.find((m) => m.id === 's1')?.status).toBe('ATTACHED');
+    expect(tx.locks).toContain('card-sounds:me');
     // The card the client gets back says what it saved, trimmed.
     expect((res as { card: { backSound: unknown } }).card.backSound).toEqual({ ...sound('s1'), transcript: 'hola' });
   });
 
   it('refuses another member’s upload, and writes nothing', async () => {
-    const before = db.writes;
+    const before = tx.writes;
     const res = await addCard('me', 'mine', { front: 'hello', back: 'hola', backSound: sound('o1', 'hola', 'other') });
     expect(res).toMatchObject({ ok: false, status: 400, error: 'Upload the sound again' });
-    expect(db.writes).toBe(before);
-    expect(db.media?.find((m) => m.id === 'o1')?.status).toBe('PENDING');
+    expect(tx.writes).toBe(before);
+    expect(tx.media?.find((m) => m.id === 'o1')?.status).toBe('PENDING');
     expect(cards('mine')).toHaveLength(0);
   });
 
   it('refuses a PENDING upload that is not audio', async () => {
-    db.media!.push(media('img', 'me', { contentType: 'image/webp' }));
+    tx.media!.push(media('img', 'me', { contentType: 'image/webp' }));
     const res = await addCard('me', 'mine', { front: 'a', back: 'b', backSound: sound('img') });
     expect(res).toMatchObject({ ok: false, status: 400, error: 'Upload the sound again' });
-    expect(db.media?.find((m) => m.id === 'img')?.status).toBe('PENDING');
+    expect(tx.media?.find((m) => m.id === 'img')?.status).toBe('PENDING');
   });
 
   it('refuses an upload over the size cap and one that is a day old', async () => {
-    db.media!.push(media('big', 'me', { bytes: CARD_SOUND_MAX_BYTES + 1 }));
-    db.media!.push(media('old', 'me', { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) }));
+    tx.media!.push(media('big', 'me', { bytes: CARD_SOUND_MAX_BYTES + 1 }));
+    tx.media!.push(media('old', 'me', { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) }));
     for (const id of ['big', 'old']) {
       const res = await addCard('me', 'mine', { front: 'a', back: 'b', backSound: sound(id) });
       expect(res, id).toMatchObject({ ok: false, status: 400, error: 'Upload the sound again' });
@@ -268,7 +268,7 @@ describe('a sound must be the member’s own fresh upload, claimed once', () => 
   });
 
   it('refuses the 201st card with a sound, counted under the lock', async () => {
-    db.cards = Array.from({ length: MAX_CARD_SOUNDS }, (_, i): FakeCard => ({
+    tx.cards = Array.from({ length: MAX_CARD_SOUNDS }, (_, i): FakeCard => ({
       id: `c${i}`,
       deckId: 'mine',
       front: `f${i}`,
@@ -278,17 +278,17 @@ describe('a sound must be the member’s own fresh upload, claimed once', () => 
       backSoundText: 'x',
       backSoundMs: 1000,
     }));
-    db.locks.length = 0;
+    tx.locks.length = 0;
     const res = await addCard('me', 'mine', { front: 'one more', back: 'x', backSound: sound('s1') });
     expect(res).toMatchObject({ ok: false, status: 409 });
-    expect(db.locks).toContain('card-sounds:me');
-    expect(db.media?.find((m) => m.id === 's1')?.status).toBe('PENDING');
+    expect(tx.locks).toContain('card-sounds:me');
+    expect(tx.media?.find((m) => m.id === 's1')?.status).toBe('PENDING');
     // A card with no sound is not counted against the cap.
     expect(await addCard('me', 'mine', { front: 'plain', back: 'x' })).toMatchObject({ ok: true });
   });
 
   it('does not count a card that already carries a sound again when it is edited', async () => {
-    db.cards = Array.from({ length: MAX_CARD_SOUNDS }, (_, i): FakeCard => ({
+    tx.cards = Array.from({ length: MAX_CARD_SOUNDS }, (_, i): FakeCard => ({
       id: `c${i}`,
       deckId: 'mine',
       front: `f${i}`,
@@ -298,13 +298,13 @@ describe('a sound must be the member’s own fresh upload, claimed once', () => 
       backSoundText: 'x',
       backSoundMs: 1000,
     }));
-    db.media![0]!.status = 'ATTACHED';
+    tx.media![0]!.status = 'ATTACHED';
     expect(
       await updateCard('me', 'c0', { backSound: { url: urlOf('s1'), transcript: 'new words', durationMs: 1200 } }),
     ).toEqual({
       ok: true,
     });
-    expect(db.cards.find((c) => c.id === 'c0')?.backSoundText).toBe('new words');
+    expect(tx.cards.find((c) => c.id === 'c0')?.backSoundText).toBe('new words');
   });
 });
 
@@ -320,7 +320,7 @@ describe('objects are deleted after the commit', () => {
     expect(await updateCard('me', card.id, { backSound: sound('s2', 'adios') })).toEqual({ ok: true });
     expect(deleted).toEqual(['card-sound/me-s1.webm']);
     expect(mediaIds()).not.toContain('s1');
-    expect(db.media?.find((m) => m.id === 's2')?.status).toBe('ATTACHED');
+    expect(tx.media?.find((m) => m.id === 's2')?.status).toBe('ATTACHED');
     expect(cards('mine')[0]).toMatchObject({ backSoundUrl: urlOf('s2'), backSoundText: 'adios' });
   });
 
@@ -353,7 +353,7 @@ describe('objects are deleted after the commit', () => {
     await addCard('me', 'mine', { front: 'a', back: 'b', frontSound: sound('s2') });
     expect(await deleteDeck('me', 'mine')).toEqual({ ok: true });
     expect(deleted).toEqual(['card-sound/me-s2.webm']);
-    expect(db.cards).toHaveLength(0);
+    expect(tx.cards).toHaveLength(0);
   });
 
   it('keeps the object when the save is refused', async () => {

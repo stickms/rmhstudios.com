@@ -5,7 +5,7 @@
  * nothing else changes. Its members, its page, its feed, its links and its notifications are as they were. The
  * state is `Community.delistedAt` (with a reason and the admin, kept for the moderators and the audit log).
  *
- * Pure and client-safe: no Prisma, no server imports. The two `where` builders are Prisma-shaped plain objects every
+ * Pure and client-safe: no database, no server imports. The two `where` builders are database-shaped plain objects every
  * reader below spreads in, so "discoverable" is written once.
  */
 

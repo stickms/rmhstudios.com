@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 
-// The feed module builds a Prisma client at import time; these tests inspect the
+// The feed module builds a database client at import time; these tests inspect the
 // query it constructs rather than hitting a database. The factory is hoisted
 // above the file, so the mocks are created inside it and read back afterwards
 // via `vi.mocked` rather than captured from a top-level const.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findMany: vi.fn().mockResolvedValue([]),
     },
@@ -19,16 +19,16 @@ vi.mock('@/lib/prisma.server', () => ({
   },
 }));
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { PUBLIC_POST_WHERE, tagFeedItems, userFeedItems } from '@/lib/feed/rss.server';
 
-const findMany = vi.mocked(prisma.rMHark.findMany);
-const findFirst = vi.mocked(prisma.user.findFirst);
+const findMany = vi.mocked(db.rMHark.findMany);
+const findFirst = vi.mocked(db.user.findFirst);
 
 /**
- * The `where` clause the module handed Prisma on its most recent call. Typed as
+ * The `where` clause the module handed the database on its most recent call. Typed as
  * a loose record because these tests assert on the query's SHAPE, not on
- * Prisma's generated input type.
+ * The query layer's generated input type.
  */
 function lastWhere(): Record<string, unknown> {
   const call = findMany.mock.calls.at(-1);

@@ -11,7 +11,7 @@
  * changes: the tracker rows are created through `share-sync.server.ts` (`withShared` and its row writers), the list is
  * left exactly as it was, and nothing links the two afterwards (D12).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { MedListDto, MedListItemDto, MedListProgramId, TrackerSchoolDto } from '../medschools.contract';
 import { cycleYearOf } from '../engine/cycle';
 import { LIMITS, cleanText, cycleYearProblem, reorderIds } from '../engine/tracker';
@@ -31,15 +31,15 @@ const byPosition = <T extends { position: number; id: string }>(a: T, b: T): num
   a.position - b.position || (a.id < b.id ? -1 : 1);
 
 async function toDtos(
-  db: DbHandle,
+  conn: DbHandle,
   lists: readonly { id: string; name: string; position: number }[],
 ): Promise<MedListDto[]> {
   if (lists.length === 0) return [];
-  const items = await db.medSchoolListItem.findMany({
+  const items = await conn.medSchoolListItem.findMany({
     where: { listId: { in: lists.map((l) => l.id) } },
     select: { id: true, listId: true, schoolId: true, program: true, note: true, position: true },
   });
-  const schools = await db.medSchool.findMany({
+  const schools = await conn.medSchool.findMany({
     where: { id: { in: [...new Set(items.map((i) => i.schoolId))] } },
     select: { id: true, slug: true, name: true, shortName: true, degree: true, state: true, active: true },
   });
@@ -66,20 +66,20 @@ async function toDtos(
   }));
 }
 
-const listRows = (db: DbHandle, userId: string) =>
-  db.medSchoolList.findMany({ where: { userId }, select: { id: true, name: true, position: true } });
+const listRows = (conn: DbHandle, userId: string) =>
+  conn.medSchoolList.findMany({ where: { userId }, select: { id: true, name: true, position: true } });
 
 /** The user's lists in order, at most 20 with 200 items each. */
 export async function listLists(userId: string): Promise<MedListDto[]> {
-  return toDtos(prisma, await listRows(prisma, userId));
+  return toDtos(db, await listRows(db, userId));
 }
 
-async function oneList(db: DbHandle, userId: string, id: string): Promise<MedListDto | null> {
-  const row = await db.medSchoolList.findFirst({
+async function oneList(conn: DbHandle, userId: string, id: string): Promise<MedListDto | null> {
+  const row = await conn.medSchoolList.findFirst({
     where: { id, userId },
     select: { id: true, name: true, position: true },
   });
-  return row ? ((await toDtos(db, [row]))[0] ?? null) : null;
+  return row ? ((await toDtos(conn, [row]))[0] ?? null) : null;
 }
 
 /** Dense positions 0..n-1 in the given id order. */
@@ -93,7 +93,7 @@ async function renumber(
 export async function createList(userId: string, name: string): Promise<MedListDto | 'cap' | 'bad-name'> {
   const clean = cleanText(name, LIMITS.listName);
   if (!clean) return 'bad-name';
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     const have = await listRows(tx, userId);
     if (have.length >= LIMITS.lists) return 'cap' as const;
@@ -117,7 +117,7 @@ export async function createListWithItems(
 ): Promise<MedListDto | 'cap' | 'bad-name' | 'no-schools'> {
   const clean = cleanText(name, LIMITS.listName);
   if (!clean) return 'bad-name';
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     const have = await listRows(tx, userId);
     if (have.length >= LIMITS.lists) return 'cap' as const;
@@ -152,7 +152,7 @@ export async function createListWithItems(
 export async function renameList(userId: string, id: string, name: string): Promise<MedListDto | null | 'bad-name'> {
   const clean = cleanText(name, LIMITS.listName);
   if (!clean) return 'bad-name';
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     if (!(await tx.medSchoolList.findFirst({ where: { id, userId }, select: { id: true } }))) return null;
     await tx.medSchoolList.update({ where: { id }, data: { name: clean } });
@@ -161,7 +161,7 @@ export async function renameList(userId: string, id: string, name: string): Prom
 }
 
 export async function deleteList(userId: string, id: string): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     if (!(await tx.medSchoolList.findFirst({ where: { id, userId }, select: { id: true } }))) return false;
     await tx.medSchoolList.deleteMany({ where: { id, userId } });
@@ -176,7 +176,7 @@ export async function deleteList(userId: string, id: string): Promise<boolean> {
 
 /** `'stale'` when the ids are not exactly the stored set (another tab added or removed one): the client refetches. */
 export async function reorderLists(userId: string, ids: readonly string[]): Promise<MedListDto[] | 'stale'> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     const stored = (await listRows(tx, userId)).sort(byPosition).map((l) => l.id);
     const next = reorderIds(stored, ids);
@@ -203,7 +203,7 @@ export type SaveResult = MedListDto | null | 'cap' | 'list-cap' | 'school-missin
 export async function saveItem(userId: string, i: SaveInput): Promise<SaveResult> {
   const named = i.newListName === undefined ? undefined : cleanText(i.newListName, LIMITS.listName);
   if (i.newListName !== undefined && !named) return 'bad-name';
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     const school = await tx.medSchool.findUnique({ where: { slug: i.schoolSlug }, select: { id: true, active: true } });
     if (!school?.active) return 'school-missing' as const;
@@ -249,7 +249,7 @@ export async function patchItem(
   itemId: string,
   i: { note?: string | null | undefined; program?: MedListProgramId | undefined },
 ): Promise<MedListDto | null | 'duplicate'> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     if (!(await tx.medSchoolList.findFirst({ where: { id: listId, userId }, select: { id: true } }))) return null;
     const item = await tx.medSchoolListItem.findFirst({
@@ -273,7 +273,7 @@ export async function patchItem(
 }
 
 export async function deleteItem(userId: string, listId: string, itemId: string): Promise<MedListDto | null> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     if (!(await tx.medSchoolList.findFirst({ where: { id: listId, userId }, select: { id: true } }))) return null;
     if (!(await tx.medSchoolListItem.findFirst({ where: { id: itemId, listId }, select: { id: true } }))) return null;
@@ -294,7 +294,7 @@ export async function reorderItems(
   listId: string,
   ids: readonly string[],
 ): Promise<MedListDto | null | 'stale'> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     if (!(await tx.medSchoolList.findFirst({ where: { id: listId, userId }, select: { id: true } }))) return null;
     const stored = (await tx.medSchoolListItem.findMany({ where: { listId }, select: { id: true, position: true } }))
@@ -324,8 +324,8 @@ export async function addListToTracker(
 > {
   const year = cycleYear ?? cycleYearOf(now, 'SECONDARY');
   if (cycleYearProblem(year, now)) return null;
-  if (!(await prisma.medSchoolList.findFirst({ where: { id: listId, userId }, select: { id: true } }))) return null;
-  const items = await prisma.medSchoolListItem.findMany({
+  if (!(await db.medSchoolList.findFirst({ where: { id: listId, userId }, select: { id: true } }))) return null;
+  const items = await db.medSchoolListItem.findMany({
     where: { listId },
     select: { schoolId: true, program: true, position: true, id: true },
   });
@@ -418,7 +418,7 @@ export async function importListItems(
 ): Promise<ImportListResult> {
   const named = 'newList' in target ? cleanText(target.newList, LIMITS.listName) : undefined;
   if (named === null) return 'bad-name';
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await listLock(tx, userId);
     const lists = await listRows(tx, userId);
     if ('listId' in target && !lists.some((l) => l.id === target.listId)) return null;

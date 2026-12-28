@@ -127,8 +127,8 @@ const makeTx = () => ({
   },
 });
 
-const prismaMock = vi.hoisted(() => ({}) as Record<string, unknown>);
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+const dbMock = vi.hoisted(() => ({}) as Record<string, unknown>);
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: async (_tx: unknown, key: string) => {
     db.locks.push(key);
@@ -162,7 +162,7 @@ const input = { cardId: 'c1', front: 'Capital of France', back: 'Paris, France' 
 
 beforeEach(() => {
   const tx = makeTx();
-  Object.assign(prismaMock, tx, {
+  Object.assign(dbMock, tx, {
     $transaction: async (fn: (t: unknown) => Promise<unknown>) => {
       const snapshot = JSON.stringify(S());
       try {
@@ -377,7 +377,7 @@ describe('the author decides', () => {
       patch: { front: 'Capital of France', back: 'Paris, France' },
     });
     // `updateCardIn` ran on the transaction client, not the global one.
-    expect((db.applied[0] as { tx: unknown }).tx).not.toBe(prismaMock);
+    expect((db.applied[0] as { tx: unknown }).tx).not.toBe(dbMock);
     expect(C()[0]!.back).toBe('Paris, France');
     expect(D()[0]!.cardsChangedAt).toBeInstanceOf(Date);
     expect(S()[0]!.status).toBe('accepted');
@@ -478,7 +478,7 @@ describe('the author decides', () => {
     const hash = cardHash({ kind: 'basic', front: 'Capital of France', back: 'Paris' });
     open({ id: 'late', createdAt: new Date(2026, 11, 3), baseHash: hash });
     open({ id: 'early', createdAt: new Date(2026, 11, 2), baseHash: 'old' });
-    (prismaMock.deckSuggestion as Record<string, unknown>).findMany = async () => {
+    (dbMock.deckSuggestion as Record<string, unknown>).findMany = async () => {
       return [...S()]
         .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
         .map((s) => ({
@@ -509,9 +509,9 @@ describe('withdraw', () => {
 
 describe('export', () => {
   it('reads only the suggestions the member made', async () => {
-    (prismaMock.deckSuggestion as Record<string, unknown>).findMany = vi.fn(async () => []);
+    (dbMock.deckSuggestion as Record<string, unknown>).findMany = vi.fn(async () => []);
     await exportDeckSuggestions('me');
-    const call = (prismaMock.deckSuggestion as { findMany: ReturnType<typeof vi.fn> }).findMany.mock.calls[0]![0];
+    const call = (dbMock.deckSuggestion as { findMany: ReturnType<typeof vi.fn> }).findMany.mock.calls[0]![0];
     expect(call.where).toEqual({ suggesterId: 'me' });
   });
 });

@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ACHIEVEMENTS, type AchievementCategory, type AchievementTier } from '@/lib/achievements/catalog';
 
 export interface AchievementView {
@@ -31,13 +31,13 @@ export interface AchievementsPayload {
  * exists (the caller maps that to a 404 / not-found state).
  */
 export async function listAchievements(idOrHandle: string): Promise<AchievementsPayload | null> {
-  const resolved = await prisma.user.findFirst({
+  const resolved = await db.user.findFirst({
     where: { OR: [{ id: idOrHandle }, { handle: idOrHandle }] },
     select: { id: true },
   });
   if (!resolved) return null;
 
-  const rows = await prisma.userAchievement.findMany({
+  const rows = await db.userAchievement.findMany({
     where: { userId: resolved.id },
     select: { achievementId: true, progress: true, unlockedAt: true },
   });

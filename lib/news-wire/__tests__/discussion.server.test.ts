@@ -11,8 +11,8 @@ const db = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), create: vi.fn() },
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     newsArticle: db.article,
     rMHark: db.post,
     rMHarkRepost: db.repost,

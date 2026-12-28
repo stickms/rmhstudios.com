@@ -1,4 +1,4 @@
-// Pure, side-effect-free bracket generation. No Prisma, no I/O — so it can be
+// Pure, side-effect-free bracket generation. No database, no I/O — so it can be
 // unit-tested and imported by the client for previews. The server persists the
 // output and links matches by their (round, slot) keys.
 
@@ -360,7 +360,7 @@ export interface PersistableMatch {
  * The persistence path used to discover these ids the slow way: insert each
  * match one at a time to learn its generated id, then walk the bracket a second
  * time issuing an UPDATE per match to wire the links. Since `nextMatchId` is a
- * plain string column (not a Prisma relation — see prisma/schema/), the ids can
+ * plain string column (not a database relation — see db/schema/), the ids can
  * simply be minted up front, which collapses both passes into a single bulk
  * insert. Kept here, pure and id-generator-agnostic, so it stays unit-testable
  * and this module keeps its no-I/O contract.

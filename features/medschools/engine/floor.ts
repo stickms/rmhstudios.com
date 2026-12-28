@@ -3,7 +3,7 @@ import type { MedSource } from './types';
 
 /**
  * The one public floor, shared by the request tier (`api/read.server.ts`) and the forecast job
- * (`scrape/run-forecast.ts`). A plain object builder: no Prisma import, so the worker needs nothing from the API tier.
+ * (`scrape/run-forecast.ts`). A plain object builder: no database import, so the worker needs nothing from the API tier.
  * A forecast built on a different floor than the charts would publish an unpublished or sub-k RMH figure through a band.
  */
 

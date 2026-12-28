@@ -7,7 +7,7 @@
  * is required, so the where-fragment is `userNotHiddenWhere`, not the null-tolerant `notHiddenWhere`. A member outside the ten
  * gets their own place from `coopOwnPlace` (a count of the rows ahead of them under the same filter and order).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -28,7 +28,7 @@ const ANONYMOUS_NAME = 'Player';
 
 /** The class the member played most in co-op, ties to the most recent. */
 async function computedFavouriteClass(userId: string): Promise<string | null> {
-  const groups = await prisma.altairMatchPlayer.groupBy({
+  const groups = await db.altairMatchPlayer.groupBy({
     by: ['classId'],
     where: { userId },
     _count: { _all: true },
@@ -44,7 +44,7 @@ async function computedFavouriteClass(userId: string): Promise<string | null> {
 
 /** The member's co-op record, or null when they have no co-op profile. */
 export async function getCoopRecord(userId: string): Promise<CoopRecord | null> {
-  const profile = await prisma.altairCoopProfile.findUnique({
+  const profile = await db.altairCoopProfile.findUnique({
     where: { userId },
     select: {
       totalCoopRuns: true,
@@ -69,7 +69,7 @@ export async function getCoopRecord(userId: string): Promise<CoopRecord | null> 
 /** The top ten for a co-op board, ordered by the indexed column with the row id as the tie-break. */
 export async function coopBoard(kind: CoopBoardKind): Promise<CoopBoardEntry[]> {
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prisma.altairCoopProfile.findMany({
+  const rows = await db.altairCoopProfile.findMany({
     // A board of zeros is noise: only members with at least one win (or revive given) are listed.
     where: {
       ...userNotHiddenWhere(hidden),
@@ -101,7 +101,7 @@ export async function coopBoard(kind: CoopBoardKind): Promise<CoopBoardEntry[]> 
 export async function coopOwnPlace(userId: string, kind: CoopBoardKind): Promise<CoopOwnPlace | null> {
   const hidden = await leaderboardHiddenUserIds();
   if (hidden.has(userId)) return null;
-  const mine = await prisma.altairCoopProfile.findUnique({
+  const mine = await db.altairCoopProfile.findUnique({
     where: { userId },
     select: { id: true, totalCoopWins: true, totalRevivesGiven: true, totalCoopRuns: true },
   });
@@ -111,8 +111,8 @@ export async function coopOwnPlace(userId: string, kind: CoopBoardKind): Promise
   const column = kind === 'coop-wins' ? 'totalCoopWins' : 'totalRevivesGiven';
   const visible = userNotHiddenWhere(hidden);
   const [higher, tiedAhead] = await Promise.all([
-    prisma.altairCoopProfile.count({ where: { ...visible, [column]: { gt: value } } }),
-    prisma.altairCoopProfile.count({ where: { ...visible, [column]: value, id: { lt: mine.id } } }),
+    db.altairCoopProfile.count({ where: { ...visible, [column]: { gt: value } } }),
+    db.altairCoopProfile.count({ where: { ...visible, [column]: value, id: { lt: mine.id } } }),
   ]);
   const place = higher + tiedAhead + 1;
   if (place <= COOP_BOARD_SIZE) return null;
@@ -127,7 +127,7 @@ export interface AltairCoopExport extends CoopRecord {
 export async function exportAltairCoop(userId: string): Promise<AltairCoopExport> {
   const [record, coins] = await Promise.all([
     getCoopRecord(userId),
-    prisma.altairCoopProfile.findUnique({ where: { userId }, select: { totalCoopCoins: true } }),
+    db.altairCoopProfile.findUnique({ where: { userId }, select: { totalCoopCoins: true } }),
   ]);
   return {
     runs: record?.runs ?? 0,

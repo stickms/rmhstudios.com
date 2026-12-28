@@ -1,6 +1,6 @@
 /**
  * Build releases (s04-04), the mission-critical half: who may publish and delete, who may read, who is told.
- * An in-memory stand-in for Prisma; no database.
+ * An in-memory stand-in for the database; no database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Db } from '@/lib/db';
@@ -30,8 +30,8 @@ const created = vi.hoisted(
   () => [] as { userId: string; preview: string; link: string; entityType?: string; dedupeUnread?: boolean }[],
 );
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: async ({ where }: { where: { id: string } }) => ({
         bannedUntil: db.banned.includes(where.id) ? new Date(Date.now() + 3_600_000) : null,

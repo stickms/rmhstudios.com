@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { apiError } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/altair/engine/altair.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** GET — where a submitted run is: submitted | verified (with the coins paid) | rejected | unverified. */
 const query = z.object({ runId: z.string().min(8).max(64) });
@@ -16,7 +16,7 @@ export const route = apiRoute('/api/altair/run/status', {
       query,
     },
     async ({ userId, query }) => {
-      const row = await prisma.altairSoloRun.findFirst({
+      const row = await db.altairSoloRun.findFirst({
         where: { id: query.runId, userId },
         select: { status: true, coinsCredited: true },
       });

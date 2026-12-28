@@ -10,7 +10,7 @@
  */
 
 import { parseFeedXml } from '@/lib/rss/parse-feed.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createLogger } from '@/server/shared/logger';
 import { invalidateTag } from '@/lib/cached.server';
 import { categorize, matchedKeywords } from './categorize';
@@ -105,7 +105,7 @@ export async function ingestNews(now = new Date()): Promise<IngestResult> {
 
   const urls = [...byUrl.keys()];
   const existing = urls.length
-    ? await prisma.newsArticle.findMany({ where: { sourceUrl: { in: urls } }, select: { sourceUrl: true } })
+    ? await db.newsArticle.findMany({ where: { sourceUrl: { in: urls } }, select: { sourceUrl: true } })
     : [];
   for (const row of existing) byUrl.delete(row.sourceUrl);
   const fresh = [...byUrl.values()];
@@ -122,7 +122,7 @@ export async function ingestNews(now = new Date()): Promise<IngestResult> {
 
   let stored = 0;
   if (fresh.length) {
-    const result = await prisma.newsArticle.createMany({
+    const result = await db.newsArticle.createMany({
       data: fresh.map((c) => ({
         slug: wireSlug(c.title, c.url),
         title: c.title,
@@ -154,8 +154,8 @@ export async function ingestNews(now = new Date()): Promise<IngestResult> {
 
 /** Delete wire rows published before `before`, except those in a story timeline or with a discussion post. */
 export async function pruneWire(before: Date): Promise<number> {
-  const inStories = await prisma.newsStoryArticle.findMany({ select: { articleSlug: true } });
-  const result = await prisma.newsArticle.deleteMany({
+  const inStories = await db.newsStoryArticle.findMany({ select: { articleSlug: true } });
+  const result = await db.newsArticle.deleteMany({
     where: {
       origin: 'WIRE',
       publishedAt: { lt: before },

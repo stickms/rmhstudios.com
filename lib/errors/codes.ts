@@ -16,7 +16,7 @@
  * page), never the primary source.
  *
  * Client-safe on purpose — this module is imported by components. Keep it free
- * of Prisma, `node:*` and any `.server` import.
+ * of the database, `node:*` and any `.server` import.
  */
 
 /** Every failure the site names. Add here before throwing anything new. */

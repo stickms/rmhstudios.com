@@ -53,11 +53,11 @@ function fakeFindMany(rows: () => Row[]) {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
-vi.mock('../../prisma.server', () => ({
-  prisma: db,
+vi.mock('../../db.server', () => ({
+  db,
 }));
 vi.mock('../../social/follow-graph.server', () => ({
   getFollowingIds: vi.fn(async () => store.following),

@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import { generatePersonaReply } from '@/lib/personas/chat.server';
 import { personaVisibleTo } from '@/lib/personas/moderation.server';
@@ -26,7 +26,7 @@ export const route = apiRoute('/api/personas/$id/chat', {
       const parsed = schema.safeParse(body);
       if (!parsed.success) return Response.json({ error: 'Invalid message' }, { status: 400 });
 
-      const persona = await prisma.aiPersona.findUnique({
+      const persona = await db.aiPersona.findUnique({
         where: { id: params.id },
         select: { id: true, name: true, systemPrompt: true, isPublic: true, moderatedAt: true, ownerId: true },
       });

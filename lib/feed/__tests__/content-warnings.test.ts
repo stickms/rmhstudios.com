@@ -20,7 +20,7 @@ const publishTx = vi.hoisted(() => ({
   rMHarkCreate: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([{ id: 'sp1' }]),
     rMHark: { create: (args: unknown) => publishTx.rMHarkCreate(args) },
@@ -30,7 +30,7 @@ vi.mock('@/lib/prisma.server', () => {
     scheduledPost: { update: vi.fn().mockResolvedValue({}) },
   };
   return {
-    prisma: {
+    db: {
       rMHark: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(1) },
       user: {
         findFirst: vi.fn().mockResolvedValue({ id: 'u1', name: 'A', handle: 'a' }),
@@ -52,7 +52,7 @@ vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn() }));
 vi.mock('@/lib/communities/bans.server', () => ({ activeSanction: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/communities/post-alerts.server', () => ({ enqueuePostAlert: vi.fn() }));
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   applyContentWarning,
   contentWarningNotice,
@@ -152,10 +152,10 @@ describe('the reason is validated', () => {
 });
 
 describe('RSS leaves the text out of a post with a reason', () => {
-  beforeEach(() => vi.mocked(prisma.rMHark.findMany).mockReset());
+  beforeEach(() => vi.mocked(db.rMHark.findMany).mockReset());
 
   it('a tag feed item carries the reason and none of the text', async () => {
-    vi.mocked(prisma.rMHark.findMany).mockResolvedValue([
+    vi.mocked(db.rMHark.findMany).mockResolvedValue([
       {
         id: 'p1',
         content: 'Paul walks into the desert and the secret ending is revealed',
@@ -179,7 +179,7 @@ describe('RSS leaves the text out of a post with a reason', () => {
   });
 
   it('a user feed does the same, and both feeds select the reason', async () => {
-    vi.mocked(prisma.rMHark.findMany).mockResolvedValue([
+    vi.mocked(db.rMHark.findMany).mockResolvedValue([
       {
         id: 'p1',
         content: 'graphic detail',
@@ -191,7 +191,7 @@ describe('RSS leaves the text out of a post with a reason', () => {
     const feed = await userFeedItems('a');
     expect(feed?.items[0]!.description).toBe('Content warning: Injury photo');
     expect(JSON.stringify(feed?.items)).not.toContain('graphic detail');
-    const args = vi.mocked(prisma.rMHark.findMany).mock.calls[0]![0] as { select: Record<string, boolean> };
+    const args = vi.mocked(db.rMHark.findMany).mock.calls[0]![0] as { select: Record<string, boolean> };
     expect(args.select.contentWarning).toBe(true);
   });
 

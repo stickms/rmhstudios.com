@@ -34,10 +34,10 @@ const PACK_LINES = Array.from(
   (_, i) => `Packperson Zq${String.fromCharCode(97 + i)}${i} | zqalias${String.fromCharCode(97 + i)}${i}`,
 );
 
-vi.mock('../../../prisma-client', async () => {
+vi.mock('../../../db-client', async () => {
   const { shapeChecked } = await import('../../../../../lib/db/query-shape');
   return {
-    getPrismaClient: () =>
+    getDb: () =>
       shapeChecked({
         rmhboxPack: {
           findFirst: vi.fn(async () => ({ prompts: PACK_LINES })),

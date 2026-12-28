@@ -14,9 +14,9 @@ import type { ConnectionsResponse } from '@/lib/rmh-research/cosci.contract';
 const m = vi.hoisted(() => ({ session: vi.fn(), findMany: vi.fn(), count: vi.fn(), oaFree: vi.fn(), oaPaid: vi.fn() }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: m.session } } }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { researchSavedWork: { findMany: m.findMany, count: m.count } },
-  prismaRead: {},
+vi.mock('@/lib/db.server', () => ({
+  db: { researchSavedWork: { findMany: m.findMany, count: m.count } },
+  dbRead: {},
 }));
 vi.mock('@/lib/rmh-research/cosci/openalex.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rmh-research/cosci/openalex.server')>()),

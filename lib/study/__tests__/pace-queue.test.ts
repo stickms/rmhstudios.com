@@ -1,5 +1,5 @@
 /**
- * A deck's study pace against a recording Prisma stub: the queue never adds more than a paced deck's allowance for
+ * A deck's study pace against a recording database stub: the queue never adds more than a paced deck's allowance for
  * the day, an unpaced deck costs no extra query, another member's deck is refused at the endpoint, a copy does not
  * inherit its source's pace, and the raw SQL names the real table and quoted columns.
  */
@@ -34,7 +34,7 @@ const h = vi.hoisted(() => {
       return { count: 1 };
     }),
   };
-  const prisma = {
+  const db = {
     flashcard,
     flashcardDeck,
     flashcardReview: {
@@ -47,11 +47,11 @@ const h = vi.hoisted(() => {
       return state.introduced;
     }),
   };
-  return { state, prisma, flashcard, flashcardDeck };
+  return { state, db, flashcard, flashcardDeck };
 });
 
 const getSession = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: h.db }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession } } }));
 vi.mock('@/lib/rate-limit.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rate-limit.server')>()),

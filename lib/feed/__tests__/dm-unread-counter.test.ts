@@ -44,8 +44,8 @@ vi.mock('@/lib/chat-plus/receipts.server', () => ({
     receiptsHidden: true,
   }),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chat: {
       findFirst: async () => ({
         id: 'c1',

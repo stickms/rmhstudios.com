@@ -78,10 +78,10 @@ function matches(row: RunRow, where: Cond): boolean {
   return true;
 }
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       dreamRiftCoopRun: {
         findFirst: async (args: { where: Cond }) => db.runs.find((r) => matches(r, args.where)) ?? null,
         findMany: async (args: { where: Cond; take?: number; orderBy?: Array<Record<string, 'asc' | 'desc'>> }) => {

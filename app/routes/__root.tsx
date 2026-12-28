@@ -35,7 +35,7 @@ import { organizationSchema, websiteSchema, jsonLdScript } from '@/lib/schema';
 import { ROOT_LINKS, ROOT_META } from '@/lib/root-head';
 import { legacyRedirectFor } from '@/lib/route/legacy-redirects';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { RouteAnnouncer } from '@/components/shell/RouteAnnouncer';
 import { cachedNullable } from '@/lib/cached.server';
 import { appearanceSeedKey } from '@/lib/appearance/seed-cache.server';
@@ -151,7 +151,7 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
     const appearanceRow = await withTimeout(
       orFallback(
         cachedNullable(appearanceSeedKey(u.id), 300_000, () =>
-        prisma.appearancePreference.findUnique({
+        db.appearancePreference.findUnique({
           where: { userId: u.id },
           select: {
             style: true,

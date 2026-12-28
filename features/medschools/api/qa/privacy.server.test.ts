@@ -27,7 +27,7 @@ describe('Q&A privacy pins (R12)', () => {
   it('writes nothing but the reservation rows: no create, update, upsert or delete on any model elsewhere', () => {
     for (const f of files.filter((x) => !x.endsWith('budget.server.ts'))) {
       expect(code(f), f).not.toMatch(
-        /\b(prisma|tx)\.\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(/,
+        /\b(db|tx)\.\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(/,
       );
       expect(code(f), f).not.toMatch(/\$executeRaw|\$queryRawUnsafe/);
     }
@@ -40,7 +40,9 @@ describe('Q&A privacy pins (R12)', () => {
     expect(creates).toHaveLength(3);
     for (const c of creates) expect(c).toMatch(/data: ledgerRow\(userId, QA_(ASK|LOCK|ADMIN_LOCK)_PROMPT_ID\)/);
     expect(src.match(/\.(update|updateMany|upsert|createMany)\(/g)).toBeNull();
-    expect(src.match(/\.deleteMany\(\{ where: \{ id(: leaseId|: \{ in: \[askId, leaseId\] \})? \} \}\)/g)).toHaveLength(3);
+    expect(src.match(/\.deleteMany\(\{ where: \{ id(: leaseId|: \{ in: \[askId, leaseId\] \})? \} \}\)/g)).toHaveLength(
+      3,
+    );
     // The member lease, the admin lease, and a refund (the member's own ask row and lease, by id, after an unreadable reply).
     expect(src.match(/\.deleteMany\(/g)).toHaveLength(3);
     const row = /const ledgerRow = [\s\S]*?\}\);/.exec(src)![0];

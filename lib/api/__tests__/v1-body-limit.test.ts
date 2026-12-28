@@ -5,8 +5,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     developerApiKey: { findUnique: vi.fn(), update: vi.fn() },
     apiIdempotencyKey: {
       findUnique: vi.fn(async () => null),
@@ -107,8 +107,8 @@ describe('withDeveloperApi request body cap', () => {
     });
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ text: 'once' });
-    const { prisma } = await import('@/lib/prisma.server');
-    const created = vi.mocked(prisma.apiIdempotencyKey.create).mock.calls[0]![0] as { data: { requestHash: string } };
+    const { db } = await import('@/lib/db.server');
+    const created = vi.mocked(db.apiIdempotencyKey.create).mock.calls[0]![0] as { data: { requestHash: string } };
     expect(created.data.requestHash).toMatch(/^[0-9a-f]{64}$/);
   });
 });

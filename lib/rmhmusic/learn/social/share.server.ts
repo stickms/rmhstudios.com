@@ -17,7 +17,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { songTitles } from '@/lib/rmhmusic/songbook/songbook.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import type { ShareSummary } from '@/lib/rmhmusic/social/share.contract';
@@ -110,7 +110,7 @@ async function snapshot(
   payload: SharePayload;
 } | null> {
   if (input.kind === 'daily') {
-    const row = await prisma.musicSprintDaily.findUnique({
+    const row = await db.musicSprintDaily.findUnique({
       where: {
         userId_date: {
           userId,
@@ -140,7 +140,7 @@ async function snapshot(
       : null;
   }
   const [best, profile] = await Promise.all([
-    prisma.musicSongBest.findUnique({
+    db.musicSongBest.findUnique({
       where: {
         userId_songId_mode: {
           userId,
@@ -156,7 +156,7 @@ async function snapshot(
         bestScore: true,
       },
     }),
-    prisma.musicLearnProfile.findUnique({
+    db.musicLearnProfile.findUnique({
       where: {
         userId,
       },
@@ -199,7 +199,7 @@ export async function createShare(userId: string, input: CreateShare, now: numbe
 
   // The same result with the same name choice: hand back the live link (a better song best since
   // makes a new snapshot, so a new link).
-  const existing = await prisma.musicShare.findFirst({
+  const existing = await db.musicShare.findFirst({
     where: {
       ...liveWhere(userId, now),
       subject: snap.subject,
@@ -219,7 +219,7 @@ export async function createShare(userId: string, input: CreateShare, now: numbe
       };
   }
 
-  const live = await prisma.musicShare.count({
+  const live = await db.musicShare.count({
     where: liveWhere(userId, now),
   });
   if (live >= SHARE_LIVE_CAP)
@@ -240,7 +240,7 @@ export async function createShare(userId: string, input: CreateShare, now: numbe
   };
   let row: StoredShare;
   try {
-    row = await prisma.musicShare.create({
+    row = await db.musicShare.create({
       data: {
         ...data,
         token: newShareToken(),
@@ -257,7 +257,7 @@ export async function createShare(userId: string, input: CreateShare, now: numbe
       )?.code !== 'P2002'
     )
       throw err;
-    row = await prisma.musicShare.create({
+    row = await db.musicShare.create({
       data: {
         ...data,
         token: newShareToken(),
@@ -275,7 +275,7 @@ export async function createShare(userId: string, input: CreateShare, now: numbe
 
 /** The learner's live links, newest first. */
 export async function listShares(userId: string, now: number): Promise<ShareSummary[]> {
-  const rows = await prisma.musicShare.findMany({
+  const rows = await db.musicShare.findMany({
     where: liveWhere(userId, now),
     orderBy: {
       createdAt: 'desc',
@@ -288,7 +288,7 @@ export async function listShares(userId: string, now: number): Promise<ShareSumm
 
 /** Stop one of the learner's links; answers how many it stopped (0 for another learner's id). */
 export async function stopShare(userId: string, id: string, now: number): Promise<number> {
-  const res = await prisma.musicShare.updateMany({
+  const res = await db.musicShare.updateMany({
     where: {
       id,
       userId,
@@ -303,7 +303,7 @@ export async function stopShare(userId: string, id: string, now: number): Promis
 
 /** Stop every live link of the learner's. */
 export async function stopAllShares(userId: string, now: number): Promise<number> {
-  const res = await prisma.musicShare.updateMany({
+  const res = await db.musicShare.updateMany({
     where: {
       userId,
       stoppedAt: null,
@@ -341,7 +341,7 @@ const GONE: SharedResult = {
  */
 export async function getSharedResult(token: string, viewerId: string | null, now: number): Promise<SharedResult> {
   if (!isShareToken(token)) return GONE;
-  const row = await prisma.musicShare.findUnique({
+  const row = await db.musicShare.findUnique({
     where: {
       token,
     },
@@ -374,7 +374,7 @@ export async function getSharedResult(token: string, viewerId: string | null, no
   const [author, source] = await Promise.all([
     // The board's and the friends list's rule: not banned (a lapsed ban is fine, a deleted
     // account is a tombstone banned until 9999) and not a bot.
-    prisma.user.findFirst({
+    db.user.findFirst({
       where: {
         id: row.userId,
         ...eligibleUser(new Date(now)),
@@ -382,7 +382,7 @@ export async function getSharedResult(token: string, viewerId: string | null, no
       select: userDisplaySelect,
     }),
     row.kind === 'daily'
-      ? prisma.musicSprintDaily.findUnique({
+      ? db.musicSprintDaily.findUnique({
           where: {
             id: row.rowId,
           },
@@ -409,7 +409,7 @@ export async function getSharedResult(token: string, viewerId: string | null, no
 
 /** Delete links that expired more than 30 days ago (the maintenance job). */
 export async function sweepExpiredShares(now: number): Promise<number> {
-  const res = await prisma.musicShare.deleteMany({
+  const res = await db.musicShare.deleteMany({
     where: {
       expiresAt: {
         lt: new Date(now - SHARE_SWEEP_AFTER_MS),

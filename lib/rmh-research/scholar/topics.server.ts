@@ -8,7 +8,7 @@
  * autocompletes' `q`, which is what those calls are for.
  */
 import { cached } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { LIBRARY_LIMITS } from '../library.contract';
 import type { TopicList, TopicMatches, TopicPick, TopicPickRef, TopicResponse, TopicRow } from '../topics.contract';
 import { NODE_SELECT, toGraphNode } from '../cosci/nodes.server';
@@ -95,7 +95,7 @@ async function listPage(picks: readonly TopicPickRef[], order: 'cited' | 'newest
 
 /** The member's saved W ids, for the overlay. Never kept. */
 async function savedIds(userId: string): Promise<Set<string>> {
-  const rows = await prisma.researchSavedWork.findMany({
+  const rows = await db.researchSavedWork.findMany({
     where: { userId, workId: { startsWith: 'W' } },
     select: { workId: true },
     take: LIBRARY_LIMITS.papers,

@@ -7,7 +7,7 @@
  * drain delivered (or one that was never dead) in the meantime is untouched; each runs in one
  * transaction with its audit row.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { toJsonField } from '@/lib/admin/jobs';
 import {
@@ -39,7 +39,7 @@ const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() 
  */
 export async function summarizeOutbox(now = new Date()): Promise<TopicSummary[]> {
   const [pending, due, dead, delivered] = await Promise.all([
-    prisma.outboxEvent.groupBy({
+    db.outboxEvent.groupBy({
       by: ['topic'],
       where: PENDING,
       _count: {
@@ -49,7 +49,7 @@ export async function summarizeOutbox(now = new Date()): Promise<TopicSummary[]>
         createdAt: true,
       },
     }),
-    prisma.outboxEvent.groupBy({
+    db.outboxEvent.groupBy({
       by: ['topic'],
       where: {
         ...PENDING,
@@ -61,7 +61,7 @@ export async function summarizeOutbox(now = new Date()): Promise<TopicSummary[]>
         _all: true,
       },
     }),
-    prisma.outboxEvent.groupBy({
+    db.outboxEvent.groupBy({
       by: ['topic'],
       where: {
         deliveredAt: null,
@@ -73,7 +73,7 @@ export async function summarizeOutbox(now = new Date()): Promise<TopicSummary[]>
         _all: true,
       },
     }),
-    prisma.outboxEvent.groupBy({
+    db.outboxEvent.groupBy({
       by: ['topic'],
       where: {
         deliveredAt: {
@@ -125,7 +125,7 @@ export async function listOutboxEvents(
   events: OutboxEventRow[];
   nextCursor: string | null;
 }> {
-  const rows = await prisma.outboxEvent.findMany({
+  const rows = await db.outboxEvent.findMany({
     where: {
       topic,
       deliveredAt: null,
@@ -172,7 +172,7 @@ export async function listOutboxEvents(
 
 /** One event with its payload (redacted, capped at 8 KB) and its whole last error. */
 export async function getOutboxEvent(id: bigint): Promise<OutboxEventDetail | null> {
-  const r = await prisma.outboxEvent.findUnique({
+  const r = await db.outboxEvent.findUnique({
     where: {
       id,
     },
@@ -219,7 +219,7 @@ export async function runOutboxAction(
   requested: number;
   affected: number;
 }> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     let ids: bigint[];
     if ('ids' in target) ids = target.ids;
     else {

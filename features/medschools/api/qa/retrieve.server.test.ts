@@ -26,7 +26,7 @@ const m = vi.hoisted(() => {
     $queryRaw: vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: m }));
+vi.mock('@/lib/db.server', () => ({ db: m }));
 vi.mock('@/lib/cached.server', () => ({
   cached: async (_k: string, _t: number, loader: () => Promise<unknown>) => loader(),
 }));

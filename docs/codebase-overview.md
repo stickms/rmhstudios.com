@@ -56,7 +56,7 @@ server/             Node service tier (socket-server, rmhbox, rmhtube, ladder-wo
 go-services/        Go services: status + assets (Bazel + gazelle) — see §4
 stores/             Zustand stores (theme, locale, feed, …)
 hooks/              Custom hooks (useReducedMotion, useCelebration, useIsMobile, …)
-prisma/             schema/ (234 models, one file per domain) + migrations
+drizzle/            migrations (the schema is lib/db/schema, one file per domain)
 data/               Static JSON (RMHBox content packs, library metadata)
 scripts/            One-off scripts (seeding, i18n, OG/icon generation, coverage, …)
 public/             Static assets (favicon, manifest, og/icons, robots.txt)

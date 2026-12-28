@@ -5,7 +5,7 @@
  * another member's milestone, application or cycle: the curve is an aggregate over at least 20 members that the
  * forecast job wrote (D6, D7). The response carries the caller's own dates and the curve's day, never anyone else's.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { ChanceDto, ChanceStatus, MedChancesRes } from '../medschools.contract';
 import { utcDayOf } from '../engine/public-read';
 import { CHANCE_HORIZONS } from '../engine/stats/constants';
@@ -52,7 +52,7 @@ export async function getChances(
   const curves = new Map<string, { curve: SurvivalCurve; maxDay: number; members: number; asOf: string }>();
   if (waiting.length > 0) {
     const slugs = [...new Set(waiting.map((a) => a.school.slug))];
-    const schools = await prisma.medSchool.findMany({
+    const schools = await db.medSchool.findMany({
       where: { slug: { in: slugs } },
       select: { id: true, slug: true },
     });
@@ -66,7 +66,7 @@ export async function getChances(
       ).values(),
     ];
     if (pairs.length > 0) {
-      const rows = await prisma.medWaitCurve.findMany({
+      const rows = await db.medWaitCurve.findMany({
         where: { OR: pairs },
         select: { schoolId: true, program: true, curve: true, maxDay: true, members: true, asOf: true },
       });

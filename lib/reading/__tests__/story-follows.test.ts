@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Following a news story (s13-12): follow, unfollow and the cap under the lock; linking a published article queues one
  * fan-out run that tells each follower once (a resumed run skips those told); an unlink, a draft article, banned and
- * pending-deletion followers tell nobody. Prisma is a small in-memory fake.
+ * pending-deletion followers tell nobody. The database is a small in-memory fake.
  */
 
 const NOW = new Date('2026-12-21T12:00:00Z');
@@ -44,7 +44,7 @@ vi.mock('@/lib/notifications.server', () => ({
     db.created.push(input);
   }),
 }));
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { createFanoutRunFake } = await import('@/lib/fanout/__tests__/fake-fanout-run');
   const fanout = createFanoutRunFake(db.fanoutRuns as never);
   const models = {
@@ -117,7 +117,7 @@ vi.mock('@/lib/prisma.server', async () => {
     },
   };
   return {
-    prisma: {
+    db: {
       ...models,
       fanoutRun: fanout.fanoutRun,
       $transaction: async (fn: (tx: typeof models) => unknown) => fn(models),

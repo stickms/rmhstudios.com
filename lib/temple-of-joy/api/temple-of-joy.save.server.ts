@@ -1,10 +1,10 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export const route = apiRoute('/api/temple-of-joy/save', {
   GET: defineHandler({}, async ({ session }) => {
-    const save = await prisma.templeOfJoySave.findUnique({
+    const save = await db.templeOfJoySave.findUnique({
       where: { userId: session.user.id },
     });
 
@@ -31,7 +31,7 @@ export const route = apiRoute('/api/temple-of-joy/save', {
         return Response.json({ error: 'Payload too large' }, { status: 413 });
       }
 
-      const save = await prisma.templeOfJoySave.upsert({
+      const save = await db.templeOfJoySave.upsert({
         where: { userId: session.user.id },
         create: {
           userId: session.user.id,
@@ -56,7 +56,7 @@ export const route = apiRoute('/api/temple-of-joy/save', {
   DELETE: defineHandler(
     { rateLimit: { limit: 5, windowMs: 60_000, prefix: 'toj-wipe' } },
     async ({ session }) => {
-      await prisma.templeOfJoySave.deleteMany({ where: { userId: session.user.id } });
+      await db.templeOfJoySave.deleteMany({ where: { userId: session.user.id } });
       return Response.json({ success: true });
     },
   ),

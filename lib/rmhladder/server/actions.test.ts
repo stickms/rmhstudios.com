@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- fake-prisma harness file */
+/* eslint-disable @typescript-eslint/no-explicit-any -- fake-db harness file */
 import { describe, expect, it } from 'vitest';
 import {
   setJobAction,
@@ -16,8 +16,8 @@ import {
 type AnyRow = Record<string, any>;
 type FakeArgs = any;
 
-/** Fake Prisma implementing only the shapes used by actions.ts (returned as any). */
-function makeFakePrisma() {
+/** Fake database implementing only the shapes used by actions.ts (returned as any). */
+function makeFakeDb() {
   const companies = new Map<string, AnyRow>();
   // job1 is a catalogue job (no owner): the guard on writes that take a jobId finds it.
   const jobs = new Map<string, AnyRow>([['job1', { id: 'job1', ownerId: null }]]);
@@ -243,128 +243,126 @@ function makeFakePrisma() {
 describe('actions.ts', () => {
   describe('setJobAction', () => {
     it('upserts saved/applied/ignored action', async () => {
-      const prisma = makeFakePrisma();
-      await setJobAction(prisma, 'user1', 'job1', 'saved');
-      expect(prisma._state.jobActions.length).toBe(1);
-      expect(prisma._state.jobActions[0].action).toBe('saved');
+      const db = makeFakeDb();
+      await setJobAction(db, 'user1', 'job1', 'saved');
+      expect(db._state.jobActions.length).toBe(1);
+      expect(db._state.jobActions[0].action).toBe('saved');
     });
 
     it('deletes action when passed null', async () => {
-      const prisma = makeFakePrisma();
-      await setJobAction(prisma, 'user1', 'job1', 'saved');
-      await setJobAction(prisma, 'user1', 'job1', null);
-      expect(prisma._state.jobActions.length).toBe(0);
+      const db = makeFakeDb();
+      await setJobAction(db, 'user1', 'job1', 'saved');
+      await setJobAction(db, 'user1', 'job1', null);
+      expect(db._state.jobActions.length).toBe(0);
     });
 
     it('applied creates LadderApplication with appliedDate', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       const before = new Date();
-      await setJobAction(prisma, 'user1', 'job1', 'applied');
-      expect(prisma._state.applications.length).toBe(1);
-      expect(prisma._state.applications[0].status).toBe('applied');
-      expect(prisma._state.applications[0].appliedDate).not.toBeUndefined();
-      const appDate = new Date(prisma._state.applications[0].appliedDate);
+      await setJobAction(db, 'user1', 'job1', 'applied');
+      expect(db._state.applications.length).toBe(1);
+      expect(db._state.applications[0].status).toBe('applied');
+      expect(db._state.applications[0].appliedDate).not.toBeUndefined();
+      const appDate = new Date(db._state.applications[0].appliedDate);
       expect(appDate.getTime()).toBeGreaterThanOrEqual(before.getTime());
     });
 
     it('applied does not downgrade existing application status', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.applications.push({
+      const db = makeFakeDb();
+      db._state.applications.push({
         id: 'ap1',
         userId: 'user1',
         jobId: 'job1',
         status: 'interviewing',
         appliedDate: new Date(),
       });
-      await setJobAction(prisma, 'user1', 'job1', 'applied');
-      expect(prisma._state.applications[0].status).toBe('interviewing');
+      await setJobAction(db, 'user1', 'job1', 'applied');
+      expect(db._state.applications[0].status).toBe('interviewing');
     });
   });
 
   describe('resolveReviewTask', () => {
     it('verify: sets job active + creates verification row', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.jobs.set('job1', {
+      const db = makeFakeDb();
+      db._state.jobs.set('job1', {
         id: 'job1',
         status: 'unknown',
       });
-      prisma._state.reviewTasks.push({
+      db._state.reviewTasks.push({
         id: 't1',
         jobId: 'job1',
         status: 'open',
       });
 
-      await resolveReviewTask(prisma, 'user1', 't1', 'verify');
-      expect(prisma._state.jobs.get('job1')?.status).toBe('active');
-      expect(
-        prisma._state.verifications.some((v: AnyRow) => v.jobId === 'job1' && v.status === 'verified_probable'),
-      ).toBe(true);
-      expect(prisma._state.reviewTasks[0].status).toBe('resolved');
+      await resolveReviewTask(db, 'user1', 't1', 'verify');
+      expect(db._state.jobs.get('job1')?.status).toBe('active');
+      expect(db._state.verifications.some((v: AnyRow) => v.jobId === 'job1' && v.status === 'verified_probable')).toBe(
+        true,
+      );
+      expect(db._state.reviewTasks[0].status).toBe('resolved');
     });
 
     it('expire: sets job expired + creates verification row', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.jobs.set('job1', {
+      const db = makeFakeDb();
+      db._state.jobs.set('job1', {
         id: 'job1',
         status: 'active',
       });
-      prisma._state.reviewTasks.push({
+      db._state.reviewTasks.push({
         id: 't1',
         jobId: 'job1',
         status: 'open',
       });
 
-      await resolveReviewTask(prisma, 'user1', 't1', 'expire');
-      expect(prisma._state.jobs.get('job1')?.status).toBe('expired');
-      expect(prisma._state.verifications.some((v: AnyRow) => v.jobId === 'job1' && v.status === 'expired')).toBe(true);
+      await resolveReviewTask(db, 'user1', 't1', 'expire');
+      expect(db._state.jobs.get('job1')?.status).toBe('expired');
+      expect(db._state.verifications.some((v: AnyRow) => v.jobId === 'job1' && v.status === 'expired')).toBe(true);
     });
 
     it('non_us: creates verification row only, no job mutation', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.jobs.set('job1', {
+      const db = makeFakeDb();
+      db._state.jobs.set('job1', {
         id: 'job1',
         status: 'active',
       });
-      prisma._state.reviewTasks.push({
+      db._state.reviewTasks.push({
         id: 't1',
         jobId: 'job1',
         status: 'open',
       });
 
-      await resolveReviewTask(prisma, 'user1', 't1', 'non_us');
-      expect(prisma._state.jobs.get('job1')?.status).toBe('active');
-      expect(prisma._state.verifications.some((v: AnyRow) => v.jobId === 'job1' && v.status === 'non_us_role')).toBe(
-        true,
-      );
+      await resolveReviewTask(db, 'user1', 't1', 'non_us');
+      expect(db._state.jobs.get('job1')?.status).toBe('active');
+      expect(db._state.verifications.some((v: AnyRow) => v.jobId === 'job1' && v.status === 'non_us_role')).toBe(true);
     });
 
     it('duplicate: expires the duplicate job and records verification', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.jobs.set('job1', {
+      const db = makeFakeDb();
+      db._state.jobs.set('job1', {
         id: 'job1',
         status: 'active',
       });
-      prisma._state.reviewTasks.push({
+      db._state.reviewTasks.push({
         id: 't1',
         jobId: 'job1',
         status: 'open',
       });
 
-      await resolveReviewTask(prisma, 'user1', 't1', 'duplicate');
-      expect(prisma._state.jobs.get('job1')?.status).toBe('expired');
-      expect(prisma._state.verifications.some((v: AnyRow) => v.jobId === 'job1' && v.status === 'expired')).toBe(true);
-      expect(prisma._state.reviewTasks[0].status).toBe('resolved');
+      await resolveReviewTask(db, 'user1', 't1', 'duplicate');
+      expect(db._state.jobs.get('job1')?.status).toBe('expired');
+      expect(db._state.verifications.some((v: AnyRow) => v.jobId === 'job1' && v.status === 'expired')).toBe(true);
+      expect(db._state.reviewTasks[0].status).toBe('resolved');
     });
 
     it('null jobId: returns error without throwing', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.reviewTasks.push({
+      const db = makeFakeDb();
+      db._state.reviewTasks.push({
         id: 't1',
         jobId: null,
         status: 'open',
       });
 
-      const result = await resolveReviewTask(prisma, 'user1', 't1', 'verify');
+      const result = await resolveReviewTask(db, 'user1', 't1', 'verify');
       expect(result).toEqual({
         ok: false,
         error: 'task has no job',
@@ -374,24 +372,24 @@ describe('actions.ts', () => {
 
   describe('updateApplication', () => {
     it('accepts valid patch', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.applications.push({
+      const db = makeFakeDb();
+      db._state.applications.push({
         id: 'ap1',
         userId: 'user1',
         jobId: 'job1',
         status: 'applied',
       });
 
-      const result = await updateApplication(prisma, 'user1', 'job1', {
+      const result = await updateApplication(db, 'user1', 'job1', {
         status: 'interviewing',
       });
       expect(result.status).toBe('interviewing');
     });
 
     it('rejects invalid status via zod', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       try {
-        await updateApplication(prisma, 'user1', 'job1', {
+        await updateApplication(db, 'user1', 'job1', {
           status: 'invalid_status' as any,
         });
         expect.fail('should throw');
@@ -401,10 +399,10 @@ describe('actions.ts', () => {
     });
 
     it('rejects string > 2000 chars via zod', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       const longStr = 'x'.repeat(2001);
       try {
-        await updateApplication(prisma, 'user1', 'job1', {
+        await updateApplication(db, 'user1', 'job1', {
           notes: longStr,
         });
         expect.fail('should throw');
@@ -416,28 +414,28 @@ describe('actions.ts', () => {
 
   describe('upsertKeyword & deleteKeyword', () => {
     it('upsert creates or updates keyword', async () => {
-      const prisma = makeFakePrisma();
-      await upsertKeyword(prisma, 'user1', 'machine learning', 'boost', 15);
-      expect(prisma._state.keywords.length).toBe(1);
-      expect(prisma._state.keywords[0].keyword).toBe('machine learning');
+      const db = makeFakeDb();
+      await upsertKeyword(db, 'user1', 'machine learning', 'boost', 15);
+      expect(db._state.keywords.length).toBe(1);
+      expect(db._state.keywords[0].keyword).toBe('machine learning');
 
-      await upsertKeyword(prisma, 'user1', 'machine learning', 'boost', 20);
-      expect(prisma._state.keywords.length).toBe(1);
-      expect(prisma._state.keywords[0].weight).toBe(20);
+      await upsertKeyword(db, 'user1', 'machine learning', 'boost', 20);
+      expect(db._state.keywords.length).toBe(1);
+      expect(db._state.keywords[0].weight).toBe(20);
     });
 
     it('delete removes keyword', async () => {
-      const prisma = makeFakePrisma();
-      await upsertKeyword(prisma, 'user1', 'machine learning', 'boost', 15);
-      await deleteKeyword(prisma, 'user1', 'machine learning', 'boost');
-      expect(prisma._state.keywords.length).toBe(0);
+      const db = makeFakeDb();
+      await upsertKeyword(db, 'user1', 'machine learning', 'boost', 15);
+      await deleteKeyword(db, 'user1', 'machine learning', 'boost');
+      expect(db._state.keywords.length).toBe(0);
     });
   });
 
   describe('updatePrefs', () => {
     it('updates preferences with zod validation', async () => {
-      const prisma = makeFakePrisma();
-      const result = await updatePrefs(prisma, 'user1', {
+      const db = makeFakeDb();
+      const result = await updatePrefs(db, 'user1', {
         relevanceThreshold: 75,
         preferredCities: ['NYC', 'SF'],
       });
@@ -446,9 +444,9 @@ describe('actions.ts', () => {
     });
 
     it('rejects threshold > 100 via zod', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       try {
-        await updatePrefs(prisma, 'user1', {
+        await updatePrefs(db, 'user1', {
           relevanceThreshold: 101,
         });
         expect.fail('should throw');
@@ -460,26 +458,26 @@ describe('actions.ts', () => {
 
   describe('toggleWatchlist', () => {
     it('adds company to watchlist if not present', async () => {
-      const prisma = makeFakePrisma();
-      const result = await toggleWatchlist(prisma, 'user1', 'company1', true);
+      const db = makeFakeDb();
+      const result = await toggleWatchlist(db, 'user1', 'company1', true);
       expect(result.isWatchlisted).toBe(true);
-      expect(prisma._state.watchlist.length).toBe(1);
+      expect(db._state.watchlist.length).toBe(1);
     });
 
     it('removes from watchlist if present and toggle false', async () => {
-      const prisma = makeFakePrisma();
-      await toggleWatchlist(prisma, 'user1', 'company1', true);
-      const result = await toggleWatchlist(prisma, 'user1', 'company1', false);
+      const db = makeFakeDb();
+      await toggleWatchlist(db, 'user1', 'company1', true);
+      const result = await toggleWatchlist(db, 'user1', 'company1', false);
       expect(result.isWatchlisted).toBe(false);
-      expect(prisma._state.watchlist.length).toBe(0);
+      expect(db._state.watchlist.length).toBe(0);
     });
   });
 
   describe('markAlertsRead', () => {
     it('stamps readAt on the user’s unread alerts only', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       const alreadyRead = new Date('2026-01-01');
-      prisma._state.alerts.push(
+      db._state.alerts.push(
         {
           id: 'a1',
           userId: 'user1',
@@ -496,15 +494,15 @@ describe('actions.ts', () => {
           readAt: null,
         },
       );
-      await markAlertsRead(prisma, 'user1');
-      expect(prisma._state.alerts[0].readAt).not.toBeNull();
-      expect(prisma._state.alerts[1].readAt).toBe(alreadyRead); // untouched
-      expect(prisma._state.alerts[2].readAt).toBeNull();
+      await markAlertsRead(db, 'user1');
+      expect(db._state.alerts[0].readAt).not.toBeNull();
+      expect(db._state.alerts[1].readAt).toBe(alreadyRead); // untouched
+      expect(db._state.alerts[2].readAt).toBeNull();
     });
 
     it('can mark one alert read without changing the rest', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.alerts.push(
+      const db = makeFakeDb();
+      db._state.alerts.push(
         {
           id: 'a1',
           userId: 'user1',
@@ -516,32 +514,32 @@ describe('actions.ts', () => {
           readAt: null,
         },
       );
-      await markAlertsRead(prisma, 'user1', 'a2');
-      expect(prisma._state.alerts[0].readAt).toBeNull();
-      expect(prisma._state.alerts[1].readAt).not.toBeNull();
+      await markAlertsRead(db, 'user1', 'a2');
+      expect(db._state.alerts[0].readAt).toBeNull();
+      expect(db._state.alerts[1].readAt).not.toBeNull();
     });
   });
 
   describe('setCompanyEnabled & setCompanyPriority', () => {
     it('setCompanyEnabled sets enabled flag', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.companies.set('c1', {
+      const db = makeFakeDb();
+      db._state.companies.set('c1', {
         id: 'c1',
         name: 'Test',
         enabled: true,
       });
-      const result = await setCompanyEnabled(prisma, 'c1', false);
+      const result = await setCompanyEnabled(db, 'c1', false);
       expect(result?.enabled).toBe(false);
     });
 
     it('setCompanyPriority sets priority level', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.companies.set('c1', {
+      const db = makeFakeDb();
+      db._state.companies.set('c1', {
         id: 'c1',
         name: 'Test',
         priorityLevel: 3,
       });
-      const result = await setCompanyPriority(prisma, 'c1', 1);
+      const result = await setCompanyPriority(db, 'c1', 1);
       expect(result?.priorityLevel).toBe(1);
     });
   });

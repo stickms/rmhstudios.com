@@ -1,4 +1,4 @@
-/** An in-memory `prisma.fanoutRun` for tests of the code that runs on a durable fan-out (s08-05). Not a test file. */
+/** An in-memory `db.fanoutRun` for tests of the code that runs on a durable fan-out (s08-05). Not a test file. */
 export interface FakeRun {
   id: string;
   kind: string;

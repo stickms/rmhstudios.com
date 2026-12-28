@@ -9,8 +9,8 @@ const h = vi.hoisted(() => ({
   versionWhere: null as Record<string, unknown> | null,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findUnique: async () => h.post,
     },

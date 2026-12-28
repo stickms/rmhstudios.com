@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../../lib/redis.server', () => ({
   redisSubscribe: () => () => {},
 }));
-vi.mock('../prisma-client', () => ({
-  getPrismaClient: () => ({}),
-  disconnectPrisma: () => Promise.resolve(),
+vi.mock('../db-client', () => ({
+  getDb: () => ({}),
+  disconnectDb: () => Promise.resolve(),
 }));
 
 import { RoomManager } from '../room-manager';

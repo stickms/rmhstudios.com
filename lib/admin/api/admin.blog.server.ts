@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { pingIndexNow } from '@/lib/seo/indexnow.server';
 import { Db } from '@/lib/db';
@@ -49,7 +49,7 @@ export const route = apiRoute('/api/admin/blog', {
 
       try {
         const existing = isEdit
-          ? await prisma.blogPost.findUnique({
+          ? await db.blogPost.findUnique({
               where: { slug },
               select: {
                 id: true,
@@ -111,7 +111,7 @@ export const route = apiRoute('/api/admin/blog', {
         const revision = { authorId: user.id, title, description, tags, content };
 
         if (isEdit && existing) {
-          await prisma.$transaction(async (tx) => {
+          await db.$transaction(async (tx) => {
             await tx.blogPost.update({ where: { slug }, data });
             if (reannounced) await tx.blogAnnouncementSeen.deleteMany({ where: { postId: existing.id } });
             if (revisionChanged(existing, { title, description, tags, content })) {
@@ -120,7 +120,7 @@ export const route = apiRoute('/api/admin/blog', {
           });
         } else {
           // A create must never update a concurrent writer's post with the same slug.
-          await prisma.$transaction(async (tx) => {
+          await db.$transaction(async (tx) => {
             const created = await tx.blogPost.create({ data: { slug, ...data }, select: { id: true } });
             await saveRevision(tx, { postId: created.id, ...revision });
           });
@@ -168,11 +168,11 @@ export const route = apiRoute('/api/admin/blog', {
       }
 
       try {
-        await prisma.blogPost.delete({ where: { slug } });
+        await db.blogPost.delete({ where: { slug } });
         await invalidateLogCaches();
       } catch (e) {
         if (e instanceof Db.DbError && e.code === 'P2025') {
-          // Prisma error code for record not found
+          // Database error code for record not found
           return Response.json({ error: 'Post not found' }, { status: 404 });
         }
         throw e;

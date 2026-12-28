@@ -29,14 +29,14 @@ interface Delivery {
   payload: unknown;
 }
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   endpoints: [] as Endpoint[],
   deliveries: [] as Delivery[],
   rawRows: [] as { endpointId: string; status: string; n: bigint }[],
   deliverToEndpoint: vi.fn(),
 }));
 
-/** Picks the selected keys, the way Prisma does: a secret never leaves unless it was selected. */
+/** Picks the selected keys, the way the query layer does: a secret never leaves unless it was selected. */
 function pick<T extends object>(row: T, select: Record<string, boolean> | undefined): Partial<T> {
   if (!select) return { ...row };
   return Object.fromEntries(
@@ -49,21 +49,21 @@ function matchesEndpoint(e: Endpoint, where: Partial<Endpoint> & { OR?: unknown 
   return (['id', 'userId', 'secret'] as const).every((k) => where[k] === undefined || e[k] === where[k]);
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
-    $queryRaw: vi.fn(async () => db.rawRows),
+vi.mock('@/lib/db.server', () => ({
+  db: {
+    $queryRaw: vi.fn(async () => tx.rawRows),
     webhookEndpoint: {
       findMany: vi.fn(async ({ where, select }) =>
-        db.endpoints.filter((e) => matchesEndpoint(e, where)).map((e) => pick(e, select)),
+        tx.endpoints.filter((e) => matchesEndpoint(e, where)).map((e) => pick(e, select)),
       ),
       findFirst: vi.fn(async ({ where, select }) => {
-        const e = db.endpoints.find((x) => matchesEndpoint(x, where));
+        const e = tx.endpoints.find((x) => matchesEndpoint(x, where));
         return e ? pick(e, select) : null;
       }),
-      count: vi.fn(async ({ where }) => db.endpoints.filter((e) => matchesEndpoint(e, where)).length),
+      count: vi.fn(async ({ where }) => tx.endpoints.filter((e) => matchesEndpoint(e, where)).length),
       create: vi.fn(async ({ data, select }) => {
         const e: Endpoint = {
-          id: `ep${db.endpoints.length + 1}`,
+          id: `ep${tx.endpoints.length + 1}`,
           previousSecret: null,
           previousSecretExpiresAt: null,
           description: null,
@@ -73,23 +73,23 @@ vi.mock('@/lib/prisma.server', () => ({
           createdAt: new Date(),
           ...data,
         };
-        db.endpoints.push(e);
+        tx.endpoints.push(e);
         return pick(e, select);
       }),
       updateMany: vi.fn(async ({ where, data }) => {
-        const hit = db.endpoints.filter((e) => matchesEndpoint(e, where));
+        const hit = tx.endpoints.filter((e) => matchesEndpoint(e, where));
         for (const e of hit) Object.assign(e, data);
         return { count: hit.length };
       }),
       deleteMany: vi.fn(async ({ where }) => {
-        const hit = db.endpoints.filter((e) => matchesEndpoint(e, where));
-        db.endpoints = db.endpoints.filter((e) => !hit.includes(e));
+        const hit = tx.endpoints.filter((e) => matchesEndpoint(e, where));
+        tx.endpoints = tx.endpoints.filter((e) => !hit.includes(e));
         return { count: hit.length };
       }),
     },
     webhookDelivery: {
       findMany: vi.fn(async ({ where, take, select }) => {
-        let rows = db.deliveries.filter((d) => {
+        let rows = tx.deliveries.filter((d) => {
           if (where.endpointId?.in) return where.endpointId.in.includes(d.endpointId);
           return d.endpointId === where.endpointId;
         });
@@ -109,8 +109,8 @@ vi.mock('@/lib/prisma.server', () => ({
         return rows.slice(0, take ?? rows.length).map((d) => pick(d, select));
       }),
       findFirst: vi.fn(async ({ where, select }) => {
-        const d = db.deliveries.find((x) => {
-          const owner = db.endpoints.find((e) => e.id === x.endpointId);
+        const d = tx.deliveries.find((x) => {
+          const owner = tx.endpoints.find((e) => e.id === x.endpointId);
           return x.id === where.id && owner?.userId === where.endpoint.userId;
         });
         return d ? pick(d, select) : null;
@@ -124,7 +124,7 @@ vi.mock('@/lib/webhooks/emit.server', async () => {
   return {
     generateWebhookSecret: sig.generateWebhookSecret,
     validateWebhookUrl: sig.validateWebhookUrl,
-    deliverToEndpoint: db.deliverToEndpoint,
+    deliverToEndpoint: tx.deliverToEndpoint,
   };
 });
 
@@ -183,16 +183,16 @@ const leaks = (value: unknown) => {
 };
 
 beforeEach(() => {
-  db.endpoints = [];
-  db.deliveries = [];
-  db.rawRows = [];
-  db.deliverToEndpoint.mockReset();
+  tx.endpoints = [];
+  tx.deliveries = [];
+  tx.rawRows = [];
+  tx.deliverToEndpoint.mockReset();
 });
 
 describe('ownership', () => {
   beforeEach(() => {
-    db.endpoints = [endpoint()];
-    db.deliveries = [delivery()];
+    tx.endpoints = [endpoint()];
+    tx.deliveries = [delivery()];
   });
 
   it("answers 404 for another member's endpoint on every operation, never 403", async () => {
@@ -206,14 +206,14 @@ describe('ownership', () => {
       getWebhook('mallory', 'does-not-exist', {}),
     ]);
     for (const r of results) expect(r).toMatchObject({ ok: false, status: 404 });
-    expect(db.deliverToEndpoint).not.toHaveBeenCalled();
+    expect(tx.deliverToEndpoint).not.toHaveBeenCalled();
     // Nothing of Alice's was touched.
-    expect(db.endpoints).toHaveLength(1);
-    expect(db.endpoints[0]).toMatchObject({ enabled: true, secret: SECRET, previousSecret: OLD_SECRET });
+    expect(tx.endpoints).toHaveLength(1);
+    expect(tx.endpoints[0]).toMatchObject({ enabled: true, secret: SECRET, previousSecret: OLD_SECRET });
   });
 
   it("lists only the caller's endpoints", async () => {
-    db.endpoints.push(endpoint({ id: 'ep2', userId: 'bob' }));
+    tx.endpoints.push(endpoint({ id: 'ep2', userId: 'bob' }));
     const { endpoints } = await listWebhooks('alice');
     expect(endpoints.map((e) => e.id)).toEqual(['ep1']);
   });
@@ -221,8 +221,8 @@ describe('ownership', () => {
 
 describe('secrets are never read back', () => {
   beforeEach(() => {
-    db.endpoints = [endpoint()];
-    db.deliveries = [delivery()];
+    tx.endpoints = [endpoint()];
+    tx.deliveries = [delivery()];
   });
 
   it('keeps secret and previousSecret out of the list and the detail', async () => {
@@ -233,15 +233,15 @@ describe('secrets are never read back', () => {
   });
 
   it('keeps them out of update, test and redeliver responses', async () => {
-    db.deliverToEndpoint.mockResolvedValue({ id: 'd2' });
-    db.deliveries.push(delivery({ id: 'd2', event: 'ping' }));
+    tx.deliverToEndpoint.mockResolvedValue({ id: 'd2' });
+    tx.deliveries.push(delivery({ id: 'd2', event: 'ping' }));
     expect(leaks(await updateWebhook('alice', 'ep1', { description: 'hooks' }))).toBe(false);
     expect(leaks(await sendTestEvent('alice', 'ep1'))).toBe(false);
     expect(leaks(await redeliver('alice', 'd1'))).toBe(false);
   });
 
   it('returns the secret once, in the create response, and never in a later read', async () => {
-    db.endpoints = [];
+    tx.endpoints = [];
     const created = await createWebhook('alice', {
       url: 'https://example.com/new',
       events: ['*'],
@@ -255,12 +255,12 @@ describe('secrets are never read back', () => {
 
 describe('rotation', () => {
   it('moves the secret into previousSecret with a 24 hour expiry and returns the new one once', async () => {
-    db.endpoints = [endpoint({ previousSecret: null, previousSecretExpiresAt: null })];
+    tx.endpoints = [endpoint({ previousSecret: null, previousSecretExpiresAt: null })];
     const before = Date.now();
     const rotated = await rotateWebhookSecret('alice', 'ep1');
     if (!rotated.ok) throw new Error('rotate failed');
 
-    const stored = db.endpoints[0] as Endpoint;
+    const stored = tx.endpoints[0] as Endpoint;
     expect(stored.previousSecret).toBe(SECRET);
     expect(stored.secret).toBe(rotated.secret);
     expect(rotated.secret).not.toBe(SECRET);
@@ -273,14 +273,14 @@ describe('rotation', () => {
   });
 
   it('answers 409 when the secret changed under it', async () => {
-    db.endpoints = [endpoint()];
-    const { prisma } = await import('@/lib/prisma.server');
-    vi.mocked(prisma.webhookEndpoint.updateMany).mockResolvedValueOnce({ count: 0 });
+    tx.endpoints = [endpoint()];
+    const { db } = await import('@/lib/db.server');
+    vi.mocked(db.webhookEndpoint.updateMany).mockResolvedValueOnce({ count: 0 });
     expect(await rotateWebhookSecret('alice', 'ep1')).toMatchObject({ ok: false, status: 409 });
   });
 
   it('hides an overlap that has already closed', async () => {
-    db.endpoints = [endpoint({ previousSecretExpiresAt: new Date(Date.now() - 1000) })];
+    tx.endpoints = [endpoint({ previousSecretExpiresAt: new Date(Date.now() - 1000) })];
     const { endpoints } = await listWebhooks('alice');
     expect(endpoints[0]?.previousSecretExpiresAt).toBeNull();
   });
@@ -288,19 +288,19 @@ describe('rotation', () => {
 
 describe('redelivery', () => {
   beforeEach(() => {
-    db.endpoints = [endpoint()];
+    tx.endpoints = [endpoint()];
   });
 
   it('sends the original payload again as a new row pointing at the original', async () => {
-    db.deliveries = [delivery({ id: 'd1', status: 'FAILED', error: 'HTTP 500' })];
-    db.deliverToEndpoint.mockImplementation(async (_ep, event, _payload, opts) => {
-      db.deliveries.push(delivery({ id: 'd2', event, redeliveryOfId: opts.redeliveryOfId }));
+    tx.deliveries = [delivery({ id: 'd1', status: 'FAILED', error: 'HTTP 500' })];
+    tx.deliverToEndpoint.mockImplementation(async (_ep, event, _payload, opts) => {
+      tx.deliveries.push(delivery({ id: 'd2', event, redeliveryOfId: opts.redeliveryOfId }));
       return { id: 'd2' };
     });
     const sent = await redeliver('alice', 'd1');
     if (!sent.ok) throw new Error('redeliver failed');
 
-    expect(db.deliverToEndpoint).toHaveBeenCalledWith(
+    expect(tx.deliverToEndpoint).toHaveBeenCalledWith(
       'ep1',
       'post.created',
       { event: 'post.created', data: { id: 'p1' } },
@@ -308,7 +308,7 @@ describe('redelivery', () => {
     );
     expect(sent.delivery).toMatchObject({ id: 'd2', redeliveryOfId: 'd1' });
     // The original row is untouched.
-    expect(db.deliveries.find((d) => d.id === 'd1')).toMatchObject({
+    expect(tx.deliveries.find((d) => d.id === 'd1')).toMatchObject({
       status: 'FAILED',
       error: 'HTTP 500',
       attempts: 1,
@@ -316,32 +316,32 @@ describe('redelivery', () => {
   });
 
   it('refuses a delivery that is still being retried', async () => {
-    db.deliveries = [delivery({ status: 'PENDING' })];
+    tx.deliveries = [delivery({ status: 'PENDING' })];
     expect(await redeliver('alice', 'd1')).toMatchObject({ ok: false, status: 409 });
-    expect(db.deliverToEndpoint).not.toHaveBeenCalled();
+    expect(tx.deliverToEndpoint).not.toHaveBeenCalled();
   });
 
   it('sends a test ping to this endpoint whatever it subscribes to', async () => {
-    db.deliveries = [delivery({ id: 'd9', event: 'ping' })];
-    db.deliverToEndpoint.mockResolvedValue({ id: 'd9' });
+    tx.deliveries = [delivery({ id: 'd9', event: 'ping' })];
+    tx.deliverToEndpoint.mockResolvedValue({ id: 'd9' });
     const sent = await sendTestEvent('alice', 'ep1');
     expect(sent).toMatchObject({ ok: true, delivery: { id: 'd9', event: 'ping' } });
-    expect(db.deliverToEndpoint.mock.calls[0]?.slice(0, 2)).toEqual(['ep1', 'ping']);
+    expect(tx.deliverToEndpoint.mock.calls[0]?.slice(0, 2)).toEqual(['ep1', 'ping']);
   });
 });
 
 describe('the endpoint cap', () => {
   it('allows the tenth endpoint and refuses the eleventh', async () => {
-    db.endpoints = Array.from({ length: MAX_WEBHOOK_ENDPOINTS - 1 }, (_, i) => endpoint({ id: `e${i}` }));
+    tx.endpoints = Array.from({ length: MAX_WEBHOOK_ENDPOINTS - 1 }, (_, i) => endpoint({ id: `e${i}` }));
     const body = { url: 'https://example.com/x', events: ['post.created'] };
     expect((await createWebhook('alice', body)).ok).toBe(true);
     const eleventh = await createWebhook('alice', body);
     expect(eleventh).toMatchObject({ ok: false, status: 400 });
-    expect(db.endpoints.filter((e) => e.userId === 'alice')).toHaveLength(MAX_WEBHOOK_ENDPOINTS);
+    expect(tx.endpoints.filter((e) => e.userId === 'alice')).toHaveLength(MAX_WEBHOOK_ENDPOINTS);
   });
 
   it("counts only the caller's endpoints", async () => {
-    db.endpoints = Array.from({ length: MAX_WEBHOOK_ENDPOINTS }, (_, i) => endpoint({ id: `e${i}`, userId: 'bob' }));
+    tx.endpoints = Array.from({ length: MAX_WEBHOOK_ENDPOINTS }, (_, i) => endpoint({ id: `e${i}`, userId: 'bob' }));
     expect((await createWebhook('alice', { url: 'https://example.com/x', events: ['*'] })).ok).toBe(true);
   });
 });
@@ -360,23 +360,23 @@ describe('create and update validation', () => {
       ok: false,
       status: 400,
     });
-    expect(db.endpoints).toHaveLength(0);
+    expect(tx.endpoints).toHaveLength(0);
   });
 
   it('re-enabling resets the failure count; disabling leaves it', async () => {
-    db.endpoints = [endpoint({ enabled: false, failureCount: 20 })];
+    tx.endpoints = [endpoint({ enabled: false, failureCount: 20 })];
     await updateWebhook('alice', 'ep1', { enabled: false });
-    expect(db.endpoints[0]?.failureCount).toBe(20);
+    expect(tx.endpoints[0]?.failureCount).toBe(20);
     await updateWebhook('alice', 'ep1', { enabled: true });
-    expect(db.endpoints[0]).toMatchObject({ enabled: true, failureCount: 0 });
+    expect(tx.endpoints[0]).toMatchObject({ enabled: true, failureCount: 0 });
   });
 });
 
 describe('the list', () => {
   it('derives health from the grouped counts and explains a disabled endpoint with its last error', async () => {
-    db.endpoints = [endpoint({ id: 'ok' }), endpoint({ id: 'off', enabled: false, failureCount: 20 })];
-    db.deliveries = [delivery({ id: 'a', endpointId: 'off', status: 'FAILED', error: 'connect ETIMEDOUT' })];
-    db.rawRows = [
+    tx.endpoints = [endpoint({ id: 'ok' }), endpoint({ id: 'off', enabled: false, failureCount: 20 })];
+    tx.deliveries = [delivery({ id: 'a', endpointId: 'off', status: 'FAILED', error: 'connect ETIMEDOUT' })];
+    tx.rawRows = [
       { endpointId: 'ok', status: 'DELIVERED', n: 20n },
       { endpointId: 'off', status: 'FAILED', n: 20n },
     ];
@@ -390,8 +390,8 @@ describe('the list', () => {
 
 describe('delivery pages', () => {
   it('pages newest first with a keyset cursor and applies the status and event filters', async () => {
-    db.endpoints = [endpoint()];
-    db.deliveries = Array.from({ length: 30 }, (_, i) =>
+    tx.endpoints = [endpoint()];
+    tx.deliveries = Array.from({ length: 30 }, (_, i) =>
       delivery({
         id: `d${String(i).padStart(2, '0')}`,
         createdAt: new Date(Date.UTC(2026, 10, 1, 0, 0, i)),

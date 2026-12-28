@@ -1,4 +1,4 @@
-import { prisma } from './prisma.server';
+import { db } from './db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { findLogForAdmin } from '@/lib/blog/publication.server';
 
@@ -14,7 +14,7 @@ export interface Post {
 
 /** Slugs of the live Logs. */
 export async function getPostSlugs() {
-  const posts = await prisma.blogPost.findMany({
+  const posts = await db.blogPost.findMany({
     where: publishedLogWhere(new Date()),
     select: {
       slug: true,
@@ -88,7 +88,7 @@ export async function getPostBySlug(
 
   const post = opts.admin
     ? await findLogForAdmin(slug)
-    : await prisma.blogPost.findFirst({
+    : await db.blogPost.findFirst({
         where: {
           slug,
           ...publishedLogWhere(new Date(), {
@@ -107,7 +107,7 @@ export async function getPostBySlug(
 export async function getAllPosts(fields: string[] = []) {
   const isAllEmpty = fields.length === 0;
 
-  const posts = await prisma.blogPost.findMany({
+  const posts = await db.blogPost.findMany({
     where: publishedLogWhere(new Date()),
     orderBy: {
       date: 'desc',
@@ -137,7 +137,7 @@ export async function getAllPosts(fields: string[] = []) {
 export async function getPostsByBusiness(business: string, fields: string[] = [], limit?: number) {
   const isAllEmpty = fields.length === 0;
 
-  const posts = await prisma.blogPost.findMany({
+  const posts = await db.blogPost.findMany({
     where: { ...publishedLogWhere(new Date(), { newsroom: true }), business },
     orderBy: { date: 'desc' },
     ...(limit ? { take: limit } : {}),

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { RECURRENCES, SLOT_KINDS } from '@/lib/schedule/slots';
 import {
   durationMs,
@@ -92,7 +92,7 @@ export const route = apiRoute('/api/schedule/admin', {
   GET: defineHandler({ auth: 'admin', rateLimit: 'read' }, async () =>
     Response.json({
       slots: (
-        await prisma.event.findMany({
+        await db.event.findMany({
           where: slotWhere,
           orderBy: { startsAt: 'desc' },
           take: 200,
@@ -107,7 +107,7 @@ export const route = apiRoute('/api/schedule/admin', {
     async ({ session, body }) => {
       const startsAt = new Date(body.startsAt);
       const rule = slotRule(body.recurrence);
-      const created = await prisma.event.create({
+      const created = await db.event.create({
         data: {
           owner: 'PLATFORM',
           kind: body.kind,
@@ -132,7 +132,7 @@ export const route = apiRoute('/api/schedule/admin', {
   DELETE: defineHandler(
     { auth: 'admin', rateLimit: 'write', body: z.object({ id: z.string().min(1).max(40) }) },
     async ({ body }) => {
-      const { count } = await prisma.event.updateMany({
+      const { count } = await db.event.updateMany({
         where: { id: body.id, ...slotWhere },
         data: { visibility: 'DRAFT' },
       });

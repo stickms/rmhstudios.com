@@ -30,7 +30,7 @@ import { TIER_RANK as RANK } from '@/lib/entitlements/tiers';
 import type { MemberFeature } from '@/lib/entitlements/features';
 
 // `TIER_RANK` used to be re-declared here with a note not to import the shared
-// one "because it pulls the prisma client into the client bundle". That is no
+// one "because it pulls the db client into the client bundle". That is no
 // longer true: the pure tier vocabulary lives in `lib/entitlements/tiers.ts`,
 // which has no server imports, and `lib/entitlements.ts` re-exports it.
 

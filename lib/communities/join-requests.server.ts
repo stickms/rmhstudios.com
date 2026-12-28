@@ -15,7 +15,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import { activeSanction } from '@/lib/communities/sanction-read.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { recordMemberEvent } from '@/lib/communities/member-events.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -45,7 +45,7 @@ export async function getOwnRequestState(
   communityId: string,
   userId: string,
 ): Promise<OwnRequestState> {
-  const row = await prisma.communityJoinRequest.findUnique({
+  const row = await db.communityJoinRequest.findUnique({
     where: { communityId_userId: { communityId, userId } },
     select: { status: true },
   });
@@ -60,13 +60,13 @@ export async function requestToJoin(
   userName: string | null,
   message: string | null,
 ): Promise<RequestResult> {
-  const member = await prisma.communityMember.findUnique({
+  const member = await db.communityMember.findUnique({
     where: { communityId_userId: { communityId: community.id, userId } },
     select: { id: true },
   });
   if (member) return { ok: false, reason: 'member' };
 
-  const existing = await prisma.communityJoinRequest.findUnique({
+  const existing = await db.communityJoinRequest.findUnique({
     where: { communityId_userId: { communityId: community.id, userId } },
     select: { status: true, decidedAt: true },
   });
@@ -91,7 +91,7 @@ export async function requestToJoin(
   }
 
   const text = message?.trim().slice(0, JOIN_REQUEST_MESSAGE_MAX) || null;
-  await prisma.communityJoinRequest.upsert({
+  await db.communityJoinRequest.upsert({
     where: { communityId_userId: { communityId: community.id, userId } },
     create: { communityId: community.id, userId, message: text },
     update: { status: 'PENDING', message: text, decidedById: null, decidedAt: null, createdAt: new Date() },
@@ -113,7 +113,7 @@ async function removalWasEndedBan(
   userId: string,
   decidedAt: Date,
 ): Promise<boolean> {
-  const ban = await prisma.communityBan.findFirst({
+  const ban = await db.communityBan.findFirst({
     where: {
       communityId,
       userId,
@@ -135,7 +135,7 @@ async function notifyModerators(
   requesterId: string,
   requesterName: string | null,
 ): Promise<void> {
-  const mods = await prisma.communityMember.findMany({
+  const mods = await db.communityMember.findMany({
     where: { communityId: community.id, role: { in: ['ADMIN', 'MOD'] } },
     select: { userId: true },
     take: 50,
@@ -161,7 +161,7 @@ async function notifyModerators(
  * CANCELLED (not deleted) so {@link requestToJoin} can throttle the re-request.
  */
 export async function cancelRequest(communityId: string, userId: string): Promise<void> {
-  await prisma.communityJoinRequest.updateMany({
+  await db.communityJoinRequest.updateMany({
     where: { communityId, userId, status: 'PENDING' },
     data: { status: 'CANCELLED', decidedAt: new Date(), decidedById: null },
   });
@@ -173,7 +173,7 @@ export async function cancelRequest(communityId: string, userId: string): Promis
  * a moderator approving a later request is what lets them back in.
  */
 export function markRemoved(
-  tx: Pick<typeof prisma, 'communityJoinRequest'>,
+  tx: Pick<typeof db, 'communityJoinRequest'>,
   communityId: string,
   userId: string,
   decidedById: string,
@@ -188,7 +188,7 @@ export function markRemoved(
 
 /** Pending requests, oldest first (bounded). Moderators only. */
 export async function listPendingRequests(communityId: string): Promise<JoinRequestDTO[]> {
-  const rows = await prisma.communityJoinRequest.findMany({
+  const rows = await db.communityJoinRequest.findMany({
     where: { communityId, status: 'PENDING' },
     orderBy: { id: 'asc' },
     take: 100,
@@ -220,7 +220,7 @@ export async function decideRequest(
   decidedById: string,
   decision: 'approve' | 'deny',
 ): Promise<DecisionResult> {
-  const requester = await prisma.communityJoinRequest.findFirst({
+  const requester = await db.communityJoinRequest.findFirst({
     where: { id: requestId, communityId: community.id, status: 'PENDING' },
     select: { userId: true },
   });
@@ -229,7 +229,7 @@ export async function decideRequest(
   if (decision === 'approve' && (await activeSanction(community.id, requester.userId)))
     return { ok: false };
 
-  const applied = await prisma.$transaction(async (tx) => {
+  const applied = await db.$transaction(async (tx) => {
     const res = await tx.communityJoinRequest.updateMany({
       where: { id: requestId, communityId: community.id, status: 'PENDING' },
       data: {

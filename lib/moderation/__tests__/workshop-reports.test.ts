@@ -62,10 +62,10 @@ const model = (rows: () => Row[], ownerKey: 'owner' | 'author') => ({
   }),
 });
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       tf2Hud: model(() => h.huds, 'owner'),
       tf2Loadout: model(() => h.loadouts, 'owner'),
       versecraftSeedListing: model(() => h.seeds, 'author'),

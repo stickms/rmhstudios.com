@@ -1,5 +1,5 @@
 /**
- * s07-13 admin batch lookup, through the real endpoint wrapper with Prisma and the rate limiter
+ * s07-13 admin batch lookup, through the real endpoint wrapper with the database and the rate limiter
  * stood in for: non-admins are refused, 51 items are refused, repeats collapse, order is kept, one
  * audit row covers the batch and never holds an e-mail address, the GET refuses an e-mail address,
  * the batch is charged per item, resolution is five at a time, and the response is not cacheable.
@@ -56,7 +56,7 @@ vi.mock('@/lib/rate-limit.server', async (importOriginal) => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const none = async () => null;
   const user = async (a: { where: Rec }) => {
     h.userReads.push(a.where);
@@ -72,7 +72,7 @@ vi.mock('@/lib/prisma.server', () => {
     findUnique: none,
     findFirst: none,
   });
-  const prisma: Rec = {
+  const db: Rec = {
     user: {
       findUnique: user,
       findFirst: user,
@@ -100,10 +100,10 @@ vi.mock('@/lib/prisma.server', () => {
     'newsArticle',
     'blogPost',
   ])
-    prisma[m] = model();
-  prisma.$transaction = async (fn: (tx: Rec) => Promise<unknown>) => fn(prisma);
+    db[m] = model();
+  db.$transaction = async (fn: (tx: Rec) => Promise<unknown>) => fn(db);
   return {
-    prisma,
+    db,
   };
 });
 

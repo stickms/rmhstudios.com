@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
 import { authorizeInternalRequest } from '@/lib/internal-auth';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const bodySchema = z.object({
   sha: z.string().regex(/^[0-9a-f]{4,40}$|^unknown$/),
@@ -32,7 +32,7 @@ export const route = apiRoute('/api/internal/ops/deploy-event', {
       if (!parsed.success) {
         return Response.json({ error: 'Invalid input' }, { status: 400 });
       }
-      await prisma.opsDeployEvent.create({ data: parsed.data });
+      await db.opsDeployEvent.create({ data: parsed.data });
       return Response.json({ ok: true });
     },
   ),

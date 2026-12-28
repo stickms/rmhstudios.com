@@ -8,7 +8,7 @@
  * midnight counts on the later day (accepted).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { addDays, dayOf, isValidTimeZone, parseDay } from '@/lib/calendar/tz';
 import { firstDayOfWeek } from '@/lib/locale-week';
 import type { ReadingDocKind } from '@/lib/reading/schema';
@@ -36,7 +36,7 @@ export async function getTimePrefs(
   },
 ): Promise<ReadingTimePrefs> {
   const [row, agg] = await Promise.all([
-    prisma.readingPrefs.findUnique({
+    db.readingPrefs.findUnique({
       where: {
         userId,
       },
@@ -46,7 +46,7 @@ export async function getTimePrefs(
       },
     }),
     doc
-      ? prisma.readingTimeDay.aggregate({
+      ? db.readingTimeDay.aggregate({
           where: {
             userId,
             docKind: doc.kind,
@@ -66,7 +66,7 @@ export async function getTimePrefs(
 }
 
 export async function setTracking(userId: string, on: boolean): Promise<ReadingTimePrefs> {
-  await prisma.readingPrefs.upsert({
+  await db.readingPrefs.upsert({
     where: {
       userId,
     },
@@ -82,7 +82,7 @@ export async function setTracking(userId: string, on: boolean): Promise<ReadingT
 }
 
 export async function setWeeklyTarget(userId: string, minutes: number | null): Promise<ReadingTimePrefs> {
-  await prisma.readingPrefs.upsert({
+  await db.readingPrefs.upsert({
     where: {
       userId,
     },
@@ -98,7 +98,7 @@ export async function setWeeklyTarget(userId: string, minutes: number | null): P
 }
 
 export async function deleteReadingTime(userId: string): Promise<void> {
-  await prisma.readingTimeDay.deleteMany({
+  await db.readingTimeDay.deleteMany({
     where: {
       userId,
     },
@@ -108,12 +108,12 @@ export async function deleteReadingTime(userId: string): Promise<void> {
 /** Account deletion anonymises in place, so the cascade never fires: delete explicitly. */
 export function readingTimeErasureOps(userId: string) {
   return [
-    prisma.readingTimeDay.deleteMany({
+    db.readingTimeDay.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.readingPrefs.updateMany({
+    db.readingPrefs.updateMany({
       where: {
         userId,
       },
@@ -128,7 +128,7 @@ export function readingTimeErasureOps(userId: string) {
 /** The account export: per-day totals per document, plus the two settings. */
 export async function exportReadingTime(userId: string) {
   const [prefs, rows] = await Promise.all([
-    prisma.readingPrefs.findUnique({
+    db.readingPrefs.findUnique({
       where: {
         userId,
       },
@@ -137,7 +137,7 @@ export async function exportReadingTime(userId: string) {
         weeklyMinutesTarget: true,
       },
     }),
-    prisma.readingTimeDay.findMany({
+    db.readingTimeDay.findMany({
       where: {
         userId,
       },

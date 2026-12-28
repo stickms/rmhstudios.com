@@ -2,10 +2,10 @@ import { noticeFallbackText } from '@/lib/notifications/notice-keys';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Tracking is a member's own data with a hard cap enforced in the write, and its milestone check runs inside
-// progressAchievement, which must never fail a game action. A small in-memory Prisma stands in for the database; its
+// progressAchievement, which must never fail a game action. A small in-memory database stands in for the database; its
 // advisory lock is a real mutex held until the transaction callback settles, so the concurrency test means something.
 
-const db = vi.hoisted(() => {
+const client = vi.hoisted(() => {
   const state = {
     tracks: new Map<
       string,
@@ -165,7 +165,7 @@ const db = vi.hoisted(() => {
     },
   };
 
-  const prisma = {
+  const db = {
     ...model,
     $transaction: async (cb: (tx: unknown) => Promise<unknown>) => {
       const previous = locked;
@@ -189,14 +189,14 @@ const db = vi.hoisted(() => {
   };
   return {
     state,
-    prisma,
+    db,
   };
 });
 
 const createNotification = vi.hoisted(() => vi.fn(async () => {}));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: client.db,
 }));
 vi.mock('@/lib/notifications.server', () => ({
   createNotification,
@@ -217,9 +217,9 @@ const POSTS = 'social.posts_10';
 const OTHERS = ['social.posts_100', 'social.followers_50', 'creator.builds_10', 'game.rmhbox.wins_25'];
 
 beforeEach(() => {
-  db.state.tracks.clear();
-  db.state.rows.clear();
-  db.state.failTrackLookup = false;
+  client.state.tracks.clear();
+  client.state.rows.clear();
+  client.state.failTrackLookup = false;
   createNotification.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -234,25 +234,25 @@ describe('track', () => {
   it('refuses a secret achievement and an unknown id without leaving a row', async () => {
     expect(await track(USER, 'special.night_owl')).toBe('unknown');
     expect(await track(USER, 'nope.nothing')).toBe('unknown');
-    expect(db.state.tracks.size).toBe(0);
+    expect(client.state.tracks.size).toBe(0);
   });
 
   it('refuses an unlocked achievement', async () => {
-    db.state.rows.set(`${USER}:${POSTS}`, {
+    client.state.rows.set(`${USER}:${POSTS}`, {
       progress: 10,
       unlockedAt: new Date(),
     });
     expect(await track(USER, POSTS)).toBe('unlocked');
-    expect(db.state.tracks.size).toBe(0);
+    expect(client.state.tracks.size).toBe(0);
   });
 
   it('refuses a sixth, and the cap holds when two requests race for the fifth slot', async () => {
     for (const id of OTHERS.slice(0, 4)) expect(await track(USER, id)).toBe('ok');
     const raced = await Promise.all([track(USER, POSTS), track(USER, 'social.first_post')]);
     expect([...raced].sort()).toEqual(['limit', 'ok']);
-    expect(db.state.tracks.size).toBe(5);
+    expect(client.state.tracks.size).toBe(5);
     expect(await track(USER, 'social.followers_500')).toBe('limit');
-    expect(db.state.tracks.size).toBe(5);
+    expect(client.state.tracks.size).toBe(5);
   });
 
   it('counts each member separately', async () => {
@@ -339,13 +339,13 @@ describe('onProgress', () => {
   it('removes the track on reaching the target, without a milestone notice', async () => {
     await track(USER, POSTS);
     await onProgress(USER, POSTS, 9, 10);
-    expect(db.state.tracks.size).toBe(0);
+    expect(client.state.tracks.size).toBe(0);
     expect(createNotification).not.toHaveBeenCalled();
   });
 
   it('never throws', async () => {
     await track(USER, POSTS);
-    db.state.failTrackLookup = true;
+    client.state.failTrackLookup = true;
     await expect(onProgress(USER, POSTS, 4, 5)).resolves.toBeUndefined();
   });
 });
@@ -359,7 +359,7 @@ describe('progressAchievement', () => {
       }),
     ).toBe(false);
     expect(createNotification).toHaveBeenCalledTimes(1);
-    expect(db.state.tracks.size).toBe(1);
+    expect(client.state.tracks.size).toBe(1);
 
     createNotification.mockClear();
     expect(
@@ -367,7 +367,7 @@ describe('progressAchievement', () => {
         by: 5,
       }),
     ).toBe(true);
-    expect(db.state.tracks.size).toBe(0);
+    expect(client.state.tracks.size).toBe(0);
     // The only notice is the unlock itself.
     expect(createNotification).toHaveBeenCalledTimes(1);
     expect(createNotification).toHaveBeenCalledWith(
@@ -379,18 +379,18 @@ describe('progressAchievement', () => {
 
   it('is not failed by a broken milestone check: progress still lands and the unlock still pays out', async () => {
     await track(USER, POSTS);
-    db.state.failTrackLookup = true;
+    client.state.failTrackLookup = true;
     expect(
       await progressAchievement(USER, POSTS, {
         by: 5,
       }),
     ).toBe(false);
-    expect(db.state.rows.get(`${USER}:${POSTS}`)?.progress).toBe(5);
+    expect(client.state.rows.get(`${USER}:${POSTS}`)?.progress).toBe(5);
     expect(
       await progressAchievement(USER, POSTS, {
         by: 5,
       }),
     ).toBe(true);
-    expect(db.state.rows.get(`${USER}:${POSTS}`)?.unlockedAt).toBeInstanceOf(Date);
+    expect(client.state.rows.get(`${USER}:${POSTS}`)?.unlockedAt).toBeInstanceOf(Date);
   });
 });

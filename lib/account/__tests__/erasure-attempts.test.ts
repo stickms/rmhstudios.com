@@ -1,7 +1,7 @@
 /**
  * s12-14: every erasure attempt is recorded (start row, then ok or the error's NAME), one erasure runs at a time per
  * account through the claim, a failing erasure leaves the account scheduled, and attempt rows are deleted after 90 days.
- * Prisma is a small in-memory fake; the rest of `anonymizeAccount`'s models answer through a recording Proxy.
+ * The database is a small in-memory fake; the rest of `anonymizeAccount`'s models answer through a recording Proxy.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,7 +29,7 @@ class SqlFailure extends Error {
   code = 'P2003';
   constructor() {
     super('Foreign key failed on a@example.test');
-    this.name = 'PrismaClientKnownRequestError';
+    this.name = 'DbError';
   }
 }
 class Boom extends Error {
@@ -39,7 +39,7 @@ class Boom extends Error {
   }
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const fallback = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   const attempt = {
@@ -129,8 +129,8 @@ vi.mock('@/lib/prisma.server', () => {
       return arg;
     }),
   };
-  const prisma = new Proxy(base, { get: (t, key: string) => (key in t ? t[key] : fallback(key)) });
-  return { prisma };
+  const db = new Proxy(base, { get: (t, key: string) => (key in t ? t[key] : fallback(key)) });
+  return { db };
 });
 
 import {
@@ -182,7 +182,7 @@ describe('finalizeDueDeletions attempts', () => {
     expect(h.userWrites).toBe(0);
   });
 
-  it('records a Prisma error by its code', async () => {
+  it('records a database error by its code', async () => {
     h.due = [{ id: 'user-1' }];
     h.failBatch = new SqlFailure();
     await finalizeDueDeletions({ now: NOW });
@@ -263,7 +263,7 @@ describe('claimErasure', () => {
 });
 
 describe('erasureErrorName', () => {
-  it('is a Prisma code or a class name, never a message', () => {
+  it('is a database code or a class name, never a message', () => {
     expect(erasureErrorName(new SqlFailure())).toBe('P2003');
     expect(erasureErrorName(new Boom())).toBe('BoomError');
     expect(erasureErrorName('plain string with a@example.test')).toBe('Error');

@@ -18,7 +18,7 @@ const db = vi.hoisted(() => ({
 
 vi.mock('@/lib/jobs/boss.server', () => ({ getBoss: async () => null }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn() }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const subTable = (log: boolean) => ({
     findUnique: async ({
       where,
@@ -69,7 +69,7 @@ vi.mock('@/lib/prisma.server', () => {
     rmhTubeSubscription: subTable(true),
   };
   return {
-    prisma: {
+    db: {
       user: { findUnique: async ({ where }: { where: { id: string } }) => db.users.get(where.id) ?? null },
       userBlock: {
         findFirst: async ({ where }: { where: { OR: { blockerId: string; blockedId: string }[] } }) =>

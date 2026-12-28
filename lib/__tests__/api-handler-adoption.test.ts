@@ -15,7 +15,7 @@ import { apiSources } from '@/lib/api/route-sources';
  * hand-rolled route re-implements four security decisions from memory, and the
  * ones that got them wrong all failed the same way:
  *
- *   • no `try/catch` → a thrown Prisma error escapes as the framework's default
+ *   • no `try/catch` → a thrown database error escapes as the framework's default
  *     500 **with the message attached**, which is how a connection string or a
  *     column name ends up in a client-visible body. `defineHandler` logs the
  *     error and returns a bare `{ error: 'Internal Server Error' }`.

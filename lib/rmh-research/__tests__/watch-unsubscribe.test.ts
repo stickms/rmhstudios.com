@@ -6,8 +6,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ watchUpdateMany: vi.fn(), prefUpsert: vi.fn() }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { researchWatch: { updateMany: m.watchUpdateMany }, notificationPreference: { upsert: m.prefUpsert } },
+vi.mock('@/lib/db.server', () => ({
+  db: { researchWatch: { updateMany: m.watchUpdateMany }, notificationPreference: { upsert: m.prefUpsert } },
 }));
 vi.mock('@/lib/notifications.server', () => ({ invalidateNotificationPrefs: vi.fn() }));
 vi.mock('@tanstack/react-router', () => ({ createFileRoute: () => (cfg: unknown) => ({ options: cfg }) }));

@@ -1,6 +1,6 @@
 /**
  * `/api/v1/tournaments*` and `/api/v1/me/tournaments`, driven through the real developer-API wrapper with
- * Prisma and the site's write functions mocked: scopes per route, only public tournaments listed, the
+ * the database and the site's write functions mocked: scopes per route, only public tournaments listed, the
  * serialiser leaving private fields and a claim's note out, a claim delegating to `claimResult` with
  * `me` / `opponent` mapped to entrants, every refusal mapped to the v1 envelope without echoing its
  * message, no coin movement starting from a key (a prize-deciding confirm, and a claim that would
@@ -42,8 +42,8 @@ vi.mock('@/lib/tournaments/match-results.server', () => ({
   confirmResult: h.confirmResult,
   withdrawClaim: h.withdrawClaim,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     developerApiKey: {
       findUnique: vi.fn(async () => h.key.current),
       update: vi.fn(async () => ({})),

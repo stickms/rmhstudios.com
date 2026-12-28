@@ -11,8 +11,8 @@ const h = vi.hoisted(() => ({
   notify: vi.fn(async (_n: { userId: string; entityType?: string; entityId?: string; preview?: string }) => {}),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, key: string) => (h.fake!.db as unknown as Record<string, unknown>)[key] }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, key: string) => (h.fake!.db as unknown as Record<string, unknown>)[key] }),
 }));
 vi.mock('@/lib/jobs/boss.server', () => ({ getBoss: async () => null }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: h.notify }));

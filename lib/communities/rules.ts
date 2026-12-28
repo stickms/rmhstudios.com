@@ -1,7 +1,7 @@
 /**
  * Community rules (s03-13): limits, wire shapes and the small pure helpers
  * shared by the mod tab, the report path and the removal notice.
- * Client-safe: no Prisma, no zod (the schemas are in `./rules-schema`).
+ * Client-safe: no database, no zod (the schemas are in `./rules-schema`).
  */
 
 export const RULES_MAX = 15;

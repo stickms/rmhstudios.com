@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/profile/profile-extras.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { pronunciationUrl } from '@/lib/profile/plus';
 import { plusUpdateSchema } from '@/lib/profile/plus-schema';
 import { getPlusView, profileHasModules, updatePlus } from '@/lib/profile/plus.server';
@@ -15,7 +15,7 @@ import { getPlusView, profileHasModules, updatePlus } from '@/lib/profile/plus.s
 async function ownView(userId: string) {
   const [view, clip, shown] = await Promise.all([
     getPlusView(userId),
-    prisma.profilePlus.findUnique({
+    db.profilePlus.findUnique({
       where: { userId },
       select: { pronunciationKey: true, pronunciationMs: true },
     }),

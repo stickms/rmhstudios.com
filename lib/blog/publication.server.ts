@@ -4,7 +4,7 @@
  * (`lib/blog/publication.ts`); this file and the admin module are the only places allowed to see a draft.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import { pingIndexNow } from '@/lib/seo/indexnow.server';
 import { invalidateCurrentAnnouncement } from '@/lib/sitewide-announcement.server';
@@ -43,7 +43,7 @@ export function publishDay(now: Date): string {
  * announcement pops up only once it is live.
  */
 export async function publishDueLogs(now: Date = new Date()): Promise<string[]> {
-  const published = await prisma.$transaction(async (tx) => {
+  const published = await db.$transaction(async (tx) => {
     const lock = await tx.$queryRaw<
       {
         locked: boolean;
@@ -139,8 +139,8 @@ export interface RevisionInput {
 type RevisionDb = Pick<Db.Tx, 'blogPostRevision'>;
 
 /** Record one saved version of a Log and prune the oldest beyond {@link MAX_REVISIONS_PER_LOG}. */
-export async function saveRevision(db: RevisionDb, input: RevisionInput): Promise<void> {
-  await db.blogPostRevision.create({
+export async function saveRevision(client: RevisionDb, input: RevisionInput): Promise<void> {
+  await client.blogPostRevision.create({
     data: {
       postId: input.postId,
       authorId: input.authorId,
@@ -150,7 +150,7 @@ export async function saveRevision(db: RevisionDb, input: RevisionInput): Promis
       content: input.content,
     },
   });
-  const stale = await db.blogPostRevision.findMany({
+  const stale = await client.blogPostRevision.findMany({
     where: {
       postId: input.postId,
     },
@@ -163,7 +163,7 @@ export async function saveRevision(db: RevisionDb, input: RevisionInput): Promis
     },
   });
   if (stale.length > 0) {
-    await db.blogPostRevision.deleteMany({
+    await client.blogPostRevision.deleteMany({
       where: {
         id: {
           in: stale.map((r) => r.id),
@@ -196,7 +196,7 @@ export interface RevisionDetail {
 async function authorNames(ids: readonly (string | null)[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids.filter((id): id is string => id !== null))];
   if (unique.length === 0) return new Map();
-  const users = await prisma.user.findMany({
+  const users = await db.user.findMany({
     where: {
       id: {
         in: unique,
@@ -209,7 +209,7 @@ async function authorNames(ids: readonly (string | null)[]): Promise<Map<string,
 
 /** A Log's saved versions, newest first, with each one's word-count change; null when the Log does not exist. */
 export async function listRevisions(slug: string): Promise<RevisionSummary[] | null> {
-  const post = await prisma.blogPost.findUnique({
+  const post = await db.blogPost.findUnique({
     where: {
       slug,
     },
@@ -218,7 +218,7 @@ export async function listRevisions(slug: string): Promise<RevisionSummary[] | n
     },
   });
   if (!post) return null;
-  const rows = await prisma.blogPostRevision.findMany({
+  const rows = await db.blogPostRevision.findMany({
     where: {
       postId: post.id,
     },
@@ -249,7 +249,7 @@ export async function listRevisions(slug: string): Promise<RevisionSummary[] | n
 
 /** One saved version in full, or null when it is not a version of this Log. */
 export async function getRevision(slug: string, id: bigint): Promise<RevisionDetail | null> {
-  const post = await prisma.blogPost.findUnique({
+  const post = await db.blogPost.findUnique({
     where: {
       slug,
     },
@@ -258,7 +258,7 @@ export async function getRevision(slug: string, id: bigint): Promise<RevisionDet
     },
   });
   if (!post) return null;
-  const row = await prisma.blogPostRevision.findFirst({
+  const row = await db.blogPostRevision.findFirst({
     where: {
       id,
       postId: post.id,
@@ -291,7 +291,7 @@ export interface AdminLogRow {
 }
 
 export async function listLogsForAdmin(): Promise<AdminLogRow[]> {
-  const rows = await prisma.blogPost.findMany({
+  const rows = await db.blogPost.findMany({
     orderBy: [
       {
         createdAt: 'desc',
@@ -327,7 +327,7 @@ export async function listLogsForAdmin(): Promise<AdminLogRow[]> {
 
 /** A Log in any state (the editor, and an admin previewing a draft), or null. */
 export async function findLogForAdmin(slug: string) {
-  return prisma.blogPost.findUnique({
+  return db.blogPost.findUnique({
     where: {
       slug,
     },

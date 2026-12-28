@@ -9,7 +9,7 @@
  * `.server.ts`: never import from a component.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
 import { lockKey } from '@/lib/db/advisory-lock.server';
@@ -45,7 +45,7 @@ export async function getRepostMutedIds(userId: string | null): Promise<string[]
   if (!userId) return [];
   try {
     return await cached<string[]>(mutedKey(userId), MUTED_TTL_MS, async () => {
-      const rows = await prisma.repostMute.findMany({
+      const rows = await db.repostMute.findMany({
         where: {
           userId,
         },
@@ -85,7 +85,7 @@ export async function toggleRepostMute(
   if (off && targetId === DELETED_USER_ID) throw new RepostMuteError('not-found');
 
   if (!off) {
-    const { count } = await prisma.repostMute.deleteMany({
+    const { count } = await db.repostMute.deleteMany({
       where: {
         userId,
         targetId,
@@ -99,7 +99,7 @@ export async function toggleRepostMute(
   }
 
   const [target, block] = await Promise.all([
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: {
         id: targetId,
       },
@@ -107,7 +107,7 @@ export async function toggleRepostMute(
         id: true,
       },
     }),
-    prisma.userBlock.findFirst({
+    db.userBlock.findFirst({
       where: {
         OR: [
           {
@@ -127,7 +127,7 @@ export async function toggleRepostMute(
   ]);
   if (!target || block) throw new RepostMuteError('not-found');
 
-  const changed = await prisma.$transaction(async (tx) => {
+  const changed = await db.$transaction(async (tx) => {
     await lockKey(tx, `repost-mutes:${userId}`);
     const existing = await tx.repostMute.findUnique({
       where: {
@@ -178,7 +178,7 @@ export async function clearRepostMuteForBlock(tx: Db.Tx, blockerId: string, bloc
   });
 }
 
-/** `escape` for a LIKE-free `contains`: Prisma parameterises it, so the text only needs trimming. */
+/** `escape` for a LIKE-free `contains`: the database parameterises it, so the text only needs trimming. */
 function searchWhere(q: string): Db.Where<'repostMute'> {
   return {
     target: {
@@ -229,13 +229,13 @@ export async function listRepostMutes(
     target?: string | undefined;
   } = {},
 ): Promise<RepostMutePage> {
-  const total = await prisma.repostMute.count({
+  const total = await db.repostMute.count({
     where: {
       userId,
     },
   });
   if (opts.target) {
-    const hit = await prisma.repostMute.findUnique({
+    const hit = await db.repostMute.findUnique({
       where: {
         userId_targetId: {
           userId,
@@ -277,7 +277,7 @@ export async function listRepostMutes(
         }
       : {}),
   };
-  const found = await prisma.repostMute.findMany({
+  const found = await db.repostMute.findMany({
     where,
     orderBy: [
       {
@@ -301,7 +301,7 @@ export async function listRepostMutes(
   const page = hasMore ? found.slice(0, REPOST_MUTE_PAGE_SIZE) : found;
 
   const blockedBy = page.length
-    ? await prisma.userBlock.findMany({
+    ? await db.userBlock.findMany({
         where: {
           blockedId: userId,
           blockerId: {
@@ -347,10 +347,10 @@ export async function listRepostMutes(
   };
 }
 
-/** The operations `anonymizeAccount` runs: rows where the member is either side. Prisma operations only. */
+/** The operations `anonymizeAccount` runs: rows where the member is either side. Database operations only. */
 export function repostMuteErasureOps(userId: string) {
   return [
-    prisma.repostMute.deleteMany({
+    db.repostMute.deleteMany({
       where: {
         OR: [
           {
@@ -373,7 +373,7 @@ export async function exportRepostMutes(userId: string): Promise<
     since: string;
   }[]
 > {
-  const rows = await prisma.repostMute.findMany({
+  const rows = await db.repostMute.findMany({
     where: {
       userId,
     },

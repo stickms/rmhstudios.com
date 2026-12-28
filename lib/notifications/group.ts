@@ -22,7 +22,7 @@
 /** The subset of a notification row this module needs. */
 export interface GroupableNotification {
   id: string;
-  /** `NotificationType` from Prisma — kept as a string so this stays client-safe. */
+  /** `NotificationType` from the database — kept as a string so this stays client-safe. */
   type: string;
   entityType?: string | null;
   entityId?: string | null;

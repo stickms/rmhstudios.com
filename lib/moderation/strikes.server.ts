@@ -6,7 +6,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { createNotification } from '@/lib/notifications.server';
 import { dropLearnerBoardCaches } from '@/lib/rmhmusic/learn/social/board-cache.server';
@@ -40,7 +40,7 @@ export interface IssueStrikeResult {
 }
 
 export async function issueStrike(input: IssueStrikeInput): Promise<IssueStrikeResult> {
-  const strike = await prisma.userStrike.create({
+  const strike = await db.userStrike.create({
     data: {
       userId: input.userId,
       adminId: input.adminId,
@@ -60,7 +60,7 @@ export async function issueStrike(input: IssueStrikeInput): Promise<IssueStrikeR
   });
 
   // Auto-ban on the 3rd active strike.
-  const activeStrikes = await prisma.userStrike.count({
+  const activeStrikes = await db.userStrike.count({
     where: activeStrikeWhere(input.userId),
   });
   let autoBanned = false;
@@ -69,7 +69,7 @@ export async function issueStrike(input: IssueStrikeInput): Promise<IssueStrikeR
     // Conditional: the auto-ban only ever extends. A longer (manual or
     // permanent) ban is never shortened to 7 days, and a deletion
     // tombstone is never overwritten.
-    const banned = await prisma.user.updateMany({
+    const banned = await db.user.updateMany({
       where: {
         id: input.userId,
         AND: [
@@ -105,7 +105,7 @@ export async function issueStrike(input: IssueStrikeInput): Promise<IssueStrikeR
       },
     });
     if (banned.count > 0) {
-      await prisma.session
+      await db.session
         .deleteMany({
           where: {
             userId: input.userId,
@@ -149,11 +149,11 @@ export async function issueStrike(input: IssueStrikeInput): Promise<IssueStrikeR
  * decision (`admin.appeals.$id.server.ts`) and the spam-sweep undo, so the rule is written once.
  */
 export async function liftAutoBanIfNoLongerApplies(userId: string): Promise<boolean> {
-  const remaining = await prisma.userStrike.count({
+  const remaining = await db.userStrike.count({
     where: activeStrikeWhere(userId),
   });
   if (remaining >= AUTO_BAN_THRESHOLD) return false;
-  const lifted = await prisma.user.updateMany({
+  const lifted = await db.user.updateMany({
     where: {
       id: userId,
       banReason: AUTO_BAN_REASON,
@@ -181,7 +181,7 @@ export async function overturnStrike(input: {
   adminId: string;
   note: string;
 }): Promise<{ overturned: boolean; banLifted: boolean }> {
-  const strike = await prisma.userStrike.findUnique({
+  const strike = await db.userStrike.findUnique({
     where: {
       id: input.strikeId,
     },
@@ -194,7 +194,7 @@ export async function overturnStrike(input: {
       overturned: false,
       banLifted: false,
     };
-  const { count } = await prisma.userStrike.updateMany({
+  const { count } = await db.userStrike.updateMany({
     where: {
       id: input.strikeId,
       appealStatus: {

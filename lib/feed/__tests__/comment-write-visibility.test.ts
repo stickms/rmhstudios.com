@@ -61,12 +61,12 @@ vi.mock('@/lib/api/with-developer-api.server', () => ({
       error: (_c, m, s) => Response.json({ error: m }, { status: s }),
     }),
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const write = (name: string) => async () => {
     h.writes.push(name);
     return { id: 'x', likeCount: 1, commentCount: 1 };
   };
-  const prisma = {
+  const db = {
     rMHark: {
       findUnique: async () => h.post,
       update: write('post.update'),
@@ -116,7 +116,7 @@ vi.mock('@/lib/prisma.server', () => {
       return ops.map(() => ({ likeCount: 1, commentCount: 1 }));
     },
   };
-  return { prisma };
+  return { db };
 });
 
 import { route as LikeRoute } from '@/lib/feed/api/rmharks.$id.comment.$commentId.like.server';

@@ -25,7 +25,7 @@ bigintProto.toJSON ??= function (this: bigint) {
     : this.toString();
 };
 
-const globalForPrisma = global as unknown as { prisma: Db.Database; prismaRead: Db.Database };
+const globalForDb = global as unknown as { db: Db.Database; dbRead: Db.Database };
 
 /* ─── Query budget (E3) ─────────────────────────────────────────────────────
  *
@@ -76,7 +76,7 @@ const BREACH_TOP_N = 5;
 // another in the app's `_ssr` bundle (where the queries run), and two stores
 // meant every request reported zero queries. Same reasoning, and the same fix,
 // as the trace scope in lib/otel/trace.ts.
-const BUDGET_STORAGE_KEY = Symbol.for('rmh.prisma.queryBudgetStorage');
+const BUDGET_STORAGE_KEY = Symbol.for('rmh.db.queryBudgetStorage');
 const globalBudget = globalThis as unknown as Record<symbol, AsyncLocalStorage<QueryBudget>>;
 const budgetStorage = (globalBudget[BUDGET_STORAGE_KEY] ??= new AsyncLocalStorage<QueryBudget>());
 
@@ -261,7 +261,7 @@ const reportedUnboundedReads = new Set<string>();
  */
 function callSite(): string {
   const frames = new Error().stack?.split('\n').slice(2) ?? [];
-  const app = frames.filter((f) => !/node_modules|node:internal|lib\/db\/query|prisma\.server/.test(f));
+  const app = frames.filter((f) => !/node_modules|node:internal|lib\/db\/query|db\.server/.test(f));
   return (app.length > 0 ? app : frames).slice(0, 3).join('\n');
 }
 
@@ -283,7 +283,7 @@ export function reportUnboundedRead(
   if (reportedUnboundedReads.has(seen)) return false;
   reportedUnboundedReads.add(seen);
 
-  console.warn(`[prisma] unbounded findMany on ${model ?? 'unknown model'} — no select, no take`);
+  console.warn(`[db] unbounded findMany on ${model ?? 'unknown model'} — no select, no take`);
   if (where) console.warn(where);
   return true;
 }
@@ -391,12 +391,12 @@ function poolSize(envVar: string, fallback: number): number {
  *
  * Runtime traffic through PgBouncer is fine — every query this app issues is a
  * transaction-mode-safe unnamed statement (see
- * `lib/__tests__/pgbouncer-safety.test.ts`). What is NOT fine is `prisma
+ * `lib/__tests__/pgbouncer-safety.test.ts`). What is NOT fine is `db
  * migrate` running through the pooler: its lock is a session-scoped advisory
  * lock, which transaction pooling silently discards, so two concurrent deploys
  * can migrate at once.
  *
- * `prisma.config.ts` prefers `DATABASE_DIRECT_URL`, so the correct setup is
+ * `db.config.ts` prefers `DATABASE_DIRECT_URL`, so the correct setup is
  * automatic — this only catches the half-configured one, where someone pointed
  * `DATABASE_URL` at the pooler and never set the direct URL. It warns rather
  * than throws: a false positive (a Postgres genuinely listening on 6432) must
@@ -413,9 +413,9 @@ function warnIfPooledWithoutDirect(connectionString: string): void {
   }
   if (!port || !POOLER_PORTS.has(port)) return;
   console.warn(
-    `[prisma] DATABASE_URL points at port ${port}, which looks like a connection pooler, ` +
+    `[db] DATABASE_URL points at port ${port}, which looks like a connection pooler, ` +
       'but DATABASE_DIRECT_URL is unset. Runtime queries are safe through a pooler; ' +
-      '`prisma migrate` is NOT — its advisory lock is session-scoped and transaction ' +
+      '`db migrate` is NOT — its advisory lock is session-scoped and transaction ' +
       'pooling drops it, so concurrent deploys can migrate simultaneously. Set ' +
       'DATABASE_DIRECT_URL to the real Postgres (see .env.example).',
   );
@@ -450,15 +450,15 @@ function createReadClient(): Db.Database | null {
 }
 
 /** The primary. Every write, and every read that must see its own write. */
-export const prisma = globalForPrisma.prisma || createPrimaryClient();
+export const db = globalForDb.db || createPrimaryClient();
 
 /**
  * The read path — analytics, search, leaderboards, admin reports, cost
  * rollups: anything that tolerates replica lag (E3).
  *
- * **Falls back to `prisma` when `DATABASE_REPLICA_URL` is unset**, which is the
+ * **Falls back to `db` when `DATABASE_REPLICA_URL` is unset**, which is the
  * current production shape (one Postgres). That fallback is the point: call
- * sites can adopt `prismaRead` NOW, one at a time, with zero behaviour change,
+ * sites can adopt `dbRead` NOW, one at a time, with zero behaviour change,
  * so that standing up a replica later is an env var rather than an audit of
  * every read in the codebase.
  *
@@ -467,10 +467,10 @@ export const prisma = globalForPrisma.prisma || createPrimaryClient();
  * or inside a transaction — replica lag turns all three into bugs that only
  * appear in production.
  */
-export const prismaRead: Db.Database = globalForPrisma.prismaRead || createReadClient() || prisma;
+export const dbRead: Db.Database = globalForDb.dbRead || createReadClient() || db;
 
 /** True when reads are actually going somewhere else. For /api/ready + tests. */
-export const hasReadReplica = prismaRead !== prisma;
+export const hasReadReplica = dbRead !== db;
 
 // Pin on `globalThis` in EVERY environment, production included. The production
 // build holds this module twice - once in the Nitro bundle (the plugins that open
@@ -478,5 +478,5 @@ export const hasReadReplica = prismaRead !== prisma;
 // queries run) - and each copy used to build its own client and its own pg pool
 // (2 x DATABASE_POOL_SIZE connections per process, and `dbPoolStats` reporting
 // whichever copy loaded last). Same bundling reason as BUDGET_STORAGE_KEY above.
-globalForPrisma.prisma = prisma;
-globalForPrisma.prismaRead = prismaRead;
+globalForDb.db = db;
+globalForDb.dbRead = dbRead;

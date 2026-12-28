@@ -3,7 +3,7 @@
  * a user with no row reads the defaults without one being created. Every read and write is keyed by the caller's id.
  * A stored value the code no longer knows (an enum that changed) reads as the default and never throws.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { CHARTED_TYPES } from '../engine/public-read';
 import type { Prefs } from '../engine/prefs';
 import {
@@ -33,7 +33,7 @@ export function normalizeCategories(v: unknown): Prefs['chartCategories'] {
 }
 
 export async function getPrefs(userId: string): Promise<Prefs> {
-  const row = await prisma.medUserPrefs.findUnique({
+  const row = await db.medUserPrefs.findUnique({
     where: { userId },
     select: { programFilter: true, degree: true, homeState: true, chartCategories: true, programs: true },
   });
@@ -77,6 +77,6 @@ export async function putPrefs(
     homeState: home,
     chartCategories: normalizeCategories(i.chartCategories),
   };
-  await prisma.medUserPrefs.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+  await db.medUserPrefs.upsert({ where: { userId }, create: { userId, ...data }, update: data });
   return getPrefs(userId);
 }

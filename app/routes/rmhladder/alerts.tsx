@@ -6,17 +6,17 @@ import { getRequest } from '@tanstack/react-start/server';
 import { markReadSchema } from '@/lib/rmhladder/server-fn-schemas.server';
 import { useTranslation } from 'react-i18next';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
-import { listAlerts, type QueriesPrisma } from '@/lib/rmhladder/server/queries';
-import { markAlertsRead, type ActionsPrisma } from '@/lib/rmhladder/server/actions';
+import { db } from '@/lib/db.server';
+import { listAlerts, type QueriesDb } from '@/lib/rmhladder/server/queries';
+import { markAlertsRead, type ActionsDb } from '@/lib/rmhladder/server/actions';
 import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { Badge } from '@/components/rmhladder/ui/badge';
 import { Button } from '@/components/rmhladder/ui/button';
 import { EmptyState } from '@/components/rmhladder/ui/empty-state';
 import { ListRow } from '@/components/rmhladder/ui/list-row';
 
-const queriesPrisma = prisma as unknown as QueriesPrisma;
-const actionsPrisma = prisma as unknown as ActionsPrisma & {
+const queriesDb = db as unknown as QueriesDb;
+const actionsDb = db as unknown as ActionsDb & {
   ladderAlertEvent: { updateMany(args: Record<string, unknown>): Promise<unknown> };
 };
 type AnyRow = Record<string, unknown>;
@@ -24,7 +24,7 @@ type AnyRow = Record<string, unknown>;
 const fetchAlerts = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await auth.api.getSession({ headers: getRequest().headers });
   if (!session?.user) throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/alerts' } });
-  return { alerts: await listAlerts(queriesPrisma, session.user.id) };
+  return { alerts: await listAlerts(queriesDb, session.user.id) };
 });
 
 const doMarkRead = createServerFn({ method: 'POST' })
@@ -32,7 +32,7 @@ const doMarkRead = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const session = await auth.api.getSession({ headers: getRequest().headers });
     if (!session?.user) throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/alerts' } });
-    return markAlertsRead(actionsPrisma, session.user.id, data.alertId);
+    return markAlertsRead(actionsDb, session.user.id, data.alertId);
   });
 
 export const Route = createFileRoute('/rmhladder/alerts')({

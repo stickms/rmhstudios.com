@@ -5,7 +5,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { levelFromXp } from '@/lib/xp/levels';
 import { currentSeasonId } from '@/lib/battlepass/season';
 import { createNotification } from '@/lib/notifications.server';
@@ -22,14 +22,14 @@ export async function awardXp(userId: string, amount: number): Promise<number | 
     // `amount` (and the create path sets xp: amount), the pre-increment xp is
     // `profile.xp - amount` — so the level-up check needs no separate pre-read.
     const [profile] = await Promise.all([
-      prisma.userProfile.upsert({
+      db.userProfile.upsert({
         where: { userId },
         create: { userId, coins: 10, xp: amount },
         update: { xp: { increment: amount } },
         select: { xp: true },
       }),
       // Mirror into the current season's progress for the battle pass.
-      prisma.userSeasonProgress.upsert({
+      db.userSeasonProgress.upsert({
         where: { userId_seasonId: { userId, seasonId } },
         create: { userId, seasonId, seasonXp: amount },
         update: { seasonXp: { increment: amount } },

@@ -15,7 +15,7 @@
  */
 
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { redisEnabled, redisSetJSON, redisGetJSON } from '@/lib/redis.server';
 
 /** Component slower than this is answering, but not acceptably. */
@@ -65,16 +65,16 @@ async function collect(): Promise<Readiness> {
   // Connectivity: does the pool hand back a working connection at all?
   checks.push(
     await timed('database', async () => {
-      await prisma.$queryRaw`SELECT 1`;
+      await db.$queryRaw`SELECT 1`;
     })
   );
 
-  // A real indexed read through the Prisma client — proves the generated
+  // A real indexed read through the database client — proves the generated
   // client, the adapter and the schema all still agree with the live database,
   // which `SELECT 1` on a raw connection does not.
   checks.push(
     await timed('database-read', async () => {
-      await prisma.user.findFirst({ select: { id: true }, take: 1 });
+      await db.user.findFirst({ select: { id: true }, take: 1 });
     })
   );
 

@@ -4,18 +4,18 @@
  * (`api/builder/boundary.test.ts`). The shaping is the Facts tab's own (`classProfilesOf`, `mdphdOf`), so the builder
  * reads a figure exactly as the school page shows it. Explicit selects.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { MDPHD_CYCLE, MDPHD_KINDS, MDPHD_SOURCES } from '../../engine/mdphd';
 import type { PublicSchool } from '../../engine/builder/candidates';
 import { classProfilesOf, mdphdOf } from '../school-facts.server';
 
 export async function readPublicSchools(): Promise<PublicSchool[]> {
   const [schools, profileRows, phdRows] = await Promise.all([
-    prisma.medSchool.findMany({
+    db.medSchool.findMany({
       where: { active: true },
       select: { id: true, slug: true, name: true, shortName: true, city: true, state: true, degree: true },
     }),
-    prisma.medSchoolFact.findMany({
+    db.medSchoolFact.findMany({
       where: { source: 'SCHOOL_PROFILE', kind: { startsWith: 'PROFILE_' } },
       select: {
         schoolId: true,
@@ -29,7 +29,7 @@ export async function readPublicSchools(): Promise<PublicSchool[]> {
         checkedOn: true,
       },
     }),
-    prisma.medSchoolFact.findMany({
+    db.medSchoolFact.findMany({
       where: {
         program: 'PHD',
         cycleYear: MDPHD_CYCLE,

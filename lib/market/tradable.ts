@@ -3,7 +3,7 @@
  *
  * Client-safe and side-effect-free on purpose: the API routes, the server
  * transaction module, and the unit tests all import from here without pulling in
- * Prisma. The `.server` module owns the DB transaction; this file owns the
+ * the database. The `.server` module owns the DB transaction; this file owns the
  * *rules* (what may be listed, price bounds, the fee split, anomaly detection).
  *
  * Tradability is an explicit **allowlist, default DENY**. Only purely-cosmetic

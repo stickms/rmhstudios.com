@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listRmhboxMatchesApi } from '@/lib/rmhbox/rmhbox-reads.contract';
 import { historyQuerySchema, STATS_PAGE_DEFAULT } from '@/lib/rmhbox/player-stats-schema';
 import { resolveStatsAccess } from '@/lib/rmhbox/player-stats.server';
@@ -20,7 +20,7 @@ export const route = apiRoute('/api/rmhbox/history', {
     { auth: 'optional', rateLimit: 'read', query: historyQuerySchema },
     async ({ userId, isAdmin, query }) => {
       if (query.matchId) {
-        const match = await prisma.rMHboxMatch.findUnique({
+        const match = await db.rMHboxMatch.findUnique({
           where: { id: query.matchId },
           include: {
             players: {
@@ -68,7 +68,7 @@ export const route = apiRoute('/api/rmhbox/history', {
         ...(query.minigame ? { minigameId: query.minigame } : {}),
       };
       const [matches, total] = await Promise.all([
-        prisma.rMHboxMatch.findMany({
+        db.rMHboxMatch.findMany({
           where,
           orderBy: { startedAt: 'desc' },
           skip: offset,
@@ -80,7 +80,7 @@ export const route = apiRoute('/api/rmhbox/history', {
             },
           },
         }),
-        prisma.rMHboxMatch.count({ where }),
+        db.rMHboxMatch.count({ where }),
       ]);
       return {
         matches: matches.map((m) => ({

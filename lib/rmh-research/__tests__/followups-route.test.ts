@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({ session: vi.fn(), oaPaid: vi.fn() }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: m.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {}, prismaRead: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {}, dbRead: {} }));
 vi.mock('@/lib/rmh-research/cosci/openalex.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rmh-research/cosci/openalex.server')>()),
   oaPaid: m.oaPaid,

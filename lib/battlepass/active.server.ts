@@ -13,7 +13,7 @@
  * collecting XP after it ended, so its totals are not one season's worth.
  * With no usable sample (too few players, or no rows), the scale is 1.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import {
   BASE_SEASON_XP,
@@ -30,7 +30,7 @@ const SCALE_TTL_MS = 6 * 60 * 60_000;
 
 async function measureScale(previous: number): Promise<number> {
   if (previous < 2) return 1;
-  const rows = await prisma.$queryRaw<{ p75: number | null; players: bigint }[]>`
+  const rows = await db.$queryRaw<{ p75: number | null; players: bigint }[]>`
     SELECT percentile_cont(0.75) WITHIN GROUP (ORDER BY "seasonXp")::float8 AS p75,
            COUNT(*) AS players
     FROM "user_season_progress"

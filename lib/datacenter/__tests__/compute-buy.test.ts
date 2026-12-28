@@ -30,8 +30,8 @@ const tx = {
   },
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
+vi.mock('@/lib/db.server', () => ({
+  db: { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
 }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: vi.fn(async (_tx: unknown, key: string) => {

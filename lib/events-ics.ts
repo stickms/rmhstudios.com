@@ -1,5 +1,5 @@
 /**
- * Pure iCalendar (RFC 5545) builders for RMHEvents — client-safe (no Prisma,
+ * Pure iCalendar (RFC 5545) builders for RMHEvents — client-safe (no database,
  * no node:* deps), so the API route and any future client-side "download .ics"
  * affordance can share them.
  *

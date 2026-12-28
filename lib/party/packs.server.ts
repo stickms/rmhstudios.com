@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { filePackReport } from '@/lib/party/pack-moderation.server';
 import { parsePackLines } from '@/lib/party/pack-games';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -65,20 +65,20 @@ function view(r: Row, userId: string | null, isAdmin: boolean): PackView {
  */
 export async function listPacks(userId: string | null, isAdmin: boolean) {
   const [featured, recent, mine] = await Promise.all([
-    prisma.rmhboxPack.findMany({
+    db.rmhboxPack.findMany({
       where: { featured: true, hidden: false, moderatedAt: null },
       orderBy: { createdAt: 'desc' },
       take: 12,
       select,
     }),
-    prisma.rmhboxPack.findMany({
+    db.rmhboxPack.findMany({
       where: { featured: false, hidden: false, moderatedAt: null },
       orderBy: { createdAt: 'desc' },
       take: 30,
       select,
     }),
     userId
-      ? prisma.rmhboxPack.findMany({
+      ? db.rmhboxPack.findMany({
           where: { ownerId: userId },
           orderBy: { createdAt: 'desc' },
           take: MAX_PACKS_PER_MEMBER,
@@ -95,13 +95,13 @@ export async function createPack(userId: string, input: CreatePackInput) {
   const parsed = parsePackLines(input.game, input.prompts);
   const prompts = parsed.ok ? parsed.lines : null;
   if (!prompts) return { ok: false as const, status: 400, error: 'Not enough distinct prompts' };
-  const owned = await prisma.rmhboxPack.count({ where: { ownerId: userId } });
+  const owned = await db.rmhboxPack.count({ where: { ownerId: userId } });
   if (owned >= MAX_PACKS_PER_MEMBER) {
     return { ok: false as const, status: 409, error: `Limit of ${MAX_PACKS_PER_MEMBER} packs` };
   }
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
-      const row = await prisma.rmhboxPack.create({
+      const row = await db.rmhboxPack.create({
         data: {
           code: newCode(),
           ownerId: userId,
@@ -121,7 +121,7 @@ export async function createPack(userId: string, input: CreatePackInput) {
 }
 
 export async function deletePack(userId: string, id: string, isAdmin: boolean) {
-  const r = await prisma.rmhboxPack.deleteMany({
+  const r = await db.rmhboxPack.deleteMany({
     where: isAdmin ? { id } : { id, ownerId: userId },
   });
   return r.count === 1;
@@ -153,14 +153,14 @@ export async function adminSetPack(id: string, patch: { featured?: boolean; hidd
   };
   const asks = patch.hidden === false || patch.featured === true;
   try {
-    const done = await prisma.rmhboxPack.updateMany({
+    const done = await db.rmhboxPack.updateMany({
       // Unhiding or featuring is refused for a removed pack; hiding or unfeaturing one is harmless.
       where: asks ? { id, moderatedAt: null } : { id },
       data,
     });
     if (done.count === 1) return 'ok' as const;
     if (!asks) return 'not-found' as const;
-    const row = await prisma.rmhboxPack.findUnique({ where: { id }, select: { moderatedAt: true } });
+    const row = await db.rmhboxPack.findUnique({ where: { id }, select: { moderatedAt: true } });
     return row ? ('removed' as const) : ('not-found' as const);
   } catch {
     return 'not-found' as const;

@@ -1,6 +1,6 @@
 /**
  * RMHEvents — server logic for community/profile events, RSVPs, and reminders
- * (platform expansion §6). Server-only: touches Prisma, the pg-boss queue, and
+ * (platform expansion §6). Server-only: touches the database, the pg-boss queue, and
  * notifications.
  *
  * Rows are the one `Event` model (kind 'event', owner COMMUNITY or USER) and
@@ -19,7 +19,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import { isIP } from 'node:net';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { EventError } from '@/lib/events/event-error';
 import {
   EVENT_REMINDER_QUEUE,
@@ -174,7 +174,7 @@ export type { EventReminderJob };
  * un-RSVP or a cancellation). `createNotification` also mirrors to web push.
  */
 export async function runEventReminder(job: EventReminderJob): Promise<void> {
-  const event = await prisma.event.findUnique({
+  const event = await db.event.findUnique({
     where: { id: job.eventId },
     select: {
       id: true,
@@ -214,7 +214,7 @@ export async function runEventReminder(job: EventReminderJob): Promise<void> {
       link: '/calendar',
     }).catch(() => {});
     if (job.offset === '15m') {
-      const standing = await prisma.rsvp.findFirst({
+      const standing = await db.rsvp.findFirst({
         where: { eventId: event.id, userId: job.userId, occurrenceAt: WHOLE_EVENT, everyTime: true },
         select: { id: true },
       });
@@ -228,7 +228,7 @@ export async function runEventReminder(job: EventReminderJob): Promise<void> {
     return;
   }
 
-  const rsvp = await prisma.rsvp.findUnique({
+  const rsvp = await db.rsvp.findUnique({
     where: {
       eventId_userId_occurrenceAt: {
         eventId: job.eventId,
@@ -311,7 +311,7 @@ const publicMemberEventWhere = {
 
 type EventRow = Awaited<ReturnType<typeof fetchEventRow>>;
 function fetchEventRow(id: string) {
-  return prisma.event.findFirst({ where: { id, ...memberEventWhere }, include: eventInclude });
+  return db.event.findFirst({ where: { id, ...memberEventWhere }, include: eventInclude });
 }
 
 /**
@@ -325,11 +325,11 @@ async function canViewPrivateEvent(
   if (!viewerId) return false;
   if (row.hostId === viewerId) return true;
   // A co-host (invited or accepted) sees the event they were asked to help run, and nobody else gains sight of it.
-  if ((await prisma.eventCohost.count({ where: { eventId: row.id, userId: viewerId } })) > 0) return true;
-  const answered = await prisma.rsvp.count({ where: { eventId: row.id, userId: viewerId } });
+  if ((await db.eventCohost.count({ where: { eventId: row.id, userId: viewerId } })) > 0) return true;
+  const answered = await db.rsvp.count({ where: { eventId: row.id, userId: viewerId } });
   if (answered > 0) return true;
   if (!row.pollId) return false;
-  const poll = await prisma.availabilityPoll.findUnique({
+  const poll = await db.availabilityPoll.findUnique({
     where: { id: row.pollId },
     select: {
       creatorId: true,
@@ -383,7 +383,7 @@ async function attachAndMap(
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
 
-  const grouped = await prisma.rsvp.groupBy({
+  const grouped = await db.rsvp.groupBy({
     by: ['eventId', 'status'],
     where: { eventId: { in: ids }, occurrenceAt: WHOLE_EVENT },
     _count: { _all: true },
@@ -399,7 +399,7 @@ async function attachAndMap(
 
   // Attendee avatar sample (earliest 'going' RSVPs), bucketed per event. Bounded
   // by a hard `take` cap so a huge list can't pull unbounded rows.
-  const sampleRows = await prisma.rsvp.findMany({
+  const sampleRows = await db.rsvp.findMany({
     where: { eventId: { in: ids }, occurrenceAt: WHOLE_EVENT, status: 'going' },
     orderBy: { createdAt: 'asc' },
     take: Math.min(ids.length * attendeeSample, 600),
@@ -415,21 +415,21 @@ async function attachAndMap(
   const viewerRsvps = new Map<string, RsvpRequest>();
   const viewerPlaces = new Map<string, number>();
   if (viewerId) {
-    const mine = await prisma.rsvp.findMany({
+    const mine = await db.rsvp.findMany({
       where: { eventId: { in: ids }, userId: viewerId, occurrenceAt: WHOLE_EVENT },
       select: { eventId: true, status: true },
     });
     for (const m of mine) viewerRsvps.set(m.eventId, m.status as RsvpRequest);
     // Where the viewer stands: one bounded read (at most MAX_WAITLIST rows) per event they wait on.
     for (const m of mine.filter((r) => r.status === 'waitlist')) {
-      const place = waitlistPosition(await readWaitlist(prisma, m.eventId), viewerId);
+      const place = waitlistPosition(await readWaitlist(db, m.eventId), viewerId);
       if (place != null) viewerPlaces.set(m.eventId, place);
     }
   }
 
   // Co-hosts: the accepted ones for the card, plus the viewer's own row (an invitation shows its Accept / Decline).
   // At most MAX_COHOSTS rows exist per event, so the read is bounded.
-  const cohostRows = await prisma.eventCohost.findMany({
+  const cohostRows = await db.eventCohost.findMany({
     where: { eventId: { in: ids }, OR: [{ status: 'accepted' }, ...(viewerId ? [{ userId: viewerId }] : [])] },
     orderBy: [{ invitedAt: 'asc' }, { userId: 'asc' }],
     select: { eventId: true, userId: true, status: true, user: { select: userDisplaySelect } },
@@ -483,7 +483,7 @@ async function attachAndMap(
 }
 
 async function summarize(eventId: string, userId: string): Promise<RsvpResult> {
-  const grouped = await prisma.rsvp.groupBy({
+  const grouped = await db.rsvp.groupBy({
     by: ['status'],
     where: { eventId, occurrenceAt: WHOLE_EVENT },
     _count: { _all: true },
@@ -496,7 +496,7 @@ async function summarize(eventId: string, userId: string): Promise<RsvpResult> {
     else if (g.status === 'maybe') maybeCount = g._count._all;
     else if (g.status === 'waitlist') waitlistCount = g._count._all;
   }
-  const mine = await prisma.rsvp.findUnique({
+  const mine = await db.rsvp.findUnique({
     where: { eventId_userId_occurrenceAt: { eventId, userId, occurrenceAt: WHOLE_EVENT } },
     select: { status: true },
   });
@@ -507,7 +507,7 @@ async function summarize(eventId: string, userId: string): Promise<RsvpResult> {
     viewerRsvp,
     waitlistCount,
     viewerWaitlistPosition:
-      viewerRsvp === 'waitlist' ? waitlistPosition(await readWaitlist(prisma, eventId), userId) : null,
+      viewerRsvp === 'waitlist' ? waitlistPosition(await readWaitlist(db, eventId), userId) : null,
   };
 }
 
@@ -523,7 +523,7 @@ export async function canViewCommunityEvents(
   viewerId: string | null,
 ): Promise<boolean> {
   if (!communityId) return true;
-  const c = await prisma.community.findUnique({
+  const c = await db.community.findUnique({
     where: { id: communityId },
     select: {
       isPrivate: true,
@@ -535,7 +535,7 @@ export async function canViewCommunityEvents(
 }
 
 /**
- * Prisma filter: events outside private communities, or in ones the viewer belongs to.
+ * Database filter: events outside private communities, or in ones the viewer belongs to.
  * Exported for the member's calendar (`lib/calendar/my-events.server.ts`): an RSVP outlives membership.
  */
 export function eventCommunityVisibleWhere(viewerId: string | null) {
@@ -578,7 +578,7 @@ export async function listEvents(opts: {
 
   if (opts.scope === 'mine') {
     if (!viewerId) return [];
-    const rsvps = await prisma.rsvp.findMany({
+    const rsvps = await db.rsvp.findMany({
       where: {
         userId: viewerId,
         occurrenceAt: WHOLE_EVENT,
@@ -603,7 +603,7 @@ export async function listEvents(opts: {
     const occurrenceIds = (await upcomingOccurrenceEventIds(viewerId, now)).filter((id) => !seen.has(id));
     if (occurrenceIds.length) {
       rows.push(
-        ...(await prisma.event.findMany({
+        ...(await db.event.findMany({
           where: {
             id: { in: occurrenceIds },
             ...memberEventWhere,
@@ -618,7 +618,7 @@ export async function listEvents(opts: {
   } else if (opts.scope === 'community') {
     if (!opts.communityId) return [];
     if (!(await canViewCommunityEvents(opts.communityId, viewerId))) return [];
-    rows = await prisma.event.findMany({
+    rows = await db.event.findMany({
       where: {
         ...publicMemberEventWhere,
         communityId: opts.communityId,
@@ -630,7 +630,7 @@ export async function listEvents(opts: {
       include: eventInclude,
     });
   } else {
-    rows = await prisma.event.findMany({
+    rows = await db.event.findMany({
       where: {
         ...publicMemberEventWhere,
         canceledAt: null,
@@ -663,7 +663,7 @@ export async function listCommunityPastEvents(
 ): Promise<EventDTO[]> {
   if (!(await canViewCommunityEvents(communityId, viewerId))) return [];
   const now = new Date();
-  const rows = await prisma.event.findMany({
+  const rows = await db.event.findMany({
     where: {
       ...publicMemberEventWhere,
       communityId,
@@ -682,14 +682,14 @@ export async function listCommunityPastEvents(
 
 /** Upcoming events across every community the viewer is a member of. */
 export async function listMemberCommunityEvents(userId: string): Promise<EventDTO[]> {
-  const memberships = await prisma.communityMember.findMany({
+  const memberships = await db.communityMember.findMany({
     where: { userId },
     select: { communityId: true },
   });
   const communityIds = memberships.map((m) => m.communityId);
   if (communityIds.length === 0) return [];
 
-  const rows = await prisma.event.findMany({
+  const rows = await db.event.findMany({
     where: {
       ...publicMemberEventWhere,
       communityId: { in: communityIds },
@@ -713,7 +713,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
 
   // Community events require the host to be a mod/owner of that community.
   if (input.communityId) {
-    const community = await prisma.community.findUnique({
+    const community = await db.community.findUnique({
       where: { id: input.communityId },
       select: { id: true },
     });
@@ -756,7 +756,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
   };
   // A community's event is recorded in its mod log in the same transaction, so a hosted event is never unlogged.
   const created = input.communityId
-    ? await prisma.$transaction(async (tx) => {
+    ? await db.$transaction(async (tx) => {
         const row = await tx.event.create({ data, select: { id: true } });
         await logModAction(tx, {
           communityId: input.communityId!,
@@ -767,7 +767,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
         });
         return row;
       })
-    : await prisma.event.create({ data, select: { id: true } });
+    : await db.event.create({ data, select: { id: true } });
 
   if (recurrenceData?.ok && recurrenceData.data.rotatingHostIds.length) {
     notifyRotation(
@@ -779,7 +779,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
 }
 
 export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
-  const event = await prisma.event.findFirst({
+  const event = await db.event.findFirst({
     where: { id: input.id, ...memberEventWhere },
     select: {
       id: true,
@@ -864,7 +864,7 @@ export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
   // in the same locked transaction as the update (lowering the capacity never removes a guest).
   const oneOff = input.recurrence ? false : input.recurrence === null ? true : !event.recurrence;
   if (oneOff && (data.capacity !== undefined || data.startsAt !== undefined)) {
-    const done = await prisma.$transaction(async (tx) => {
+    const done = await db.$transaction(async (tx) => {
       await lockEventRsvps(tx, input.id);
       const updated = await tx.event.update({
         where: { id: input.id },
@@ -875,13 +875,13 @@ export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
     });
     await announcePromotions(done.updated, done.promoted);
   } else {
-    await prisma.event.update({ where: { id: input.id }, data });
+    await db.event.update({ where: { id: input.id }, data });
   }
   return (await getEvent(input.id, input.hostId))!;
 }
 
 export async function cancelEvent(id: string, hostId: string): Promise<EventDTO> {
-  const event = await prisma.event.findFirst({
+  const event = await db.event.findFirst({
     where: { id, ...memberEventWhere },
     select: { id: true, hostId: true, canceledAt: true, title: true, communityId: true },
   });
@@ -890,7 +890,7 @@ export async function cancelEvent(id: string, hostId: string): Promise<EventDTO>
 
   if (!event.canceledAt) {
     // Under the RSVP lock, so a seat freed by a racing un-RSVP cannot promote into a canceled event.
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await lockEventRsvps(tx, id);
       await tx.event.update({ where: { id }, data: { canceledAt: new Date() } });
       if (event.communityId) {
@@ -905,7 +905,7 @@ export async function cancelEvent(id: string, hostId: string): Promise<EventDTO>
     });
     // Notify everyone who RSVP'd (best-effort). Pending reminder jobs stay put;
     // the worker's canceled-check turns them into no-ops.
-    const rsvps = await prisma.rsvp.findMany({
+    const rsvps = await db.rsvp.findMany({
       where: { eventId: id, status: { not: 'no' } },
       distinct: ['userId'],
       select: { userId: true },
@@ -920,7 +920,7 @@ export async function cancelEvent(id: string, hostId: string): Promise<EventDTO>
         link: '/calendar',
       }).catch(() => {});
     }
-    await prisma.rsvp.deleteMany({
+    await db.rsvp.deleteMany({
       where: { eventId: id, occurrenceAt: WHOLE_EVENT, status: 'waitlist' },
     });
   }
@@ -935,7 +935,7 @@ export async function rsvp(
   /** K4 — only meaningful on a repeating event. */
   opts: { everyTime?: boolean; occurrenceAt?: Date } = {},
 ): Promise<RsvpResult & { occurrenceAt?: string; viewerEveryTime?: boolean }> {
-  const event = await prisma.event.findUnique({
+  const event = await db.event.findUnique({
     where: { id: eventId },
     select: {
       id: true,
@@ -972,7 +972,7 @@ export async function rsvp(
     // Repeating events have no waitlist: attendance merges standing and per-date answers.
     if (status === 'waitlist') throw new EventError('FORBIDDEN');
     try {
-      const before = await prisma.rsvp.findMany({
+      const before = await db.rsvp.findMany({
         where: { eventId: event.id, userId },
         select: { status: true, occurrenceAt: true },
       });
@@ -1019,7 +1019,7 @@ export async function rsvp(
   // One locked transaction: the lock is taken before anything is counted, so two members racing for
   // the last seat are served one after the other (the second finds it taken), and a guest who leaves
   // hands their seat to the waitlist in the same transaction.
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     await lockEventRsvps(tx, eventId);
     const seats = await readSeatState(tx, eventId);
     if (!seats) throw new EventError('NOT_FOUND');
@@ -1091,7 +1091,7 @@ export async function unrsvp(
   /** K4 — on a repeating event: sit out one date, or leave the series. */
   opts: { scope?: 'occurrence' | 'all'; occurrenceAt?: Date } = {},
 ): Promise<RsvpResult & { occurrenceAt?: string; viewerEveryTime?: boolean }> {
-  const series = await prisma.event.findUnique({
+  const series = await db.event.findUnique({
     where: { id: eventId },
     select: {
       id: true,
@@ -1119,7 +1119,7 @@ export async function unrsvp(
     }
   }
   // A guest leaving frees a seat: the first waitlisted member takes it in the same transaction.
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     await lockEventRsvps(tx, eventId);
     const mine = await tx.rsvp.findUnique({
       where: { eventId_userId_occurrenceAt: { eventId, userId, occurrenceAt: WHOLE_EVENT } },

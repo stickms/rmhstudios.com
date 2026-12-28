@@ -10,7 +10,7 @@
  * A daily worker rebuilds the small `community_contributor_score` table per
  * community; the page reads the top rows from it. Reads never aggregate.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { OVERFETCH_CAP } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -55,14 +55,14 @@ async function getRankedContributors(communityId: string): Promise<Array<Contrib
     key(communityId),
     TTL_MS,
     async () => {
-      const rows = await prisma.communityContributorScore.findMany({
+      const rows = await db.communityContributorScore.findMany({
         where: { communityId, score: { gt: 0 } },
         orderBy: [{ score: 'desc' }, { userId: 'asc' }],
         take: CONTRIBUTORS_SHOWN + OVERFETCH_CAP,
         include: { user: { select: userDisplaySelect } },
       });
       const members = rows.length
-        ? await prisma.communityMember.findMany({
+        ? await db.communityMember.findMany({
             where: { communityId, userId: { in: rows.map((r) => r.userId) } },
             select: { userId: true, roleTags: true },
           })
@@ -87,14 +87,14 @@ async function getRankedContributors(communityId: string): Promise<Array<Contrib
  * qualifying posts / challenges) and one replace, in a transaction.
  */
 export async function rebuildCommunityScores(communityId: string): Promise<number> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: { id: communityId },
     select: { starThreshold: true },
   });
   if (!community) return 0;
 
   const [stars, wins] = await Promise.all([
-    prisma.$queryRaw<{ userId: string; n: number }[]>`
+    db.$queryRaw<{ userId: string; n: number }[]>`
       SELECT r."userId", COUNT(*)::int AS n
       FROM community_star_post s
       JOIN rmheet r ON r.id = s."postId"
@@ -103,7 +103,7 @@ export async function rebuildCommunityScores(communityId: string): Promise<numbe
         AND r."deletedAt" IS NULL
       GROUP BY r."userId"
     `,
-    prisma.$queryRaw<{ userId: string; n: number }[]>`
+    db.$queryRaw<{ userId: string; n: number }[]>`
       SELECT e."userId", COUNT(*)::int AS n
       FROM community_challenge c
       JOIN community_challenge_entry e ON e.id = c."winnerEntryId"
@@ -120,9 +120,9 @@ export async function rebuildCommunityScores(communityId: string): Promise<numbe
     byUser.set(w.userId, cur);
   }
 
-  await prisma.$transaction([
-    prisma.communityContributorScore.deleteMany({ where: { communityId } }),
-    prisma.communityContributorScore.createMany({
+  await db.$transaction([
+    db.communityContributorScore.deleteMany({ where: { communityId } }),
+    db.communityContributorScore.createMany({
       data: [...byUser.entries()].map(([userId, v]) => ({
         communityId,
         userId,
@@ -145,7 +145,7 @@ export async function rebuildAllContributorScores(): Promise<number> {
   let cursor: string | undefined;
   let rebuilt = 0;
   for (;;) {
-    const batch = await prisma.community.findMany({
+    const batch = await db.community.findMany({
       where: { OR: [{ starPostsP06: { some: {} } }, { challengesP06: { some: {} } }] },
       orderBy: { id: 'asc' },
       take: 100,

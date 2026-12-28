@@ -1,6 +1,6 @@
 /**
  * Ranked-choice polls (sprint 06 #19), the pure half: what a ranked poll may be, what a ballot may be, and how the
- * count in `./poll-count` is shaped for storage and for the people looking at it. Client-safe: no Prisma, no zod.
+ * count in `./poll-count` is shaped for storage and for the people looking at it. Client-safe: no database, no zod.
  *
  * The counter itself is `instantRunoff` in `./poll-count`; nothing here counts a vote. A ranked ballot is one
  * `RMHarkPollVote` row per ranked option, `rank` 1..n without gaps. An option's `voteCount` on a ranked poll is its

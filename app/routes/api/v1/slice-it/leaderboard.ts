@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { apiOptions, withDeveloperApi } from '@/lib/api/with-developer-api.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { SLICE_CACHE } from '@/lib/api/v1/slice-it.server';
@@ -58,7 +58,7 @@ export const Route = createFileRoute('/api/v1/slice-it/leaderboard')({
 
             // Public songs only, and checked on the SONG: a private upload's
             // board is not public just because a score on it is.
-            const song = await prisma.song.findFirst({
+            const song = await db.song.findFirst({
               where: { id: songId, isPublic: true, takenDownAt: null },
               select: { id: true, title: true, artist: true },
             });
@@ -66,7 +66,7 @@ export const Route = createFileRoute('/api/v1/slice-it/leaderboard')({
 
             // Members who left the leaderboards (switch off, or banned now) are not listed.
             const hidden = await leaderboardHiddenUserIds();
-            const rows = await prisma.songLeaderboard.findMany({
+            const rows = await db.songLeaderboard.findMany({
               where: { songId, difficulty, modPool, ...userNotHiddenWhere(hidden) },
               orderBy: { score: 'desc' },
               take: limit,

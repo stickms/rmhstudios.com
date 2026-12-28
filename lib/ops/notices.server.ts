@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import type { CreateNoticeInput } from './schema';
 
@@ -20,7 +20,7 @@ async function activeNotices(): Promise<ActiveNotice[]> {
     60_000,
     async () => {
       const now = new Date();
-      const rows = await prisma.targetedNotice.findMany({
+      const rows = await db.targetedNotice.findMany({
         where: {
           archivedAt: null,
           startsAt: { lte: now },
@@ -49,14 +49,14 @@ export async function noticeFor(userId: string, locale: string | undefined) {
   if (notices.length === 0) return null;
   const dismissed = new Set(
     (
-      await prisma.targetedNoticeDismissal.findMany({
+      await db.targetedNoticeDismissal.findMany({
         where: { userId, noticeId: { in: notices.map((n) => n.id) } },
         select: { noticeId: true },
       })
     ).map((d) => d.noticeId),
   );
   const createdAt = notices.some((n) => n.segment === 'new')
-    ? (await prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }))
+    ? (await db.user.findUnique({ where: { id: userId }, select: { createdAt: true } }))
         ?.createdAt
     : undefined;
   for (const n of notices) {
@@ -68,11 +68,11 @@ export async function noticeFor(userId: string, locale: string | undefined) {
       // "Players" = anyone with a play status on the game (arcade backlog) or a PLAYED activity.
       const gameId = n.segmentValue ?? '';
       const played =
-        (await prisma.gamePlayStatus.findUnique({
+        (await db.gamePlayStatus.findUnique({
           where: { userId_gameId: { userId, gameId } },
           select: { id: true },
         })) ??
-        (await prisma.activity.findFirst({
+        (await db.activity.findFirst({
           where: { userId, verb: 'PLAYED', kind: 'game', entityId: gameId },
           select: { id: true },
         }));
@@ -84,12 +84,12 @@ export async function noticeFor(userId: string, locale: string | undefined) {
 }
 
 export async function dismissNotice(userId: string, noticeId: string): Promise<boolean> {
-  const exists = await prisma.targetedNotice.findUnique({
+  const exists = await db.targetedNotice.findUnique({
     where: { id: noticeId },
     select: { id: true },
   });
   if (!exists) return false;
-  await prisma.targetedNoticeDismissal.createMany({
+  await db.targetedNoticeDismissal.createMany({
     data: [{ noticeId, userId }],
     skipDuplicates: true,
   });
@@ -97,7 +97,7 @@ export async function dismissNotice(userId: string, noticeId: string): Promise<b
 }
 
 export async function createNotice(adminId: string, input: CreateNoticeInput) {
-  const row = await prisma.targetedNotice.create({
+  const row = await db.targetedNotice.create({
     data: {
       title: input.title,
       body: input.body,
@@ -113,7 +113,7 @@ export async function createNotice(adminId: string, input: CreateNoticeInput) {
 }
 
 export async function archiveNotice(id: string) {
-  const res = await prisma.targetedNotice.updateMany({
+  const res = await db.targetedNotice.updateMany({
     where: { id, archivedAt: null },
     data: { archivedAt: new Date() },
   });
@@ -122,7 +122,7 @@ export async function archiveNotice(id: string) {
 }
 
 export async function listNotices() {
-  const rows = await prisma.targetedNotice.findMany({
+  const rows = await db.targetedNotice.findMany({
     orderBy: { createdAt: 'desc' },
     take: 50,
     include: { _count: { select: { dismissals: true } } },

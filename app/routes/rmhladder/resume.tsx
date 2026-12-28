@@ -14,8 +14,8 @@ import {
   deleteLadderResumeApi,
 } from '@/lib/rmhladder/resume/resume.contract';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
-import { listUserResumes, type ResumePrisma } from '@/lib/rmhladder/resume/service.server';
+import { db } from '@/lib/db.server';
+import { listUserResumes, type ResumeDb } from '@/lib/rmhladder/resume/service.server';
 import type { CandidateProfile } from '@/lib/rmhladder/resume/schemas';
 import { Button } from '@/components/rmhladder/ui/button';
 import { useConfirm } from '@/components/rmhladder/ui/confirm-dialog';
@@ -25,12 +25,12 @@ import { EmptyState } from '@/components/rmhladder/ui/empty-state';
 import { Input } from '@/components/rmhladder/ui/input';
 import { Checkbox } from '@/components/rmhladder/ui/checkbox';
 
-const resumePrisma = prisma as unknown as ResumePrisma;
+const resumeDb = db as unknown as ResumeDb;
 
 const loadResumeCenter = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await auth.api.getSession({ headers: getRequest().headers });
   if (!session?.user) throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/resume' } });
-  return { resumes: await listUserResumes(resumePrisma, session.user.id) };
+  return { resumes: await listUserResumes(resumeDb, session.user.id) };
 });
 
 export const Route = createFileRoute('/rmhladder/resume')({

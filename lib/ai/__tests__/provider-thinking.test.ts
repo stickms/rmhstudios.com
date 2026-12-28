@@ -10,7 +10,7 @@ vi.mock('openai', () => ({
     chat = { completions: { create: h.create } };
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { aiUsage: { create: h.usage } } }));
+vi.mock('@/lib/db.server', () => ({ db: { aiUsage: { create: h.usage } } }));
 
 import { runTask } from '@/lib/ai/provider.server';
 
@@ -26,7 +26,12 @@ beforeEach(() => {
 
 describe('runTask thinking', () => {
   it('sends thinking enabled, no temperature, JSON mode and the per-request timeout', async () => {
-    const out = await runTask('medschools-qa', 's', 'u', { json: true, thinking: true, maxTokens: 8000, timeoutMs: 120_000 });
+    const out = await runTask('medschools-qa', 's', 'u', {
+      json: true,
+      thinking: true,
+      maxTokens: 8000,
+      timeoutMs: 120_000,
+    });
     const [body, req] = h.create.mock.calls[0]!;
     expect(body.thinking).toEqual({ type: 'enabled' });
     expect('temperature' in body).toBe(false);
@@ -43,7 +48,9 @@ describe('runTask thinking', () => {
     expect('timeout' in req).toBe(false);
   });
   it('never returns, meters or logs the reasoning, and bills its tokens as output', async () => {
-    const spies = (['log', 'info', 'warn', 'error'] as const).map((k) => vi.spyOn(console, k).mockImplementation(() => undefined));
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((k) =>
+      vi.spyOn(console, k).mockImplementation(() => undefined),
+    );
     const out = await runTask('medschools-qa', 's', 'u', { thinking: true, userId: 'u1' });
     await new Promise((r) => setTimeout(r, 0));
     expect(out).not.toContain('SECRET-REASONING');

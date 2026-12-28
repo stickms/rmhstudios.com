@@ -8,7 +8,7 @@ import { initiateRmhCodeAuthApi } from '@/lib/rmhcode/tokens.contract';
  */
 
 import { randomBytes } from 'crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { hashRmhCodeToken } from '@/lib/rmhcode-auth';
 import { parseCliCallback } from '@/lib/rmhcode/callback';
 import { z } from 'zod';
@@ -47,7 +47,7 @@ export const route = apiRoute('/api/rmhcode/auth/initiate', {
       const token = randomBytes(32).toString('hex');
 
       // Store only the token's hash with the CLI session name.
-      await prisma.rmhCodeToken.create({
+      await db.rmhCodeToken.create({
         data: {
           userId: session.user.id,
           token: hashRmhCodeToken(token),

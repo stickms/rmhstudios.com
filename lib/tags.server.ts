@@ -1,6 +1,6 @@
 import { pageSize } from '@/lib/pagination';
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { DISCOVERABLE_POST_SQL } from '@/lib/communities/discovery';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
@@ -43,7 +43,7 @@ export async function listTagFeed(
   // the tag's own post_hashtag rows, newest first, via
   // post_hashtag(hashtagId, createdAt DESC, rmheetId DESC) - it stops after
   // limit+1 survivors instead of fetching and sorting every tagged post (4k for a
-  // busy tag; as one Prisma findMany the planner probed each by primary key and
+  // busy tag; as one database findMany the planner probed each by primary key and
   // costed all the hydration LATERAL joins on top, which also tripped JIT).
   // Step 2 hydrates exactly those ids.
   //
@@ -97,7 +97,7 @@ export async function listTagFeed(
         ) c ORDER BY c.pri LIMIT 1)`
     : Db.empty;
 
-  const idRows = await prisma.$queryRaw<{ id: string }[]>(Db.sql`
+  const idRows = await db.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT ph."rmheetId" AS id
     FROM post_hashtag ph
     JOIN rmheet r ON r.id = ph."rmheetId"
@@ -113,7 +113,7 @@ export async function listTagFeed(
   `);
   const ids = idRows.map((r) => r.id);
   const hydrated = ids.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         where: { id: { in: ids } },
         include: rmharkIncludeLite(viewerId),
       })

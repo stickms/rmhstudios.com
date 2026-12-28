@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dayOfCycle, defaultDayZero } from '../engine/cycle';
 import { buildFlows, PERSON_EVENT_TYPES, type FlowRow } from '../engine/flows';
 import { COHORT_MIN, nearest, type Candidate, type Viewer } from '../engine/similarity';
@@ -28,7 +28,7 @@ async function viewerOf(userId: string, cycleYear: number): Promise<ViewerRead |
   const apps = tracker.cycle?.applications ?? [];
   if (apps.length === 0) return null;
   const slugs = [...new Set(apps.map((a) => a.school.slug))];
-  const rows = await prisma.medSchool.findMany({
+  const rows = await db.medSchool.findMany({
     where: { slug: { in: slugs }, active: true },
     select: { id: true, slug: true },
   });
@@ -62,7 +62,7 @@ export async function getCohort(
   q: { cycle?: number | undefined },
   now: Date = new Date(),
 ): Promise<MedCohortRes | null> {
-  const school = await prisma.medSchool.findFirst({ where: { slug, active: true }, select: { id: true } });
+  const school = await db.medSchool.findFirst({ where: { slug, active: true }, select: { id: true } });
   if (!school) return null;
   const cycleYear = await siteCycleYear(now, q.cycle);
   const fallback = async (): Promise<MedCohortRes | null> => {
@@ -73,7 +73,7 @@ export async function getCohort(
   const read = await viewerOf(userId, cycleYear);
   if (!read) return fallback();
 
-  const here = await prisma.medAdmitPersonEvent.findMany({
+  const here = await db.medAdmitPersonEvent.findMany({
     where: { schoolId: school.id, cycleYear, eventType: 'INTERVIEW' },
     select: { personHash: true },
   });
@@ -85,12 +85,12 @@ export async function getCohort(
   for (let i = 0; i < people.length; i += CHUNK) {
     const chunk = people.slice(i, i + CHUNK);
     rows.push(
-      ...((await prisma.medAdmitPersonEvent.findMany({
+      ...((await db.medAdmitPersonEvent.findMany({
         where: { personHash: { in: chunk }, cycleYear, eventType: { in: [...PERSON_EVENT_TYPES] } },
         select: { personHash: true, schoolId: true, eventType: true, occurredAt: true, program: true },
       })) as Array<FlowRow & { program: MedProgram | null }>),
     );
-    const found = await prisma.medAdmitPersonProfile.findMany({
+    const found = await db.medAdmitPersonProfile.findMany({
       where: { personHash: { in: chunk } },
       select: { personHash: true, program: true, gpa: true, mcat: true },
     });

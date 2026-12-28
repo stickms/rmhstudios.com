@@ -22,8 +22,8 @@ const db = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     qotdPrompt: db.prompt,
     qotdThread: db.thread,
     user: db.user,

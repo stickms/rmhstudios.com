@@ -19,8 +19,8 @@ vi.mock('@/lib/hash-ip.server', () => ({ hashIp: h.hashIp }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: async () => null } } }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('@/lib/feed/audience.server', () => ({ canReadCommentThread: async () => true }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHarkCommentView: { createMany: h.commentCreateMany },
     buildView: { findUnique: h.buildViewFind, create: h.buildViewCreate },
     userBuild: {

@@ -5,12 +5,12 @@
  * listing), so a build held or hidden by review never appears.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
 import type { WorkshopItem } from '@/lib/games/workshop-types';
 
 export async function listWorkshop(gameId: string, limit = 12): Promise<WorkshopItem[]> {
-  const rows = await prisma.userBuild.findMany({
+  const rows = await db.userBuild.findMany({
     where: { gameId, visibility: 'PUBLIC', publishedAt: { not: null } },
     orderBy: [{ likeCount: 'desc' }, { publishedAt: 'desc' }],
     take: limit,

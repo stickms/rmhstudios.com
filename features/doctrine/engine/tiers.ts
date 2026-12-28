@@ -4,7 +4,7 @@
  * Access control based on user subscription tier.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { TIER_HIERARCHY, TIERS } from './constants';
 import type { TierId } from './types';
@@ -25,7 +25,7 @@ export async function getUserTier(userId: string): Promise<TierId> {
     cacheKey,
     300_000,
     async () => {
-      const user = await prisma.user.findUnique({
+      const user = await db.user.findUnique({
         where: {
           id: userId,
         },
@@ -47,7 +47,7 @@ export async function getUserTier(userId: string): Promise<TierId> {
  * Upgrade or change a user's tier. Admin-only operation.
  */
 export async function setUserTier(userId: string, newTier: TierId) {
-  await prisma.user.update({
+  await db.user.update({
     where: {
       id: userId,
     },

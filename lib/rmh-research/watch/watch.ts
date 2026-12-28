@@ -1,7 +1,7 @@
 /**
  * Weekly watches (PR4): the pure part. A member watches a set of OpenAlex keywords or topics (the picks of
  * /rmh-research/topics); once a week the run lists each watched set's newest papers and emails each member the ones
- * they have not been sent. Client-safe: no Prisma, no server imports. The server halves are `watches.server.ts` (the
+ * they have not been sent. Client-safe: no database, no server imports. The server halves are `watches.server.ts` (the
  * member's list) and `run.server.ts` (the weekly run).
  *
  * The email is English, as every email the site sends is today: the templates carry no locale yet.

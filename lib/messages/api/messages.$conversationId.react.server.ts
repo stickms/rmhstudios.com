@@ -3,7 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { reactMessageApi } from '@/lib/messages/message-actions.contract';
 import { reactMessageBody } from '@/lib/messages/message-actions-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findDm } from '@/lib/chat/chat.server';
 import { notifyUser } from '@/lib/message-events';
 import { isValidReactionEmoji } from '@/lib/social/reactions';

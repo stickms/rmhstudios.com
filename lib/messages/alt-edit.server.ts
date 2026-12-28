@@ -13,7 +13,7 @@
  * snapshot.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getChatAccess, publishChatUpdate } from '@/lib/chat-plus/access.server';
 import {
   altEditEligibility,
@@ -53,7 +53,7 @@ export async function editMessageImageAlts(args: {
     (await getChatAccess('dm', args.chatId, args.userId)) ?? (await getChatAccess('group', args.chatId, args.userId));
   if (!access) return fail(404, 'Conversation not found');
 
-  const existing = await prisma.chatMessage.findFirst({
+  const existing = await db.chatMessage.findFirst({
     where: {
       id: args.messageId,
       chatId: args.chatId,
@@ -81,7 +81,7 @@ export async function editMessageImageAlts(args: {
   }
 
   const imageAlts = normalizeImageAlts(existing.imageUrls, args.imageAlts);
-  await prisma.chatMessage.update({
+  await db.chatMessage.update({
     where: {
       id: existing.id,
     },

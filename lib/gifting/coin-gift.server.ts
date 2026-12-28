@@ -14,7 +14,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transferCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import { createNotification } from '@/lib/notifications.server';
 import { GIFT_NOTE_MAX } from '@/lib/gifting/coin-gift-limits';
@@ -70,7 +70,7 @@ export async function sendCoinGift(params: SendCoinGiftParams): Promise<{ ok: tr
 
   // Recipient must exist and accept gifts. (No profile row yet ⇒ default
   // receiveGifts=true, which is fine — debit/credit create the row lazily.)
-  const recipient = await prisma.user.findUnique({
+  const recipient = await db.user.findUnique({
     where: { id: recipientId },
     select: { id: true, profile: { select: { receiveGifts: true } } },
   });
@@ -81,7 +81,7 @@ export async function sendCoinGift(params: SendCoinGiftParams): Promise<{ ok: tr
 
   // Daily per-sender cap: count today's coin-gift ledger rows from this gifter.
   // Scoped to entityType 'gift' so gift *memberships* don't consume the cap.
-  const sentToday = await prisma.coinTransaction.count({
+  const sentToday = await db.coinTransaction.count({
     where: {
       senderId: gifterId,
       type: 'GIFT',

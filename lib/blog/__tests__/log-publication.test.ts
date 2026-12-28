@@ -1,7 +1,7 @@
 /**
  * Log drafts and scheduled publishing (s03-05): a draft is absent from every public reader, only admins reach the
  * editor's writes, the publish job publishes a Log once however often it runs, and the revision history is capped.
- * Prisma is stood in for; no database.
+ * The database is stood in for; no database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -162,7 +162,7 @@ function tx() {
 }
 let nextRevisionId = 1n;
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = {
     $transaction: async (arg: unknown) => (typeof arg === 'function' ? (arg as (t: unknown) => unknown)(tx()) : arg),
     blogPost: {
@@ -207,8 +207,8 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: client,
-    prismaRead: {
+    db: client,
+    dbRead: {
       $queryRaw: m.queryRaw,
     },
   };
@@ -746,14 +746,13 @@ describe('publishDueLogs', () => {
       });
       return rows;
     };
-    const { prisma } = await import('@/lib/prisma.server');
-    vi.spyOn(prisma, '$transaction').mockImplementationOnce((async (fn: (t: unknown) => unknown) =>
-      fn(realTx)) as never);
+    const { db } = await import('@/lib/db.server');
+    vi.spyOn(db, '$transaction').mockImplementationOnce((async (fn: (t: unknown) => unknown) => fn(realTx)) as never);
     expect(await publishDueLogs(NOW)).toEqual([]);
   });
 
   it('reads Logs by the real table’s status and publication columns (migration names)', () => {
-    // publishedLogWhere is the Prisma spelling of:
+    // publishedLogWhere is the database spelling of:
     // "status" = 'published' AND "publishedAt" <= now() AND "newsroomOnly" = false
     expect(publishedLogWhere(NOW)).toEqual({
       status: 'published',

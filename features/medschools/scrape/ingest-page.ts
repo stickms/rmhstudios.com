@@ -7,14 +7,14 @@
  * delete stale rows for that program and cycle.
  */
 import { diffCounts, type CountRow } from '../engine/diff';
-import type { MedPrisma } from './types';
+import type { MedDb } from './types';
 import type { ParsedSchoolPage } from './adapters/cycletrack';
 
 const toDbDate = (date: string): Date => new Date(`${date}T00:00:00.000Z`);
 const fromDbDate = (d: Date): string => d.toISOString().slice(0, 10);
 
 export async function ingestSchoolPage(
-  prisma: MedPrisma,
+  db: MedDb,
   schoolId: string,
   page: ParsedSchoolPage,
 ): Promise<{
@@ -27,7 +27,7 @@ export async function ingestSchoolPage(
   let deleted = 0;
 
   for (const table of page.tables) {
-    const stored = await prisma.medCycleCount.findMany({
+    const stored = await db.medCycleCount.findMany({
       where: {
         schoolId,
         source: 'CYCLETRACK',
@@ -53,7 +53,7 @@ export async function ingestSchoolPage(
     const { toCreate, toUpdate, toDelete } = diffCounts(existing, incoming);
 
     if (toCreate.length > 0) {
-      await prisma.medCycleCount.createMany({
+      await db.medCycleCount.createMany({
         data: toCreate.map((r) => ({
           schoolId,
           program: r.program,
@@ -70,7 +70,7 @@ export async function ingestSchoolPage(
       created += toCreate.length;
     }
     for (const r of toUpdate) {
-      await prisma.medCycleCount.update({
+      await db.medCycleCount.update({
         where: {
           id: r.id,
         },
@@ -81,7 +81,7 @@ export async function ingestSchoolPage(
       updated++;
     }
     if (toDelete.length > 0) {
-      await prisma.medCycleCount.deleteMany({
+      await db.medCycleCount.deleteMany({
         where: {
           id: {
             in: toDelete,

@@ -12,7 +12,7 @@
  *    402 "you're out of AI allowance" into a bare 500, which the client renders
  *    as "something went wrong" — the feature looks broken rather than gated.
  *
- * The Prisma-backed idempotency store is mocked here; the point of these tests
+ * The database-backed idempotency store is mocked here; the point of these tests
  * is the WRAPPER's ordering and status codes, which is the part that has to be
  * right for every route at once.
  */

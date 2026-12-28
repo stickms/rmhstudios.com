@@ -51,12 +51,12 @@ vi.mock('@/lib/moderation.server', () => ({
   getHiddenAuthorIds: async () => h.hidden,
   getBlockedAuthorIds: async () => h.hidden,
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const count = <T>(v: T) => {
     h.queries += 1;
     return v;
   };
-  const prisma = {
+  const db = {
     rMHark: {
       findUnique: async () => count(h.post),
     },
@@ -99,7 +99,7 @@ vi.mock('@/lib/prisma.server', () => {
     $queryRaw: async () => [],
   };
   return {
-    prisma,
+    db,
   };
 });
 

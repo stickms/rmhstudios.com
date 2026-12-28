@@ -3,7 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { rideActionBody } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { notifyRider, notifyDriver } from '@/lib/rideshare/notify.server';
 import { formatUsd } from '@/lib/rideshare/geo';
 import { refuse, rideBlockedWith } from '@/lib/rideshare/safety.server';
@@ -14,12 +14,12 @@ import { refuse, rideBlockedWith } from '@/lib/rideshare/safety.server';
  */
 async function clearDriverPositionIfIdle(driverId: string): Promise<void> {
   try {
-    const live = await prisma.ride.findFirst({
+    const live = await db.ride.findFirst({
       where: { driverId, status: { in: ['ACCEPTED', 'IN_PROGRESS'] } },
       select: { id: true },
     });
     if (live) return;
-    await prisma.rideshareDriver.updateMany({
+    await db.rideshareDriver.updateMany({
       where: { userId: driverId },
       data: { lastLat: null, lastLng: null, locationUpdatedAt: null },
     });
@@ -41,7 +41,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
 
       const { action } = body;
 
-      const ride = await prisma.ride.findUnique({
+      const ride = await db.ride.findUnique({
         where: { id: rideId },
         select: {
           id: true,
@@ -61,8 +61,8 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
           return refuse('FORBIDDEN');
         }
         const [driver, account] = await Promise.all([
-          prisma.rideshareDriver.findUnique({ where: { userId }, select: { status: true } }),
-          prisma.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } }),
+          db.rideshareDriver.findUnique({ where: { userId }, select: { status: true } }),
+          db.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } }),
         ]);
         if (!driver || driver.status !== 'APPROVED') {
           return refuse('RIDE_DRIVER_NOT_APPROVED');
@@ -78,7 +78,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
         // Guard against races: only claim if still open. Scheduled rides
         // are claimable once they enter the 60-minute lead window.
         const leadDate = new Date(Date.now() + 60 * 60 * 1000);
-        const result = await prisma.ride.updateMany({
+        const result = await db.ride.updateMany({
           where: {
             id: rideId,
             driverId: null,
@@ -89,7 +89,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
         if (result.count === 0) {
           return refuse('RIDE_NOT_READY');
         }
-        const me = await prisma.user.findUnique({
+        const me = await db.user.findUnique({
           where: { id: userId },
           select: { name: true },
         });
@@ -103,7 +103,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
         if (ride.driverId !== userId) {
           return refuse('FORBIDDEN');
         }
-        const result = await prisma.ride.updateMany({
+        const result = await db.ride.updateMany({
           where: { id: rideId, driverId: userId, status: 'ACCEPTED' },
           data: { status: 'IN_PROGRESS' },
         });
@@ -115,7 +115,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
         if (ride.driverId !== userId) {
           return refuse('FORBIDDEN');
         }
-        const result = await prisma.ride.updateMany({
+        const result = await db.ride.updateMany({
           where: { id: rideId, driverId: userId, status: { in: ['ACCEPTED', 'IN_PROGRESS'] } },
           data: { status: 'COMPLETED', completedAt: new Date() },
         });
@@ -141,7 +141,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
         // CAS on the open states: a cancel racing `complete` cannot turn a
         // COMPLETED trip back into CANCELLED. A driver may only cancel while
         // still the assigned driver.
-        const result = await prisma.ride.updateMany({
+        const result = await db.ride.updateMany({
           where: {
             id: rideId,
             status: { notIn: ['COMPLETED', 'CANCELLED'] },
@@ -182,7 +182,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
           return refuse('INVALID_INPUT');
         }
         // Guard against double-tipping under races: only set if still zero.
-        const result = await prisma.ride.updateMany({
+        const result = await db.ride.updateMany({
           where: { id: rideId, riderId: userId, status: 'COMPLETED', tipCents: 0 },
           data: { tipCents },
         });
@@ -197,7 +197,7 @@ export const route = apiRoute('/api/rideshare/rides/$id', {
         );
       }
 
-      const updated = await prisma.ride.findUnique({
+      const updated = await db.ride.findUnique({
         where: { id: rideId },
         select: { id: true, status: true, driverId: true },
       });

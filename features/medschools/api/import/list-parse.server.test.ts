@@ -6,11 +6,25 @@ const m = vi.hoisted(() => ({
   admitQuestion: vi.fn(),
 }));
 vi.mock('../qa/budget.server', () => ({ admitQuestion: m.admitQuestion }));
-// The real runners import the provider (and Prisma); the tests pass their own.
+// The real runners import the provider (and the database); the tests pass their own.
 vi.mock('./runner.server', () => ({ aiImportRunner: {}, aiListImportRunner: {} }));
 const DIR = [
-  { slug: 'harvard', name: 'Harvard Medical School', shortName: 'Harvard', state: 'MA', interviewFormat: null, degree: 'MD' },
-  { slug: 'ucsf', name: 'University of California, San Francisco School of Medicine', shortName: 'UCSF', state: 'CA', interviewFormat: null, degree: 'MD' },
+  {
+    slug: 'harvard',
+    name: 'Harvard Medical School',
+    shortName: 'Harvard',
+    state: 'MA',
+    interviewFormat: null,
+    degree: 'MD',
+  },
+  {
+    slug: 'ucsf',
+    name: 'University of California, San Francisco School of Medicine',
+    shortName: 'UCSF',
+    state: 'CA',
+    interviewFormat: null,
+    degree: 'MD',
+  },
 ];
 const d = vi.hoisted(() => ({
   importDirectory: vi.fn(async (_opts?: { fresh?: boolean }) => ({ dir: [] as unknown[], aliases: new Map() })),
@@ -57,7 +71,9 @@ beforeEach(() => {
   m.admitQuestion.mockReset().mockResolvedValue(gate);
   d.importDirectory.mockReset();
   d.importDirectory.mockImplementation(async () => ({ dir: DIR, aliases: new Map() }));
-  logs = (['log', 'warn', 'error', 'info'] as const).map((k) => vi.spyOn(console, k).mockImplementation(() => undefined));
+  logs = (['log', 'warn', 'error', 'info'] as const).map((k) =>
+    vi.spyOn(console, k).mockImplementation(() => undefined),
+  );
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -89,22 +105,28 @@ describe('parseListImport', () => {
 
   it('a text with no words is refused as empty before any gate or model call', async () => {
     const { runner, calls } = runnerOf(reply);
-    expect(await code(parseListImport({ userId: 'u1', input: { kind: 'paste', text: '12 | 3.4 | -- ' } }, { runner }))).toBe(
-      'MEDSCHOOLS_LIST_IMPORT_EMPTY',
-    );
+    expect(
+      await code(parseListImport({ userId: 'u1', input: { kind: 'paste', text: '12 | 3.4 | -- ' } }, { runner })),
+    ).toBe('MEDSCHOOLS_LIST_IMPORT_EMPTY');
     expect(m.admitQuestion).not.toHaveBeenCalled();
     expect(calls).toHaveLength(0);
   });
 
   it('names a list text holds need no digit (the tracker rule is not applied)', async () => {
-    const r = await parseListImport({ userId: 'u1', input: { kind: 'paste', text: 'Harvard' } }, {
-      runner: runnerOf({ schools: [{ name: 'Harvard' }] }).runner,
-    });
+    const r = await parseListImport(
+      { userId: 'u1', input: { kind: 'paste', text: 'Harvard' } },
+      {
+        runner: runnerOf({ schools: [{ name: 'Harvard' }] }).runner,
+      },
+    );
     expect(r.rows).toHaveLength(1);
   });
 
   it('nothing the text holds is a school: empty, after the call (the question is spent)', async () => {
-    const r = parseListImport({ userId: 'u1', input: paste }, { runner: runnerOf({ schools: [{ name: 'Stanford' }] }).runner });
+    const r = parseListImport(
+      { userId: 'u1', input: paste },
+      { runner: runnerOf({ schools: [{ name: 'Stanford' }] }).runner },
+    );
     expect(await code(r)).toBe('MEDSCHOOLS_LIST_IMPORT_EMPTY');
     expect(m.refund).not.toHaveBeenCalled();
   });
@@ -117,11 +139,21 @@ describe('parseListImport', () => {
   });
 
   it("a file too large or of the wrong type is refused in the list import's own words, before any gate", async () => {
-    const big = { kind: 'file' as const, buffer: Buffer.alloc(2 * 1024 * 1024 + 1, 65), mimeType: 'text/plain', filename: 'a.txt' };
+    const big = {
+      kind: 'file' as const,
+      buffer: Buffer.alloc(2 * 1024 * 1024 + 1, 65),
+      mimeType: 'text/plain',
+      filename: 'a.txt',
+    };
     expect(await code(parseListImport({ userId: 'u1', input: big }, { runner: runnerOf(reply).runner }))).toBe(
       'MEDSCHOOLS_LIST_IMPORT_TOO_LARGE',
     );
-    const exe = { kind: 'file' as const, buffer: Buffer.from('MZ'), mimeType: 'application/x-msdownload', filename: 'a.exe' };
+    const exe = {
+      kind: 'file' as const,
+      buffer: Buffer.from('MZ'),
+      mimeType: 'application/x-msdownload',
+      filename: 'a.exe',
+    };
     expect(await code(parseListImport({ userId: 'u1', input: exe }, { runner: runnerOf(reply).runner }))).toBe(
       'MEDSCHOOLS_LIST_IMPORT_UNSUPPORTED',
     );
@@ -130,12 +162,16 @@ describe('parseListImport', () => {
 
   it('an unreadable reply is the list sentence and refunds the question; a provider failure stays AI_UNAVAILABLE, no refund', async () => {
     expect(
-      await code(parseListImport({ userId: 'u1', input: paste }, { runner: runnerOf(new UnreadableReplyError()).runner })),
+      await code(
+        parseListImport({ userId: 'u1', input: paste }, { runner: runnerOf(new UnreadableReplyError()).runner }),
+      ),
     ).toBe('MEDSCHOOLS_LIST_IMPORT_UNREADABLE');
     expect(m.refund).toHaveBeenCalledTimes(1);
     m.refund.mockClear();
     expect(
-      await code(parseListImport({ userId: 'u1', input: paste }, { runner: runnerOf(new AppError('AI_UNAVAILABLE')).runner })),
+      await code(
+        parseListImport({ userId: 'u1', input: paste }, { runner: runnerOf(new AppError('AI_UNAVAILABLE')).runner }),
+      ),
     ).toBe('AI_UNAVAILABLE');
     expect(m.refund).not.toHaveBeenCalled();
   });

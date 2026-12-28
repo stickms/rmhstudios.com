@@ -8,7 +8,7 @@
  * the per-member advisory lock `med-stats:<user>`, so two tabs end equal to one of them, never a mix. Home state is the
  * preference (`MedUserPrefs.homeState`), written there.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   HOURS_CATEGORIES,
   MISSIONS,
@@ -25,7 +25,7 @@ import { normalizeHomeState } from '../engine/tracker';
 import type { MedStatsRes } from '../medschools.contract';
 import type { PutStatsBody } from './stats-schemas';
 
-type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
 async function lock(tx: Tx, userId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`med-stats:${userId}`}, 0))`;
@@ -37,7 +37,7 @@ const pick = <T extends string>(list: readonly T[], v: unknown): T | null =>
 /** The caller's stats, or null when they have none; and whether the onboarding step is still to be offered. */
 export async function getStats(userId: string): Promise<MedStatsRes> {
   const [row, prefs] = await Promise.all([
-    prisma.medApplicantProfile.findUnique({
+    db.medApplicantProfile.findUnique({
       where: { userId },
       select: {
         gpaCumulative: true,
@@ -52,13 +52,13 @@ export async function getStats(userId: string): Promise<MedStatsRes> {
         onboardedAt: true,
       },
     }),
-    prisma.medUserPrefs.findUnique({ where: { userId }, select: { homeState: true } }),
+    db.medUserPrefs.findUnique({ where: { userId }, select: { homeState: true } }),
   ]);
   const home = normalizeHomeState(prefs?.homeState ?? null);
   const homeState = home === 'invalid' ? null : home;
   if (!row) return { stats: null, onboarding: 'pending', homeState };
   const [attempts, hours, activities] = await Promise.all([
-    prisma.medMcatAttempt.findMany({
+    db.medMcatAttempt.findMany({
       where: { profileId: userId },
       select: {
         year: true,
@@ -72,11 +72,11 @@ export async function getStats(userId: string): Promise<MedStatsRes> {
         position: true,
       },
     }),
-    prisma.medApplicantHours.findMany({
+    db.medApplicantHours.findMany({
       where: { profileId: userId },
       select: { category: true, hours: true, note: true },
     }),
-    prisma.medApplicantActivity.findMany({
+    db.medApplicantActivity.findMany({
       where: { profileId: userId },
       select: { category: true, title: true, hours: true, note: true, position: true },
     }),
@@ -92,18 +92,16 @@ export async function getStats(userId: string): Promise<MedStatsRes> {
     return [{ category, hours: h?.hours ?? null, note: h?.note ?? null, activities: acts }];
   });
   const stats: ApplicantStats = {
-    mcat: [...attempts]
-      .sort(byPos)
-      .map((a) => ({
-        year: a.year,
-        month: a.month,
-        day: a.day ?? null,
-        total: a.total ?? null,
-        cpbs: a.cpbs ?? null,
-        cars: a.cars ?? null,
-        bbls: a.bbls ?? null,
-        psbb: a.psbb ?? null,
-      })),
+    mcat: [...attempts].sort(byPos).map((a) => ({
+      year: a.year,
+      month: a.month,
+      day: a.day ?? null,
+      total: a.total ?? null,
+      cpbs: a.cpbs ?? null,
+      cars: a.cars ?? null,
+      bbls: a.bbls ?? null,
+      psbb: a.psbb ?? null,
+    })),
     gpa: {
       cumulative: row.gpaCumulative ?? null,
       science: row.gpaScience ?? null,
@@ -135,7 +133,7 @@ export async function putStats(userId: string, body: PutStatsBody, now: Date = n
     publications: body.publications ?? null,
     presentations: body.presentations ?? null,
   };
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lock(tx, userId);
     const had = await tx.medApplicantProfile.findUnique({ where: { userId }, select: { onboardedAt: true } });
     await tx.medApplicantProfile.upsert({
@@ -174,7 +172,11 @@ export async function putStats(userId: string, body: PutStatsBody, now: Date = n
     if (body.homeState !== undefined) {
       const home = normalizeHomeState(body.homeState);
       if (home === 'invalid') throw new Error('homeState must be validated by the schema');
-      await tx.medUserPrefs.upsert({ where: { userId }, create: { userId, homeState: home }, update: { homeState: home } });
+      await tx.medUserPrefs.upsert({
+        where: { userId },
+        create: { userId, homeState: home },
+        update: { homeState: home },
+      });
     }
   });
   return getStats(userId);
@@ -185,7 +187,7 @@ export async function putStats(userId: string, body: PutStatsBody, now: Date = n
  * not offered again; the home-state preference is left alone (it belongs to the preferences).
  */
 export async function clearStats(userId: string, now: Date = new Date()): Promise<MedStatsRes> {
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lock(tx, userId);
     await tx.medApplicantProfile.deleteMany({ where: { userId } });
     await tx.medApplicantProfile.create({ data: { userId, onboardedAt: now } });
@@ -195,7 +197,7 @@ export async function clearStats(userId: string, now: Date = new Date()): Promis
 
 /** "Skip for now": remembered on the account (a row with nothing in it but `onboardedAt`). */
 export async function skipOnboarding(userId: string, now: Date = new Date()): Promise<MedStatsRes> {
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lock(tx, userId);
     const had = await tx.medApplicantProfile.findUnique({ where: { userId }, select: { onboardedAt: true } });
     await tx.medApplicantProfile.upsert({

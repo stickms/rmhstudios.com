@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getClientIp } from '@/lib/rate-limit';
 import { verifyDiscordActivityToken } from '@/lib/discord/verify-activity-token.server';
 import { lightsOutMinimumMoves, scoreDayRefusal } from '@/lib/daily-puzzles/score-bounds';
@@ -42,7 +42,7 @@ export const route = apiRoute('/api/discord/sync-score', {
         const discordId = identity.discordId;
 
         // Find the linked rmhstudios account
-        const account = await prisma.account.findFirst({
+        const account = await db.account.findFirst({
           where: {
             providerId: 'discord',
             accountId: discordId,
@@ -67,7 +67,7 @@ export const route = apiRoute('/api/discord/sync-score', {
           return Response.json({ error: 'Invalid moves' }, { status: 400 });
         }
 
-        const existing = await prisma.dailyPuzzleScore.findUnique({
+        const existing = await db.dailyPuzzleScore.findUnique({
           where: {
             userId_gameMode_dateKey: { userId, gameMode, dateKey },
           },
@@ -78,7 +78,7 @@ export const route = apiRoute('/api/discord/sync-score', {
             return Response.json({ success: true, improved: false });
           }
           if (existing.dnf) {
-            await prisma.dailyPuzzleScore.update({
+            await db.dailyPuzzleScore.update({
               where: { id: existing.id },
               data: { moves: moveCount, hintUsed: hintUsed === true, dnf: false, resultJson },
             });
@@ -87,14 +87,14 @@ export const route = apiRoute('/api/discord/sync-score', {
           if (moveCount > (existing.moves ?? Infinity)) {
             return Response.json({ success: true, improved: false });
           }
-          await prisma.dailyPuzzleScore.update({
+          await db.dailyPuzzleScore.update({
             where: { id: existing.id },
             data: { moves: moveCount, hintUsed: hintUsed === true, resultJson },
           });
           return Response.json({ success: true, improved: true });
         }
 
-        await prisma.dailyPuzzleScore.create({
+        await db.dailyPuzzleScore.create({
           data: {
             userId,
             gameMode,

@@ -14,7 +14,7 @@
  * the same time whether or not the address exists, or the delay of an email send
  * would reveal it.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lruL1 } from '@/lib/cached.server';
 import { sendEmail } from '@/lib/email/send.server';
 import { SITE_URL } from '@/lib/seo';
@@ -53,7 +53,7 @@ export async function sendExistingAccountNotice(user: { id: string; email: strin
     if (isPlaceholderEmail(user.email) || recentlyNotified.has(user.id)) return;
     recentlyNotified.set(user.id, true, NOTICE_INTERVAL_MS);
 
-    const accounts = await prisma.account.findMany({
+    const accounts = await db.account.findMany({
       where: {
         userId: user.id,
       },

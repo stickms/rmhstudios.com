@@ -18,17 +18,14 @@ const h = vi.hoisted(() => ({
   postArgs: [] as unknown[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     conversationPref: {
       findMany: vi.fn(async () => h.prefs),
     },
     rMHark: {
       findMany: vi.fn(
-        async (args: {
-          where: { id: { in: string[] } };
-          select: { unlocks?: { where: { userId: string } } };
-        }) => {
+        async (args: { where: { id: { in: string[] } }; select: { unlocks?: { where: { userId: string } } } }) => {
           h.postArgs.push(args);
           const viewer = args.select.unlocks?.where.userId;
           return h.posts

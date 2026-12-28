@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import type { DelightConfig } from '@/lib/delight/schema';
 
@@ -11,8 +11,8 @@ export async function getDelightConfig(): Promise<DelightConfig> {
     60_000,
     async () => {
       const [flag, hunt] = await Promise.all([
-        prisma.delightSetting.findUnique({ where: { key: 'aprilfools' }, select: { value: true } }),
-        prisma.hunt.findFirst({ where: { active: true }, select: { id: true } }),
+        db.delightSetting.findUnique({ where: { key: 'aprilfools' }, select: { value: true } }),
+        db.hunt.findFirst({ where: { active: true }, select: { id: true } }),
       ]);
       const cfg = { fools: flag?.value === '1', hunt: !!hunt };
       return cfg;
@@ -26,7 +26,7 @@ export function dropDelightConfigCache(): void {
 }
 
 export async function setFools(on: boolean): Promise<void> {
-  await prisma.delightSetting.upsert({
+  await db.delightSetting.upsert({
     where: { key: 'aprilfools' },
     create: { key: 'aprilfools', value: on ? '1' : '0' },
     update: { value: on ? '1' : '0' },

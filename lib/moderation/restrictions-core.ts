@@ -2,12 +2,12 @@
  * Per-feature timeouts, the half a socket hub can import.
  *
  * Same split, and the same reason, as `lib/economy/play-limits-core.ts`: the hubs (RMHTube, RMHBox, the socket
- * server) hold their own Prisma client and never import the web tier, so the rule that says what an active timeout
+ * server) hold their own database client and never import the web tier, so the rule that says what an active timeout
  * IS lives here, bound to a client the caller passes. `restrictions.server.ts` uses the same rule over the web
  * tier's client, and re-exports `activeRestrictionWhere` for its existing callers: a second copy of the rule is how
  * it drifts.
  *
- * This module imports Prisma types and the plain L1 store (`lib/cache-l1.ts`) and nothing else
+ * This module imports database types and the plain L1 store (`lib/cache-l1.ts`) and nothing else
  * (`lib/__tests__/server-bundle-copies.test.ts`).
  */
 

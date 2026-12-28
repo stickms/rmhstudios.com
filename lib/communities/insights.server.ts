@@ -8,7 +8,7 @@
  * Counts only: nothing here lists who joined, left or reacted. Top posts are public posts, shown with
  * their public author. The whole answer is cached for ten minutes per community, range and zone.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { userChipSelect } from '@/lib/user-display';
 import {
@@ -73,7 +73,7 @@ export async function computeInsights(
     activityBins,
     flairRows,
   ] = await Promise.all([
-    prisma.$queryRaw<
+    db.$queryRaw<
       {
         at: string;
       }[]
@@ -82,12 +82,12 @@ export async function computeInsights(
           FROM "community_member_event"
           ORDER BY "id" ASC
           LIMIT 1`,
-    prisma.communityMember.count({
+    db.communityMember.count({
       where: {
         communityId,
       },
     }),
-    prisma.$queryRaw<
+    db.$queryRaw<
       {
         posts: number;
         prevPosts: number;
@@ -105,7 +105,7 @@ export async function computeInsights(
             AND "deletedAt" IS NULL
             AND "createdAt" >= ${prevStart}
             AND "createdAt" < ${end}`,
-    prisma.$queryRaw<
+    db.$queryRaw<
       {
         reactors: number;
         prevReactors: number;
@@ -127,7 +127,7 @@ export async function computeInsights(
             WHERE p."communityId" = ${communityId} AND p."deletedAt" IS NULL
               AND l."createdAt" >= ${prevStart} AND l."createdAt" < ${end}
           ) x`,
-    prisma.$queryRaw<
+    db.$queryRaw<
       {
         week: string;
         posts: number;
@@ -142,7 +142,7 @@ export async function computeInsights(
             AND "deletedAt" IS NULL
             AND "createdAt" >= ${start} AND "createdAt" < ${end}
           GROUP BY 1`,
-    prisma.$queryRaw<
+    db.$queryRaw<
       {
         week: string;
         n: number;
@@ -165,7 +165,7 @@ export async function computeInsights(
           ) x
           GROUP BY 1`,
     // Joins before the first recorded event are known only from the members who are still here.
-    prisma.$queryRaw<DayCount[]>`
+    db.$queryRaw<DayCount[]>`
           SELECT to_char("joinedAt", 'YYYY-MM-DD') AS "day", count(*)::int AS "n"
           FROM "community_member"
           WHERE "communityId" = ${communityId}
@@ -175,13 +175,13 @@ export async function computeInsights(
               ${end}
             )
           GROUP BY 1`,
-    prisma.$queryRaw<EventDayCount[]>`
+    db.$queryRaw<EventDayCount[]>`
           SELECT to_char("createdAt", 'YYYY-MM-DD') AS "day", "kind", count(*)::int AS "n"
           FROM "community_member_event"
           WHERE "communityId" = ${communityId}
             AND "createdAt" >= ${prevStart} AND "createdAt" < ${end}
           GROUP BY 1, 2`,
-    prisma.$queryRaw<
+    db.$queryRaw<
       {
         id: string;
         userId: string;
@@ -209,7 +209,7 @@ export async function computeInsights(
           ORDER BY x."likes" + x."reactions" + x."replies" DESC, x."createdAt" DESC
           LIMIT ${TOP_POSTS}::int`,
     // 15-minute bins in UTC: `hourGrid` places each in the moderator's zone, daylight saving included.
-    prisma.$queryRaw<
+    db.$queryRaw<
       {
         at: string;
         n: number;
@@ -245,7 +245,7 @@ export async function computeInsights(
               AND l."createdAt" >= ${start} AND l."createdAt" < ${end}
           ) a
           GROUP BY 1`,
-    prisma.$queryRaw<
+    db.$queryRaw<
       {
         name: string | null;
         posts: number;
@@ -296,7 +296,7 @@ export async function computeInsights(
   }));
 
   const authors = topRows.length
-    ? await prisma.user.findMany({
+    ? await db.user.findMany({
         where: {
           id: {
             in: [...new Set(topRows.map((r) => r.userId))],
@@ -310,7 +310,7 @@ export async function computeInsights(
   const hidingAuthors = new Set(
     topRows.length
       ? (
-          await prisma.userProfile.findMany({
+          await db.userProfile.findMany({
             where: { userId: { in: [...new Set(topRows.map((r) => r.userId))] }, hideCountsOnMine: true },
             select: { userId: true },
           })

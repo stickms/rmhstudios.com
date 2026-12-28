@@ -31,7 +31,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => h.session) } } }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   type Key = { userId: string; gameMode: string; dateKey: string };
   const sameKey = (r: Row, k: Key) => r.userId === k.userId && r.gameMode === k.gameMode && r.dateKey === k.dateKey;
@@ -73,7 +73,7 @@ vi.mock('@/lib/prisma.server', async () => {
       })),
     ),
   };
-  return { prisma: shapeChecked({ dailyPuzzleScore, dailyPuzzleReport }) };
+  return { db: shapeChecked({ dailyPuzzleScore, dailyPuzzleReport }) };
 });
 
 type Handler = (a: { request: Request; params: Record<string, string> }) => Promise<Response>;

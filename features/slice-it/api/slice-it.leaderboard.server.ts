@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import type { Db } from '@/lib/db';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { notHiddenWhere, userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -88,7 +88,7 @@ export const route = apiRoute('/api/slice-it/leaderboard', {
         // stands for them, which is also what `selfSongRank` picks.
         const merged = !difficulty || !modPool;
         const [rows, total] = await Promise.all([
-          prisma.songLeaderboard.findMany({
+          db.songLeaderboard.findMany({
             where,
             orderBy: [{ score: 'desc' }, { createdAt: 'asc' }],
             ...(merged ? { distinct: ['userId' as const] } : {}),
@@ -97,10 +97,10 @@ export const route = apiRoute('/api/slice-it/leaderboard', {
             select: BOARD_SELECT,
           }),
           merged
-            ? prisma.songLeaderboard
+            ? db.songLeaderboard
                 .groupBy({ by: ['userId'], where })
                 .then((groups) => groups.length)
-            : prisma.songLeaderboard.count({ where }),
+            : db.songLeaderboard.count({ where }),
         ]);
 
         const entries: LeaderboardEntry[] = rows.map((row, index) =>
@@ -140,14 +140,14 @@ export const route = apiRoute('/api/slice-it/leaderboard', {
       const hidden = await leaderboardHiddenUserIds();
       const globalWhere = { totalScore: { gt: 0 }, AND: [notHiddenWhere(hidden)] };
       const [rows, total] = await Promise.all([
-        prisma.player.findMany({
+        db.player.findMany({
           where: globalWhere,
           orderBy: [{ skillRating: 'desc' }, { totalScore: 'desc' }, { id: 'asc' }],
           skip: cursor,
           take: limit,
           select: GLOBAL_SELECT,
         }),
-        prisma.player.count({ where: globalWhere }),
+        db.player.count({ where: globalWhere }),
       ]);
 
       const entries: GlobalEntry[] = rows.map((row, index) =>
@@ -244,7 +244,7 @@ async function resolveAudience(
   if (!viewerId) return { where: {}, unavailable: 'signed-out' };
 
   if (query.scope === 'friends') {
-    const follows = await prisma.follow.findMany({
+    const follows = await db.follow.findMany({
       where: { followerId: viewerId },
       select: { followingId: true },
       // A board page is at most 100 rows. A follow list longer than this cannot
@@ -261,7 +261,7 @@ async function resolveAudience(
   // case-insensitively is an approximation, and it is labelled as one in the UI.
   // Adding a `User.country` column that nothing populates would be a worse
   // approximation wearing a better name.
-  const profile = await prisma.userProfile.findUnique({
+  const profile = await db.userProfile.findUnique({
     where: { userId: viewerId },
     select: { location: true },
   });
@@ -277,7 +277,7 @@ async function resolveAudience(
  * The caller's own row and rank on a song.
  *
  * Rank is a `count` of strictly-better scores rather than a window function,
- * because Prisma has no portable one and this is a single indexed count against
+ * because the query layer has no portable one and this is a single indexed count against
  * `(songId, difficulty, modPool, score desc)`.
  *
  * It counts within **the board being viewed** — scope, window, tier and pool
@@ -305,7 +305,7 @@ async function selfSongRank(
     ...audience.where,
   };
 
-  const row = await prisma.songLeaderboard.findFirst({
+  const row = await db.songLeaderboard.findFirst({
     where: { ...scoped, userId },
     orderBy: [{ score: 'desc' }, { createdAt: 'asc' }],
     select: BOARD_SELECT,
@@ -314,7 +314,7 @@ async function selfSongRank(
 
   // Rank among listed players only, so a hidden member's "you would be 14th" matches the board.
   const hidden = await leaderboardHiddenUserIds();
-  const better = await prisma.songLeaderboard.count({
+  const better = await db.songLeaderboard.count({
     where: { ...scoped, score: { gt: row.score }, AND: [userNotHiddenWhere(hidden)] },
   });
 
@@ -399,11 +399,11 @@ function toGlobalEntry(row: GlobalRow, rank: number, viewerId: string | null): G
  * their row id, which is not a thing to show anybody.
  */
 async function selfGlobalRank(userId: string): Promise<GlobalEntry | null> {
-  const row = await prisma.player.findUnique({ where: { userId }, select: GLOBAL_SELECT });
+  const row = await db.player.findUnique({ where: { userId }, select: GLOBAL_SELECT });
   if (!row) return null;
 
   const hidden = await leaderboardHiddenUserIds();
-  const better = await prisma.player.count({
+  const better = await db.player.count({
     where: {
       totalScore: { gt: 0 },
       AND: [notHiddenWhere(hidden)],

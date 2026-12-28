@@ -21,7 +21,7 @@
  * its work in the background.
  */
 import { APIError } from 'better-auth/api';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sendEmail } from '@/lib/email/send.server';
 import { rateLimit } from '@/lib/rate-limit';
 import { redisRateLimit } from '@/lib/redis.server';
@@ -107,12 +107,12 @@ export function onVerificationCodeRequested(
   if (type !== 'email-verification') return;
   void (async () => {
     // `email` is the account's own address as stored (Better Auth passes the row's, not the one typed).
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: { email },
       select: { id: true, emailVerified: true, twoFactorEnabled: true },
     });
     if (!user || !codeMayConfirm(user)) return;
-    const password = await prisma.account.findFirst({
+    const password = await db.account.findFirst({
       where: { userId: user.id, providerId: CREDENTIAL_PROVIDER_ID },
       select: { id: true },
     });

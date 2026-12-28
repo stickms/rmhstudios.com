@@ -1,7 +1,7 @@
 /**
  * Reading subscriptions (follow the Logs, a Log tag, a News category or a story): pure logic.
  *
- * Client-safe: no Prisma, no server imports. Target validation, which subscriptions an item matches, the
+ * Client-safe: no database, no server imports. Target validation, which subscriptions an item matches, the
  * per-subscriber item selection the daily email uses, and the email's own markup. The server half is
  * `subscriptions.server.ts`; the strings a member reads in the app are translated by the components.
  */

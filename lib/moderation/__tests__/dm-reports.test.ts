@@ -30,8 +30,8 @@ const matches = (row: Row, where: Row): boolean =>
   });
 const withChat = (row: Row) => ({ ...row, chat: { kind: h.chats[row.chatId as string]?.kind } });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chatMessage: {
       findUnique: vi.fn(async ({ where }: { where: Row }) => {
         const row = h.messages.find((r) => matches(r, where));

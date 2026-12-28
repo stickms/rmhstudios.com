@@ -10,13 +10,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * keeps playing after it won, a ranking that names an item twice.
  */
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   dailyPuzzle: {
     findUnique: vi.fn(),
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { verifyDailyPuzzle } from '@/lib/daily-puzzles/replay.server';
@@ -25,13 +25,13 @@ import { replayScoreIsTrusted, getReplayable } from '@/lib/game/replay';
 const DATE = '2026-09-19';
 
 function puzzle(data: unknown) {
-  prismaMock.dailyPuzzle.findUnique.mockResolvedValue({
+  dbMock.dailyPuzzle.findUnique.mockResolvedValue({
     data,
   });
 }
 
 beforeEach(() => {
-  prismaMock.dailyPuzzle.findUnique.mockReset();
+  dbMock.dailyPuzzle.findUnique.mockReset();
 });
 
 describe('the registry', () => {
@@ -64,7 +64,7 @@ describe('the registry', () => {
 
 describe('verifyDailyPuzzle — the puzzle must exist', () => {
   it('refuses when there is no row for that day', async () => {
-    prismaMock.dailyPuzzle.findUnique.mockResolvedValue(null);
+    dbMock.dailyPuzzle.findUnique.mockResolvedValue(null);
     expect(
       await verifyDailyPuzzle({
         mode: 'alibi',
@@ -83,7 +83,7 @@ describe('verifyDailyPuzzle — the puzzle must exist', () => {
         inputs: [],
       }),
     ).toBeNull();
-    expect(prismaMock.dailyPuzzle.findUnique).not.toHaveBeenCalled();
+    expect(dbMock.dailyPuzzle.findUnique).not.toHaveBeenCalled();
   });
 });
 

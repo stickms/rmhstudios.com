@@ -13,7 +13,7 @@ import { breadcrumbSchema, jsonLdScript, organizationSchema, videoGameSchema, we
 import { buildCanonical, buildMeta, SITE_URL } from '@/lib/seo';
 
 // The route modules import their loaders, and those the database client. No loader runs here.
-vi.mock('@/lib/prisma.server', () => ({ prisma: {}, prismaReplica: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {}, dbReplica: {} }));
 
 /** A route's head as the router hands it over: one tag each. */
 function tagsOf(head: {

@@ -5,7 +5,7 @@
  * `Listing` (lib/listings/listings.server.ts). Two things keep that true:
  *
  *  1. Only `lib/listings/**` touches `listing` / `listingPurchase` through
- *     Prisma, so the escrow claim, the fee and the ledger rows for a sale are
+ *     the database, so the escrow claim, the fee and the ledger rows for a sale are
  *     written in one place per kind.
  *  2. Nothing names the deprecated models (`MarketListing`, `CardListing`,
  *     `StorefrontProduct`, `StorefrontPurchase`) any more. They are copied into
@@ -20,7 +20,7 @@ const SOURCES = globSync('{app,components,lib,server,hooks,stores,features,scrip
   exclude: (f) => /node_modules|routeTree\.gen|generated/.test(String(f)),
 });
 
-const NEW_MODEL = /\b(?:prisma|tx|db)\s*\.\s*listing(?:Purchase)?\s*\./;
+const NEW_MODEL = /\b(?:db|tx|db)\s*\.\s*listing(?:Purchase)?\s*\./;
 const OLD_MODELS = /\.\s*(?:marketListing|cardListing|storefrontProduct|storefrontPurchase)\b/;
 
 describe('listings live in one module', () => {

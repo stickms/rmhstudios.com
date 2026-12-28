@@ -10,8 +10,8 @@ const db = vi.hoisted(() => ({
   queryRaw: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rmhTypeMatchPlayer: {
       findMany: db.findMany,
     },

@@ -8,8 +8,8 @@ const h = vi.hoisted(() => ({
     count: 1,
   })),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     musicSprintDaily: {
       findUnique: vi.fn(async () => ({
         date: '2026-11-16',
@@ -39,7 +39,7 @@ import { hideMusicContent } from '@/lib/rmhmusic/learn/moderation.server';
  * `MusicSprintDaily` id) and a shared result link (`music-share`, the `MusicShare` id). A report type that the admin
  * page offers "Resolve & remove content" for must have a takedown branch, or the button resolves
  * the report and leaves the content up. The admin route is read at source level (it pulls in
- * Prisma and the session); `hideMusicContent` runs against a fake database, once per music type.
+ * the database and the session); `hideMusicContent` runs against a fake database, once per music type.
  */
 const root = join(__dirname, '..', '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');

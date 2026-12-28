@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dmChatSelect, dmKeyOf, dmsOf, inboxVisibleTo, toDmRow } from '@/lib/chat/chat.server';
 import { resolveUserDisplay } from '@/lib/user-display';
 import { conversationPreview, type ConversationPreview } from '@/lib/messages/message-view';
@@ -79,10 +79,10 @@ export async function listConversations(
     // at the top of the inbox, so it is not part of this paged list.
     NOT: { dmKey: dmKeyOf(userId, userId) },
   } satisfies Db.Where<'chat'>;
-  // Explicit keyset (lastMessageAt, id) rather than Prisma's `cursor`: the cursor row may have been pinned (so the
+  // Explicit keyset (lastMessageAt, id) rather than the query layer's `cursor`: the cursor row may have been pinned (so the
   // `notIn` now excludes it) or hidden since the previous page, and the page must still resume exactly after it.
   const cursorRow = opts.cursor
-    ? await prisma.chat.findUnique({ where: { id: opts.cursor }, select: { lastMessageAt: true } })
+    ? await db.chat.findUnique({ where: { id: opts.cursor }, select: { lastMessageAt: true } })
     : null;
   if (opts.cursor && !cursorRow) return { conversations: [], nextCursor: null, hasMore: false };
   const afterCursor: Db.Where<'chat'>[] = cursorRow
@@ -95,7 +95,7 @@ export async function listConversations(
         },
       ]
     : [];
-  const pageRows = await prisma.chat.findMany({
+  const pageRows = await db.chat.findMany({
     where: {
       ...baseWhere,
       AND: [inboxVisibleTo(userId), ...afterCursor],
@@ -116,7 +116,7 @@ export async function listConversations(
   // The pinned conversations the member is still in and can see (a left or hidden one is simply absent).
   const pinnedRows =
     pinnedIds.length > 0 && !opts.cursor
-      ? await prisma.chat.findMany({ where: { ...baseWhere, id: { in: pinnedIds } }, select })
+      ? await db.chat.findMany({ where: { ...baseWhere, id: { in: pinnedIds } }, select })
       : [];
   const hasMore = pageRows.length > limit;
   const shownPage = hasMore ? pageRows.slice(0, limit) : pageRows;
@@ -132,7 +132,7 @@ export async function listConversations(
   });
 
 
-  const unreadCounts = await prisma.chatMessage.groupBy({
+  const unreadCounts = await db.chatMessage.groupBy({
     by: ['chatId'],
     where: {
       chatId: { in: items.map((c) => c.id) },

@@ -1,5 +1,5 @@
 /**
- * Paging a market's comments (s15-05): newest first, on the `(createdAt, id)` pair. Prisma's own `cursor` option skips
+ * Paging a market's comments (s15-05): newest first, on the `(createdAt, id)` pair. The query layer's own `cursor` option skips
  * every row that shares the cursor row's `createdAt`, so the pair travels as one string and the server compares it
  * with an `OR`. Pure and client-safe.
  */

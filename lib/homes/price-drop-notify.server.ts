@@ -14,7 +14,7 @@ import { MAX_NOTIFIED_FAVOURITERS, noticeCutoff } from './prices';
 
 type Args = Record<string, unknown>;
 
-export interface DropPrisma {
+export interface DropDb {
   homeFavorite: {
     findMany(args: Args): Promise<Array<{ id: string; userId: string }>>;
     updateMany(args: Args): Promise<{ count: number }>;
@@ -60,14 +60,14 @@ export function dropLink(listingId: string): string {
 
 /** Returns how many members were told. Never throws: a failed delivery is skipped. */
 export async function notifyPriceDrop(
-  deps: { prisma: DropPrisma; deliver: DeliverDropNotice; concurrency?: number },
+  deps: { db: DropDb; deliver: DeliverDropNotice; concurrency?: number },
   drop: PriceDrop,
   now: Date = new Date(),
 ): Promise<number> {
   try {
     const cutoff = noticeCutoff(now);
     const claimable = { OR: [{ priceNoticeAt: null }, { priceNoticeAt: { lte: cutoff } }] };
-    const favs = await deps.prisma.homeFavorite.findMany({
+    const favs = await deps.db.homeFavorite.findMany({
       where: {
         listingId: drop.listingId,
         priceAlerts: true,
@@ -86,7 +86,7 @@ export async function notifyPriceDrop(
     const refused = new Set<string>();
     if (drop.authorId) {
       const ids = favs.map((f) => f.userId);
-      const blocks = await deps.prisma.userBlock.findMany({
+      const blocks = await deps.db.userBlock.findMany({
         where: {
           OR: [
             { blockerId: drop.authorId, blockedId: { in: ids } },
@@ -105,7 +105,7 @@ export async function notifyPriceDrop(
       async (fav) => {
         try {
           // Claim the week before sending: the loser of a race sends nothing.
-          const claim = await deps.prisma.homeFavorite.updateMany({
+          const claim = await deps.db.homeFavorite.updateMany({
             where: { id: fav.id, priceAlerts: true, ...claimable },
             data: { priceNoticeAt: now },
           });

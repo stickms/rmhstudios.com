@@ -1,6 +1,6 @@
 /**
  * `GET /api/v1/me/deleted`, driven through the real developer-API wrapper and the real tombstone reader over a small
- * in-memory Prisma stand-in: the read scope of each kind, oldest-first order and the keyset cursor, `410
+ * in-memory database stand-in: the read scope of each kind, oldest-first order and the keyset cursor, `410
  * sync_window_expired` for a `since` older than 90 days, and another member's tombstones never returned.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -44,8 +44,8 @@ const matches = (row: Row, where: Row): boolean =>
     return value === v;
   });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     syncTombstone: {
       findMany: async ({ where, orderBy, take }: { where: Row; orderBy: Row[]; take: number }) => {
         h.lastWhere = { where, orderBy };

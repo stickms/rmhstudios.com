@@ -5,7 +5,7 @@ import {
   getSliceArtistApi,
   type ArtistPageResponse,
 } from '@features/slice-it/engine/slice-it.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ARTIST_KEY_MAX } from '@features/slice-it/engine/artist';
 import {
   libraryFieldsOf,
@@ -49,7 +49,7 @@ export const route = apiRoute('/api/slice-it/songs/artist/$key', {
 
       const [artist, rows, packs] = await Promise.all([
         artistAggregate(key),
-        prisma.song.findMany({
+        db.song.findMany({
           where: { artistKey: key, isPublic: true },
           // Most-played first: an artist page is a "what should I play"
           // surface, and upload order says nothing about that.

@@ -8,7 +8,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { StatCardKind } from '@/lib/og/stat-card.server';
 
 /** The moment kinds that map to stat-card themes. Keep in sync with StatCardKind. */
@@ -78,7 +78,7 @@ export async function createMoment(input: {
   const payload = sanitizeMomentPayload(input.payload);
   if (!payload) throw new Error('INVALID_PAYLOAD');
 
-  const row = await prisma.sharedMoment.create({
+  const row = await db.sharedMoment.create({
     data: {
       userId: input.userId,
       kind: input.kind,
@@ -91,7 +91,7 @@ export async function createMoment(input: {
 
 /** Fetch a moment for rendering (image route + landing page). Null if missing. */
 export async function getMoment(id: string): Promise<SharedMomentView | null> {
-  const row = await prisma.sharedMoment.findUnique({
+  const row = await db.sharedMoment.findUnique({
     where: { id },
     select: {
       id: true,
@@ -115,6 +115,6 @@ export async function getMoment(id: string): Promise<SharedMomentView | null> {
 
 /** Delete a moment the caller owns. Returns true when a row was removed. */
 export async function deleteMoment(id: string, userId: string): Promise<boolean> {
-  const res = await prisma.sharedMoment.deleteMany({ where: { id, userId } });
+  const res = await db.sharedMoment.deleteMany({ where: { id, userId } });
   return res.count > 0;
 }

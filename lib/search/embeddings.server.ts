@@ -1,7 +1,7 @@
 /**
  * Embeddings (M1) — generating them, storing them, and searching with them.
  *
- * The only file allowed to touch `embedding.vector`: Prisma has no vector type,
+ * The only file allowed to touch `embedding.vector`: the query layer has no vector type,
  * so that column is `Unsupported` and every read and write here is raw SQL.
  * Keeping that in one module means there is one place to check when the
  * dimension or the distance operator changes.
@@ -31,7 +31,7 @@
 import { createHash } from 'node:crypto';
 import type OpenAI from 'openai';
 import { Db } from '@/lib/db';
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { db, dbRead } from '@/lib/db.server';
 import { prepareText } from '@/lib/search/hybrid';
 import { timedAiFetch } from '../ai/timed-fetch.server';
 
@@ -91,7 +91,7 @@ export async function isEmbeddingStoreReady(): Promise<boolean> {
   if (!isEmbeddingAvailable()) return false;
   if (tableReady !== null) return tableReady;
   try {
-    const rows = await prisma.$queryRaw<{ ok: boolean }[]>`
+    const rows = await db.$queryRaw<{ ok: boolean }[]>`
       SELECT to_regclass('public.embedding') IS NOT NULL AS ok
     `;
     tableReady = Boolean(rows[0]?.ok);
@@ -158,7 +158,7 @@ export async function upsertEmbedding(
   if (!(await isEmbeddingStoreReady())) return 'unavailable';
 
   const hash = contentHash(text);
-  const existing = await prisma.embedding.findUnique({
+  const existing = await db.embedding.findUnique({
     where: { kind_entityId: { kind, entityId } },
     select: { contentHash: true, model: true },
   });
@@ -169,7 +169,7 @@ export async function upsertEmbedding(
 
   // Raw because of the vector column. Parameterised throughout — the only
   // interpolated value is the vector literal, which is built from numbers.
-  await prisma.$executeRaw`
+  await db.$executeRaw`
     INSERT INTO "embedding" ("id", "kind", "entityId", "model", "dim", "vector", "contentHash", "updatedAt")
     VALUES (gen_random_uuid()::text, ${kind}, ${entityId}, ${MODEL}, ${EMBEDDING_DIM},
             ${Db.raw(`'${toVectorLiteral(vector)}'::vector`)}, ${hash}, NOW())
@@ -186,7 +186,7 @@ export async function upsertEmbedding(
 /** Drop an entity's embedding — call when the entity is deleted. */
 export async function deleteEmbedding(kind: EmbeddableKind, entityId: string): Promise<void> {
   if (!(await isEmbeddingStoreReady())) return;
-  await prisma.embedding.deleteMany({ where: { kind, entityId } });
+  await db.embedding.deleteMany({ where: { kind, entityId } });
 }
 
 export interface Neighbour {
@@ -216,7 +216,7 @@ export async function nearest(
   const vector = await embed(query);
   if (!vector) return [];
 
-  const rows = await prismaRead.$queryRaw<{ entityId: string; distance: number }[]>`
+  const rows = await dbRead.$queryRaw<{ entityId: string; distance: number }[]>`
     SELECT "entityId", ("vector" <=> ${Db.raw(`'${toVectorLiteral(vector)}'::vector`)}) AS "distance"
     FROM "embedding"
     WHERE "kind" = ${kind} AND "model" = ${MODEL}
@@ -239,7 +239,7 @@ export async function similarTo(
   limit = 10,
 ): Promise<Neighbour[]> {
   if (!(await isEmbeddingStoreReady())) return [];
-  const rows = await prismaRead.$queryRaw<{ entityId: string; distance: number }[]>`
+  const rows = await dbRead.$queryRaw<{ entityId: string; distance: number }[]>`
     SELECT e."entityId", (e."vector" <=> src."vector") AS "distance"
     FROM "embedding" e
     JOIN "embedding" src ON src."kind" = ${kind} AND src."entityId" = ${entityId}

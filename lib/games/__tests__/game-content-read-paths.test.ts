@@ -128,10 +128,10 @@ describe('the read-path registry', () => {
   });
 
   it('the scan catches a reader that forgets the filter', () => {
-    const bad = 'const rows = await prisma.gameGuide.findMany({ where: { gameId, published: true } });';
+    const bad = 'const rows = await db.gameGuide.findMany({ where: { gameId, published: true } });';
     expect(readCalls(bad)).toHaveLength(1);
     expect(readCalls(bad)[0]).not.toContain('moderatedAt');
-    const good = 'prisma.achievementTip.findMany({ where: { achievementId, moderatedAt: null }, take: f(1) });';
+    const good = 'db.achievementTip.findMany({ where: { achievementId, moderatedAt: null }, take: f(1) });';
     expect(readCalls(good)[0]).toContain('moderatedAt');
   });
 });
@@ -148,10 +148,10 @@ function ok(row: Row, where: Row | undefined): boolean {
   });
 }
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       achievementTip: {
         findMany: async ({ where }: { where: Row }) =>
           h.tips

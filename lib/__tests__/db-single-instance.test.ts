@@ -1,18 +1,18 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 /**
- * The production build bundles lib/prisma.server.ts twice (Nitro + _ssr). Each
+ * The production build bundles lib/db.server.ts twice (Nitro + _ssr). Each
  * copy must reuse the one client and pool rather than open a second pool.
  */
-describe('prisma.server is a per-process singleton across bundled copies', () => {
+describe('db.server is a per-process singleton across bundled copies', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     const g = globalThis as {
-      prisma?: unknown;
-      prismaRead?: unknown;
+      db?: unknown;
+      dbRead?: unknown;
     };
-    delete g.prisma;
-    delete g.prismaRead;
+    delete g.db;
+    delete g.dbRead;
   });
 
   it('a second evaluation of the module in production reuses the client', async () => {
@@ -20,11 +20,11 @@ describe('prisma.server is a per-process singleton across bundled copies', () =>
     vi.stubEnv('DATABASE_URL', 'postgresql://u:p@127.0.0.1:1/none');
     vi.stubEnv('DATABASE_REPLICA_URL', '');
     vi.resetModules();
-    const first = await import('@/lib/prisma.server');
+    const first = await import('@/lib/db.server');
     vi.resetModules(); // a second bundled copy of the same module
-    const second = await import('@/lib/prisma.server');
+    const second = await import('@/lib/db.server');
     expect(second).not.toBe(first);
-    expect(second.prisma).toBe(first.prisma);
-    expect(second.prismaRead).toBe(first.prismaRead);
+    expect(second.db).toBe(first.db);
+    expect(second.dbRead).toBe(first.dbRead);
   });
 });

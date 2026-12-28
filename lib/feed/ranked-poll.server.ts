@@ -8,7 +8,7 @@
  * (`runPollEndNotices`) computes it, and a read that meets an ended poll before the job ran computes it too and
  * stores it only where `resultJson` is still null, so every reader sees the one stored result.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { lockOpenPoll } from '@/lib/feed/poll-lifecycle.server';
 import { ballotRows, validateRanking, type BallotIssue } from '@/lib/feed/ranked-poll';
@@ -48,9 +48,9 @@ export async function submitBallot(
     userId: string;
     ranking: readonly string[];
   },
-  db: Pick<typeof prisma, '$transaction'> = prisma,
+  client: Pick<typeof db, '$transaction'> = db,
 ): Promise<BallotOutcome> {
-  return db.$transaction(async (tx) => {
+  return client.$transaction(async (tx) => {
     await lockKey(tx, ballotLockKey(input.pollId, input.userId));
     await lockOpenPoll(tx, input.pollId);
     const poll = await tx.rMHarkPoll.findUnique({

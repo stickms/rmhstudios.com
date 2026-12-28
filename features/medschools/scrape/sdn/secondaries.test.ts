@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SDN_HOSTILE_NEEDLES, assertNoLeak, createFakePrisma } from '../test-support';
+import { SDN_HOSTILE_NEEDLES, assertNoLeak, createFakeDb } from '../test-support';
 import type { MedSecondaryObservationRow, MedSecondaryPromptRow } from '../types';
 import type { BudgetGate } from './budget';
 import type { ExtractPost, SdnAi } from './extract';
@@ -26,7 +26,7 @@ function setup(
     reserve?: () => boolean;
   } = {},
 ) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   const users: string[] = [];
   const queue = [...(opts.answers ?? [])];
   const run = vi.fn(async (_system: string, user: string): Promise<string> => {
@@ -37,7 +37,7 @@ function setup(
   });
   const ai: SdnAi = { configured: () => opts.configured ?? true, run };
   const budget: BudgetGate = { allow: async () => opts.allow ?? true };
-  const sink = createPromptSink({ ai, budget, prisma: fake.prisma, now: () => opts.now ?? OFF_PEAK });
+  const sink = createPromptSink({ ai, budget, db: fake.db, now: () => opts.now ?? OFF_PEAK });
   const reserve = vi.fn(opts.reserve ?? (() => true));
   const ctx: PromptSinkContext = {
     cycleYear: 2027,

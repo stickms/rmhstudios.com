@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadCommentThread } from '@/lib/feed/audience.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { likeCommentApi } from '@/lib/feed/rmhark-actions.contract';
@@ -13,7 +13,7 @@ export const route = apiRoute('/api/rmharks/$id/comment/$commentId/like', {
     if (!(await canReadCommentThread(commentId, viewerId))) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
-    const likes = await prisma.rMHarkCommentLike.findMany({
+    const likes = await db.rMHarkCommentLike.findMany({
       where: { commentId },
       orderBy: { createdAt: 'desc' },
       take: 50,
@@ -28,16 +28,16 @@ export const route = apiRoute('/api/rmharks/$id/comment/$commentId/like', {
       const { commentId } = params;
       const userId = session.user.id;
 
-      const existing = await prisma.rMHarkCommentLike.findUnique({
+      const existing = await db.rMHarkCommentLike.findUnique({
         where: { commentId_userId: { commentId, userId } },
       });
 
       if (existing) {
         // Remove the like and drop the comment's denormalized tally in the same
         // transaction (guarded so it never goes below zero).
-        await prisma.$transaction([
-          prisma.rMHarkCommentLike.delete({ where: { id: existing.id } }),
-          prisma.rMHarkComment.updateMany({
+        await db.$transaction([
+          db.rMHarkCommentLike.delete({ where: { id: existing.id } }),
+          db.rMHarkComment.updateMany({
             where: { id: commentId, likeCount: { gt: 0 } },
             data: { likeCount: { decrement: 1 } },
           }),
@@ -50,9 +50,9 @@ export const route = apiRoute('/api/rmharks/$id/comment/$commentId/like', {
           return Response.json({ error: 'Not found' }, { status: 404 });
         }
         // Add the like and bump the comment's denormalized tally atomically.
-        await prisma.$transaction([
-          prisma.rMHarkCommentLike.create({ data: { commentId, userId } }),
-          prisma.rMHarkComment.update({
+        await db.$transaction([
+          db.rMHarkCommentLike.create({ data: { commentId, userId } }),
+          db.rMHarkComment.update({
             where: { id: commentId },
             data: { likeCount: { increment: 1 } },
           }),

@@ -31,7 +31,7 @@
 
 import OpenAI from 'openai';
 import { AppError } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { timedAiFetch } from './timed-fetch.server';
 import type { VibeLedgerTask } from './vibe-tasks';
 import {
@@ -352,7 +352,7 @@ async function meter(row: {
   ok: boolean;
 }): Promise<void> {
   try {
-    await prisma.aiUsage.create({
+    await db.aiUsage.create({
       data: {
         userId: row.userId ?? null,
         task: row.task,

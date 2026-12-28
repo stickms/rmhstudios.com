@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { albumAssetUrl } from '@/lib/storage/keys';
 import { logAdminAction } from '@/lib/admin-audit.server';
@@ -62,7 +62,7 @@ export const route = apiRoute('/api/admin/albums/$id/slides', {
       );
     }
 
-    const album = await prisma.album.findUnique({
+    const album = await db.album.findUnique({
       where: { id: params.id },
       select: { id: true },
     });

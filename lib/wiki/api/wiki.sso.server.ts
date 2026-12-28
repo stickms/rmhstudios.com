@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { signWikiPass, wikiLoginKey, wikiPublicUrl } from '@/lib/wiki/sso.server';
 import { wikiSsoQuery } from '@/lib/wiki/wiki-schema';
 import { wikiSsoApi } from '@/lib/wiki/wiki.contract';
@@ -32,7 +32,7 @@ export const route = apiRoute('/api/wiki/sso', {
       const back = `/api/wiki/sso?state=${query.state}`;
       if (!userId) return redirect(`/login?callbackURL=${encodeURIComponent(back)}`);
 
-      const user = await prisma.user.findUnique({
+      const user = await db.user.findUnique({
         where: { id: userId },
         select: { id: true, handle: true, username: true, isAdmin: true, bannedUntil: true },
       });

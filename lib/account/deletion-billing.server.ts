@@ -28,7 +28,7 @@
  *
  * With Stripe unconfigured every step logs and returns. No Stripe key or id is ever logged.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
 import { getStripeClient, stripeConfigured } from '@/lib/billing/stripe-client.server';
@@ -97,7 +97,7 @@ interface MemberBilling {
 }
 
 async function readMember(userId: string): Promise<MemberBilling | null> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     select: { deletionScheduledAt: true, stripeCustomerId: true, banReason: true },
   });
@@ -111,7 +111,7 @@ async function readMember(userId: string): Promise<MemberBilling | null> {
 
 /** Every Stripe subscription id that may belong to the member: the rows the plugin wrote, and Stripe's own list. */
 async function holdCreatedAt(userId: string): Promise<Date | null> {
-  const hold = await prisma.deletionHold.findUnique({ where: { userId }, select: { createdAt: true } });
+  const hold = await db.deletionHold.findUnique({ where: { userId }, select: { createdAt: true } });
   return hold?.createdAt instanceof Date ? hold.createdAt : null;
 }
 
@@ -120,7 +120,7 @@ async function candidateSubscriptions(
   userId: string,
   customerId: string | null,
 ): Promise<BillingSubscription[]> {
-  const rows = await prisma.subscription.findMany({
+  const rows = await db.subscription.findMany({
     where: { referenceId: userId, stripeSubscriptionId: { not: null } },
     select: { stripeSubscriptionId: true },
   });
@@ -172,7 +172,7 @@ export async function stopBilling(userId: string, stripe: BillingStripe = defaul
   // and the hold write then still leaves a hold the withdrawal keeps and a marker its resume matches.
   let createdAt = await holdCreatedAt(userId);
   if (!createdAt && toFlip.length > 0) {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await lockKey(tx, `deletion-hold:${userId}`);
       await tx.deletionHold.upsert({
         where: { userId },
@@ -208,7 +208,7 @@ export async function stopBilling(userId: string, stripe: BillingStripe = defaul
   }
 
   if (flipped.length > 0) {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await lockKey(tx, `deletion-hold:${userId}`);
       const existing = await tx.deletionHold.findUnique({ where: { userId } });
       // The hold may be gone (the request was withdrawn while the calls were in flight): it is recreated so the
@@ -282,7 +282,7 @@ export async function resumeBilling(
   // The handled ids always leave the hold; the hold itself goes only after a clean run, because a marked
   // subscription that failed is not in the id list and the hold is what makes the retry (and the sweep) find it.
   if (handled.length > 0 || failures === 0) {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await lockKey(tx, `deletion-hold:${userId}`);
       const hold = await tx.deletionHold.findUnique({ where: { userId } });
       if (!hold) return;
@@ -308,7 +308,7 @@ export async function resumeBilling(
 
 /** Stamp the hold's done-stamp unconditionally (a no-op when there is no hold): Stripe unconfigured. */
 async function stampSynced(userId: string): Promise<void> {
-  await prisma.deletionHold.updateMany({ where: { userId }, data: { billingSyncedAt: new Date() } });
+  await db.deletionHold.updateMany({ where: { userId }, data: { billingSyncedAt: new Date() } });
 }
 
 /**
@@ -319,7 +319,7 @@ async function stampSynced(userId: string): Promise<void> {
  * choice and takes the stamp back. Resolves to false when it took it back (the caller queues another run).
  */
 async function stampIfStill(userId: string, wasScheduled: boolean): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `deletion-hold:${userId}`);
     const { count } = await tx.deletionHold.updateMany({ where: { userId }, data: { billingSyncedAt: new Date() } });
     if (count === 0) return true;
@@ -358,7 +358,7 @@ export async function syncBilling(
   } else {
     // No hold means no request was ever recorded (or the resume already finished): nothing to undo, no Stripe call.
     // A hold with an empty id list still resumes: a stop that crashed before recording left only the marker.
-    const hold = await prisma.deletionHold.findUnique({ where: { userId } });
+    const hold = await db.deletionHold.findUnique({ where: { userId } });
     if (!hold) return 'skipped';
     const ids = Array.isArray(hold.subscriptionIds) ? hold.subscriptionIds : [];
     await resumeBilling(userId, ids, stripe);

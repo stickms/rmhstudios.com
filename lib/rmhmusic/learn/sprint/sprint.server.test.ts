@@ -37,7 +37,7 @@ const h = vi.hoisted(() => {
     reports,
     clock,
     notify: vi.fn(async () => {}),
-    prisma: {
+    db: {
       musicSprintDaily: {
         createMany: vi.fn(
           async ({
@@ -193,8 +193,8 @@ const h = vi.hoisted(() => {
     },
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 vi.mock('@/lib/admin-review.server', () => ({
   notifyAdminsOfReview: h.notify,
@@ -396,7 +396,7 @@ describe('saveSprintDaily — the [Auto] review of a perfect, fast run', () => {
   });
 
   it('a failed report never blocks the save, and an unranked run is never reported', async () => {
-    h.prisma.contentReport.create.mockRejectedValueOnce(new Error('db down'));
+    h.db.contentReport.create.mockRejectedValueOnce(new Error('db down'));
     await expect(playedFor('u1', 2, run(320))).resolves.toBe('saved');
     await expect(saveSprintDaily('u2', '2026-11-15', run(320), NOW)).resolves.toBe('saved');
     expect(row('u2')?.ranked).toBe(false);

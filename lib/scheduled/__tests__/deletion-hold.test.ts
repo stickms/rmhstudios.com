@@ -20,8 +20,8 @@ const h = vi.hoisted(() => ({
   due: [] as Array<Record<string, unknown>>,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: { findUnique: vi.fn(async () => ({ deletionScheduledAt: h.deletionScheduledAt })) },
     scheduledPost: { findUnique: vi.fn(async () => ({ publishedId: null })) },
     $transaction: vi.fn(async () => {

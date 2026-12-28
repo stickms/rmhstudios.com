@@ -48,9 +48,9 @@ function findMany({ where, orderBy, take }: { where: Row; orderBy?: Row[]; take?
   }));
 }
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
-  return { prisma: shapeChecked({ profileLink: { findMany: async (args: never) => findMany(args) } }) };
+  return { db: shapeChecked({ profileLink: { findMany: async (args: never) => findMany(args) } }) };
 });
 vi.mock('@/lib/api/handler.server', () => ({
   defineHandler: (options: Row, fn: unknown) => {

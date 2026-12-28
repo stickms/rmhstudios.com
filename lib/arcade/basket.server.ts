@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { plausibleRun } from '@/lib/arcade/validate';
 import { utcDayKey } from '@/lib/arcade/seeded';
 import { BASKET_GAME, basketFor } from '@/lib/arcade/basket';
@@ -12,7 +12,7 @@ const where = (userId: string, day: string) => ({
 export const getBasketBoard = (day: string) => board('basket', BASKET_GAME, day, 25);
 
 export const getMyBasket = (userId: string, day: string) =>
-  prisma.arcadeSeedRun.findUnique({
+  db.arcadeSeedRun.findUnique({
     where: where(userId, day),
     select: { score: true, detail: true, startedAt: true, finishedAt: true },
   });
@@ -20,7 +20,7 @@ export const getMyBasket = (userId: string, day: string) =>
 /** Claim today's one counted attempt. `counted: false` = already used (practice run). */
 export async function startBasket(userId: string): Promise<{ counted: boolean }> {
   try {
-    await prisma.arcadeSeedRun.create({
+    await db.arcadeSeedRun.create({
       data: { kind: 'basket', gameId: BASKET_GAME, seedKey: utcDayKey(), userId },
     });
     return { counted: true };
@@ -50,7 +50,7 @@ export async function finishBasket(
   // An assisted run (P7) is stored, never ranked: `score` stays null, which every board query filters
   // out. The claim is peeked, not consumed, so the personal-score submit reaches the same answer.
   const assisted = await consumeAssistRun(userId, BASKET_GAME, { keepClaim: true });
-  const claimed = await prisma.arcadeSeedRun.updateMany({
+  const claimed = await db.arcadeSeedRun.updateMany({
     where: { kind: 'basket', gameId: BASKET_GAME, seedKey: day, userId, finishedAt: null },
     data: assisted
       ? { score: null, detail: assistedDetail(detail, score), finishedAt: new Date() }

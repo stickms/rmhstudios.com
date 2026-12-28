@@ -10,7 +10,7 @@
  * - `blockedRiderFilter`: the `where` fragment that keeps a blocked rider's request out of a driver's list.
  */
 import { withinRideReportWindow } from '@/lib/rideshare/report-window';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { ERROR_CODES, refusalBody, type ErrorCode } from '@/lib/errors/codes';
 import type { RefusalParams } from '@/lib/errors/codes';
@@ -87,7 +87,7 @@ export async function rideReportAuthor(
   reporterId: string,
   now: Date = new Date(),
 ): Promise<string | null> {
-  const ride = await prisma.ride.findUnique({
+  const ride = await db.ride.findUnique({
     where: { id: rideId },
     select: { riderId: true, driverId: true, acceptedAt: true, completedAt: true, cancelledAt: true },
   });
@@ -158,7 +158,7 @@ export function formatRidePreview(ride: {
 export async function ridePreview(ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (ids.length === 0) return out;
-  const rows = await prisma.ride.findMany({
+  const rows = await db.ride.findMany({
     where: { id: { in: [...ids] } },
     select: {
       id: true,

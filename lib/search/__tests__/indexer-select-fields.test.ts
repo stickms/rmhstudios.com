@@ -17,7 +17,7 @@ const modelFields = (): Map<string, Set<string>> =>
 
 describe('search indexer select fields', () => {
   const models = modelFields();
-  const blocks = [...indexer.matchAll(/prisma\.(\w+)\.findMany\(\{[\s\S]*?select: \{([^}]*)\}/g)];
+  const blocks = [...indexer.matchAll(/db\.(\w+)\.findMany\(\{[\s\S]*?select: \{([^}]*)\}/g)];
 
   it('finds the five row-backed per-kind selects (games and apps are a static catalog)', () => {
     expect(blocks.length).toBeGreaterThanOrEqual(5);
@@ -27,7 +27,7 @@ describe('search indexer select fields', () => {
     '%s selects only fields that exist',
     (delegate, sel) => {
       const fields = models.get(delegate.toLowerCase());
-      expect(fields, `no model for prisma.${delegate}`).toBeDefined();
+      expect(fields, `no model for db.${delegate}`).toBeDefined();
       const keys = [...sel.matchAll(/(\w+):\s*true/g)].map((k) => k[1]!);
       expect(keys.length).toBeGreaterThan(0);
       for (const k of keys) expect(fields!.has(k), `${delegate}.${k} is not a field`).toBe(true);

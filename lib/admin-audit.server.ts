@@ -3,7 +3,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Record an admin action. Best-effort — never throws into the caller. */
 export async function logAdminAction(
@@ -12,7 +12,7 @@ export async function logAdminAction(
   opts: { targetType?: string; targetId?: string; detail?: string } = {}
 ): Promise<void> {
   try {
-    await prisma.adminAuditLog.create({
+    await db.adminAuditLog.create({
       data: {
         adminId,
         action: action.slice(0, 64),
@@ -50,7 +50,7 @@ export async function recordAdminActionIn(
 
 /** Returns the active ban for a user (if currently banned), else null. */
 export async function getActiveBan(userId: string): Promise<{ until: Date | null; reason: string | null } | null> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     select: { bannedUntil: true, banReason: true },
   });

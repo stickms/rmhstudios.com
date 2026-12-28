@@ -1,5 +1,5 @@
 /**
- * s05-02 background jobs console, through the real endpoint wrapper with pg-boss and Prisma stood in
+ * s05-02 background jobs console, through the real endpoint wrapper with pg-boss and the database stood in
  * for: non-admins are refused on every endpoint, an unknown queue is 404, retry passes exactly the
  * parsed ids to pg-boss and is audited, more than 100 ids is 400, delete only reaches failed or
  * cancelled jobs, the raw queries name pg-boss's real tables and columns, and a job's data is
@@ -59,8 +59,8 @@ vi.mock('@/lib/jobs/boss.server', () => ({
   PGBOSS_SCHEMA: 'pgboss',
   getBoss: vi.fn(async () => h.boss),
 }));
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     $queryRaw: vi.fn(async (q: Db.Sql) => {
       h.raw.push(renderSql(q));
       return h.rawRows;
@@ -76,9 +76,9 @@ vi.mock('@/lib/prisma.server', () => {
     bulkOperation: { count: vi.fn(async () => 0), findMany: vi.fn(async () => []) },
     moderationSweep: { count: vi.fn(async () => 0), findMany: vi.fn(async () => []) },
     // The transaction hands the same mock back as `tx`.
-    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(db),
   };
-  return { prisma };
+  return { db };
 });
 
 const ID1 = '11111111-1111-4111-8111-111111111111';
@@ -434,7 +434,7 @@ describe('s05-02 admin jobs: actions', () => {
     const audit = await import('@/lib/admin-audit.server');
     vi.mocked(audit.recordAdminActionIn).mockRejectedValueOnce(new Error('audit down'));
     const r = await call('actions', 'POST', { queue: 'digest.send' }, { body: { action: 'cancel', ids: ID1 } });
-    // The error propagates out of the transaction (so Prisma rolls the cancel back): no 2xx.
+    // The error propagates out of the transaction (so the query layer rolls the cancel back): no 2xx.
     expect(r.status).toBeGreaterThanOrEqual(500);
   });
 
@@ -493,7 +493,7 @@ describe('s05-02 admin jobs: raw SQL names pg-boss tables and columns', () => {
     expect(sql).toContain('LIMIT');
     expect(sql).not.toContain('count(');
     expect(values).toEqual(['digest.send', 'failed', 51]);
-    // Not the Prisma-cased names.
+    // Not the database-cased names.
     expect(sql).not.toMatch(/"createdOn"|"retryCount"|"startedOn"/);
   });
 

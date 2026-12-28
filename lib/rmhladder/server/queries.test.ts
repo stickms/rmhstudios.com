@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- fake-prisma harness file */
+/* eslint-disable @typescript-eslint/no-explicit-any -- fake-db harness file */
 import { describe, expect, it } from 'vitest';
 import {
   listJobs,
@@ -16,8 +16,8 @@ import {
 type AnyRow = Record<string, any>;
 type FakeArgs = any;
 
-/** Fake Prisma implementing only the shapes used by queries.ts (returned as any). */
-function makeFakePrisma() {
+/** Fake database implementing only the shapes used by queries.ts (returned as any). */
+function makeFakeDb() {
   const companies = new Map<string, AnyRow>();
   const jobs = new Map<string, AnyRow>();
   const verifications: AnyRow[] = [];
@@ -238,7 +238,7 @@ function makeFakePrisma() {
             : rows.filter((s) => s.status === where.status);
         }
         if (where?.OR) {
-          // Supports the real-prisma stale shape: OR [{lastSuccessAt: null}, {lastSuccessAt: {lt}}]
+          // Supports the real-db stale shape: OR [{lastSuccessAt: null}, {lastSuccessAt: {lt}}]
           const orClauses = where.OR as AnyRow[];
           rows = rows.filter((s) =>
             orClauses.some((clause) => {
@@ -386,8 +386,8 @@ function makeFakePrisma() {
 describe('queries.ts', () => {
   describe('listJobs', () => {
     it('filters by preset: new (7 days)', async () => {
-      const prisma = makeFakePrisma();
-      const c1 = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const c1 = (await db.ladderCompany.create({
         data: {
           name: 'TestCo',
           normalizedName: 'testco',
@@ -400,7 +400,7 @@ describe('queries.ts', () => {
       const old = new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000);
       const fresh = new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000);
 
-      prisma._state.jobs.set('old', {
+      db._state.jobs.set('old', {
         id: 'old',
         companyId: c1.id,
         title: 'Job',
@@ -411,7 +411,7 @@ describe('queries.ts', () => {
         remoteStatus: 'onsite',
         relevanceScoreBase: 50,
       });
-      prisma._state.jobs.set('fresh', {
+      db._state.jobs.set('fresh', {
         id: 'fresh',
         companyId: c1.id,
         title: 'Job',
@@ -422,7 +422,7 @@ describe('queries.ts', () => {
         relevanceScoreBase: 50,
       });
 
-      const result = await listJobs(prisma, 'user1', {
+      const result = await listJobs(db, 'user1', {
         preset: 'new',
       });
       expect(result.rows.length).toBe(1);
@@ -430,8 +430,8 @@ describe('queries.ts', () => {
     });
 
     it('excludes non-US by default, includes with includeNonUS', async () => {
-      const prisma = makeFakePrisma();
-      const c1 = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const c1 = (await db.ladderCompany.create({
         data: {
           name: 'TestCo',
           normalizedName: 'testco',
@@ -443,7 +443,7 @@ describe('queries.ts', () => {
 
       const jobId1 = 'job-us',
         jobId2 = 'job-non-us';
-      prisma._state.jobs.set(jobId1, {
+      db._state.jobs.set(jobId1, {
         id: jobId1,
         companyId: c1.id,
         title: 'US Job',
@@ -454,7 +454,7 @@ describe('queries.ts', () => {
         relevanceScoreBase: 50,
       });
       // Realistic: pipeline sets non-US rows to status 'unknown' (see process-source mapJobStatus)
-      prisma._state.jobs.set(jobId2, {
+      db._state.jobs.set(jobId2, {
         id: jobId2,
         companyId: c1.id,
         title: 'Non-US Job',
@@ -465,7 +465,7 @@ describe('queries.ts', () => {
         relevanceScoreBase: 50,
       });
 
-      prisma._state.verifications.push(
+      db._state.verifications.push(
         {
           id: 'v1',
           jobId: jobId1,
@@ -483,20 +483,20 @@ describe('queries.ts', () => {
       );
 
       // Default: only 'active' → non-US job not fetched at all
-      const resultDefault = await listJobs(prisma, 'user1', {});
+      const resultDefault = await listJobs(db, 'user1', {});
       expect(resultDefault.rows.length).toBe(1);
       expect(resultDefault.rows[0].id).toBe(jobId1);
 
       // includeNonUS: fetches { in: ['active', 'unknown'] } → both visible
-      const resultInclude = await listJobs(prisma, 'user1', {
+      const resultInclude = await listJobs(db, 'user1', {
         includeNonUS: true,
       });
       expect(resultInclude.rows.length).toBe(2);
     });
 
     it('filters by preset: finance (company industry)', async () => {
-      const prisma = makeFakePrisma();
-      const fin = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const fin = (await db.ladderCompany.create({
         data: {
           name: 'BankCo',
           normalizedName: 'bankco',
@@ -504,7 +504,7 @@ describe('queries.ts', () => {
           firmType: 'bank',
         },
       })) as AnyRow;
-      const tech = (await prisma.ladderCompany.create({
+      const tech = (await db.ladderCompany.create({
         data: {
           name: 'TechCo',
           normalizedName: 'techco',
@@ -512,7 +512,7 @@ describe('queries.ts', () => {
           firmType: 'technology',
         },
       })) as AnyRow;
-      prisma._state.jobs.set('finjob', {
+      db._state.jobs.set('finjob', {
         id: 'finjob',
         companyId: fin.id,
         title: 'IB Analyst',
@@ -522,7 +522,7 @@ describe('queries.ts', () => {
         remoteStatus: 'onsite',
         relevanceScoreBase: 50,
       });
-      prisma._state.jobs.set('techjob', {
+      db._state.jobs.set('techjob', {
         id: 'techjob',
         companyId: tech.id,
         title: 'SWE Intern',
@@ -533,22 +533,22 @@ describe('queries.ts', () => {
         relevanceScoreBase: 50,
       });
 
-      const result = await listJobs(prisma, 'user1', {
+      const result = await listJobs(db, 'user1', {
         preset: 'finance',
       });
       expect(result.rows.map((r) => r.id)).toEqual(['finjob']);
     });
 
     it('searches company, location, role family, and summary as well as title', async () => {
-      const prisma = makeFakePrisma();
-      const company = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const company = (await db.ladderCompany.create({
         data: {
           name: 'Acme Capital',
           normalizedName: 'acme capital',
           priorityLevel: 3,
         },
       })) as AnyRow;
-      prisma._state.jobs.set('searchable', {
+      db._state.jobs.set('searchable', {
         id: 'searchable',
         companyId: company.id,
         title: 'Analyst',
@@ -562,7 +562,7 @@ describe('queries.ts', () => {
       });
 
       await expect(
-        listJobs(prisma, 'user1', {
+        listJobs(db, 'user1', {
           q: 'Capital',
         }),
       ).resolves.toMatchObject({
@@ -573,7 +573,7 @@ describe('queries.ts', () => {
         ],
       });
       await expect(
-        listJobs(prisma, 'user1', {
+        listJobs(db, 'user1', {
           q: 'Boston',
         }),
       ).resolves.toMatchObject({
@@ -584,7 +584,7 @@ describe('queries.ts', () => {
         ],
       });
       await expect(
-        listJobs(prisma, 'user1', {
+        listJobs(db, 'user1', {
           q: 'Research',
         }),
       ).resolves.toMatchObject({
@@ -597,8 +597,8 @@ describe('queries.ts', () => {
     });
 
     it('excludes rows matching a user block keyword', async () => {
-      const prisma = makeFakePrisma();
-      const c1 = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const c1 = (await db.ladderCompany.create({
         data: {
           name: 'TestCo',
           normalizedName: 'testco',
@@ -606,7 +606,7 @@ describe('queries.ts', () => {
           firmType: 'bank',
         },
       })) as AnyRow;
-      prisma._state.jobs.set('ok', {
+      db._state.jobs.set('ok', {
         id: 'ok',
         companyId: c1.id,
         title: 'Finance Analyst',
@@ -616,7 +616,7 @@ describe('queries.ts', () => {
         remoteStatus: 'onsite',
         relevanceScoreBase: 50,
       });
-      prisma._state.jobs.set('blocked', {
+      db._state.jobs.set('blocked', {
         id: 'blocked',
         companyId: c1.id,
         title: 'Crypto Trading Analyst',
@@ -626,7 +626,7 @@ describe('queries.ts', () => {
         remoteStatus: 'onsite',
         relevanceScoreBase: 90,
       });
-      prisma._state.keywords.push({
+      db._state.keywords.push({
         id: 'k1',
         userId: 'user1',
         keyword: 'crypto',
@@ -634,13 +634,13 @@ describe('queries.ts', () => {
         type: 'block',
       });
 
-      const result = await listJobs(prisma, 'user1', {});
+      const result = await listJobs(db, 'user1', {});
       expect(result.rows.map((r) => r.id)).toEqual(['ok']);
     });
 
     it('boost keyword flips relevance ordering', async () => {
-      const prisma = makeFakePrisma();
-      const c1 = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const c1 = (await db.ladderCompany.create({
         data: {
           name: 'TestCo',
           normalizedName: 'testco',
@@ -649,7 +649,7 @@ describe('queries.ts', () => {
           priorityLevel: 3,
         },
       })) as AnyRow;
-      prisma._state.jobs.set('higherBase', {
+      db._state.jobs.set('higherBase', {
         id: 'higherBase',
         companyId: c1.id,
         title: 'Operations Analyst',
@@ -659,7 +659,7 @@ describe('queries.ts', () => {
         remoteStatus: 'onsite',
         relevanceScoreBase: 60,
       });
-      prisma._state.jobs.set('boosted', {
+      db._state.jobs.set('boosted', {
         id: 'boosted',
         companyId: c1.id,
         title: 'Equity Research Analyst',
@@ -669,7 +669,7 @@ describe('queries.ts', () => {
         remoteStatus: 'onsite',
         relevanceScoreBase: 55,
       });
-      prisma._state.keywords.push({
+      db._state.keywords.push({
         id: 'k1',
         userId: 'user1',
         keyword: 'equity research',
@@ -677,14 +677,14 @@ describe('queries.ts', () => {
         type: 'boost',
       });
 
-      const result = await listJobs(prisma, 'user1', {});
+      const result = await listJobs(db, 'user1', {});
       expect(result.rows.map((r) => r.id)).toEqual(['boosted', 'higherBase']);
       expect(result.rows[0].finalRelevance).toBe(75);
     });
 
     it('orders the complete eligible candidate set by final relevance', async () => {
-      const prisma = makeFakePrisma();
-      const c1 = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const c1 = (await db.ladderCompany.create({
         data: {
           name: 'TestCo',
           normalizedName: 'testco',
@@ -698,7 +698,7 @@ describe('queries.ts', () => {
         ['mid', 50],
         ['high', 90],
       ] as [string, number][]) {
-        prisma._state.jobs.set(id, {
+        db._state.jobs.set(id, {
           id,
           companyId: c1.id,
           title: `Job ${id}`,
@@ -710,7 +710,7 @@ describe('queries.ts', () => {
         });
       }
       // Direct fake call: orderBy desc + take 2 should return the two highest base scores
-      const top2 = (await prisma.ladderJob.findMany({
+      const top2 = (await db.ladderJob.findMany({
         where: {
           status: 'active',
         },
@@ -724,13 +724,13 @@ describe('queries.ts', () => {
       })) as AnyRow[];
       expect(top2.map((j) => j.id)).toEqual(['high', 'mid']);
       // listJobs returns final-relevance-desc (base scores are the only differentiator here)
-      const result = await listJobs(prisma, 'user1', {});
+      const result = await listJobs(db, 'user1', {});
       expect(result.rows.map((r) => r.id)).toEqual(['high', 'mid', 'low']);
     });
 
     it('paginates with cursor', async () => {
-      const prisma = makeFakePrisma();
-      const c1 = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const c1 = (await db.ladderCompany.create({
         data: {
           name: 'TestCo',
           normalizedName: 'testco',
@@ -740,7 +740,7 @@ describe('queries.ts', () => {
       })) as AnyRow;
 
       for (let i = 0; i < 5; i++) {
-        prisma._state.jobs.set(`job${i}`, {
+        db._state.jobs.set(`job${i}`, {
           id: `job${i}`,
           companyId: c1.id,
           title: `Job ${i}`,
@@ -752,13 +752,13 @@ describe('queries.ts', () => {
         });
       }
 
-      const result1 = await listJobs(prisma, 'user1', {
+      const result1 = await listJobs(db, 'user1', {
         take: 2,
       });
       expect(result1.rows.length).toBe(2);
       expect(result1.nextCursor).not.toBeNull();
 
-      const result2 = await listJobs(prisma, 'user1', {
+      const result2 = await listJobs(db, 'user1', {
         take: 2,
         cursor: result1.nextCursor!,
       });
@@ -766,15 +766,15 @@ describe('queries.ts', () => {
     });
 
     it('supports public browsing without loading user actions', async () => {
-      const prisma = makeFakePrisma();
-      const company = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const company = (await db.ladderCompany.create({
         data: {
           name: 'Public Co',
           normalizedName: 'public co',
           priorityLevel: 3,
         },
       })) as AnyRow;
-      prisma._state.jobs.set('public-job', {
+      db._state.jobs.set('public-job', {
         id: 'public-job',
         companyId: company.id,
         title: 'New Grad Engineer',
@@ -785,21 +785,21 @@ describe('queries.ts', () => {
         relevanceScoreBase: 80,
       });
 
-      const result = await listJobs(prisma, null, {});
+      const result = await listJobs(db, null, {});
       expect(result.rows).toHaveLength(1);
       expect(result.rows[0].userAction).toBeNull();
     });
 
     it('excludes non-early-career and unverified roles from the public feed', async () => {
-      const prisma = makeFakePrisma();
-      const company = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const company = (await db.ladderCompany.create({
         data: {
           name: 'Public Co',
           normalizedName: 'public co',
           priorityLevel: 3,
         },
       })) as AnyRow;
-      prisma._state.jobs.set('senior', {
+      db._state.jobs.set('senior', {
         id: 'senior',
         companyId: company.id,
         title: 'Senior Engineer',
@@ -809,7 +809,7 @@ describe('queries.ts', () => {
         remoteStatus: 'onsite',
         relevanceScoreBase: 90,
       });
-      prisma._state.jobs.set('unverified', {
+      db._state.jobs.set('unverified', {
         id: 'unverified',
         companyId: company.id,
         title: 'Analyst',
@@ -819,27 +819,27 @@ describe('queries.ts', () => {
         remoteStatus: 'onsite',
         relevanceScoreBase: 90,
       });
-      prisma._state.verifications.push({
+      db._state.verifications.push({
         id: 'v-unverified',
         jobId: 'unverified',
         status: 'unverified',
         checkedAt: new Date(),
       });
 
-      const result = await listJobs(prisma, null, {});
+      const result = await listJobs(db, null, {});
       expect(result.rows).toEqual([]);
     });
 
     it('applies a signed-in user relevance threshold', async () => {
-      const prisma = makeFakePrisma();
-      const company = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const company = (await db.ladderCompany.create({
         data: {
           name: 'Threshold Co',
           normalizedName: 'threshold co',
           priorityLevel: 3,
         },
       })) as AnyRow;
-      await prisma.ladderUserPrefs.upsert({
+      await db.ladderUserPrefs.upsert({
         where: {
           userId: 'user1',
         },
@@ -851,7 +851,7 @@ describe('queries.ts', () => {
           relevanceThreshold: 70,
         },
       });
-      prisma._state.jobs.set('low', {
+      db._state.jobs.set('low', {
         id: 'low',
         companyId: company.id,
         title: 'Analyst',
@@ -862,20 +862,20 @@ describe('queries.ts', () => {
         relevanceScoreBase: 60,
       });
 
-      const result = await listJobs(prisma, 'user1', {});
+      const result = await listJobs(db, 'user1', {});
       expect(result.rows).toEqual([]);
     });
 
     it('keeps saved state separate from application status', async () => {
-      const prisma = makeFakePrisma();
-      const company = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const company = (await db.ladderCompany.create({
         data: {
           name: 'State Co',
           normalizedName: 'state co',
           priorityLevel: 3,
         },
       })) as AnyRow;
-      prisma._state.jobs.set('job-state', {
+      db._state.jobs.set('job-state', {
         id: 'job-state',
         companyId: company.id,
         title: 'Analyst',
@@ -885,18 +885,18 @@ describe('queries.ts', () => {
         remoteStatus: 'onsite',
         relevanceScoreBase: 80,
       });
-      prisma._state.jobActions.push({
+      db._state.jobActions.push({
         userId: 'user1',
         jobId: 'job-state',
         action: 'saved',
       });
-      prisma._state.applications.push({
+      db._state.applications.push({
         userId: 'user1',
         jobId: 'job-state',
         status: 'applied',
       });
 
-      const result = await listJobs(prisma, 'user1', {});
+      const result = await listJobs(db, 'user1', {});
       expect(result.rows[0].userAction).toBe('saved');
       expect(result.rows[0].applicationStatus).toBe('applied');
     });
@@ -904,8 +904,8 @@ describe('queries.ts', () => {
 
   describe('getJobDetail', () => {
     it('returns job with all verifications sorted desc by checkedAt', async () => {
-      const prisma = makeFakePrisma();
-      const c1 = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const c1 = (await db.ladderCompany.create({
         data: {
           name: 'TestCo',
           normalizedName: 'testco',
@@ -916,7 +916,7 @@ describe('queries.ts', () => {
       })) as AnyRow;
 
       const jobId = 'job1';
-      prisma._state.jobs.set(jobId, {
+      db._state.jobs.set(jobId, {
         id: jobId,
         companyId: c1.id,
         title: 'Test Job',
@@ -928,7 +928,7 @@ describe('queries.ts', () => {
       });
 
       const now = new Date();
-      prisma._state.verifications.push(
+      db._state.verifications.push(
         {
           id: 'v1',
           jobId,
@@ -945,20 +945,20 @@ describe('queries.ts', () => {
         },
       );
 
-      const result = await getJobDetail(prisma, 'user1', jobId);
+      const result = await getJobDetail(db, 'user1', jobId);
       expect(result?.verifications).toHaveLength(2);
       expect(result?.verifications?.[0].id).toBe('v2'); // latest first
     });
 
     it('does not expose inactive or unverified jobs on public permalinks', async () => {
-      const prisma = makeFakePrisma();
-      const company = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const company = (await db.ladderCompany.create({
         data: {
           name: 'Private Co',
           normalizedName: 'private co',
         },
       })) as AnyRow;
-      prisma._state.jobs.set('expired', {
+      db._state.jobs.set('expired', {
         id: 'expired',
         companyId: company.id,
         title: 'Old role',
@@ -967,7 +967,7 @@ describe('queries.ts', () => {
         discoveredAt: new Date(),
         relevanceScoreBase: 90,
       });
-      prisma._state.jobs.set('unclear', {
+      db._state.jobs.set('unclear', {
         id: 'unclear',
         companyId: company.id,
         title: 'Unclear role',
@@ -977,15 +977,15 @@ describe('queries.ts', () => {
         relevanceScoreBase: 90,
       });
 
-      await expect(getJobDetail(prisma, null, 'expired')).resolves.toBeNull();
-      await expect(getJobDetail(prisma, null, 'unclear')).resolves.toBeNull();
+      await expect(getJobDetail(db, null, 'expired')).resolves.toBeNull();
+      await expect(getJobDetail(db, null, 'unclear')).resolves.toBeNull();
     });
   });
 
   describe('getOverview', () => {
     it('counts new, verified, expiring, review tasks, saved, applied', async () => {
-      const prisma = makeFakePrisma();
-      const c1 = (await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      const c1 = (await db.ladderCompany.create({
         data: {
           name: 'TestCo',
           normalizedName: 'testco',
@@ -1001,7 +1001,7 @@ describe('queries.ts', () => {
       const tenDaysFromNow = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
 
       // New job
-      prisma._state.jobs.set('j1', {
+      db._state.jobs.set('j1', {
         id: 'j1',
         companyId: c1.id,
         title: 'Job',
@@ -1013,7 +1013,7 @@ describe('queries.ts', () => {
         relevanceScoreBase: 50,
       });
 
-      prisma._state.verifications.push({
+      db._state.verifications.push({
         id: 'v1',
         jobId: 'j1',
         status: 'verified_active',
@@ -1022,7 +1022,7 @@ describe('queries.ts', () => {
       });
 
       // Review task
-      prisma._state.reviewTasks.push({
+      db._state.reviewTasks.push({
         id: 't1',
         jobId: 'j1',
         sourceId: null,
@@ -1031,7 +1031,7 @@ describe('queries.ts', () => {
       });
 
       // Job action (saved)
-      prisma._state.jobActions.push({
+      db._state.jobActions.push({
         id: 'a1',
         userId: 'user1',
         jobId: 'j1',
@@ -1039,20 +1039,20 @@ describe('queries.ts', () => {
       });
 
       // Application (applied)
-      prisma._state.applications.push({
+      db._state.applications.push({
         id: 'ap1',
         userId: 'user1',
         jobId: 'j1',
         status: 'applied',
       });
-      prisma._state.applications.push({
+      db._state.applications.push({
         id: 'ap2',
         userId: 'user1',
         jobId: 'j1',
         status: 'planning',
       });
 
-      const result = await getOverview(prisma, 'user1', {
+      const result = await getOverview(db, 'user1', {
         includeAdminStats: true,
       });
       expect(result.newThisWeek).toBe(1);
@@ -1066,12 +1066,12 @@ describe('queries.ts', () => {
 
   describe('listStaleSources', () => {
     it('includes sources where lastSuccessAt is null or more than two scrape cycles old', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       const now = new Date();
       const sevenHoursAgo = new Date(now.getTime() - 7 * 60 * 60 * 1000);
       const nineHoursAgo = new Date(now.getTime() - 9 * 60 * 60 * 1000);
 
-      await prisma.ladderSource.create({
+      await db.ladderSource.create({
         data: {
           companyId: 'c1',
           platform: 'greenhouse',
@@ -1079,7 +1079,7 @@ describe('queries.ts', () => {
           lastSuccessAt: null,
         },
       });
-      await prisma.ladderSource.create({
+      await db.ladderSource.create({
         data: {
           companyId: 'c1',
           platform: 'lever',
@@ -1087,7 +1087,7 @@ describe('queries.ts', () => {
           lastSuccessAt: nineHoursAgo,
         },
       });
-      await prisma.ladderSource.create({
+      await db.ladderSource.create({
         data: {
           companyId: 'c1',
           platform: 'ashby',
@@ -1096,17 +1096,17 @@ describe('queries.ts', () => {
         },
       });
 
-      const result = await listStaleSources(prisma, now);
+      const result = await listStaleSources(db, now);
       expect(result.length).toBe(2); // null + 9h, not 7h
     });
 
     it('attaches company context for the health panel', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.companies.set('c1', {
+      const db = makeFakeDb();
+      db._state.companies.set('c1', {
         id: 'c1',
         name: 'Goldman Sachs',
       });
-      await prisma.ladderSource.create({
+      await db.ladderSource.create({
         data: {
           companyId: 'c1',
           platform: 'greenhouse',
@@ -1114,15 +1114,15 @@ describe('queries.ts', () => {
           lastSuccessAt: null,
         },
       });
-      const result = await listStaleSources(prisma, new Date());
+      const result = await listStaleSources(db, new Date());
       expect((result[0] as AnyRow).company?.name).toBe('Goldman Sachs');
     });
   });
 
   describe('getSettings', () => {
     it('creates default prefs on miss', async () => {
-      const prisma = makeFakePrisma();
-      const result = await getSettings(prisma, 'new-user');
+      const db = makeFakeDb();
+      const result = await getSettings(db, 'new-user');
       expect(result.prefs).toBeDefined();
       expect(result.prefs.userId).toBe('new-user');
       expect(result.keywords).toEqual([]);
@@ -1130,8 +1130,8 @@ describe('queries.ts', () => {
     });
 
     it('returns existing prefs + keywords + watchlist', async () => {
-      const prisma = makeFakePrisma();
-      await prisma.ladderUserPrefs.upsert({
+      const db = makeFakeDb();
+      await db.ladderUserPrefs.upsert({
         where: {
           userId: 'user1',
         },
@@ -1142,21 +1142,21 @@ describe('queries.ts', () => {
         },
         update: {},
       });
-      prisma._state.keywords.push({
+      db._state.keywords.push({
         id: 'k1',
         userId: 'user1',
         keyword: 'machine learning',
         weight: 15,
         type: 'boost',
       });
-      prisma._state.watchlist.push({
+      db._state.watchlist.push({
         id: 'w1',
         userId: 'user1',
         companyId: 'c1',
         priority: 1,
       });
 
-      const result = await getSettings(prisma, 'user1');
+      const result = await getSettings(db, 'user1');
       expect(result.prefs.relevanceThreshold).toBe(70);
       expect(result.keywords.length).toBe(1);
       expect(result.watchlistCompanyIds.length).toBe(1);
@@ -1165,14 +1165,14 @@ describe('queries.ts', () => {
 
   describe('listReviewTasks', () => {
     it('returns open tasks with job context by default', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.jobs.set('j1', {
+      const db = makeFakeDb();
+      db._state.jobs.set('j1', {
         id: 'j1',
         companyId: 'c1',
         title: 'Job',
         status: 'active',
       });
-      prisma._state.reviewTasks.push(
+      db._state.reviewTasks.push(
         {
           id: 't1',
           jobId: 'j1',
@@ -1186,7 +1186,7 @@ describe('queries.ts', () => {
           status: 'resolved',
         },
       );
-      const result = await listReviewTasks(prisma, {});
+      const result = await listReviewTasks(db, {});
       expect(result.map((t: AnyRow) => t.id)).toEqual(['t1']);
       expect((result[0] as AnyRow).job).toBeDefined();
     });
@@ -1194,8 +1194,8 @@ describe('queries.ts', () => {
 
   describe('listCompanies', () => {
     it('filters by name query and maps activeJobCount', async () => {
-      const prisma = makeFakePrisma();
-      await prisma.ladderCompany.create({
+      const db = makeFakeDb();
+      await db.ladderCompany.create({
         data: {
           name: 'Goldman Sachs',
           normalizedName: 'goldman sachs',
@@ -1203,7 +1203,7 @@ describe('queries.ts', () => {
           firmType: 'bulge_bracket',
         },
       });
-      await prisma.ladderCompany.create({
+      await db.ladderCompany.create({
         data: {
           name: 'Stripe',
           normalizedName: 'stripe',
@@ -1211,7 +1211,7 @@ describe('queries.ts', () => {
           firmType: 'technology',
         },
       });
-      const result = await listCompanies(prisma, {
+      const result = await listCompanies(db, {
         q: 'gold',
       });
       expect(result).toHaveLength(1);
@@ -1220,9 +1220,9 @@ describe('queries.ts', () => {
     });
 
     it('returns companies alphabetically by name', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       // Seed intentionally out of order
-      await prisma.ladderCompany.create({
+      await db.ladderCompany.create({
         data: {
           name: 'Stripe',
           normalizedName: 'stripe',
@@ -1230,7 +1230,7 @@ describe('queries.ts', () => {
           firmType: 'technology',
         },
       });
-      await prisma.ladderCompany.create({
+      await db.ladderCompany.create({
         data: {
           name: 'Apollo',
           normalizedName: 'apollo',
@@ -1238,7 +1238,7 @@ describe('queries.ts', () => {
           firmType: 'pe',
         },
       });
-      await prisma.ladderCompany.create({
+      await db.ladderCompany.create({
         data: {
           name: 'Morgan Stanley',
           normalizedName: 'morgan stanley',
@@ -1246,33 +1246,33 @@ describe('queries.ts', () => {
           firmType: 'bank',
         },
       });
-      const result = await listCompanies(prisma, {});
+      const result = await listCompanies(db, {});
       expect(result.map((c) => (c as AnyRow).name)).toEqual(['Apollo', 'Morgan Stanley', 'Stripe']);
     });
   });
 
   describe('listRuns', () => {
     it('returns runs newest-first with error rows attached', async () => {
-      const prisma = makeFakePrisma();
-      const r1 = (await prisma.ladderScrapeRun.create({
+      const db = makeFakeDb();
+      const r1 = (await db.ladderScrapeRun.create({
         data: {
           trigger: 'cron',
           startedAt: new Date(Date.now() - 1000),
         },
       })) as AnyRow;
-      await prisma.ladderScrapeRun.create({
+      await db.ladderScrapeRun.create({
         data: {
           trigger: 'manual',
           startedAt: new Date(),
         },
       });
-      prisma._state.sourceErrors.push({
+      db._state.sourceErrors.push({
         id: 'e1',
         runId: r1.id,
         errorClass: 'process',
         message: 'boom',
       });
-      const result = await listRuns(prisma, 10);
+      const result = await listRuns(db, 10);
       expect(result).toHaveLength(2);
       expect((result[1] as AnyRow).errors).toHaveLength(1);
     });
@@ -1280,18 +1280,18 @@ describe('queries.ts', () => {
 
   describe('listApplications', () => {
     it('returns user applications with job + company context', async () => {
-      const prisma = makeFakePrisma();
-      prisma._state.companies.set('c1', {
+      const db = makeFakeDb();
+      db._state.companies.set('c1', {
         id: 'c1',
         name: 'Stripe',
       });
-      prisma._state.jobs.set('j1', {
+      db._state.jobs.set('j1', {
         id: 'j1',
         companyId: 'c1',
         title: 'PM Intern',
         status: 'active',
       });
-      prisma._state.applications.push(
+      db._state.applications.push(
         {
           id: 'ap1',
           userId: 'user1',
@@ -1305,7 +1305,7 @@ describe('queries.ts', () => {
           status: 'applied',
         },
       );
-      const result = await listApplications(prisma, 'user1');
+      const result = await listApplications(db, 'user1');
       expect(result).toHaveLength(1);
       expect((result[0] as AnyRow).job?.company?.name).toBe('Stripe');
     });
@@ -1313,9 +1313,9 @@ describe('queries.ts', () => {
 
   describe('listAlerts', () => {
     it('returns the user alerts newest first', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       const now = Date.now();
-      prisma._state.alerts.push(
+      db._state.alerts.push(
         {
           id: 'al1',
           userId: 'user1',
@@ -1338,7 +1338,7 @@ describe('queries.ts', () => {
           createdAt: new Date(now),
         },
       );
-      const result = await listAlerts(prisma, 'user1');
+      const result = await listAlerts(db, 'user1');
       expect(result.map((a: AnyRow) => a.id)).toEqual(['al2', 'al1']);
     });
   });

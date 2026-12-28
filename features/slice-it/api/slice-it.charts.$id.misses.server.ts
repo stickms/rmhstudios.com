@@ -8,13 +8,13 @@
 
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getChartMissesApi } from '@features/slice-it/engine/charts.contract';
 import { chartMisses } from '@features/slice-it/engine/ops.server';
 
 export const route = apiRoute('/api/slice-it/charts/$id/misses', {
   GET: implement(getChartMissesApi, { rateLimit: 'read' }, async ({ userId, params }) => {
-    const chart = await prisma.chart.findUnique({
+    const chart = await db.chart.findUnique({
       where: { id: params.id },
       select: { id: true, authorId: true, chartHash: true, song: { select: { duration: true } } },
     });

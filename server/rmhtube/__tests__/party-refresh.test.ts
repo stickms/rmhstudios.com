@@ -5,9 +5,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const findMany = vi.fn();
-vi.mock('../prisma-client', () => ({
-  getPrismaClient: () => ({ rmhTubeRoom: { findMany } }),
-  disconnectPrisma: () => Promise.resolve(),
+vi.mock('../db-client', () => ({
+  getDb: () => ({ rmhTubeRoom: { findMany } }),
+  disconnectDb: () => Promise.resolve(),
 }));
 
 import { RoomManager } from '../room-manager';

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { apiAuthorSelect, parsePage, page, serializePublicPost } from '@/lib/api/serializers.server';
 import { isHiddenAccount } from '@/lib/api/v1/feeds.server';
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/api/v1/users/$handle/posts')({
           request,
           async ({ userId, json, error }) => {
             const handle = params.handle.replace(/^@/, '');
-            const user = await prisma.user.findUnique({
+            const user = await db.user.findUnique({
               where: { handle },
               select: { id: true, banReason: true, bannedUntil: true, deletionScheduledAt: true },
             });
@@ -33,7 +33,7 @@ export const Route = createFileRoute('/api/v1/users/$handle/posts')({
             }
 
             const { limit, cursor } = parsePage(new URL(request.url));
-            const posts = await prisma.rMHark.findMany({
+            const posts = await db.rMHark.findMany({
               where: {
                 userId: user.id,
                 deletedAt: null,

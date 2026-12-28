@@ -1,5 +1,5 @@
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { addDays, dayKeyInZone } from '@/lib/study/stats';
 import { audienceTag } from '@/lib/social/follow-events.server';
@@ -61,7 +61,7 @@ async function load(userId: string, range: AudienceRange, timeZone: string): Pro
   const engagementSince = new Date(now.getTime() - ENGAGEMENT_DAYS * DAY_MS);
 
   const [user, first, logged, engagementRows, mutualRows, recent] = await Promise.all([
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: {
         id: userId,
       },
@@ -69,7 +69,7 @@ async function load(userId: string, range: AudienceRange, timeZone: string): Pro
         followerCount: true,
       },
     }),
-    prisma.followEvent.findFirst({
+    db.followEvent.findFirst({
       where: {
         followingId: userId,
       },
@@ -80,14 +80,14 @@ async function load(userId: string, range: AudienceRange, timeZone: string): Pro
         createdAt: true,
       },
     }),
-    prisma.$queryRaw<DeltaRow[]>`
+    db.$queryRaw<DeltaRow[]>`
       SELECT to_char((("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}::text)::date, 'YYYY-MM-DD') AS day,
              (count(*) FILTER (WHERE kind = 'follow'))::int AS gained,
              (count(*) FILTER (WHERE kind <> 'follow'))::int AS lost
       FROM follow_event
       WHERE "followingId" = ${userId} AND "createdAt" >= ${since}
       GROUP BY 1`,
-    prisma.$queryRaw<EngagementRow[]>`
+    db.$queryRaw<EngagementRow[]>`
       SELECT extract(dow FROM t.at)::int AS dow, extract(hour FROM t.at)::int AS hour, count(*)::int AS n
       FROM (
         SELECT (e."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}::text AS at
@@ -103,12 +103,12 @@ async function load(userId: string, range: AudienceRange, timeZone: string): Pro
         WHERE p."userId" = ${userId} AND p."deletedAt" IS NULL AND e."userId" <> ${userId} AND e."createdAt" >= ${engagementSince}
       ) t
       GROUP BY 1, 2`,
-    prisma.$queryRaw<MutualRow[]>`
+    db.$queryRaw<MutualRow[]>`
       SELECT count(*)::int AS followers, count(b.id)::int AS mutual
       FROM follow f
       LEFT JOIN follow b ON b."followerId" = ${userId} AND b."followingId" = f."followerId"
       WHERE f."followingId" = ${userId}`,
-    prisma.follow.findMany({
+    db.follow.findMany({
       where: {
         followingId: userId,
         createdAt: {
@@ -144,14 +144,14 @@ async function load(userId: string, range: AudienceRange, timeZone: string): Pro
   // Before the log began only the surviving follows are known, so those days are gains only.
   const beforeLog = first ? Db.sql`AND "createdAt" < ${first.createdAt}` : Db.empty;
   const [legacy, followBacks] = await Promise.all([
-    prisma.$queryRaw<DeltaRow[]>`
+    db.$queryRaw<DeltaRow[]>`
       SELECT to_char((("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}::text)::date, 'YYYY-MM-DD') AS day,
              count(*)::int AS gained, 0 AS lost
       FROM follow
       WHERE "followingId" = ${userId} AND "createdAt" >= ${since} ${beforeLog}
       GROUP BY 1`,
     recent.length
-      ? prisma.follow.findMany({
+      ? db.follow.findMany({
           where: {
             followerId: userId,
             followingId: {

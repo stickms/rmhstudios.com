@@ -24,8 +24,8 @@ vi.mock('@/lib/auth', () => ({
   auth: { api: { getSession: async () => ({ user: { id: 'member' }, session: {} }) } },
 }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rankedChallenge: {
       findUnique: async () => ({ ...h.challenge }),
       updateMany: h.updateMany,

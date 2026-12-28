@@ -12,12 +12,12 @@
  * the admin kill switch is off (the default). Idles without DEEPSEEK_API_KEY or RMX_INTERNAL_SECRET.
  */
 import { orFallback } from '@/lib/errors/settle';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rmxSecret } from '@/lib/exchange/client.server';
 import { buildTradeSnapshot, underShareCap } from '@/lib/exchange/trade-share.server';
 import { HUMAN_TEXT_RULES, NEWS_HARD_LIMITS, chat, isRmharkAIConfigured } from '@/lib/rmhark-ai/generate.server';
 import { MAX_POST_CHARS, botPromptPersona, cleanGeneratedText, humanizeBotText } from '@/lib/rmhark-ai/persona';
-import { prismaTraderRepo, rmxBotExchange } from './repo.server';
+import { dbTraderRepo, rmxBotExchange } from './repo.server';
 import { newWindows, runPass, type RunnerLog } from './runner.server';
 import { designStrategies, mintTraderPersona, syncRoster, type PlannerDeps } from './planner.server';
 import { runPostTick, type PosterDeps } from './posts.server';
@@ -85,7 +85,7 @@ export async function registerExchangeBotJobs(boss: BossLike): Promise<void> {
   }
   const windows = newWindows();
   const now = () => Date.now();
-  const repo = prismaTraderRepo;
+  const repo = dbTraderRepo;
   const ex = rmxBotExchange;
   const planner: PlannerDeps = {
     repo,
@@ -109,7 +109,7 @@ export async function registerExchangeBotJobs(boss: BossLike): Promise<void> {
       build: (botId, ref) => buildTradeSnapshot(botId, ref),
       underCap: (botId) => underShareCap(botId),
       async insert(botId, content, card) {
-        const row = await prisma.rMHark.create({
+        const row = await db.rMHark.create({
           data: {
             userId: botId,
             content,
@@ -119,7 +119,7 @@ export async function registerExchangeBotJobs(boss: BossLike): Promise<void> {
           },
           select: { id: true },
         });
-        await prisma.user.update({ where: { id: botId }, data: { botLastPostAt: new Date() } });
+        await db.user.update({ where: { id: botId }, data: { botLastPostAt: new Date() } });
         return row.id;
       },
     },

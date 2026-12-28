@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@features/medschools/api/read.server', () => ({
   getCardData: vi.fn(async () => h.card),
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 
 const real = await vi.importActual<typeof import('@/lib/og/med-card.server')>('@/lib/og/med-card.server');
 vi.mock('@/lib/og/med-card.server', async (orig) => ({

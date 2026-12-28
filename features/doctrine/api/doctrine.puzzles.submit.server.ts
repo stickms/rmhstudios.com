@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import type { Db } from '@/lib/db';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { doctrinePuzzleSubmitBody } from '@features/doctrine/engine/puzzle-submit-schema';
 import { validateAnswer, calculateScore } from '@features/doctrine/engine/puzzle-engine';
 import { awardXp, updateStreak } from '@features/doctrine/engine/reputation';
@@ -20,7 +20,7 @@ export const route = apiRoute('/api/doctrine/puzzles/submit', {
         const { puzzleId, answer, timeMs, attempts } = body;
 
         // Fetch puzzle
-        const puzzle = await prisma.doctrinePuzzle.findUnique({
+        const puzzle = await db.doctrinePuzzle.findUnique({
           where: { id: puzzleId },
         });
 
@@ -38,7 +38,7 @@ export const route = apiRoute('/api/doctrine/puzzles/submit', {
 
         // Check Sahur exclusivity
         if (puzzle.isSahur) {
-          const user = await prisma.user.findUnique({
+          const user = await db.user.findUnique({
             where: { id: session.user.id },
             select: { doctrineTimezone: true },
           });
@@ -51,7 +51,7 @@ export const route = apiRoute('/api/doctrine/puzzles/submit', {
         }
 
         // Check duplicate
-        const existing = await prisma.doctrinePuzzleSubmission.findUnique({
+        const existing = await db.doctrinePuzzleSubmission.findUnique({
           where: { puzzleId_userId: { puzzleId, userId: session.user.id } },
         });
         if (existing) {
@@ -73,7 +73,7 @@ export const route = apiRoute('/api/doctrine/puzzles/submit', {
         const score = calculateScore(timeMs, attempts, puzzle.difficulty, correct);
 
         // Create submission
-        const submission = await prisma.doctrinePuzzleSubmission.create({
+        const submission = await db.doctrinePuzzleSubmission.create({
           data: {
             puzzleId,
             userId: session.user.id,
@@ -103,7 +103,7 @@ export const route = apiRoute('/api/doctrine/puzzles/submit', {
           }
 
           // Check if first solve
-          const solveCount = await prisma.doctrinePuzzleSubmission.count({
+          const solveCount = await db.doctrinePuzzleSubmission.count({
             where: { puzzleId, correct: true },
           });
           if (solveCount === 1) {

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { encodeFollowCursor, followCursorWhere, parseFollowCursor, FOLLOW_ORDER_BY } from '@/lib/api/follow-cursor';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { apiAuthorSelect, serializeAuthor, parsePage } from '@/lib/api/serializers.server';
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/api/v1/me/following')({
           request,
           async ({ userId, json }) => {
             const { limit, cursor } = parsePage(new URL(request.url));
-            const follows = await prisma.follow.findMany({
+            const follows = await db.follow.findMany({
               where: { followerId: userId, ...followCursorWhere(parseFollowCursor(cursor)) },
               orderBy: FOLLOW_ORDER_BY,
               take: limit,

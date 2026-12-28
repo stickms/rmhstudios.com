@@ -2,7 +2,7 @@ import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { toggleFollowApi } from '@/lib/profile/follow.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { toggleFollow } from '@/lib/social/engagement.server';
 
 export const route = apiRoute('/api/profile/$id/follow', {
@@ -11,7 +11,7 @@ export const route = apiRoute('/api/profile/$id/follow', {
     { rateLimit: { limit: 30, windowMs: 60_000, prefix: 'follow-toggle' } },
     async ({ params, session }) => {
       const { id: idOrHandle } = params;
-      const resolvedUser = await prisma.user.findUnique({
+      const resolvedUser = await db.user.findUnique({
         where: { handle: idOrHandle },
         select: { id: true },
       });

@@ -1,7 +1,7 @@
 /**
  * Bot-worker pacing, settings and pure decision logic (D3: ported from the Go
  * worker `internal/botworker`: types.go, settings.go and the pure parts of
- * worker.go). No Prisma, no I/O, safe anywhere; the jobs live in
+ * worker.go). No database, no I/O, safe anywhere; the jobs live in
  * `./bot-worker.server.ts`.
  *
  * Two layers of configuration, as before:

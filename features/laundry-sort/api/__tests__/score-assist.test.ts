@@ -27,8 +27,8 @@ vi.mock('@/lib/game/assist-run.server', () => ({
 }));
 vi.mock('@/lib/quests/engine.server', () => ({ recordGamePlay: h.recordGamePlay }));
 vi.mock('@/lib/game/results.server', () => ({ reportGameResult: h.reportGameResult }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     laundryPlayer: {
       findUnique: async () => h.player,
       update: async ({ data }: { data: Record<string, unknown> }) => {

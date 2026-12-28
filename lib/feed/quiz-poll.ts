@@ -1,5 +1,5 @@
 /**
- * Quiz polls (sprint 07 #19), the pure half: what a quiz may be, and who may see its answer. Client-safe: no Prisma,
+ * Quiz polls (sprint 07 #19), the pure half: what a quiz may be, and who may see its answer. Client-safe: no database,
  * no zod.
  *
  * A quiz is a single-choice poll with one correct option and an optional explanation, stored as

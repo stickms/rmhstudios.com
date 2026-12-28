@@ -21,7 +21,7 @@ const m = vi.hoisted(() => {
     $queryRaw: vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: m }));
+vi.mock('@/lib/db.server', () => ({ db: m }));
 
 import { activityQuery, arrivalsQuery, forecastQuery, listSchoolsQuery } from './read-schemas';
 import { getActivity, listSchools } from './read.server';

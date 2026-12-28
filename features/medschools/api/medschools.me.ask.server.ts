@@ -2,7 +2,7 @@ import { isAiConfigured } from '@/lib/ai/provider.server';
 import { implement } from '@/lib/api/implement.server';
 import { apiRoute } from '@/lib/api/route.server';
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { askMedQuestionApi, getMedAskStatusApi } from '@features/medschools/medschools.contract';
 import { READ_LIMIT } from './me-http.server';
 import { answerQuestion } from './qa/answer.server';
@@ -27,14 +27,25 @@ export const route = apiRoute('/api/medschools/me/ask', {
     thinkingAvailable: thinkingAvailable(),
     ...(await dailyStatus(userId, new Date(), { isAdmin })),
   })),
-  POST: implement(askMedQuestionApi, { rateLimit: ASK_LIMIT, rateLimitExemptAdmin: true, body: askBody }, async ({ userId, isAdmin, body, request }) => {
-    // A suspended account is refused, as it is for the wiki's "Edit with AI".
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
-    if (user?.bannedUntil && user.bannedUntil > new Date()) {
-      return Response.json({ error: 'suspended' }, { status: 403 });
-    }
-    // No key, no spend: refuse before any ledger read or budget check.
-    if (!isAiConfigured()) return Response.json({ ...refusalBody('AI_UNAVAILABLE') }, { status: 503 });
-    return answerQuestion({ userId, isAdmin, question: body.question, slug: body.slug, think: body.think === true, signal: request.signal });
-  }),
+  POST: implement(
+    askMedQuestionApi,
+    { rateLimit: ASK_LIMIT, rateLimitExemptAdmin: true, body: askBody },
+    async ({ userId, isAdmin, body, request }) => {
+      // A suspended account is refused, as it is for the wiki's "Edit with AI".
+      const user = await db.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
+      if (user?.bannedUntil && user.bannedUntil > new Date()) {
+        return Response.json({ error: 'suspended' }, { status: 403 });
+      }
+      // No key, no spend: refuse before any ledger read or budget check.
+      if (!isAiConfigured()) return Response.json({ ...refusalBody('AI_UNAVAILABLE') }, { status: 503 });
+      return answerQuestion({
+        userId,
+        isAdmin,
+        question: body.question,
+        slug: body.slug,
+        think: body.think === true,
+        signal: request.signal,
+      });
+    },
+  ),
 });

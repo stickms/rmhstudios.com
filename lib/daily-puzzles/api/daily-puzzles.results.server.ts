@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const VALID_MODES = [
   'lights-out',
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/daily-puzzles/results', {
             return Response.json({ error: 'Invalid date' }, { status: 400 });
           }
 
-          const entry = await prisma.dailyPuzzleScore.findUnique({
+          const entry = await db.dailyPuzzleScore.findUnique({
             where: {
               userId_gameMode_dateKey: {
                 userId: session.user.id,
@@ -91,7 +91,7 @@ export const route = apiRoute('/api/daily-puzzles/results', {
         }
 
         // All results for a game mode (last 30 days max)
-        const entries = await prisma.dailyPuzzleScore.findMany({
+        const entries = await db.dailyPuzzleScore.findMany({
           where: {
             userId: session.user.id,
             gameMode,

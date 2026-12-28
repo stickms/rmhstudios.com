@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { handleSchema } from '@/lib/handle-schema';
 
 export const route = apiRoute('/api/handle/check', {
@@ -18,7 +18,7 @@ export const route = apiRoute('/api/handle/check', {
       });
     }
 
-    const existing = await prisma.user.findUnique({
+    const existing = await db.user.findUnique({
       where: { handle },
       select: { id: true },
     });

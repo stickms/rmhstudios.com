@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { INTROSPECT_PROFILE } from './adapters/admit/queries';
 import { admitProfileSchemaOwed, loadAutoProfileFields, runAdmitProfileSchema } from './run-admit-profile-schema';
 import { ADMIT_GRAPHQL_PATH } from './sources';
-import { createFakeHost, createFakePrisma, gqlKey } from './test-support';
+import { createFakeHost, createFakeDb, gqlKey } from './test-support';
 
 const NOW = new Date('2026-12-02T03:00:00.000Z');
 const KEY = gqlKey(ADMIT_GRAPHQL_PATH, INTROSPECT_PROFILE.operationName, {});
@@ -29,11 +29,11 @@ const ok = JSON.stringify({
 const log = { info: () => {}, warn: () => {}, error: () => {} };
 
 function run(routes: Record<string, string | null>) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   const host = createFakeHost(routes);
   const go = () =>
     runAdmitProfileSchema(
-      { prisma: fake.prisma, host: host.host, shouldStop: () => false, log, now: () => NOW },
+      { db: fake.db, host: host.host, shouldStop: () => false, log, now: () => NOW },
       { trigger: 'MANUAL' },
     );
   return { fake, host, go };
@@ -75,26 +75,26 @@ describe('the discovered field list', () => {
     reason: null,
     auto,
   });
-  const seed = (fake: ReturnType<typeof createFakePrisma>, runs: Array<Record<string, unknown>>) => {
+  const seed = (fake: ReturnType<typeof createFakeDb>, runs: Array<Record<string, unknown>>) => {
     (fake.tables.medSourceRun ??= []).push(
       ...runs.map((r) => ({ source: 'ADMIT', job: 'admit-profile-schema', ...r })),
     );
   };
 
   it('is owed until one run finished OK, and the loader is empty until then', async () => {
-    const fake = createFakePrisma();
-    expect(await admitProfileSchemaOwed(fake.prisma)).toBe(true);
-    expect(await loadAutoProfileFields(fake.prisma)).toEqual([]);
+    const fake = createFakeDb();
+    expect(await admitProfileSchemaOwed(fake.db)).toBe(true);
+    expect(await loadAutoProfileFields(fake.db)).toEqual([]);
     seed(fake, [{ status: 'FAILED', startedAt: new Date('2026-12-01T00:00:00Z'), stats: {} }]);
-    expect(await admitProfileSchemaOwed(fake.prisma)).toBe(true);
+    expect(await admitProfileSchemaOwed(fake.db)).toBe(true);
     seed(fake, [
       { status: 'OK', startedAt: new Date('2026-12-02T00:00:00Z'), stats: { fields: [field('gpa', true)] } },
     ]);
-    expect(await admitProfileSchemaOwed(fake.prisma)).toBe(false);
+    expect(await admitProfileSchemaOwed(fake.db)).toBe(false);
   });
 
   it('returns only the auto fields of the newest OK run, re-checked against the identifier rules', async () => {
-    const fake = createFakePrisma();
+    const fake = createFakeDb();
     seed(fake, [
       { status: 'OK', startedAt: new Date('2026-12-01T00:00:00Z'), stats: { fields: [field('old_field', true)] } },
       {
@@ -111,6 +111,6 @@ describe('the discovered field list', () => {
         },
       },
     ]);
-    expect(await loadAutoProfileFields(fake.prisma)).toEqual(['gpa', 'mcat']);
+    expect(await loadAutoProfileFields(fake.db)).toEqual(['gpa', 'mcat']);
   });
 });

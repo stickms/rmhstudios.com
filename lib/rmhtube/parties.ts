@@ -1,5 +1,5 @@
 /**
- * Scheduled RMHTube watch parties — the pure rules (client-safe, no Prisma).
+ * Scheduled RMHTube watch parties — the pure rules (client-safe, no database).
  *
  * A party is an `RmhTubeRoom` row created ahead of time with `scheduledFor` set. This file holds what is
  * decided from numbers alone: the window a start time must fall in, when Join opens, which reminder is due,

@@ -3,7 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
 import { uploadBannerApi } from '@/lib/profile.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { validateImageBuffer } from '@features/slice-it/engine/upload-validation';
 import { putObject, s3Configured } from '@/lib/storage/s3.server';
 import { userBannerKey, userBannerUrl } from '@/lib/storage/keys';
@@ -92,7 +92,7 @@ export const route = apiRoute('/api/profile/banner', {
         return Response.json({ error: 'Banner image is too small.' }, { status: 400 });
       }
 
-      const existingProfile = await prisma.userProfile.findUnique({
+      const existingProfile = await db.userProfile.findUnique({
         where: { userId: session.user.id },
         select: { bannerUrl: true, bannerSizeBytes: true },
       });
@@ -112,7 +112,7 @@ export const route = apiRoute('/api/profile/banner', {
       // `bannerSizeBytes` counts both objects. The cap is checked against the stored
       // sizes, with this user's current banner taken out because it is being replaced.
       const storedBytes = rendition.buffer.length + source.buffer.length;
-      const { _sum } = await prisma.userProfile.aggregate({
+      const { _sum } = await db.userProfile.aggregate({
         _sum: { bannerSizeBytes: true },
       });
       const othersTotal = (_sum?.bannerSizeBytes ?? 0) - (existingProfile?.bannerSizeBytes ?? 0);
@@ -133,7 +133,7 @@ export const route = apiRoute('/api/profile/banner', {
       const bannerUrl = userBannerUrl(fileName);
       const bannerSizeBytes = rendition.buffer.length + (sourceKey ? source.buffer.length : 0);
 
-      await prisma.userProfile.upsert({
+      await db.userProfile.upsert({
         where: { userId: session.user.id },
         create: { userId: session.user.id, bannerUrl, bannerSizeBytes },
         update: { bannerUrl, bannerSizeBytes },
@@ -149,7 +149,7 @@ export const route = apiRoute('/api/profile/banner', {
   DELETE: defineHandler(
     { rateLimit: { policy: 'write', scope: 'user', prefix: 'mutation:profile/banner' } },
     async ({ session }) => {
-      const profile = await prisma.userProfile.findUnique({
+      const profile = await db.userProfile.findUnique({
         where: { userId: session.user.id },
         select: { bannerUrl: true },
       });
@@ -158,7 +158,7 @@ export const route = apiRoute('/api/profile/banner', {
       }
 
       await removeStoredBanner(profile.bannerUrl);
-      await prisma.userProfile.update({
+      await db.userProfile.update({
         where: { userId: session.user.id },
         data: { bannerUrl: null, bannerSizeBytes: null },
       });

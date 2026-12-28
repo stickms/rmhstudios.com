@@ -14,11 +14,11 @@ import { doUpdateApplicationSchema } from '@/lib/rmhladder/server-fn-schemas.ser
 import { CalendarDays, Download, GitPullRequestArrow, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
-import { listApplications, type QueriesPrisma } from '@/lib/rmhladder/server/queries';
+import { db } from '@/lib/db.server';
+import { listApplications, type QueriesDb } from '@/lib/rmhladder/server/queries';
 import {
   updateApplication,
-  type ActionsPrisma,
+  type ActionsDb,
   type ApplicationPatch,
 } from '@/lib/rmhladder/server/actions';
 import { Rack } from '@/components/rmhladder/pipeline/Rack';
@@ -37,8 +37,8 @@ import { Select } from '@/components/rmhladder/ui/select';
 import { Textarea } from '@/components/rmhladder/ui/textarea';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
-const queriesPrisma = prisma as unknown as QueriesPrisma;
-const actionsPrisma = prisma as unknown as ActionsPrisma;
+const queriesDb = db as unknown as QueriesDb;
+const actionsDb = db as unknown as ActionsDb;
 
 type AnyRow = Record<string, unknown>;
 
@@ -48,8 +48,8 @@ const fetchApplications = createServerFn({ method: 'GET' }).handler(async () => 
   if (!session?.user)
     throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/pipeline' } });
   const [applications, resumes] = await Promise.all([
-    listApplications(queriesPrisma, session.user.id),
-    prisma.ladderResume.findMany({
+    listApplications(queriesDb, session.user.id),
+    db.ladderResume.findMany({
       where: { userId: session.user.id },
       select: {
         id: true,
@@ -77,7 +77,7 @@ const doUpdateApplication = createServerFn({ method: 'POST' })
     try {
       // Actions layer's applicationPatchSchema is the authority; cast here is safe.
       const row = await updateApplication(
-        actionsPrisma,
+        actionsDb,
         session.user.id,
         data.jobId,
         data.patch as ApplicationPatch,

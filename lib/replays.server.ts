@@ -12,7 +12,7 @@
  */
 
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { getReplayable, REPLAY_SIZE_CAP, replayScoreIsTrusted, type ReplayData } from '@/lib/game/replay';
 import { verifyDailyPuzzle } from '@/lib/daily-puzzles/replay.server';
@@ -56,7 +56,7 @@ const MAX_DURATION_MS = 24 * 60 * 60 * 1000; // clamp obviously-bogus durations
  * Verifiers for games whose ground truth needs a database.
  *
  * `lib/game/replay.ts` is imported by the replay player and so cannot reach
- * Prisma; a game in that position sets `serverVerified: true` there and lands
+ * the database; a game in that position sets `serverVerified: true` there and lands
  * here. Keeping the map next to `saveReplay` rather than exporting a register()
  * hook means there is exactly one file to read to find out what can verify.
  */
@@ -125,7 +125,7 @@ export async function saveReplay(input: SaveReplayInput): Promise<SavedReplay> {
   const visibility =
     input.visibility === 'unlisted' || GHOST_GAME_IDS.includes(def.game) ? 'unlisted' : 'public';
 
-  const replay = await prisma.gameReplay.create({
+  const replay = await db.gameReplay.create({
     data: {
       userId: input.userId,
       game: def.game,
@@ -159,7 +159,7 @@ export interface ReplayView {
 }
 
 export async function getReplay(id: string): Promise<ReplayView | null> {
-  const replay = await prisma.gameReplay.findUnique({
+  const replay = await db.gameReplay.findUnique({
     where: { id },
     select: {
       id: true,
@@ -214,7 +214,7 @@ export async function canViewReplay(
 /** The ids among `ids` that back a speedrun entry (`SpeedrunEntry.replayId` is a plain string, not a relation). */
 async function speedrunProofIds(ids: string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const entries = await prisma.speedrunEntry.findMany({
+  const entries = await db.speedrunEntry.findMany({
     where: { replayId: { in: ids } },
     select: { replayId: true },
   });
@@ -231,10 +231,10 @@ export async function isSpeedrunProof(id: string): Promise<boolean> {
  * the two apart); throws `SPEEDRUN_PROOF` for a replay that backs a speedrun entry.
  */
 export async function deleteReplay(id: string, userId: string): Promise<boolean> {
-  const replay = await prisma.gameReplay.findFirst({ where: { id, userId }, select: { id: true } });
+  const replay = await db.gameReplay.findFirst({ where: { id, userId }, select: { id: true } });
   if (!replay) return false;
   if (await isSpeedrunProof(id)) throw new ReplayError('SPEEDRUN_PROOF');
-  await prisma.gameReplay.deleteMany({ where: { id, userId } });
+  await db.gameReplay.deleteMany({ where: { id, userId } });
   return true;
 }
 
@@ -275,7 +275,7 @@ export async function listMyReplays(input: {
   game?: string | undefined;
   cursor?: string | undefined;
 }): Promise<MyReplaysPage> {
-  const rows = await prisma.gameReplay.findMany({
+  const rows = await db.gameReplay.findMany({
     where: { userId: input.userId, ...(input.game ? { game: input.game } : {}) },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: MY_REPLAYS_PAGE + 1,
@@ -285,7 +285,7 @@ export async function listMyReplays(input: {
   const page = rows.slice(0, MY_REPLAYS_PAGE);
   const [proofs, gameRows] = await Promise.all([
     speedrunProofIds(page.map((r) => r.id)),
-    prisma.gameReplay.groupBy({ by: ['game'], where: { userId: input.userId }, orderBy: { game: 'asc' } }),
+    db.gameReplay.groupBy({ by: ['game'], where: { userId: input.userId }, orderBy: { game: 'asc' } }),
   ]);
   return {
     items: page.map((r) => toLibraryReplay(r, proofs.has(r.id))),
@@ -303,13 +303,13 @@ export async function setReplayVisibility(
   userId: string,
   visibility: ReplayVisibility,
 ): Promise<LibraryReplay | null> {
-  const row = await prisma.gameReplay.findFirst({ where: { id, userId }, select: libraryRowSelect });
+  const row = await db.gameReplay.findFirst({ where: { id, userId }, select: libraryRowSelect });
   if (!row) return null;
   const proof = await isSpeedrunProof(id);
   const refusal = visibilityChangeRefusal(replayKind(row.game, proof), visibility);
   if (refusal === 'speedrun') throw new ReplayError('SPEEDRUN_PROOF');
   if (refusal === 'ghost') throw new ReplayError('GHOST');
-  await prisma.gameReplay.updateMany({ where: { id, userId }, data: { visibility } });
+  await db.gameReplay.updateMany({ where: { id, userId }, data: { visibility } });
   return toLibraryReplay({ ...row, visibility }, proof);
 }
 
@@ -342,7 +342,7 @@ export async function listReplaysForGame(
   // Hidden members are left off the board; a signed-in viewer keeps their own replays (that response is private).
   const hidden = await leaderboardHiddenUserIds();
   const left = [...blocked, ...[...hidden].filter((id) => id !== viewerId)];
-  const rows = await prisma.gameReplay.findMany({
+  const rows = await db.gameReplay.findMany({
     where: {
       game,
       version,
@@ -396,11 +396,11 @@ export async function boardForGame(game: string, viewerId: string | null): Promi
  * looked up first (the link is a plain string, so no relation filter can express it).
  */
 export async function replayErasureOps(userId: string): Promise<Db.DbPromise<unknown>[]> {
-  const mine = await prisma.gameReplay.findMany({ where: { userId }, select: { id: true } });
-  // Tests that stub prisma with a recording proxy answer a list read with an op object, not rows.
+  const mine = await db.gameReplay.findMany({ where: { userId }, select: { id: true } });
+  // Tests that stub db with a recording proxy answer a list read with an op object, not rows.
   const proofs = Array.isArray(mine) ? await speedrunProofIds(mine.map((r) => r.id)) : new Set<string>();
   return [
-    prisma.gameReplay.deleteMany({
+    db.gameReplay.deleteMany({
       where: { userId, ...(proofs.size > 0 ? { id: { notIn: [...proofs] } } : {}) },
     }),
   ];
@@ -408,7 +408,7 @@ export async function replayErasureOps(userId: string): Promise<Db.DbPromise<unk
 
 /** The member's replays for the account export: metadata only (never the input log). */
 export async function exportReplays(userId: string) {
-  const rows = await prisma.gameReplay.findMany({
+  const rows = await db.gameReplay.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take: 5000,
@@ -461,7 +461,7 @@ export async function saveGhost(input: {
     durationMs: input.durationMs,
     visibility: 'unlisted',
   });
-  await prisma.gameReplay
+  await db.gameReplay
     .deleteMany({
       where: { userId: input.userId, id: { not: saved.id }, ...ghostWhere(input.game, input.level) },
     })
@@ -501,7 +501,7 @@ export async function getGhost(input: {
 
   if (input.vs === 'pb') {
     if (!input.viewerId) return null;
-    const row = await prisma.gameReplay.findFirst({
+    const row = await db.gameReplay.findFirst({
       where: { userId: input.viewerId, ...ghostWhere(input.game, input.level) },
       orderBy: [{ score: 'desc' }, { createdAt: 'desc' }],
       select,
@@ -512,7 +512,7 @@ export async function getGhost(input: {
   const board = (await getGameAdapter(input.game)?.leaderboard(5)) ?? [];
   for (const entry of board) {
     if (!entry.userId) continue;
-    const row = await prisma.gameReplay.findFirst({
+    const row = await db.gameReplay.findFirst({
       where: {
         userId: entry.userId,
         score: { lte: entry.score },

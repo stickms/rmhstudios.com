@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/call/calls.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listActiveCallMutes } from '@/lib/settings/prefs.server';
 import { CALL_MUTE_DURATION_KEYS, muteUntil, type CallMuteDuration } from '@/lib/call/mute';
 
@@ -36,7 +36,7 @@ export const route = apiRoute('/api/calls/mute', {
       if (body.targetUserId === me) {
         return Response.json({ error: 'You cannot mute yourself' }, { status: 400 });
       }
-      const target = await prisma.user.findUnique({
+      const target = await db.user.findUnique({
         where: { id: body.targetUserId },
         select: { id: true },
       });
@@ -45,7 +45,7 @@ export const route = apiRoute('/api/calls/mute', {
       const until = muteUntil(body.duration);
       // Re-muting replaces the old deadline (shorter or longer), which is
       // also how a lapsed row gets reused.
-      await prisma.callMute.upsert({
+      await db.callMute.upsert({
         where: { userId_mutedUserId: { userId: me, mutedUserId: body.targetUserId } },
         create: { userId: me, mutedUserId: body.targetUserId, until },
         update: { until },
@@ -61,7 +61,7 @@ export const route = apiRoute('/api/calls/mute', {
       body: z.object({ targetUserId: userId }),
     },
     async ({ userId: me, body }) => {
-      await prisma.callMute.deleteMany({
+      await db.callMute.deleteMany({
         where: { userId: me, mutedUserId: body.targetUserId },
       });
       return Response.json({ muted: false });

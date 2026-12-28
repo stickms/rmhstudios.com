@@ -6,7 +6,7 @@
  * of the cap (default 40%, so SDN always keeps at least 60% and is never starved). A ledger read error fails closed.
  */
 import { EXTRACT_TASK, monthStartUtc, type BudgetGate } from './sdn/budget';
-import type { MedPrisma } from './types';
+import type { MedDb } from './types';
 
 /** The `AiUsage.promptId` the forums job's calls carry (a metering label; the prompt itself is the registry's). */
 export const ADMIT_FORUMS_PROMPT_ID = 'medschools-extract:admit-forums';
@@ -26,17 +26,17 @@ export function forumsAiShare(env: string | undefined, warn?: (line: string) => 
   return 0;
 }
 
-export function createForumsBudgetGate(prisma: MedPrisma, now: () => Date, capUsd: number, share: number): BudgetGate {
+export function createForumsBudgetGate(db: MedDb, now: () => Date, capUsd: number, share: number): BudgetGate {
   return {
     async allow() {
       try {
         const since = { gte: monthStartUtc(now()) };
         const [all, own] = await Promise.all([
-          prisma.aiUsage.aggregate({
+          db.aiUsage.aggregate({
             where: { task: EXTRACT_TASK, createdAt: since },
             _sum: { costMicros: true },
           }),
-          prisma.aiUsage.aggregate({
+          db.aiUsage.aggregate({
             where: { task: EXTRACT_TASK, promptId: ADMIT_FORUMS_PROMPT_ID, createdAt: since },
             _sum: { costMicros: true },
           }),

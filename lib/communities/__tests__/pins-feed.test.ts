@@ -1,6 +1,6 @@
 /**
  * s09-06 pinned posts in the community feed: the block leads the first page, the pages below leave pinned posts out,
- * and the block reads through the feed's own visibility filter and serialiser (the real ones here; only Prisma and the
+ * and the block reads through the feed's own visibility filter and serialiser (the real ones here; only the database and the
  * block lookup are faked). Without `withPins` (the developer API's call) the page is unchanged and each post says
  * whether it is pinned.
  */
@@ -31,7 +31,7 @@ const h = vi.hoisted(() => ({
   pinQueries: 0,
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const rows = () => h.rows as unknown as Row[];
   const idFilter = (id: unknown, rowId: string): boolean => {
     if (!id || typeof id !== 'object') return true;
@@ -40,7 +40,7 @@ vi.mock('@/lib/prisma.server', () => {
     if (f.notIn?.includes(rowId)) return false;
     return true;
   };
-  const prisma = {
+  const db = {
     community: {
       findUnique: async () => ({ id: 'cA', isPrivate: h.isPrivate }),
     },
@@ -94,7 +94,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
     closeFriend: { findMany: async () => [] },
   };
-  return { prisma };
+  return { db };
 });
 vi.mock('@/lib/moderation.server', () => ({
   // Blocks in either direction: the real helper returns both sets, so the fake does too.

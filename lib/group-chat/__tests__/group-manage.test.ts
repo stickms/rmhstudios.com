@@ -318,10 +318,10 @@ function makeTx(release: Array<() => void>, log: string[]) {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const { state } = h;
   return {
-    prisma: new Proxy(
+    db: new Proxy(
       {
         $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
           const release: Array<() => void> = [];

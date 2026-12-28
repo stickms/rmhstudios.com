@@ -8,7 +8,7 @@
  * occlusion cards are out of scope: a card with pictures can be corrected in its text (its pictures stay as they are),
  * an occlusion card cannot be suggested to at all.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
@@ -61,7 +61,7 @@ const asKind = (kind: string): CardKind => (isCardKind(kind) ? kind : 'basic');
 
 /** Whether `userId` holds a copy of `deckId` (the deck stays readable to them even after it turned private). */
 async function copyOf(userId: string, deckId: string): Promise<string | null> {
-  const copy = await prisma.flashcardDeck.findFirst({ where: { userId, clonedFromId: deckId }, select: { id: true } });
+  const copy = await db.flashcardDeck.findFirst({ where: { userId, clonedFromId: deckId }, select: { id: true } });
   return copy?.id ?? null;
 }
 
@@ -83,7 +83,7 @@ export async function createSuggestion(
   deckId: string,
   input: CreateInput,
 ): Promise<SuggestResult<{ id: string }>> {
-  const deck = await prisma.flashcardDeck.findUnique({
+  const deck = await db.flashcardDeck.findUnique({
     where: { id: deckId },
     select: { id: true, userId: true, title: true, isPublic: true, acceptsSuggestions: true, moderatedAt: true },
   });
@@ -99,7 +99,7 @@ export async function createSuggestion(
   if (!deck.isPublic && !copyDeckId) return refuse(404, 'not-found');
   if (!deck.acceptsSuggestions) return refuse(403, 'off');
 
-  const suggester = await prisma.user.findUnique({
+  const suggester = await db.user.findUnique({
     where: { id: userId },
     select: { createdAt: true, bannedUntil: true, deletionScheduledAt: true },
   });
@@ -108,7 +108,7 @@ export async function createSuggestion(
   if (suggester.bannedUntil && suggester.bannedUntil.getTime() > now.getTime()) return refuse(403, 'banned');
   if (suggester.deletionScheduledAt) return refuse(403, 'banned');
   if (!accountOldEnough(suggester.createdAt, now)) return refuse(403, 'too-new');
-  const blocked = await prisma.userBlock.findFirst({
+  const blocked = await db.userBlock.findFirst({
     where: {
       OR: [
         { blockerId: userId, blockedId: deck.userId },
@@ -119,7 +119,7 @@ export async function createSuggestion(
   });
   if (blocked) return refuse(403, 'blocked');
 
-  const card = await prisma.flashcard.findFirst({
+  const card = await db.flashcard.findFirst({
     where: { id: input.cardId, deckId, sourceId: null },
     select: { id: true, kind: true, front: true, back: true, ...CARD_IMAGE_SELECT },
   });
@@ -129,7 +129,7 @@ export async function createSuggestion(
   // What "no change" is measured against: the public card, or for a deck that turned private the member's own copy.
   let reference: { front: string; back: string } = card;
   if (copyDeckId) {
-    const mine = await prisma.flashcard.findFirst({
+    const mine = await db.flashcard.findFirst({
       where: { deckId: copyDeckId, originCardId: card.id, sourceId: null },
       select: { front: true, back: true },
     });
@@ -146,7 +146,7 @@ export async function createSuggestion(
   const baseHash = cardHash(card);
 
   try {
-    const id = await prisma.$transaction(async (tx) => {
+    const id = await db.$transaction(async (tx) => {
       await lockKey(tx, deckSuggestLockKey(deckId));
       await lockKey(tx, memberSuggestLockKey(deckId, userId));
       const open = await tx.deckSuggestion.count({ where: { deckId, status: 'open' } });
@@ -193,9 +193,9 @@ export async function listForAuthor(
   userId: string,
   deckId: string,
 ): Promise<SuggestResult<{ suggestions: AuthorSuggestion[] }>> {
-  const deck = await prisma.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: { id: true } });
+  const deck = await db.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: { id: true } });
   if (!deck) return refuse(404, 'not-found');
-  const rows = await prisma.deckSuggestion.findMany({
+  const rows = await db.deckSuggestion.findMany({
     where: { deckId, status: 'open' },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     take: MAX_OPEN_PER_DECK,
@@ -231,7 +231,7 @@ export async function listForAuthor(
 
 /** The caller's own suggestions on a deck, newest first. Nothing about the deck beyond their own rows. */
 export async function listMine(userId: string, deckId: string): Promise<MySuggestion[]> {
-  const rows = await prisma.deckSuggestion.findMany({
+  const rows = await db.deckSuggestion.findMany({
     where: { deckId, suggesterId: userId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: 50,
@@ -281,7 +281,7 @@ export async function decideSuggestion(
   const notices: { userId: string; deckId: string; title: string; accepted: boolean; reason: string | null }[] = [];
   const released: string[] = [];
   try {
-    const result = await prisma.$transaction(
+    const result = await db.$transaction(
       async (tx): Promise<Decided | { status: 'already-decided'; declined: number }> => {
         const row = await tx.deckSuggestion.findUnique({
           where: { id: suggestionId },
@@ -368,12 +368,12 @@ export async function decideSuggestion(
 
 /** The suggester takes back an open suggestion of their own. Compare-and-set on `open`. */
 export async function withdrawSuggestion(userId: string, suggestionId: string): Promise<SuggestResult> {
-  const won = await prisma.deckSuggestion.updateMany({
+  const won = await db.deckSuggestion.updateMany({
     where: { id: suggestionId, suggesterId: userId, status: 'open' },
     data: { status: 'withdrawn', decidedAt: new Date() },
   });
   if (won.count === 1) return { ok: true };
-  const row = await prisma.deckSuggestion.findFirst({
+  const row = await db.deckSuggestion.findFirst({
     where: { id: suggestionId, suggesterId: userId },
     select: { id: true },
   });
@@ -423,7 +423,7 @@ async function notifySuggester(n: {
 
 /** The suggestions a member made, for their account export. */
 export async function exportDeckSuggestions(userId: string) {
-  const rows = await prisma.deckSuggestion.findMany({
+  const rows = await db.deckSuggestion.findMany({
     where: { suggesterId: userId },
     orderBy: { createdAt: 'asc' },
     select: {

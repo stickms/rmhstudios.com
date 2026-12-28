@@ -11,7 +11,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { createNotification } from '@/lib/notifications.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -34,13 +34,13 @@ export async function challengeEntryError(
   challengeId: string,
   userId: string,
 ): Promise<string | null> {
-  const challenge = await prisma.communityChallenge.findFirst({
+  const challenge = await db.communityChallenge.findFirst({
     where: { id: challengeId, communityId },
     select: { submitEndsAt: true, voteEndsAt: true },
   });
   if (!challenge) return 'That challenge no longer exists';
   if (challengePhase(challenge) !== 'submit') return 'Submissions for this challenge are closed';
-  const mine = await prisma.communityChallengeEntry.findUnique({
+  const mine = await db.communityChallengeEntry.findUnique({
     where: { challengeId_userId: { challengeId, userId } },
     select: { id: true },
   });
@@ -54,7 +54,7 @@ export async function createChallenge(
 ): Promise<{ id: string }> {
   const windowError = validateChallengeWindows(input.submitEndsAt, input.voteEndsAt);
   if (windowError) throw new ChallengeError(windowError, 400);
-  const running = await prisma.communityChallenge.findFirst({
+  const running = await db.communityChallenge.findFirst({
     where: { communityId, voteEndsAt: { gt: new Date() } },
     select: { id: true },
   });
@@ -64,7 +64,7 @@ export async function createChallenge(
       409,
     );
   }
-  const row = await prisma.communityChallenge.create({
+  const row = await db.communityChallenge.create({
     data: {
       communityId,
       title: input.title,
@@ -84,7 +84,7 @@ export async function cancelChallenge(
   challengeId: string,
   actorId: string,
 ): Promise<void> {
-  const cancelled = await prisma.$transaction(async (tx) => {
+  const cancelled = await db.$transaction(async (tx) => {
     const res = await tx.communityChallenge.deleteMany({
       where: { id: challengeId, communityId, finalizedAt: null },
     });
@@ -107,7 +107,7 @@ export async function castVote(args: {
   entryId: string;
   userId: string;
 }): Promise<void> {
-  const challenge = await prisma.communityChallenge.findFirst({
+  const challenge = await db.communityChallenge.findFirst({
     where: { id: args.challengeId, communityId: args.communityId },
     select: { submitEndsAt: true, voteEndsAt: true },
   });
@@ -115,7 +115,7 @@ export async function castVote(args: {
   if (challengePhase(challenge) !== 'vote') {
     throw new ChallengeError('Voting is not open for this challenge', 409);
   }
-  const entry = await prisma.communityChallengeEntry.findFirst({
+  const entry = await db.communityChallengeEntry.findFirst({
     where: { id: args.entryId, challengeId: args.challengeId },
     select: { userId: true },
   });
@@ -123,11 +123,11 @@ export async function castVote(args: {
   if (entry.userId === args.userId)
     throw new ChallengeError("You can't vote for your own entry", 403);
   try {
-    await prisma.$transaction([
-      prisma.communityChallengeVote.create({
+    await db.$transaction([
+      db.communityChallengeVote.create({
         data: { challengeId: args.challengeId, entryId: args.entryId, userId: args.userId },
       }),
-      prisma.communityChallengeEntry.update({
+      db.communityChallengeEntry.update({
         where: { id: args.entryId },
         data: { voteCount: { increment: 1 } },
       }),
@@ -142,18 +142,18 @@ export async function castVote(args: {
 
 /** Pick the winner, flair the post, notify the author. Idempotent. */
 export async function finalizeChallenge(challengeId: string): Promise<boolean> {
-  const claimed = await prisma.communityChallenge.updateMany({
+  const claimed = await db.communityChallenge.updateMany({
     where: { id: challengeId, finalizedAt: null, voteEndsAt: { lte: new Date() } },
     data: { finalizedAt: new Date() },
   });
   if (claimed.count === 0) return false;
 
-  const challenge = await prisma.communityChallenge.findUnique({
+  const challenge = await db.communityChallenge.findUnique({
     where: { id: challengeId },
     select: { id: true, title: true, communityId: true, community: { select: { slug: true } } },
   });
   if (!challenge) return false;
-  const entries = await prisma.communityChallengeEntry.findMany({
+  const entries = await db.communityChallengeEntry.findMany({
     where: { challengeId },
     orderBy: [{ voteCount: 'desc' }, { createdAt: 'asc' }],
     take: 500,
@@ -163,13 +163,13 @@ export async function finalizeChallenge(challengeId: string): Promise<boolean> {
   const winner = entries.find((e) => e.id === winnerId);
   if (!winner) return true; // nobody voted — finished without a winner
 
-  await prisma.communityChallenge.update({
+  await db.communityChallenge.update({
     where: { id: challengeId },
     data: { winnerEntryId: winner.id },
   });
   const flairId = await ensureWinnerFlair(challenge.communityId);
   if (flairId) {
-    await prisma.communityPostFlair.upsert({
+    await db.communityPostFlair.upsert({
       where: { postId: winner.postId },
       create: { postId: winner.postId, flairId },
       update: { flairId },
@@ -188,7 +188,7 @@ export async function finalizeChallenge(challengeId: string): Promise<boolean> {
 
 /** Worker entry point: finalize every challenge whose voting window has ended. */
 export async function finalizeDueChallenges(): Promise<number> {
-  const due = await prisma.communityChallenge.findMany({
+  const due = await db.communityChallenge.findMany({
     where: { finalizedAt: null, voteEndsAt: { lte: new Date() } },
     orderBy: { voteEndsAt: 'asc' },
     take: 50,
@@ -210,7 +210,7 @@ export async function getCurrentChallenge(
   communityId: string,
   viewerId: string | null,
 ): Promise<ChallengeDTO | null> {
-  let challenge = await prisma.communityChallenge.findFirst({
+  let challenge = await db.communityChallenge.findFirst({
     where: { communityId },
     orderBy: { createdAt: 'desc' },
   });
@@ -218,12 +218,12 @@ export async function getCurrentChallenge(
   if (!challenge.finalizedAt && challenge.voteEndsAt.getTime() <= Date.now()) {
     await finalizeChallenge(challenge.id).catch(() => {});
     challenge =
-      (await prisma.communityChallenge.findUnique({ where: { id: challenge.id } })) ?? challenge;
+      (await db.communityChallenge.findUnique({ where: { id: challenge.id } })) ?? challenge;
   }
   const phase = challengePhase(challenge);
 
   const [entries, myVote] = await Promise.all([
-    prisma.communityChallengeEntry.findMany({
+    db.communityChallengeEntry.findMany({
       where: { challengeId: challenge.id, post: { deletedAt: null } },
       orderBy:
         phase === 'closed' ? [{ voteCount: 'desc' }, { createdAt: 'asc' }] : { createdAt: 'asc' },
@@ -247,7 +247,7 @@ export async function getCurrentChallenge(
       },
     }),
     viewerId
-      ? prisma.communityChallengeVote.findUnique({
+      ? db.communityChallengeVote.findUnique({
           where: { challengeId_userId: { challengeId: challenge.id, userId: viewerId } },
           select: { entryId: true },
         })

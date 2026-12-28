@@ -11,7 +11,7 @@
  */
 
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { removeNotification } from '@/lib/notifications.server';
 import { followUser, unfollowUser } from '@/lib/social/engagement.server';
 import { invalidateFollowingIds } from '@/lib/social/follow-graph.server';
@@ -116,7 +116,7 @@ export async function listFollows(userId: string, opts: ListFollowsOptions): Pro
     ? Db.sql`ORDER BY "sortKey" ASC, "edgeId" ASC`
     : Db.sql`ORDER BY "sortKey" DESC, "edgeId" DESC`;
 
-  const edges = await prisma.$queryRaw<EdgeRow[]>`
+  const edges = await db.$queryRaw<EdgeRow[]>`
     SELECT * FROM (
       SELECT f.id AS "edgeId", f."createdAt" AS "followedAt", u.id AS "userId",
              ${sortKey} AS "sortKey", ${lastActive} AS "lastActive", ${reverse} AS "reverse"
@@ -134,12 +134,12 @@ export async function listFollows(userId: string, opts: ListFollowsOptions): Pro
 
   const [users, me] = await Promise.all([
     pageEdges.length
-      ? prisma.user.findMany({
+      ? db.user.findMany({
           where: { id: { in: pageEdges.map((e) => e.userId) } },
           select: userDisplaySelect,
         })
       : Promise.resolve([]),
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: userId },
       select: { followerCount: true, followingCount: true },
     }),
@@ -181,7 +181,7 @@ export async function listFollows(userId: string, opts: ListFollowsOptions): Pro
  */
 export async function removeFollower(userId: string, followerId: string): Promise<boolean> {
   if (userId === followerId) return false;
-  const removed = await prisma.$transaction(async (tx) => {
+  const removed = await db.$transaction(async (tx) => {
     const { count } = await tx.follow.deleteMany({ where: { followerId, followingId: userId } });
     if (count === 0) return false;
     await tx.user.updateMany({
@@ -211,7 +211,7 @@ export async function removeFollower(userId: string, followerId: string): Promis
 
 /** Of `ids`, the ones that `where` currently matches in the follow table (the rest are skipped). */
 async function currentEdges(where: Db.Where<'follow'>, pick: 'followerId' | 'followingId'): Promise<Set<string>> {
-  const rows = await prisma.follow.findMany({ where, select: { [pick]: true } });
+  const rows = await db.follow.findMany({ where, select: { [pick]: true } });
   return new Set(rows.map((r) => r[pick]));
 }
 
@@ -254,7 +254,7 @@ export async function bulkRemoveFollowers(userId: string, ids: readonly string[]
  * unfollowed that account within {@link UNDO_WINDOW_MS}, so it cannot be used to follow people silently.
  */
 export async function undoUnfollow(userId: string, followingId: string): Promise<boolean> {
-  const recent = await prisma.followEvent.findFirst({
+  const recent = await db.followEvent.findFirst({
     where: {
       followerId: userId,
       followingId,
@@ -265,7 +265,7 @@ export async function undoUnfollow(userId: string, followingId: string): Promise
   });
   if (!recent) return false;
   // A block placed since the unfollow, in either direction, ends the right to undo it.
-  const blocked = await prisma.userBlock.findFirst({
+  const blocked = await db.userBlock.findFirst({
     where: {
       OR: [
         { blockerId: userId, blockedId: followingId },

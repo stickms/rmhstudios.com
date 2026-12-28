@@ -36,7 +36,7 @@ export function notBannedWhere(now: Date): { OR: ({ bannedUntil: null } | { bann
  * Every server file that reads `tf2Hud`, `tf2Loadout` or `versecraftSeedListing` to show a row to someone else (or to
  * count one). Each must filter `moderatedAt: null` for anyone but the owner. The scan in
  * `lib/moderation/__tests__/workshop-read-paths.test.ts` finds every file that reads one of the three through
- * `prisma` or a transaction, and fails a file that is in neither this list nor `WORKSHOP_EXEMPT_PATHS`, a listed file
+ * `db` or a transaction, and fails a file that is in neither this list nor `WORKSHOP_EXEMPT_PATHS`, a listed file
  * that does not filter, and a listed read that ignores `moderatedAt` without being named in
  * `WORKSHOP_UNFILTERED_READS`. (`lib/shop/loadouts.server.ts` reads cosmetic loadout presets, not the workshop's
  * `Tf2Loadout`, so it is not here; `versecraft.seeds.fork.server.ts` only writes, with `moderatedAt: null` in its

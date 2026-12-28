@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * RMHType saved texts (s10-05): ownership, the 50-text cap under its lock, the record a body edit resets, the
- * bests (compare-and-set), the 50-run trim and the ghost. Prisma is a small in-memory fake; nothing touches a
+ * bests (compare-and-set), the 50-run trim and the ghost. The database is a small in-memory fake; nothing touches a
  * database.
  */
 
@@ -41,7 +41,7 @@ const state = vi.hoisted(() => ({
 
 type Where = Record<string, unknown>;
 
-/** Just enough of Prisma's `where`: equality, `{ in }`, `{ lt }`, `null` and `OR`. */
+/** Just enough of the query layer's `where`: equality, `{ in }`, `{ lt }`, `null` and `OR`. */
 function matches(row: Record<string, unknown>, where: Where | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, cond]) => {
@@ -55,7 +55,7 @@ function matches(row: Record<string, unknown>, where: Where | undefined): boolea
   });
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const texts = () => state.texts as TextRow[];
   const runs = () => state.runs as RunRow[];
   const tick = () => new Date(1_700_000_000_000 + ++state.clock);
@@ -132,7 +132,7 @@ const prismaMock = vi.hoisted(() => {
   return db;
 });
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({ lockKey: vi.fn(async () => undefined) }));
 vi.mock('@/lib/rmhtype/ghost-save.server', () => ({
   saveGhostIfBest: vi.fn(async (_db: unknown, run: unknown) => {
@@ -366,7 +366,7 @@ describe('saved texts: export and erasure', () => {
     const calls: string[] = [];
     const spy = (model: string) =>
       vi
-        .spyOn((prismaMock as never as Record<string, { deleteMany: () => unknown }>)[model]!, 'deleteMany')
+        .spyOn((dbMock as never as Record<string, { deleteMany: () => unknown }>)[model]!, 'deleteMany')
         .mockImplementation((() => {
           calls.push(model);
           return Promise.resolve({ count: 0 });

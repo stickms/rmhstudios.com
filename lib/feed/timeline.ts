@@ -17,7 +17,7 @@
 import { REMOVED_POST_TEXT } from '@/lib/moderation/removed-text';
 import { Db } from '@/lib/db';
 import { activeMutedWords, nextExpiry, parseExpiries } from '@/lib/feed/muted-expiry';
-import { prisma } from '../prisma.server';
+import { db } from '../db.server';
 import type { FeedItem, FeedFilter, FeedPoll } from '../feed-types';
 import type { ResolvedUser } from '../user-display';
 import { getUserDisplayMap } from '../user-display.server';
@@ -107,15 +107,15 @@ const SEARCH_ID_CAP = 1000;
  * Resolve the ids of posts whose content matches `search`, using the
  * `content_tsv` full-text index (rmheet_content_tsv_idx) instead of an
  * unindexed `content ILIKE '%…%'` full-table scan. Returns a bounded,
- * recency-ordered id set; the caller folds it into its Prisma `where` as
+ * recency-ordered id set; the caller folds it into its database `where` as
  * `id: { in: [...] }`, so every audience / deleted / following / community
  * filter and the keyset cursor still apply on top — behaviour matches the old
  * `contains` filter, just index-backed. Mirrors lib/search/api/search.server.ts's
  * `searchPosts`; `content_tsv` is a raw-SQL migration column (not in
- * schema.prisma), hence `$queryRaw`. Fully parameterised — no interpolation.
+ * schema.db), hence `$queryRaw`. Fully parameterised — no interpolation.
  */
 async function resolveSearchPostIds(search: string): Promise<string[]> {
-  const rows = await prisma.$queryRaw<{ id: string }[]>(Db.sql`
+  const rows = await db.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT id
     FROM rmheet
     WHERE "deletedAt" IS NULL
@@ -191,7 +191,7 @@ function mapPoll(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Prisma → FeedItem mapping (counts from denormalized columns)        */
+/*  the database → FeedItem mapping (counts from denormalized columns)        */
 /* ------------------------------------------------------------------ */
 
 function rmharkInclude(userId: string | null) {
@@ -222,7 +222,7 @@ function rmharkInclude(userId: string | null) {
 }
 
 /** Minimal author-bearing shapes the id collector reads (structurally satisfied
- *  by the richer Prisma rows). Typed rather than `any` to avoid lint noise. */
+ *  by the richer database rows). Typed rather than `any` to avoid lint noise. */
 type AuthoredRow = { userId: string; original?: { userId: string } | null };
 type RepostRow = { userId: string; rmhark?: AuthoredRow | null };
 
@@ -278,13 +278,13 @@ async function loadReactionSummaries(
   if (ids.length === 0) return result;
 
   const [grouped, mine] = await Promise.all([
-    prisma.rMHarkReaction.groupBy({
+    db.rMHarkReaction.groupBy({
       by: ['rmheetId', 'emoji'],
       where: { rmheetId: { in: ids } },
       _count: { _all: true },
     }),
     userId
-      ? prisma.rMHarkReaction.findMany({
+      ? db.rMHarkReaction.findMany({
           where: { rmheetId: { in: ids }, userId },
           select: { rmheetId: true, emoji: true },
         })
@@ -585,7 +585,7 @@ async function getFollowingTimeline(params: GetTimelineParams): Promise<Timeline
   const include = rmharkInclude(userId);
 
   const [rmharks, repostRecords] = await Promise.all([
-    prisma.rMHark.findMany({
+    db.rMHark.findMany({
       where: {
         userId: { in: followingIds },
         deletedAt: null,
@@ -614,7 +614,7 @@ async function getFollowingTimeline(params: GetTimelineParams): Promise<Timeline
       take: limit,
       include,
     }),
-    prisma.rMHarkRepost.findMany({
+    db.rMHarkRepost.findMany({
       where: {
         userId: { in: followingIds, ...(repostMutedIds.length ? { notIn: repostMutedIds } : {}) },
         // The reposted post's author is not necessarily followed, so its
@@ -727,7 +727,7 @@ async function getForYouTimeline(params: GetTimelineParams): Promise<TimelineRes
 
   if (shouldFetchRmharks) {
     const [rmharks, repostRecords] = await Promise.all([
-      prisma.rMHark.findMany({
+      db.rMHark.findMany({
         // threadRootId:null keeps only thread roots + standalone posts in the
         // feed; follow-up segments are read on the thread page.
         where: {
@@ -747,7 +747,7 @@ async function getForYouTimeline(params: GetTimelineParams): Promise<TimelineRes
         take: limit,
         include,
       }),
-      prisma.rMHarkRepost.findMany({
+      db.rMHarkRepost.findMany({
         where: {
           rmhark: {
             deletedAt: null,
@@ -890,7 +890,7 @@ export async function getMutedWords(userId: string): Promise<string[]> {
   // peek/put: the TTL depends on the loaded value (a timed mute must lift on time), which cached() cannot express.
   const hit = peekL1<string[]>(mutedWordsKey(userId));
   if (hit) return hit;
-  const profile = await prisma.userProfile.findUnique({
+  const profile = await db.userProfile.findUnique({
     where: { userId },
     select: { mutedWords: true, mutedWordExpiries: true },
   });

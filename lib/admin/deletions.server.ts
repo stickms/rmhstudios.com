@@ -6,7 +6,7 @@
  * "delete now": a retry on an account whose grace period has not ended is refused inside the claim's transaction.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { DELETED_ACCOUNT_BAN_REASON, isDeletedAccount } from '@/lib/account-lifecycle';
 import { dayOf } from '@/lib/calendar/tz';
@@ -56,21 +56,21 @@ export async function listDeletions(now: Date = new Date()): Promise<AdminDeleti
   const overdueBefore = new Date(now.getTime() - OVERDUE_AFTER_MS);
   const finishedSince = new Date(now.getTime() - FINISHED_DAYS * DAY_MS);
   const [waitingTotal, overdueTotal, waitingUsers, overdueUsers, finishedRows] = await Promise.all([
-    prisma.user.count({ where: { ...scheduledWhere, deletionScheduledAt: { gte: overdueBefore } } }),
-    prisma.user.count({ where: { ...scheduledWhere, deletionScheduledAt: { lt: overdueBefore } } }),
-    prisma.user.findMany({
+    db.user.count({ where: { ...scheduledWhere, deletionScheduledAt: { gte: overdueBefore } } }),
+    db.user.count({ where: { ...scheduledWhere, deletionScheduledAt: { lt: overdueBefore } } }),
+    db.user.findMany({
       where: { ...scheduledWhere, deletionScheduledAt: { gte: overdueBefore } },
       select: { id: true, handle: true, deletionScheduledAt: true },
       orderBy: { deletionScheduledAt: 'asc' },
       take: DELETIONS_LIST_LIMIT,
     }),
-    prisma.user.findMany({
+    db.user.findMany({
       where: { ...scheduledWhere, deletionScheduledAt: { lt: overdueBefore } },
       select: { id: true, handle: true, deletionScheduledAt: true },
       orderBy: { deletionScheduledAt: 'asc' },
       take: DELETIONS_LIST_LIMIT,
     }),
-    prisma.accountErasureAttempt.findMany({
+    db.accountErasureAttempt.findMany({
       where: { ok: true, finishedAt: { gte: finishedSince } },
       select: { finishedAt: true },
     }),
@@ -79,7 +79,7 @@ export async function listDeletions(now: Date = new Date()): Promise<AdminDeleti
   const ids = [...waitingUsers, ...overdueUsers].map((u) => u.id);
   const [holds, attempts] = await Promise.all([
     ids.length
-      ? prisma.deletionHold.findMany({
+      ? db.deletionHold.findMany({
           where: { userId: { in: ids } },
           select: {
             userId: true,
@@ -92,7 +92,7 @@ export async function listDeletions(now: Date = new Date()): Promise<AdminDeleti
         })
       : [],
     overdueUsers.length
-      ? prisma.accountErasureAttempt.findMany({
+      ? db.accountErasureAttempt.findMany({
           where: { userId: { in: overdueUsers.map((u) => u.id) } },
           select: { userId: true, startedAt: true, finishedAt: true, ok: true, errorName: true },
           orderBy: { startedAt: 'desc' },

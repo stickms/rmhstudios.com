@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
 import { restrictAdminUserApi } from '@/lib/moderation/admin-moderation.contract';
 import { restrictBody } from '@/lib/moderation/admin-moderation-schema';
@@ -38,7 +38,7 @@ export const route = apiRoute('/api/admin/users/$id/restrictions', {
           },
         );
       }
-      const target = await prisma.user.findUnique({
+      const target = await db.user.findUnique({
         where: {
           id: params.id,
         },

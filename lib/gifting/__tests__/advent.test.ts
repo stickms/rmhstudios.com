@@ -21,8 +21,8 @@ const w = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     adventClaim: {
       findUnique: async ({
         where,

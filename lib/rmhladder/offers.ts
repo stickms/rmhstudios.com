@@ -1,6 +1,6 @@
 /**
  * RMHLadder offers — the pure half (sprint 03, feature 17). Client-safe: no
- * Prisma, no zod.
+ * the database, no zod.
  *
  * Amounts are minor units (cents) held as `number`: the schema bounds every
  * amount to 10^12, so a sum of a few of them stays far below 2^53. They cross

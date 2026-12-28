@@ -1,7 +1,7 @@
 /**
  * Unbounded `findMany` sites only go DOWN.
  *
- * `prisma.x.findMany({ where })` with no `take` (and no `cursor`) returns every matching row. That is fine for a
+ * `db.x.findMany({ where })` with no `take` (and no `cursor`) returns every matching row. That is fine for a
  * 12-row reference table and a memory and latency cliff for anything a user can grow (posts, notifications, messages,
  * ledger rows). A page of the site is only as fast as its biggest unbounded read.
  *
@@ -9,7 +9,7 @@
  * construction, say so on the line above the call:
  *
  *   // bounded: one row per game in the catalog (about 40)
- *   const rows = await prisma.gameMeta.findMany({ where: { active: true } });
+ *   const rows = await db.gameMeta.findMany({ where: { active: true } });
  *
  * One-directional ratchet, like the others in this folder:
  *  - a NEW unbounded, unannotated `findMany` fails (count above BASELINE);

@@ -1,6 +1,6 @@
 /**
  * The one-off "Export calendar" download writes no application notes (s13-09): the file is stored by whatever opens it.
- * Prisma and auth are mocked; the handler is driven directly.
+ * The database and auth are mocked; the handler is driven directly.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -12,8 +12,8 @@ vi.mock('@/lib/rate-limit.server', async (orig) => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
 // Checked against the schema: sprint 13 selected `job.updatedAt`, a column `LadderJob` does not have.
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     ladderApplication: {
       findMany: vi.fn(async () => [
         {

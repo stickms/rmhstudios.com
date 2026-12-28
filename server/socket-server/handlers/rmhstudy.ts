@@ -7,7 +7,7 @@
 
 import type { Server, Socket } from 'socket.io';
 import { sanitizeUserName, generateRoomCode, sanitizeString } from '../utils';
-import { getPrismaClient } from '../prisma-client';
+import { getDb } from '../db-client';
 import { isMemberRestricted, restrictedChatError } from '../../shared/member-restrictions';
 import { logger } from '../logger';
 import { checkRateLimit } from '../rate-limit';
@@ -559,7 +559,7 @@ export async function persistMemberWorkSession(
   sessionNumber: number,
 ): Promise<void> {
   try {
-    const db = getPrismaClient();
+    const db = getDb();
     const now = new Date();
     const previous = await db.rmhStudyProfile.findUnique({
       where: {
@@ -633,7 +633,7 @@ export async function rememberTimeZone(userId: string, raw: unknown): Promise<vo
   const timeZone = validTimeZone(raw);
   if (!timeZone) return;
   try {
-    await getPrismaClient().rmhStudyProfile.upsert({
+    await getDb().rmhStudyProfile.upsert({
       where: {
         userId,
       },
@@ -669,7 +669,7 @@ function persistBreak(room: StudyRoom, breakTimeMs: number): void {
     const userId = member.userId;
     void (async () => {
       try {
-        const db = getPrismaClient();
+        const db = getDb();
         const latest = await db.rmhStudySession.findFirst({
           where: {
             userId,
@@ -928,7 +928,7 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
   /** Open a body-doubling match's room if the caller is one of the pair and the session window is open. */
   const openMatchRoom = async (roomCode: string, matchId: string, userId: string, userName: string) => {
     try {
-      const db = getPrismaClient() as unknown as {
+      const db = getDb() as unknown as {
         studyBuddyMatch: {
           findUnique(args: unknown): Promise<{
             roomCode: string;
@@ -1140,7 +1140,7 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
     if (!member) return;
 
     // s14-17: a member a moderator timed out of messages and chats is refused before the line is kept or sent.
-    const restricted = await isMemberRestricted(getPrismaClient(), userId, 'message', (err) =>
+    const restricted = await isMemberRestricted(getDb(), userId, 'message', (err) =>
       logger.error({ event: 'restriction_check_failed', userId, error: String(err) }),
     );
     if (restricted) {
@@ -1812,7 +1812,7 @@ export function registerRmhStudyHandlers(io: Server, socket: Socket): void {
       room.quizLoading = true;
       try {
         // The access rule runs here, against the deck as it is now.
-        // Loaded on first use: the card read needs Prisma, which the handler's other paths (and their tests) do not.
+        // Loaded on first use: the card read needs the database, which the handler's other paths (and their tests) do not.
         const { loadQuizCards } = await import('../../../lib/rmhstudy/quiz-cards.server');
         const loaded = await loadQuizCards(userId, deckId, { confirmPrivate: payload?.confirmPrivate === true });
         // The room may have moved on while the deck was read (TypeScript keeps the pre-await narrowing of the

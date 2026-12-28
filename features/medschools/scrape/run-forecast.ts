@@ -24,7 +24,7 @@ import type { MedEventType, MedProgram, MedSource } from '../engine/types';
 import { runTurnaround } from './run-turnaround';
 import { runWaitCurves } from './run-wait-curves';
 import { brief, closeStaleRuns, lastRealRunWithin } from './run-support';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export const FORECAST_JOB = 'forecast';
 /** 06:40 UTC every day (spec §8). */
@@ -39,9 +39,9 @@ const PROGRAMS: readonly MedProgram[] = ['REG', 'PHD'];
 
 export interface ForecastDeps {
   /** The structural client: every read and write of the forecast tables. */
-  prisma: MedPrisma;
+  db: MedDb;
   /** The real client: the wait curves are one raw statement. */
-  db: Db.Database;
+  sqlDb: Db.Database;
   now?: () => Date;
   log: Logger;
   shouldStop?: () => boolean;
@@ -190,12 +190,12 @@ export async function runForecast(
   deps: ForecastDeps,
   opts: { trigger: 'CRON' | 'MANUAL' },
 ): Promise<ForecastSummary | null> {
-  const { prisma, db, log } = deps;
+  const { db, sqlDb, log } = deps;
   const now = deps.now ?? (() => new Date());
-  await closeStaleRuns(prisma, 'RMH', FORECAST_JOB, now, log);
+  await closeStaleRuns(db, 'RMH', FORECAST_JOB, now, log);
   let run: { id: string };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: { source: 'RMH', job: FORECAST_JOB, trigger: opts.trigger, status: 'RUNNING', startedAt: now() },
     });
   } catch (e) {
@@ -205,7 +205,7 @@ export async function runForecast(
   const close = async (summary: ForecastSummary, error: string | null): Promise<ForecastSummary> => {
     const { runId: _id, status, ...stats } = summary;
     try {
-      await prisma.medSourceRun.update({ where: { id: run.id }, data: { status, finishedAt: now(), stats, error } });
+      await db.medSourceRun.update({ where: { id: run.id }, data: { status, finishedAt: now(), stats, error } });
     } catch (e) {
       log.error(`forecast: could not close run: ${brief(e)}`);
     }
@@ -230,7 +230,7 @@ export async function runForecast(
   if (opts.trigger !== 'MANUAL') {
     let recent = true; // a ledger read error fails closed: the next cron tick tries again
     try {
-      recent = await lastRealRunWithin(prisma, 'RMH', FORECAST_JOB, FORECAST_MIN_INTERVAL_MS, now());
+      recent = await lastRealRunWithin(db, 'RMH', FORECAST_JOB, FORECAST_MIN_INTERVAL_MS, now());
     } catch (e) {
       log.warn(`forecast: could not read the last run: ${brief(e)}`);
     }
@@ -241,7 +241,7 @@ export async function runForecast(
   try {
     const at = now();
     const today = utcDayOf(at);
-    const latest = await prisma.medCycleCount.findFirst({
+    const latest = await db.medCycleCount.findFirst({
       where: { eventType: 'INTERVIEW', ...floorWhere(at) },
       orderBy: { cycleYear: 'desc' },
       select: { cycleYear: true },
@@ -249,7 +249,7 @@ export async function runForecast(
     const cycleYear = resolveCycleYear({ latestWithData: latest?.cycleYear ?? null, now: at });
     summary.cycleYear = cycleYear;
     const years = Array.from({ length: HISTORY_CYCLES + 1 }, (_, k) => cycleYear - k);
-    const cycles = await prisma.medCycle.findMany({
+    const cycles = await db.medCycle.findMany({
       where: { cycleYear: { in: years } },
       select: { cycleYear: true, dayZeroOn: true },
     });
@@ -263,13 +263,13 @@ export async function runForecast(
     // Before the cycle starts or after its last day there is nothing to forecast, and the rows the cycle ended with
     // stay as the record of what was predicted (D11): no write.
     if (asOfDay >= 0 && asOfDay < endDay) {
-      const schools = await prisma.medSchool.findMany({ where: { active: true }, select: { id: true } });
+      const schools = await db.medSchool.findMany({ where: { active: true }, select: { id: true } });
       for (const school of schools) {
         if (deps.shouldStop?.()) {
           summary.status = 'PARTIAL';
           break;
         }
-        const counts = await prisma.medCycleCount.findMany({
+        const counts = await db.medCycleCount.findMany({
           where: {
             schoolId: school.id,
             cycleYear: { in: years },
@@ -300,7 +300,7 @@ export async function runForecast(
           publishedContributors: c.publishedContributors ?? null,
         }));
         const fits = fitSchool({ schoolId: school.id, rows, cycleYear, today, dayZeroOf });
-        const stored = await prisma.medForecast.findMany({
+        const stored = await db.medForecast.findMany({
           where: { schoolId: school.id, cycleYear },
           select: {
             program: true,
@@ -337,7 +337,7 @@ export async function runForecast(
             summary.unchanged += 1;
             continue;
           }
-          await prisma.medForecast.upsert({
+          await db.medForecast.upsert({
             where: {
               schoolId_program_cycleYear_eventType_source: {
                 schoolId: school.id,
@@ -376,7 +376,7 @@ export async function runForecast(
   // The wait curves come last: their failure makes the run PARTIAL and never hides the forecasts written above.
   if (summary.status === 'OK') {
     try {
-      const r = await runWaitCurves({ prisma, db, asOf: addDays(utcDayOf(now()), -1), log });
+      const r = await runWaitCurves({ db, sqlDb, asOf: addDays(utcDayOf(now()), -1), log });
       summary.curves = r.curves;
       summary.curvesRemoved = r.removed;
     } catch (e) {
@@ -388,7 +388,7 @@ export async function runForecast(
   // Secondary turnaround rides the same pass; its failure is its own PARTIAL and hides nothing above.
   if (summary.status === 'OK') {
     try {
-      const r = await runTurnaround({ prisma, db, asOf: addDays(utcDayOf(now()), -1), log });
+      const r = await runTurnaround({ db, sqlDb, asOf: addDays(utcDayOf(now()), -1), log });
       summary.turnarounds = r.figures;
       summary.turnaroundsRemoved = r.removed;
     } catch (e) {

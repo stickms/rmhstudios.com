@@ -10,7 +10,7 @@
  * Scores are client-claimed. Nothing here feeds a board, a quest or an achievement.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
@@ -95,7 +95,7 @@ export async function listMyMatches(userId: string, token?: string, rivalUserId?
         }
       : {}),
   } satisfies Db.Where<'sSPlayerMatch'>;
-  const rows = await prisma.sSPlayerMatch.findMany({
+  const rows = await db.sSPlayerMatch.findMany({
     where,
     orderBy: [{ lastUpdateAt: 'desc' }, { id: 'desc' }],
     take: MATCHES_PAGE_SIZE + 1,
@@ -130,7 +130,7 @@ export async function listMyMatches(userId: string, token?: string, rivalUserId?
   const [userRows, blocked] =
     lookupIds.size > 0
       ? await Promise.all([
-          prisma.user.findMany({
+          db.user.findMany({
             where: { id: { in: [...lookupIds] } },
             select: { ...userChipSelect, bannedUntil: true, banReason: true },
           }),
@@ -180,7 +180,7 @@ export interface SynapseMatchExport {
 
 /** The member's finished matches for the data export. Other players are a count only: their names are theirs. */
 export async function exportSynapseMatches(userId: string): Promise<SynapseMatchExport[]> {
-  const rows = await prisma.sSPlayerMatch.findMany({
+  const rows = await db.sSPlayerMatch.findMany({
     where: { userId, match: { status: 'FINISHED' } },
     orderBy: [{ lastUpdateAt: 'desc' }, { id: 'desc' }],
     select: {
@@ -220,10 +220,10 @@ export async function exportSynapseMatches(userId: string): Promise<SynapseMatch
  * `@@map` tables. A test proxy without `$executeRaw` gets no operations (as in `erasure-follows.server.ts`).
  */
 export function synapseMatchErasureOps(userId: string) {
-  if (typeof prisma.$executeRaw !== 'function') return [];
+  if (typeof db.$executeRaw !== 'function') return [];
   return [
-    prisma.$executeRaw`UPDATE "ss_player_match" SET "userId" = 'deleted:' || "id", "displayName" = ${DELETED_PLAYER_NAME} WHERE "userId" = ${userId}`,
-    prisma.$executeRaw`UPDATE "ss_lobby_member" SET "userId" = 'deleted:' || "id", "displayName" = ${DELETED_PLAYER_NAME} WHERE "userId" = ${userId}`,
-    prisma.$executeRaw`UPDATE "ss_lobby" SET "hostUserId" = 'deleted:' || "id" WHERE "hostUserId" = ${userId}`,
+    db.$executeRaw`UPDATE "ss_player_match" SET "userId" = 'deleted:' || "id", "displayName" = ${DELETED_PLAYER_NAME} WHERE "userId" = ${userId}`,
+    db.$executeRaw`UPDATE "ss_lobby_member" SET "userId" = 'deleted:' || "id", "displayName" = ${DELETED_PLAYER_NAME} WHERE "userId" = ${userId}`,
+    db.$executeRaw`UPDATE "ss_lobby" SET "hostUserId" = 'deleted:' || "id" WHERE "hostUserId" = ${userId}`,
   ];
 }

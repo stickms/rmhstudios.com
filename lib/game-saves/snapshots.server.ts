@@ -6,7 +6,7 @@
  * oldest are pruned in the transaction that adds the newest. List and metadata reads never select `saveData`.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   SNAPSHOT_KEEP,
   saveSize,
@@ -18,7 +18,7 @@ import {
 import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
 import type { SaveSummary, SnapshotSummary } from '@/lib/game-saves/saves.contract';
 
-/** The slice of a Prisma transaction these functions use. */
+/** The slice of a database transaction these functions use. */
 export type SaveTx = Pick<Db.Tx, 'gameSave' | 'gameSaveSnapshot'>;
 
 /** Keep a copy of the live blob, if there is one, and prune beyond `SNAPSHOT_KEEP`. Returns whether one was kept. */
@@ -109,7 +109,7 @@ export async function snapshotIfDue(tx: SaveTx, userId: string, gameId: string, 
  */
 export async function listSaves(userId: string): Promise<SaveSummary[]> {
   const [saves, counts] = await Promise.all([
-    prisma.$queryRaw<
+    db.$queryRaw<
       {
         gameId: string;
         updatedAt: Date;
@@ -118,7 +118,7 @@ export async function listSaves(userId: string): Promise<SaveSummary[]> {
     >`
       SELECT "gameId", "updatedAt", octet_length("saveData"::text) AS "sizeBytes"
       FROM "game_save" WHERE "userId" = ${userId}`,
-    prisma.gameSaveSnapshot.groupBy({
+    db.gameSaveSnapshot.groupBy({
       by: ['gameId'],
       where: {
         userId,
@@ -146,7 +146,7 @@ export async function listSaves(userId: string): Promise<SaveSummary[]> {
 }
 
 export async function listSnapshots(userId: string, gameId: string): Promise<SnapshotSummary[]> {
-  const rows = await prisma.gameSaveSnapshot.findMany({
+  const rows = await db.gameSaveSnapshot.findMany({
     where: {
       userId,
       gameId,
@@ -177,7 +177,7 @@ export async function listSnapshots(userId: string, gameId: string): Promise<Sna
 
 /** One snapshot with its blob, scoped to the member and game; `null` for anyone else's. */
 export async function getSnapshot(userId: string, gameId: string, id: string) {
-  return prisma.gameSaveSnapshot.findFirst({
+  return db.gameSaveSnapshot.findFirst({
     where: {
       id: BigInt(id),
       userId,
@@ -222,7 +222,7 @@ export async function restore(userId: string, gameId: string, source: RestoreSou
     backupData = checked.backup.saveData;
   }
 
-  return prisma.$transaction(async (tx): Promise<RestoreResult> => {
+  return db.$transaction(async (tx): Promise<RestoreResult> => {
     let saveData: Db.InputJsonValue;
     if (backupData) {
       saveData = backupData as Db.InputJsonValue;
@@ -278,7 +278,7 @@ export async function restore(userId: string, gameId: string, source: RestoreSou
 
 /** Remove the live save, keeping it as `before-delete` so it can be restored. */
 export async function deleteSave(userId: string, gameId: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await snapshotBeforeWrite(tx, userId, gameId, 'before-delete');
     await tx.gameSave.deleteMany({
       where: {
@@ -291,7 +291,7 @@ export async function deleteSave(userId: string, gameId: string): Promise<void> 
 
 /** Account export: snapshot metadata only, never a save blob. */
 export async function exportCloudSaveSnapshots(userId: string) {
-  const rows = await prisma.gameSaveSnapshot.findMany({
+  const rows = await db.gameSaveSnapshot.findMany({
     where: {
       userId,
     },

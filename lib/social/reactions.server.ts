@@ -1,6 +1,6 @@
 // lib/social/reactions.server.ts
 import { canReadThread } from '@/lib/feed/audience.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { ReactionRow, ReactionSummary } from '@/lib/social/reactions';
 import { isStarEmoji } from '@/lib/communities/plus';
 import { recordStarToggle } from '@/lib/communities/starboard.server';
@@ -26,11 +26,11 @@ export async function togglePostReaction(
   emoji: string,
 ): Promise<ToggleResult> {
   const [post, existing] = await Promise.all([
-    prisma.rMHark.findUnique({
+    db.rMHark.findUnique({
       where: { id: postId },
       select: { id: true, deletedAt: true, communityId: true, userId: true, audience: true },
     }),
-    prisma.rMHarkReaction.findUnique({
+    db.rMHarkReaction.findUnique({
       where: { rmheetId_userId_emoji: { rmheetId: postId, userId, emoji } },
     }),
   ]);
@@ -39,13 +39,13 @@ export async function togglePostReaction(
     // Adding a reaction needs a readable post; removing one stays allowed, but the
     // answer must not reveal the hidden post's reactions.
     if (!existing) return { found: false, reacted: false, rows: [], summary: [] };
-    await prisma.rMHarkReaction.delete({ where: { id: existing.id } });
+    await db.rMHarkReaction.delete({ where: { id: existing.id } });
     return { found: true, reacted: false, rows: [], summary: [] };
   }
   if (existing) {
-    await prisma.rMHarkReaction.delete({ where: { id: existing.id } });
+    await db.rMHarkReaction.delete({ where: { id: existing.id } });
   } else {
-    await prisma.rMHarkReaction.create({ data: { rmheetId: postId, userId, emoji } });
+    await db.rMHarkReaction.create({ data: { rmheetId: postId, userId, emoji } });
   }
 
   // N2 starboard: a ⭐ in a community post is one indexed upsert, never a scan.
@@ -65,12 +65,12 @@ export async function togglePostReaction(
   // EVERY reaction row for the post (unbounded on a viral post). Both queries
   // reflect the post-toggle state.
   const [grouped, mine] = await Promise.all([
-    prisma.rMHarkReaction.groupBy({
+    db.rMHarkReaction.groupBy({
       by: ['emoji'],
       where: { rmheetId: postId },
       _count: { _all: true },
     }),
-    prisma.rMHarkReaction.findMany({
+    db.rMHarkReaction.findMany({
       where: { rmheetId: postId, userId },
       select: { emoji: true },
     }),
@@ -92,7 +92,7 @@ export async function toggleCommentReaction(
   emoji: string,
 ): Promise<ToggleResult> {
   const [comment, existing] = await Promise.all([
-    prisma.rMHarkComment.findUnique({
+    db.rMHarkComment.findUnique({
       where: { id: commentId },
       select: {
         id: true,
@@ -100,7 +100,7 @@ export async function toggleCommentReaction(
         rmhark: { select: { userId: true, audience: true, deletedAt: true, communityId: true } },
       },
     }),
-    prisma.rMHarkCommentReaction.findUnique({
+    db.rMHarkCommentReaction.findUnique({
       where: { commentId_userId_emoji: { commentId, userId, emoji } },
     }),
   ]);
@@ -109,15 +109,15 @@ export async function toggleCommentReaction(
     // Adding a reaction needs a readable thread; removing one stays allowed, but the
     // answer must not reveal the (now hidden) thread's reactor roster.
     if (!existing) return { found: false, reacted: false, rows: [] };
-    await prisma.rMHarkCommentReaction.delete({ where: { id: existing.id } });
+    await db.rMHarkCommentReaction.delete({ where: { id: existing.id } });
     return { found: true, reacted: false, rows: [] };
   }
   if (existing) {
-    await prisma.rMHarkCommentReaction.delete({ where: { id: existing.id } });
+    await db.rMHarkCommentReaction.delete({ where: { id: existing.id } });
   } else {
-    await prisma.rMHarkCommentReaction.create({ data: { commentId, userId, emoji } });
+    await db.rMHarkCommentReaction.create({ data: { commentId, userId, emoji } });
   }
-  const rows = await prisma.rMHarkCommentReaction.findMany({
+  const rows = await db.rMHarkCommentReaction.findMany({
     where: { commentId },
     select: ROW_SELECT,
   });
@@ -137,21 +137,21 @@ async function toggleChatMessageReaction(
   emoji: string,
 ): Promise<ToggleResult & { senderId?: string }> {
   const [message, existing] = await Promise.all([
-    prisma.chatMessage.findFirst({
+    db.chatMessage.findFirst({
       where: { id: messageId, chatId },
       select: { id: true, senderId: true },
     }),
-    prisma.chatMessageReaction.findUnique({
+    db.chatMessageReaction.findUnique({
       where: { messageId_userId_emoji: { messageId, userId, emoji } },
     }),
   ]);
   if (!message) return { found: false, reacted: false, rows: [] };
   if (existing) {
-    await prisma.chatMessageReaction.delete({ where: { id: existing.id } });
+    await db.chatMessageReaction.delete({ where: { id: existing.id } });
   } else {
-    await prisma.chatMessageReaction.create({ data: { messageId, userId, emoji } });
+    await db.chatMessageReaction.create({ data: { messageId, userId, emoji } });
   }
-  const rows = await prisma.chatMessageReaction.findMany({
+  const rows = await db.chatMessageReaction.findMany({
     where: { messageId },
     select: ROW_SELECT,
   });

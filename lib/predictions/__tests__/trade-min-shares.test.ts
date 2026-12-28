@@ -4,7 +4,7 @@ import { makeFakeDb, makePosition } from './fake-market';
 
 let fake = makeFakeDb();
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: { $transaction: (cb: never) => fake.db.$transaction(cb) } }));
+vi.mock('@/lib/db.server', () => ({ db: { $transaction: (cb: never) => fake.db.$transaction(cb) } }));
 vi.mock('@/lib/economy/ledger.server', () => ({
   creditCoins: (...a: Parameters<typeof fake.ledger.creditCoins>) => fake.ledger.creditCoins(...a),
   debitCoins: (...a: Parameters<typeof fake.ledger.debitCoins>) => fake.ledger.debitCoins(...a),

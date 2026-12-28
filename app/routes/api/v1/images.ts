@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { putObject } from '@/lib/storage/s3.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { createMediaFromUpload } from '@/lib/media/upload.server';
@@ -133,7 +133,7 @@ export const Route = createFileRoute('/api/v1/images')({
             }
             try {
               const { id, expiresAt } = await createMediaFromUpload(
-                { prisma, putObject },
+                { db, putObject },
                 { userId, buffer },
               );
               return json({ id, type: 'image', expires_at: expiresAt.toISOString() }, 201);

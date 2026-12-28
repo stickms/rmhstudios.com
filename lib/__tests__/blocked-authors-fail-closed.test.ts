@@ -10,12 +10,12 @@ vi.mock('@/lib/cached.server', () => ({
   cached: (_k: string, _ttl: number, fn: () => Promise<unknown>) => fn(),
   invalidateCached: async () => {},
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const fail = async () => {
     throw new Error('db down');
   };
   return {
-    prisma: {
+    db: {
       userBlock: {
         findMany: fail,
       },

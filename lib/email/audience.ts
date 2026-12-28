@@ -1,5 +1,5 @@
 /**
- * Turn an admin audience (all users, filters, or a manual list) into a Prisma
+ * Turn an admin audience (all users, filters, or a manual list) into a database
  * `where` on `user`. Pure: the caller passes in the ids of current members, so
  * the builder needs no database and is unit-tested (`audience.test.ts`).
  *

@@ -23,7 +23,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The hub's Prisma client is touched by song lookup and the fire-and-forget
+// The hub's database client is touched by song lookup and the fire-and-forget
 // results write. Stubbed so a test run never reaches for a database.
 const song = {
   id: 'song-1',
@@ -48,8 +48,8 @@ const written: {
   maxCombo: number;
 }[] = [];
 
-vi.mock('../../../../server/socket-server/prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../../../../server/socket-server/db-client', () => ({
+  getDb: () => ({
     song: {
       // Id-aware, because the song vote (`N7`) needs a *ballot* — two seats
       // nominating two different ids that both resolved to one row would be a
@@ -81,7 +81,7 @@ vi.mock('../../../../server/socket-server/prisma-client', () => ({
       update: async () => ({}),
     },
   }),
-  disconnectPrisma: async () => {},
+  disconnectDb: async () => {},
 }));
 
 import { __resetSliceItLobbies, handleSliceItDisconnect, registerSliceItHandlers } from '../handlers';

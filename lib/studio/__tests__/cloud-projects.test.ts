@@ -17,7 +17,7 @@ interface Row {
   updatedAt: Date;
 }
 
-const db = vi.hoisted(() => ({
+const client = vi.hoisted(() => ({
   rows: new Map<string, Record<string, unknown>>(),
   events: [] as string[],
   calls: [] as { method: string; args: Record<string, unknown> }[],
@@ -29,15 +29,15 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({
-  auth: { api: { getSession: async () => db.session } },
+  auth: { api: { getSession: async () => client.session } },
 }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: vi.fn(async (_tx: unknown, key: string) => {
-    db.events.push(`lock:${key}`);
+    client.events.push(`lock:${key}`);
   }),
 }));
-vi.mock('@/lib/prisma.server', () => {
-  const rows = db.rows as unknown as Map<string, Row>;
+vi.mock('@/lib/db.server', () => {
+  const rows = client.rows as unknown as Map<string, Row>;
   const pick = (row: Row, select?: Record<string, boolean>) => {
     if (!select) return { ...row };
     return Object.fromEntries(
@@ -48,7 +48,7 @@ vi.mock('@/lib/prisma.server', () => {
   };
   const studioProject = {
     findMany: async (args: { where: { userId: string }; select?: Record<string, boolean> }) => {
-      db.calls.push({ method: 'findMany', args });
+      client.calls.push({ method: 'findMany', args });
       return [...rows.values()]
         .filter((r) => r.userId === args.where.userId)
         .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
@@ -59,19 +59,19 @@ vi.mock('@/lib/prisma.server', () => {
       return r && r.userId === args.where.userId ? pick(r, args.select) : null;
     },
     findUnique: async (args: { where: { id: string }; select?: Record<string, boolean> }) => {
-      if (db.hideFromFindUnique) return null;
+      if (client.hideFromFindUnique) return null;
       const r = rows.get(args.where.id);
       return r ? pick(r, args.select) : null;
     },
     count: async (args: { where: { userId: string } }) => {
-      db.events.push('count');
+      client.events.push('count');
       return [...rows.values()].filter((r) => r.userId === args.where.userId).length;
     },
     create: async (args: {
       data: Omit<Row, 'revision' | 'createdAt' | 'updatedAt'>;
       select?: Record<string, boolean>;
     }) => {
-      db.events.push('create');
+      client.events.push('create');
       if (rows.has(args.data.id)) throw Object.assign(new Error('unique'), { code: 'P2002' });
       const now = new Date();
       const row: Row = { ...args.data, revision: 1, createdAt: now, updatedAt: now };
@@ -82,7 +82,7 @@ vi.mock('@/lib/prisma.server', () => {
       where: { id: string; userId: string; revision: number };
       data: { name: string; data: unknown; sizeBytes: number; revision: { increment: number } };
     }) => {
-      db.calls.push({ method: 'updateMany', args });
+      client.calls.push({ method: 'updateMany', args });
       const r = rows.get(args.where.id);
       if (!r || r.userId !== args.where.userId || r.revision !== args.where.revision) return { count: 0 };
       r.name = args.data.name;
@@ -106,12 +106,12 @@ vi.mock('@/lib/prisma.server', () => {
     create: async () => ({}),
     deleteMany: async () => ({ count: 0 }),
   };
-  const prisma = {
+  const db = {
     studioProject,
     studioProjectRevision,
-    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(db),
   };
-  return { prisma };
+  return { db };
 });
 
 import type { ApiRoute } from '@/lib/api/route.server';
@@ -201,7 +201,7 @@ function call(
 
 function seed(id: string, userId: string, revision = 1) {
   const now = new Date(2026, 10, 25);
-  db.rows.set(id, {
+  client.rows.set(id, {
     id,
     userId,
     name: `P-${id}`,
@@ -214,11 +214,11 @@ function seed(id: string, userId: string, revision = 1) {
 }
 
 beforeEach(() => {
-  db.rows.clear();
-  db.events.length = 0;
-  db.calls.length = 0;
-  db.hideFromFindUnique = false;
-  db.session = { user: { id: 'u1', name: 'Ada', isAdmin: false } };
+  client.rows.clear();
+  client.events.length = 0;
+  client.calls.length = 0;
+  client.hideFromFindUnique = false;
+  client.session = { user: { id: 'u1', name: 'Ada', isAdmin: false } };
 });
 
 describe('listing', () => {
@@ -230,7 +230,7 @@ describe('listing', () => {
     const body = (await res.json()) as { projects: { id: string }[]; limit: number };
     expect(body.projects.map((p) => p.id)).toEqual(['mine']);
     expect(body.limit).toBe(MAX_CLOUD_PROJECTS);
-    const select = db.calls.find((c) => c.method === 'findMany')!.args.select as Record<string, boolean>;
+    const select = client.calls.find((c) => c.method === 'findMany')!.args.select as Record<string, boolean>;
     expect(select).toBeDefined();
     expect(Object.keys(select)).not.toContain('data');
     expect(Object.keys(select)).toContain('sizeBytes');
@@ -242,8 +242,8 @@ describe('create and the 25-project cap', () => {
   it('takes the member’s lock before it counts and inserts', async () => {
     const res = await call(listRoute, 'POST', { body: { id: 'p1', name: 'First', data: project('p1') } });
     expect(res.status).toBe(200);
-    expect(db.events).toEqual(['lock:studio-projects:u1', 'count', 'create']);
-    expect(db.rows.get('p1')!.userId).toBe('u1');
+    expect(client.events).toEqual(['lock:studio-projects:u1', 'count', 'create']);
+    expect(client.rows.get('p1')!.userId).toBe('u1');
   });
 
   it('refuses the 26th project and leaves the table alone', async () => {
@@ -254,8 +254,8 @@ describe('create and the 25-project cap', () => {
     });
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ code: 'limit' });
-    expect(db.rows.has('p-extra')).toBe(false);
-    expect(db.events).toEqual(['lock:studio-projects:u1', 'count']);
+    expect(client.rows.has('p-extra')).toBe(false);
+    expect(client.events).toEqual(['lock:studio-projects:u1', 'count']);
   });
 
   it('allows the 25th project', async () => {
@@ -274,17 +274,17 @@ describe('create and the 25-project cap', () => {
   it('turns a primary-key race into id-taken', async () => {
     // Another member's row appears between the existence check and the insert.
     seed('raced', 'u2');
-    db.hideFromFindUnique = true;
+    client.hideFromFindUnique = true;
     const out = await saveCloudProject('u1', { id: 'raced', name: 'Mine', data: project('raced') });
     expect(out).toEqual({ ok: false, reason: 'id-taken' });
-    expect(db.rows.get('raced')!.userId).toBe('u2');
+    expect(client.rows.get('raced')!.userId).toBe('u2');
   });
 });
 
 describe('another member’s id', () => {
   it('is a 409 on create and the row is untouched', async () => {
     seed('shared-id', 'u2', 3);
-    const before = JSON.stringify(db.rows.get('shared-id'));
+    const before = JSON.stringify(client.rows.get('shared-id'));
     const res = await call(listRoute, 'POST', {
       body: { id: 'shared-id', name: 'Mine now', data: project('shared-id') },
     });
@@ -292,12 +292,12 @@ describe('another member’s id', () => {
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.code).toBe('id-taken');
     expect(body).not.toHaveProperty('revision');
-    expect(JSON.stringify(db.rows.get('shared-id'))).toBe(before);
+    expect(JSON.stringify(client.rows.get('shared-id'))).toBe(before);
   });
 
   it('is a 409 on save, whatever revision is named, and the row is untouched', async () => {
     seed('shared-id', 'u2', 3);
-    const before = JSON.stringify(db.rows.get('shared-id'));
+    const before = JSON.stringify(client.rows.get('shared-id'));
     const res = await call(itemRoute, 'PUT', {
       params: { id: 'shared-id' },
       body: { name: 'Mine now', data: project('shared-id'), baseRevision: 3 },
@@ -306,14 +306,14 @@ describe('another member’s id', () => {
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.code).toBe('id-taken');
     expect(body).not.toHaveProperty('revision');
-    expect(JSON.stringify(db.rows.get('shared-id'))).toBe(before);
+    expect(JSON.stringify(client.rows.get('shared-id'))).toBe(before);
   });
 
   it('cannot be read or deleted', async () => {
     seed('theirs', 'u2');
     expect((await call(itemRoute, 'GET', { params: { id: 'theirs' } })).status).toBe(404);
     expect((await call(itemRoute, 'DELETE', { params: { id: 'theirs' } })).status).toBe(404);
-    expect(db.rows.has('theirs')).toBe(true);
+    expect(client.rows.has('theirs')).toBe(true);
   });
 });
 
@@ -326,7 +326,7 @@ describe('revision-checked saves', () => {
     });
     expect(ok.status).toBe(200);
     expect(((await ok.json()) as { project: { revision: number } }).project.revision).toBe(2);
-    expect(db.rows.get('p1')!.name).toBe('Renamed');
+    expect(client.rows.get('p1')!.name).toBe('Renamed');
 
     const stale = await call(itemRoute, 'PUT', {
       params: { id: 'p1' },
@@ -338,7 +338,7 @@ describe('revision-checked saves', () => {
       revision: 2,
       error: 'This project changed on another device',
     });
-    expect(db.rows.get('p1')!.name).toBe('Renamed');
+    expect(client.rows.get('p1')!.name).toBe('Renamed');
   });
 
   it('is one conditional update scoped to id, owner and revision', async () => {
@@ -347,7 +347,7 @@ describe('revision-checked saves', () => {
       params: { id: 'p1' },
       body: { name: 'N', data: project('p1'), baseRevision: 5 },
     });
-    const update = db.calls.find((c) => c.method === 'updateMany')!;
+    const update = client.calls.find((c) => c.method === 'updateMany')!;
     expect(update.args.where).toEqual({ id: 'p1', userId: 'u1', revision: 5 });
     expect(update.args.data).toMatchObject({ revision: { increment: 1 } });
   });
@@ -380,7 +380,7 @@ describe('size and shape', () => {
     });
     const res = await call(listRoute, 'POST', { raw });
     expect(res.status).toBe(413);
-    expect(db.rows.size).toBe(0);
+    expect(client.rows.size).toBe(0);
   });
 
   it('refuses project JSON over 1 MB with a 413 and stores nothing', async () => {
@@ -390,10 +390,10 @@ describe('size and shape', () => {
       ok: false,
       reason: 'too-large',
     });
-    expect(db.rows.size).toBe(0);
+    expect(client.rows.size).toBe(0);
     const res = await call(listRoute, 'POST', { raw: JSON.stringify({ id: 'p1', name: 'Big', data }) });
     expect(res.status).toBe(413);
-    expect(db.rows.size).toBe(0);
+    expect(client.rows.size).toBe(0);
   });
 
   it('refuses a malformed project with a 400 and stores nothing', async () => {
@@ -416,7 +416,7 @@ describe('size and shape', () => {
     expect((await call(listRoute, 'POST', { body: { id: 'p1', name: 'Ok', data: project('different') } })).status).toBe(
       400,
     );
-    expect(db.rows.size).toBe(0);
+    expect(client.rows.size).toBe(0);
   });
 });
 
@@ -425,7 +425,7 @@ describe('delete and export', () => {
     seed('p1', 'u1');
     const res = await call(itemRoute, 'DELETE', { params: { id: 'p1' } });
     expect(res.status).toBe(200);
-    expect(db.rows.has('p1')).toBe(false);
+    expect(client.rows.has('p1')).toBe(false);
   });
 
   it('exports names, sizes and the JSON of the member’s projects only', async () => {

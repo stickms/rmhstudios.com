@@ -1,5 +1,5 @@
 /**
- * Rebar & Rutabaga — the booking rules, with no database and no Prisma.
+ * Rebar & Rutabaga — the booking rules, with no database and no database.
  *
  * The page has always stated these rules in `Reservations.tsx`; until now
  * nothing enforced them, because the only way to book was a `mailto:` and the
@@ -167,7 +167,9 @@ export function nextWindow(now: Date = new Date()): { opensAt: Date; opensOn: Se
   const om = (zero % 12) + 1;
   const opensOn = `${String(oy).padStart(4, '0')}-${String(om).padStart(2, '0')}-01`;
   let opensAt = new Date(Date.UTC(oy, om - 1, 1, 8));
-  const hour = new Intl.DateTimeFormat('en-GB', { timeZone: RESTAURANT_TZ, hour: '2-digit', hourCycle: 'h23' }).format(opensAt);
+  const hour = new Intl.DateTimeFormat('en-GB', { timeZone: RESTAURANT_TZ, hour: '2-digit', hourCycle: 'h23' }).format(
+    opensAt,
+  );
   if (hour !== '09') opensAt = new Date(Date.UTC(oy, om - 1, 1, 7));
   return { opensAt, opensOn, month: addMonths(bookableMonth(now), 1) };
 }

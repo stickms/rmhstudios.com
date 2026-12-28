@@ -17,8 +17,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/rmhark-ai/image-budget.server', () => ({ tryConsumeImageBudget: h.budget }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { libraryCollection: { findUnique: h.findUnique, update: vi.fn() } },
+vi.mock('@/lib/db.server', () => ({
+  db: { libraryCollection: { findUnique: h.findUnique, update: vi.fn() } },
 }));
 vi.mock('@/lib/admin-audit.server', () => ({ logAdminAction: vi.fn() }));
 vi.mock('@/lib/storage/s3.server', () => ({ putObject: vi.fn() }));

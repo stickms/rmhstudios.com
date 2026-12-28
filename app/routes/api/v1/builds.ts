@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { apiAuthorSelect, serializeAuthor, parsePage } from '@/lib/api/serializers.server';
 
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/api/v1/builds')({
             const { limit, cursor } = parsePage(new URL(request.url));
             const category = url.searchParams.get('category');
 
-            const builds = await prisma.userBuild.findMany({
+            const builds = await db.userBuild.findMany({
               where: {
                 visibility: 'PUBLIC',
                 publishedAt: { not: null, ...(cursor ? { lt: new Date(cursor) } : {}) },

@@ -13,8 +13,8 @@ const h = vi.hoisted(() => ({
   pollResponseFindMany: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rsvp: { findMany: h.rsvpFindMany },
     event: { findMany: h.eventFindMany },
     availabilityPollResponse: { findMany: h.pollResponseFindMany },

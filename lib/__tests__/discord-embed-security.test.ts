@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({ options: config }),
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/discord-activity-image', () => ({
   DISCORD_ID_RE: /^\d{17,20}$/,
   DISCORD_AVATAR_HASH_RE: /^(a_)?[0-9a-f]{32}$/,
@@ -129,7 +129,11 @@ describe('POST /api/discord/embed', () => {
   });
 
   it("never puts the body's channel id into a bot-token path: the instance's own channel is used", async () => {
-    for (const [i, channelId] of ['../guilds/1/roles?', `${CHANNEL_ID}/../../guilds/${GUILD_ID}/prune?`, 'abc'].entries()) {
+    for (const [i, channelId] of [
+      '../guilds/1/roles?',
+      `${CHANNEL_ID}/../../guilds/${GUILD_ID}/prune?`,
+      'abc',
+    ].entries()) {
       const res = await postEmbed({
         action: 'race_completed',
         dateKey: '2026-12-09',
@@ -144,7 +148,8 @@ describe('POST /api/discord/embed', () => {
     }
     const urls = botCalls().map(([url]) => url);
     expect(urls.length).toBeGreaterThan(0);
-    for (const url of urls) expect(url).toMatch(new RegExp(`^https://discord\\.com/api/v10/channels/${CHANNEL_ID}/messages(/\\d+)?$`));
+    for (const url of urls)
+      expect(url).toMatch(new RegExp(`^https://discord\\.com/api/v10/channels/${CHANNEL_ID}/messages(/\\d+)?$`));
   });
 
   it('refuses malformed race results', async () => {

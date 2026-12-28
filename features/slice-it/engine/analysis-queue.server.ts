@@ -25,7 +25,7 @@
 
 import { decodeAudio } from '@/lib/audio/decode.server';
 import { getBoss } from '@/lib/jobs/boss.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { BEATMAP_VERSION, decodedToAudioLike, generateBeatmap } from './beatmap';
 import { prepareAudio } from './beatmap/audio';
 import { computeSpectrogramParallel } from './beatmap/spectrum.parallel.server';
@@ -83,7 +83,7 @@ export async function enqueueAnalysis(job: AnalysisJob): Promise<'queued' | 'inl
  * the queue the storage layer.
  */
 export async function runAnalysis(job: AnalysisJob): Promise<void> {
-  const song = await prisma.song.findUnique({
+  const song = await db.song.findUnique({
     where: { id: job.songId },
     select: {
       id: true,
@@ -130,7 +130,7 @@ export async function runAnalysis(job: AnalysisJob): Promise<void> {
       precomputed: { prepared, spectrogram },
     });
 
-    await prisma.song.update({
+    await db.song.update({
       where: { id: song.id },
       data: {
         analysisData: { ...analysis, analysisVersion: BEATMAP_VERSION } as never,
@@ -154,7 +154,7 @@ export async function runAnalysis(job: AnalysisJob): Promise<void> {
     // indistinguishable from a worker that is merely busy, and the client's
     // local-generation fallback is exactly what a failed chart should fall
     // through to — which it can only do if the state says so.
-    await prisma.song
+    await db.song
       .update({ where: { id: job.songId }, data: { analysisState: 'failed' } })
       .catch(() => {});
     throw error;
@@ -187,7 +187,7 @@ export async function requeueFailedAnalyses(limit = 25): Promise<number> {
   const boss = await getBoss();
   if (!boss) return 0;
 
-  const failed = await prisma.song.findMany({
+  const failed = await db.song.findMany({
     where: {
       OR: [
         { analysisState: 'failed' },
@@ -219,7 +219,7 @@ export async function requeueFailedAnalyses(limit = 25): Promise<number> {
       .catch(() => null);
     if (id) {
       queued++;
-      await prisma.song
+      await db.song
         .update({ where: { id: song.id }, data: { analysisState: 'pending' } })
         .catch(() => {});
     }

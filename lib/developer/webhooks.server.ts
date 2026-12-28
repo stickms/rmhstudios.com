@@ -4,7 +4,7 @@
  * never 403). Nothing here selects `secret` or `previousSecret` except
  * `rotateWebhookSecret` and `createWebhook`, which return the new secret once.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { Db } from '@/lib/db';
 import { deliverToEndpoint, generateWebhookSecret, validateWebhookUrl } from '@/lib/webhooks/emit.server';
 import { normalizeWebhookEvents, WEBHOOK_PING_EVENT } from '@/lib/webhooks/events';
@@ -110,7 +110,7 @@ function serializeDelivery(d: DeliveryRecord): WebhookDeliveryRow {
 async function healthCounts(endpointIds: string[]): Promise<Map<string, HealthCounts>> {
   const out = new Map<string, HealthCounts>();
   if (endpointIds.length === 0) return out;
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     { endpointId: string; status: 'PENDING' | 'DELIVERED' | 'FAILED'; n: bigint | number }[]
   >`
     SELECT "endpointId", "status"::text AS "status", COUNT(*) AS "n"
@@ -138,7 +138,7 @@ async function disabledReasons(records: EndpointRecord[]): Promise<Map<string, s
   const out = new Map<string, string>();
   const ids = records.filter((e) => !e.enabled).map((e) => e.id);
   if (ids.length === 0) return out;
-  const rows = await prisma.webhookDelivery.findMany({
+  const rows = await db.webhookDelivery.findMany({
     where: { endpointId: { in: ids }, error: { not: null } },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     distinct: ['endpointId'],
@@ -155,7 +155,7 @@ async function serializeEndpoints(records: EndpointRecord[]): Promise<WebhookEnd
 }
 
 export async function listWebhooks(userId: string) {
-  const records = await prisma.webhookEndpoint.findMany({
+  const records = await db.webhookEndpoint.findMany({
     where: { userId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     select: endpointSelect,
@@ -164,7 +164,7 @@ export async function listWebhooks(userId: string) {
 }
 
 async function readEndpoint(userId: string, id: string): Promise<WebhookEndpointRow | null> {
-  const record = await prisma.webhookEndpoint.findFirst({
+  const record = await db.webhookEndpoint.findFirst({
     where: { id, userId },
     select: endpointSelect,
   });
@@ -185,7 +185,7 @@ export async function createWebhook(
   if (events.length === 0) {
     return { ok: false, status: 400, error: 'Pick at least one event.' };
   }
-  const count = await prisma.webhookEndpoint.count({ where: { userId } });
+  const count = await db.webhookEndpoint.count({ where: { userId } });
   if (count >= MAX_WEBHOOK_ENDPOINTS) {
     return {
       ok: false,
@@ -194,7 +194,7 @@ export async function createWebhook(
     };
   }
   const secret = generateWebhookSecret();
-  const created = await prisma.webhookEndpoint.create({
+  const created = await db.webhookEndpoint.create({
     data: { userId, url: body.url, events, description: body.description || null, secret },
     select: endpointSelect,
   });
@@ -227,7 +227,7 @@ export async function getWebhook(
     const { at, id: afterId } = parseCursor(filters.cursor);
     where.OR = [{ createdAt: { lt: at } }, { createdAt: at, id: { lt: afterId } }];
   }
-  const rows = await prisma.webhookDelivery.findMany({
+  const rows = await db.webhookDelivery.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: DELIVERY_PAGE_SIZE + 1,
@@ -265,7 +265,7 @@ export async function updateWebhook(
   }
   // Turning an endpoint on is refused while an admin has it off: the condition is in the write, so an admin who
   // disables it between the owner's click and this statement still wins.
-  const { count } = await prisma.webhookEndpoint.updateMany({
+  const { count } = await db.webhookEndpoint.updateMany({
     where: { id, userId, ...(body.enabled ? { adminDisabledAt: null } : {}) },
     data,
   });
@@ -276,7 +276,7 @@ export async function updateWebhook(
 
 /** The refusal for an endpoint an admin switched off, with the reason the owner reads; null when it is not one. */
 async function adminDisabledFailure(userId: string, id: string): Promise<Failure | null> {
-  const held = await prisma.webhookEndpoint.findFirst({
+  const held = await db.webhookEndpoint.findFirst({
     where: { id, userId, adminDisabledAt: { not: null } },
     select: { adminDisabledReason: true },
   });
@@ -291,7 +291,7 @@ async function adminDisabledFailure(userId: string, id: string): Promise<Failure
 }
 
 export async function deleteWebhook(userId: string, id: string): Promise<Result<object>> {
-  const { count } = await prisma.webhookEndpoint.deleteMany({ where: { id, userId } });
+  const { count } = await db.webhookEndpoint.deleteMany({ where: { id, userId } });
   return count === 0 ? notFound : { ok: true };
 }
 
@@ -304,13 +304,13 @@ export async function rotateWebhookSecret(
   userId: string,
   id: string,
 ): Promise<Result<{ endpoint: WebhookEndpointRow; secret: string }>> {
-  const current = await prisma.webhookEndpoint.findFirst({
+  const current = await db.webhookEndpoint.findFirst({
     where: { id, userId },
     select: { secret: true },
   });
   if (!current) return notFound;
   const secret = generateWebhookSecret();
-  const { count } = await prisma.webhookEndpoint.updateMany({
+  const { count } = await db.webhookEndpoint.updateMany({
     where: { id, userId, secret: current.secret },
     data: {
       secret,
@@ -326,7 +326,7 @@ export async function rotateWebhookSecret(
 }
 
 async function readDelivery(userId: string, id: string): Promise<WebhookDeliveryRow | null> {
-  const record = await prisma.webhookDelivery.findFirst({
+  const record = await db.webhookDelivery.findFirst({
     where: { id, endpoint: { userId } },
     select: deliverySelect,
   });
@@ -339,7 +339,7 @@ export async function sendTestEvent(
   id: string,
   event: string = WEBHOOK_PING_EVENT,
 ): Promise<Result<{ delivery: WebhookDeliveryRow }>> {
-  const owned = await prisma.webhookEndpoint.findFirst({
+  const owned = await db.webhookEndpoint.findFirst({
     where: { id, userId },
     select: { id: true, adminDisabledAt: true, adminDisabledReason: true },
   });
@@ -372,7 +372,7 @@ export async function sendTestEvent(
  * already sending it.
  */
 export async function redeliver(userId: string, deliveryId: string): Promise<Result<{ delivery: WebhookDeliveryRow }>> {
-  const original = await prisma.webhookDelivery.findFirst({
+  const original = await db.webhookDelivery.findFirst({
     where: { id: deliveryId, endpoint: { userId } },
     select: { id: true, endpointId: true, event: true, status: true, payload: true },
   });

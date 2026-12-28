@@ -7,12 +7,12 @@
  * placement and decay). Both in one transaction — see below.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { BASE_RATING, nextRating } from '@/lib/ranked/elo';
 import { grantAchievement } from '@/lib/achievements/engine.server';
 import { applySeasonResult } from '@/lib/ranked/season.server';
 
-async function getOrInitRating(tx: typeof prisma, userId: string, game: string) {
+async function getOrInitRating(tx: typeof db, userId: string, game: string) {
   return tx.eloRating.upsert({
     where: { userId_game: { userId, game } },
     create: { userId, game, rating: BASE_RATING },
@@ -32,10 +32,10 @@ export async function applyChallengeResult(params: {
 }): Promise<{ challengerRating: number; opponentRating: number }> {
   const { game, challengerId, opponentId, winnerId } = params;
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const [a, b] = await Promise.all([
-      getOrInitRating(tx as unknown as typeof prisma, challengerId, game),
-      getOrInitRating(tx as unknown as typeof prisma, opponentId, game),
+      getOrInitRating(tx as unknown as typeof db, challengerId, game),
+      getOrInitRating(tx as unknown as typeof db, opponentId, game),
     ]);
 
     // Scores from the challenger's perspective.

@@ -11,7 +11,7 @@
  * ## The rules, and where each one is enforced
  *
  * **1. Every tool is an existing server function, called as the asking user.**
- * Nothing here queries Prisma directly. Each tool delegates to the function the
+ * Nothing here queries the database directly. Each tool delegates to the function the
  * rest of the site already uses (`getStreak`, `getActiveQuests`, …), so a tool
  * cannot see more than the surface it wraps, and a permission fix made once is
  * a permission fix made here too. `ToolCtx.userId` comes from the session and
@@ -49,7 +49,7 @@ import { games, apps } from '@/lib/catalog';
 import { getStreak } from '@/lib/streak.server';
 import { getBalance } from '@/lib/economy/ledger.server';
 import { levelInfo } from '@/lib/xp/levels';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getActiveQuests } from '@/lib/quests/engine.server';
 
 /* -------------------------------------------------------------------------- */
@@ -263,7 +263,7 @@ export const TOOLS: readonly AssistantTool[] = [
       const [streak, coins, profile, quests] = await Promise.all([
         getStreak(ctx.userId),
         getBalance(ctx.userId),
-        prisma.userProfile.findUnique({ where: { userId: ctx.userId }, select: { xp: true } }),
+        db.userProfile.findUnique({ where: { userId: ctx.userId }, select: { xp: true } }),
         getActiveQuests(ctx.userId),
       ]);
       const level = levelInfo(profile?.xp ?? 0);

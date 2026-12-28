@@ -1,6 +1,6 @@
 /** Birthdays (G1) — server side. */
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { userChipSelect } from '@/lib/user-display';
 import { isBirthdayOn, nextBirthdayAt, observedDay } from '@/lib/gifting/birthday';
@@ -9,7 +9,7 @@ import { isBirthdayOn, nextBirthdayAt, observedDay } from '@/lib/gifting/birthda
 export const BIRTHDAY_FOLLOWER_CAP = 1000;
 
 export function getBirthday(userId: string) {
-  return prisma.userBirthday.findUnique({
+  return db.userBirthday.findUnique({
     where: { userId },
     select: { month: true, day: true },
   });
@@ -23,7 +23,7 @@ export async function setBirthday(userId: string, month: number, day: number, no
     Date.UTC(year, month - 1, observedDay(month, day, year)) <=
     Date.UTC(year, now.getUTCMonth(), now.getUTCDate());
   const lastNotifiedYear = passed ? year : null;
-  await prisma.userBirthday.upsert({
+  await db.userBirthday.upsert({
     where: { userId },
     create: { userId, month, day, lastNotifiedYear },
     update: { month, day, lastNotifiedYear },
@@ -31,7 +31,7 @@ export async function setBirthday(userId: string, month: number, day: number, no
 }
 
 export async function clearBirthday(userId: string) {
-  await prisma.userBirthday.deleteMany({ where: { userId } });
+  await db.userBirthday.deleteMany({ where: { userId } });
 }
 
 /** True when this user opted in and today is their day. */
@@ -42,7 +42,7 @@ export async function isBirthdayToday(userId: string, now = new Date()): Promise
 
 /** Opted-in birthday of a handle, as the next occurrence — for scheduling a gift. */
 export async function nextBirthdayForHandle(handle: string, now = new Date()) {
-  const b = await prisma.userBirthday.findFirst({
+  const b = await db.userBirthday.findFirst({
     where: { user: { handle: { equals: handle.replace(/^@/, ''), mode: 'insensitive' } } },
     select: { month: true, day: true },
   });
@@ -62,7 +62,7 @@ export async function notifyTodaysBirthdays(now = new Date()): Promise<number> {
   const day = now.getUTCDate();
   // On Feb 28 of a non-leap year, Feb 29 birthdays are observed too.
   const days = month === 2 && day === 28 && observedDay(2, 29, year) === 28 ? [28, 29] : [day];
-  const due = await prisma.userBirthday.findMany({
+  const due = await db.userBirthday.findMany({
     where: {
       month,
       day: { in: days },
@@ -73,17 +73,17 @@ export async function notifyTodaysBirthdays(now = new Date()): Promise<number> {
   });
   let notified = 0;
   for (const { userId } of due) {
-    const claim = await prisma.userBirthday.updateMany({
+    const claim = await db.userBirthday.updateMany({
       where: { userId, OR: [{ lastNotifiedYear: null }, { lastNotifiedYear: { lt: year } }] },
       data: { lastNotifiedYear: year },
     });
     if (claim.count === 0) continue;
     const [user, followers] = await Promise.all([
-      prisma.user.findUnique({
+      db.user.findUnique({
         where: { id: userId },
         select: userChipSelect,
       }),
-      prisma.follow.findMany({
+      db.follow.findMany({
         where: { followingId: userId },
         select: { followerId: true },
         orderBy: { createdAt: 'desc' },

@@ -2,7 +2,7 @@
  * The monthly model budget (D5): the sum of this task's `AiUsage.costMicros` for the UTC month, read through the
  * worker's own pool and checked before every model call. No new table.
  */
-import type { MedPrisma } from '../types';
+import type { MedDb } from '../types';
 
 export const EXTRACT_TASK = 'medschools-extract';
 /** Backfill stops at this share of the cap so a long backfill never starves the live feed. */
@@ -31,11 +31,11 @@ export interface BudgetGate {
 }
 
 /** A ledger read error fails closed: a background job spends unattended. */
-export function createBudgetGate(prisma: MedPrisma, now: () => Date, capUsd: number): BudgetGate {
+export function createBudgetGate(db: MedDb, now: () => Date, capUsd: number): BudgetGate {
   return {
     async allow(kind) {
       try {
-        const agg = await prisma.aiUsage.aggregate({
+        const agg = await db.aiUsage.aggregate({
           where: {
             task: EXTRACT_TASK,
             createdAt: {

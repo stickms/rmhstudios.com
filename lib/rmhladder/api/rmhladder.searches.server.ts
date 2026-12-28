@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   deleteSavedSearchApi,
   listSavedSearchesApi,
@@ -11,7 +11,7 @@ import { deleteSearchQuery, saveSearchBody } from '@/lib/rmhladder/searches-sche
 export const route = apiRoute('/api/rmhladder/searches', {
   GET: implement(listSavedSearchesApi, {}, async ({ userId }) =>
     Response.json(
-      await prisma.ladderSavedSearch.findMany({
+      await db.ladderSavedSearch.findMany({
         where: { userId },
         orderBy: { updatedAt: 'desc' },
       }),
@@ -25,21 +25,21 @@ export const route = apiRoute('/api/rmhladder/searches', {
       invalid: () => Response.json({ error: 'Invalid saved search' }, { status: 400 }),
     },
     async ({ userId, body }) => {
-      await prisma.ladderUserPrefs.upsert({
+      await db.ladderUserPrefs.upsert({
         where: { userId },
         create: { userId },
         update: {},
       });
       const { id, ...data } = body;
       if (id) {
-        const updated = await prisma.ladderSavedSearch.updateMany({
+        const updated = await db.ladderSavedSearch.updateMany({
           where: { id, userId },
           data,
         });
         if (updated.count === 0) return Response.json({ error: 'Not found' }, { status: 404 });
-        return Response.json(await prisma.ladderSavedSearch.findUnique({ where: { id } }));
+        return Response.json(await db.ladderSavedSearch.findUnique({ where: { id } }));
       }
-      return Response.json(await prisma.ladderSavedSearch.create({ data: { ...data, userId } }), {
+      return Response.json(await db.ladderSavedSearch.create({ data: { ...data, userId } }), {
         status: 201,
       });
     },
@@ -51,7 +51,7 @@ export const route = apiRoute('/api/rmhladder/searches', {
       invalid: () => Response.json({ error: 'Missing id' }, { status: 400 }),
     },
     async ({ userId, query }) => {
-      const deleted = await prisma.ladderSavedSearch.deleteMany({
+      const deleted = await db.ladderSavedSearch.deleteMany({
         where: { id: query.id, userId },
       });
       return deleted.count

@@ -3,7 +3,7 @@
  * `html[data-jelly-motion]` attribute are kept from the control it replaces.
  *
  * Drives the real
- * `PUT /api/preferences/appearance` handler (auth and Prisma mocked), then checks
+ * `PUT /api/preferences/appearance` handler (auth and the database mocked), then checks
  * that the value list, the zod schema, the account seed, the store, the DOM
  * applier and the pre-paint script in `app/routes/__root.tsx` all agree.
  *
@@ -25,8 +25,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     appearancePreference: {
       upsert,
       findUnique,

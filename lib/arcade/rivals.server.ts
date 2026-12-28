@@ -1,5 +1,5 @@
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { games } from '@/lib/catalog';
 import { getGameAdapter, adapterGameIds, type LeaderboardRow } from '@/lib/game/adapters.server';
@@ -29,13 +29,13 @@ export async function getRival(userId: string, gameId: string) {
   const lower = adapter.lowerIsBetter ?? false;
   const me = board[idx];
 
-  let row = await prisma.arcadeRival.findUnique({ where: { userId_gameId: { userId, gameId } } });
+  let row = await db.arcadeRival.findUnique({ where: { userId_gameId: { userId, gameId } } });
   if (row) {
     const rivalRow = board.find((r) => r.userId === row!.rivalUserId);
     if (rivalRow) {
       const next = nextRivalState(row.state as RivalState, me.score, rivalRow.score, lower);
       if (next.state !== row.state) {
-        row = await prisma.arcadeRival.update({
+        row = await db.arcadeRival.update({
           where: { id: row.id },
           data: { state: next.state },
         });
@@ -46,7 +46,7 @@ export async function getRival(userId: string, gameId: string) {
   if ((!row || row.state === 'ahead') && idx > 0) {
     const above = board[idx - 1];
     if (above.userId && (!row || row.rivalUserId !== above.userId)) {
-      row = await prisma.arcadeRival.upsert({
+      row = await db.arcadeRival.upsert({
         where: { userId_gameId: { userId, gameId } },
         create: { userId, gameId, rivalUserId: above.userId, state: 'ahead' },
         update: { rivalUserId: above.userId, state: 'ahead' },
@@ -79,7 +79,7 @@ export async function runRivalCheck(): Promise<number> {
   const events = new Map<string, { gameId: string; rivalUserId: string; rowId: string }[]>();
   let cursor: string | undefined;
   for (let page = 0; page < 20; page++) {
-    const rows = await prisma.arcadeRival.findMany({
+    const rows = await db.arcadeRival.findMany({
       take: 500,
       orderBy: { id: 'asc' },
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -100,7 +100,7 @@ export async function runRivalCheck(): Promise<number> {
         adapter.lowerIsBetter ?? false,
       );
       if (next.state !== r.state) {
-        await prisma.arcadeRival.update({ where: { id: r.id }, data: { state: next.state } });
+        await db.arcadeRival.update({ where: { id: r.id }, data: { state: next.state } });
       }
       if (next.notify) {
         const list = events.get(r.userId) ?? [];
@@ -113,14 +113,14 @@ export async function runRivalCheck(): Promise<number> {
   let sent = 0;
   const cutoff = new Date(Date.now() - NOTIFY_GAP_MS);
   for (const [userId, list] of events) {
-    const recent = await prisma.arcadeRival.count({
+    const recent = await db.arcadeRival.count({
       where: { userId, lastNotifiedAt: { gt: cutoff } },
     });
     if (recent > 0) continue;
     const first = list[0];
     const rivalName = (await getRivalName(first.gameId, first.rivalUserId)) ?? 'Your rival';
     const title = games.find((g) => g.id === first.gameId)?.title ?? first.gameId;
-    await prisma.arcadeRival.updateMany({
+    await db.arcadeRival.updateMany({
       where: { id: { in: list.map((e) => e.rowId) } },
       data: { lastNotifiedAt: new Date() },
     });

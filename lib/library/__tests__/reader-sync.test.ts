@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * The server half of reader sync: marks are the caller's alone, a book the caller cannot
  * open refuses, the caps hold under the member's lock, and a batch naming another member's
- * ids cannot reach their rows. Prisma is a small in-memory fake that records every query.
+ * ids cannot reach their rows. The database is a small in-memory fake that records every query.
  */
 
 interface Row {
@@ -145,13 +145,13 @@ const model = vi.hoisted(() => {
   return m;
 });
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = {
     libraryReaderMark: model,
     $transaction: async (fn: (tx: unknown) => unknown) => fn(client),
   };
   return {
-    prisma: client,
+    db: client,
   };
 });
 vi.mock('@/lib/db/advisory-lock.server', () => ({

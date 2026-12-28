@@ -35,10 +35,10 @@ import { rollupEventCounts, type TouchedCell } from './rollup-events';
 import { brief, closeStaleRuns, recordAliasMiss } from './run-support';
 import { SOURCES } from './sources';
 import { signalNewLiveEvents } from '../live-signal.server';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export interface AdmitHistoryDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: PoliteHost;
   secret: string;
   /** Separate secret for the flows pseudonym (`MEDSCHOOLS_PERSON_SECRET`); unset writes no person rows. */
@@ -107,7 +107,7 @@ export async function runAdmitHistory(
   deps: AdmitHistoryDeps,
   opts: { trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP' },
 ): Promise<AdmitHistorySummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const maxProfiles = deps.maxProfiles ?? DEFAULT_MAX_PROFILES;
   const batchSize = deps.batchSize ?? DEFAULT_BATCH;
@@ -147,15 +147,15 @@ export async function runAdmitHistory(
     return finish();
   }
   // Before the first backfill write: the per-update ADMIT events would be counted again under the member key.
-  if (!(await ensureAdmitRekey(prisma, log, now))) {
+  if (!(await ensureAdmitRekey(db, log, now))) {
     log.error('admit-history: the one-time Admit re-key has not completed; run skipped');
     return finish();
   }
-  await closeStaleRuns(prisma, 'ADMIT', 'admit-history', now, log);
+  await closeStaleRuns(db, 'ADMIT', 'admit-history', now, log);
 
   let run: { id: string };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: { source: 'ADMIT', job: 'admit-history', trigger: opts.trigger, status: 'RUNNING' },
     });
   } catch (e) {
@@ -181,8 +181,8 @@ export async function runAdmitHistory(
   let incomplete = false;
 
   try {
-    const aliases = await prisma.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
-    const active = new Set((await prisma.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
+    const aliases = await db.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
+    const active = new Set((await db.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
     const schoolBySlug = new Map(aliases.map((a) => [a.sourceKey, a.schoolId]));
     const missed = new Set<string>();
     const resolveSlug = async (slug: string): Promise<string | null> => {
@@ -191,7 +191,7 @@ export async function runAdmitHistory(
         if (!missed.has(slug)) {
           missed.add(slug);
           try {
-            if (await recordAliasMiss(prisma, 'ADMIT', slug, now)) summary.misses++;
+            if (await recordAliasMiss(db, 'ADMIT', slug, now)) summary.misses++;
           } catch (e) {
             summary.aliasMissErrors++;
             log.warn(`admit-history: alias miss write failed: ${brief(e)}`);
@@ -216,7 +216,7 @@ export async function runAdmitHistory(
     if (found.failedStatuses > 0) incomplete = true;
 
     const hashes = found.tokens.map((t) => client.memberHashOf(t) ?? '');
-    const states = await loadMemberStates(prisma, hashes);
+    const states = await loadMemberStates(db, hashes);
     const pending = found.tokens
       .map((token, i) => ({ token, member: hashes[i] ?? '' }))
       .filter((m) => m.member !== '' && !memberSettled(states.get(m.member), now(), withPerson, withProfile));
@@ -259,7 +259,7 @@ export async function runAdmitHistory(
         taken++;
         if (profile === 'FAILED') {
           summary.failedLookups++;
-          await markMember(prisma, member, 'FAILED', now());
+          await markMember(db, member, 'FAILED', now());
           continue;
         }
         summary.fetched++;
@@ -271,7 +271,7 @@ export async function runAdmitHistory(
         if (withProfile && profile.personKey && profile.extras) {
           profileDone.add(member);
           await commitPersonProfile(
-            prisma,
+            db,
             {
               personHash: profile.personKey,
               program,
@@ -300,18 +300,18 @@ export async function runAdmitHistory(
       if (next >= pending.length) doneBatches = true;
 
       if (candidates.length > 0) {
-        const res = await commitAdmitEvents(prisma, candidates);
+        const res = await commitAdmitEvents(db, candidates);
         // Committed: a recent event signals the open live pages (coalesced; an old one sends nothing).
         signalNewLiveEvents(res.newestCreated);
         summary.eventsCreated += res.created;
         summary.eventsMoved += res.moved;
         summary.eventsExisting += res.existing;
-        summary.rolledUp += await rollupBySchool(prisma, res.touched);
+        summary.rolledUp += await rollupBySchool(db, res.touched);
       }
       // Marked after the events and cells are written: a crash before this line re-ingests the batch, which the
       // member key makes a no-op and the roll-up of stored cells repairs.
       for (const member of doneMembers)
-        await markMember(prisma, member, 'DONE', now(), withPerson, withProfile && profileDone.has(member));
+        await markMember(db, member, 'DONE', now(), withPerson, withProfile && profileDone.has(member));
       if (taken === 0) doneBatches = true;
     }
 
@@ -328,8 +328,8 @@ export async function runAdmitHistory(
       if (error.includes('daily request budget')) summary.budgetSpent = true;
     }
     try {
-      summary.pruned = await pruneMembers(prisma, now());
-      if (withPerson) await prunePersonEvents(prisma, cycleYearOf(now(), 'SECONDARY'));
+      summary.pruned = await pruneMembers(db, now());
+      if (withPerson) await prunePersonEvents(db, cycleYearOf(now(), 'SECONDARY'));
     } catch (e) {
       log.warn(`admit-history: member prune failed: ${brief(e)}`);
     }
@@ -346,7 +346,7 @@ export async function runAdmitHistory(
     finish();
     const { runId: _id, status: _s, ...counters } = summary;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: { id: run.id },
         data: { status, finishedAt: now(), stats: counters, error },
       });
@@ -361,14 +361,14 @@ export async function runAdmitHistory(
 }
 
 /** Roll the touched cells up a few schools at a time, so one batch never loads a whole cycle of events at once. */
-async function rollupBySchool(prisma: MedPrisma, touched: TouchedCell[]): Promise<number> {
+async function rollupBySchool(db: MedDb, touched: TouchedCell[]): Promise<number> {
   const bySchool = new Map<string, TouchedCell[]>();
   for (const c of touched) bySchool.set(c.schoolId, [...(bySchool.get(c.schoolId) ?? []), c]);
   const schools = [...bySchool.keys()];
   let written = 0;
   for (let i = 0; i < schools.length; i += SCHOOL_CHUNK) {
     const cells = schools.slice(i, i + SCHOOL_CHUNK).flatMap((id) => bySchool.get(id) ?? []);
-    written += await rollupEventCounts(prisma, { source: 'ADMIT', touched: cells });
+    written += await rollupEventCounts(db, { source: 'ADMIT', touched: cells });
   }
   return written;
 }
@@ -378,7 +378,7 @@ async function rollupBySchool(prisma: MedPrisma, touched: TouchedCell[]): Promis
  * start while it is owed, so the first deploy backfills at once and an interrupted first run is picked up again at the
  * next start instead of waiting for the daily cron.
  */
-export async function admitHistoryOwed(prisma: MedPrisma): Promise<boolean> {
-  const rows = await prisma.medSourceRun.findMany({ where: { source: 'ADMIT', job: 'admit-history' } });
+export async function admitHistoryOwed(db: MedDb): Promise<boolean> {
+  const rows = await db.medSourceRun.findMany({ where: { source: 'ADMIT', job: 'admit-history' } });
   return !rows.some((r) => r.status === 'OK' || r.status === 'PARTIAL');
 }

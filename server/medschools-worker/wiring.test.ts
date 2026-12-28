@@ -25,8 +25,8 @@ describe('medschools-worker wiring', () => {
     expect(src).toContain('runAdmitProfileSchema(');
     expect(src).toContain('parseProfileFields(process.env.MEDSCHOOLS_ADMIT_PROFILE_FIELDS)');
     // No owner step: with no explicit list the discovered one is read each tick, and discovery runs by itself while owed.
-    expect(src).toContain('loadAutoProfileFields(medPrisma)');
-    expect(src).toContain('admitProfileSchemaOwed(medPrisma)');
+    expect(src).toContain('loadAutoProfileFields(medDb)');
+    expect(src).toContain('admitProfileSchemaOwed(medDb)');
     expect(src).toContain("trigger: forced ? 'MANUAL' : 'BOOTSTRAP'");
   });
 
@@ -64,7 +64,7 @@ describe('medschools-worker wiring', () => {
     const block = next === -1 ? rest : rest.slice(0, next + 1);
     expect(block).toMatch(/mem_limit:\s*512m/);
     expect(block).toMatch(/cpus:\s*0\.5/);
-    // lib/prisma.server (the AI metering pool) is sized here; the worker's own client is fixed at 3 in index.ts.
+    // lib/db.server (the AI metering pool) is sized here; the worker's own client is fixed at 3 in index.ts.
     expect(block).toContain('DATABASE_POOL_SIZE=1');
     expect(block).toContain("command: ['node', 'dist-server/server/medschools-worker/index.cjs']");
   });
@@ -150,7 +150,7 @@ describe('medschools-worker wiring', () => {
     const src = read('server/medschools-worker/index.ts').replace(/\s+/g, ' ');
     const hourly = src.slice(src.indexOf('const cycletrackTick'), src.indexOf('const backfillTick'));
     expect(hourly).toContain('!stopping && !backfillInFlight');
-    expect(hourly).toContain('await needsBackfill( medPrisma, )');
+    expect(hourly).toContain('await needsBackfill( medDb, )');
     expect(hourly).toContain('backfillConsumer?.runNow()');
     // Order matters: the check comes after the run, and only when the flag let the run happen.
     expect(hourly.indexOf('runCycletrack')).toBeLessThan(hourly.indexOf('needsBackfill'));
@@ -345,7 +345,7 @@ describe('medschools-worker wiring', () => {
     const src = flat();
     const live = slice(src, 'const sdnLiveTick', 'const sdnBackfillTick');
     expect(live).toContain('!stopping && !sdnBackfillInFlight && SDN_ENABLED');
-    expect(live).toContain('sdnBackfillOwed(medPrisma, new Date(), sdnAi.configured())');
+    expect(live).toContain('sdnBackfillOwed(medDb, new Date(), sdnAi.configured())');
     expect(live).toContain('sdnBackfillConsumer?.runNow()');
     expect(live.indexOf('runSdnLive(')).toBeLessThan(live.indexOf('sdnBackfillOwed('));
     // The queued run is a cron-style run: the flag still applies to it (no manual marker).
@@ -502,11 +502,11 @@ describe('medschools-worker wiring', () => {
 
   it('every polite host gets a persisted daily budget; the Admit jobs share one host and the history job has its own quota', () => {
     const src = flat();
-    expect(src).toContain('createDailyBudget(medPrisma, host,');
+    expect(src).toContain('createDailyBudget(medDb, host,');
     for (const h of ['CYCLETRACK', 'ADMIT', 'ADMIT_WEB', 'SDN_FORUMS', 'SDN_WWW'])
       expect(src, h).toContain(`SOURCES.${h}, { budget: hostBudget('${h}') }`);
     expect(src.match(/createPoliteHost\( SOURCES\.ADMIT,/g)).toHaveLength(1);
-    expect(src).toContain("createDailyBudget(medPrisma, 'ADMIT:history'");
+    expect(src).toContain("createDailyBudget(medDb, 'ADMIT:history'");
     expect(slice(src, 'const admitHistoryTick', 'const sdnLiveTick')).toContain('quota: admitHistoryQuota');
   });
 
@@ -548,7 +548,7 @@ describe('medschools-worker wiring', () => {
     expect(tick).toContain('ADMIT_CURRICULUM_EXPIRY_S * 1000');
     expect(tick).not.toContain('admitGate');
     expect(tick).not.toContain('MEDSCHOOLS_DEDUPE_SECRET');
-    expect(src).toContain('admitCurriculumOwed(medPrisma)');
+    expect(src).toContain('admitCurriculumOwed(medDb)');
     expect(src.slice(src.indexOf('async function shutdown'))).toContain('admitCurriculumConsumer?.pause()');
   });
 
@@ -557,8 +557,8 @@ describe('medschools-worker wiring', () => {
     expect(src).toContain('scrapeCapUsd(');
     expect(src).toContain('qaShare(process.env.MEDSCHOOLS_QA_AI_SHARE');
     expect(src).toContain('const scrapeCap = scrapeCapUsd(totalAiCap,');
-    expect(src).toMatch(/createBudgetGate\(medPrisma, \(\) => new Date\(\), scrapeCap\)/);
-    expect(src).toMatch(/createForumsBudgetGate\( medPrisma, \(\) => new Date\(\), scrapeCap,/);
+    expect(src).toMatch(/createBudgetGate\(medDb, \(\) => new Date\(\), scrapeCap\)/);
+    expect(src).toMatch(/createForumsBudgetGate\( medDb, \(\) => new Date\(\), scrapeCap,/);
     // Only the total's own definition reads the raw variable.
     expect(src.match(/monthlyCapUsd\(process\.env\.MEDSCHOOLS_AI_MONTHLY_USD/g)).toHaveLength(1);
   });
@@ -568,7 +568,7 @@ describe('medschools-worker wiring', () => {
     expect(src).toContain('createSdnAi(ADMIT_FORUMS_PROMPT_ID)');
     expect(src).toContain('createForumsBudgetGate(');
     expect(src).toContain('forumsAiShare(process.env.MEDSCHOOLS_ADMIT_FORUMS_AI_SHARE');
-    expect(src).toContain("createDailyBudget(medPrisma, 'ADMIT:forums'");
+    expect(src).toContain("createDailyBudget(medDb, 'ADMIT:forums'");
     expect(src.match(/createPoliteHost\( SOURCES\.ADMIT,/g)).toHaveLength(1);
   });
 
@@ -603,7 +603,7 @@ describe('medschools-worker wiring', () => {
 
   it('the secondaries job persists its minimum interval, waits at least 3 s plus jitter and reads no live web beyond its two hosts', () => {
     const job = read('features/medschools/scrape/run-secondaries.ts');
-    expect(job).toContain("lastRealRunWithin(prisma, medSource, 'secondaries'");
+    expect(job).toContain("lastRealRunWithin(db, medSource, 'secondaries'");
     expect(job).toContain('export const SECONDARIES_MIN_INTERVAL_MS = 60 * 3_600_000');
     expect(job).toContain('export const SECONDARIES_SDN_SPACING_MS = 3000');
     expect(job).toContain('SOURCES.ADMIT_WEB.spacingMs');
@@ -616,7 +616,7 @@ describe('medschools-worker wiring', () => {
     expect(src).toContain("process.env.MEDSCHOOLS_SECONDARIES_FORUM_ENABLED !== 'false'");
     expect(src).toContain('secondariesAiShare(process.env.MEDSCHOOLS_SECONDARIES_AI_SHARE');
     // the gate gets the cap the other scrape gates get (after the Q&A reservation), never the raw monthly cap
-    expect(src).toMatch(/createSecondariesBudgetGate\( medPrisma, \(\) => new Date\(\), scrapeCap,/);
+    expect(src).toMatch(/createSecondariesBudgetGate\( medDb, \(\) => new Date\(\), scrapeCap,/);
     expect(src).toContain('SECONDARIES_FORUM_ENABLED ? createPromptSink(');
     // the sink is only handed to the SDN live and backfill reads, never to the interviews or secondaries jobs
     expect(slice(src, 'const sdnLiveTick', 'const sdnBackfillTick')).toContain('prompts: promptSink');

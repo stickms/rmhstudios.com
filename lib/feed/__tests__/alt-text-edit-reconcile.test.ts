@@ -9,8 +9,8 @@ const h = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
 }));
 
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     rMHark: {
       findMany: vi.fn(
         async ({
@@ -32,8 +32,8 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
-    default: prisma,
+    db,
+    default: db,
   };
 });
 vi.mock('@/lib/moderation.server', () => ({

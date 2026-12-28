@@ -27,7 +27,7 @@ const db = vi.hoisted(() => ({
   seq: 0,
 }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const m: Record<string, unknown> = {
     user: {
       findUnique: async ({
@@ -220,8 +220,8 @@ const prismaMock = vi.hoisted(() => {
   return m;
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 const reply = vi.hoisted(() => ({
   fn: vi.fn(async () => {}),

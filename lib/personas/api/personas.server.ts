@@ -1,7 +1,7 @@
 import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { createPersonaBody } from '@/lib/personas/personas-schema';
 import { createPersonaApi, listPersonasApi } from '@/lib/personas/personas.contract';
@@ -34,14 +34,14 @@ export const route = apiRoute('/api/personas', {
     // Ranked, not `chatCount` with no tiebreak: personas that had never been chatted with (most of them)
     // all tied at zero and came back in whatever order the planner chose.
     const [slim, mine] = await Promise.all([
-      prisma.aiPersona.findMany({
+      db.aiPersona.findMany({
         where,
         select: { id: true, chatCount: true, createdAt: true },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: RANK_CANDIDATE_CAP,
       }),
       session
-        ? prisma.aiPersona.findMany({
+        ? db.aiPersona.findMany({
             where: { ownerId: session.user.id },
             orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
             select: {
@@ -69,7 +69,7 @@ export const route = apiRoute('/api/personas', {
     );
     const personas = inIdOrder(
       ids,
-      await prisma.aiPersona.findMany({
+      await db.aiPersona.findMany({
         where: { id: { in: ids } },
         select: {
           id: true,
@@ -115,7 +115,7 @@ export const route = apiRoute('/api/personas', {
       if (!allowed)
         return Response.json({ error: 'Too many personas created. Try later.' }, { status: 429 });
 
-      const count = await prisma.aiPersona.count({ where: { ownerId: userId } });
+      const count = await db.aiPersona.count({ where: { ownerId: userId } });
       if (count >= MAX_PERSONAS)
         return Response.json({ error: `At most ${MAX_PERSONAS} personas` }, { status: 400 });
 
@@ -123,7 +123,7 @@ export const route = apiRoute('/api/personas', {
       const tagline = body.tagline?.trim() || null;
       const systemPrompt = body.systemPrompt.trim();
 
-      const persona = await prisma.aiPersona.create({
+      const persona = await db.aiPersona.create({
         data: {
           ownerId: userId,
           name,

@@ -44,7 +44,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const gameJam = {
     findUnique: vi.fn(
@@ -73,7 +73,7 @@ vi.mock('@/lib/prisma.server', async () => {
       }
     },
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 type Handler = (a: { request: Request; params: Record<string, string> }) => Promise<Response>;

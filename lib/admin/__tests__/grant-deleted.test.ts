@@ -26,8 +26,8 @@ vi.mock('@/lib/notifications.server', () => ({
   }),
 }));
 vi.mock('@/lib/entitlements', () => ({ invalidateUserTier: vi.fn() }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: vi.fn(async (a: { where: { id: string } }) => h.users.find((u) => u.id === a.where.id) ?? null),
     },

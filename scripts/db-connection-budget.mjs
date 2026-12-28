@@ -36,10 +36,10 @@ export const MINIMUMS = { web: 4, server: 2, auth: 1, jobs: 4 };
 
 /** Which variable carries each pool (compose interpolates these). */
 export const ENV_NAMES = {
-  web: 'DATABASE_POOL_SIZE', // lib/prisma.server, per Nitro worker
-  server: 'SERVER_DB_POOL_SIZE', // server/shared/prisma-client, per hub
+  web: 'DATABASE_POOL_SIZE', // lib/db.server, per Nitro worker
+  server: 'SERVER_DB_POOL_SIZE', // server/shared/db-client, per hub
   auth: 'AUTH_DB_POOL_SIZE', // the hubs' raw session-lookup pg pool
-  jobs: 'JOBS_DB_POOL_SIZE', // the jobs worker's lib/prisma.server pool
+  jobs: 'JOBS_DB_POOL_SIZE', // the jobs worker's lib/db.server pool
 };
 
 const HUBS = 3; // socket, rmhbox, rmhtube — each runs `server` + `auth`
@@ -51,7 +51,7 @@ const SLACK = 2;
  *  MaxRequestWorkers). Counted whether or not the opt-in wiki runs. */
 const WIKI = 8;
 /** Connections nothing here sizes: pg-boss worker 8, ladder-worker 3+3,
- *  medschools-worker 3 + 1 (its AI metering pool: lib/prisma.server, DATABASE_POOL_SIZE=1), status probe 2 (+2 slack), 10 for migrate / psql /
+ *  medschools-worker 3 + 1 (its AI metering pool: lib/db.server, DATABASE_POOL_SIZE=1), status probe 2 (+2 slack), 10 for migrate / psql /
  *  backups / admin sessions, and the wiki. (The Go supervisor's GO_DB_POOL_SIZE
  *  pool went with it: the Discord bot it ran now uses the jobs worker's
  *  pool, D3.) */

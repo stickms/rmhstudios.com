@@ -4,8 +4,8 @@ const { upsertMock, updateManyMock } = vi.hoisted(() => ({
   upsertMock: vi.fn(),
   updateManyMock: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { imageGenBudget: { upsert: upsertMock, updateMany: updateManyMock } },
+vi.mock('@/lib/db.server', () => ({
+  db: { imageGenBudget: { upsert: upsertMock, updateMany: updateManyMock } },
 }));
 
 import {

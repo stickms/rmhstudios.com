@@ -6,7 +6,7 @@ import { createFileRoute } from '@tanstack/react-router';
  */
 
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { hashIp } from '@/lib/hash-ip.server';
 
@@ -33,7 +33,7 @@ export const Route = createFileRoute('/api/user-builds/$id/view')({
     }
 
     // Find build
-    const build = await prisma.userBuild.findUnique({
+    const build = await db.userBuild.findUnique({
       where: { id },
       select: { id: true, visibility: true, userId: true, isCurated: true },
     });
@@ -49,7 +49,7 @@ export const Route = createFileRoute('/api/user-builds/$id/view')({
 
     // For curated builds, increment every time without creating a BuildView record
     if (build.isCurated) {
-      const updatedBuild = await prisma.userBuild.update({
+      const updatedBuild = await db.userBuild.update({
         where: { id },
         data: { viewCount: { increment: 1 } },
         select: { viewCount: true },
@@ -72,26 +72,26 @@ export const Route = createFileRoute('/api/user-builds/$id/view')({
     // Check for existing view
     let existingView = null;
     if (userId) {
-      existingView = await prisma.buildView.findUnique({
+      existingView = await db.buildView.findUnique({
         where: { buildId_userId: { buildId: id, userId } },
       });
     } else if (ipHash) {
-      existingView = await prisma.buildView.findUnique({
+      existingView = await db.buildView.findUnique({
         where: { buildId_ipHash: { buildId: id, ipHash } },
       });
     }
 
     // Only count new views
     if (!existingView) {
-      await prisma.$transaction([
-        prisma.buildView.create({
+      await db.$transaction([
+        db.buildView.create({
           data: {
             buildId: id,
             userId: userId || null,
             ipHash: userId ? null : ipHash,
           },
         }),
-        prisma.userBuild.update({
+        db.userBuild.update({
           where: { id },
           data: { viewCount: { increment: 1 } },
         }),
@@ -99,7 +99,7 @@ export const Route = createFileRoute('/api/user-builds/$id/view')({
     }
 
     // Get updated count
-    const updatedBuild = await prisma.userBuild.findUnique({
+    const updatedBuild = await db.userBuild.findUnique({
       where: { id },
       select: { viewCount: true },
     });

@@ -9,7 +9,7 @@
 
 import type { Db } from '@/lib/db';
 import { createNotification } from '@/lib/notifications.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   HISTORY_LIMIT,
   isPriceChange,
@@ -20,7 +20,7 @@ import {
   type PriceChange,
   type PriceChangeSource,
 } from './prices';
-import { dropLink, notifyPriceDrop, type DropPrisma, type PriceDrop } from './price-drop-notify.server';
+import { dropLink, notifyPriceDrop, type DropDb, type PriceDrop } from './price-drop-notify.server';
 
 /**
  * Record a change inside the caller's transaction: insert the row only when the price really changed and, for a
@@ -52,7 +52,7 @@ export async function recordPriceChange(
 export async function notifyFavouritersOfDrop(drop: PriceDrop, now: Date = new Date()): Promise<number> {
   return notifyPriceDrop(
     {
-      prisma: prisma as unknown as DropPrisma,
+      db: db as unknown as DropDb,
       deliver: (userId, d, preview) =>
         createNotification({
           userId,
@@ -74,13 +74,13 @@ export async function notifyFavouritersOfDrop(drop: PriceDrop, now: Date = new D
  * inactive one), newest first, up to 20. Null means "answer 404".
  */
 export async function listPriceHistory(listingId: string, viewerId: string | null): Promise<PriceChange[] | null> {
-  const listing = await prisma.homeListing.findUnique({
+  const listing = await db.homeListing.findUnique({
     where: { id: listingId },
     select: { status: true, authorId: true },
   });
   if (!listing) return null;
   if (listing.status !== 'ACTIVE' && !(viewerId && viewerId === listing.authorId)) return null;
-  const rows = await prisma.homeListingPriceChange.findMany({
+  const rows = await db.homeListingPriceChange.findMany({
     where: { listingId },
     orderBy: { changedAt: 'desc' },
     take: HISTORY_LIMIT,
@@ -107,7 +107,7 @@ export async function reductionsFor(
   const ids = rows.filter((r) => r.priceDroppedAt && r.priceDroppedAt >= since).map((r) => r.id);
   const out = new Map<string, number>();
   if (ids.length === 0) return out;
-  const changes = await prisma.homeListingPriceChange.findMany({
+  const changes = await db.homeListingPriceChange.findMany({
     where: { listingId: { in: ids }, changedAt: { gte: since } },
     orderBy: { changedAt: 'desc' },
     select: { listingId: true, oldCents: true, newCents: true },
@@ -124,7 +124,7 @@ export async function reductionsFor(
 
 /** Turn the alert on or off on the caller's own favourite. False when they have not saved the listing. */
 export async function setPriceAlerts(userId: string, listingId: string, enabled: boolean): Promise<boolean> {
-  const res = await prisma.homeFavorite.updateMany({
+  const res = await db.homeFavorite.updateMany({
     where: { userId, listingId },
     data: { priceAlerts: enabled },
   });
@@ -135,7 +135,7 @@ export async function setPriceAlerts(userId: string, listingId: string, enabled:
 export async function lastChangesFor(listingIds: readonly string[]): Promise<Map<string, PriceChange>> {
   const out = new Map<string, PriceChange>();
   if (listingIds.length === 0) return out;
-  const rows = await prisma.homeListingPriceChange.findMany({
+  const rows = await db.homeListingPriceChange.findMany({
     where: { listingId: { in: [...listingIds] } },
     orderBy: { changedAt: 'desc' },
   });

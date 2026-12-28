@@ -6,10 +6,10 @@ import type { JobProfile } from '../resume/schemas';
 import { configuredLadderAiProvider } from './provider.server';
 import type { LadderAiProvider, LadderAiProviderName } from './provider.server';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural Prisma row
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural database row
 type AnyRow = Record<string, any>;
 
-export interface JobProfilePrisma {
+export interface JobProfileDb {
   ladderJobProfile: {
     findFirst(args: AnyRow): Promise<AnyRow | null>;
     upsert(args: AnyRow): Promise<AnyRow>;
@@ -62,12 +62,12 @@ export async function extractJobProfileWithAi(
  * pre-enrich changed postings with allowAi=true once per sourceHash.
  */
 export async function ensureCachedJobProfile(
-  prisma: JobProfilePrisma,
+  db: JobProfileDb,
   job: LadderJobForProfile & { id: string },
   opts: { allowAi?: boolean; provider?: LadderAiProviderName; client?: LadderAiProvider } = {},
 ): Promise<JobProfile> {
   const sourceHash = jobProfileSourceHash(job);
-  const cached = await prisma.ladderJobProfile.findFirst({ where: { jobId: job.id, sourceHash } });
+  const cached = await db.ladderJobProfile.findFirst({ where: { jobId: job.id, sourceHash } });
   if (cached) {
     const parsed = jobProfileSchema.safeParse(cached.profile);
     // User-triggered matching deliberately creates a deterministic cache entry
@@ -91,7 +91,7 @@ export async function ensureCachedJobProfile(
       // can retry AI enrichment on the next changed-source pass.
     }
   }
-  await prisma.ladderJobProfile.upsert({
+  await db.ladderJobProfile.upsert({
     where: { jobId: job.id },
     create: { jobId: job.id, profile, sourceHash, provider, model },
     update: { profile, sourceHash, provider, model },

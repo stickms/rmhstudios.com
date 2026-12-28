@@ -13,7 +13,7 @@
  */
 
 import { Db } from '@/lib/db';
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { db, dbRead } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect, type ResolvedUser } from '@/lib/user-display';
 import { fuzzyAny, fuzzyTerms, norm, sqlRank, type FuzzyTerms } from './db.server';
 import { confidenceOf, scoreRecord, withPopularity, MATCH_FLOOR } from './score';
@@ -127,7 +127,7 @@ export async function searchPeopleScored(
     ),
     ' OR ',
   );
-  const probeRows = await prismaRead.$queryRaw<{ n: number }[]>(Db.sql`
+  const probeRows = await dbRead.$queryRaw<{ n: number }[]>(Db.sql`
     SELECT count(*)::int AS n FROM (
       SELECT 1 FROM "user" x
       WHERE ${likeAny}
@@ -141,7 +141,7 @@ export async function searchPeopleScored(
       // inline, the planner re-evaluates rmh_search_norm (an unaccent dictionary
       // lookup) in every predicate and again in the rank - ~25 times a row.
       // OFFSET 0 keeps the planner from inlining the fold back into them.
-      await prismaRead.$queryRaw<CandidateRow[]>(Db.sql`
+      await dbRead.$queryRaw<CandidateRow[]>(Db.sql`
         SELECT s.id, s."name", s."username", s."handle",
                s.display_name, s.bio, s.follower_count
         FROM (
@@ -172,7 +172,7 @@ export async function searchPeopleScored(
         )} DESC, s.follower_count DESC
         LIMIT ${CANDIDATE_POOL}
       `)
-    : await prismaRead.$queryRaw<CandidateRow[]>(Db.sql`
+    : await dbRead.$queryRaw<CandidateRow[]>(Db.sql`
         SELECT u.id,
                u."name",
                u."username",
@@ -211,12 +211,12 @@ export async function searchPeopleScored(
 
   if (scored.length === 0) return [];
 
-  // Hydrate through Prisma so results carry the same shape (profile overrides,
+  // Hydrate through the database so results carry the same shape (profile overrides,
   // equipped cosmetics) as every other surface that renders a user. Read from the
   // PRIMARY: the candidate scan is lag-tolerant, but a user deleted a moment ago
   // must not be listed from a lagging replica, and a user missing here is dropped.
   const ids = scored.map((s) => s.row.id);
-  const hydrated = await prisma.user.findMany({
+  const hydrated = await db.user.findMany({
     // An account in its deletion grace period is hidden at once, so it is not listed.
     where: { id: { in: ids }, deletionScheduledAt: null },
     select: userDisplaySelect,

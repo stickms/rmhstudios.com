@@ -1,6 +1,6 @@
 /**
  * The optional compare-and-set on `POST /api/game-saves/$gameId` (Hearthworks always sends `expectedUpdatedAt`).
- * Prisma is a small stateful fake wrapped in `shapeChecked`, so a query the schema would reject fails here.
+ * The database is a small stateful fake wrapped in `shapeChecked`, so a query the schema would reject fails here.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { assertJsonSafe } from '@/lib/db/query-shape';
@@ -95,8 +95,8 @@ function makeDb() {
   return db;
 }
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked(makeDb()),
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked(makeDb()),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => h.session) } } }));
 vi.mock('@/lib/rate-limit.server', async (importOriginal) => ({
@@ -207,7 +207,7 @@ describe('POST /api/game-saves/$gameId expectedUpdatedAt', () => {
 
   it('null that loses a race on the unique key is refused, not an error', async () => {
     h.saves = [];
-    const db = (await import('@/lib/prisma.server')).prisma as unknown as ReturnType<typeof makeDb>;
+    const db = (await import('@/lib/db.server')).db as unknown as ReturnType<typeof makeDb>;
     // Another device's first save lands between the check and the create.
     db.gameSave.findUnique.mockImplementationOnce(async () => {
       h.saves.push({ userId: 'me', gameId: 'hearthworks', saveData: { v: 'theirs' }, updatedAt: T1 });

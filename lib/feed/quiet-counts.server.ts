@@ -3,7 +3,7 @@
  * the cached author display object (`hideCounts`), so a change drops that cache entry and every instance stops
  * serving the old numbers at once.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateUserDisplay } from '@/lib/user-display.server';
 
 export interface QuietCountsSettings {
@@ -12,7 +12,7 @@ export interface QuietCountsSettings {
 }
 
 export async function getQuietCounts(userId: string): Promise<QuietCountsSettings> {
-  const row = await prisma.userProfile.findUnique({
+  const row = await db.userProfile.findUnique({
     where: { userId },
     select: { hideCountsOnMine: true, hideCountsInFeed: true },
   });
@@ -31,7 +31,7 @@ export async function setQuietCounts(
     ...(update.hideCountsOnMine !== undefined ? { hideCountsOnMine: update.hideCountsOnMine } : {}),
     ...(update.hideCountsInFeed !== undefined ? { hideCountsInFeed: update.hideCountsInFeed } : {}),
   };
-  const row = await prisma.userProfile.upsert({
+  const row = await db.userProfile.upsert({
     where: { userId },
     create: { userId, ...data },
     update: data,

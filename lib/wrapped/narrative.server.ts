@@ -37,7 +37,7 @@
 
 import type { PgBoss } from 'pg-boss';
 import { peekL1, putL1 } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { redisGetJSON, redisSetJSON } from '@/lib/redis.server';
 import { assertAiBudget } from '@/lib/ai/budget.server';
 import { isAiConfigured, runTask } from '@/lib/ai/provider.server';
@@ -308,7 +308,7 @@ export async function fanOutWrappedNarratives(
   const start = new Date(Date.UTC(year, 0, 1));
   const end = new Date(Date.UTC(year + 1, 0, 1));
 
-  const authors = await prisma.rMHark.findMany({
+  const authors = await db.rMHark.findMany({
     where: { deletedAt: null, createdAt: { gte: start, lt: end } },
     select: { userId: true },
     distinct: ['userId'],

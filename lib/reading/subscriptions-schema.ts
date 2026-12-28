@@ -1,5 +1,5 @@
 /**
- * Reading subscriptions: the request schemas and wire types. Client-safe (no Prisma, no server imports).
+ * Reading subscriptions: the request schemas and wire types. Client-safe (no database, no server imports).
  */
 import { z } from 'zod';
 import { SUBSCRIPTION_KINDS, TARGET_MAX } from '@/lib/reading/subscriptions';

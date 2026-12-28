@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getClientIp } from '@/lib/rate-limit';
 import { hashIp } from '@/lib/hash-ip.server';
 import { canReadCommentThread } from '@/lib/feed/audience.server';
@@ -37,7 +37,7 @@ export const route = apiRoute('/api/rmharks/$id/comment/$commentId/view', {
       // user/IP, or a different signed-in user behind the same IP) is skipped
       // rather than erroring.
       try {
-        await prisma.rMHarkCommentView.createMany({
+        await db.rMHarkCommentView.createMany({
           data: [userId ? { commentId, userId, ipHash } : { commentId, ipHash }],
           skipDuplicates: true,
         });

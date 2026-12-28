@@ -1,6 +1,6 @@
 /**
  * Ledgered admin coin adjustments (s04-06). Runs the REAL ledger (`ledger-core`)
- * against an in-memory Prisma stand-in with real rollback semantics, so the money
+ * against an in-memory database stand-in with real rollback semantics, so the money
  * properties are the ledger's own: one ADMIN row per adjustment, no overdraw,
  * one apply per idempotency key, one reversal per adjustment, and
  * `reconcileUser` balanced throughout.
@@ -17,8 +17,8 @@ const h = vi.hoisted(() => ({
 }));
 
 // Every query is checked against the schema before the in-memory tables see it.
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('./fake-db')).checkedDb(h.client),
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('./fake-db')).checkedDb(h.client),
 }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({ lockKey: vi.fn(async () => {}) }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: h.notify }));
@@ -42,7 +42,7 @@ const adjustments = new Table({
 });
 const all = [users, profiles, ledgerRows, adjustments];
 
-/** Install the Prisma stand-in once; each test resets the tables. */
+/** Install the database stand-in once; each test resets the tables. */
 const client = h.client as Record<string, unknown>;
 client.user = users.api;
 // No member here has a play-limits row, so the ledger's spending-budget check finds no budget.

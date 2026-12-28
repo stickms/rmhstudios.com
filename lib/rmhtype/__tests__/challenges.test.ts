@@ -1,19 +1,19 @@
 /**
- * RMHType challenges (s11-12), against an in-memory Prisma: who can challenge whom (mutuals, blocks, bans, the
+ * RMHType challenges (s11-12), against an in-memory database: who can challenge whom (mutuals, blocks, bans, the
  * switch), what can be sent (curated passages only), the caps under the lock, one attempt (claim once, settle once),
  * the winner rule and the checks that turn a finish into "Did not finish", and the hourly expiry. No database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { newFakeChallengeDb, makeChallengePrisma, type FakeChallengeDb } from './fake-challenge-db';
+import { newFakeChallengeDb, makeChallengeDb, type FakeChallengeDb } from './fake-challenge-db';
 
-const db = vi.hoisted(() => ({ current: null as unknown as FakeChallengeDb, prisma: null as unknown })) as {
+const tx = vi.hoisted(() => ({ current: null as unknown as FakeChallengeDb, db: null as unknown })) as {
   current: FakeChallengeDb;
-  prisma: unknown;
+  db: unknown;
 };
 const notices = vi.hoisted(() => [] as Record<string, unknown>[]);
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, key) => (db.prisma as Record<string | symbol, unknown>)[key] }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, key) => (tx.db as Record<string | symbol, unknown>)[key] }),
 }));
 vi.mock('@/lib/notifications.server', () => ({
   createNotification: async (n: Record<string, unknown>) => {
@@ -65,18 +65,18 @@ function user(id: string, extra: Record<string, unknown> = {}) {
 }
 
 function mutual(a: string, b: string) {
-  db.current.follows.push({ followerId: a, followingId: b }, { followerId: b, followingId: a });
+  tx.current.follows.push({ followerId: a, followingId: b }, { followerId: b, followingId: a });
 }
 
 function giveGhost(userId: string, wpm = 60, passageId = PASSAGE) {
   const { timeMs, samples } = curve(wpm);
-  db.current.ghosts.push({ userId, passageId, wpm, timeMs, samples });
+  tx.current.ghosts.push({ userId, passageId, wpm, timeMs, samples });
 }
 
 function seedRacing(over: Record<string, unknown> = {}) {
   const { timeMs, samples } = curve(60);
   const row = {
-    id: `c${db.current.nextId++}`,
+    id: `c${tx.current.nextId++}`,
     challengerId: 'ada',
     opponentId: 'bo',
     passageId: PASSAGE,
@@ -96,15 +96,15 @@ function seedRacing(over: Record<string, unknown> = {}) {
     settledAt: null,
     ...over,
   };
-  db.current.challenges.push(row);
+  tx.current.challenges.push(row);
   return row;
 }
 
 beforeEach(() => {
-  db.current = newFakeChallengeDb();
-  db.prisma = makeChallengePrisma(db.current);
+  tx.current = newFakeChallengeDb();
+  tx.db = makeChallengeDb(tx.current);
   notices.length = 0;
-  db.current.users.push(user('ada'), user('bo'), user('cy'));
+  tx.current.users.push(user('ada'), user('bo'), user('cy'));
   mutual('ada', 'bo');
 });
 
@@ -130,7 +130,7 @@ describe('which passages can be challenged', () => {
       const res = await server.sendChallenge('ada', 'bo', passageId, NOW);
       expect(res).toMatchObject({ ok: false, status: 400, code: 'TYPE_CHALLENGE_PASSAGE' });
     }
-    expect(db.current.challenges).toHaveLength(0);
+    expect(tx.current.challenges).toHaveLength(0);
   });
 });
 
@@ -140,7 +140,7 @@ describe('who can be challenged', () => {
   it('sends the best run to a mutual, with a snapshot of the ghost, and tells them', async () => {
     const res = await server.sendChallenge('ada', 'bo', PASSAGE, NOW);
     expect(res.ok).toBe(true);
-    const row = db.current.challenges[0]!;
+    const row = tx.current.challenges[0]!;
     expect(row).toMatchObject({
       challengerId: 'ada',
       opponentId: 'bo',
@@ -148,7 +148,7 @@ describe('who can be challenged', () => {
       status: 'pending',
       challengerWpm: 82,
     });
-    expect(row.samples).toEqual((db.current.ghosts[0] as { samples: number[] }).samples);
+    expect(row.samples).toEqual((tx.current.ghosts[0] as { samples: number[] }).samples);
     expect((row.expiresAt as Date).getTime() - NOW.getTime()).toBe(7 * 86_400_000);
     expect(notices).toHaveLength(1);
     expect(notices[0]).toMatchObject({ userId: 'bo', actorId: 'ada', type: 'SYSTEM', entityType: 'type-challenge' });
@@ -157,19 +157,19 @@ describe('who can be challenged', () => {
 
   it('keeps the snapshot when the ghost later changes', async () => {
     await server.sendChallenge('ada', 'bo', PASSAGE, NOW);
-    (db.current.ghosts[0] as { wpm: number }).wpm = 120;
-    expect(db.current.challenges[0]!.challengerWpm).toBe(82);
+    (tx.current.ghosts[0] as { wpm: number }).wpm = 120;
+    expect(tx.current.challenges[0]!.challengerWpm).toBe(82);
   });
 
   it('refuses a member who does not follow back, and one the challenger does not follow', async () => {
-    db.current.follows.length = 0;
-    db.current.follows.push({ followerId: 'ada', followingId: 'bo' });
+    tx.current.follows.length = 0;
+    tx.current.follows.push({ followerId: 'ada', followingId: 'bo' });
     expect(await server.sendChallenge('ada', 'bo', PASSAGE, NOW)).toMatchObject({
       ok: false,
       code: 'TYPE_CHALLENGE_UNAVAILABLE',
     });
-    db.current.follows.length = 0;
-    db.current.follows.push({ followerId: 'bo', followingId: 'ada' });
+    tx.current.follows.length = 0;
+    tx.current.follows.push({ followerId: 'bo', followingId: 'ada' });
     expect(await server.sendChallenge('ada', 'bo', PASSAGE, NOW)).toMatchObject({
       ok: false,
       code: 'TYPE_CHALLENGE_UNAVAILABLE',
@@ -181,19 +181,19 @@ describe('who can be challenged', () => {
   });
 
   it('refuses a block in either direction with the same answer as any other refusal', async () => {
-    db.current.blocks.push({ blockerId: 'bo', blockedId: 'ada' });
+    tx.current.blocks.push({ blockerId: 'bo', blockedId: 'ada' });
     const a = await server.sendChallenge('ada', 'bo', PASSAGE, NOW);
-    db.current.blocks.length = 0;
-    db.current.blocks.push({ blockerId: 'ada', blockedId: 'bo' });
+    tx.current.blocks.length = 0;
+    tx.current.blocks.push({ blockerId: 'ada', blockedId: 'bo' });
     const b = await server.sendChallenge('ada', 'bo', PASSAGE, NOW);
     expect(a).toMatchObject({ ok: false, status: 403, code: 'TYPE_CHALLENGE_UNAVAILABLE' });
     expect(b).toEqual(a);
-    expect(db.current.challenges).toHaveLength(0);
+    expect(tx.current.challenges).toHaveLength(0);
     expect(notices).toHaveLength(0);
   });
 
   it('refuses a banned member, a deleting member and one who turned challenges off', async () => {
-    const bo = db.current.users.find((u) => u.id === 'bo')!;
+    const bo = tx.current.users.find((u) => u.id === 'bo')!;
     bo.bannedUntil = new Date(NOW.getTime() + 3600_000);
     expect(await server.sendChallenge('ada', 'bo', PASSAGE, NOW)).toMatchObject({ code: 'TYPE_CHALLENGE_UNAVAILABLE' });
     bo.bannedUntil = new Date(NOW.getTime() - 3600_000);
@@ -216,11 +216,11 @@ describe('who can be challenged', () => {
 
   it('reads the accuracy from the run the ghost came from, else the 90% floor', async () => {
     await server.sendChallenge('ada', 'bo', PASSAGE, NOW);
-    expect(db.current.challenges[0]!.challengerAccuracy).toBe(90);
-    db.current.challenges.length = 0;
-    db.current.matchPlayers.push({ userId: 'ada', wpm: 82, accuracy: 97.5 });
+    expect(tx.current.challenges[0]!.challengerAccuracy).toBe(90);
+    tx.current.challenges.length = 0;
+    tx.current.matchPlayers.push({ userId: 'ada', wpm: 82, accuracy: 97.5 });
     await server.sendChallenge('ada', 'bo', PASSAGE, NOW);
-    expect(db.current.challenges[0]!.challengerAccuracy).toBe(97.5);
+    expect(tx.current.challenges[0]!.challengerAccuracy).toBe(97.5);
   });
 });
 
@@ -228,14 +228,14 @@ describe('the caps run under the lock', () => {
   beforeEach(() => {
     giveGhost('ada', 82);
     for (const id of ['d1', 'd2', 'd3', 'd4']) {
-      db.current.users.push(user(id));
+      tx.current.users.push(user(id));
       mutual('ada', id);
     }
   });
 
   it('takes the challenger lock before it counts', async () => {
     await server.sendChallenge('ada', 'bo', PASSAGE, NOW);
-    expect(db.current.locks).toEqual(['type-challenges:ada']);
+    expect(tx.current.locks).toEqual(['type-challenges:ada']);
   });
 
   it('allows three open challenges to one opponent, then refuses', async () => {
@@ -259,7 +259,7 @@ describe('the caps run under the lock', () => {
       if (i >= 12) break;
       if ((await server.sendChallenge('ada', who, PASSAGE, NOW)).ok) sent++;
     }
-    expect(db.current.challenges).toHaveLength(MAX_OPEN_CHALLENGES);
+    expect(tx.current.challenges).toHaveLength(MAX_OPEN_CHALLENGES);
     expect(await server.sendChallenge('ada', 'd4', PASSAGE, NOW)).toMatchObject({
       ok: false,
       code: 'TYPE_CHALLENGE_FULL',
@@ -275,12 +275,12 @@ describe('declining', () => {
   it('lets only the opponent decline a pending challenge, once, and tells nobody', async () => {
     giveGhost('ada', 82);
     await server.sendChallenge('ada', 'bo', PASSAGE, NOW);
-    const id = db.current.challenges[0]!.id as string;
+    const id = tx.current.challenges[0]!.id as string;
     notices.length = 0;
     expect(await server.declineChallenge('ada', id, NOW)).toMatchObject({ ok: false, status: 404 });
     expect(await server.declineChallenge('cy', id, NOW)).toMatchObject({ ok: false, status: 404 });
     expect(await server.declineChallenge('bo', id, NOW)).toEqual({ ok: true });
-    expect(db.current.challenges[0]!.status).toBe('declined');
+    expect(tx.current.challenges[0]!.status).toBe('declined');
     expect(await server.declineChallenge('bo', id, NOW)).toMatchObject({ ok: false });
     expect(notices).toHaveLength(0);
   });
@@ -289,7 +289,7 @@ describe('declining', () => {
 describe('claiming a race: one attempt', () => {
   it('lets only the opponent claim, and only a pending, unlapsed challenge', async () => {
     const row = seedRacing({ status: 'pending', raceStartedAt: null });
-    const p = db.prisma as Parameters<typeof settle.claimChallengeRace>[0];
+    const p = tx.db as Parameters<typeof settle.claimChallengeRace>[0];
     expect(await settle.claimChallengeRace(p, 'ada', row.id as string, NOW)).toMatchObject({
       ok: false,
       status: 404,
@@ -310,7 +310,7 @@ describe('claiming a race: one attempt', () => {
 
   it('claims once when two starts race for it (another tab, a reload)', async () => {
     const row = seedRacing({ status: 'pending', raceStartedAt: null });
-    const p = db.prisma as Parameters<typeof settle.claimChallengeRace>[0];
+    const p = tx.db as Parameters<typeof settle.claimChallengeRace>[0];
     const [a, b] = await Promise.all([
       settle.claimChallengeRace(p, 'bo', row.id as string, NOW),
       settle.claimChallengeRace(p, 'bo', row.id as string, NOW),
@@ -321,7 +321,7 @@ describe('claiming a race: one attempt', () => {
   });
 
   it('refuses a race that has started or been settled, and a block or ban since it was sent', async () => {
-    const p = db.prisma as Parameters<typeof settle.claimChallengeRace>[0];
+    const p = tx.db as Parameters<typeof settle.claimChallengeRace>[0];
     const racing = seedRacing();
     expect(await settle.claimChallengeRace(p, 'bo', racing.id as string, NOW)).toMatchObject({
       code: 'TYPE_CHALLENGE_RACED',
@@ -331,23 +331,23 @@ describe('claiming a race: one attempt', () => {
       code: 'TYPE_CHALLENGE_RACED',
     });
     const pending = seedRacing({ status: 'pending' });
-    db.current.blocks.push({ blockerId: 'bo', blockedId: 'ada' });
+    tx.current.blocks.push({ blockerId: 'bo', blockedId: 'ada' });
     expect(await settle.claimChallengeRace(p, 'bo', pending.id as string, NOW)).toMatchObject({
       code: 'TYPE_CHALLENGE_UNAVAILABLE',
     });
     expect(pending.status).toBe('pending');
-    db.current.blocks.length = 0;
-    db.current.users.find((u) => u.id === 'ada')!.bannedUntil = new Date(NOW.getTime() + 1000);
+    tx.current.blocks.length = 0;
+    tx.current.users.find((u) => u.id === 'ada')!.bannedUntil = new Date(NOW.getTime() + 1000);
     expect(await settle.claimChallengeRace(p, 'bo', pending.id as string, NOW)).toMatchObject({
       code: 'TYPE_CHALLENGE_UNAVAILABLE',
     });
   });
 
   it('refuses a race once the pair no longer follow each other, without spending the attempt', async () => {
-    const p = db.prisma as Parameters<typeof settle.claimChallengeRace>[0];
+    const p = tx.db as Parameters<typeof settle.claimChallengeRace>[0];
     const pending = seedRacing({ status: 'pending' });
-    db.current.follows.length = 0;
-    db.current.follows.push({ followerId: 'ada', followingId: 'bo' });
+    tx.current.follows.length = 0;
+    tx.current.follows.push({ followerId: 'ada', followingId: 'bo' });
     expect(await settle.claimChallengeRace(p, 'bo', pending.id as string, NOW)).toMatchObject({
       code: 'TYPE_CHALLENGE_UNAVAILABLE',
     });
@@ -355,16 +355,16 @@ describe('claiming a race: one attempt', () => {
   });
 
   it('writes no result notice to a member who turned system notices off', async () => {
-    const p = db.prisma as Parameters<typeof settle.claimChallengeRace>[0];
-    db.current.prefs.push({ userId: 'ada', system: false });
+    const p = tx.db as Parameters<typeof settle.claimChallengeRace>[0];
+    tx.current.prefs.push({ userId: 'ada', system: false });
     const row = seedRacing();
     await settle.settleAndNotify(p, row.id as string, null);
-    expect(db.current.notifications.map((n) => n.userId)).toEqual(['bo']);
+    expect(tx.current.notifications.map((n) => n.userId)).toEqual(['bo']);
   });
 
   it('does not spend the attempt on a passage that has left the curated source', async () => {
     const row = seedRacing({ status: 'pending', passageId: 'easy-gone' });
-    const p = db.prisma as Parameters<typeof settle.claimChallengeRace>[0];
+    const p = tx.db as Parameters<typeof settle.claimChallengeRace>[0];
     expect(await settle.claimChallengeRace(p, 'bo', row.id as string, NOW)).toMatchObject({ ok: false, status: 410 });
     expect(row.status).toBe('pending');
   });
@@ -477,7 +477,7 @@ describe('what counts as a finish', () => {
 });
 
 describe('settling a race', () => {
-  const p = () => db.prisma as Parameters<typeof settle.settleChallengeRace>[0];
+  const p = () => tx.db as Parameters<typeof settle.settleChallengeRace>[0];
 
   it('settles a finished run from the checked figures', async () => {
     const row = seedRacing();
@@ -547,7 +547,7 @@ describe('settling a race', () => {
       settle.settleAndNotify(p(), row.id as string, figures, 'bo'),
     ]);
     expect(results.filter((x) => x !== null)).toHaveLength(1);
-    expect(db.current.notifications).toHaveLength(2);
+    expect(tx.current.notifications).toHaveLength(2);
   });
 
   it('settles only for the opponent, and only a racing challenge', async () => {
@@ -564,7 +564,7 @@ describe('settling a race', () => {
     const { timeMs, samples } = curve(70);
     const figures = evaluateFinish({ passageLength: TEXT.length, position: TEXT.length, errors: 0, timeMs, samples });
     await settle.settleAndNotify(p(), row.id as string, figures, 'bo');
-    const byUser = Object.fromEntries(db.current.notifications.map((n) => [n.userId as string, n]));
+    const byUser = Object.fromEntries(tx.current.notifications.map((n) => [n.userId as string, n]));
     expect(byUser.bo).toMatchObject({ previewKey: 'type-challenge-won', actorId: 'ada', entityType: 'type-challenge' });
     expect(byUser.bo!.previewParams).toMatchObject({ name: 'ADA', wpm: 60, passage: 'The quick brown fox…' });
     expect(byUser.ada).toMatchObject({ previewKey: 'type-challenge-lost', actorId: 'bo' });
@@ -575,14 +575,14 @@ describe('settling a race', () => {
   it('words a left race as the opponent not finishing and the challenger winning', async () => {
     const row = seedRacing();
     await settle.settleAndNotify(p(), row.id as string, null);
-    const byUser = Object.fromEntries(db.current.notifications.map((n) => [n.userId as string, n]));
+    const byUser = Object.fromEntries(tx.current.notifications.map((n) => [n.userId as string, n]));
     expect(byUser.bo).toMatchObject({ previewKey: 'type-challenge-unfinished' });
     expect(byUser.ada).toMatchObject({ previewKey: 'type-challenge-forfeited' });
   });
 });
 
 describe('expiry', () => {
-  const p = () => db.prisma as Parameters<typeof settle.expireChallenges>[0];
+  const p = () => tx.db as Parameters<typeof settle.expireChallenges>[0];
 
   it('expires a pending challenge past its date, without a notice, and leaves a live one', async () => {
     const old = seedRacing({ status: 'pending', raceStartedAt: null, expiresAt: new Date(NOW.getTime() - 1) });
@@ -613,7 +613,7 @@ describe('expiry', () => {
       jobs.runChallengeExpiry(p(), NOW),
     ]);
     expect(stale.status).toBe('done');
-    expect(db.current.challenges.filter((c) => c.status === 'done')).toHaveLength(1);
+    expect(tx.current.challenges.filter((c) => c.status === 'done')).toHaveLength(1);
   });
 });
 
@@ -629,7 +629,7 @@ describe('what a member sees', () => {
       opponentId: 'ada',
       settledAt: NOW,
     });
-    db.current.blocks.push({ blockerId: 'bo', blockedId: 'cy' });
+    tx.current.blocks.push({ blockerId: 'bo', blockedId: 'cy' });
     const view = await server.listChallenges('bo', NOW);
     expect(view.enabled).toBe(true);
     expect(view.received.map((r) => r.challenger.id)).toEqual(['ada']);
@@ -647,9 +647,9 @@ describe('what a member sees', () => {
 
   it("asks for the caller's own mutuals only, never anyone else's follow list", async () => {
     const spy = vi.fn(async (_args: unknown) => [user('bo')]);
-    const prisma = db.prisma as { user: { findMany: unknown } };
-    const original = prisma.user.findMany;
-    prisma.user.findMany = spy;
+    const db = tx.db as { user: { findMany: unknown } };
+    const original = db.user.findMany;
+    db.user.findMany = spy;
     try {
       const people = await server.listMutuals('ada', NOW);
       expect(people).toEqual([{ id: 'bo', name: 'BO', handle: 'bo' }]);
@@ -659,7 +659,7 @@ describe('what a member sees', () => {
       expect(where.rmhTypeChallengeOptOut).toBeNull();
       expect(where.deletionScheduledAt).toBeNull();
     } finally {
-      prisma.user.findMany = original;
+      db.user.findMany = original;
     }
   });
 

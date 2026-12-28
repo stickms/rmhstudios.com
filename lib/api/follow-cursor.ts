@@ -40,7 +40,7 @@ export function parseFollowCursor(raw: string | null | undefined): FollowCursor 
   };
 }
 
-/** Prisma `where` fragment selecting rows strictly after the cursor. */
+/** The database `where` fragment selecting rows strictly after the cursor. */
 export function followCursorWhere(cursor: FollowCursor | null) {
   if (!cursor) return {};
   if (cursor.id === null)

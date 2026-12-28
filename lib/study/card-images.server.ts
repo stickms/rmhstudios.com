@@ -15,7 +15,7 @@ import { refusalBody, refusalBeside } from '@/lib/errors/codes';
 import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { ingest, IngestError, POLICIES } from '@/lib/media/ingest.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { deleteObject, getObjectRange } from '@/lib/storage/s3.server';
 import { MAX_CARD_IMAGES, fromColumns, isAnimatedWebp, type CardImageColumns } from '@/lib/study/card-images';
 import { studiedDeckWhere } from '@/lib/study/deck-access.server';
@@ -177,7 +177,7 @@ export async function deleteCardImageObjects(keys: readonly string[]): Promise<v
 
 /** The member's authored cards that carry a picture, for the account export. */
 export async function exportCardImages(userId: string) {
-  const rows = await prisma.flashcard.findMany({
+  const rows = await db.flashcard.findMany({
     where: { sourceId: null, deck: { userId }, ...HAS_PICTURE },
     orderBy: [{ deckId: 'asc' }, { position: 'asc' }],
     select: {
@@ -210,7 +210,7 @@ export async function exportCardImages(userId: string) {
  * `invalid_media` for both, so the API is no oracle for other members' uploads).
  */
 export async function resolveMediaUrls(userId: string, ids: readonly string[]): Promise<Map<string, string>> {
-  const rows = await prisma.media.findMany({
+  const rows = await db.media.findMany({
     where: { userId, id: { in: [...new Set(ids)] }, postId: null },
     select: { id: true, url: true },
   });

@@ -54,8 +54,8 @@ vi.mock('@/lib/referrals.server', () => ({
 vi.mock('@/lib/achievements/tracking.server', () => ({
   onProgress: vi.fn(async () => {}),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     userAchievement: {
       upsert: m.upsert,
       updateMany: m.updateMany,

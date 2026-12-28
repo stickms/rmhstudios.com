@@ -82,14 +82,14 @@ describe('interview flows privacy pins', () => {
 
   it('the flow engine is pure: no database, no scrape or api import', () => {
     const src = code('features/medschools/engine/flows.ts');
-    expect(src).not.toMatch(/prisma|from '\.\.\/(scrape|api)|@\/lib\/prisma/);
+    expect(src).not.toMatch(/db|from '\.\.\/(scrape|api)|@\/lib\/db/);
   });
 
   it('the public flows route is anonymous, cached and never names the table', () => {
     const src = code('features/medschools/api/medschools.schools.$slug.flows.server.ts');
     expect(src).toMatch(/auth: 'none'/);
     expect(src).toMatch(/visibility: 'public'/);
-    expect(src).not.toMatch(/PersonEvent|personHash|prisma/);
+    expect(src).not.toMatch(/PersonEvent|personHash|db/);
   });
 
   it('person keys are only built inside the Admit adapter, never logged', () => {

@@ -13,11 +13,11 @@ const h = vi.hoisted(() => ({
   audit: vi.fn(async () => ({})),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const { makeRemovalDb } = await import('./removal-fake-db');
   h.removals = makeRemovalDb();
-  const prisma: Record<string, unknown> = {
+  const db: Record<string, unknown> = {
     contentRemoval: h.removals.contentRemoval,
     flashcardDeck: {
       updateMany: h.deckUpdate,
@@ -25,8 +25,8 @@ vi.mock('@/lib/prisma.server', async () => {
     },
     adminAuditLog: { create: h.audit },
   };
-  prisma.$transaction = vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
-  return { prisma: shapeChecked(prisma) };
+  db.$transaction = vi.fn(async (fn: (tx: unknown) => unknown) => fn(db));
+  return { db: shapeChecked(db) };
 });
 vi.mock('@/lib/notifications.server', () => ({
   createNotification: vi.fn(async (input: Record<string, unknown>) => {

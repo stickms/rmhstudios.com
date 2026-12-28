@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { readSongAudio, readSongAudioRange, songAudioSize } from '@features/slice-it/engine/songs.server';
 
 /**
@@ -35,7 +35,7 @@ export const Route = createFileRoute('/api/slice-it/songs/stream/$id')({
       GET: defineHandler(
         { auth: 'optional', rateLimit: 'read' },
         async ({ request, params, userId }) => {
-          const song = await prisma.song.findUnique({
+          const song = await db.song.findUnique({
             where: { id: params.id },
             select: { audioUrl: true, isPublic: true, uploadedBy: true },
           });

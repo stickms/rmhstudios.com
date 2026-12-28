@@ -9,14 +9,14 @@ import type { Server, Socket } from 'socket.io';
 import { PARTY_C2S, PARTY_S2C } from '../../../../lib/party/events';
 
 const mocks = vi.hoisted(() => ({
-  prisma: {
+  db: {
     follow: { findFirst: vi.fn() },
     userBlock: { findFirst: vi.fn() },
     notification: { create: vi.fn() },
   },
 }));
 
-vi.mock('../../prisma-client', () => ({ getPrismaClient: () => mocks.prisma }));
+vi.mock('../../db-client', () => ({ getDb: () => mocks.db }));
 vi.mock('../../logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('../../rate-limit', () => ({ checkRateLimit: () => true }));
 vi.mock('../matchmaking', () => ({ setPartyLookup: vi.fn() }));
@@ -81,10 +81,10 @@ async function partyOf(leader: FakeSocket): Promise<string> {
 beforeEach(() => {
   sockets.clear();
   roomEmits.length = 0;
-  mocks.prisma.follow.findFirst.mockReset().mockResolvedValue({ id: 'follow' });
-  mocks.prisma.userBlock.findFirst.mockReset().mockResolvedValue(null);
+  mocks.db.follow.findFirst.mockReset().mockResolvedValue({ id: 'follow' });
+  mocks.db.userBlock.findFirst.mockReset().mockResolvedValue(null);
   resetPartyInviteThrottles();
-  mocks.prisma.notification.create.mockReset().mockResolvedValue({});
+  mocks.db.notification.create.mockReset().mockResolvedValue({});
 });
 afterEach(() => vi.useRealTimers());
 
@@ -171,11 +171,11 @@ describe('party:invite', () => {
     const leader = connect('leader-6');
     await partyOf(leader);
     const target = connect('target-6');
-    mocks.prisma.follow.findFirst.mockResolvedValue(null);
+    mocks.db.follow.findFirst.mockResolvedValue(null);
     await call(leader, PARTY_C2S.INVITE, { userId: 'target-6' });
     expect(invited(target)).toBe(0);
-    expect(mocks.prisma.notification.create).not.toHaveBeenCalled();
-    expect(mocks.prisma.follow.findFirst).toHaveBeenCalledWith(
+    expect(mocks.db.notification.create).not.toHaveBeenCalled();
+    expect(mocks.db.follow.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { followerId: 'target-6', followingId: 'leader-6' } }),
     );
   });
@@ -184,10 +184,10 @@ describe('party:invite', () => {
     const leader = connect('leader-7');
     await partyOf(leader);
     const target = connect('target-7');
-    mocks.prisma.userBlock.findFirst.mockResolvedValue({ blockerId: 'target-7' });
+    mocks.db.userBlock.findFirst.mockResolvedValue({ blockerId: 'target-7' });
     await call(leader, PARTY_C2S.INVITE, { userId: 'target-7' });
     expect(invited(target)).toBe(0);
-    expect(mocks.prisma.notification.create).not.toHaveBeenCalled();
+    expect(mocks.db.notification.create).not.toHaveBeenCalled();
     expect(errors(leader)).toContain('You can only invite people who follow you');
   });
 
@@ -197,7 +197,7 @@ describe('party:invite', () => {
     const target = connect('target-8');
     for (let i = 0; i < 5; i++) await call(leader, PARTY_C2S.INVITE, { userId: 'target-8' });
     expect(invited(target)).toBe(1);
-    expect(mocks.prisma.notification.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.notification.create).toHaveBeenCalledTimes(1);
   });
 
   it('new parties do not re-notify the same target inside the cooldown, from any socket', async () => {
@@ -209,7 +209,7 @@ describe('party:invite', () => {
       await call(tab, PARTY_C2S.LEAVE);
     }
     expect(invited(target)).toBe(1);
-    expect(mocks.prisma.notification.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.notification.create).toHaveBeenCalledTimes(1);
   });
 
   it('caps invites per account per hour', async () => {
@@ -219,7 +219,7 @@ describe('party:invite', () => {
       // A fresh target each time, so neither the live-invite nor the notice rule applies.
       await call(leader, PARTY_C2S.INVITE, { userId: `t10-${i}` });
     }
-    expect(mocks.prisma.notification.create).toHaveBeenCalledTimes(PARTY_INVITES_PER_HOUR);
+    expect(mocks.db.notification.create).toHaveBeenCalledTimes(PARTY_INVITES_PER_HOUR);
     expect(errors(leader)).toContain('You have sent a lot of invites. Try again later');
   });
 });

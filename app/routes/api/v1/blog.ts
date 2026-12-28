@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { parsePage } from '@/lib/api/serializers.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/api/v1/blog')({
           request,
           async ({ json }) => {
             const { limit, cursor } = parsePage(new URL(request.url));
-            const rows = await prisma.blogPost.findMany({
+            const rows = await db.blogPost.findMany({
               where: {
                 AND: [publishedLogWhere(new Date()), cursor ? { publishedAt: { lt: new Date(cursor) } } : {}],
               },

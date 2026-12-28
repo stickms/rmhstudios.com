@@ -6,7 +6,7 @@
  */
 import { MEDSCHOOLS_INTERVIEW_FOLLOWUPS, asData, systemFor } from '@/lib/ai/prompts';
 import { AppError } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { qaDeadlineMs } from '../../ai-budget';
 import { buildFollowupInput, parseFollowups } from '../../engine/followups';
 import type { MedInterviewFollowupsRes } from '../../medschools.contract';
@@ -20,9 +20,9 @@ import { thinkingAvailable } from './thinking.server';
  * active school (the endpoint answers 400 before anything is reserved).
  */
 export async function schoolExampleQuestions(slug: string): Promise<string[] | null> {
-  const school = await prisma.medSchool.findFirst({ where: { slug, active: true }, select: { id: true } });
+  const school = await db.medSchool.findFirst({ where: { slug, active: true }, select: { id: true } });
   if (!school) return null;
-  const rows = await prisma.medInterviewQuestion.findMany({
+  const rows = await db.medInterviewQuestion.findMany({
     where: { schoolId: school.id },
     select: { text: true },
     orderBy: [{ votes: { sort: 'desc', nulls: 'last' } }, { updatedAt: 'desc' }],

@@ -21,7 +21,7 @@
  * `server/jobs`, and until then the admin endpoint drains the queue on demand.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
@@ -119,7 +119,7 @@ export async function listCategories(options?: {
   game?: string;
   includeInactive?: boolean;
 }): Promise<SpeedrunCategoryView[]> {
-  const rows = await prisma.speedrunCategory.findMany({
+  const rows = await db.speedrunCategory.findMany({
     where: {
       ...(options?.game ? { game: options.game } : {}),
       ...(options?.includeInactive ? {} : { active: true }),
@@ -149,7 +149,7 @@ export interface UpsertCategoryInput {
 export async function upsertCategory(input: UpsertCategoryInput): Promise<SpeedrunCategoryView> {
   if (!getSpeedrunVerifier(input.game)) throw new SpeedrunError('UNKNOWN_GAME');
 
-  const row = await prisma.speedrunCategory.upsert({
+  const row = await db.speedrunCategory.upsert({
     where: {
       game_slug_version: { game: input.game, slug: input.slug, version: input.version },
     },
@@ -257,7 +257,7 @@ export async function getBoard(options: {
   const version = options.version ?? ALL_VERSIONS;
   const take = Math.min(Math.max(Math.trunc(options.limit ?? 50) || 50, 1), 200);
 
-  const categoryRows = await prisma.speedrunCategory.findMany({
+  const categoryRows = await db.speedrunCategory.findMany({
     where: {
       game: options.game,
       slug: options.slug,
@@ -273,7 +273,7 @@ export async function getBoard(options: {
 
   // The public board leaves hidden members out before `take` (a member's own runs are `getRunsForUser`).
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prisma.speedrunEntry.findMany({
+  const rows = await db.speedrunEntry.findMany({
     where: { categoryId: { in: categories.map((c) => c.id) }, status: 'verified', ...userNotHiddenWhere(hidden) },
     // The `(categoryId, status, timeMs)` index orders this; the exact ranking
     // (metric-aware, tie-broken) is applied by `rankEntries` on both sides.
@@ -290,7 +290,7 @@ export async function getBoard(options: {
 /** Runs awaiting a human verdict, oldest first — the manual queue. */
 export async function getPendingQueue(limit = 50): Promise<SpeedrunEntryView[]> {
   const take = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
-  const rows = await prisma.speedrunEntry.findMany({
+  const rows = await db.speedrunEntry.findMany({
     where: { status: 'pending' },
     orderBy: { createdAt: 'asc' },
     take,
@@ -302,7 +302,7 @@ export async function getPendingQueue(limit = 50): Promise<SpeedrunEntryView[]> 
 /** A runner's own runs, newest first. */
 export async function getRunsForUser(userId: string, limit = 20): Promise<SpeedrunEntryView[]> {
   const take = Math.min(Math.max(Math.trunc(limit) || 20, 1), 100);
-  const rows = await prisma.speedrunEntry.findMany({
+  const rows = await db.speedrunEntry.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take,
@@ -336,7 +336,7 @@ export async function listSubmittableReplays(
   limit = 20,
 ): Promise<SubmittableReplay[]> {
   const take = Math.min(Math.max(Math.trunc(limit) || 20, 1), 50);
-  const replays = await prisma.gameReplay.findMany({
+  const replays = await db.gameReplay.findMany({
     where: { userId, game },
     orderBy: { createdAt: 'desc' },
     take,
@@ -344,7 +344,7 @@ export async function listSubmittableReplays(
   });
   if (replays.length === 0) return [];
 
-  const used = await prisma.speedrunEntry.findMany({
+  const used = await db.speedrunEntry.findMany({
     where: { replayId: { in: replays.map((r) => r.id) } },
     select: { replayId: true },
   });
@@ -381,7 +381,7 @@ export async function submitRun(input: SubmitRunInput): Promise<SubmitRunResult>
   // be verified because there is no log to re-simulate.
   if (!canCaptureRuns(input.game)) throw new SpeedrunError('NO_CAPTURE');
 
-  const replay = await prisma.gameReplay.findUnique({
+  const replay = await db.gameReplay.findUnique({
     where: { id: input.replayId },
     select: {
       id: true,
@@ -401,7 +401,7 @@ export async function submitRun(input: SubmitRunInput): Promise<SubmitRunResult>
 
   // The board is chosen by the REPLAY's version, never by the client: that is
   // what makes "leaderboards are per game version" true rather than advisory.
-  const category = await prisma.speedrunCategory.findUnique({
+  const category = await db.speedrunCategory.findUnique({
     where: {
       game_slug_version: { game: input.game, slug: input.slug, version: replay.version },
     },
@@ -410,7 +410,7 @@ export async function submitRun(input: SubmitRunInput): Promise<SubmitRunResult>
   if (!category) throw new SpeedrunError('NO_CATEGORY_FOR_VERSION');
   if (!category.active) throw new SpeedrunError('CATEGORY_INACTIVE');
 
-  const existing = await prisma.speedrunEntry.findUnique({
+  const existing = await db.speedrunEntry.findUnique({
     where: { replayId: replay.id },
     select: { id: true },
   });
@@ -424,7 +424,7 @@ export async function submitRun(input: SubmitRunInput): Promise<SubmitRunResult>
     claim: { timeMs: replay.durationMs, score: replay.score, metric },
   });
 
-  const row = await prisma.speedrunEntry.create({
+  const row = await db.speedrunEntry.create({
     data: {
       categoryId: category.id,
       userId: input.userId,
@@ -513,7 +513,7 @@ export async function reverifyPending(
   after?: ReverifyCursor,
 ): Promise<ReverifyResult & { last: ReverifyCursor | null }> {
   const take = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
-  const rows = await prisma.speedrunEntry.findMany({
+  const rows = await db.speedrunEntry.findMany({
     // `after` lets the nightly job walk past runs that legitimately stay pending instead of re-reading them.
     where: after
       ? {
@@ -545,7 +545,7 @@ export async function reverifyPending(
   const tail = rows[rows.length - 1];
   if (tail) result.last = { createdAt: tail.createdAt, id: tail.id };
 
-  const replays = await prisma.gameReplay.findMany({
+  const replays = await db.gameReplay.findMany({
     where: { id: { in: rows.map((r) => r.replayId) } },
     select: { id: true, version: true, data: true, score: true, durationMs: true },
   });
@@ -559,7 +559,7 @@ export async function reverifyPending(
       // Conditional on still pending: an admin verdict that landed while the
       // sweep ran is never overwritten by automation.
       const reason = clampReason('The replay this run points at no longer exists.');
-      const { count } = await prisma.speedrunEntry.updateMany({
+      const { count } = await db.speedrunEntry.updateMany({
         where: { id: row.id, status: 'pending' },
         data: { status: 'rejected', rejectReason: reason },
       });
@@ -587,7 +587,7 @@ export async function reverifyPending(
     }
 
     const reason = verdict.reason ? clampReason(speedrunRejectionMessage(verdict.reason)) : null;
-    const { count } = await prisma.speedrunEntry.updateMany({
+    const { count } = await db.speedrunEntry.updateMany({
       // CAS on 'pending' (see above): the sweep never overrides a human.
       where: { id: row.id, status: 'pending' },
       data: {
@@ -616,7 +616,7 @@ async function resolveDeciders(ids: readonly (string | null)[]): Promise<Map<str
   const unique = [...new Set(ids.filter((id): id is string => typeof id === 'string'))];
   const out = new Map<string, Decider>();
   if (unique.length === 0) return out;
-  const users = await prisma.user.findMany({ where: { id: { in: unique } }, select: userDisplaySelect });
+  const users = await db.user.findMany({ where: { id: { in: unique } }, select: userDisplaySelect });
   for (const u of Array.isArray(users) ? users : []) {
     out.set(u.id, { id: u.id, name: resolveUserDisplay(u).name });
   }
@@ -648,7 +648,7 @@ export async function reviewEntry(input: {
 }): Promise<ReviewResult> {
   const reason = input.reason ? clampReason(input.reason) : null;
   const now = new Date();
-  const won = await prisma.$transaction(async (tx) => {
+  const won = await db.$transaction(async (tx) => {
     const { count } = await tx.speedrunEntry.updateMany({
       where: { id: input.entryId, status: 'pending' },
       data: {
@@ -669,7 +669,7 @@ export async function reviewEntry(input: {
   });
 
   if (!won) {
-    const existing = await prisma.speedrunEntry.findUnique({
+    const existing = await db.speedrunEntry.findUnique({
       where: { id: input.entryId },
       select: { status: true, reviewedById: true },
     });
@@ -683,7 +683,7 @@ export async function reviewEntry(input: {
     };
   }
 
-  const row = await prisma.speedrunEntry.findUnique({
+  const row = await db.speedrunEntry.findUnique({
     where: { id: input.entryId },
     select: { ...entrySelect, userId: true, category: { select: { version: true, game: true } } },
   });
@@ -715,7 +715,7 @@ export async function reopenEntry(input: {
   adminId: string;
 }): Promise<ReopenResult> {
   const reason = clampReason(input.reason);
-  const reopened = await prisma.$transaction(async (tx) => {
+  const reopened = await db.$transaction(async (tx) => {
     const { count } = await tx.speedrunEntry.updateMany({
       where: { id: input.entryId, status: input.from },
       data: { status: 'pending', rejectReason: null, verifiedAt: null, reviewedById: null, reviewedAt: null },
@@ -730,7 +730,7 @@ export async function reopenEntry(input: {
   });
   if (reopened) return { ok: true };
 
-  const existing = await prisma.speedrunEntry.findUnique({ where: { id: input.entryId }, select: { status: true } });
+  const existing = await db.speedrunEntry.findUnique({ where: { id: input.entryId }, select: { status: true } });
   if (!existing) throw new SpeedrunError('ENTRY_NOT_FOUND');
   return { ok: false, code: 'STATUS_CHANGED', status: toSpeedrunStatus(existing.status) };
 }

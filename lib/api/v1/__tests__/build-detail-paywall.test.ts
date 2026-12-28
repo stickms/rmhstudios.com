@@ -39,8 +39,8 @@ const README = 'SECRET-README: the paid walkthrough';
 const REPO = 'https://example.test/secret-repo';
 const DEMO = 'https://example.test/secret-demo';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     userBuild: {
       findUnique: async ({ where }: { where: { slug: string } }) => {
         const b = h.builds[where.slug];

@@ -7,7 +7,7 @@ import * as C from '@/lib/user-builds.contract';
  * GET /api/user-builds/featured - Get featured builds
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser } from '@/lib/user-display';
 import { buildCardSelect, cardGatedLinks } from '@/lib/user-builds-list';
 
@@ -21,7 +21,7 @@ export const route = apiRoute('/api/user-builds/featured', {
 
       // Get current user session (optional)
 
-      const builds = await prisma.userBuild.findMany({
+      const builds = await db.userBuild.findMany({
         where: {
           visibility: 'PUBLIC',
           featured: true,

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * Offers are personal: another member's application or offer answers 404, Accept
  * withdraws only the applications ticked, a revision is kept only when an amount
  * changes, and a deadline sets the follow-up the existing reminders read.
- * Prisma is an in-memory fake; no database is touched.
+ * The database is an in-memory fake; no database is touched.
  */
 
 type Row = Record<string, any>;
@@ -17,7 +17,7 @@ const db = vi.hoisted(() => ({
   seq: 0,
 }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const m = (row: Row, where: Row): boolean =>
     Object.entries(where).every(([key, want]) => {
       if (want && typeof want === 'object' && !(want instanceof Date)) {
@@ -134,8 +134,8 @@ const prismaMock = vi.hoisted(() => {
     $transaction: async (ops: Promise<unknown>[]) => Promise.all(ops),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { decideOffer, deleteOffer, recordOffer, updateOffer } from '@/lib/rmhladder/offers.server';

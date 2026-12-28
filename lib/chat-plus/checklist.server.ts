@@ -9,7 +9,7 @@
 
 import { refusalBody } from '@/lib/errors/codes';
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { type ChatAccess, publishChatUpdate } from '@/lib/chat-plus/access.server';
 import { postChatMessage, type PostedMessage } from '@/lib/chat-plus/post.server';
 import {
@@ -62,7 +62,7 @@ export async function toggleChecklistItem(
   const path = ['items', String(index)];
   const now = new Date().toISOString();
 
-  const rows = await prisma.$queryRaw<{ meta: ChecklistMeta }[]>(Db.sql`
+  const rows = await db.$queryRaw<{ meta: ChecklistMeta }[]>(Db.sql`
     UPDATE "chat_message"
     SET "meta" = jsonb_set(
       "meta", ${path}::text[],

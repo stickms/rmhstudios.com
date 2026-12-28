@@ -9,7 +9,7 @@
  * Rules are cached per community (5 min) and evaluated in memory on every
  * post/comment; any edit busts the entry in this process.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { clearPinnedForComment } from '@/lib/feed/conversation-controls.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { withVia, type ModVia } from '@/lib/communities/modlog';
@@ -57,7 +57,7 @@ export async function getAutomodRules(communityId: string): Promise<StoredRule[]
     rulesKey(communityId),
     RULES_TTL_MS,
     async () => {
-      const rows = await prisma.communityAutomodRule.findMany({
+      const rows = await db.communityAutomodRule.findMany({
         where: { communityId },
         orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
         take: AUTOMOD_MAX_RULES,
@@ -87,11 +87,11 @@ export async function createAutomodRule(
   input: AutomodRuleInput,
   actorId: string,
 ): Promise<StoredRule> {
-  const count = await prisma.communityAutomodRule.count({ where: { communityId } });
+  const count = await db.communityAutomodRule.count({ where: { communityId } });
   if (count >= AUTOMOD_MAX_RULES) {
     throw new AutomodError(`A community can have at most ${AUTOMOD_MAX_RULES} AutoMod rules`, 400);
   }
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     const created = await tx.communityAutomodRule.create({
       data: {
         communityId,
@@ -131,7 +131,7 @@ export async function updateAutomodRule(
   input: Partial<AutomodRuleInput>,
   actorId: string,
 ): Promise<void> {
-  const found = await prisma.$transaction(async (tx) => {
+  const found = await db.$transaction(async (tx) => {
     const res = await tx.communityAutomodRule.updateMany({
       where: { id: ruleId, communityId },
       data: {
@@ -162,7 +162,7 @@ export async function deleteAutomodRule(
   ruleId: string,
   actorId: string,
 ): Promise<void> {
-  const found = await prisma.$transaction(async (tx) => {
+  const found = await db.$transaction(async (tx) => {
     const rule = await tx.communityAutomodRule.findFirst({
       where: { id: ruleId, communityId },
       select: { id: true, name: true },
@@ -199,7 +199,7 @@ export async function recordModItem(args: {
   payload?: { content: string; parentId: string | null };
   status?: 'PENDING' | 'REMOVED';
 }): Promise<string> {
-  const row = await prisma.communityModItem.create({
+  const row = await db.communityModItem.create({
     data: {
       communityId: args.communityId,
       entityType: args.entityType,
@@ -221,7 +221,7 @@ export async function listModItems(
   communityId: string,
   view: 'pending' | 'log',
 ): Promise<ModItemDTO[]> {
-  const rows = await prisma.communityModItem.findMany({
+  const rows = await db.communityModItem.findMany({
     where: { communityId, status: view === 'pending' ? 'PENDING' : { not: 'PENDING' } },
     orderBy: { createdAt: 'desc' },
     take: 50,
@@ -244,7 +244,7 @@ export async function listModItems(
 }
 
 export async function pendingModCount(communityId: string): Promise<number> {
-  return prisma.communityModItem.count({ where: { communityId, status: 'PENDING' } });
+  return db.communityModItem.count({ where: { communityId, status: 'PENDING' } });
 }
 
 /**
@@ -265,7 +265,7 @@ export async function resolveModItem(
     via?: ModVia;
   } = {},
 ): Promise<{ status: 'APPROVED' | 'REMOVED' }> {
-  const item = await prisma.communityModItem.findFirst({
+  const item = await db.communityModItem.findFirst({
     where: { id: itemId, communityId },
   });
   if (!item) throw new AutomodError('Item not found', 404);
@@ -274,7 +274,7 @@ export async function resolveModItem(
   const status = decision === 'approve' ? 'APPROVED' : 'REMOVED';
   // The claim and its log row commit together; the content change below can still
   // fail, and then the claim and the row are both taken back.
-  const logId = await prisma.$transaction(async (tx) => {
+  const logId = await db.$transaction(async (tx) => {
     const claimed = await tx.communityModItem.updateMany({
       where: { id: itemId, status: 'PENDING' },
       data: { status, resolvedById: moderatorId, resolvedAt: new Date() },
@@ -310,7 +310,7 @@ export async function resolveModItem(
     // Put the item back so a transient failure doesn't lose it from the queue —
     // only if it is still the resolution this call wrote (never clobber a
     // different moderator's later decision).
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const reverted = await tx.communityModItem.updateMany({
         where: { id: itemId, status, resolvedById: moderatorId },
         data: { status: 'PENDING', resolvedById: null, resolvedAt: null },
@@ -328,14 +328,14 @@ async function resolvePost(
   action: AutomodAction,
   decision: 'approve' | 'remove',
 ): Promise<void> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id: postId },
     select: { id: true, userId: true, content: true, deletedAt: true, deletedBy: true },
   });
   if (!post) return; // already purged — nothing to do
   if (action === 'hold') {
     if (decision === 'approve' && post.deletedAt && post.deletedBy === HELD_BY) {
-      await prisma.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         // CAS on "still held": only the first approval re-publishes and counts.
         const released = await tx.rMHark.updateMany({
           where: { id: postId, deletedBy: HELD_BY, deletedAt: { not: null } },
@@ -350,7 +350,7 @@ async function resolvePost(
         });
       });
     } else if (decision === 'remove' && post.deletedBy === HELD_BY) {
-      await prisma.rMHark.updateMany({
+      await db.rMHark.updateMany({
         where: { id: postId, deletedBy: HELD_BY },
         data: { deletedBy: 'moderator' },
       });
@@ -359,7 +359,7 @@ async function resolvePost(
   }
   // flag: the content is live. "Approve" just dismisses; "remove" takes it down.
   if (decision === 'remove' && !post.deletedAt) {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       // CAS on "still live": a concurrent delete already did the counter work.
       const removed = await tx.rMHark.updateMany({
         where: { id: postId, deletedAt: null },
@@ -402,11 +402,11 @@ async function resolveComment(
     });
     if (result.ok && result.comment) {
       if (payload.parentId) {
-        await prisma.rMHarkComment
+        await db.rMHarkComment
           .update({ where: { id: payload.parentId }, data: { replyCount: { increment: 1 } } })
           .catch(() => {});
       }
-      await prisma.communityModItem.update({
+      await db.communityModItem.update({
         where: { id: item.id },
         data: { entityId: result.comment.id },
       });
@@ -414,7 +414,7 @@ async function resolveComment(
     return;
   }
   if (decision === 'remove' && item.entityId) {
-    await prisma.rMHarkComment.updateMany({
+    await db.rMHarkComment.updateMany({
       where: { id: item.entityId, deletedAt: null },
       data: { deletedAt: new Date(), deletedBy: 'moderator' },
     });

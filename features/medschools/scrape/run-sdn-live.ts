@@ -32,7 +32,7 @@ import type { SdnAi } from './sdn/extract';
 import { repairBackfillRollups } from './sdn/rollup-pending';
 import { processThread, type ThreadDeps } from './sdn/process-thread';
 import type { PromptSink } from './sdn/secondaries';
-import type { Logger, MedPrisma, MedSdnThreadRow } from './types';
+import type { Logger, MedDb, MedSdnThreadRow } from './types';
 
 export interface SdnForumEntry {
   node: number;
@@ -48,7 +48,7 @@ export interface SdnForumsFile {
 }
 
 export interface SdnLiveDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: PoliteHost;
   ai: SdnAi;
   budget: BudgetGate;
@@ -126,7 +126,7 @@ export async function runSdnLive(
     trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP';
   },
 ): Promise<SdnLiveSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const t0 = now().getTime();
   const summary: SdnLiveSummary = {
@@ -176,12 +176,12 @@ export async function runSdnLive(
     return finish();
   }
 
-  await closeStaleRuns(prisma, 'SDN', 'sdn-live', now, log);
+  await closeStaleRuns(db, 'SDN', 'sdn-live', now, log);
   let run: {
     id: string;
   };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: {
         source: 'SDN',
         job: 'sdn-live',
@@ -213,7 +213,7 @@ export async function runSdnLive(
     }
     let recent = true; // a ledger read error fails closed: a background job spends unattended
     try {
-      recent = await lastRealRunWithin(prisma, 'SDN', 'sdn-live', SDN_MIN_INTERVAL_MS, now());
+      recent = await lastRealRunWithin(db, 'SDN', 'sdn-live', SDN_MIN_INTERVAL_MS, now());
     } catch (e) {
       log.warn(`sdn-live: could not read the last run: ${brief(e)}`);
     }
@@ -236,18 +236,18 @@ export async function runSdnLive(
 
   try {
     // Aliases and schools.
-    const aliases = await prisma.medSchoolAlias.findMany({
+    const aliases = await db.medSchoolAlias.findMany({
       where: {
         source: 'SDN',
       },
     });
     const schoolIdByStem = new Map(aliases.map((a) => [a.sourceKey, a.schoolId]));
-    const schools = new Map((await prisma.medSchool.findMany()).map((s) => [s.id, s]));
+    const schools = new Map((await db.medSchool.findMany()).map((s) => [s.id, s]));
 
     // Thread rows already known. The live set (archive: false) and the backfill set (archive: true) are disjoint:
     // a row's flag is only ever written when it is created, the live tick skips archive rows entirely and the
     // backfill walks only archive rows, so the two jobs can never process the same thread.
-    const allRows = await prisma.medSdnThread.findMany();
+    const allRows = await db.medSdnThread.findMany();
     const known = new Map<number, MedSdnThreadRow>(allRows.filter((t) => !t.archive).map((t) => [t.threadId, t]));
     const archiveIds = new Set<number>(allRows.filter((t) => t.archive).map((t) => t.threadId));
 
@@ -275,7 +275,7 @@ export async function runSdnLive(
         if (!missed.has(parsed.stem)) {
           missed.add(parsed.stem);
           try {
-            if (await recordAliasMiss(prisma, 'SDN', parsed.stem, now)) summary.misses++;
+            if (await recordAliasMiss(db, 'SDN', parsed.stem, now)) summary.misses++;
           } catch (e) {
             summary.aliasMissErrors++;
             log.warn(`sdn-live: alias miss write failed: ${brief(e)}`);
@@ -303,7 +303,7 @@ export async function runSdnLive(
         archive: false,
       };
       if (!prior) {
-        const row = await prisma.medSdnThread.upsert({
+        const row = await db.medSdnThread.upsert({
           where: {
             threadId: item.threadId,
           },
@@ -360,7 +360,7 @@ export async function runSdnLive(
       )
         data.lastActivityAt = item.lastActivityAt;
       if (Object.keys(data).length > 0) {
-        const row = await prisma.medSdnThread.update({
+        const row = await db.medSdnThread.update({
           where: {
             threadId: item.threadId,
           },
@@ -397,7 +397,7 @@ export async function runSdnLive(
     // The discovery window: one attempt per 24 h, counted from the last ATTEMPT (success or not), so a
     // failing listing is never retried every tick.
     const since = new Date(now().getTime() - DAY_MS);
-    const recent = await prisma.medSourceRun.findMany({
+    const recent = await db.medSourceRun.findMany({
       where: {
         source: 'SDN',
         job: 'sdn-live',
@@ -539,7 +539,7 @@ export async function runSdnLive(
     const rollup = async (cells: TouchedCell[]): Promise<void> => {
       if (cells.length === 0) return;
       try {
-        summary.rolledUp += await rollupEventCounts(prisma, {
+        summary.rolledUp += await rollupEventCounts(db, {
           source: 'SDN',
           touched: cells,
         });
@@ -556,7 +556,7 @@ export async function runSdnLive(
       incomplete = true;
     } else {
       const tdeps: ThreadDeps = {
-        prisma,
+        db,
         client: session,
         ai: deps.ai,
         budget,
@@ -592,7 +592,7 @@ export async function runSdnLive(
         await rollup(res.touched);
         const mark = async (data: Record<string, unknown>): Promise<void> => {
           try {
-            await prisma.medSdnThread.update({
+            await db.medSdnThread.update({
               where: {
                 threadId: thread.threadId,
               },
@@ -655,7 +655,7 @@ export async function runSdnLive(
       try {
         const schoolIds = [...new Set([...seenThreads.values()].map((s) => s.schoolId))];
         const cycles = new Set([...seenThreads.values()].map((s) => `${s.schoolId}|${s.cycleYear}`));
-        const stored = await prisma.medCycleEvent.findMany({
+        const stored = await db.medCycleEvent.findMany({
           where: {
             schoolId: {
               in: schoolIds,
@@ -693,7 +693,7 @@ export async function runSdnLive(
     // once per discovery tick, so a backfill that is paused or finished does not leave them wrong.
     if (discoveryTick) {
       try {
-        const repaired = await repairBackfillRollups(prisma);
+        const repaired = await repairBackfillRollups(db);
         summary.rolledUp += repaired.rolledUp;
         if (repaired.failed) {
           summary.rollupErrors++;
@@ -727,7 +727,7 @@ export async function runSdnLive(
     };
     if (summary.halted) stats.halted = true;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: {
           id: run.id,
         },
@@ -754,7 +754,7 @@ const BACKFILL_BACKOFF_CAP_MS = 24 * 3_600_000;
 
 /**
  * Whether the SDN backfill should be queued by the live tick (rulings Q7, Q8, Q23). Signature for Task 11:
- * `sdnBackfillOwed(prisma, now, aiConfigured = true)` (positional, `now` a Date). False when AI is off, when the
+ * `sdnBackfillOwed(db, now, aiConfigured = true)` (positional, `now` a Date). False when AI is off, when the
  * newest backfill run finished the walk, when any recent run paused for this UTC month's budget, when it paused
  * for DeepSeek peak hours and it is still peak, or when the newest run failed (FAILED, or PARTIAL with real
  * failures) and is inside its back-off window (1 h, doubling per consecutive failed run, capped at 24 h; the
@@ -762,10 +762,10 @@ const BACKFILL_BACKOFF_CAP_MS = 24 * 3_600_000;
  * 24 h old (`stats.parkedUntil`). Cap, peak, budget, AI-off and parked waits are benign and never back off. True
  * otherwise, including before any run.
  */
-export async function sdnBackfillOwed(prisma: MedPrisma, now: Date, aiConfigured = true): Promise<boolean> {
+export async function sdnBackfillOwed(db: MedDb, now: Date, aiConfigured = true): Promise<boolean> {
   if (!aiConfigured) return false;
   if (isDeepseekPeak(now)) return false; // nothing is queued at peak
-  const recent = await prisma.medSourceRun.findMany({
+  const recent = await db.medSourceRun.findMany({
     where: {
       source: 'SDN',
       job: 'sdn-backfill',

@@ -14,7 +14,7 @@
  *     checked nothing but `deletedAt`, so a repost of a non-public post reached
  *     the reposter's followers.
  *
- * The Prisma double below evaluates the `where` fragments the timeline builds
+ * The database double below evaluates the `where` fragments the timeline builds
  * (AND / OR / NOT, equality, in / notIn, lt / gt / not), so these assert on the
  * rows a real database would return, not on the shape of the query.
  */
@@ -61,11 +61,11 @@ function fakeFindMany(rows: () => Row[]) {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
-vi.mock('../../prisma.server', () => ({
-  prisma: db,
+vi.mock('../../db.server', () => ({
+  db,
 }));
 vi.mock('../../social/follow-graph.server', () => ({
   getFollowingIds: vi.fn(async () => store.following),

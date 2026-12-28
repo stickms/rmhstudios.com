@@ -8,8 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const profileFindMany = vi.hoisted(() => vi.fn());
 const matchCreate = vi.hoisted(() => vi.fn());
-vi.mock('../prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../db-client', () => ({
+  getDb: () => ({
     rMHboxProfile: { findMany: profileFindMany },
     rMHboxMatch: { create: matchCreate },
     userProfile: { findMany: async () => [] },
@@ -56,8 +56,7 @@ function connect() {
         entries: Array<{ rank: number; userId: string; value: number }>;
         metric: string;
       }>,
-    errors: () =>
-      socket.emit.mock.calls.filter((c) => c[0] === S2C.ERROR).map((c) => (c[1] as { code: string }).code),
+    errors: () => socket.emit.mock.calls.filter((c) => c[0] === S2C.ERROR).map((c) => (c[1] as { code: string }).code),
   };
 }
 

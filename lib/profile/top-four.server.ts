@@ -1,5 +1,5 @@
 /** Server half of Top Four (P1): store the four picks in the member's showcase layout. */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { MAX_MODULES } from '@/lib/profile/modules';
 import {
   parseLayout,
@@ -20,7 +20,7 @@ export async function setTopFour(
 ): Promise<TopFourItem[]> {
   const stored: TopFourItem[] = resolveTopFour(items).map((e) => ({ kind: e.kind, id: e.id }));
 
-  const row = await prisma.profileLayout.findUnique({
+  const row = await db.profileLayout.findUnique({
     where: { userId },
     select: { modules: true },
   });
@@ -41,7 +41,7 @@ export async function setTopFour(
       next = current;
     }
   }
-  await prisma.profileLayout.upsert({
+  await db.profileLayout.upsert({
     where: { userId },
     create: { userId, modules: next },
     update: { modules: next },
@@ -50,7 +50,7 @@ export async function setTopFour(
 }
 
 export async function getTopFour(userId: string): Promise<TopFourItem[]> {
-  const row = await prisma.profileLayout.findUnique({
+  const row = await db.profileLayout.findUnique({
     where: { userId },
     select: { modules: true },
   });

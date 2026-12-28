@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { getGroupChatApi } from '@/lib/group-chat/group-chat.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { GROUP_KIND, findGroupMembership } from '@/lib/chat/chat.server';
 import { userDisplaySelect } from '@/lib/user-display';
 import { groupMessageSelect, serializeGroupMembers, serializeGroupMessages } from '@/lib/group-chat/serialize.server';
@@ -15,7 +15,7 @@ export const route = apiRoute('/api/group-chats/$id', {
     const membership = await findGroupMembership(params.id, userId, { id: true });
     if (!membership) return Response.json({ error: 'Not found' }, { status: 404 });
 
-    const group = await prisma.chat.findFirst({
+    const group = await db.chat.findFirst({
         where: { id: params.id, kind: GROUP_KIND },
       select: {
         id: true,
@@ -36,7 +36,7 @@ export const route = apiRoute('/api/group-chats/$id', {
     if (!group) return Response.json({ error: 'Not found' }, { status: 404 });
 
     // Mark read.
-    await prisma.chatMember.update({
+    await db.chatMember.update({
       where: { chatId_userId: { chatId: params.id, userId } },
       data: { lastReadAt: new Date() },
     });

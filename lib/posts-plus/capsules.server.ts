@@ -10,7 +10,7 @@
  */
 
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { publishDueForUser, publishScheduledPost, withoutRecentlyRefused } from '@/lib/scheduled/publish.server';
 import { activeRestrictionRule } from '@/lib/moderation/restrictions-core';
 import { DAY_MS } from './constants';
@@ -40,12 +40,12 @@ export async function listCapsules(
   await publishDueForUser(userId);
 
   const [sealed, opened, me] = await Promise.all([
-    prisma.scheduledPost.findMany({
+    db.scheduledPost.findMany({
       where: { userId, isCapsule: true, publishedId: null },
       orderBy: { scheduledAt: 'asc' },
       take: 50,
     }),
-    prisma.scheduledPost.findMany({
+    db.scheduledPost.findMany({
       where: {
         userId,
         isCapsule: true,
@@ -55,7 +55,7 @@ export async function listCapsules(
       orderBy: { scheduledAt: 'desc' },
       take: 20,
     }),
-    prisma.user.findUnique({ where: { id: userId }, select: { handle: true } }),
+    db.user.findUnique({ where: { id: userId }, select: { handle: true } }),
   ]);
 
   const map = (r: (typeof sealed)[number]): CapsuleRow => ({
@@ -85,7 +85,7 @@ const MAX_BATCHES = 6;
 export async function publishDueScheduled(now: Date = new Date()): Promise<number> {
   let published = 0;
   for (let i = 0; i < MAX_BATCHES; i++) {
-    const due = await prisma.scheduledPost.findMany({
+    const due = await db.scheduledPost.findMany({
       where: {
         publishedId: null,
         scheduledAt: { not: null, lte: now },

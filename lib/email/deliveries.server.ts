@@ -15,7 +15,7 @@
  * Sign-in verification, password reset and other mail the person asked for in
  * the moment do not go through here: they must arrive every time.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sendEmail, type SendEmailInput } from '@/lib/email/send.server';
 import { securityAllowed } from '@/lib/email/frequency';
 
@@ -31,10 +31,10 @@ export async function claimDeliveries(
   kind: DeliveryKind,
   dedupeKey: string,
   campaignId: string | null = null,
-  db: Pick<typeof prisma, '$queryRaw'> = prisma,
+  tx: Pick<typeof db, '$queryRaw'> = db,
 ): Promise<Set<string>> {
   if (userIds.length === 0) return new Set();
-  const rows = await db.$queryRaw<
+  const rows = await tx.$queryRaw<
     {
       userId: string;
     }[]
@@ -50,7 +50,7 @@ export async function claimDeliveries(
 /** Undo claims whose send failed, so the message is not recorded as received. */
 export async function releaseDeliveries(userIds: readonly string[], dedupeKey: string): Promise<void> {
   if (userIds.length === 0) return;
-  await prisma.emailDelivery.deleteMany({
+  await db.emailDelivery.deleteMany({
     where: {
       userId: {
         in: [...userIds],
@@ -76,7 +76,7 @@ export async function sendOnce(
   const { userId, kind, dedupeKey, ...message } = input;
   try {
     if (kind === 'security') {
-      const recent = await prisma.emailDelivery.findMany({
+      const recent = await db.emailDelivery.findMany({
         where: {
           userId,
           kind: 'security',

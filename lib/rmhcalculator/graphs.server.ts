@@ -8,7 +8,7 @@
  */
 import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   CALC_GRAPH_LIMIT,
   type CalcGraphFull,
@@ -53,7 +53,7 @@ export function readStoredResult(value: unknown): GraphResult | null {
 
 /** The caller's saved graphs, newest first, without their points. */
 export async function listGraphs(userId: string): Promise<CalcGraphSummary[]> {
-  const rows = await prisma.calcGraph.findMany({
+  const rows = await db.calcGraph.findMany({
     where: { userId },
     orderBy: { updatedAt: 'desc' },
     take: CALC_GRAPH_LIMIT,
@@ -64,7 +64,7 @@ export async function listGraphs(userId: string): Promise<CalcGraphSummary[]> {
 
 /** One of the caller's graphs with its result, or `null` when it is not theirs or does not exist. */
 export async function getGraph(userId: string, id: string): Promise<CalcGraphFull | null> {
-  const row = await prisma.calcGraph.findFirst({ where: { id, userId }, select: { ...SUMMARY, result: true } });
+  const row = await db.calcGraph.findFirst({ where: { id, userId }, select: { ...SUMMARY, result: true } });
   if (!row) return null;
   return { ...summary(row), result: readStoredResult(row.result) };
 }
@@ -75,7 +75,7 @@ export type CreateGraphOutcome = { ok: true; id: string } | { ok: false; reason:
 export async function createGraph(userId: string, input: CreateCalcGraphBody): Promise<CreateGraphOutcome> {
   const result = graphResultSchema.safeParse(input.result);
   if (!result.success) return { ok: false, reason: 'invalid-result' };
-  return prisma.$transaction(async (tx): Promise<CreateGraphOutcome> => {
+  return db.$transaction(async (tx): Promise<CreateGraphOutcome> => {
     await lockKey(tx, `calc-graphs:${userId}`);
     const held = await tx.calcGraph.count({ where: { userId } });
     if (held >= CALC_GRAPH_LIMIT) return { ok: false, reason: 'limit' };
@@ -108,12 +108,12 @@ export async function updateGraph(userId: string, id: string, patch: UpdateCalcG
     if (!result.success) return 'invalid-result';
     data.result = result.data as Db.InputJsonValue;
   }
-  const done = await prisma.calcGraph.updateMany({ where: { id, userId }, data });
+  const done = await db.calcGraph.updateMany({ where: { id, userId }, data });
   return done.count > 0 ? 'ok' : 'not-found';
 }
 
 export async function deleteGraph(userId: string, id: string): Promise<boolean> {
-  return (await prisma.calcGraph.deleteMany({ where: { id, userId } })).count > 0;
+  return (await db.calcGraph.deleteMany({ where: { id, userId } })).count > 0;
 }
 
 /**
@@ -122,12 +122,12 @@ export async function deleteGraph(userId: string, id: string): Promise<boolean> 
  */
 export async function exportCalcTools(userId: string) {
   const [graphs, notebooks] = await Promise.all([
-    prisma.calcGraph.findMany({
+    db.calcGraph.findMany({
       where: { userId },
       orderBy: { createdAt: 'asc' },
       select: { title: true, functions: true, domainMin: true, domainMax: true, createdAt: true, updatedAt: true },
     }),
-    prisma.calcNotebook.findMany({
+    db.calcNotebook.findMany({
       where: { userId },
       orderBy: { createdAt: 'asc' },
       select: { title: true, body: true, createdAt: true, updatedAt: true },
@@ -153,5 +153,5 @@ export async function exportCalcTools(userId: string) {
 
 /** The member's saved graphs go on account deletion (the user row is anonymised in place, so no cascade fires). */
 export function calcGraphErasureOps(userId: string) {
-  return [prisma.calcGraph.deleteMany({ where: { userId } })];
+  return [db.calcGraph.deleteMany({ where: { userId } })];
 }

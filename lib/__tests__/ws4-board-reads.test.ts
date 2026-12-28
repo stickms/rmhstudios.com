@@ -1,6 +1,6 @@
 /**
  * WS4 — leaderboard page reads are read-only and cached upstream, so they go to
- * `prismaRead`; the rank a player is shown right after submitting (`rankOf`)
+ * `dbRead`; the rank a player is shown right after submitting (`rankOf`)
  * must still observe their own write, so it stays on the primary.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -16,14 +16,14 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/game/leaderboard-privacy.server', () => ({
   leaderboardHiddenUserIds: async () => new Set<string>(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     gameStat: {
       count: h.primaryCount,
       findMany: h.primaryFindMany,
     },
   },
-  prismaRead: {
+  dbRead: {
     gameStat: {
       findMany: h.readGameStat,
     },
@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 describe('board reads', () => {
-  it('the generic leaderboard page reads from prismaRead only', async () => {
+  it('the generic leaderboard page reads from dbRead only', async () => {
     await genericLeaderboardRows(gameId, {
       take: 10,
     });
@@ -62,7 +62,7 @@ describe('board reads', () => {
     expect(h.primaryCount).toHaveBeenCalledTimes(1);
   });
 
-  it('the seasonal ladder reads from prismaRead', async () => {
+  it('the seasonal ladder reads from dbRead', async () => {
     await getLadder('chess', 10);
     expect(h.readLadder).toHaveBeenCalledTimes(1);
   });

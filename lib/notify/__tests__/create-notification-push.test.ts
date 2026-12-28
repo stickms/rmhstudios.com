@@ -10,8 +10,8 @@ const sendPushToUser = vi.hoisted(() => vi.fn());
 const holdNotification = vi.hoisted(() => vi.fn(async () => {}));
 const createRow = vi.hoisted(() => vi.fn(async () => ({ id: 'n1' })));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     notificationPreference: { findUnique: vi.fn(async () => prefsRow.current) },
     notification: {
       findFirst: vi.fn(async () => null),

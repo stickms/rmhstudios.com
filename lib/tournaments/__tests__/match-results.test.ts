@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful Prisma fake is untyped by nature. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful database fake is untyped by nature. */
 /**
- * Confirm or dispute a tournament result (s06-20), against an in-memory Prisma
+ * Confirm or dispute a tournament result (s06-20), against an in-memory database
  * fake. `settleMatch` is the real module's export replaced by a recorder, so the
  * tests count how often a match is settled and with which source.
  */
@@ -8,8 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const createNotification = vi.hoisted(() => vi.fn(async (_input: unknown) => {}));
 const settleSpy = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('@/lib/notifications.server', () => ({
   createNotification,
@@ -803,7 +803,7 @@ describe('a direct settlement clears the claim', () => {
 
 describe('erasure and export', () => {
   it('lists the member-actor columns it nulls', () => {
-    // Shape only: the operations are Prisma promises, asserted for real in the erasure test.
+    // Shape only: the operations are the database promises, asserted for real in the erasure test.
     expect(typeof results.matchResultErasureOps).toBe('function');
   });
 });

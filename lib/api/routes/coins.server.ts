@@ -1,10 +1,10 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export const route = apiRoute('/api/coins', {
   GET: defineHandler({}, async ({ session }) => {
-    const profile = await prisma.userProfile.findUnique({
+    const profile = await db.userProfile.findUnique({
       where: { userId: session.user.id },
       select: { coins: true },
     });

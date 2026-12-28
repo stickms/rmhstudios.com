@@ -13,8 +13,8 @@ const h = vi.hoisted(() => ({
   followFindMany: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: { findMany: h.rmharkFindMany },
     follow: { findMany: h.followFindMany },
   },

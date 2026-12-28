@@ -5,7 +5,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { createRMHarkApi } from '@/lib/feed/compose-assist.contract';
 import { getTimelineApi } from '@/lib/feed/feed-reads.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { checkRateLimit } from '@/lib/rate-limit.server';
 import { createRMHarkSchema } from '@/lib/rmhark-schema';
@@ -181,13 +181,13 @@ export const route = apiRoute('/api/rmharks', {
       // RMH Vibes: the pinned page must be ready and the version must be one of its own.
       let vibePin: { pageId: string; versionId: string } | null = null;
       if (vibe) {
-        const page = await prisma.vibePage.findUnique({
+        const page = await db.vibePage.findUnique({
           where: { slug: vibe.slug },
           select: { id: true, status: true },
         });
         const version =
           page?.status === 'ready'
-            ? await prisma.vibePageVersion.findUnique({
+            ? await db.vibePageVersion.findUnique({
                 where: { id: vibe.versionId },
                 select: { pageId: true },
               })
@@ -296,7 +296,7 @@ export const route = apiRoute('/api/rmharks', {
       // Validate the quoted post exists (and isn't itself a quote, to avoid chains).
       let quotedOriginalId: string | null = null;
       if (originalId) {
-        const orig = await prisma.rMHark.findUnique({
+        const orig = await db.rMHark.findUnique({
           where: { id: originalId },
           select: {
             id: true,
@@ -316,7 +316,7 @@ export const route = apiRoute('/api/rmharks', {
         // counted and notified: it must be readable by the quoter too (the quote
         // they named may be public while its root is followers-only or private).
         if (orig.originalId) {
-          const root = await prisma.rMHark.findUnique({
+          const root = await db.rMHark.findUnique({
             where: { id: orig.originalId },
             select: { userId: true, audience: true, communityId: true, deletedAt: true },
           });
@@ -330,7 +330,7 @@ export const route = apiRoute('/api/rmharks', {
       // Captured from the in-transaction user update so the deferred achievements
       // block can read the author's post total without a separate COUNT(*).
       let newPostCount = 0;
-      const rmhark = await prisma.$transaction(async (tx) => {
+      const rmhark = await db.$transaction(async (tx) => {
         const created = await tx.rMHark.create({
           data: {
             content: content.trim(),
@@ -485,7 +485,7 @@ export const route = apiRoute('/api/rmharks', {
       // Re-fetch with poll data if poll was created
       let pollData: FeedItem['poll'] | undefined;
       if (poll) {
-        const createdPoll = await prisma.rMHarkPoll.findUnique({
+        const createdPoll = await db.rMHarkPoll.findUnique({
           where: { rmheetId: rmhark.id },
           include: {
             options: { orderBy: { position: 'asc' } },
@@ -547,7 +547,7 @@ export const route = apiRoute('/api/rmharks', {
       // through the one quote-card rule (never the original's raw row).
       let broadcastOriginal: FeedItem | undefined;
       if (quotedOriginalId) {
-        const orig = await prisma.rMHark.findUnique({
+        const orig = await db.rMHark.findUnique({
           where: { id: quotedOriginalId },
           select: {
             id: true,

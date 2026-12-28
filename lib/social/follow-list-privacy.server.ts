@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   decideFollowListAccess,
   normalizeFollowListVisibility,
@@ -7,7 +7,7 @@ import {
 
 /** The owner's setting. A member with no profile row has never chosen one, so takes the default. */
 export async function getFollowListVisibility(ownerId: string): Promise<FollowListVisibility> {
-  const row = await prisma.userProfile.findUnique({
+  const row = await db.userProfile.findUnique({
     where: { userId: ownerId },
     select: { followListVisibility: true },
   });
@@ -35,18 +35,18 @@ export async function canSeeFollowLists(
   if (viewerId !== null) {
     const [out, back, viewer] = await Promise.all([
       visibility === 'mutuals'
-        ? prisma.follow.findUnique({
+        ? db.follow.findUnique({
             where: { followerId_followingId: { followerId: viewerId, followingId: ownerId } },
             select: { id: true },
           })
         : null,
       visibility === 'mutuals'
-        ? prisma.follow.findUnique({
+        ? db.follow.findUnique({
             where: { followerId_followingId: { followerId: ownerId, followingId: viewerId } },
             select: { id: true },
           })
         : null,
-      prisma.user.findUnique({ where: { id: viewerId }, select: { isAdmin: true } }),
+      db.user.findUnique({ where: { id: viewerId }, select: { isAdmin: true } }),
     ]);
     viewerFollowsOwner = out !== null;
     ownerFollowsViewer = back !== null;
@@ -68,7 +68,7 @@ export async function canSeeFollowLists(
  */
 export async function filterBlocked(viewerId: string | null, ids: string[]): Promise<string[]> {
   if (viewerId === null || ids.length === 0) return ids;
-  const blocks = await prisma.userBlock.findMany({
+  const blocks = await db.userBlock.findMany({
     where: {
       OR: [
         { blockerId: viewerId, blockedId: { in: ids } },

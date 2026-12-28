@@ -112,13 +112,13 @@ async function publicInterview(slug = PRIVATE_MD_SLUG) {
 
 /** Run the daily publish job's function directly (a manual run: no minimum interval), as the `jobs` worker would. */
 async function runPublishJob() {
-  const [{ prisma }, { runRmhPublish }] = await Promise.all([
-    import('../../lib/prisma.server'),
+  const [{ db: site }, { runRmhPublish }] = await Promise.all([
+    import('../../lib/db.server'),
     import('../../features/medschools/scrape/run-rmh-publish'),
   ]);
   const log = { info: () => {}, warn: () => {}, error: (m: string) => console.error(m) };
-  // The structural run-ledger client the worker passes is the Prisma client itself.
-  const summary = await runRmhPublish({ prisma: prisma as never, db: prisma, log }, { trigger: 'MANUAL' });
+  // The structural run-ledger client the worker passes is the database client itself.
+  const summary = await runRmhPublish({ db: site as never, sqlDb: site, log }, { trigger: 'MANUAL' });
   expect(summary?.status).toBe('OK');
   return summary;
 }
@@ -709,12 +709,12 @@ describe('the public arrivals and live endpoints', () => {
 /* --------------------------- phase 5: the personal invite chance --------------------------- */
 
 async function runForecastJob() {
-  const [{ prisma }, { runForecast }] = await Promise.all([
-    import('../../lib/prisma.server'),
+  const [{ db: site }, { runForecast }] = await Promise.all([
+    import('../../lib/db.server'),
     import('../../features/medschools/scrape/run-forecast'),
   ]);
   const log = { info: () => {}, warn: () => {}, error: (m: string) => console.error(m) };
-  const summary = await runForecast({ prisma: prisma as never, db: prisma, log }, { trigger: 'MANUAL' });
+  const summary = await runForecast({ db: site as never, sqlDb: site, log }, { trigger: 'MANUAL' });
   expect(summary?.status).toBe('OK');
   return summary;
 }

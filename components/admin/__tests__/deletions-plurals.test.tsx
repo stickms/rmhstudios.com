@@ -95,10 +95,10 @@ describe('the last-error cell', () => {
 
   it('stays danger for a real error name', () => {
     const html = page({
-      overdue: [overdue({ attempts: 2, lastErrorName: 'PrismaClientKnownRequestError' })],
+      overdue: [overdue({ attempts: 2, lastErrorName: 'DbError' })],
       overdueTotal: 1,
     });
-    const cell = html.slice(html.lastIndexOf('<td', html.indexOf('PrismaClientKnownRequestError')));
+    const cell = html.slice(html.lastIndexOf('<td', html.indexOf('DbError')));
     expect(cell.slice(0, cell.indexOf('>'))).toContain('text-site-danger');
   });
 });

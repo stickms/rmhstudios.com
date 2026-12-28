@@ -82,8 +82,8 @@ const db = vi.hoisted(() => {
   return { state, client };
 });
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked(db.client),
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked(db.client),
 }));
 
 const { pinnedChatIds, setPinned } = await import('@/lib/messages/pins.server');

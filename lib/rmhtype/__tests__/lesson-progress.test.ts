@@ -19,7 +19,7 @@ const table = vi.hoisted(() => ({
   rows: new Map<string, unknown>(),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const key = (w: {
     userId_lessonId: {
       userId: string;
@@ -52,7 +52,7 @@ vi.mock('@/lib/prisma.server', () => {
     ),
   };
   return {
-    prisma: {
+    db: {
       rmhTypeLessonProgress: model,
       $transaction: async (fn: (tx: unknown) => unknown) =>
         fn({

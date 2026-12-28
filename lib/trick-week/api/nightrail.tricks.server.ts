@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { weekKey, type TricksPayload } from '@/lib/trick-week/trick-week';
 import {
@@ -27,14 +27,14 @@ export const route = apiRoute('/api/nightrail/tricks', {
       const hidden = await leaderboardHiddenUserIds();
       const left = [...hidden].filter((id) => id !== userId);
       const [rows, mine] = await Promise.all([
-        prisma.nightrailTrick.findMany({
+        db.nightrailTrick.findMany({
           where: { week, ...(left.length > 0 ? { authorId: { notIn: left } } : {}) },
           orderBy: [{ votes: 'desc' }, { score: 'desc' }],
           take: 20,
           include: authorInclude,
         }),
         userId
-          ? prisma.nightrailTrickVote.findUnique({
+          ? db.nightrailTrickVote.findUnique({
               where: { week_userId: { week, userId } },
               select: { trickId: true },
             })
@@ -52,7 +52,7 @@ export const route = apiRoute('/api/nightrail/tricks', {
     submitNightrailTrickApi,
     { rateLimit: 'write', body: submitTrickSchema },
     async ({ userId, body }) => {
-      const player = await prisma.nightrailPlayer.findUnique({
+      const player = await db.nightrailPlayer.findUnique({
         where: { userId },
         select: { highScore: true },
       });
@@ -60,14 +60,14 @@ export const route = apiRoute('/api/nightrail/tricks', {
         return Response.json({ error: 'score-not-recorded' }, { status: 422 });
       }
       const week = weekKey();
-      const existing = await prisma.nightrailTrick.findUnique({
+      const existing = await db.nightrailTrick.findUnique({
         where: { week_authorId: { week, authorId: userId } },
         select: { id: true, score: true },
       });
       // One entry per member per week; a better trick replaces it but keeps its votes.
       if (existing) {
         if (body.score <= existing.score) return Response.json({ id: existing.id, kept: true });
-        await prisma.nightrailTrick.update({
+        await db.nightrailTrick.update({
           where: { id: existing.id },
           data: {
             level: body.level,
@@ -78,7 +78,7 @@ export const route = apiRoute('/api/nightrail/tricks', {
         });
         return Response.json({ id: existing.id });
       }
-      const row = await prisma.nightrailTrick.create({
+      const row = await db.nightrailTrick.create({
         data: { week, authorId: userId, ...body },
         select: { id: true },
       });

@@ -9,7 +9,7 @@
  * The `comment` timeout is checked in the route (`api/jams.$slug.suggestions.server.ts`) before this writes.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { userChipSelect } from '@/lib/user-display';
 import type { ErrorCode } from '@/lib/errors/codes';
@@ -24,7 +24,7 @@ import type { AdminSuggestionGroup, JamSuggestionsView, MySuggestionView } from 
 
 export const suggestionLockKey = (jamId: string, userId: string) => `jam-suggestions:${jamId}:${userId}`;
 
-type DbHandle = Db.Tx | typeof prisma;
+type DbHandle = Db.Tx | typeof db;
 
 export type SuggestionOutcome<T = object> =
   ({ ok: true } & T) | { ok: false; code: ErrorCode; status: number; params?: { max: number } };
@@ -51,22 +51,22 @@ export async function suggestionsView(
   isAdmin: boolean,
   now: Date = new Date(),
 ): Promise<JamSuggestionsView | null> {
-  const jam = await prisma.gameJam.findUnique({ where: { slug }, select: JAM_WINDOW_SELECT });
+  const jam = await db.gameJam.findUnique({ where: { slug }, select: JAM_WINDOW_SELECT });
   if (!jam) return null;
-  const candidates = await prisma.gameJamThemeCandidate.findMany({
+  const candidates = await db.gameJamThemeCandidate.findMany({
     where: { jamId: jam.id },
     select: { text: true },
   });
   const shortlist = new Set(candidates.map((c) => suggestionKey(c.text)));
   const showShortlisted = mayShowShortlisted(jam, now);
-  const mine = await prisma.gameJamThemeSuggestion.findMany({
+  const mine = await db.gameJamThemeSuggestion.findMany({
     where: { jamId: jam.id, userId: viewerId },
     orderBy: { createdAt: 'asc' },
     select: { id: true, text: true, createdAt: true },
   });
   let all: AdminSuggestionGroup[] | null = null;
   if (isAdmin) {
-    const rows = await prisma.gameJamThemeSuggestion.findMany({
+    const rows = await db.gameJamThemeSuggestion.findMany({
       where: { jamId: jam.id },
       orderBy: { createdAt: 'asc' },
       select: { text: true, user: { select: userChipSelect } },
@@ -103,9 +103,9 @@ export async function suggestTheme(
 ): Promise<SuggestionOutcome<{ suggestion: MySuggestionView }>> {
   const text = normaliseSuggestion(rawText);
   if (!text) return refuse('INVALID_INPUT', 400);
-  const found = await prisma.gameJam.findUnique({ where: { slug }, select: { id: true } });
+  const found = await db.gameJam.findUnique({ where: { slug }, select: { id: true } });
   if (!found) return refuse('NOT_FOUND', 404);
-  return prisma.$transaction(async (tx): Promise<SuggestionOutcome<{ suggestion: MySuggestionView }>> => {
+  return db.$transaction(async (tx): Promise<SuggestionOutcome<{ suggestion: MySuggestionView }>> => {
     await lockKey(tx, suggestionLockKey(found.id, userId));
     const jam = await tx.gameJam.findUnique({ where: { id: found.id }, select: JAM_WINDOW_SELECT });
     if (!jam) return refuse('NOT_FOUND', 404);
@@ -149,9 +149,9 @@ export async function withdrawSuggestion(
   suggestionId: string,
   now: Date = new Date(),
 ): Promise<SuggestionOutcome> {
-  const found = await prisma.gameJam.findUnique({ where: { slug }, select: { id: true } });
+  const found = await db.gameJam.findUnique({ where: { slug }, select: { id: true } });
   if (!found) return refuse('NOT_FOUND', 404);
-  return prisma.$transaction(async (tx): Promise<SuggestionOutcome> => {
+  return db.$transaction(async (tx): Promise<SuggestionOutcome> => {
     await lockKey(tx, suggestionLockKey(found.id, userId));
     const jam = await tx.gameJam.findUnique({ where: { id: found.id }, select: JAM_WINDOW_SELECT });
     if (!jam) return refuse('NOT_FOUND', 404);
@@ -165,12 +165,12 @@ export async function withdrawSuggestion(
 
 /** Account deletion: the member's suggestions go (anonymisation never fires the cascade). */
 export function jamSuggestionErasureOps(userId: string) {
-  return [prisma.gameJamThemeSuggestion.deleteMany({ where: { userId } })];
+  return [db.gameJamThemeSuggestion.deleteMany({ where: { userId } })];
 }
 
 /** The account export: the member's suggestions (jam title, text, time, whether shortlisted once that is public). */
-export async function exportJamSuggestions(userId: string, now: Date = new Date(), db: DbHandle = prisma) {
-  const rows = await db.gameJamThemeSuggestion.findMany({
+export async function exportJamSuggestions(userId: string, now: Date = new Date(), client: DbHandle = db) {
+  const rows = await client.gameJamThemeSuggestion.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     select: {

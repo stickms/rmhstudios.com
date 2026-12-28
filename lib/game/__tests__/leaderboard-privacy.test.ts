@@ -2,7 +2,7 @@
  * Leaderboard privacy (sprint 05 #01), the mission-critical half: a member who turned the switch off
  * and a member who is banned right now are left off every public board, ranks stay contiguous, legacy
  * anonymous rows stay, and a hidden member's own rank still resolves. An in-memory stand-in for
- * Prisma; no database.
+ * the database; no database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,7 +50,7 @@ type Where = {
   score?: { gt?: number; lt?: number };
 };
 
-/** Just enough of Prisma's where to read the fragments the privacy helpers produce. */
+/** Just enough of the query layer's where to read the fragments the privacy helpers produce. */
 function matches(
   where: Where | undefined,
   row: { userId: string | null; highScore?: number; score?: number },
@@ -70,7 +70,7 @@ function matches(
   return true;
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = {
     userProfile: {
       findUnique: async ({ where }: { where: { userId: string } }) =>
@@ -130,7 +130,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
     follow: { findMany: async () => [] },
   };
-  return { prisma: client, prismaRead: client };
+  return { db: client, dbRead: client };
 });
 vi.mock('@/lib/social/follow-graph.server', () => ({ getFollowingIds: async () => db.following }));
 vi.mock('@/lib/communities/access.server', () => ({ getRole: async () => 'MEMBER' }));

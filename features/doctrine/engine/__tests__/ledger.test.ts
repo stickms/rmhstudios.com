@@ -39,10 +39,10 @@ const db = vi.hoisted(() => ({
   selects: [] as Array<Record<string, boolean>>,
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       doctrineReputation: {
         findUnique: async (args: { where: { userId: string }; select: Record<string, boolean> }) => {
           const row = db.reps.find((r) => r.userId === args.where.userId);

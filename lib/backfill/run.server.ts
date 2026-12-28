@@ -19,7 +19,7 @@
  *    you can watch is one people are actually willing to start.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export interface BackfillSpec<T> {
   /** Stable identity — the checkpoint key. Changing it restarts from scratch. */
@@ -52,7 +52,7 @@ export interface BackfillProgress {
 }
 
 async function loadCheckpoint(name: string) {
-  return prisma.backfillCheckpoint.upsert({
+  return db.backfillCheckpoint.upsert({
     where: { name },
     create: { name },
     update: {},
@@ -96,7 +96,7 @@ export async function runBackfill<T>(spec: BackfillSpec<T>): Promise<BackfillPro
     cursor = spec.cursorOf(batch[batch.length - 1]!);
     processed += batch.length;
 
-    await prisma.backfillCheckpoint.update({
+    await db.backfillCheckpoint.update({
       where: { name: spec.name },
       data: { cursor, processed },
     });
@@ -104,7 +104,7 @@ export async function runBackfill<T>(spec: BackfillSpec<T>): Promise<BackfillPro
     if (pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
   }
 
-  const finished = await prisma.backfillCheckpoint.update({
+  const finished = await db.backfillCheckpoint.update({
     where: { name: spec.name },
     data: { doneAt: new Date(), cursor, processed },
   });
@@ -121,7 +121,7 @@ export async function runBackfill<T>(spec: BackfillSpec<T>): Promise<BackfillPro
 
 /** Current state of every backfill, for the admin dashboard. */
 export async function backfillStatus(): Promise<BackfillProgress[]> {
-  const rows = await prisma.backfillCheckpoint.findMany({ orderBy: { startedAt: 'desc' } });
+  const rows = await db.backfillCheckpoint.findMany({ orderBy: { startedAt: 'desc' } });
   return rows.map((r) => ({
     name: r.name,
     processed: r.processed,
@@ -139,7 +139,7 @@ export async function backfillStatus(): Promise<BackfillProgress[]> {
  * should take a deliberate act, not a flag someone passes by accident.
  */
 export async function resetBackfill(name: string): Promise<void> {
-  await prisma.backfillCheckpoint
+  await db.backfillCheckpoint
     .delete({ where: { name } })
     .catch(() => undefined);
 }

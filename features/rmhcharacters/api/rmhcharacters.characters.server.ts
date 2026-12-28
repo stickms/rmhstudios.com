@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { normalizeCharacter } from '@features/rmhcharacters/engine/factory';
 import { MAX_CHARACTERS } from '@features/rmhcharacters/engine/characters-schema';
 import { listCharactersApi } from '@features/rmhcharacters/engine/characters.contract';
@@ -14,7 +14,7 @@ import type { Character } from '@features/rmhcharacters/engine/types';
  */
 export const route = apiRoute('/api/rmhcharacters/characters', {
   GET: implement(listCharactersApi, { rateLimit: 'read', microCache: false }, async ({ userId }) => {
-    const rows = await prisma.rmhCharacter.findMany({
+    const rows = await db.rmhCharacter.findMany({
       where: { userId },
       orderBy: { updatedAt: 'desc' },
       take: MAX_CHARACTERS,

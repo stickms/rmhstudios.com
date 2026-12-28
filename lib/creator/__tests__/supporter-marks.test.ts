@@ -11,8 +11,8 @@ const h = vi.hoisted(() => ({
   membershipReads: [] as unknown[],
 }));
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     userProfile: {
       findUnique: async () => {
         h.profileReads += 1;

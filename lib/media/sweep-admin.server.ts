@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isFeatureEnabled } from '@/lib/flags/flags.server';
 import {
   MEDIA_SWEEP_FLAG,
@@ -12,7 +12,7 @@ import {
 export async function listSweepRuns(): Promise<{ enabled: boolean; runs: SweepRunView[] }> {
   const [enabled, rows] = await Promise.all([
     isFeatureEnabled(MEDIA_SWEEP_FLAG).catch(() => false),
-    prisma.adminAuditLog.findMany({
+    db.adminAuditLog.findMany({
       where: { targetType: SWEEP_AUDIT_TARGET, action: { in: Object.values(SWEEP_AUDIT_ACTION) } },
       orderBy: { createdAt: 'desc' },
       take: 5,

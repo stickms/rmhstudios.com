@@ -4,7 +4,7 @@
  * `srs/schedule.ts`; this file reads and writes rows, always with the server's clock.
  */
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { CardRow } from './content/practice';
 import type { ReviewInput } from './schemas';
 import { isKnownItemId } from './srs/items';
@@ -69,7 +69,7 @@ function toState(r: DbCard): CardState {
 
 /** The learner's remembered cards, soonest due first, at most MAX_CARDS_LISTED. Never writes. */
 export async function loadCards(userId: string): Promise<CardRow[]> {
-  const rows = await prisma.musicLearnCard.findMany({
+  const rows = await db.musicLearnCard.findMany({
     where: { userId },
     orderBy: { due: 'asc' },
     take: MAX_CARDS_LISTED,
@@ -99,7 +99,7 @@ export async function applyReviews(
   const ids = [...new Set(reviews.map((r) => r.cardId))].sort();
   if (ids.length === 0) return [];
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await tx.musicLearnCard.createMany({
       data: ids.map((cardId) => ({
         userId,

@@ -10,7 +10,7 @@
  * data (UserProfile.xp/coins); no schema of its own.
  */
 
-import { prismaRead } from '@/lib/prisma.server';
+import { dbRead } from '@/lib/db.server';
 import { getFollowingIds, friendsLeaderboardKey } from '@/lib/social/follow-graph.server';
 import { cached } from '@/lib/cached.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -68,7 +68,7 @@ async function buildEntries(
   // Members who left the leaderboards (switch off, or banned now) are not ranked; `AND` so the
   // friends board's own `userId: { in }` is kept (sprint 05 #01).
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prismaRead.userProfile.findMany({
+  const rows = await dbRead.userProfile.findMany({
     where: { ...where, xp: { gt: 0 }, AND: [userNotHiddenWhere(hidden)] },
     orderBy: [{ xp: 'desc' }, { userId: 'asc' }],
     take: LIMIT,
@@ -95,7 +95,7 @@ const NEARBY_TTL_MS = 30_000;
 async function buildNearby(
   viewerId: string,
 ): Promise<LeaderboardEntry[] | null> {
-  const me = await prismaRead.userProfile.findUnique({
+  const me = await dbRead.userProfile.findUnique({
     where: { userId: viewerId },
     select: { xp: true },
   });
@@ -119,15 +119,15 @@ async function buildNearby(
     user: { select: userDisplaySelect },
   } as const;
   const [aheadCount, above, self, below] = await Promise.all([
-    prismaRead.userProfile.count({ where: ahead }),
-    prismaRead.userProfile.findMany({
+    dbRead.userProfile.count({ where: ahead }),
+    dbRead.userProfile.findMany({
       where: ahead,
       orderBy: [{ xp: 'asc' }, { userId: 'desc' }],
       take: NEARBY_SPAN,
       select,
     }),
-    prismaRead.userProfile.findUnique({ where: { userId: viewerId }, select }),
-    prismaRead.userProfile.findMany({
+    dbRead.userProfile.findUnique({ where: { userId: viewerId }, select }),
+    dbRead.userProfile.findMany({
       where: behind,
       orderBy: [{ xp: 'desc' }, { userId: 'asc' }],
       take: NEARBY_SPAN,

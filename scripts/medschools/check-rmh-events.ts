@@ -20,12 +20,12 @@ async function main(): Promise<number> {
     console.error("check-rmh-events: MEDSCHOOLS_DEDUPE_SECRET (16+ characters, the app's value) is required");
     return 2;
   }
-  const [{ prisma }, { auditRmh }] = await Promise.all([
-    import('../../lib/prisma.server'),
+  const [{ db }, { auditRmh }] = await Promise.all([
+    import('../../lib/db.server'),
     import('../../features/medschools/api/share-sync.server'),
   ]);
   try {
-    const r = await auditRmh(prisma as unknown as Parameters<typeof auditRmh>[0], secret);
+    const r = await auditRmh(db as unknown as Parameters<typeof auditRmh>[0], secret);
     console.log(`orphanEvents=${r.orphanEvents}`);
     console.log(`mismatchedCells=${r.mismatchedCells}`);
     console.log(`missingEvents=${r.missingEvents}`);
@@ -35,7 +35,7 @@ async function main(): Promise<number> {
     );
     return bad === 0 ? 0 : 1;
   } finally {
-    await prisma.$disconnect();
+    await db.$disconnect();
   }
 }
 

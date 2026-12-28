@@ -1,7 +1,7 @@
 /**
  * Ranked-choice polls (sprint 06 #19), the server rules: what a poll may be, what a ballot may be, that a ballot is
  * replaced under the lock, and that the instant-runoff result is computed once at the end and read the same by the
- * end job and by a reader who got there first. Prisma is an in-memory fake; nothing here touches a database.
+ * end job and by a reader who got there first. The database is an in-memory fake; nothing here touches a database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { instantRunoff } from '@/lib/feed/poll-count';
@@ -17,8 +17,8 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
 vi.mock('@/lib/notifications.server', () => ({
   createNotification: h.createNotification,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import { createRMHarkSchema } from '@/lib/rmhark-schema';
@@ -37,7 +37,7 @@ interface Vote {
   rank: number | null;
 }
 
-/** An in-memory poll store with just the Prisma surface the code under test uses. */
+/** An in-memory poll store with just the database surface the code under test uses. */
 function fakeDb(
   init: {
     ranked?: boolean;

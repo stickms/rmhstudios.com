@@ -30,7 +30,7 @@ const m = vi.hoisted(() => {
     aggregate: vi.fn(async (..._a: unknown[]) => ({ _sum: { costMicros: 0 } })),
   };
   const tx = { aiUsage, $executeRaw: vi.fn(async () => 1) };
-  const prisma = {
+  const db = {
     aiUsage,
     medQaLimitRequest: { findFirst: vi.fn(async () => null) },
     medSchool: {
@@ -39,9 +39,9 @@ const m = vi.hoisted(() => {
     medInterviewQuestion: { findMany: vi.fn(async (..._a: unknown[]) => [{ text: 'Stored one?' }]) },
     $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
   };
-  return { ledger, aiUsage, prisma };
+  return { ledger, aiUsage, db };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: m.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: m.db }));
 vi.mock('@/lib/entitlements', () => ({ getUserTier: vi.fn(async () => 'free') }));
 vi.mock('@/lib/ai/budget.server', () => ({ assertAiBudget: vi.fn(async () => undefined) }));
 vi.mock('./runner.server', () => ({ aiFollowupRunner: {} }));
@@ -150,11 +150,11 @@ describe('schoolExampleQuestions', () => {
   it('reads an active school only, selecting just the text', async () => {
     expect(await schoolExampleQuestions('nowhere')).toBeNull();
     expect(await schoolExampleQuestions('duke')).toEqual(['Stored one?']);
-    expect(m.prisma.medSchool.findFirst).toHaveBeenLastCalledWith({
+    expect(m.db.medSchool.findFirst).toHaveBeenLastCalledWith({
       where: { slug: 'duke', active: true },
       select: { id: true },
     });
-    expect(m.prisma.medInterviewQuestion.findMany).toHaveBeenLastCalledWith(
+    expect(m.db.medInterviewQuestion.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ where: { schoolId: 's1' }, select: { text: true } }),
     );
   });

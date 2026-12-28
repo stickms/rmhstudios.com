@@ -63,9 +63,9 @@ const calcNotebook = {
   }),
 };
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
-  return { prisma: shapeChecked({ calcNotebook }) };
+  return { db: shapeChecked({ calcNotebook }) };
 });
 vi.mock('@/lib/api/handler.server', () => ({
   defineHandler: (options: Record<string, unknown>, fn: Record<string, unknown>) => {

@@ -2,12 +2,12 @@ import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/profile/profile-extras.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUserDisplay } from '@/lib/user-display';
 
 export const route = apiRoute('/api/profile/me', {
   GET: implement(C.getMyProfileDisplayApi, {}, async ({ session }) => {
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: { id: session.user.id },
       select: {
         name: true,

@@ -17,8 +17,8 @@ const h = vi.hoisted(() => ({
   create: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: async () => ({
         id: 'ana',
@@ -93,11 +93,11 @@ vi.mock('@/lib/messages.server', () => ({
   listConversations: vi.fn(),
 }));
 vi.mock('@/lib/messages/send.server', async () => {
-  const { prisma } = await import('@/lib/prisma.server');
+  const { db } = await import('@/lib/db.server');
   return {
     guardImageAlts: async () => null,
     isBlockedPair: async (a: string, b: string) =>
-      !!(await prisma.userBlock.findFirst({
+      !!(await db.userBlock.findFirst({
         where: {
           OR: [
             {

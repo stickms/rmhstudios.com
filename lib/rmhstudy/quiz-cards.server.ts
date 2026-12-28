@@ -10,7 +10,7 @@
  * Only text goes out: picture and occlusion cards are left out and every sound is dropped (a card's sounds are the
  * owner's own, heard by them alone, s10-02), so the result carries no picture or sound field at all.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { REVIEWABLE_WHERE, CARD_ORDER } from '@/lib/study/card-query.server';
 import { noteIdOf } from '@/lib/study/card-types';
 import { deckRole } from '@/lib/study/deck-access.server';
@@ -39,7 +39,7 @@ export async function loadQuizCards(
   deckId: string,
   options: { confirmPrivate: boolean },
 ): Promise<QuizCardsResult> {
-  const deck = await prisma.flashcardDeck.findUnique({
+  const deck = await db.flashcardDeck.findUnique({
     where: { id: deckId },
     select: { id: true, title: true, isPublic: true, userId: true },
   });
@@ -53,7 +53,7 @@ export async function loadQuizCards(
   // A slim read (not `lib/study.server`, which drags the library metadata into the socket bundle): the access rule
   // above already decided who may show the deck, so this selects text columns and the picture columns that exclude a
   // card. Sound columns are never selected.
-  const rows = await prisma.flashcard.findMany({
+  const rows = await db.flashcard.findMany({
     where: { deckId: deck.id, ...REVIEWABLE_WHERE },
     orderBy: CARD_ORDER,
     select: {

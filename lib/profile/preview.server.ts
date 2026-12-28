@@ -16,7 +16,7 @@
  * Nothing in this file writes. The readers it calls with the stranger id are held to the same by
  * `lib/profile/__tests__/preview-stranger-id.test.ts`.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getProfile, type ProfilePayload } from '@/lib/profile.server';
 import { readProfilePosts } from '@/lib/profile/api/profile.$id.rmharks.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
@@ -72,7 +72,7 @@ function headerOf(p: ProfilePayload): PreviewHeader {
 /** The ids, among `ids`, of posts the owner could open themselves. */
 async function postsOwnerCanOpen(ownerId: string, ids: string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: { id: { in: ids }, ...(await viewerVisiblePostWhere(ownerId, { hideMuted: true })) },
     select: { id: true },
   });
@@ -155,7 +155,7 @@ function sectionsOf(p: ProfilePayload, shelfCount: number): PreviewRow[] {
 /** The owner's settings the described audiences read: the profile's own columns, shelf and board switches. */
 async function audienceSettingsOf(ownerId: string, p: ProfilePayload): Promise<AudienceSettings> {
   const [row, prefs, board] = await Promise.all([
-    prisma.userProfile.findUnique({
+    db.userProfile.findUnique({
       where: { userId: ownerId },
       select: { presenceVisibility: true, presenceDetail: true },
     }),

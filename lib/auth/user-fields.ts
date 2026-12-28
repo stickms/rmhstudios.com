@@ -5,7 +5,7 @@
  * `/sign-up/email` and `/update-user` into the row. None of these may be set that way:
  *
  * - `handle` and `username` change only through `changeHandle()` (lib/handles/history.server.ts), which applies the
- *   format and reserved-word rules, the cooldown and the reclaim block, writes the history row, and writes with Prisma,
+ *   format and reserved-word rules, the cooldown and the reclaim block, writes the history row, and writes with the database,
  *   not Better Auth's adapter. A handle set from the body would skip all of that, could take a reserved or a just-released
  *   name, or could equal another member's id, which every profile lookup tries as a handle first.
  * - `isAdmin` and `isVerified` are the site's to grant, and `bannedUntil` is set only by moderation.
@@ -48,7 +48,7 @@ export const USER_ADDITIONAL_FIELDS = {
   },
 } as const;
 
-/** Columns Better Auth's adapter has no reason to write: the handle paths write them with Prisma. */
+/** Columns Better Auth's adapter has no reason to write: the handle paths write them with the database. */
 const HANDLE_COLUMNS = ['handle', 'username'] as const;
 
 /**

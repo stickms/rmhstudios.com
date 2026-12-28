@@ -535,9 +535,9 @@ export function CensusPanel() {
                     })}
                   </li>
                   <li>
-                    {t('census-note-newest-row', {
+                    {t('census-note-newest-row-b', {
                       defaultValue:
-                        'Newest row is the largest updatedAt or createdAt, in UTC. It is read only where that is cheap: through an index on the column, or by scanning a table of at most {{kb}} kB. A larger table without such an index says "not read". It dates the last insert or Prisma update; a delete never shows.',
+                        'Newest row is the largest updatedAt or createdAt, in UTC. It is read only where that is cheap: through an index on the column, or by scanning a table of at most {{kb}} kB. A larger table without such an index says "not read". It dates the last insert or update made through the site; a delete never shows.',
                       kb: nf.format(Math.round(CENSUS_SCAN_MAX_BYTES / 1024)),
                     })}
                   </li>

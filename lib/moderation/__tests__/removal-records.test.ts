@@ -21,12 +21,12 @@ const h = vi.hoisted(() => ({
   removals: null as null | ReturnType<typeof import('./removal-fake-db').makeRemovalDb>,
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const { makeRemovalDb } = await import('./removal-fake-db');
   h.removals = makeRemovalDb();
   const reports = () => h.reports as ReportRow[];
-  const prisma = {
+  const db = {
     contentReport: {
       findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
         reports().filter((r) => where.id.in.includes(r.id)),
@@ -43,7 +43,7 @@ vi.mock('@/lib/prisma.server', async () => {
     rMHarkComment: { updateMany: vi.fn(async () => ({ count: 1 })) },
     $transaction: vi.fn(async (ops: unknown) => (Array.isArray(ops) ? Promise.all(ops) : ops)),
   };
-  return { prisma: shapeChecked(prisma) };
+  return { db: shapeChecked(db) };
 });
 vi.mock('@/lib/notifications.server', () => ({
   createNotification: vi.fn(async (input: Record<string, unknown>) => {

@@ -2,10 +2,10 @@
  * Slice It — the library's ranked/faceted reads (L14, L15).
  *
  * Split out of `songs.server.ts` rather than living beside `songSelect` for one
- * concrete reason: everything here needs the Prisma client, and
- * `lib/prisma.server.ts` constructs it at module scope. `songs.server.ts` also
+ * concrete reason: everything here needs the database client, and
+ * `lib/db.server.ts` constructs it at module scope. `songs.server.ts` also
  * holds pure functions (`densityStrip`, `lampOf`, `toSliceSong`) that the unit
- * tests import directly, and importing Prisma from that module made every one
+ * tests import directly, and importing the database from that module made every one
  * of those tests require a `DATABASE_URL`. The split keeps the pure half
  * importable without a database.
  *
@@ -13,7 +13,7 @@
  */
 
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { artistDisplayName } from './artist';
 
 /* ─── L14: search ranking ───────────────────────────────────────────────── */
@@ -94,7 +94,7 @@ function searchRecall(query: string, like: string): Db.Sql {
  * Ranked candidate ids for a text query, most relevant first.
  *
  * Returns ids rather than rows for the same reason the `yourScore` sort does:
- * the ordering is an expression Prisma's declarative `orderBy` cannot name, so
+ * the ordering is an expression the query layer's declarative `orderBy` cannot name, so
  * Postgres computes the order and a normal `findMany` fetches the rows, which
  * JS then re-threads onto the order SQL already decided. JS never sorts.
  *
@@ -119,7 +119,7 @@ export async function searchSongIds(
     + ln(1 + GREATEST(s.plays, 0)) * ${RANK_WEIGHTS.POPULARITY}
   )`;
 
-  return prisma.$queryRaw<{ id: string; relevance: number }[]>(Db.sql`
+  return db.$queryRaw<{ id: string; relevance: number }[]>(Db.sql`
     SELECT s.id, ${relevance} AS relevance
     FROM "Song" s
     WHERE ${Db.join(searchFilters(scope), ' AND ')}
@@ -132,7 +132,7 @@ export async function searchSongIds(
 /** How many rows the same query matches, for the "N total" label. */
 export async function countSearchMatches(scope: SearchScope): Promise<number> {
   const like = `%${scope.query}%`;
-  const rows = await prisma.$queryRaw<{ count: bigint }[]>(Db.sql`
+  const rows = await db.$queryRaw<{ count: bigint }[]>(Db.sql`
     SELECT count(*)::bigint AS count
     FROM "Song" s
     WHERE ${Db.join(searchFilters(scope), ' AND ')}
@@ -170,7 +170,7 @@ export interface ArtistSummary {
  */
 export async function artistAggregate(artistKey: string): Promise<ArtistSummary | null> {
   const [agg, names] = await Promise.all([
-    prisma.song.aggregate({
+    db.song.aggregate({
       where: { artistKey, isPublic: true },
       _sum: { plays: true },
       _count: { _all: true },
@@ -180,7 +180,7 @@ export async function artistAggregate(artistKey: string): Promise<ArtistSummary 
     // Bounded by `take`: the display name is decided by a vote among spellings
     // and 200 rows is far more than enough to decide one. Reading every row of
     // a 900-track artist to pick a string would not be.
-    prisma.song.findMany({
+    db.song.findMany({
       where: { artistKey, isPublic: true },
       select: { artist: true },
       take: 200,
@@ -211,7 +211,7 @@ export async function artistAggregate(artistKey: string): Promise<ArtistSummary 
  * trips total regardless of how many chips are shown.
  */
 export async function topArtists(limit = 12): Promise<ArtistSummary[]> {
-  const groups = await prisma.song.groupBy({
+  const groups = await db.song.groupBy({
     by: ['artistKey'],
     where: { isPublic: true, artistKey: { not: null } },
     _count: { _all: true },
@@ -225,7 +225,7 @@ export async function topArtists(limit = 12): Promise<ArtistSummary[]> {
   const keys = groups.map((g) => g.artistKey).filter((k): k is string => k != null);
   if (keys.length === 0) return [];
 
-  const names = await prisma.song.findMany({
+  const names = await db.song.findMany({
     where: { artistKey: { in: keys }, isPublic: true },
     select: { artistKey: true, artist: true },
     take: keys.length * 25,

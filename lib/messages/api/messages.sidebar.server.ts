@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { messagesSidebarApi } from '@/lib/messages/messages-sidebar.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dmKeyOf, dmsOf, inboxVisibleTo } from '@/lib/chat/chat.server';
 import { countPendingRequests } from '@/lib/messages/requests.server';
 import { resolveUserDisplay } from '@/lib/user-display';
@@ -16,7 +16,7 @@ export const route = apiRoute('/api/messages/sidebar', {
       }
 
       // Previously messaged: users from recent conversations
-      const conversations = await prisma.chat.findMany({
+      const conversations = await db.chat.findMany({
         where: {
           ...dmsOf(userId),
           // A request waiting for this viewer is not someone they have messaged.
@@ -63,7 +63,7 @@ export const route = apiRoute('/api/messages/sidebar', {
 
       // Suggested: users the current user follows but hasn't messaged
       const excludeIds = [userId, ...recentUserIds];
-      const following = await prisma.follow.findMany({
+      const following = await db.follow.findMany({
         where: {
           followerId: userId,
           followingId: { notIn: excludeIds },

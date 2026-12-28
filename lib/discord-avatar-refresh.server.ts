@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Lazy, best-effort refresh of a user's stored Discord avatar.
@@ -63,13 +63,13 @@ export async function refreshDiscordAvatarFromBrokenUrl(brokenUrl: string): Prom
   if (!discordId || onCooldown(discordId)) return;
 
   try {
-    const account = await prisma.account.findFirst({
+    const account = await db.account.findFirst({
       where: { providerId: 'discord', accountId: discordId },
       select: { userId: true },
     });
     if (!account) return;
 
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: { id: account.userId },
       select: { image: true },
     });
@@ -91,7 +91,7 @@ export async function refreshDiscordAvatarFromBrokenUrl(brokenUrl: string): Prom
 
     if (newImage === user.image) return;
 
-    await prisma.user.update({
+    await db.user.update({
       where: { id: account.userId },
       data: { image: newImage },
     });

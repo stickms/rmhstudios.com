@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Following a game and its updates (s03-10): a follow writes only the caller's row, the fan-out notifies a follower
  * once however often it runs, members with system notifications off are skipped, a guide's author is not told about
- * their own guide, and only an admin can edit or delete a patch note. Prisma is a small in-memory stand-in.
+ * their own guide, and only an admin can edit or delete a patch note. The database is a small in-memory stand-in.
  */
 
 interface Follow {
@@ -104,8 +104,8 @@ vi.mock('@/lib/jobs/boss.server', () => ({
     }),
   })),
 }));
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     userBlock: {
       findMany: vi.fn(async () => h.blocks.map(([blockerId, blockedId]) => ({ blockerId, blockedId }))),
     },
@@ -329,7 +329,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 

@@ -6,7 +6,7 @@ type Row = {
   createdAt: Date;
 };
 
-/** Evaluates the exact where fragment the routes hand to Prisma, over in-memory rows. */
+/** Evaluates the exact where fragment the routes hand to the database, over in-memory rows. */
 function matches(row: Row, where: ReturnType<typeof followCursorWhere>): boolean {
   const w = where as {
     createdAt?: {

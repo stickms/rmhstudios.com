@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -33,7 +33,7 @@ export async function board(
   return cached(`arcade:board:${kind}:${gameId}:${seedKey}`, 30_000, async () => {
     // Hidden members are left out before the cut; the hidden set is the same for every caller.
     const hidden = await leaderboardHiddenUserIds();
-    const rows = await prisma.arcadeSeedRun.findMany({
+    const rows = await db.arcadeSeedRun.findMany({
       where: { kind, gameId, seedKey, score: { not: null }, ...userNotHiddenWhere(hidden) },
       orderBy: [{ score: 'desc' }, { finishedAt: 'asc' }],
       take,
@@ -53,7 +53,7 @@ export const getSeedBoard = (gameId: string, seedKey: string) => board('seed', g
 
 /** The caller's attempt for today, if they already started one. */
 export async function getMyDaily(userId: string, day: string, gameId: string) {
-  return prisma.arcadeSeedRun.findUnique({
+  return db.arcadeSeedRun.findUnique({
     where: { kind_gameId_seedKey_userId: { kind: 'daily', gameId, seedKey: day, userId } },
     select: { score: true, startedAt: true, finishedAt: true },
   });
@@ -63,7 +63,7 @@ export async function getMyDaily(userId: string, day: string, gameId: string) {
 export async function startDaily(userId: string): Promise<{ counted: boolean }> {
   const { day, gameId } = dailyMutator(utcDayKey());
   try {
-    await prisma.arcadeSeedRun.create({ data: { kind: 'daily', gameId, seedKey: day, userId } });
+    await db.arcadeSeedRun.create({ data: { kind: 'daily', gameId, seedKey: day, userId } });
     return { counted: true };
   } catch (e) {
     if ((e as { code?: string }).code === 'P2002') return { counted: false };
@@ -114,7 +114,7 @@ export async function submitRun(input: {
     }
     const assisted = await consumeAssistRun(userId, g, { keepClaim: true });
     // First finish wins: only an unfinished row can be claimed.
-    const claimed = await prisma.arcadeSeedRun.updateMany({
+    const claimed = await db.arcadeSeedRun.updateMany({
       where: { kind: 'daily', gameId: g, seedKey, userId, finishedAt: null },
       data: assisted
         ? { score: null, detail: assistedDetail(detail, score), finishedAt: new Date() }
@@ -132,14 +132,14 @@ export async function submitRun(input: {
   if (!plausibleRun(g, score, Number.MAX_SAFE_INTEGER, detail)) {
     return { ok: false, status: 400, error: 'Implausible result' };
   }
-  const existing = await prisma.arcadeSeedRun.findUnique({
+  const existing = await db.arcadeSeedRun.findUnique({
     where: { kind_gameId_seedKey_userId: { kind: 'seed', gameId: g, seedKey, userId } },
     select: { score: true },
   });
   if (await consumeAssistRun(userId, g, { keepClaim: true })) {
     // Never replaces a ranked score; with none yet, the run is kept unranked.
     if (!existing) {
-      await prisma.arcadeSeedRun.create({
+      await db.arcadeSeedRun.create({
         data: {
           kind: 'seed',
           gameId: g,
@@ -155,7 +155,7 @@ export async function submitRun(input: {
   }
   if (existing && (existing.score ?? -1) >= score)
     return { ok: true, counted: false, best: existing.score ?? 0 };
-  await prisma.arcadeSeedRun.upsert({
+  await db.arcadeSeedRun.upsert({
     where: { kind_gameId_seedKey_userId: { kind: 'seed', gameId: g, seedKey, userId } },
     create: { kind: 'seed', gameId: g, seedKey, userId, score, detail, finishedAt: new Date() },
     update: { score, detail, finishedAt: new Date() },

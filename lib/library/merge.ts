@@ -2,7 +2,7 @@
  * RMH Studios — Library merge helpers (pure, client-safe).
  *
  * Maps uploaded-book DB rows into the shared `LibraryBook` shape and merges them
- * with the static catalog. Kept free of Prisma/secrets so it can be unit-tested
+ * with the static catalog. Kept free of the database/secrets so it can be unit-tested
  * and imported anywhere; the impure DB fetch lives in `library.server.ts`.
  */
 import type { LibraryBook, TocEntry } from './library';

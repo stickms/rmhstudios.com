@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getUserTier, checkTierAccess } from '@features/doctrine/engine/tiers';
 import { createDisclosure, transitionDisclosure } from '@features/doctrine/engine/narrative';
 import { logAdminAction } from '@/lib/admin-audit.server';
@@ -17,7 +17,7 @@ export const route = apiRoute('/api/doctrine/admin/disclosures', {
       try {
         // Require admin or OPERATOR tier
         const [admin, userTier] = await Promise.all([
-          prisma.user.findUnique({ where: { id: session.user.id }, select: { isAdmin: true } }),
+          db.user.findUnique({ where: { id: session.user.id }, select: { isAdmin: true } }),
           getUserTier(session.user.id),
         ]);
 
@@ -67,7 +67,7 @@ export const route = apiRoute('/api/doctrine/admin/disclosures', {
     },
     async ({ request, session }) => {
       try {
-        const admin = await prisma.user.findUnique({
+        const admin = await db.user.findUnique({
           where: { id: session.user.id },
           select: { isAdmin: true },
         });

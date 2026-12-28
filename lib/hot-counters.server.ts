@@ -18,7 +18,7 @@
  * so single-instance / local dev behaves exactly as before.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { mapWithConcurrency } from '@/lib/async-pool';
 import {
   redisEnabled,
@@ -89,7 +89,7 @@ let localTimer: ReturnType<typeof setInterval> | null = null;
 
 function bufferViewLocally(postId: string): void {
   if (localViewBuf.size >= LOCAL_MAX_KEYS && !localViewBuf.has(postId)) {
-    void prisma.rMHark
+    void db.rMHark
       .update({ where: { id: postId }, data: { viewCount: { increment: 1 } } })
       .catch(() => {});
     return;
@@ -115,7 +115,7 @@ export async function flushLocalViews(): Promise<number> {
   const batch = [...localViewBuf.entries()];
   localViewBuf.clear();
   try {
-    await prisma.$executeRaw`
+    await db.$executeRaw`
       UPDATE "rmheet" r SET "viewCount" = r."viewCount" + t."inc"
       FROM unnest(${batch.map(([id]) => id)}::text[], ${batch.map(([, n]) => n)}::int[]) AS t("id", "inc")
       WHERE r."id" = t."id"`;
@@ -152,7 +152,7 @@ export async function flushBufferedViews(batch = 500): Promise<number> {
     // reconciliation and must not starve request handlers.
     const pending = deltas.filter((d) => d.inc > 0);
     await mapWithConcurrency(pending, DB_WRITE_CONCURRENCY, async ({ id, inc }) => {
-      await prisma.rMHark
+      await db.rMHark
         .update({ where: { id }, data: { viewCount: { increment: inc } } })
         .catch(() => {
           /* post may have been deleted; drop the buffered delta */
@@ -188,13 +188,13 @@ export async function markPresence(userId: string): Promise<void> {
       redisIncrBy(`presence:dbwrote:${userId}`, 1, PRESENCE_DB_THROTTLE_MS),
     ]);
     if (first === 1) {
-      await prisma.user
+      await db.user
         .update({ where: { id: userId }, data: { lastSeenAt: new Date() } })
         .catch(() => {});
     }
     return;
   }
-  await prisma.user
+  await db.user
     .update({ where: { id: userId }, data: { lastSeenAt: new Date() } })
     .catch(() => {});
 }

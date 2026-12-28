@@ -3,7 +3,7 @@
  * other, so deleting an account removes them with the member's decks (`anonymizeAccount` deletes the decks); this file
  * only reads them out. The picture address and description are already in the `cardImages` section of the export.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { readOcclusion, type OcclusionMode, type OcclusionMask } from '@/lib/study/occlusion';
 
 export interface ExportedOcclusionCard {
@@ -20,7 +20,7 @@ export interface ExportedOcclusionCard {
 
 /** The member's authored occlusion cards: deck, card id, mode and masks. */
 export async function exportOcclusionCards(userId: string): Promise<ExportedOcclusionCard[]> {
-  const rows = await prisma.flashcard.findMany({
+  const rows = await db.flashcard.findMany({
     where: { sourceId: null, kind: 'occlusion', deck: { userId } },
     orderBy: [{ deckId: 'asc' }, { position: 'asc' }],
     select: { id: true, deckId: true, front: true, back: true, occlusion: true, deck: { select: { title: true } } },

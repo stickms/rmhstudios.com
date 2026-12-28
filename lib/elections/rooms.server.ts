@@ -2,7 +2,7 @@
 
 import { randomInt } from 'node:crypto';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { publishRoomConfig } from './chat.server';
 import { defaultRoomConfig, isRoomCode, sanitizeRoomConfig, type RoomConfig } from './room-config';
@@ -40,7 +40,7 @@ export async function createRoom(
   input: { name: string; visibility: 'PUBLIC' | 'PRIVATE'; electionDate: string; config?: RoomConfig },
   now: Date = new Date(),
 ): Promise<CreateRoomResult> {
-  const active = await prisma.electionRoom.count({ where: { ownerId: userId, expiresAt: { gt: now } } });
+  const active = await db.electionRoom.count({ where: { ownerId: userId, expiresAt: { gt: now } } });
   if (active >= MAX_ROOMS_PER_USER) {
     return { ok: false, status: 429, error: `You can have ${MAX_ROOMS_PER_USER} active rooms at a time. Delete one first.` };
   }
@@ -52,7 +52,7 @@ export async function createRoom(
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = generateRoomCode((max) => randomInt(max));
     try {
-      const row = await prisma.electionRoom.create({
+      const row = await db.electionRoom.create({
         data: { code, name: input.name, visibility: input.visibility, ownerId: userId, electionDate: input.electionDate, config: config as unknown as Db.InputJsonValue, expiresAt },
         include: withOwner,
       });
@@ -67,14 +67,14 @@ export async function createRoom(
 /** A live room by code, or null when unknown or expired (an expired room is treated as gone). */
 export async function getRoom(code: string, now: Date = new Date()): Promise<RoomRow | null> {
   if (!isRoomCode(code)) return null;
-  const row = await prisma.electionRoom.findUnique({ where: { code }, include: withOwner });
+  const row = await db.electionRoom.findUnique({ where: { code }, include: withOwner });
   return row && row.expiresAt.getTime() > now.getTime() ? row : null;
 }
 
 export async function listPublicRooms(date: string, now: Date = new Date()): Promise<RoomListItem[]> {
   // Housekeeping rides the read: expired rooms are removed here (cheap, indexed) rather than needing a job.
-  void prisma.electionRoom.deleteMany({ where: { expiresAt: { lte: now } } }).catch(() => undefined);
-  const rows = await prisma.electionRoom.findMany({
+  void db.electionRoom.deleteMany({ where: { expiresAt: { lte: now } } }).catch(() => undefined);
+  const rows = await db.electionRoom.findMany({
     where: { visibility: 'PUBLIC', electionDate: date, expiresAt: { gt: now } },
     orderBy: { createdAt: 'desc' },
     take: 30,
@@ -98,7 +98,7 @@ export async function updateRoom(
   if (patch.name !== undefined) data.name = patch.name;
   if (patch.visibility !== undefined) data.visibility = patch.visibility;
   if (patch.config !== undefined) data.config = sanitizeRoomConfig(patch.config) as unknown as Db.InputJsonValue;
-  const updated = await prisma.electionRoom.update({ where: { code }, data, include: withOwner });
+  const updated = await db.electionRoom.update({ where: { code }, data, include: withOwner });
   if (patch.config !== undefined) publishRoomConfig(`room:${code}`, sanitizeRoomConfig(updated.config));
   return { ok: true, room: toRoomView(updated, userId) };
 }
@@ -107,7 +107,7 @@ export async function deleteRoom(code: string, userId: string, isAdmin: boolean)
   const row = await getRoom(code);
   if (!row) return { ok: false, status: 404, error: 'Room not found.' };
   if (row.ownerId !== userId && !isAdmin) return { ok: false, status: 403, error: 'Only the host can delete this room.' };
-  await prisma.electionRoom.delete({ where: { code } });
+  await db.electionRoom.delete({ where: { code } });
   return { ok: true, status: 200 };
 }
 

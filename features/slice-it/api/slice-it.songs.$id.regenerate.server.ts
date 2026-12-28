@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { regenerateSong } from '@features/slice-it/engine/regen.server';
 
 /**
@@ -31,7 +31,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/regenerate', {
       body: BodyZ,
     },
     async ({ params, userId, isAdmin, body }) => {
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: params.id },
         select: { id: true, uploadedBy: true },
       });

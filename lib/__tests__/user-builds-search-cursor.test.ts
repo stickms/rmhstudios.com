@@ -24,7 +24,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession } } }));
 vi.mock('@/lib/rmhcode-auth', () => ({ getAuthenticatedUser: async () => null }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: vi.fn(), getClientIp: vi.fn() }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { userBuild: { findMany, findUnique } } }));
+vi.mock('@/lib/db.server', () => ({ db: { userBuild: { findMany, findUnique } } }));
 
 import { route as Route } from '@/lib/api/routes/user-builds.server';
 

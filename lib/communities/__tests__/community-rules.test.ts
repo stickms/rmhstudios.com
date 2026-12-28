@@ -2,7 +2,7 @@
  * s03-13 community rules: who may write them, the 15-rule cap, the join
  * agreement, reports to a community's own moderators (one queue item, counted
  * reporters, never named), the rate limit, site reasons still reaching
- * `ContentReport`, and the rule cited on a removal. Prisma is stood in for.
+ * `ContentReport`, and the rule cited on a removal. The database is stood in for.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
@@ -46,7 +46,7 @@ const h = vi.hoisted(() => ({
   }[],
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = () => ({
     community: h.community,
     communityRule: h.rule,
@@ -71,7 +71,7 @@ vi.mock('@/lib/prisma.server', () => {
     $executeRaw: h.executeRaw,
   });
   return {
-    prisma: {
+    db: {
       ...client(),
       $transaction: async (arg: unknown) =>
         Array.isArray(arg) ? Promise.all(arg) : (arg as (tx: unknown) => unknown)(client()),

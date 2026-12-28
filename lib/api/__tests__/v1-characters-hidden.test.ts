@@ -9,7 +9,7 @@ import { assertJsonSafe } from '@/lib/db/query-shape';
 
 const h = vi.hoisted(() => ({ party: null as unknown }));
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@features/rmhcharacters/engine/party.server', () => ({
   getParty: vi.fn(async () => h.party),
   listParties: vi.fn(async () => []),

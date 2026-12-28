@@ -10,7 +10,7 @@
  * cached briefly per user so rapid pagination/refresh doesn't re-query.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { extractTags } from './ranking';
 import { lruL1 } from '@/lib/cached.server';
 import { redisEnabled, redisGetJSON, redisSetJSON } from '@/lib/redis.server';
@@ -69,7 +69,7 @@ export async function buildInterestProfile(userId: string | null): Promise<Inter
   }
 
   try {
-    const likes = await prisma.rMHarkLike.findMany({
+    const likes = await db.rMHarkLike.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       take: SAMPLE_SIZE,

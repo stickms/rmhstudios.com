@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { PAYOUT_RATES, payoutBreakdown } from '@/lib/rideshare/geo';
 
 /**
@@ -35,7 +35,7 @@ export const route = apiRoute('/api/rideshare/earnings', {
   GET: implement(C.getDriverEarningsApi, {}, async ({ session }) => {
     const userId = session.user.id;
 
-    const driver = await prisma.rideshareDriver.findUnique({
+    const driver = await db.rideshareDriver.findUnique({
       where: { userId },
       select: { status: true, ratingCount: true, ratingTotal: true },
     });
@@ -46,17 +46,17 @@ export const route = apiRoute('/api/rideshare/earnings', {
     const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
     const [allTime, week, recent] = await Promise.all([
-      prisma.ride.aggregate({
+      db.ride.aggregate({
         where: { driverId: userId, status: 'COMPLETED' },
         _count: { _all: true },
         _sum: { estimatedFareCents: true, tipCents: true, distanceMeters: true },
       }),
-      prisma.ride.aggregate({
+      db.ride.aggregate({
         where: { driverId: userId, status: 'COMPLETED', completedAt: { gte: weekAgo } },
         _count: { _all: true },
         _sum: { estimatedFareCents: true, tipCents: true },
       }),
-      prisma.ride.findMany({
+      db.ride.findMany({
         where: { driverId: userId, status: 'COMPLETED' },
         orderBy: { completedAt: 'desc' },
         take: 5,

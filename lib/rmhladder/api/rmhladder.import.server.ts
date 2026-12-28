@@ -1,9 +1,9 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { parseCsv } from '@/lib/rmhladder/csv';
-import { updateApplication, type ActionsPrisma } from '@/lib/rmhladder/server/actions';
+import { updateApplication, type ActionsDb } from '@/lib/rmhladder/server/actions';
 import { ownerOrCatalogJobWhere } from '@/lib/rmhladder/own-jobs';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { readTextBodyLimited, RequestBodyTooLargeError } from '@/lib/http-body.server';
@@ -111,7 +111,7 @@ export const route = apiRoute('/api/rmhladder/import', {
       });
     }
 
-    const existingJobs = await prisma.ladderJob.findMany({
+    const existingJobs = await db.ladderJob.findMany({
       // Another member's own job is "does not exist" here, exactly as a missing id is.
       where: { id: { in: candidates.map((row) => row.jobId) }, ...ownerOrCatalogJobWhere(session.user.id) },
       select: { id: true },
@@ -125,7 +125,7 @@ export const route = apiRoute('/api/rmhladder/import', {
 
     if (!parsedBody.data.dryRun && errors.length === 0) {
       for (const row of valid) {
-        await updateApplication(prisma as unknown as ActionsPrisma, session.user.id, row.jobId, {
+        await updateApplication(db as unknown as ActionsDb, session.user.id, row.jobId, {
           status: row.status,
           appliedDate: row.appliedDate,
           notes: row.notes,

@@ -19,7 +19,7 @@ import { pageSize } from '@/lib/pagination';
  * inbox showing the text that was retracted.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findDmFor } from '@/lib/chat/chat.server';
 import { notifyUser, type MessageMutationPayload } from '@/lib/message-events';
 import {
@@ -125,7 +125,7 @@ export function otherParticipant(conversation: Participants, userId: string): st
 /** Ids of messages this viewer chose to hide, restricted to one page of rows. */
 async function hiddenIdsFor(userId: string, messageIds: string[]): Promise<Set<string>> {
   if (messageIds.length === 0) return new Set();
-  const rows = await prisma.directMessageHide.findMany({
+  const rows = await db.directMessageHide.findMany({
     where: { userId, messageId: { in: messageIds } },
     select: { messageId: true },
   });
@@ -169,7 +169,7 @@ export async function loadThreadPage(args: {
   if (!conversation) return null;
 
   const limit = pageSize(args.limit, 50, 100);
-  const rows = await prisma.chatMessage.findMany({
+  const rows = await db.chatMessage.findMany({
     // Expired disappearing messages do not exist (M3) — enforced here at read
     // time, so they vanish on the dot whether or not the sweep has run.
     where: { chatId: args.conversationId, AND: [liveMessages()] },
@@ -245,7 +245,7 @@ export async function listMutationsSince(args: {
 
   // The edited rows and the viewer's hides are independent reads: one round trip, not two.
   const [rows, hides] = await Promise.all([
-    prisma.chatMessage.findMany({
+    db.chatMessage.findMany({
     where: {
       chatId: args.conversationId,
       AND: [liveMessages()],
@@ -260,7 +260,7 @@ export async function listMutationsSince(args: {
     take: 100,
     select: messageSelect,
   }),
-    prisma.directMessageHide.findMany({
+    db.directMessageHide.findMany({
       where: { userId: args.userId, createdAt: { gt: args.since } },
       select: { messageId: true },
     }),
@@ -279,7 +279,7 @@ export async function listMutationsSince(args: {
 
 /** Is this the newest message in the conversation? Decides preview patching. */
 async function isLatestMessage(conversationId: string, messageId: string): Promise<boolean> {
-  const latest = await prisma.chatMessage.findFirst({
+  const latest = await db.chatMessage.findFirst({
     where: { chatId: conversationId },
     orderBy: { createdAt: 'desc' },
     select: { id: true },
@@ -361,7 +361,7 @@ export async function editDirectMessage(args: {
   const conversation = await loadParticipantConversation(args.conversationId, args.userId);
   if (!conversation) return failure('not-found', 404, 'Conversation not found');
 
-  const existing = await prisma.chatMessage.findFirst({
+  const existing = await db.chatMessage.findFirst({
     where: { id: args.messageId, chatId: args.conversationId },
     select: messageSelect,
   });
@@ -394,7 +394,7 @@ export async function editDirectMessage(args: {
   // first one wrote, so each snapshot is exactly the text its edit replaced, and both edits succeed. `NO KEY UPDATE` is
   // the lock the UPDATE below takes anyway, so it serialises edits without holding up a reaction or thread reply, whose
   // foreign key only needs `KEY SHARE` on this row (checked on Postgres 16: no wait, no deadlock either way round).
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "chat_message" WHERE "id" = ${existing.id} FOR NO KEY UPDATE`;
     const current = await tx.chatMessage.findUnique({ where: { id: existing.id }, select: { content: true } });
     await recordPriorRevision(tx, existing.id, current?.content ?? existing.content, now);
@@ -437,7 +437,7 @@ export async function unsendDirectMessage(args: {
   const conversation = await loadParticipantConversation(args.conversationId, args.userId);
   if (!conversation) return failure('not-found', 404, 'Conversation not found');
 
-  const existing = await prisma.chatMessage.findFirst({
+  const existing = await db.chatMessage.findFirst({
     where: { id: args.messageId, chatId: args.conversationId },
     select: messageSelect,
   });
@@ -446,7 +446,7 @@ export async function unsendDirectMessage(args: {
   const eligible = unsendEligibility(existing, args.userId);
   if (!eligible.ok) return failure(eligible.reason);
 
-  const updated = await prisma.chatMessage.update({
+  const updated = await db.chatMessage.update({
     where: { id: existing.id },
     data: { deletedAt: now, deletedBy: DELETED_BY_SENDER },
     select: messageSelect,
@@ -455,7 +455,7 @@ export async function unsendDirectMessage(args: {
   // Reactions point at content that is gone; they would render as a response to
   // a tombstone. Removed here rather than filtered on read so the rows do not
   // accumulate against a message nobody can see.
-  await prisma.chatMessageReaction
+  await db.chatMessageReaction
     .deleteMany({ where: { messageId: existing.id } })
     .catch(() => ({ count: 0 }));
 
@@ -485,20 +485,20 @@ export async function setMessageHidden(args: {
   const conversation = await loadParticipantConversation(args.conversationId, args.userId);
   if (!conversation) return failure('not-found', 404, 'Conversation not found');
 
-  const exists = await prisma.chatMessage.findFirst({
+  const exists = await db.chatMessage.findFirst({
     where: { id: args.messageId, chatId: args.conversationId },
     select: { id: true },
   });
   if (!exists) return failure('not-found');
 
   if (args.hidden) {
-    await prisma.directMessageHide.upsert({
+    await db.directMessageHide.upsert({
       where: { messageId_userId: { messageId: args.messageId, userId: args.userId } },
       create: { messageId: args.messageId, userId: args.userId },
       update: {},
     });
   } else {
-    await prisma.directMessageHide
+    await db.directMessageHide
       .delete({
         where: { messageId_userId: { messageId: args.messageId, userId: args.userId } },
       })

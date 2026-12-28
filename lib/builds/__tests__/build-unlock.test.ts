@@ -5,7 +5,7 @@
  *   inside the transaction. A seller who raises the price between page load and click charges nothing.
  * - A PRIVATE build answers as a missing one to anyone but its owner or an admin: no reveal, no charge.
  *
- * Prisma, the ledger and the session are faked.
+ * the database, the ledger and the session are faked.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -19,7 +19,7 @@ const h = vi.hoisted(() => {
     getSession: vi.fn(),
     transferCoins: vi.fn(async () => ({})),
     tx,
-    prisma: {
+    db: {
       userBuild: { findUnique: vi.fn() },
       buildUnlock: { findUnique: vi.fn(async (): Promise<{ id: string } | null> => null) },
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -31,7 +31,7 @@ vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({ options: config }),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: h.getSession } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: h.db }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: () => ({ allowed: true }), getClientIp: () => '1.2.3.4' }));
 vi.mock('@/lib/economy/ledger.server', () => ({ transferCoins: h.transferCoins }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn(async () => ({})) }));
@@ -65,20 +65,20 @@ const build = (over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   h.getSession.mockResolvedValue({ user: { id: 'buyer', name: 'Buyer', isAdmin: false } });
-  h.prisma.buildUnlock.findUnique.mockResolvedValue(null);
+  h.db.buildUnlock.findUnique.mockResolvedValue(null);
   h.tx.$queryRaw.mockResolvedValue([{ price: 50, userId: 'seller' }]);
 });
 
 describe('the price the buyer saw', () => {
   it('is required', async () => {
-    h.prisma.userBuild.findUnique.mockResolvedValue(build());
+    h.db.userBuild.findUnique.mockResolvedValue(build());
     const res = await call({});
     expect(res.status).toBe(400);
     expect(h.transferCoins).not.toHaveBeenCalled();
   });
 
   it('charges that price, read again under a row lock', async () => {
-    h.prisma.userBuild.findUnique.mockResolvedValue(build());
+    h.db.userBuild.findUnique.mockResolvedValue(build());
     const res = await call({ expectedPrice: 50 });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ success: true, ...REVEAL });
@@ -89,7 +89,7 @@ describe('the price the buyer saw', () => {
   });
 
   it('charges nothing when the seller raised the price after the page loaded', async () => {
-    h.prisma.userBuild.findUnique.mockResolvedValue(build({ price: 5 }));
+    h.db.userBuild.findUnique.mockResolvedValue(build({ price: 5 }));
     h.tx.$queryRaw.mockResolvedValue([{ price: 500_000, userId: 'seller' }]);
     const res = await call({ expectedPrice: 5 });
     expect(res.status).toBe(409);
@@ -101,7 +101,7 @@ describe('the price the buyer saw', () => {
   });
 
   it('a buyer who sent 0 for a paid build is never charged', async () => {
-    h.prisma.userBuild.findUnique.mockResolvedValue(build());
+    h.db.userBuild.findUnique.mockResolvedValue(build());
     const res = await call({ expectedPrice: 0 });
     expect(res.status).toBe(409);
     expect(h.transferCoins).not.toHaveBeenCalled();
@@ -111,21 +111,21 @@ describe('the price the buyer saw', () => {
 describe('a private build', () => {
   for (const price of [0, 50]) {
     it(`at price ${price} is a missing build to another member: no reveal, no charge`, async () => {
-      h.prisma.userBuild.findUnique.mockResolvedValue(build({ visibility: 'PRIVATE', price }));
+      h.db.userBuild.findUnique.mockResolvedValue(build({ visibility: 'PRIVATE', price }));
       const res = await call({ expectedPrice: price });
       expect(res.status).toBe(404);
       const body = (await res.json()) as Record<string, unknown>;
       expect(body).toMatchObject({ code: 'BUILD_NOT_FOUND' });
       expect(body.readme).toBeUndefined();
       expect(body.repoUrl).toBeUndefined();
-      expect(h.prisma.$transaction).not.toHaveBeenCalled();
+      expect(h.db.$transaction).not.toHaveBeenCalled();
       expect(h.transferCoins).not.toHaveBeenCalled();
     });
   }
 
   it('still opens for its owner', async () => {
     h.getSession.mockResolvedValue({ user: { id: 'seller', name: 'Seller', isAdmin: false } });
-    h.prisma.userBuild.findUnique.mockResolvedValue(build({ visibility: 'PRIVATE' }));
+    h.db.userBuild.findUnique.mockResolvedValue(build({ visibility: 'PRIVATE' }));
     const res = await call({ expectedPrice: 50 });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ...REVEAL, alreadyUnlocked: true });
@@ -134,7 +134,7 @@ describe('a private build', () => {
 
   it('is visible to an admin, as on the detail route', async () => {
     h.getSession.mockResolvedValue({ user: { id: 'admin', name: 'Admin', isAdmin: true } });
-    h.prisma.userBuild.findUnique.mockResolvedValue(build({ visibility: 'PRIVATE', price: 0 }));
+    h.db.userBuild.findUnique.mockResolvedValue(build({ visibility: 'PRIVATE', price: 0 }));
     const res = await call({ expectedPrice: 0 });
     expect(res.status).toBe(200);
   });

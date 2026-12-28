@@ -1,7 +1,7 @@
 /**
  * The R10 ranked-chart pool — `features/slice-it/engine/ranking.server.ts`.
  *
- * ## Why this mocks Prisma rather than skipping the transitions
+ * ## Why this mocks the database rather than skipping the transitions
  *
  * The interesting part of R10 is not arithmetic, it is a **state machine**:
  * which transitions are automatic, which are reversible, and which are refused.
@@ -10,7 +10,7 @@
  * `ranked`, or a `ranked` chart that an automatic gate can demote out from under
  * players' ratings, would each be a silent regression that typechecks.
  *
- * There is no Postgres in this repository, so `@/lib/prisma.server` is mocked to
+ * There is no Postgres in this repository, so `@/lib/db.server` is mocked to
  * a small in-memory stand-in. It models exactly the four calls the module makes.
  * `DATABASE_URL` is still set below because the mock is applied per-module and
  * anything else in the graph reaching the real client would throw at import.
@@ -45,8 +45,8 @@ const state: {
   updates: [],
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chart: {
       findUnique: vi.fn(async () => state.chart),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {

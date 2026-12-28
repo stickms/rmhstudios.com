@@ -11,8 +11,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const createRow = vi.hoisted(() => vi.fn(async (_args: unknown) => ({ id: 'n1' })));
 const sendPushToUser = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     notificationPreference: { findUnique: vi.fn(async () => null) },
     notification: {
       // The undo deleted the row, so the dedupe lookup never finds one.

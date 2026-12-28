@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadCommentThread } from '@/lib/feed/audience.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { repostCommentApi } from '@/lib/feed/rmhark-actions.contract';
@@ -13,7 +13,7 @@ export const route = apiRoute('/api/rmharks/$id/comment/$commentId/repost', {
     if (!(await canReadCommentThread(commentId, viewerId))) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
-    const reposts = await prisma.rMHarkCommentRepost.findMany({
+    const reposts = await db.rMHarkCommentRepost.findMany({
       where: { commentId },
       orderBy: { createdAt: 'desc' },
       take: 50,
@@ -28,19 +28,19 @@ export const route = apiRoute('/api/rmharks/$id/comment/$commentId/repost', {
       const { commentId } = params;
       const userId = session.user.id;
 
-      const existing = await prisma.rMHarkCommentRepost.findUnique({
+      const existing = await db.rMHarkCommentRepost.findUnique({
         where: { commentId_userId: { commentId, userId } },
       });
 
       if (existing) {
-        await prisma.rMHarkCommentRepost.delete({ where: { id: existing.id } });
+        await db.rMHarkCommentRepost.delete({ where: { id: existing.id } });
         return Response.json({ success: true, reposted: false });
       } else {
         // Adding needs a readable thread; undoing (above) stays allowed.
         if (!(await canReadCommentThread(commentId, userId))) {
           return Response.json({ error: 'Not found' }, { status: 404 });
         }
-        await prisma.rMHarkCommentRepost.create({ data: { commentId, userId } });
+        await db.rMHarkCommentRepost.create({ data: { commentId, userId } });
         return Response.json({ success: true, reposted: true });
       }
     },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseThreadTitle } from '../engine/sdn-title';
-import { NEEDLES, assertNoLeak, createFakeHost, createFakePrisma, httpStatusRoute } from './test-support';
+import { NEEDLES, assertNoLeak, createFakeHost, createFakeDb, httpStatusRoute } from './test-support';
 import { runSdnBackfill, type SdnBackfillDeps } from './run-sdn-backfill';
 import { sdnBackfillOwed, type SdnForumsFile } from './run-sdn-live';
 import type { SdnAi } from './sdn/extract';
@@ -96,7 +96,7 @@ const Y23: T = {
 };
 
 function setup(routes: Record<string, string | null>, over: Partial<SdnBackfillDeps> = {}) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push(
     {
       id: 's1',
@@ -160,7 +160,7 @@ function setup(routes: Record<string, string | null>, over: Partial<SdnBackfillD
   ) =>
     runSdnBackfill(
       {
-        prisma: fake.prisma,
+        db: fake.db,
         host: fh.host,
         ai,
         budget: {
@@ -265,7 +265,7 @@ describe('runSdnBackfill', () => {
     // Same store and host, new run with a larger cap.
     const r2 = await runSdnBackfill(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: s.host,
         ai: {
           configured: () => true,
@@ -325,8 +325,8 @@ describe('runSdnBackfill', () => {
     expect(r.budgetPaused).toBe(true);
     expect(r.pausedMonth).toBe('2026-11');
     expect(threadRequests(t)).toEqual([]);
-    expect(await sdnBackfillOwed(t.prisma, NOW, true)).toBe(false);
-    expect(await sdnBackfillOwed(t.prisma, new Date('2026-12-01T12:00:00Z'), true)).toBe(true);
+    expect(await sdnBackfillOwed(t.db, NOW, true)).toBe(false);
+    expect(await sdnBackfillOwed(t.db, new Date('2026-12-01T12:00:00Z'), true)).toBe(true);
     // Resume next month: allow again, only unfinished threads are fetched.
     t.flags.allow = true;
     t.clock.t = new Date('2026-12-01T12:00:00Z'); // Tuesday off-peak
@@ -342,7 +342,7 @@ describe('runSdnBackfill', () => {
     let allowed = 2;
     const r1 = await runSdnBackfill(
       {
-        prisma: s.prisma,
+        db: s.db,
         host: s.host,
         ai: {
           configured: () => true,
@@ -401,7 +401,7 @@ describe('runSdnBackfill', () => {
     expect(r.peakPaused).toBe(true);
     expect(s.requested).toEqual([]);
     expect(s.calls.n).toBe(0);
-    expect(await sdnBackfillOwed(s.prisma, s.clock.t, true)).toBe(false);
+    expect(await sdnBackfillOwed(s.db, s.clock.t, true)).toBe(false);
     s.clock.t = new Date('2026-11-20T12:00:00Z');
     const r2 = await s.run();
     expect(r2.status).toBe('OK');
@@ -414,7 +414,7 @@ describe('runSdnBackfill', () => {
     expect(r.status).toBe('PARTIAL');
     expect(r.aiConfigured).toBe(false);
     expect(s.requested).toEqual([]);
-    expect(await sdnBackfillOwed(s.prisma, NOW, false)).toBe(false);
+    expect(await sdnBackfillOwed(s.db, NOW, false)).toBe(false);
   });
 
   it('3 consecutive failures halt: FAILED, stage unchanged', async () => {
@@ -512,8 +512,8 @@ describe('parked threads and failed roll-ups', () => {
     // Benign: no back-off streak, and not owed every tick.
     expect((s.tables.medSourceRun!.at(-1)!.stats as { failStreak: number }).failStreak).toBe(0);
     for (const h of [0.02, 1, 23])
-      expect(await sdnBackfillOwed(s.prisma, new Date(NOW.getTime() + hours(h)), true)).toBe(false);
-    expect(await sdnBackfillOwed(s.prisma, new Date(NOW.getTime() + hours(25)), true)).toBe(true);
+      expect(await sdnBackfillOwed(s.db, new Date(NOW.getTime() + hours(h)), true)).toBe(false);
+    expect(await sdnBackfillOwed(s.db, new Date(NOW.getTime() + hours(25)), true)).toBe(true);
 
     // A run before the 24 h are up makes no thread request and stays open.
     s.clock.t = new Date(NOW.getTime() + hours(2));
@@ -532,14 +532,14 @@ describe('parked threads and failed roll-ups', () => {
     expect(r2.status).toBe('OK');
     expect(r2.waitingOnParked).toBe(false);
     expect(r2.cursor.stage).toBe('done');
-    expect(await sdnBackfillOwed(s.prisma, new Date(NOW.getTime() + hours(60)), true)).toBe(false);
+    expect(await sdnBackfillOwed(s.db, new Date(NOW.getTime() + hours(60)), true)).toBe(false);
   });
 
   it('a failed roll-up is kept in the stats as bare cells and the next run repairs the counts', async () => {
     const s = setup(archiveRoutes());
-    const real = s.prisma.medCycleCount.findMany.bind(s.prisma.medCycleCount);
+    const real = s.db.medCycleCount.findMany.bind(s.db.medCycleCount);
     let down = true;
-    s.prisma.medCycleCount.findMany = (async (a: never) => {
+    s.db.medCycleCount.findMany = (async (a: never) => {
       if (down) throw new Error('db down');
       return real(a);
     }) as never;
@@ -581,8 +581,8 @@ describe('backfill back-off and listing skip (Q23)', () => {
   it('a FAILED run is not owed at +30 min and owed at +61 min', async () => {
     const s = setup(archiveRoutes());
     await failingRun(s);
-    expect(await sdnBackfillOwed(s.prisma, new Date(NOW.getTime() + minutes(30)), true)).toBe(false);
-    expect(await sdnBackfillOwed(s.prisma, new Date(NOW.getTime() + minutes(61)), true)).toBe(true);
+    expect(await sdnBackfillOwed(s.db, new Date(NOW.getTime() + minutes(30)), true)).toBe(false);
+    expect(await sdnBackfillOwed(s.db, new Date(NOW.getTime() + minutes(61)), true)).toBe(true);
   });
 
   it('two consecutive failures give a 2 h window', async () => {
@@ -598,8 +598,8 @@ describe('backfill back-off and listing skip (Q23)', () => {
         }
       ).failStreak,
     ).toBe(2);
-    expect(await sdnBackfillOwed(s.prisma, new Date(second + minutes(90)), true)).toBe(false);
-    expect(await sdnBackfillOwed(s.prisma, new Date(second + minutes(121)), true)).toBe(true);
+    expect(await sdnBackfillOwed(s.db, new Date(second + minutes(90)), true)).toBe(false);
+    expect(await sdnBackfillOwed(s.db, new Date(second + minutes(121)), true)).toBe(true);
   });
 
   it('a cap-pause PARTIAL is owed on the next tick and a success resets the count', async () => {
@@ -609,7 +609,7 @@ describe('backfill back-off and listing skip (Q23)', () => {
     await failingRun(setup(archiveRoutes())); // unrelated store: failures do not leak
     const r = await s.run();
     expect(r.status).toBe('PARTIAL');
-    expect(await sdnBackfillOwed(s.prisma, new Date(NOW.getTime() + minutes(1)), true)).toBe(true);
+    expect(await sdnBackfillOwed(s.db, new Date(NOW.getTime() + minutes(1)), true)).toBe(true);
     expect(
       (
         s.tables.medSourceRun!.at(-1)!.stats as {
@@ -663,7 +663,7 @@ describe('backfill back-off and listing skip (Q23)', () => {
   });
 
   it('pausedMonth survives a later run that does not carry it', async () => {
-    const { prisma, tables } = createFakePrisma();
+    const { db, tables } = createFakeDb();
     tables.medSourceRun!.push(
       {
         source: 'SDN',
@@ -684,7 +684,7 @@ describe('backfill back-off and listing skip (Q23)', () => {
         startedAt: new Date('2026-11-12T00:00:00Z'),
       },
     );
-    expect(await sdnBackfillOwed(prisma, NOW, true)).toBe(false);
-    expect(await sdnBackfillOwed(prisma, new Date('2026-12-02T12:00:00Z'), true)).toBe(true);
+    expect(await sdnBackfillOwed(db, NOW, true)).toBe(false);
+    expect(await sdnBackfillOwed(db, new Date('2026-12-02T12:00:00Z'), true)).toBe(true);
   });
 });

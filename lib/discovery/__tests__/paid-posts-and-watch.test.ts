@@ -17,11 +17,11 @@ const h = vi.hoisted(() => ({
   notify: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const none = async () => null;
   const empty = async () => [];
   return {
-    prisma: {
+    db: {
       rMHark: { findMany: h.rmharkFindMany, findFirst: h.rmharkFindFirst },
       hashtag: { findUnique: async () => ({ id: 'h1', createdAt: new Date('2026-11-01T00:00:00Z') }), findMany: empty },
       postHashtag: { count: async () => 1, findMany: async () => [{ rmheetId: 'p1' }] },

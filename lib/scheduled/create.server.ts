@@ -9,7 +9,7 @@
  */
 import { Db } from '@/lib/db';
 import type { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { ownsFeedImageUrl } from '@/lib/storage/keys';
 import { getCommunitySettings } from '@/lib/communities/settings.server';
@@ -183,7 +183,7 @@ export async function createScheduledPost(
 
   // The cap is a check-then-insert: take the member's lock first so two creates at the cap
   // cannot both pass the count.
-  const created = await prisma.$transaction(async (tx) => {
+  const created = await db.$transaction(async (tx) => {
     await lockKey(tx, `scheduled:${userId}`);
     const pending = await tx.scheduledPost.count({ where: { userId, publishedId: null } });
     if (pending >= MAX_PENDING) return null;
@@ -217,7 +217,7 @@ export async function updateScheduledPost(
   d: UpdateScheduledInput,
   options: ScheduledWriteOptions = {},
 ): Promise<{ ok: true; post: ScheduledPost } | ScheduledFailure> {
-  const existing = await prisma.scheduledPost.findUnique({ where: { id } });
+  const existing = await db.scheduledPost.findUnique({ where: { id } });
   if (!existing || existing.userId !== userId) return fail(404, 'not_found', 'Not found');
   if (existing.publishedId) return fail(409, 'published', 'Already published', { code: 'published' });
   // Z7: a sealed time capsule is cancelled (DELETE), never edited.
@@ -281,7 +281,7 @@ export async function updateScheduledPost(
       : null;
 
   // Compare-and-set on the row still being an unpublished draft: a publish racing this edit wins.
-  const result = await prisma.scheduledPost.updateMany({
+  const result = await db.scheduledPost.updateMany({
     where: { id, userId, publishedId: null, isCapsule: false },
     data: {
       ...(d.content !== undefined ? { content } : {}),
@@ -298,7 +298,7 @@ export async function updateScheduledPost(
     },
   });
   if (result.count === 0) return fail(409, 'published', 'Already published', { code: 'published' });
-  const updated = await prisma.scheduledPost.findUnique({ where: { id } });
+  const updated = await db.scheduledPost.findUnique({ where: { id } });
   if (!updated) return fail(404, 'not_found', 'Not found');
   return { ok: true, post: updated };
 }

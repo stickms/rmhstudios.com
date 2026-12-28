@@ -2,7 +2,7 @@
  * Compare the viewer's achievements with another member's (sprint 04, feature 11). No persistence: it reads both
  * members through `listAchievements`, reads rarity once and diffs in `compare.ts`.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
 import { listAchievements } from '@/lib/achievements.server';
 import { isBlockedPair } from '@/lib/messages/send.server';
@@ -15,8 +15,8 @@ import { buildCompareRows, type CompareMember, type CompareResponse } from '@/li
  */
 export async function compareAchievements(viewerId: string, withIdOrHandle: string): Promise<CompareResponse | null> {
   const [viewer, other] = await Promise.all([
-    prisma.user.findUnique({ where: { id: viewerId }, select: userDisplaySelect }),
-    prisma.user.findFirst({
+    db.user.findUnique({ where: { id: viewerId }, select: userDisplaySelect }),
+    db.user.findFirst({
       where: { OR: [{ id: withIdOrHandle }, { handle: withIdOrHandle }] },
       select: { ...userDisplaySelect, bannedUntil: true, deletionScheduledAt: true },
     }),
@@ -29,7 +29,7 @@ export async function compareAchievements(viewerId: string, withIdOrHandle: stri
   const [mine, theirs, rarity] = await Promise.all([
     listAchievements(viewer.id),
     listAchievements(other.id),
-    prisma.achievementRarity.findMany({ select: { achievementId: true, pct: true } }),
+    db.achievementRarity.findMany({ select: { achievementId: true, pct: true } }),
   ]);
   if (!mine || !theirs) return null;
 

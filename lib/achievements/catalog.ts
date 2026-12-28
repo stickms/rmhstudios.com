@@ -988,7 +988,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     group: 'Slice It!',
   },
   // X1 — the rest of the ladder. Unlock checks live in `lib/achievements/slice-it.ts`
-  // (pure, per-run logic) and `features/slice-it/engine/progression.server.ts` (the Prisma
+  // (pure, per-run logic) and `features/slice-it/engine/progression.server.ts` (the database
   // orchestration), called from `score.ts`. `charted` is granted from
   // `features/slice-it/api/slice-it.charts.$id.server.ts` on the draft→public transition —
   // the only place a chart's publish state actually changes.

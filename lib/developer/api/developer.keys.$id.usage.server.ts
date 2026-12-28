@@ -8,7 +8,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { getDeveloperKeyUsageApi } from '@/lib/developer/keys.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getKeyUsage } from '@/lib/api/usage.server';
 
@@ -17,7 +17,7 @@ export const route = apiRoute('/api/developer/keys/$id/usage', {
     const limited = withRateLimit(request, 'read', { scope: session.user.id });
     if (limited) return limited;
 
-    const key = await prisma.developerApiKey.findFirst({
+    const key = await db.developerApiKey.findFirst({
       where: { id: params.id, userId: session.user.id },
       select: { id: true, name: true },
     });

@@ -62,7 +62,7 @@ vi.mock('@/lib/daily-puzzles/generate.server', () => ({
   isAIPuzzleMode: (m: string) => ['alibi', 'spectrum', 'outcast', 'chainlink', 'impostor'].includes(m),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const find = (w: { gameMode_dateKey: { gameMode: string; dateKey: string } }) =>
     h.puzzles.find((p) => p.gameMode === w.gameMode_dateKey.gameMode && p.dateKey === w.gameMode_dateKey.dateKey) ??
@@ -135,7 +135,7 @@ vi.mock('@/lib/prisma.server', async () => {
       }
     },
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 type Handler = (a: { request: Request; params: Record<string, string> }) => Promise<Response>;

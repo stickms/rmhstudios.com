@@ -11,7 +11,7 @@
  *   - one open run per user, MAX_SOLO_SUBMISSIONS_PER_HOUR per user, MAX_SOLO_BACKLOG waiting jobs;
  *   - the run row's status flip makes a repeated submission a no-op.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBoss } from '@/lib/jobs/boss.server';
 import { MAX_SOLO_BACKLOG, MAX_SOLO_SUBMISSIONS_PER_HOUR, VERIFY_SOLO_QUEUE, type SoloRunJob } from './job';
 import { persistVerifiedSoloRun, type SoloPersistOutcome } from './persist.server';
@@ -48,20 +48,20 @@ export interface SoloProcessDeps {
 
 const defaultDeps: SoloProcessDeps = {
   load: (runId) =>
-    prisma.altairSoloRun.findUnique({
+    db.altairSoloRun.findUnique({
       where: { id: runId },
       select: { id: true, userId: true, seed: true, classId: true, doubleTime: true, loadout: true, status: true },
     }),
   verify: verifySoloRun,
   persist: persistVerifiedSoloRun,
   reject: async (runId, reason) => {
-    await prisma.altairSoloRun.updateMany({
+    await db.altairSoloRun.updateMany({
       where: { id: runId, status: 'submitted' },
       data: { status: 'rejected', rejectReason: reason.slice(0, 500) },
     });
   },
   markUnverified: async (runId, reason) => {
-    await prisma.altairSoloRun.updateMany({
+    await db.altairSoloRun.updateMany({
       where: { id: runId, status: 'submitted' },
       data: { status: 'unverified', rejectReason: reason.slice(0, 500) },
     });

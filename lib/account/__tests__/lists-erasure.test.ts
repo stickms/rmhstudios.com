@@ -14,13 +14,13 @@ interface Op {
 const h = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
-  const prismaMock = new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
+  const dbMock = new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
-  return { prismaMock };
+  return { dbMock };
 });
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: h.dbMock }));
 vi.mock('@/lib/email/send.server', () => ({ sendEmail: vi.fn(async () => undefined) }));
 vi.mock('@/lib/account/deletion.server', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
@@ -98,7 +98,7 @@ describe('listsErasureOps', () => {
   });
 
   it('runs inside anonymizeAccount', async () => {
-    const fn = h.prismaMock.$transaction as ReturnType<typeof vi.fn>;
+    const fn = h.dbMock.$transaction as ReturnType<typeof vi.fn>;
     fn.mockClear();
     await anonymizeAccount(U);
     const all = fn.mock.calls[0]![0] as Op[];

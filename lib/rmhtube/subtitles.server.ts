@@ -1,7 +1,7 @@
 /**
  * RMHTube subtitles — persistence and authorisation (server-only).
  *
- * Written against a Prisma client passed in, so the hub (its own client) and the site (`prisma.server`) share one
+ * Written against a database client passed in, so the hub (its own client) and the site (`db.server`) share one
  * implementation. Relative imports only: the hub bundles this file.
  *
  * Who may do what:

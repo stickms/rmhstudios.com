@@ -14,12 +14,12 @@
  * mode. Whatever is decided on the first request is persisted, so the day is
  * locked to a single puzzle. There is no user-visible retry loop.
  *
- * Server-only: imports Prisma + the OpenAI SDK. Never import from client code.
+ * Server-only: imports the database + the OpenAI SDK. Never import from client code.
  */
 
 import OpenAI from 'openai';
 import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getPuzzleNumber } from './seed';
 import {
     AI_PUZZLE_MODES,
@@ -108,7 +108,7 @@ export async function getOrCreateDailyPuzzle(
 ): Promise<{ data: AnyPuzzle; source: string }> {
     // Fast path: already generated.
     try {
-        const existing = await prisma.dailyPuzzle.findUnique({
+        const existing = await db.dailyPuzzle.findUnique({
             where: { gameMode_dateKey: { gameMode: mode, dateKey } },
             select: { data: true, source: true },
         });
@@ -122,7 +122,7 @@ export async function getOrCreateDailyPuzzle(
     const { data, source } = await generateForMode(mode, dateKey);
 
     try {
-        const created = await prisma.dailyPuzzle.create({
+        const created = await db.dailyPuzzle.create({
             data: { gameMode: mode, dateKey, source, data: data as object },
             select: { data: true, source: true },
         });
@@ -131,7 +131,7 @@ export async function getOrCreateDailyPuzzle(
         // Another request won the race — read and return the winning row so the
         // day stays identical for everyone.
         if (isUniqueConflict(e)) {
-            const row = await prisma.dailyPuzzle
+            const row = await db.dailyPuzzle
                 .findUnique({
                     where: { gameMode_dateKey: { gameMode: mode, dateKey } },
                     select: { data: true, source: true },

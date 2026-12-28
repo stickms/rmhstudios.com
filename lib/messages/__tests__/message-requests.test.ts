@@ -39,7 +39,7 @@ const h = vi.hoisted(() => ({
   updates: [] as unknown[],
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $executeRaw: async (_s: TemplateStringsArray, key: string) => {
       h.order.push(`lock:${key}`);
@@ -85,7 +85,7 @@ vi.mock('@/lib/prisma.server', () => {
     chatMember: { findFirst: async () => ({ userId: 'recipient' }) },
   };
   return {
-    prisma: {
+    db: {
       ...tx,
       user: { findUnique: async () => (h.profile ? { profile: h.profile } : { profile: null }) },
       follow: { findUnique: async () => (h.follows ? { followerId: 'recipient' } : null) },

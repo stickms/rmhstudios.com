@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * The decision message to a reported author is a key (sprint 12, feature 19): the frame is translated, the moderator's
- * words are a param and stay as written. Prisma is a small stand-in; nothing here touches a database.
+ * words are a param and stay as written. The database is a small stand-in; nothing here touches a database.
  */
 
 const h = vi.hoisted(() => ({ sent: [] as Record<string, unknown>[] }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const row = (id: string) => ({
     id,
     status: 'PENDING',
@@ -17,7 +17,7 @@ vi.mock('@/lib/prisma.server', () => {
     moderatorNote: null,
   });
   return {
-    prisma: {
+    db: {
       contentReport: {
         findMany: vi.fn(async () => [row('r1'), row('r2')]),
         updateMany: vi.fn(async () => ({ count: 1 })),

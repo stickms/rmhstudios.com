@@ -4,7 +4,7 @@
  * No coins move here, so nothing goes through the ledger; crafting awards XP.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { awardXp } from '@/lib/xp/engine.server';
 import { isTrackableTitle } from '@/lib/games/route-match';
 import {
@@ -47,14 +47,14 @@ function isUniqueViolation(e: unknown): boolean {
  */
 export async function grantDueDrops(userId: string, gameId: string): Promise<GrantedDrop[]> {
   if (!isTrackableTitle(gameId)) return [];
-  const play = await prisma.gamePlaytime.findUnique({
+  const play = await db.gamePlaytime.findUnique({
     where: { userId_gameId: { userId, gameId } },
     select: { totalSeconds: true },
   });
   const earned = dropsEarned(play?.totalSeconds ?? 0);
   if (earned === 0) return [];
 
-  const existing = await prisma.cardDrop.findMany({
+  const existing = await db.cardDrop.findMany({
     where: { userId, gameId },
     select: { dropIndex: true },
   });
@@ -67,7 +67,7 @@ export async function grantDueDrops(userId: string, gameId: string): Promise<Gra
     try {
       // The drop row goes first: if another request already granted this drop, its
       // primary key refuses the create and the card is never added a second time.
-      await prisma.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         await lockCards(tx, userId);
         await tx.cardDrop.create({ data: { userId, gameId, dropIndex: k, cardIndex, foil } });
         await tx.userCard.upsert({
@@ -86,7 +86,7 @@ export async function grantDueDrops(userId: string, gameId: string): Promise<Gra
 }
 
 export async function listCards(userId: string): Promise<CardStack[]> {
-  const rows = await prisma.userCard.findMany({
+  const rows = await db.userCard.findMany({
     where: { userId },
     orderBy: [{ gameId: 'asc' }, { cardIndex: 'asc' }],
     select: { gameId: true, cardIndex: true, foil: true, count: true },
@@ -95,7 +95,7 @@ export async function listCards(userId: string): Promise<CardStack[]> {
 }
 
 export async function listBadges(userId: string): Promise<BadgeView[]> {
-  const rows = await prisma.gameBadge.findMany({
+  const rows = await db.gameBadge.findMany({
     where: { userId },
     orderBy: [{ craftedAt: 'desc' }],
     select: { gameId: true, foil: true, level: true },
@@ -113,13 +113,13 @@ function countsFor(rows: { cardIndex: number; foil: boolean; count: number }[], 
 export async function getTitleCards(userId: string, gameId: string): Promise<TitleCards | null> {
   if (!isTrackableTitle(gameId)) return null;
   const [cards, drops, badges, play] = await Promise.all([
-    prisma.userCard.findMany({
+    db.userCard.findMany({
       where: { userId, gameId },
       select: { cardIndex: true, foil: true, count: true },
     }),
-    prisma.cardDrop.count({ where: { userId, gameId } }),
-    prisma.gameBadge.findMany({ where: { userId, gameId }, select: { foil: true, level: true } }),
-    prisma.gamePlaytime.findUnique({
+    db.cardDrop.count({ where: { userId, gameId } }),
+    db.gameBadge.findMany({ where: { userId, gameId }, select: { foil: true, level: true } }),
+    db.gamePlaytime.findUnique({
       where: { userId_gameId: { userId, gameId } },
       select: { totalSeconds: true },
     }),
@@ -160,7 +160,7 @@ export async function craftBadge(
   if (!isTrackableTitle(gameId)) return { ok: false, reason: 'unknown-title' };
   let result: { level: number; xp: number };
   try {
-    result = await prisma.$transaction(async (tx) => {
+    result = await db.$transaction(async (tx) => {
       await lockCards(tx, userId);
       const [cards, badge] = await Promise.all([
         tx.userCard.findMany({

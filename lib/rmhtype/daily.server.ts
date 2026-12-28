@@ -7,7 +7,7 @@
  * accepted once, and only if it is plausible (`plausible`, `daily.ts`).
  */
 import { userChipSelect } from '@/lib/user-display';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { cached, invalidateTag } from '@/lib/cached.server';
 import { getFollowingIds } from '@/lib/social/follow-graph.server';
@@ -79,7 +79,7 @@ async function rankOf(
     },
     ...visibleUsers(userIds, hidden),
   };
-  const ahead = await prisma.rmhTypeDailyEntry.count({
+  const ahead = await db.rmhTypeDailyEntry.count({
     where: {
       ...scope,
       OR: [
@@ -108,7 +108,7 @@ async function rankOf(
 }
 
 async function streakOf(userId: string, today: string): Promise<number> {
-  const rows = await prisma.rmhTypeDailyEntry.findMany({
+  const rows = await db.rmhTypeDailyEntry.findMany({
     where: {
       userId,
       wpm: {
@@ -180,7 +180,7 @@ async function stateOf(userId: string, day: string, entry: Entry | null, now: Da
 }
 
 const findEntry = (userId: string, day: string): Promise<Entry | null> =>
-  prisma.rmhTypeDailyEntry.findUnique({
+  db.rmhTypeDailyEntry.findUnique({
     where: {
       userId_day: {
         userId,
@@ -198,7 +198,7 @@ export async function getDaily(userId: string, now: Date = new Date()): Promise<
 /** Use today's attempt. Idempotent: the row, and so the clock, is created once. */
 export async function startDaily(userId: string, now: Date = new Date()): Promise<DailyState> {
   const day = dayKey(now);
-  const entry = await prisma.rmhTypeDailyEntry.upsert({
+  const entry = await db.rmhTypeDailyEntry.upsert({
     where: {
       userId_day: {
         userId,
@@ -270,7 +270,7 @@ export async function finishDaily(
           timeMs: Math.round(elapsedMs),
         };
   // The guard in the where clause is what makes "accepted once" true under concurrent calls.
-  const written = await prisma.rmhTypeDailyEntry.updateMany({
+  const written = await db.rmhTypeDailyEntry.updateMany({
     where: {
       userId,
       day: report.day,
@@ -299,7 +299,7 @@ export async function finishDaily(
 
 async function boardRows(day: string, userIds?: string[]): Promise<DailyBoardRow[]> {
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prisma.rmhTypeDailyEntry.findMany({
+  const rows = await db.rmhTypeDailyEntry.findMany({
     where: {
       day,
       wpm: {

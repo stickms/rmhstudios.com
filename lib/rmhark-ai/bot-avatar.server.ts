@@ -14,7 +14,7 @@
  */
 
 import OpenAI from 'openai';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { generatePersonaAvatarPrompt, isRmharkAIConfigured } from '@/lib/rmhark-ai/generate.server';
 import { tryConsumeImageBudget } from '@/lib/rmhark-ai/image-budget.server';
 import { validateImageBuffer } from '@features/slice-it/engine/upload-validation';
@@ -128,7 +128,7 @@ export async function generateBotAvatar(
 
     // Persist. updateMany (not update) so a bot deleted mid-generation is a
     // no-op instead of a throw.
-    await prisma.user.updateMany({ where: { id: userId }, data: { image: avatarUrl } });
+    await db.user.updateMany({ where: { id: userId }, data: { image: avatarUrl } });
     return avatarUrl;
   } catch (err) {
     console.error('generateBotAvatar failed:', err);

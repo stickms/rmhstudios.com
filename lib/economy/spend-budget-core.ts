@@ -1,6 +1,6 @@
 /**
  * Monthly spending budget (s04-07) — the enforcement, bound to a caller's
- * Prisma client.
+ * Database client.
  *
  * Same split as `play-limits-core.ts`, for the same reason: the socket tier
  * binds its own client and bundles `ledger-core.ts`, so this module takes the

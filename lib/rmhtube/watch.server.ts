@@ -1,5 +1,5 @@
 /** DB access for timed comments, watch later, heat and commentary tracks (P20). */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import type { CommentaryLine } from './party';
 
@@ -8,7 +8,7 @@ const authorName = (u: { name: string | null; profile: { displayName: string | n
   u.profile?.displayName ?? u.name ?? 'Member';
 
 export async function listTimedComments(mediaUrl: string, viewerId: string) {
-  const rows = await prisma.rmhTubeTimedComment.findMany({
+  const rows = await db.rmhTubeTimedComment.findMany({
     where: { mediaUrl },
     orderBy: { atSec: 'asc' },
     take: 600,
@@ -29,9 +29,9 @@ export async function addTimedComment(
   atSec: number,
   body: string,
 ) {
-  const mineHere = await prisma.rmhTubeTimedComment.count({ where: { userId, mediaUrl } });
+  const mineHere = await db.rmhTubeTimedComment.count({ where: { userId, mediaUrl } });
   if (mineHere >= 100) return null;
-  const r = await prisma.rmhTubeTimedComment.create({
+  const r = await db.rmhTubeTimedComment.create({
     data: { userId, mediaUrl, atSec, body },
     select: { id: true, atSec: true, body: true, user: { select: nameSelect } },
   });
@@ -39,10 +39,10 @@ export async function addTimedComment(
 }
 
 export const deleteTimedComment = (userId: string, id: string) =>
-  prisma.rmhTubeTimedComment.deleteMany({ where: { id, userId } });
+  db.rmhTubeTimedComment.deleteMany({ where: { id, userId } });
 
 export const listWatchLater = (userId: string) =>
-  prisma.rmhTubeWatchLater.findMany({
+  db.rmhTubeWatchLater.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     take: 200,
@@ -55,7 +55,7 @@ export async function listWatchLaterPage(
   limit: number,
   after: { at: Date; id: string } | null,
 ) {
-  const rows = await prisma.rmhTubeWatchLater.findMany({
+  const rows = await db.rmhTubeWatchLater.findMany({
     where: {
       userId,
       ...(after
@@ -72,37 +72,37 @@ export async function listWatchLaterPage(
 }
 
 export const findWatchLater = (userId: string, url: string) =>
-  prisma.rmhTubeWatchLater.findUnique({
+  db.rmhTubeWatchLater.findUnique({
     where: { userId_url: { userId, url } },
     select: { id: true, url: true, title: true, createdAt: true },
   });
 
 export async function addWatchLater(userId: string, url: string, title: string) {
-  const row = await prisma.rmhTubeWatchLater.upsert({
+  const row = await db.rmhTubeWatchLater.upsert({
     where: { userId_url: { userId, url } },
     create: { userId, url, title },
     update: {},
     select: { id: true, url: true, title: true, createdAt: true },
   });
   // Bounded list: drop the oldest beyond 200.
-  const extra = await prisma.rmhTubeWatchLater.findMany({
+  const extra = await db.rmhTubeWatchLater.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     skip: 200,
     select: { id: true },
   });
   if (extra.length)
-    await prisma.rmhTubeWatchLater.deleteMany({ where: { id: { in: extra.map((e) => e.id) } } });
+    await db.rmhTubeWatchLater.deleteMany({ where: { id: { in: extra.map((e) => e.id) } } });
   return row;
 }
 
 export const deleteWatchLater = (userId: string, id: string) =>
-  prisma.rmhTubeWatchLater.deleteMany({ where: { id, userId } });
+  db.rmhTubeWatchLater.deleteMany({ where: { id, userId } });
 
 /** Reaction + rewind counts per 10 s bucket; cached a minute (the hub writes in batches). */
 export function heatFor(mediaUrl: string) {
   return cached(`rmhtube:heat:${mediaUrl}`, 60_000, async () => {
-    const rows = await prisma.rmhTubeHeatBucket.findMany({
+    const rows = await db.rmhTubeHeatBucket.findMany({
       where: { mediaUrl },
       orderBy: { bucket: 'asc' },
       take: 2000,
@@ -113,7 +113,7 @@ export function heatFor(mediaUrl: string) {
 }
 
 export async function listTracks(mediaUrl: string) {
-  const rows = await prisma.rmhTubeCommentaryTrack.findMany({
+  const rows = await db.rmhTubeCommentaryTrack.findMany({
     where: { mediaUrl },
     orderBy: { createdAt: 'desc' },
     take: 20,
@@ -123,7 +123,7 @@ export async function listTracks(mediaUrl: string) {
 }
 
 export async function getTrack(id: string) {
-  const r = await prisma.rmhTubeCommentaryTrack.findUnique({
+  const r = await db.rmhTubeCommentaryTrack.findUnique({
     where: { id },
     select: { id: true, title: true, lines: true, user: { select: nameSelect } },
   });
@@ -143,10 +143,10 @@ export async function addTrack(
   title: string,
   lines: CommentaryLine[],
 ) {
-  const mine = await prisma.rmhTubeCommentaryTrack.count({ where: { userId, mediaUrl } });
+  const mine = await db.rmhTubeCommentaryTrack.count({ where: { userId, mediaUrl } });
   if (mine >= 5) return null;
   const sorted = [...lines].sort((a, b) => a.t - b.t);
-  return prisma.rmhTubeCommentaryTrack.create({
+  return db.rmhTubeCommentaryTrack.create({
     data: { userId, mediaUrl, title, lines: JSON.parse(JSON.stringify(sorted)) },
     select: { id: true, title: true },
   });

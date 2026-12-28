@@ -11,7 +11,7 @@
  * library is added per request and never cached. A refusal is never cached: it may be this member's own limit.
  */
 import { cached } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SourceError } from '../scholar/net/http.server';
 import { cocitationCounts, foldTwins, labelAll, labelOf, linkSignals, rankRows, topCocited, type GraphNode } from './graph';
 import { nodesFor } from './nodes.server';
@@ -152,7 +152,7 @@ export async function neighbours(id: string, strand: Strand, who: { userId: stri
     ids.length > 0
       ? new Set(
           (
-            await prisma.researchSavedWork.findMany({
+            await db.researchSavedWork.findMany({
               where: { userId: who.userId, workId: { in: ids } },
               select: { workId: true },
               take: 50,

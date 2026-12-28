@@ -13,8 +13,8 @@ const h = vi.hoisted(() => ({
   closeFriendFindMany: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     customFeed: { findUnique: h.feedFindUnique },
     customFeedMember: { findMany: h.memberFindMany },
     rMHark: { findMany: h.rmharkFindMany },

@@ -15,8 +15,8 @@ vi.mock('@/lib/auth', () => ({
   auth: { api: { getSession: async () => ({ user: { id: 'u1', isAdmin: false } }) } },
 }));
 vi.mock('@/lib/redis.server', () => ({ redisRateLimit: async () => null }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     versecraftGenChapter: { findUnique: async () => null, upsert: h.upsert },
     versecraftWorld: { findUnique: async () => ({ world: { characters: [{ id: 'c1' }] } }) },
   },

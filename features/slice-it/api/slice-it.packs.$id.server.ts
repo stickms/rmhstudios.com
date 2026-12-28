@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/slice-it/engine/packs.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { PackUpdateZ, type PackSummary } from '@features/slice-it/engine/packs';
 import type { LibrarySong } from '@features/slice-it/engine/library-filters';
 import {
@@ -52,7 +52,7 @@ export const route = apiRoute('/api/slice-it/packs/$id', {
       const ids = await packSongIds(pack.id);
       const rows =
         ids.length > 0
-          ? await prisma.song.findMany({
+          ? await db.song.findMany({
               // A pack can outlive a song's visibility: somebody adds a
               // public track and its uploader later makes it private. Those
               // rows drop out of the read rather than 404ing the pack.
@@ -89,7 +89,7 @@ export const route = apiRoute('/api/slice-it/packs/$id', {
       const owned = await ownedPack(parsed.data.id, userId);
       if (!owned) return Response.json({ error: 'Not found.' }, { status: 404 });
 
-      const row = await prisma.chartPack.update({
+      const row = await db.chartPack.update({
         where: { id: owned.id },
         data: {
           ...(body.title !== undefined ? { title: body.title } : {}),
@@ -113,7 +113,7 @@ export const route = apiRoute('/api/slice-it/packs/$id', {
 
     // Items go with it — `onDelete: Cascade` on `ChartPackItem.packId`.
     // Songs do not: a pack is a view of the library, never an owner of it.
-    await prisma.chartPack.delete({ where: { id: owned.id } });
+    await db.chartPack.delete({ where: { id: owned.id } });
     return Response.json({ success: true });
   }),
 });

@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import { discordTokenApi } from '@/lib/discord.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export const route = apiRoute('/api/discord/token', {
   POST: implement(
@@ -54,7 +54,7 @@ export const route = apiRoute('/api/discord/token', {
           const discordId = discordUser.id;
 
           // Check if this Discord account is linked to an rmhstudios account
-          const account = await prisma.account.findFirst({
+          const account = await db.account.findFirst({
             where: {
               providerId: 'discord',
               accountId: discordId,

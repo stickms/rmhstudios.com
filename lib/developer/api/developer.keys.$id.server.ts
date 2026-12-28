@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { revokeDeveloperKeyApi, updateDeveloperKeyApi } from '@/lib/developer/keys.contract';
 import { patchKeyBody } from '@/lib/developer/keys-schema';
 import { generateApiKey } from '@/lib/api/developer-auth.server';
@@ -24,7 +24,7 @@ export const route = apiRoute('/api/developer/keys/$id', {
       verboseValidationErrors: true,
     },
     async ({ params, session, body }) => {
-      const key = await prisma.developerApiKey.findUnique({
+      const key = await db.developerApiKey.findUnique({
         where: { id: params.id },
         select: { userId: true, revokedAt: true },
       });
@@ -65,7 +65,7 @@ export const route = apiRoute('/api/developer/keys/$id', {
         data.lastFour = gen.lastFour;
       }
 
-      const updated = await prisma.developerApiKey.update({
+      const updated = await db.developerApiKey.update({
         where: { id: params.id },
         data,
         select: {
@@ -89,7 +89,7 @@ export const route = apiRoute('/api/developer/keys/$id', {
     revokeDeveloperKeyApi,
     { rateLimit: { policy: 'write', scope: 'user', prefix: 'mutation:developer/keys/:id' } },
     async ({ params, session }) => {
-      const key = await prisma.developerApiKey.findUnique({
+      const key = await db.developerApiKey.findUnique({
         where: { id: params.id },
         select: { userId: true, revokedAt: true },
       });
@@ -97,7 +97,7 @@ export const route = apiRoute('/api/developer/keys/$id', {
         return Response.json({ error: 'Not found' }, { status: 404 });
       if (key.revokedAt) return Response.json({ success: true });
 
-      await prisma.developerApiKey.update({
+      await db.developerApiKey.update({
         where: { id: params.id },
         data: { revokedAt: new Date() },
       });

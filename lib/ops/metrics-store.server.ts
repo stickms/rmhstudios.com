@@ -4,7 +4,7 @@
 // moment this deploys.
 
 import { collectPerfOverview } from '../perf/admin.server';
-import { prisma } from '../prisma.server';
+import { db } from '../db.server';
 import { newRollupMemory, rollup, type MetricRow } from './metrics-rollup';
 
 export const ROLLUP_INTERVAL_MS = 60_000;
@@ -14,12 +14,12 @@ const PRUNE_EVERY_MS = 60 * 60_000;
 export async function writeRows(rows: MetricRow[]): Promise<number> {
   if (!rows.length) return 0;
   // skipDuplicates: a restarted jobs worker re-running the same minute is a no-op.
-  const res = await prisma.opsMetricMinute.createMany({ data: rows, skipDuplicates: true });
+  const res = await db.opsMetricMinute.createMany({ data: rows, skipDuplicates: true });
   return res.count;
 }
 
 export async function pruneOldRows(now = Date.now()): Promise<number> {
-  const res = await prisma.opsMetricMinute.deleteMany({
+  const res = await db.opsMetricMinute.deleteMany({
     where: { at: { lt: new Date(now - RETENTION_DAYS * 24 * 60 * 60_000) } },
   });
   return res.count;
@@ -27,7 +27,7 @@ export async function pruneOldRows(now = Date.now()): Promise<number> {
 
 /** Rows for one metric (optionally one dim) since `since`, oldest first. */
 export async function readSeries(metric: string, since: Date, dim?: string) {
-  return prisma.opsMetricMinute.findMany({
+  return db.opsMetricMinute.findMany({
     where: { metric, at: { gte: since }, ...(dim === undefined ? {} : { dim }) },
     orderBy: { at: 'asc' },
     select: {

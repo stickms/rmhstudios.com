@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { notHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 
@@ -40,7 +40,7 @@ export const route = apiRoute('/api/gabriels-horn/leaderboard', {
     },
     async ({ query }) => {
       const hidden = await leaderboardHiddenUserIds();
-      const rows = await prisma.gabrielsHornPlayer.findMany({
+      const rows = await db.gabrielsHornPlayer.findMany({
         where: { gamesPlayed: { gt: 0 }, ...notHiddenWhere(hidden) },
         select: {
           username: true,

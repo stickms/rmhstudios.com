@@ -6,7 +6,7 @@
  * stores its parameters; a response stores one character per slot.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { GROUP_KIND } from '@/lib/chat/chat.server';
 import { SITE_URL } from '@/lib/seo';
 import { createNotification } from '@/lib/notifications.server';
@@ -67,7 +67,7 @@ async function inviteeRefusal(
   const inGroup = new Set<string>();
   if (sharedGroupChatId) {
     // bounded: at most one membership row per id in requiredIds (the poll's invitees)
-    const members = await prisma.chatMember.findMany({
+    const members = await db.chatMember.findMany({
       where: { chatId: sharedGroupChatId, userId: { in: [...requiredIds] } },
       select: { userId: true },
     });
@@ -78,7 +78,7 @@ async function inviteeRefusal(
     if (!(await canDirectMessage(creatorId, id))) return fail(400, CANNOT_INVITE);
   }
 
-  const sentToday = await prisma.availabilityPollInvitee.count({
+  const sentToday = await db.availabilityPollInvitee.count({
     where: { poll: { creatorId, createdAt: { gte: new Date(Date.now() - DAY_MS) } } },
   });
   if (sentToday + requiredIds.length > POLL_DAILY_INVITES) {
@@ -134,7 +134,7 @@ export async function createPoll(
     if (refusal) return refusal;
   }
 
-  const poll = await prisma.availabilityPoll.create({
+  const poll = await db.availabilityPoll.create({
     data: {
       creatorId,
       title: input.title,
@@ -147,7 +147,7 @@ export async function createPoll(
     select: { id: true },
   });
 
-  const creator = await prisma.user.findUnique({
+  const creator = await db.user.findUnique({
     where: { id: creatorId },
     select: userChipSelect,
   });
@@ -195,12 +195,12 @@ const pollSelect = {
 } as const;
 
 export async function getPollView(pollId: string, viewerId: string): Promise<PollView | null> {
-  const poll = await prisma.availabilityPoll.findUnique({
+  const poll = await db.availabilityPoll.findUnique({
     where: { id: pollId },
     select: pollSelect,
   });
   if (!poll) return null;
-  const responses = await prisma.availabilityPollResponse.findMany({
+  const responses = await db.availabilityPollResponse.findMany({
     where: { pollId },
     orderBy: { createdAt: 'asc' },
     take: POLL_MAX_RESPONDENTS,
@@ -212,10 +212,10 @@ export async function getPollView(pollId: string, viewerId: string): Promise<Pol
   const people = await loadPeople([...responses.map((r) => r.userId), ...pendingIds]);
   const [community, lockedEvent] = await Promise.all([
     poll.communityId
-      ? prisma.community.findUnique({ where: { id: poll.communityId }, select: { name: true } })
+      ? db.community.findUnique({ where: { id: poll.communityId }, select: { name: true } })
       : null,
     poll.lockedAt
-      ? prisma.event.findUnique({ where: { pollId: poll.id }, select: { id: true } })
+      ? db.event.findUnique({ where: { pollId: poll.id }, select: { id: true } })
       : null,
   ]);
 
@@ -254,7 +254,7 @@ export async function respondToPoll(
   userId: string,
   answers: string,
 ): Promise<PollResult<{ saved: true }>> {
-  const poll = await prisma.availabilityPoll.findUnique({
+  const poll = await db.availabilityPoll.findUnique({
     where: { id: pollId },
     select: {
       tz: true,
@@ -271,9 +271,9 @@ export async function respondToPoll(
   const starts = pollSlotStarts(paramsOf(poll));
   if (!isValidAnswers(answers, starts.length)) return fail(400, 'Invalid answers');
 
-  const existing = await prisma.availabilityPollResponse.count({ where: { pollId } });
+  const existing = await db.availabilityPollResponse.count({ where: { pollId } });
   if (existing >= POLL_MAX_RESPONDENTS) {
-    const mine = await prisma.availabilityPollResponse.findUnique({
+    const mine = await db.availabilityPollResponse.findUnique({
       where: { pollId_userId: { pollId, userId } },
       select: { id: true },
     });
@@ -282,9 +282,9 @@ export async function respondToPoll(
 
   const blank = answers === emptyAnswers(starts.length);
   if (blank) {
-    await prisma.availabilityPollResponse.deleteMany({ where: { pollId, userId } });
+    await db.availabilityPollResponse.deleteMany({ where: { pollId, userId } });
   } else {
-    await prisma.availabilityPollResponse.upsert({
+    await db.availabilityPollResponse.upsert({
       where: { pollId_userId: { pollId, userId } },
       create: { pollId, userId, answers },
       update: { answers },
@@ -310,7 +310,7 @@ export async function lockPoll(
   startMin: number,
   endMin: number,
 ): Promise<PollResult<LockOutcome>> {
-  const poll = await prisma.availabilityPoll.findUnique({
+  const poll = await db.availabilityPoll.findUnique({
     where: { id: pollId },
     select: { ...pollSelect, invitees: { select: { userId: true }, take: 50 } },
   });
@@ -323,7 +323,7 @@ export async function lockPoll(
   }
 
   // Claim the lock first; the conditional update is what makes two clicks race-safe.
-  const claimed = await prisma.availabilityPoll.updateMany({
+  const claimed = await db.availabilityPoll.updateMany({
     where: { id: pollId, lockedAt: null },
     data: { lockedAt: new Date(), lockedStartMin: startMin, lockedEndMin: endMin },
   });
@@ -351,7 +351,7 @@ export async function lockPoll(
     if (!(e instanceof EventError)) throw e;
   }
 
-  const responders = await prisma.availabilityPollResponse.findMany({
+  const responders = await db.availabilityPollResponse.findMany({
     where: { pollId },
     select: { userId: true },
     take: POLL_MAX_RESPONDENTS,
@@ -361,7 +361,7 @@ export async function lockPoll(
     ...poll.invitees.map((i) => i.userId),
   ]);
   if (poll.groupChatId) {
-    const members = await prisma.chatMember.findMany({
+    const members = await db.chatMember.findMany({
       where: { chatId: poll.groupChatId, chat: { kind: GROUP_KIND } },
       select: { userId: true },
       take: 100,
@@ -397,7 +397,7 @@ export async function lockPoll(
 }
 
 export async function deletePoll(pollId: string, userId: string): Promise<PollResult<true>> {
-  const res = await prisma.availabilityPoll.deleteMany({
+  const res = await db.availabilityPoll.deleteMany({
     where: { id: pollId, creatorId: userId },
   });
   return res.count === 0 ? fail(404, 'Not found') : { ok: true, value: true };
@@ -406,7 +406,7 @@ export async function deletePoll(pollId: string, userId: string): Promise<PollRe
 /** Polls the member organises, was invited to, or answered — newest first, bounded. */
 export async function listMyPolls(userId: string): Promise<PollListItem[]> {
   const [mine, invited, answered] = await Promise.all([
-    prisma.availabilityPoll.findMany({
+    db.availabilityPoll.findMany({
       where: { creatorId: userId },
       orderBy: { createdAt: 'desc' },
       take: 30,
@@ -420,7 +420,7 @@ export async function listMyPolls(userId: string): Promise<PollListItem[]> {
         _count: { select: { responses: true } },
       },
     }),
-    prisma.availabilityPollInvitee.findMany({
+    db.availabilityPollInvitee.findMany({
       where: { userId },
       orderBy: { id: 'desc' },
       take: 30,
@@ -438,7 +438,7 @@ export async function listMyPolls(userId: string): Promise<PollListItem[]> {
         },
       },
     }),
-    prisma.availabilityPollResponse.findMany({
+    db.availabilityPollResponse.findMany({
       where: { userId },
       orderBy: { updatedAt: 'desc' },
       take: 30,
@@ -483,11 +483,11 @@ export async function listMyPolls(userId: string): Promise<PollListItem[]> {
 async function isParticipant(pollId: string, userId: string, creatorId: string): Promise<boolean> {
   if (creatorId === userId) return true;
   const [inv, resp] = await Promise.all([
-    prisma.availabilityPollInvitee.findUnique({
+    db.availabilityPollInvitee.findUnique({
       where: { pollId_userId: { pollId, userId } },
       select: { id: true },
     }),
-    prisma.availabilityPollResponse.findUnique({
+    db.availabilityPollResponse.findUnique({
       where: { pollId_userId: { pollId, userId } },
       select: { id: true },
     }),
@@ -497,7 +497,7 @@ async function isParticipant(pollId: string, userId: string, creatorId: string):
 
 /** The ICS for a locked-in poll, or null if it is not locked / the caller is not a participant. */
 export async function pollIcs(pollId: string, userId: string): Promise<string | null> {
-  const poll = await prisma.availabilityPoll.findUnique({
+  const poll = await db.availabilityPoll.findUnique({
     where: { id: pollId },
     select: {
       id: true,

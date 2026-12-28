@@ -8,7 +8,7 @@ import { runSdnBackfill, type SdnBackfillSummary } from './run-sdn-backfill';
 import { runSdnInterviews } from './run-sdn-interviews';
 import { runSdnLive, type SdnForumsFile, type SdnLiveSummary } from './run-sdn-live';
 import type { SdnAi } from './sdn/extract';
-import { assertNoLeak, createFakeHost, createFakePrisma, NEEDLES, SDN_HOSTILE_NEEDLES } from './test-support';
+import { assertNoLeak, createFakeHost, createFakeDb, NEEDLES, SDN_HOSTILE_NEEDLES } from './test-support';
 
 const SECRET = 'test-secret-0123456789abcdef';
 const NOW = new Date('2026-11-20T18:00:00.000Z');
@@ -69,7 +69,7 @@ function leakyAi(variant: Variant, payloads: string[]): SdnAi {
   };
 }
 
-function seed(fake: ReturnType<typeof createFakePrisma>, aliasKey: string, source = 'SDN') {
+function seed(fake: ReturnType<typeof createFakeDb>, aliasKey: string, source = 'SDN') {
   fake.tables.medSchool!.push({ id: 's1', slug: 'hostile', active: true, degree: 'MD' });
   fake.tables.medSchoolAlias!.push({ id: 'a1', schoolId: 's1', source, sourceKey: aliasKey });
 }
@@ -92,7 +92,7 @@ async function hostileRun(variant: Variant) {
     vi.spyOn(console, m).mockImplementation((...a: unknown[]) => void consoleLines.push(a.map(String).join(' '))),
   );
   try {
-    const fake = createFakePrisma();
+    const fake = createFakeDb();
     seed(fake, STEM);
     const payloads: string[] = [];
     const ai = leakyAi(variant, payloads);
@@ -107,7 +107,7 @@ async function hostileRun(variant: Variant) {
     });
     const live: SdnLiveSummary = await runSdnLive(
       {
-        prisma: fake.prisma,
+        db: fake.db,
         host: liveHost.host,
         ai,
         budget: { allow: async () => true },
@@ -123,7 +123,7 @@ async function hostileRun(variant: Variant) {
     const livePayloads = payloads.slice();
 
     // Backfill walks a second school/thread of its own so it exercises the listing and the thread page again.
-    const bfake = createFakePrisma();
+    const bfake = createFakeDb();
     seed(bfake, STEM);
     const bHost = createFakeHost({
       '/forums/962/': readFixture('listing-hostile.html'),
@@ -131,7 +131,7 @@ async function hostileRun(variant: Variant) {
     });
     const backfill: SdnBackfillSummary = await runSdnBackfill(
       {
-        prisma: bfake.prisma,
+        db: bfake.db,
         host: bHost.host,
         ai,
         budget: { allow: async () => true },
@@ -144,7 +144,7 @@ async function hostileRun(variant: Variant) {
       { trigger: 'MANUAL' },
     );
 
-    const ifake = createFakePrisma();
+    const ifake = createFakeDb();
     ifake.tables.medSchool!.push({ id: 's1', slug: 'columbia', active: true });
     ifake.tables.medSchoolAlias!.push({
       id: 'a1',
@@ -155,7 +155,7 @@ async function hostileRun(variant: Variant) {
     const iHost = createFakeHost({ [summaryPageUrl('COL', 'columbia')]: readFixture('summary-hostile.html') });
     const interviews = await runSdnInterviews(
       {
-        prisma: ifake.prisma,
+        db: ifake.db,
         host: iHost.host,
         secret: SECRET,
         shouldStop: () => false,

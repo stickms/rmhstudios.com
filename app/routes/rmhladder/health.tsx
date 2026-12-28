@@ -11,12 +11,12 @@ import { noindexHead } from '@/lib/seo';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   getOverview,
   listRuns,
   listStaleSources,
-  type QueriesPrisma,
+  type QueriesDb,
 } from '@/lib/rmhladder/server/queries';
 import { resumeSubsystemReadiness } from '@/lib/rmhladder/resume/readiness.server';
 import { detectLadderHealthAlerts, resolveAlertThresholds } from '@/lib/rmhladder/health-alerts';
@@ -25,24 +25,24 @@ import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { Badge } from '@/components/rmhladder/ui/badge';
 import { Button } from '@/components/rmhladder/ui/button';
 
-const queriesPrisma = prisma as unknown as QueriesPrisma;
+const queriesDb = db as unknown as QueriesDb;
 
 const fetchHealth = createServerFn({ method: 'GET' }).handler(async () => {
   const request = getRequest();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user)
     throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/health' } });
-  const admin = await prisma.user.findUnique({
+  const admin = await db.user.findUnique({
     where: { id: session.user.id },
     select: { isAdmin: true },
   });
   if (!admin?.isAdmin) throw redirect({ to: '/rmhladder' });
   const resumeReadiness = resumeSubsystemReadiness();
   const [stale, runs, overview, openMassExpiryTasks] = await Promise.all([
-    listStaleSources(queriesPrisma),
-    listRuns(queriesPrisma, 20),
-    getOverview(queriesPrisma, session.user.id, { includeAdminStats: true }),
-    prisma.ladderReviewTask.count({ where: { reason: 'mass_expiry_suspected', status: 'open' } }),
+    listStaleSources(queriesDb),
+    listRuns(queriesDb, 20),
+    getOverview(queriesDb, session.user.id, { includeAdminStats: true }),
+    db.ladderReviewTask.count({ where: { reason: 'mass_expiry_suspected', status: 'open' } }),
   ]);
 
   // Derive last-completed-run signals from the already-fetched runs (sorted by startedAt desc).

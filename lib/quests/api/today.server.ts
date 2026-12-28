@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getStreak, todayKey } from '@/lib/streak.server';
 import { QUESTS, dailyKey } from '@/lib/quests/catalog';
 
@@ -31,15 +31,15 @@ export const route = apiRoute('/api/today', {
 
       const [streak, wheelSpin, puzzleScores, questRows] = await Promise.all([
         getStreak(userId),
-        prisma.dailyWheelSpin.findUnique({
+        db.dailyWheelSpin.findUnique({
           where: { userId_dateKey: { userId, dateKey } },
           select: { id: true },
         }),
-        prisma.dailyPuzzleScore.findMany({
+        db.dailyPuzzleScore.findMany({
           where: { userId, dateKey, gameMode: { in: PUZZLE_MODES } },
           select: { gameMode: true },
         }),
-        prisma.userQuest.findMany({
+        db.userQuest.findMany({
           where: { userId, periodKey: questKey, questId: { in: dailyQuests.map((q) => q.id) } },
           select: { questId: true, completed: true, claimed: true },
         }),

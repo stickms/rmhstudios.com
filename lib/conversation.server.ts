@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findDmFor } from '@/lib/chat/chat.server';
 import { resolveUserDisplay } from '@/lib/user-display';
 
@@ -35,7 +35,7 @@ export async function getConversationOtherUser(
   const dm = await findDmFor(conversationId, viewerId);
   if (!dm) return null;
   const otherId = dm.participantOneId === viewerId ? dm.participantTwoId : dm.participantOneId;
-  const other = await prisma.user.findUnique({ where: { id: otherId }, select: participantSelect });
+  const other = await db.user.findUnique({ where: { id: otherId }, select: participantSelect });
   if (!other) return null;
   const resolved = resolveUserDisplay(other);
   return {

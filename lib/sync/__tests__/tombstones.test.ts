@@ -34,9 +34,9 @@ const matches = (row: Row, where: Row = {}): boolean =>
     return value === v;
   });
 
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('@/lib/study/__tests__/fake-study-db');
-  const study = makeStudyPrisma(h.deckDb as FakeDb) as Record<string, unknown>;
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('@/lib/study/__tests__/fake-study-db');
+  const study = makeStudyDb(h.deckDb as FakeDb) as Record<string, unknown>;
   const tombstone = {
     create: async ({ data }: { data: { userId: string; kind: string; entityId: string; deletedAt: Date } }) => {
       h.tombstones.push({ id: ++h.seq, ...data });
@@ -65,7 +65,7 @@ vi.mock('@/lib/prisma.server', async () => {
       h[key] = h[key].filter((r) => !doomed.includes(r));
       return { count: doomed.length };
     };
-  const prisma: Record<string, unknown> = {
+  const db: Record<string, unknown> = {
     ...study,
     syncTombstone: tombstone,
     readingHighlight: {
@@ -81,8 +81,8 @@ vi.mock('@/lib/prisma.server', async () => {
       deleteMany: del('saved'),
     },
   };
-  prisma.$transaction = async (fn: (tx: unknown) => unknown) => fn(prisma);
-  return { prisma };
+  db.$transaction = async (fn: (tx: unknown) => unknown) => fn(db);
+  return { db };
 });
 vi.mock('@/lib/social/engagement-effects.server', () => ({ enqueueProgression: vi.fn() }));
 vi.mock('@/lib/feed/audience.server', () => ({ canReadThread: async () => true }));
@@ -183,7 +183,7 @@ describe('reading tombstones back', () => {
   };
 
   it('stores only an id, a kind and a time', async () => {
-    await recordTombstone((await import('@/lib/prisma.server')).prisma as never, 'u1', 'deck', 'd9');
+    await recordTombstone((await import('@/lib/db.server')).db as never, 'u1', 'deck', 'd9');
     expect(Object.keys(h.tombstones[0]!).sort()).toEqual(['deletedAt', 'entityId', 'id', 'kind', 'userId']);
   });
 

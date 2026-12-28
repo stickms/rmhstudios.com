@@ -17,7 +17,7 @@
  */
 
 import type { Server, Socket } from 'socket.io';
-import { getPrismaClient } from '../prisma-client';
+import { getDb } from '../db-client';
 import { logger } from '../logger';
 import { checkRateLimit } from '../rate-limit';
 import { claimBusy, getBusy, releaseBusy } from '../busy-registry';
@@ -76,7 +76,7 @@ function persist(call: LiveCall, reason: CallEndReason): void {
     ? Math.max(0, Math.round((endedAt.getTime() - (call.connectedAt as number)) / 1000))
     : 0;
 
-  getPrismaClient()
+  getDb()
     .call.update({
       where: {
         id: call.id,
@@ -135,11 +135,11 @@ async function loadCallPermission(
       reason: CallRejectReason;
     }
 > {
-  const prisma = getPrismaClient();
+  const db = getDb();
 
   const [block, prefs, calleeFollow, callerFollow, caller, mute] = await Promise.all([
     // Either direction bars the call.
-    prisma.userBlock.findFirst({
+    db.userBlock.findFirst({
       where: {
         OR: [
           {
@@ -156,7 +156,7 @@ async function loadCallPermission(
         blockerId: true,
       },
     }),
-    prisma.notificationPreference.findUnique({
+    db.notificationPreference.findUnique({
       where: {
         userId: calleeId,
       },
@@ -167,7 +167,7 @@ async function loadCallPermission(
     }),
     // Does the CALLEE follow the CALLER? Permission is granted by the person
     // being called, never claimed by the caller.
-    prisma.follow.findFirst({
+    db.follow.findFirst({
       where: {
         followerId: calleeId,
         followingId: callerId,
@@ -177,7 +177,7 @@ async function loadCallPermission(
       },
     }),
     // And the reverse: `mutuals` needs both halves.
-    prisma.follow.findFirst({
+    db.follow.findFirst({
       where: {
         followerId: callerId,
         followingId: calleeId,
@@ -187,7 +187,7 @@ async function loadCallPermission(
       },
     }),
     // Admins may call anybody: no block, privacy or follow requirement applies.
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: {
         id: callerId,
       },
@@ -196,7 +196,7 @@ async function loadCallPermission(
       },
     }),
     // A timed "not now" from the callee. Only a mute that has not lapsed counts.
-    prisma.callMute.findFirst({
+    db.callMute.findFirst({
       where: {
         userId: calleeId,
         mutedUserId: callerId,
@@ -316,10 +316,10 @@ export function registerCallHandlers(io: Server, socket: Socket): void {
     const sockets = await io.in(userRoom(calleeId)).fetchSockets();
     if (sockets.length === 0) return reject('offline');
 
-    const prisma = getPrismaClient();
+    const db = getDb();
     let row;
     try {
-      row = await prisma.call.create({
+      row = await db.call.create({
         data: {
           callerId,
           calleeId,
@@ -383,7 +383,7 @@ export function registerCallHandlers(io: Server, socket: Socket): void {
     byUser.set(callerId, call.id);
     byUser.set(calleeId, call.id);
 
-    const caller = await prisma.user
+    const caller = await db.user
       .findUnique({
         where: {
           id: callerId,
@@ -433,7 +433,7 @@ export function registerCallHandlers(io: Server, socket: Socket): void {
     // Conditional on still RINGING: both writes are fire-and-forget, and an
     // unconditional CONNECTED landing after a quick hang-up's final status
     // left a finished call recorded as CONNECTED forever.
-    getPrismaClient()
+    getDb()
       .call.updateMany({
         where: {
           id: call.id,

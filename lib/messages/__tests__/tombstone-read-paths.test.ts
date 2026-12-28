@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Unsend and moderator removal keep the row (a report must stay reviewable) and blank it on the way out through
  * `toMessageView` / `conversationPreview`. Two participant routes used to skip that and hand back the stored text:
- * the older conversation GET (`/api/messages/$conversationId`) and message search. These run both routes with Prisma
+ * the older conversation GET (`/api/messages/$conversationId`) and message search. These run both routes with the database
  * faked and check that an unsent message's text, picture and GIF appear nowhere in what a participant receives.
  */
 
@@ -25,8 +25,8 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/api/implement.server', () => ({ implement: (_c: unknown, _o: unknown, fn: unknown) => fn }));
 vi.mock('@/lib/api/handler.server', () => ({ defineHandler: (_o: unknown, fn: unknown) => fn }));
 vi.mock('@/lib/api/route.server', () => ({ apiRoute: (_p: string, handlers: unknown) => handlers }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chat: {
       findFirst: async ({ where }: { where: { id: string } }) =>
         where.id === 'dm1'
@@ -185,7 +185,11 @@ describe('GET /api/messages/search', () => {
     createdAt: at(0),
     messageRequest: null,
     members: [
-      { userId: 'me', slot: 1, user: { id: 'me', name: 'Me', image: null, username: 'me', isBot: false, profile: null } },
+      {
+        userId: 'me',
+        slot: 1,
+        user: { id: 'me', name: 'Me', image: null, username: 'me', isBot: false, profile: null },
+      },
       {
         userId: 'other',
         slot: 2,
@@ -195,7 +199,10 @@ describe('GET /api/messages/search', () => {
     messages: [lastMessage],
   });
   const run = (q: string) =>
-    search.route.GET({ request: new Request(`http://x/api/messages/search?q=${encodeURIComponent(q)}`), session }) as Promise<{
+    search.route.GET({
+      request: new Request(`http://x/api/messages/search?q=${encodeURIComponent(q)}`),
+      session,
+    }) as Promise<{
       conversations: { lastMessage: Record<string, unknown> | null; matchSnippet: string | null }[];
     }>;
 

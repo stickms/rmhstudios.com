@@ -12,7 +12,7 @@
  * itself, through the `game-thread:<id>` conversation key. Written after the post has committed; a failure is logged
  * and never fails the post. The post's text is not in the notice, and the title and name are params (member text).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
@@ -42,7 +42,7 @@ export async function reachableRecipients(actorId: string, candidateIds: readonl
   if (ids.length === 0) return [];
   const now = new Date();
   const [blocks, mutes, unavailable] = await Promise.all([
-    prisma.userBlock.findMany({
+    db.userBlock.findMany({
       where: {
         OR: [
           { blockerId: actorId, blockedId: { in: ids } },
@@ -51,11 +51,11 @@ export async function reachableRecipients(actorId: string, candidateIds: readonl
       },
       select: { blockerId: true, blockedId: true },
     }),
-    prisma.userMute.findMany({
+    db.userMute.findMany({
       where: { mutedId: actorId, muterId: { in: ids }, ...activeMuteWhere(now) },
       select: { muterId: true },
     }),
-    prisma.user.findMany({
+    db.user.findMany({
       where: { id: { in: ids }, OR: [{ bannedUntil: { gt: now } }, { deletionScheduledAt: { not: null } }] },
       select: { id: true },
     }),
@@ -80,9 +80,9 @@ export async function threadReplyRecipients(
   const [author, earlier] = await Promise.all([
     threadAuthorId !== undefined
       ? Promise.resolve(threadAuthorId)
-      : prisma.gameThread.findUnique({ where: { id: threadId }, select: { authorId: true } }).then((t) => t?.authorId),
+      : db.gameThread.findUnique({ where: { id: threadId }, select: { authorId: true } }).then((t) => t?.authorId),
     // `groupBy` rather than `distinct`: the newest post per author is what orders them, not an arbitrary row.
-    prisma.gameThreadPost.groupBy({
+    db.gameThreadPost.groupBy({
       by: ['authorId'],
       where: { threadId },
       orderBy: { _max: { createdAt: 'desc' } },
@@ -114,7 +114,7 @@ export async function notifyThreadReply(post: ThreadReplyPost, skip?: ReadonlySe
   try {
     const [named, poster] = await Promise.all([
       threadReplyRecipients(post.threadId, post.posterId, post.threadAuthorId),
-      prisma.user.findUnique({ where: { id: post.posterId }, select: userDisplaySelect }),
+      db.user.findUnique({ where: { id: post.posterId }, select: userDisplaySelect }),
     ]);
     const recipients = skip && skip.size > 0 ? named.filter((id) => !skip.has(id)) : named;
     if (recipients.length === 0 || !poster) return 0;

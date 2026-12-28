@@ -12,7 +12,7 @@ vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({ options: config }),
 }));
 vi.mock('@/lib/ops/error-inbox.server', () => ({ recordClientError: recorded }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { rmhCodeToken: { findUnique } } }));
+vi.mock('@/lib/db.server', () => ({ db: { rmhCodeToken: { findUnique } } }));
 
 import { Route } from '@/app/routes/api/client-error';
 import { route as validateRoute } from '@/lib/rmhcode/api/rmhcode.auth.validate.server';

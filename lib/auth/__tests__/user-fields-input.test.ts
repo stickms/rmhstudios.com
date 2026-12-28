@@ -17,7 +17,7 @@ vi.mock('better-auth', async (orig) => ({
     return { api: {} };
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: new Proxy({}, { get: () => new Proxy({}, { get: () => vi.fn() }) }) }));
+vi.mock('@/lib/db.server', () => ({ db: new Proxy({}, { get: () => new Proxy({}, { get: () => vi.fn() }) }) }));
 
 const SERVER_ONLY = ['username', 'handle', 'isAdmin', 'isVerified', 'bannedUntil'] as const;
 

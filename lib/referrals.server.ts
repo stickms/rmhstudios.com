@@ -10,7 +10,7 @@
 
 import { notice } from '@/lib/notifications/notice-keys';
 import { customAlphabet } from '@/lib/toolbox/ids';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { awardCoins } from '@/lib/coins.server';
 import { createNotification } from '@/lib/notifications.server';
 
@@ -25,7 +25,7 @@ const generateCode = customAlphabet('23456789abcdefghjkmnpqrstuvwxyz', 8);
 
 /** Get the user's shareable referral code, generating one on first request. */
 export async function getOrCreateReferralCode(userId: string): Promise<string> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     select: { referralCode: true },
   });
@@ -35,7 +35,7 @@ export async function getOrCreateReferralCode(userId: string): Promise<string> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = generateCode();
     try {
-      await prisma.user.update({ where: { id: userId }, data: { referralCode: code } });
+      await db.user.update({ where: { id: userId }, data: { referralCode: code } });
       return code;
     } catch {
       // collision — try another code
@@ -48,14 +48,14 @@ export type ClaimResult = 'claimed' | 'invalid-code' | 'own-code' | 'already-cla
 
 /** Attribute a new account to a referral code. Idempotent per referee. */
 export async function claimReferral(refereeId: string, code: string): Promise<ClaimResult> {
-  const referrer = await prisma.user.findUnique({
+  const referrer = await db.user.findUnique({
     where: { referralCode: code },
     select: { id: true },
   });
   if (!referrer) return 'invalid-code';
   if (referrer.id === refereeId) return 'own-code';
 
-  const referee = await prisma.user.findUnique({
+  const referee = await db.user.findUnique({
     where: { id: refereeId },
     select: { createdAt: true },
   });
@@ -63,7 +63,7 @@ export async function claimReferral(refereeId: string, code: string): Promise<Cl
   if (Date.now() - referee.createdAt.getTime() > CLAIM_WINDOW_MS) return 'too-old';
 
   try {
-    await prisma.referral.create({
+    await db.referral.create({
       data: { referrerId: referrer.id, refereeId, code },
     });
     return 'claimed';
@@ -81,13 +81,13 @@ export async function claimReferral(refereeId: string, code: string): Promise<Cl
 export async function maybeRewardReferral(refereeId: string): Promise<void> {
   try {
     // Atomically claim the pending referral so concurrent unlocks can't double-pay.
-    const { count } = await prisma.referral.updateMany({
+    const { count } = await db.referral.updateMany({
       where: { refereeId, rewardedAt: null },
       data: { rewardedAt: new Date() },
     });
     if (count === 0) return;
 
-    const referral = await prisma.referral.findUnique({
+    const referral = await db.referral.findUnique({
       where: { refereeId },
       select: {
         referrerId: true,

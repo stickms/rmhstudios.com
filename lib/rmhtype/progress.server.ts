@@ -8,7 +8,7 @@
  * (validated) time zone, so a run at 11 pm local counts on its own day.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   MAX_RUN_ROWS,
   RANGE_DAYS,
@@ -83,7 +83,7 @@ export async function getProgress(
 
   const [rows, dailyRows, bestRows] = await Promise.all([
     // The range and the one before it, for the summary and the change figure.
-    prisma.rmhTypeMatchPlayer.findMany({
+    db.rmhTypeMatchPlayer.findMany({
       where: {
         userId,
         ...(scanFrom
@@ -105,7 +105,7 @@ export async function getProgress(
       },
       take: MAX_RUN_ROWS,
     }),
-    prisma.$queryRaw<DailyRow[]>`
+    db.$queryRaw<DailyRow[]>`
       WITH runs AS (
         SELECT p."createdAt" AS at, p.wpm, p.accuracy
         FROM "rmhtype_match_player" p
@@ -124,7 +124,7 @@ export async function getProgress(
       GROUP BY 1
       ORDER BY 1 ASC
     `,
-    prisma.$queryRaw<BestRow[]>`
+    db.$queryRaw<BestRow[]>`
       WITH runs AS (
         SELECT p."createdAt" AS at, p.wpm, p.accuracy, m."passageLength", m.difficulty
         FROM "rmhtype_match_player" p
@@ -216,7 +216,7 @@ export async function getRuns(
         }
     : {};
 
-  const rows = await prisma.rmhTypeMatchPlayer.findMany({
+  const rows = await db.rmhTypeMatchPlayer.findMany({
     where: {
       userId,
       match: matchFilter(mode),

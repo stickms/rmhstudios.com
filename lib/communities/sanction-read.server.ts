@@ -5,7 +5,7 @@
  * imports neither.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { type SanctionKind } from '@/lib/communities/bans';
 
 export interface ActiveSanction {
@@ -41,7 +41,7 @@ export async function activeSanction(
   userId: string,
   now: Date = new Date(),
 ): Promise<ActiveSanction | null> {
-  const row = await prisma.communityBan.findFirst({
+  const row = await db.communityBan.findFirst({
     where: {
       communityId,
       userId,

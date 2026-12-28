@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  prisma: {
+  db: {
     notificationPreference: {
       findUnique: vi.fn(),
     },
@@ -26,8 +26,8 @@ const mocks = vi.hoisted(() => ({
   canDirectMessage: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: mocks.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: mocks.db,
 }));
 vi.mock('@/lib/chat/chat.server', () => ({
   upsertDm: mocks.upsertDm,
@@ -67,26 +67,26 @@ function arrange(
     ai?: 'off' | 'ok' | 'fail' | 'link';
   } = {},
 ) {
-  mocks.prisma.notificationPreference.findUnique.mockResolvedValue({
+  mocks.db.notificationPreference.findUnique.mockResolvedValue({
     callAnswerMode: over.mode ?? 'ring_reply',
     callBusyNote: over.note ?? null,
     callPrivacy: over.privacy ?? 'everyone',
   });
-  mocks.prisma.userBlock.findFirst.mockResolvedValue(
+  mocks.db.userBlock.findFirst.mockResolvedValue(
     over.blocked
       ? {
           blockerId: CALLEE,
         }
       : null,
   );
-  mocks.prisma.callMute.findFirst.mockResolvedValue(
+  mocks.db.callMute.findFirst.mockResolvedValue(
     over.muted
       ? {
           id: 'm',
         }
       : null,
   );
-  mocks.prisma.follow.findFirst.mockImplementation(
+  mocks.db.follow.findFirst.mockImplementation(
     async ({
       where,
     }: {
@@ -106,7 +106,7 @@ function arrange(
   mocks.upsertDm.mockResolvedValue({
     id: 'conv-1',
   });
-  mocks.prisma.chatMessage.findFirst.mockResolvedValue(
+  mocks.db.chatMessage.findFirst.mockResolvedValue(
     over.recent
       ? {
           id: 'old',
@@ -132,7 +132,7 @@ function arrange(
 }
 
 beforeEach(() => {
-  for (const group of Object.values(mocks.prisma)) {
+  for (const group of Object.values(mocks.db)) {
     for (const fn of Object.values(group)) (fn as ReturnType<typeof vi.fn>).mockReset();
   }
   mocks.aiChat.mockReset();
@@ -251,7 +251,7 @@ describe('who gets an automatic reply', () => {
       reason: 'cooldown',
     });
     expect(mocks.postChatMessage).not.toHaveBeenCalled();
-    expect(mocks.prisma.chatMessage.findFirst).toHaveBeenCalledWith(
+    expect(mocks.db.chatMessage.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           senderId: CALLEE,

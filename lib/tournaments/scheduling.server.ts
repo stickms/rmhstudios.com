@@ -16,7 +16,7 @@
 import { notice, type NoticePreview } from '@/lib/notifications/notice-keys';
 import type { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
@@ -168,8 +168,8 @@ async function notify(
   );
 }
 
-async function blockedEitherWay(db: DbHandle | Tx, a: string, b: string): Promise<boolean> {
-  const row = await db.userBlock.findFirst({
+async function blockedEitherWay(client: DbHandle | Tx, a: string, b: string): Promise<boolean> {
+  const row = await client.userBlock.findFirst({
     where: {
       OR: [
         {
@@ -203,12 +203,12 @@ export async function updateDeadlineSettings(
     isAdmin?: boolean;
     matchDeadlineHours: number | null;
   },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
 ): Promise<void> {
   if (opts.matchDeadlineHours != null && !isDeadlineHours(opts.matchDeadlineHours)) {
     throw new TournamentError('Pick a listed match deadline', 'BAD_DEADLINE', 400);
   }
-  await db.$transaction(async (tx) => {
+  await client.$transaction(async (tx) => {
     await lockKey(tx, `tournament:${opts.tournamentId}`);
     const t = await tx.tournament.findUnique({
       where: {
@@ -248,10 +248,10 @@ export async function proposeTime(
     userId: string;
     at: Date;
   },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
   now: Date = new Date(),
 ): Promise<void> {
-  const out = await db.$transaction(async (tx) => {
+  const out = await client.$transaction(async (tx) => {
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertOpen(l);
     assertEntrant(l, opts.userId);
@@ -305,12 +305,12 @@ export async function acceptTime(
     userId: string;
     proposedAt: Date;
   },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
   now: Date = new Date(),
 ): Promise<{
   scheduledAt: Date;
 }> {
-  const out = await db.$transaction(async (tx) => {
+  const out = await client.$transaction(async (tx) => {
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertOpen(l);
     assertEntrant(l, opts.userId);
@@ -365,10 +365,10 @@ export async function setTimeAsHost(
     isAdmin?: boolean;
     at: Date | null;
   },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
   now: Date = new Date(),
 ): Promise<void> {
-  const l = await db.$transaction(async (tx) => {
+  const l = await client.$transaction(async (tx) => {
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertHost(l, opts);
     assertOpen(l);
@@ -419,13 +419,13 @@ export async function awardWalkover(
     isAdmin?: boolean;
     winnerEntrantId: string;
   },
-  db: DbHandle = prisma,
+  client: DbHandle = db,
   now: Date = new Date(),
 ): Promise<{
   settled: boolean;
   tournamentComplete: boolean;
 }> {
-  const l = await db.$transaction(async (tx) => {
+  const l = await client.$transaction(async (tx) => {
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertHost(l, opts);
     assertOpen(l);
@@ -473,7 +473,7 @@ export async function awardWalkover(
         });
       },
     },
-    db,
+    client,
   );
   if (res.settled) {
     // A claim that slipped in between the check and the settlement is stale now.
@@ -482,7 +482,7 @@ export async function awardWalkover(
       {
         notify: false,
       },
-      db,
+      client,
     ).catch(() => {});
     await notify(
       [...l.users.values()],
@@ -505,7 +505,7 @@ export async function awardWalkover(
  * been claimed. At most `limit` matches of each kind per run.
  */
 export async function runScheduleNotices(
-  db: DbHandle = prisma,
+  client: DbHandle = db,
   now: Date = new Date(),
   limit: number = SCHEDULE_NOTICE_BATCH,
 ): Promise<{
@@ -541,7 +541,7 @@ export async function runScheduleNotices(
   let reminded = 0;
   let deadlineNotices = 0;
 
-  const soon = await db.tournamentMatch.findMany({
+  const soon = await client.tournamentMatch.findMany({
     where: {
       state: {
         in: [...OPEN_STATES],
@@ -562,7 +562,7 @@ export async function runScheduleNotices(
     include,
   });
   for (const m of soon) {
-    const claimed = await db.tournamentMatch.updateMany({
+    const claimed = await client.tournamentMatch.updateMany({
       where: {
         id: m.id,
         state: {
@@ -585,7 +585,7 @@ export async function runScheduleNotices(
     );
   }
 
-  const late = await db.tournamentMatch.findMany({
+  const late = await client.tournamentMatch.findMany({
     where: {
       state: {
         in: [...OPEN_STATES],
@@ -607,7 +607,7 @@ export async function runScheduleNotices(
     include,
   });
   for (const m of late) {
-    const claimed = await db.tournamentMatch.updateMany({
+    const claimed = await client.tournamentMatch.updateMany({
       where: {
         id: m.id,
         state: {
@@ -660,7 +660,7 @@ export async function registerMatchScheduleCron(boss: PgBoss): Promise<void> {
  */
 export function matchScheduleErasureOps(userId: string) {
   return [
-    prisma.tournamentMatch.updateMany({
+    db.tournamentMatch.updateMany({
       where: {
         proposedById: userId,
       },
@@ -674,7 +674,7 @@ export function matchScheduleErasureOps(userId: string) {
 
 /** The member's live proposals and the times agreed for their matches, for the account export. */
 export async function exportMatchScheduling(userId: string) {
-  const proposals = await prisma.tournamentMatch.findMany({
+  const proposals = await db.tournamentMatch.findMany({
     where: {
       proposedById: userId,
     },
@@ -689,7 +689,7 @@ export async function exportMatchScheduling(userId: string) {
       deadlineAt: true,
     },
   });
-  const agreed = await prisma.tournamentMatch.findMany({
+  const agreed = await db.tournamentMatch.findMany({
     where: {
       scheduledAt: {
         not: null,

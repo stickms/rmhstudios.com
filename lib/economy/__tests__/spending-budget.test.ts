@@ -18,7 +18,7 @@ import { columnOf, tableOf } from '@/lib/db/schema-facts';
  * `lockWorks: false` turns the mutex off to prove the race test has teeth.
  */
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 
 import { AppError, isAppError } from '@/lib/errors/codes';
 import { InsufficientFundsError, creditCoinsOn, debitCoinsOn, transferCoinsOn } from '@/lib/economy/ledger-core';

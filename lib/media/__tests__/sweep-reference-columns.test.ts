@@ -144,9 +144,9 @@ describe('picture columns and the media sweep', () => {
     it('is not satisfied by a comment that names the column', () => {
       const source = [
         'export async function referencedUrls(deps: D, urls: string[]) {',
-        '  // Page.heroImageUrl is kept: deps.prisma.page.findMany({ where: { heroImageUrl: { in: urls } } })',
+        '  // Page.heroImageUrl is kept: deps.db.page.findMany({ where: { heroImageUrl: { in: urls } } })',
         '  /* page: { where: { heroImageUrl: 1 } } */',
-        '  return deps.prisma.other.findMany({ where: { id: { in: urls } } });',
+        '  return deps.db.other.findMany({ where: { id: { in: urls } } });',
         '}',
       ].join('\n');
       const got = namedByReferencedUrls(source, ['Page', 'Other']);
@@ -157,7 +157,7 @@ describe('picture columns and the media sweep', () => {
     it('is satisfied by a field in a where, including inside OR', () => {
       const source = [
         'export async function referencedUrls(deps: D, urls: string[]) {',
-        '  await deps.prisma.page.findMany({ where: { OR: [{ heroImageUrl: { in: urls } }, { coverUrl: { in: urls } }] } });',
+        '  await deps.db.page.findMany({ where: { OR: [{ heroImageUrl: { in: urls } }, { coverUrl: { in: urls } }] } });',
         '}',
       ].join('\n');
       const got = namedByReferencedUrls(source, ['Page']);

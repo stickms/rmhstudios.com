@@ -2,7 +2,7 @@ import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { publishScheduledApi } from '@/lib/scheduled/scheduled.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { getActiveBan } from '@/lib/admin-audit.server';
 import { publishScheduledPost } from '@/lib/scheduled/publish.server';
@@ -28,7 +28,7 @@ export const route = apiRoute('/api/scheduled/$id/publish', {
     });
     if (!allowed) return Response.json({ error: 'Too many requests' }, { status: 429 });
 
-    const sp = await prisma.scheduledPost.findUnique({ where: { id: params.id } });
+    const sp = await db.scheduledPost.findUnique({ where: { id: params.id } });
     if (!sp || sp.userId !== session.user.id) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }

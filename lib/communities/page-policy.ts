@@ -20,7 +20,7 @@ export function isEditPolicy(value: string): value is EditPolicy {
   return (EDIT_POLICIES as readonly string[]).includes(value);
 }
 
-/** Mirrors `enum CommunityRole`; re-declared so this file stays Prisma-free. */
+/** Mirrors `enum CommunityRole`; re-declared so this file stays database-free. */
 export type CommunityRole = 'MEMBER' | 'MOD' | 'ADMIN';
 
 /** How long a member must have been around to count as trusted. */

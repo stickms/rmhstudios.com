@@ -9,7 +9,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getRole } from '@/lib/communities/access.server';
 import { activeSanction } from '@/lib/communities/sanction-read.server';
@@ -50,8 +50,8 @@ interface EventFacts {
   canceledAt: Date | null;
 }
 
-function readEvent(db: Pick<Db.Tx, 'event'>, eventId: string): Promise<EventFacts | null> {
-  return db.event.findFirst({
+function readEvent(client: Pick<Db.Tx, 'event'>, eventId: string): Promise<EventFacts | null> {
+  return client.event.findFirst({
     where: { id: eventId, ...memberEvent },
     select: { id: true, title: true, hostId: true, communityId: true, canceledAt: true },
   });
@@ -69,8 +69,7 @@ async function standsInCommunity(event: RoleEvent, actorId: string): Promise<boo
   const communityId =
     event.communityId !== undefined
       ? event.communityId
-      : ((await prisma.event.findUnique({ where: { id: event.id }, select: { communityId: true } }))?.communityId ??
-        null);
+      : ((await db.event.findUnique({ where: { id: event.id }, select: { communityId: true } }))?.communityId ?? null);
   if (!communityId) return true;
   const [role, sanction] = await Promise.all([getRole(communityId, actorId), activeSanction(communityId, actorId)]);
   return !!role && !sanction;
@@ -82,7 +81,7 @@ async function standsInCommunity(event: RoleEvent, actorId: string): Promise<boo
  */
 export async function roleOn(event: RoleEvent, actorId: string): Promise<EventViewerRole> {
   if (event.hostId === actorId) return 'host';
-  const row = await prisma.eventCohost.findUnique({
+  const row = await db.eventCohost.findUnique({
     where: { eventId_userId: { eventId: event.id, userId: actorId } },
     select: { status: true },
   });
@@ -162,13 +161,13 @@ export async function inviteCohost(input: {
   actorId: string;
   userId: string;
 }): Promise<CohostResult<CohostEntryDTO>> {
-  const event = await readEvent(prisma, input.eventId);
+  const event = await readEvent(db, input.eventId);
   if (!event) return refuse('not-found');
   if (event.hostId !== input.actorId) return refuse((await roleOn(event, input.actorId)) ? 'not-host' : 'not-found');
   if (event.canceledAt) return refuse('canceled');
   if (input.userId === event.hostId) return refuse('self');
 
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     await lockKey(tx, lockName(input.eventId));
     const existing = await tx.eventCohost.findUnique({
       where: { eventId_userId: { eventId: input.eventId, userId: input.userId } },
@@ -188,7 +187,7 @@ export async function inviteCohost(input: {
   if (outcome.code || !outcome.entry) return refuse(outcome.code ?? 'not-found');
 
   if (outcome.created) {
-    const host = await prisma.user.findUnique({ where: { id: input.actorId }, select: userDisplaySelect });
+    const host = await db.user.findUnique({ where: { id: input.actorId }, select: userDisplaySelect });
     await notifySafely({
       userId: input.userId,
       actorId: input.actorId,
@@ -212,10 +211,10 @@ export async function respondToCohostInvite(input: {
   userId: string;
   accept: boolean;
 }): Promise<CohostResult<{ accept: boolean }>> {
-  const event = await readEvent(prisma, input.eventId);
+  const event = await readEvent(db, input.eventId);
   if (!event) return refuse('not-found');
 
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     await lockKey(tx, lockName(input.eventId));
     const mine = await tx.eventCohost.findUnique({
       where: { eventId_userId: { eventId: input.eventId, userId: input.userId } },
@@ -240,7 +239,7 @@ export async function respondToCohostInvite(input: {
   if (outcome.code) return refuse(outcome.code);
 
   if (outcome.notify && event.hostId) {
-    const me = await prisma.user.findUnique({ where: { id: input.userId }, select: userDisplaySelect });
+    const me = await db.user.findUnique({ where: { id: input.userId }, select: userDisplaySelect });
     await notifySafely({
       userId: event.hostId,
       actorId: input.userId,
@@ -264,13 +263,13 @@ export async function removeCohost(input: {
   actorId: string;
   userId: string;
 }): Promise<CohostResult<true>> {
-  const event = await readEvent(prisma, input.eventId);
+  const event = await readEvent(db, input.eventId);
   if (!event) return refuse('not-found');
   const isHost = event.hostId === input.actorId;
   if (!isHost && input.actorId !== input.userId) {
     return refuse((await roleOn(event, input.actorId)) === 'cohost' ? 'not-host' : 'not-found');
   }
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lockKey(tx, lockName(input.eventId));
     await tx.eventCohost.deleteMany({ where: { eventId: input.eventId, userId: input.userId } });
   });
@@ -282,11 +281,11 @@ export async function removeCohost(input: {
  * accepted ones. Everyone else (including an invited member) is told the event does not exist.
  */
 export async function listCohosts(eventId: string, actorId: string): Promise<CohostResult<CohostEntryDTO[]>> {
-  const event = await readEvent(prisma, eventId);
+  const event = await readEvent(db, eventId);
   if (!event) return refuse('not-found');
   const role = await roleOn(event, actorId);
   if (!canManage(role)) return refuse('not-found');
-  const rows = await prisma.eventCohost.findMany({
+  const rows = await db.eventCohost.findMany({
     where: { eventId, ...(role === 'host' ? {} : { status: 'accepted' }) },
     orderBy: [{ invitedAt: 'asc' }, { userId: 'asc' }],
     take: MAX_COHOSTS,
@@ -300,12 +299,12 @@ export async function listCohosts(eventId: string, actorId: string): Promise<Coh
  * rows, and every row on the events they host, which stay behind with their host de-identified.
  */
 export function cohostErasureOps(userId: string) {
-  return [prisma.eventCohost.deleteMany({ where: { OR: [{ userId }, { event: { hostId: userId } }] } })] as const;
+  return [db.eventCohost.deleteMany({ where: { OR: [{ userId }, { event: { hostId: userId } }] } })] as const;
 }
 
 /** The data export: the co-host roles the member holds or was asked to hold (invited and accepted), with the event named. */
 export async function exportEventCohosts(userId: string) {
-  const rows = await prisma.eventCohost.findMany({
+  const rows = await db.eventCohost.findMany({
     where: { userId },
     orderBy: { invitedAt: 'asc' },
     take: 1000,

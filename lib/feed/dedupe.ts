@@ -1,7 +1,7 @@
 /**
  * Feed repost de-duplication — pure, no I/O.
  *
- * Split out of `timeline.ts` (which pulls in Prisma) so the logic can be unit
+ * Split out of `timeline.ts` (which pulls in the database) so the logic can be unit
  * tested and reused without a database, following the same pure/`.server` split
  * used by `signals.ts` / `signals.server.ts`.
  */

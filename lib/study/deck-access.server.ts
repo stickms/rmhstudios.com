@@ -8,23 +8,23 @@
  * A pending invitation gives no access, and neither does an expired or removed one: the row is the grant.
  */
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { DeckRole } from '@/lib/study/deck-access';
 
-type DbHandle = typeof prisma | Db.Tx;
+type DbHandle = typeof db | Db.Tx;
 
 /** The viewer's role on one deck, or null when it is missing or theirs to neither own nor edit. */
-export async function deckRole(userId: string, deckId: string, db: DbHandle = prisma): Promise<DeckRole | null> {
-  const deck = await db.flashcardDeck.findUnique({ where: { id: deckId }, select: { userId: true } });
+export async function deckRole(userId: string, deckId: string, tx: DbHandle = db): Promise<DeckRole | null> {
+  const deck = await tx.flashcardDeck.findUnique({ where: { id: deckId }, select: { userId: true } });
   if (!deck) return null;
   if (deck.userId === userId) return 'owner';
-  const row = await db.deckEditor.findUnique({
+  const row = await tx.deckEditor.findUnique({
     where: { deckId_userId: { deckId, userId } },
     select: { status: true },
   });
   if (!row || row.status !== 'accepted') return null;
   // An editor acts among members: a block either way between them, or a ban, ends it.
-  const blocked = await db.userBlock.findFirst({
+  const blocked = await tx.userBlock.findFirst({
     where: {
       OR: [
         { blockerId: userId, blockedId: deck.userId },
@@ -34,7 +34,7 @@ export async function deckRole(userId: string, deckId: string, db: DbHandle = pr
     select: { id: true },
   });
   if (blocked) return null;
-  const member = await db.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
+  const member = await tx.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
   if (member?.bannedUntil && member.bannedUntil.getTime() > Date.now()) return null;
   return 'editor';
 }
@@ -44,9 +44,9 @@ export async function requireDeckRole(
   userId: string,
   deckId: string,
   allowed: readonly DeckRole[],
-  db: DbHandle = prisma,
+  tx: DbHandle = db,
 ): Promise<DeckRole | null> {
-  const role = await deckRole(userId, deckId, db);
+  const role = await deckRole(userId, deckId, tx);
   return role !== null && allowed.includes(role) ? role : null;
 }
 
@@ -87,8 +87,8 @@ export const readableDeckWhere = (userId: string, now: Date = new Date()) =>
 export async function canReadDeck(
   userId: string,
   deck: { id: string; isPublic: boolean; userId: string },
-  db: DbHandle = prisma,
+  tx: DbHandle = db,
 ): Promise<boolean> {
   if (deck.isPublic || deck.userId === userId) return true;
-  return (await deckRole(userId, deck.id, db)) !== null;
+  return (await deckRole(userId, deck.id, tx)) !== null;
 }

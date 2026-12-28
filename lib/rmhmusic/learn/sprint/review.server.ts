@@ -11,7 +11,7 @@
  */
 import { notifyAdminsOfReview } from '@/lib/admin-review.server';
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** The report entity type of a Daily score (`lib/moderation/report-schema.ts`). */
 export const MUSIC_SCORE_ENTITY = 'music-score';
@@ -32,7 +32,7 @@ export interface BoardReviewArgs {
 /** File the `[Auto]` report for a run that asks for a look. True when one was filed. */
 export async function fileBoardReview(args: BoardReviewArgs): Promise<boolean> {
   try {
-    const open = await prisma.contentReport.findFirst({
+    const open = await db.contentReport.findFirst({
       where: {
         entityType: MUSIC_SCORE_ENTITY,
         entityId: args.rowId,
@@ -45,7 +45,7 @@ export async function fileBoardReview(args: BoardReviewArgs): Promise<boolean> {
       },
     });
     if (open) return false;
-    const recent = await prisma.contentReport.findFirst({
+    const recent = await db.contentReport.findFirst({
       where: {
         entityType: MUSIC_SCORE_ENTITY,
         targetUserId: args.userId,
@@ -61,7 +61,7 @@ export async function fileBoardReview(args: BoardReviewArgs): Promise<boolean> {
       },
     });
     if (recent) return false;
-    const admin = await prisma.user.findFirst({
+    const admin = await db.user.findFirst({
       where: {
         isAdmin: true,
       },
@@ -74,7 +74,7 @@ export async function fileBoardReview(args: BoardReviewArgs): Promise<boolean> {
     });
     if (!admin) return false;
     const avg = args.avgMs === null ? 'no right answers' : `a mean answer of ${args.avgMs} ms`;
-    await prisma.contentReport.create({
+    await db.contentReport.create({
       data: {
         reporterId: admin.id,
         entityType: MUSIC_SCORE_ENTITY,

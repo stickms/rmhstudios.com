@@ -10,9 +10,9 @@ import {
 } from '@/lib/notifications/notice-keys';
 import type { Db } from '@/lib/db';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isPlaceholderEmail } from '@/lib/auth/providers';
-import { listJobs, type QueriesPrisma } from '../server/queries';
+import { listJobs, type QueriesDb } from '../server/queries';
 import { formatInUserTimezone, isDigestDue, isQuietTime, localDateKey } from './schedule';
 
 type AlertChannel = 'in_app' | 'email' | 'discord';
@@ -25,7 +25,7 @@ type AlertType =
   | 'follow_up'
   | 'interview';
 
-const queriesPrisma = prisma as unknown as QueriesPrisma;
+const queriesDb = db as unknown as QueriesDb;
 const savedSearchFiltersSchema = z.object({
   preset: z.enum(['new', 'finance', 'consulting', 'tech', 'expiring', 'remote']).optional(),
   q: z.string().max(200).optional(),
@@ -182,7 +182,7 @@ async function ensureEvent(input: {
   payload: Record<string, unknown>;
   channels: AlertChannel[];
 }) {
-  const event = await prisma.ladderAlertEvent.upsert({
+  const event = await db.ladderAlertEvent.upsert({
     where: {
       userId_type_fingerprint: {
         userId: input.userId,
@@ -201,7 +201,7 @@ async function ensureEvent(input: {
   });
   await Promise.all(
     input.channels.map((channel) =>
-      prisma.ladderAlertDelivery.upsert({
+      db.ladderAlertDelivery.upsert({
         where: { alertId_channel: { alertId: event.id, channel } },
         create: { alertId: event.id, channel },
         update: {},
@@ -214,7 +214,7 @@ async function ensureEvent(input: {
 export async function deliverPendingLadderAlerts(
   limit = 100,
 ): Promise<{ sent: number; failed: number; skipped: number }> {
-  const deliveries = await prisma.ladderAlertDelivery.findMany({
+  const deliveries = await db.ladderAlertDelivery.findMany({
     where: { status: { in: ['pending', 'failed'] }, attempts: { lt: 3 } },
     orderBy: { createdAt: 'asc' },
     take: limit,
@@ -278,7 +278,7 @@ export async function deliverPendingLadderAlerts(
     }
 
     totals[outcome.status]++;
-    await prisma.ladderAlertDelivery.update({
+    await db.ladderAlertDelivery.update({
       where: { id: delivery.id },
       data: {
         status: outcome.status,
@@ -293,7 +293,7 @@ export async function deliverPendingLadderAlerts(
 
 /** Generate idempotent alerts for newly discovered, verified, early-career roles. */
 export async function generateLadderMatchAlerts(now = new Date()): Promise<number> {
-  const prefsRows = await prisma.ladderUserPrefs.findMany({
+  const prefsRows = await db.ladderUserPrefs.findMany({
     include: {
       user: {
         select: {
@@ -316,7 +316,7 @@ export async function generateLadderMatchAlerts(now = new Date()): Promise<numbe
         (channel !== 'discord' || Boolean(linkedDiscordId)),
     );
     if (channels.length === 0) continue;
-    const result = await listJobs(queriesPrisma, prefs.userId, {
+    const result = await listJobs(queriesDb, prefs.userId, {
       preset: 'new',
       sort: 'relevance',
       take: 100,
@@ -332,7 +332,7 @@ export async function generateLadderMatchAlerts(now = new Date()): Promise<numbe
       const resumeMatch =
         prefs.resumeMatchThreshold == null
           ? null
-          : await prisma.ladderJobMatch.findFirst({
+          : await db.ladderJobMatch.findFirst({
               where: {
                 userId: prefs.userId,
                 jobId,
@@ -396,7 +396,7 @@ export async function generateLadderMatchAlerts(now = new Date()): Promise<numbe
       created++;
     }
 
-    const savedSearches = await prisma.ladderSavedSearch.findMany({
+    const savedSearches = await db.ladderSavedSearch.findMany({
       where: { userId: prefs.userId, alertsOn: true },
       orderBy: { updatedAt: 'desc' },
       take: 25,
@@ -404,7 +404,7 @@ export async function generateLadderMatchAlerts(now = new Date()): Promise<numbe
     for (const search of savedSearches) {
       const parsedFilters = savedSearchFiltersSchema.safeParse(search.filters);
       if (!parsedFilters.success) continue;
-      const result = await listJobs(queriesPrisma, prefs.userId, {
+      const result = await listJobs(queriesDb, prefs.userId, {
         ...parsedFilters.data,
         take: 100,
       });
@@ -466,7 +466,7 @@ export async function generateLadderMatchAlerts(now = new Date()): Promise<numbe
 export async function generateLadderPipelineReminders(now = new Date()): Promise<number> {
   const lookback = new Date(now.getTime() - 4 * 60 * 60 * 1000);
   const horizon = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
-  const applications = await prisma.ladderApplication.findMany({
+  const applications = await db.ladderApplication.findMany({
     where: {
       OR: [
         { followUpDate: { gte: lookback, lte: horizon } },
@@ -478,18 +478,18 @@ export async function generateLadderPipelineReminders(now = new Date()): Promise
   });
   let generated = 0;
   for (const application of applications) {
-    const prefs = await prisma.ladderUserPrefs.findUnique({
+    const prefs = await db.ladderUserPrefs.findUnique({
       where: { userId: application.userId },
     });
     if (!prefs || isQuietTime(prefs, now)) continue;
     const linkedDiscord = prefs.channelDiscord
-      ? await prisma.account.findFirst({
+      ? await db.account.findFirst({
           where: { userId: application.userId, providerId: 'discord' },
           select: { accountId: true },
         })
       : null;
     const emailOwner = prefs.channelEmail
-      ? await prisma.user.findUnique({
+      ? await db.user.findUnique({
           where: { id: application.userId },
           select: { emailVerified: true },
         })

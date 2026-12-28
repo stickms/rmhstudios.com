@@ -13,21 +13,21 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   return new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 
 describe('anonymizeAccount (game jam teams)', () => {
   it('deletes the member’s team rows and the pending invitations on their entries, in the erasure transaction', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const ops = tx.filter((o) => o.model === 'gameJamTeamMember');
     expect(ops).toHaveLength(1);
     expect(ops[0]!.method).toBe('deleteMany');
@@ -38,7 +38,7 @@ describe('anonymizeAccount (game jam teams)', () => {
 
   it('does not erase the jam entries themselves, and never uses raw SQL in the batch', async () => {
     await anonymizeAccount('user-2');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as Op[];
     expect(tx.some((o) => o.method === '$executeRaw')).toBe(false);
     expect(tx.some((o) => o.model === 'gameJamEntry' || o.model === 'gameJamRating')).toBe(false);
   });

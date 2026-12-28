@@ -10,8 +10,8 @@ const h = vi.hoisted(() => ({
   rules: [] as { domain: string; kind: 'DENY' | 'ALLOW' }[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     seenLinkDomain: {
       createMany: vi.fn(async ({ data }: { data: { domain: string }[] }) => {
         h.created.push(...data.map((d) => d.domain));

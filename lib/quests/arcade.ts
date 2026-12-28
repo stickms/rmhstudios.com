@@ -2,7 +2,7 @@
  * Arcade Pass — code-driven daily game challenges.
  *
  * Pure module (client-safe): challenge definitions + a deterministic daily
- * rotation. No Prisma, no Date.now/Math.random in the rotation itself — the
+ * rotation. No database, no Date.now/Math.random in the rotation itself — the
  * three challenges for a given UTC day are a pure function of the day key, so
  * every server instance (and the client) agrees on them without shared state.
  *

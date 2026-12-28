@@ -2,7 +2,7 @@
  * The member's removal records for the account export (sprint 15, feature 16): the kind, when it was removed, whether
  * a second look was asked and what came of it. No reporter, no report and no moderator: the record does not hold them.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { removalState } from '@/lib/moderation/removal-reviews';
 
 export async function exportContentRemovals(userId: string): Promise<
@@ -15,7 +15,7 @@ export async function exportContentRemovals(userId: string): Promise<
     outcome: 'upheld' | 'restored' | null;
   }[]
 > {
-  const rows = await prisma.contentRemoval.findMany({
+  const rows = await db.contentRemoval.findMany({
     where: { authorId: userId },
     orderBy: { removedAt: 'desc' },
     select: {

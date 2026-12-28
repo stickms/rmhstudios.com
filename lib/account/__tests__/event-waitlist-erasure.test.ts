@@ -14,7 +14,7 @@ const h = vi.hoisted(() => ({
   notify: vi.fn(async (_n: { userId: string; entityType?: string; entityId?: string }) => {}),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   const db = () =>
@@ -22,7 +22,7 @@ vi.mock('@/lib/prisma.server', () => {
       $transaction: (fn: unknown) => Promise<unknown>;
     };
   return {
-    prisma: new Proxy({} as Record<string, unknown>, {
+    db: new Proxy({} as Record<string, unknown>, {
       get: (_t, key: string) => {
         if (key === 'rsvp' || key === 'event') return db()[key];
         // The batched erasure transaction is a list of operations; the seat release uses the callback form.

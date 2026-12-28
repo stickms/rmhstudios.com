@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { askFeedApi } from '@/lib/feed/compose-assist.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import { askFeed, isAITextConfigured } from '@/lib/ai/text.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
@@ -64,7 +64,7 @@ export const route = apiRoute('/api/ai/ask-feed', {
           : {}),
       };
 
-      let posts = await prisma.rMHark.findMany({
+      let posts = await db.rMHark.findMany({
         where,
         orderBy: [{ likeCount: 'desc' }, { createdAt: 'desc' }],
         take: 60,
@@ -72,7 +72,7 @@ export const route = apiRoute('/api/ai/ask-feed', {
       });
       // Fall back to recent posts if the keyword search found nothing.
       if (posts.length === 0) {
-        posts = await prisma.rMHark.findMany({
+        posts = await db.rMHark.findMany({
           where: {
             deletedAt: null,
             audience: 'PUBLIC',

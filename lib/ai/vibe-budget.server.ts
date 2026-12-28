@@ -15,7 +15,7 @@
  * Both fail OPEN on a ledger read error, like `assertAiBudget`.
  */
 
-import { prisma } from '../prisma.server';
+import { db } from '../db.server';
 import { cached } from '../cached.server';
 import { getUserTier } from '../entitlements';
 import type { Tier } from '../entitlements/tiers';
@@ -45,7 +45,7 @@ export function vibeDailyBudgetMicros(env: NodeJS.ProcessEnv = process.env): num
 
 /** A user's vibe spend so far this calendar month, in micro-dollars. */
 export async function vibeSpentThisMonth(userId: string): Promise<number> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       spent: bigint | null;
     }[]
@@ -62,7 +62,7 @@ export async function vibeSpentThisMonth(userId: string): Promise<number> {
 /** Vibe spend by everyone (signed-out and unlinked builds included) since 00:00 UTC. */
 async function vibeSpentToday(now: Date = new Date()): Promise<number> {
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const agg = await prisma.aiUsage.aggregate({
+  const agg = await db.aiUsage.aggregate({
     where: {
       task: {
         startsWith: 'vibe',

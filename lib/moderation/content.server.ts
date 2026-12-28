@@ -9,7 +9,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { clearPinnedForComment } from '@/lib/feed/conversation-controls.server';
 import { feedEventBus } from '@/lib/feed-sse';
 import { unlinkPostHashtags, linkPostHashtags } from '@/lib/tags-extract.server';
@@ -55,7 +55,7 @@ function snippet(text: string | null | undefined, max = 60): string {
 async function loadTarget(type: ModeratableType, id: string): Promise<Target | null> {
   switch (type) {
     case 'rmhark': {
-      const r = await prisma.rMHark.findUnique({
+      const r = await db.rMHark.findUnique({
         where: {
           id,
         },
@@ -75,7 +75,7 @@ async function loadTarget(type: ModeratableType, id: string): Promise<Target | n
         : null;
     }
     case 'comment': {
-      const r = await prisma.rMHarkComment.findUnique({
+      const r = await db.rMHarkComment.findUnique({
         where: {
           id,
         },
@@ -95,7 +95,7 @@ async function loadTarget(type: ModeratableType, id: string): Promise<Target | n
         : null;
     }
     case 'community': {
-      const r = await prisma.community.findUnique({
+      const r = await db.community.findUnique({
         where: {
           id,
         },
@@ -115,7 +115,7 @@ async function loadTarget(type: ModeratableType, id: string): Promise<Target | n
     case 'space': {
       // A Space is a titled live room (GroupCall, 2026-11-19); an untitled row
       // is a private voice call and is never reportable as a Space.
-      const r = await prisma.groupCall.findFirst({
+      const r = await db.groupCall.findFirst({
         where: {
           id,
           title: {
@@ -136,7 +136,7 @@ async function loadTarget(type: ModeratableType, id: string): Promise<Target | n
         : null;
     }
     case 'vibe': {
-      const r = await prisma.vibePage.findUnique({
+      const r = await db.vibePage.findUnique({
         where: {
           id,
         },
@@ -156,7 +156,7 @@ async function loadTarget(type: ModeratableType, id: string): Promise<Target | n
         : null;
     }
     case 'persona': {
-      const r = await prisma.aiPersona.findUnique({
+      const r = await db.aiPersona.findUnique({
         where: {
           id,
         },
@@ -179,7 +179,7 @@ async function loadTarget(type: ModeratableType, id: string): Promise<Target | n
 // ── remove ────────────────────────────────────────────────────────────────
 
 async function removePost(id: string, quietFeed = false): Promise<void> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: {
       id,
     },
@@ -192,7 +192,7 @@ async function removePost(id: string, quietFeed = false): Promise<void> {
   if (!post) return;
   const now = new Date();
   const firstDelete = !post.deletedAt;
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     // `deletedBy: 'moderator'` as well as `deletedByAdmin`: a post the author
     // had already binned stops being restorable from the bin.
     await tx.rMHark.update({
@@ -258,7 +258,7 @@ async function removeCommunity(id: string): Promise<void> {
   // relation is SET NULL), lifting posts out of a private community into the
   // open feed. They go down with it, marked as moderation.
   const now = new Date();
-  const posts = await prisma.rMHark.findMany({
+  const posts = await db.rMHark.findMany({
     where: {
       communityId: id,
       deletedAt: null,
@@ -270,7 +270,7 @@ async function removeCommunity(id: string): Promise<void> {
   });
   const perAuthor = new Map<string, number>();
   for (const p of posts) perAuthor.set(p.userId, (perAuthor.get(p.userId) ?? 0) + 1);
-  await prisma.$transaction(
+  await db.$transaction(
     async (tx) => {
       await tx.rMHark.updateMany({
         where: {
@@ -317,7 +317,7 @@ async function removeContent(type: ModeratableType, id: string, quietFeed = fals
     case 'rmhark':
       return removePost(id, quietFeed);
     case 'comment':
-      await prisma.rMHarkComment.updateMany({
+      await db.rMHarkComment.updateMany({
         where: {
           id,
         },
@@ -326,7 +326,7 @@ async function removeContent(type: ModeratableType, id: string, quietFeed = fals
           deletedBy: 'moderator',
         },
       });
-      await prisma.rMHarkComment.updateMany({
+      await db.rMHarkComment.updateMany({
         where: {
           id,
           deletedAt: null,
@@ -340,7 +340,7 @@ async function removeContent(type: ModeratableType, id: string, quietFeed = fals
     case 'community':
       return removeCommunity(id);
     case 'space': {
-      const space = await prisma.groupCall.findFirst({
+      const space = await db.groupCall.findFirst({
         where: {
           id,
           title: {
@@ -354,7 +354,7 @@ async function removeContent(type: ModeratableType, id: string, quietFeed = fals
       });
       if (!space) return;
       // Cascades to the room's text and voice roster.
-      await prisma.groupCall.delete({
+      await db.groupCall.delete({
         where: {
           id,
         },
@@ -365,7 +365,7 @@ async function removeContent(type: ModeratableType, id: string, quietFeed = fals
     case 'vibe':
       // Soft: the row, its versions and its history stay for an appeal or a
       // restore; every reader treats the status as gone.
-      await prisma.vibePage.update({
+      await db.vibePage.update({
         where: {
           id,
         },
@@ -375,7 +375,7 @@ async function removeContent(type: ModeratableType, id: string, quietFeed = fals
       });
       return;
     case 'persona':
-      await prisma.aiPersona.delete({
+      await db.aiPersona.delete({
         where: {
           id,
         },
@@ -389,7 +389,7 @@ async function removeContent(type: ModeratableType, id: string, quietFeed = fals
 async function restoreContent(type: ModeratableType, id: string): Promise<void> {
   switch (type) {
     case 'rmhark': {
-      const post = await prisma.rMHark.findUnique({
+      const post = await db.rMHark.findUnique({
         where: {
           id,
         },
@@ -404,7 +404,7 @@ async function restoreContent(type: ModeratableType, id: string): Promise<void> 
       });
       if (!post?.deletedAt || !post.deletedByAdmin)
         throw new ModerationError(409, 'This post was not removed by moderation');
-      await prisma.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         await tx.rMHark.update({
           where: {
             id,
@@ -442,7 +442,7 @@ async function restoreContent(type: ModeratableType, id: string): Promise<void> 
       return;
     }
     case 'comment': {
-      const { count } = await prisma.rMHarkComment.updateMany({
+      const { count } = await db.rMHarkComment.updateMany({
         where: {
           id,
           deletedByAdmin: true,
@@ -457,7 +457,7 @@ async function restoreContent(type: ModeratableType, id: string): Promise<void> 
       return;
     }
     case 'vibe': {
-      const { count } = await prisma.vibePage.updateMany({
+      const { count } = await db.vibePage.updateMany({
         where: {
           id,
           status: VIBE_REMOVED_STATUS,
@@ -494,7 +494,7 @@ async function editContent(type: ModeratableType, id: string, raw: Record<string
   const f = cleanFields(type, raw);
   switch (type) {
     case 'rmhark': {
-      const post = await prisma.rMHark.findUnique({
+      const post = await db.rMHark.findUnique({
         where: {
           id,
         },
@@ -505,14 +505,14 @@ async function editContent(type: ModeratableType, id: string, raw: Record<string
       });
       if (!post || f.content == null) return;
       const editedAt = new Date();
-      await prisma.$transaction([
-        prisma.rMHarkEdit.create({
+      await db.$transaction([
+        db.rMHarkEdit.create({
           data: {
             rmheetId: id,
             content: post.content,
           },
         }),
-        prisma.rMHark.update({
+        db.rMHark.update({
           where: {
             id,
           },
@@ -545,7 +545,7 @@ async function editContent(type: ModeratableType, id: string, raw: Record<string
     }
     case 'comment':
       if (f.content == null) return;
-      await prisma.rMHarkComment.update({
+      await db.rMHarkComment.update({
         where: {
           id,
         },
@@ -555,7 +555,7 @@ async function editContent(type: ModeratableType, id: string, raw: Record<string
       });
       return;
     case 'community':
-      await prisma.community.update({
+      await db.community.update({
         where: {
           id,
         },
@@ -575,7 +575,7 @@ async function editContent(type: ModeratableType, id: string, raw: Record<string
       return;
     case 'space':
       if (f.title == null) return;
-      await prisma.groupCall.updateMany({
+      await db.groupCall.updateMany({
         where: {
           id,
           title: {
@@ -588,7 +588,7 @@ async function editContent(type: ModeratableType, id: string, raw: Record<string
       });
       return;
     case 'vibe':
-      await prisma.vibePage.update({
+      await db.vibePage.update({
         where: {
           id,
         },
@@ -607,7 +607,7 @@ async function editContent(type: ModeratableType, id: string, raw: Record<string
       });
       return;
     case 'persona':
-      await prisma.aiPersona.update({
+      await db.aiPersona.update({
         where: {
           id,
         },

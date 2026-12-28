@@ -10,7 +10,7 @@
  * `POST /api/handles/change`.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { refusalBody, type ErrorCode } from '@/lib/errors/codes';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
 import { handleSchema } from '@/lib/handle-schema';
@@ -37,7 +37,7 @@ export type HandleChangeResult =
 
 /** Every release of `handle` by anyone, newest first. */
 async function releasesOf(handle: string): Promise<HandleChangeRecord[]> {
-  const rows = await prisma.handleChange.findMany({
+  const rows = await db.handleChange.findMany({
     where: { oldHandle: handle },
     orderBy: { createdAt: 'desc' },
     take: 10,
@@ -90,7 +90,7 @@ export async function changeHandle(
   }
   const next = parsed.data;
 
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     select: { handle: true, handleChangedAt: true },
   });
@@ -123,7 +123,7 @@ export async function changeHandle(
   const previousHandle = user.handle;
 
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const taken = await tx.user.findUnique({ where: { handle: next }, select: { id: true } });
       if (taken && taken.id !== userId) throw new HandleTakenError();
 
@@ -179,7 +179,7 @@ class HandleTakenError extends Error {
 
 /** A user's full change history, newest first (their own settings view). */
 export async function getHandleHistory(userId: string, limit = 20): Promise<HandleChangeRecord[]> {
-  return prisma.handleChange.findMany({
+  return db.handleChange.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -201,12 +201,12 @@ export async function getPreviouslyKnownAs(
   options: { currentHandle?: string | null; now?: Date } = {},
 ): Promise<PreviousHandle[]> {
   // A deleted profile shows only its tombstone header; rows kept for the reclaim block are never shown (s10-19).
-  const account = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, banReason: true } });
+  const account = await db.user.findUnique({ where: { id: userId }, select: { id: true, banReason: true } });
   if (account && isDeletedAccount(account)) return [];
   // Pre-filter in SQL with the same window `previousHandles` applies, so the
   // query and the pure filter can never drift apart.
   const cutoff = new Date((options.now ?? new Date()).getTime() - PREVIOUS_HANDLE_WINDOW_MS);
-  const rows = await prisma.handleChange.findMany({
+  const rows = await db.handleChange.findMany({
     where: { userId, createdAt: { gte: cutoff } },
     orderBy: { createdAt: 'desc' },
     take: 10,

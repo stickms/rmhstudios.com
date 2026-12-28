@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { processSource } from './process-source';
-import type { PrismaLike } from './process-source';
+import type { DbLike } from './process-source';
 
 // ── Fixtures & stubs ─────────────────────────────────────────────────────────
 
@@ -37,11 +37,11 @@ function makeCountingFetch(inner: typeof fetch) {
   };
 }
 
-// ── In-memory fake Prisma (~45 lines) ────────────────────────────────────────
+// ── In-memory fake database (~45 lines) ────────────────────────────────────────
 
 type AnyRow = Record<string, unknown>;
 
-function makeFakePrisma(): PrismaLike & {
+function makeFakeDb(): DbLike & {
   _state: {
     jobs: Map<string, AnyRow>;
     verifications: AnyRow[];
@@ -95,7 +95,7 @@ function makeFakePrisma(): PrismaLike & {
             ...(update as AnyRow),
           };
           jobs.set(key, updated);
-          return updated as ReturnType<PrismaLike['ladderJob']['upsert']> extends Promise<infer R> ? R : never;
+          return updated as ReturnType<DbLike['ladderJob']['upsert']> extends Promise<infer R> ? R : never;
         }
         const row: AnyRow = {
           id: `job-${++jobSeq}`,
@@ -103,7 +103,7 @@ function makeFakePrisma(): PrismaLike & {
           alternateUrls: ((create as AnyRow).alternateUrls as string[] | undefined) ?? [],
         };
         jobs.set(key, row);
-        return row as ReturnType<PrismaLike['ladderJob']['upsert']> extends Promise<infer R> ? R : never;
+        return row as ReturnType<DbLike['ladderJob']['upsert']> extends Promise<infer R> ? R : never;
       },
     },
     ladderVerification: {
@@ -156,7 +156,7 @@ function makeFakePrisma(): PrismaLike & {
         return lastSourceUpdate;
       },
     },
-  } as PrismaLike & {
+  } as DbLike & {
     _state: {
       jobs: Map<string, AnyRow>;
       verifications: AnyRow[];
@@ -184,8 +184,8 @@ const NOW = new Date('2026-07-07T12:00:00Z');
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('processSource', () => {
-  // Scenario 1 & 2 share a prisma instance to test re-run semantics.
-  const sharedPrisma = makeFakePrisma();
+  // Scenario 1 & 2 share a db instance to test re-run semantics.
+  const sharedDb = makeFakeDb();
 
   describe('scenario 1 — first run with greenhouse fixture', () => {
     let stats: Awaited<ReturnType<typeof processSource>>;
@@ -193,7 +193,7 @@ describe('processSource', () => {
     it('runs without error', async () => {
       stats = await processSource(
         {
-          prisma: sharedPrisma,
+          db: sharedDb,
           fetchImpl: makeGreenhouseFetch(),
           now: NOW,
         },
@@ -216,19 +216,19 @@ describe('processSource', () => {
     });
 
     it('inserts 2 verification rows', () => {
-      expect(sharedPrisma._state.verifications).toHaveLength(2);
+      expect(sharedDb._state.verifications).toHaveLength(2);
     });
 
     it('stores 2 job rows keyed by source and external ID', () => {
-      expect(sharedPrisma._state.jobs.size).toBe(2);
+      expect(sharedDb._state.jobs.size).toBe(2);
     });
 
     it('sets source lastSuccessAt', () => {
-      expect(sharedPrisma._state.lastSourceUpdate?.lastSuccessAt).toEqual(NOW);
+      expect(sharedDb._state.lastSourceUpdate?.lastSuccessAt).toEqual(NOW);
     });
 
     it('stored job row carries externalId "4285367007" from the adapter', () => {
-      const job = [...sharedPrisma._state.jobs.values()].find(
+      const job = [...sharedDb._state.jobs.values()].find(
         (r) =>
           (
             r as {
@@ -245,13 +245,13 @@ describe('processSource', () => {
     let reviewTasksAfterFirst: number;
 
     it('captures review task count after first run', () => {
-      reviewTasksAfterFirst = sharedPrisma._state.reviewTasks.length;
+      reviewTasksAfterFirst = sharedDb._state.reviewTasks.length;
     });
 
     it('runs without error', async () => {
       stats = await processSource(
         {
-          prisma: sharedPrisma,
+          db: sharedDb,
           fetchImpl: makeGreenhouseFetch(),
           now: new Date(NOW.getTime() + 60_000),
         },
@@ -266,16 +266,16 @@ describe('processSource', () => {
     });
 
     it('still 2 job rows (no duplicates)', () => {
-      expect(sharedPrisma._state.jobs.size).toBe(2);
+      expect(sharedDb._state.jobs.size).toBe(2);
     });
 
     it('4 verification rows total (2 per run)', () => {
-      expect(sharedPrisma._state.verifications).toHaveLength(4);
+      expect(sharedDb._state.verifications).toHaveLength(4);
     });
 
     it('no new review tasks for the same reasons (findFirst prevents duplicates)', () => {
       // Open tasks for the same jobId+reason should not be duplicated.
-      const openTasks = sharedPrisma._state.reviewTasks.filter((t) => t.status === 'open');
+      const openTasks = sharedDb._state.reviewTasks.filter((t) => t.status === 'open');
       // Every (jobId, reason) pair should appear at most once among open tasks.
       const seen = new Set<string>();
       for (const t of openTasks) {
@@ -284,16 +284,16 @@ describe('processSource', () => {
         seen.add(key);
       }
       // And the total count didn't grow past what was there after the first run.
-      expect(sharedPrisma._state.reviewTasks.length).toBe(reviewTasksAfterFirst);
+      expect(sharedDb._state.reviewTasks.length).toBe(reviewTasksAfterFirst);
     });
   });
 
   describe('scenario 3 — unknown platform', () => {
     it('returns errored without touching DB', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       const stats = await processSource(
         {
-          prisma,
+          db,
           fetchImpl: makeGreenhouseFetch(),
           now: NOW,
         },
@@ -307,16 +307,16 @@ describe('processSource', () => {
       expect(stats.errorMessage).toMatch(/No adapter/i);
       expect(stats.discovered).toBe(0);
       expect(stats.created).toBe(0);
-      expect(prisma._state.jobs.size).toBe(0);
-      expect(prisma._state.verifications).toHaveLength(0);
-      expect(prisma._state.lastSourceUpdate).toBeNull();
+      expect(db._state.jobs.size).toBe(0);
+      expect(db._state.verifications).toHaveLength(0);
+      expect(db._state.lastSourceUpdate).toBeNull();
     });
 
     it('returns errored when slug is null', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       const stats = await processSource(
         {
-          prisma,
+          db,
           fetchImpl: makeGreenhouseFetch(),
           now: NOW,
         },
@@ -328,18 +328,18 @@ describe('processSource', () => {
 
       expect(stats.errored).toBe(true);
       expect(stats.errorMessage).toMatch(/slug/i);
-      expect(prisma._state.jobs.size).toBe(0);
+      expect(db._state.jobs.size).toBe(0);
     });
   });
 
-  describe('scenario 4 — prisma throws for one record', () => {
+  describe('scenario 4 — db throws for one record', () => {
     it('records the bad row and continues without failing the whole source', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       let upsertCalls = 0;
 
       // Override upsert to throw on the second call (second job).
-      const origUpsert = prisma.ladderJob.upsert.bind(prisma.ladderJob);
-      prisma.ladderJob.upsert = async (args) => {
+      const origUpsert = db.ladderJob.upsert.bind(db.ladderJob);
+      db.ladderJob.upsert = async (args) => {
         upsertCalls++;
         if (upsertCalls === 2) throw new Error('DB connection lost');
         return origUpsert(args);
@@ -347,7 +347,7 @@ describe('processSource', () => {
 
       const stats = await processSource(
         {
-          prisma,
+          db,
           fetchImpl: makeGreenhouseFetch(),
           now: NOW,
         },
@@ -364,23 +364,23 @@ describe('processSource', () => {
       // First job fully processed.
       expect(stats.created).toBe(1);
       // One verification row for the first job.
-      expect(prisma._state.verifications).toHaveLength(1);
+      expect(db._state.verifications).toHaveLength(1);
       // No verifications or review tasks were written for the second job.
       // (discovered is 2 because the throw happens after discoverJobs returns)
       expect(stats.discovered).toBe(2);
       // The source still completes and records a success for the valid row.
-      expect(prisma._state.lastSourceUpdate?.lastSuccessAt).toEqual(NOW);
+      expect(db._state.lastSourceUpdate?.lastSuccessAt).toEqual(NOW);
     });
   });
 
   describe('scenario 5 — memoization: one underlying fetch for discover + verify of 2 jobs', () => {
     it('calls underlying fetchImpl exactly once regardless of job count', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       const { impl: countingImpl, getCount } = makeCountingFetch(makeGreenhouseFetch());
 
       await processSource(
         {
-          prisma,
+          db,
           fetchImpl: countingImpl,
           now: NOW,
         },
@@ -394,7 +394,7 @@ describe('processSource', () => {
   });
 
   describe('scenario 6 — alternateUrls merge when URL changes on re-run', () => {
-    const prisma6 = makeFakePrisma();
+    const db6 = makeFakeDb();
     const ORIGINAL_URL_JOB1 = 'https://boards.greenhouse.io/stripe/jobs/4285367007';
     const NEW_URL_JOB1 = 'https://boards.greenhouse.io/stripe/jobs/4285367007?v=2';
 
@@ -445,7 +445,7 @@ describe('processSource', () => {
     it('first run: creates 2 jobs with original URLs', async () => {
       const stats = await processSource(
         {
-          prisma: prisma6,
+          db: db6,
           fetchImpl: makeGreenhouseFetch(),
           now: NOW,
         },
@@ -458,7 +458,7 @@ describe('processSource', () => {
     it('second run with changed URLs: originalPostingUrl = new URL, alternateUrls has old URL not new', async () => {
       const stats = await processSource(
         {
-          prisma: prisma6,
+          db: db6,
           fetchImpl: makeModifiedGreenhouseFetch(),
           now: new Date(NOW.getTime() + 60_000),
         },
@@ -469,7 +469,7 @@ describe('processSource', () => {
       expect(stats.updated).toBe(2);
 
       // Find job1 row by its updated originalPostingUrl
-      const job1 = [...prisma6._state.jobs.values()].find(
+      const job1 = [...db6._state.jobs.values()].find(
         (r) =>
           (
             r as {
@@ -494,7 +494,7 @@ describe('processSource', () => {
       // Third run: board flips back to original URLs
       await processSource(
         {
-          prisma: prisma6,
+          db: db6,
           fetchImpl: makeGreenhouseFetch(),
           now: new Date(NOW.getTime() + 120_000),
         },
@@ -502,7 +502,7 @@ describe('processSource', () => {
       );
 
       // After A→B→A: originalPostingUrl should be ORIGINAL_URL_JOB1 again
-      const job1 = [...prisma6._state.jobs.values()].find(
+      const job1 = [...db6._state.jobs.values()].find(
         (r) =>
           (
             r as {
@@ -525,7 +525,7 @@ describe('processSource', () => {
   describe('scenario 8 — changed externalId creates a separate requisition', () => {
     // Same company + title + location → same fuzzy hash, but a new external ID
     // is authoritative and must never overwrite the original requisition.
-    const prisma8 = makeFakePrisma();
+    const db8 = makeFakeDb();
 
     const FIXTURE_V1 = JSON.stringify({
       jobs: [
@@ -578,7 +578,7 @@ describe('processSource', () => {
     it('first run: creates 1 job with externalId "4285367007"', async () => {
       const stats = await processSource(
         {
-          prisma: prisma8,
+          db: db8,
           fetchImpl: makeFetchFor(FIXTURE_V1),
           now: NOW,
         },
@@ -586,7 +586,7 @@ describe('processSource', () => {
       );
       expect(stats.created).toBe(1);
       expect(stats.updated).toBe(0);
-      const job = [...prisma8._state.jobs.values()][0] as {
+      const job = [...db8._state.jobs.values()][0] as {
         externalId: string;
       };
       expect(job.externalId).toBe('4285367007');
@@ -595,7 +595,7 @@ describe('processSource', () => {
     it('second run with new externalId creates a new row and duplicate review signal', async () => {
       const stats = await processSource(
         {
-          prisma: prisma8,
+          db: db8,
           fetchImpl: makeFetchFor(FIXTURE_V2),
           now: new Date(NOW.getTime() + 60_000),
         },
@@ -603,8 +603,8 @@ describe('processSource', () => {
       );
       expect(stats.created).toBe(1);
       expect(stats.updated).toBe(0);
-      expect(prisma8._state.jobs.size).toBe(2);
-      const job = [...prisma8._state.jobs.values()].find((row) => row.externalId === '9999999999') as {
+      expect(db8._state.jobs.size).toBe(2);
+      const job = [...db8._state.jobs.values()].find((row) => row.externalId === '9999999999') as {
         externalId: string;
         sourceUrl: string;
         canonicalApplyUrl: string | null;
@@ -613,7 +613,7 @@ describe('processSource', () => {
       expect(job.externalId).toBe('9999999999');
       expect(job.sourceUrl).toBe('https://boards.greenhouse.io/stripe/jobs/9999999999');
       expect(job.externalRequisitionId).toBe('R-5678');
-      expect(prisma8._state.reviewTasks).toContainEqual(
+      expect(db8._state.reviewTasks).toContainEqual(
         expect.objectContaining({
           jobId: expect.any(String),
           sourceId: 'src-1',
@@ -626,7 +626,7 @@ describe('processSource', () => {
 
   describe('scenario 7 — empty board vs failed fetch (Task 3: fetchSucceeded)', () => {
     it('failed fetch: errored=true, discovered=0, failure health updated, no success stamp', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       // politeFetch swallows the throw → fetchBoard returns jobs:null → discoverJobs { jobs: [], fetchSucceeded: false }.
       const throwingFetch: typeof fetch = async () => {
         throw new Error('network down');
@@ -634,7 +634,7 @@ describe('processSource', () => {
 
       const stats = await processSource(
         {
-          prisma,
+          db,
           fetchImpl: throwingFetch,
           now: NOW,
         },
@@ -644,14 +644,14 @@ describe('processSource', () => {
       expect(stats.discovered).toBe(0);
       expect(stats.errored).toBe(true);
       expect(stats.errorMessage).toBe('board fetch failed (no jobs discovered)');
-      expect(prisma._state.lastSourceUpdate?.lastSuccessAt).toBeUndefined();
-      expect(prisma._state.lastSourceUpdate?.consecutiveFailures).toEqual({
+      expect(db._state.lastSourceUpdate?.lastSuccessAt).toBeUndefined();
+      expect(db._state.lastSourceUpdate?.consecutiveFailures).toEqual({
         increment: 1,
       });
     });
 
     it('successful empty board: alive-but-empty stamps lastSuccessAt and resets failures', async () => {
-      const prisma = makeFakePrisma();
+      const db = makeFakeDb();
       // HTTP 200 with an empty job list → fetchSucceeded=true, discovered=0.
       const emptyBoardFetch: typeof fetch = async (input) => {
         const url =
@@ -667,7 +667,7 @@ describe('processSource', () => {
 
       const stats = await processSource(
         {
-          prisma,
+          db,
           fetchImpl: emptyBoardFetch,
           now: NOW,
         },
@@ -676,8 +676,8 @@ describe('processSource', () => {
 
       expect(stats.discovered).toBe(0);
       expect(stats.errored).toBe(false);
-      expect(prisma._state.lastSourceUpdate?.lastSuccessAt).toEqual(NOW);
-      expect(prisma._state.lastSourceUpdate?.consecutiveFailures).toBe(0);
+      expect(db._state.lastSourceUpdate?.lastSuccessAt).toEqual(NOW);
+      expect(db._state.lastSourceUpdate?.consecutiveFailures).toBe(0);
     });
   });
 });

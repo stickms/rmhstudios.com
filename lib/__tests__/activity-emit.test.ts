@@ -8,16 +8,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  * The buffer is the whole feature — a VIEWED per scrolled card against a
  * synchronous insert is dozens of round trips on the request path — so these
  * tests assert the buffering itself, not just that rows eventually arrive.
- * Prisma is mocked; nothing here needs (or is allowed) a live database.
+ * The database is mocked; nothing here needs (or is allowed) a live database.
  */
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   activity: {
     createMany: vi.fn(),
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { emitActivity, flushActivity, bufferedActivityCount, __resetActivityBuffer } from '@/lib/activity/emit.server';
@@ -25,7 +25,7 @@ import { activityKey } from '@/lib/activity/types';
 
 /** The rows handed to Postgres across every `createMany` so far. */
 function writtenRows(): Array<Record<string, unknown>> {
-  return prismaMock.activity.createMany.mock.calls.flatMap(
+  return dbMock.activity.createMany.mock.calls.flatMap(
     (call) =>
       (
         call[0] as {
@@ -38,7 +38,7 @@ function writtenRows(): Array<Record<string, unknown>> {
 beforeEach(() => {
   vi.useFakeTimers();
   __resetActivityBuffer();
-  prismaMock.activity.createMany.mockReset().mockResolvedValue({
+  dbMock.activity.createMany.mockReset().mockResolvedValue({
     count: 0,
   });
 });
@@ -58,7 +58,7 @@ describe('emitActivity — buffering', () => {
     });
     // Give any accidental promise chain a chance to run before asserting.
     await Promise.resolve();
-    expect(prismaMock.activity.createMany).not.toHaveBeenCalled();
+    expect(dbMock.activity.createMany).not.toHaveBeenCalled();
     expect(bufferedActivityCount()).toBe(1);
   });
 
@@ -84,7 +84,7 @@ describe('emitActivity — buffering', () => {
 
     await vi.advanceTimersByTimeAsync(2_500);
 
-    expect(prismaMock.activity.createMany).toHaveBeenCalledTimes(1);
+    expect(dbMock.activity.createMany).toHaveBeenCalledTimes(1);
     expect(writtenRows()).toHaveLength(3);
     expect(bufferedActivityCount()).toBe(0);
   });
@@ -202,7 +202,7 @@ describe('emitActivity — de-duplication inside one window', () => {
     });
     await flushActivity();
 
-    expect(prismaMock.activity.createMany).toHaveBeenCalledTimes(2);
+    expect(dbMock.activity.createMany).toHaveBeenCalledTimes(2);
     expect(writtenRows()).toHaveLength(2);
   });
 });
@@ -220,7 +220,7 @@ describe('emitActivity — flush threshold', () => {
     // No timer advance: the 200th emit is what triggers this.
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(prismaMock.activity.createMany).toHaveBeenCalledTimes(1);
+    expect(dbMock.activity.createMany).toHaveBeenCalledTimes(1);
     expect(writtenRows()).toHaveLength(200);
     expect(bufferedActivityCount()).toBe(0);
   });
@@ -236,7 +236,7 @@ describe('emitActivity — flush threshold', () => {
     }
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(prismaMock.activity.createMany).not.toHaveBeenCalled();
+    expect(dbMock.activity.createMany).not.toHaveBeenCalled();
     expect(bufferedActivityCount()).toBe(1);
   });
 });
@@ -276,7 +276,7 @@ describe('emitActivity — never throws into the caller', () => {
 
   it('swallows a failed flush and does not re-queue the batch', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    prismaMock.activity.createMany.mockRejectedValueOnce(new Error('connection refused'));
+    dbMock.activity.createMany.mockRejectedValueOnce(new Error('connection refused'));
 
     emitActivity({
       userId: 'u1',
@@ -290,7 +290,7 @@ describe('emitActivity — never throws into the caller', () => {
     // is down is how a bounded buffer becomes an unbounded one.
     expect(bufferedActivityCount()).toBe(0);
     await flushActivity();
-    expect(prismaMock.activity.createMany).toHaveBeenCalledTimes(1);
+    expect(dbMock.activity.createMany).toHaveBeenCalledTimes(1);
     error.mockRestore();
   });
 });
@@ -298,7 +298,7 @@ describe('emitActivity — never throws into the caller', () => {
 describe('flushActivity', () => {
   it('is a no-op on an empty buffer', async () => {
     await expect(flushActivity()).resolves.toBe(0);
-    expect(prismaMock.activity.createMany).not.toHaveBeenCalled();
+    expect(dbMock.activity.createMany).not.toHaveBeenCalled();
   });
 
   it('drains everything buffered — the shutdown path', async () => {
@@ -319,7 +319,7 @@ describe('flushActivity', () => {
     expect(bufferedActivityCount()).toBe(0);
     // …and the disarmed timer does not fire a second, empty write.
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(prismaMock.activity.createMany).toHaveBeenCalledTimes(1);
+    expect(dbMock.activity.createMany).toHaveBeenCalledTimes(1);
   });
 });
 

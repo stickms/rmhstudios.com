@@ -13,7 +13,7 @@
  * refusal / hold / removal, because only it knows how its own content is stored.
  */
 import { refusalBeside } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getCommunitySettings } from '@/lib/communities/settings.server';
 import { flairBelongsTo } from '@/lib/communities/flairs.server';
 import { getAutomodRules, recordModItem } from '@/lib/communities/automod.server';
@@ -54,11 +54,11 @@ export async function gateCommunityContent(args: {
 }): Promise<GateOutcome> {
   const [settings, member, user, rules, sanction] = await Promise.all([
     getCommunitySettings(args.communityId),
-    prisma.communityMember.findUnique({
+    db.communityMember.findUnique({
       where: { communityId_userId: { communityId: args.communityId, userId: args.userId } },
       select: { role: true, joinedAt: true },
     }),
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: args.userId },
       // Not a display shape: the gate only needs three account facts.
       // eslint-disable-next-line local/no-adhoc-user-select

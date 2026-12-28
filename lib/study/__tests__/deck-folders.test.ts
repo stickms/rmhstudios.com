@@ -35,7 +35,7 @@ const state = vi.hoisted(() => ({
 
 const yieldTurn = () => new Promise<void>((r) => setTimeout(r, 0));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const matchFolder = (f: Folder, w: Record<string, unknown>) =>
     (w.id === undefined || w.id === f.id) && (w.userId === undefined || w.userId === f.userId);
   const deckFolder = {
@@ -127,7 +127,7 @@ const prismaMock = vi.hoisted(() => {
     $transaction: async (cb: (t: typeof tx) => Promise<unknown>) => cb(tx),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 // A per-key mutex stands in for pg_advisory_xact_lock: held until the transaction callback settles.
 vi.mock('@/lib/db/advisory-lock.server', () => ({
@@ -241,8 +241,8 @@ describe('moving a deck', () => {
     expect(await deleteFolder('u1', 'fa')).toEqual({ ok: true });
     expect(state.decks).toHaveLength(2);
     expect(state.decks[0]!.folderId).toBeNull();
-    expect(prismaMock.flashcardDeck.delete).not.toHaveBeenCalled();
-    expect(prismaMock.flashcardDeck.deleteMany).not.toHaveBeenCalled();
+    expect(dbMock.flashcardDeck.delete).not.toHaveBeenCalled();
+    expect(dbMock.flashcardDeck.deleteMany).not.toHaveBeenCalled();
     expect(state.deleted).toEqual([{ id: 'fa', userId: 'u1' }]);
   });
 

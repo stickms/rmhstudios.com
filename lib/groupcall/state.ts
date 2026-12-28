@@ -640,7 +640,7 @@ export function canJoinOpenRoom(args: {
 /* Persistence mapping                                                        */
 /* -------------------------------------------------------------------------- */
 
-/** Wire origin → the `GroupCallOrigin` Prisma enum. */
+/** Wire origin → the `GroupCallOrigin` database enum. */
 export function persistedOrigin(origin: GroupCallOrigin): 'ADHOC' | 'COMMUNITY' | 'PARTY' | 'PROFILE' {
   switch (origin) {
     case 'adhoc':

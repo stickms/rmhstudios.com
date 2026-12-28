@@ -1,11 +1,11 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { loadSynapseStormSaveApi } from '@features/synapse-storm/engine/synapse-storm.contract';
 
 export const route = apiRoute('/api/games/synapse-storm/save', {
   GET: implement(loadSynapseStormSaveApi, {}, async ({ session }) => {
-    const player = await prisma.synapseStormPlayer.findUnique({
+    const player = await db.synapseStormPlayer.findUnique({
       where: { userId: session.user.id },
     });
 

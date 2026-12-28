@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { type ChatAccess, publishChatUpdate } from '@/lib/chat-plus/access.server';
 import { postSystemLine } from '@/lib/chat-plus/post.server';
 import { DISAPPEAR_OPTIONS } from '@/lib/chat-plus/flags';
@@ -41,7 +41,7 @@ export type { ChatMeta } from '@/lib/chat-plus/settings.client';
 export async function getChatMeta(access: ChatAccess): Promise<ChatMeta> {
   const [pref, account, pins] = await Promise.all([
     access.kind === 'dm'
-      ? prisma.conversationPref.findUnique({
+      ? db.conversationPref.findUnique({
           where: { userId_scopeKey: { userId: access.viewerId, scopeKey: access.scopeKey } },
           select: { hideReceipts: true, hideTyping: true },
         })
@@ -87,9 +87,9 @@ export async function updateChatSettings(
   }
 
   if (access.kind === 'dm') {
-    await prisma.chat.update({ where: { id: access.id }, data });
+    await db.chat.update({ where: { id: access.id }, data });
   } else {
-    await prisma.chat.update({ where: { id: access.id }, data });
+    await db.chat.update({ where: { id: access.id }, data });
   }
   const next = {
     disappearAfterSec:
@@ -113,7 +113,7 @@ export async function updateChatPrefs(
     ...(patch.hideReceipts !== undefined ? { hideReceipts: patch.hideReceipts } : {}),
     ...(patch.hideTyping !== undefined ? { hideTyping: patch.hideTyping } : {}),
   };
-  const row = await prisma.conversationPref.upsert({
+  const row = await db.conversationPref.upsert({
     where: { userId_scopeKey: { userId: access.viewerId, scopeKey: access.scopeKey } },
     create: { userId: access.viewerId, scopeKey: access.scopeKey, ...data },
     update: data,

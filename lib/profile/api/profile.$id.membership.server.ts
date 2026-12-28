@@ -5,7 +5,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/profile/profile-extras.contract';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { joinOrRenewMembership } from '@/lib/memberships.server';
 import { createNotification } from '@/lib/notifications.server';
 
@@ -22,12 +22,12 @@ const joinBody = z.object({
 });
 
 async function resolveCreatorId(idOrHandle: string): Promise<string | null> {
-  const byHandle = await prisma.user.findUnique({
+  const byHandle = await db.user.findUnique({
     where: { handle: idOrHandle },
     select: { id: true },
   });
   if (byHandle) return byHandle.id;
-  const byId = await prisma.user.findUnique({ where: { id: idOrHandle }, select: { id: true } });
+  const byId = await db.user.findUnique({ where: { id: idOrHandle }, select: { id: true } });
   return byId?.id ?? null;
 }
 
@@ -69,7 +69,7 @@ export const route = apiRoute('/api/profile/$id/membership', {
     const creatorId = await resolveCreatorId(params.id);
     if (!creatorId) return Response.json({ error: 'Creator not found' }, { status: 404 });
 
-    await prisma.creatorMembership.deleteMany({
+    await db.creatorMembership.deleteMany({
       where: { creatorId, supporterId: session.user.id },
     });
     return Response.json({ success: true });

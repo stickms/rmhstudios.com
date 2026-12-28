@@ -6,7 +6,7 @@
  * banned or waiting to be deleted), and a private or taken-down song. Written after the comment is saved; a failure is
  * logged and never fails the comment. The comment's text is not in the notice.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import { noticeName, reachableRecipients } from '@/lib/games/thread-notices.server';
@@ -24,11 +24,11 @@ export interface SongCommentNoticeInput {
 export async function notifySongComment(comment: SongCommentNoticeInput): Promise<boolean> {
   try {
     const [song, commenter] = await Promise.all([
-      prisma.song.findUnique({
+      db.song.findUnique({
         where: { id: comment.songId },
         select: { id: true, title: true, uploadedBy: true, isPublic: true, takenDownAt: true },
       }),
-      prisma.user.findUnique({ where: { id: comment.commenterId }, select: userDisplaySelect }),
+      db.user.findUnique({ where: { id: comment.commenterId }, select: userDisplaySelect }),
     ]);
     if (!song || !commenter) return false;
     if (!song.isPublic || song.takenDownAt !== null) return false;

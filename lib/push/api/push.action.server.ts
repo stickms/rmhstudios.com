@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { adjustNotifUnread } from '@/lib/notifications.server';
 import { followUser, setPostLike } from '@/lib/social/engagement.server';
 import { pushActionsFor } from '@/lib/push/send.server';
@@ -26,7 +26,7 @@ const schema = z.object({
 export const route = apiRoute('/api/push/action', {
   POST: defineHandler({ rateLimit: 'write', body: schema }, async ({ session, body }) => {
     const userId = session.user.id;
-    const n = await prisma.notification.findFirst({
+    const n = await db.notification.findFirst({
       where: { id: body.nid, userId },
       select: {
         id: true,
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/push/action', {
     }
 
     if (!n.read) {
-      const res = await prisma.notification.updateMany({
+      const res = await db.notification.updateMany({
         where: { id: n.id, userId, read: false },
         data: { read: true },
       });

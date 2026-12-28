@@ -50,7 +50,7 @@ const state = vi.hoisted(() => ({
 }));
 
 /**
- * The parts of a Prisma `where` the ranking reads use, applied to a candidate row, so a test sees what the query
+ * The parts of a database `where` the ranking reads use, applied to a candidate row, so a test sees what the query
  * leaves out (and that `take` is cut after the filter, letting the next player move up).
  */
 const matchesWhere = vi.hoisted(() => {
@@ -86,7 +86,7 @@ const matchesWhere = vi.hoisted(() => {
   return match;
 });
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const key = (w: { userId: string; gameId: string }) => `${w.userId}:${w.gameId}`;
   const m = {
     gamePlaytime: {
@@ -180,9 +180,7 @@ const prismaMock = vi.hoisted(() => {
         },
       ),
       findMany: vi.fn(async ({ where, take }: { where: Record<string, unknown>; take?: number }) =>
-        (state.candidates as Cand[])
-          .filter((c) => matchesWhere(c, state.follows, where))
-          .slice(0, take ?? Infinity),
+        (state.candidates as Cand[]).filter((c) => matchesWhere(c, state.follows, where)).slice(0, take ?? Infinity),
       ),
     },
     gamePlaytimeDay: {
@@ -291,8 +289,8 @@ const prismaMock = vi.hoisted(() => {
   };
   return m;
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 vi.mock('@/lib/game/leaderboard-privacy.server', () => ({ leaderboardHiddenUserIds: async () => state.hidden }));
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => state.blocked }));
@@ -497,7 +495,10 @@ describe('listTopPlayers follows the game boards (opt-out, bans, blocks, deletio
 
   it('leaves out a member awaiting deletion, even before the cached hidden set catches up', async () => {
     state.candidates = ranked('leaving', 'a');
-    state.candidates[0] = { ...(state.candidates[0] as Cand), user: { ...(state.candidates[0] as Cand).user, deletionScheduledAt: T0 } };
+    state.candidates[0] = {
+      ...(state.candidates[0] as Cand),
+      user: { ...(state.candidates[0] as Cand).user, deletionScheduledAt: T0 },
+    };
     expect(await top()).toEqual(['a']);
   });
 

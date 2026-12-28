@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { previewTextFor } from '@/lib/feed/content-warning';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo';
 
@@ -67,7 +67,7 @@ export const route = apiRoute('/api/embed/oembed', {
       if (!postId) return Response.json({ error: 'Not a valid RMHark URL' }, { status: 404 });
 
       try {
-        const post = await prisma.rMHark.findUnique({
+        const post = await db.rMHark.findUnique({
           where: { id: postId },
           select: {
             id: true,

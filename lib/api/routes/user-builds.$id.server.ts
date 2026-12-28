@@ -12,7 +12,7 @@ import * as C from '@/lib/user-builds.contract';
  */
 
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { updateBuildSchema, adminUpdateBuildSchema } from '@/lib/user-builds-schema';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/user-builds/$id', {
     // Check if user liked this build
     let liked = false;
     if (currentUserId) {
-      const like = await prisma.buildLike.findUnique({
+      const like = await db.buildLike.findUnique({
         where: { buildId_userId: { buildId: build.id, userId: currentUserId } },
       });
       liked = !!like;
@@ -63,7 +63,7 @@ export const route = apiRoute('/api/user-builds/$id', {
     const price = build.price ?? 0;
     let unlocked = isOwner || price <= 0;
     if (!unlocked && currentUserId) {
-      const u = await prisma.buildUnlock.findUnique({
+      const u = await db.buildUnlock.findUnique({
         where: { userId_buildId: { userId: currentUserId, buildId: build.id } },
         select: { id: true },
       });
@@ -163,7 +163,7 @@ export const route = apiRoute('/api/user-builds/$id', {
     if (data.price !== undefined) data.price = (data.price as number) > 0 ? data.price : null;
 
     // Update build and tags
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await db.$transaction(async (tx) => {
       const result = await tx.userBuild.update({
         where: { id: build.id },
         data,
@@ -207,7 +207,7 @@ export const route = apiRoute('/api/user-builds/$id', {
     }
 
     // Fetch updated tags
-    const buildTags = await prisma.buildTag.findMany({
+    const buildTags = await db.buildTag.findMany({
       where: { buildId: build.id },
       select: { name: true },
     });
@@ -267,7 +267,7 @@ export const route = apiRoute('/api/user-builds/$id', {
     const imageUrls = await buildImageUrls(build.id).catch(() => [] as string[]);
 
     // Delete build (cascade deletes tags, likes, comments, views, screenshots)
-    await prisma.userBuild.delete({ where: { id: build.id } });
+    await db.userBuild.delete({ where: { id: build.id } });
     await Promise.all(imageUrls.map((url) => releaseUploadedImage(url, build.userId).catch(() => {})));
 
     // Record admin moderation (deleting a build the admin doesn't own).

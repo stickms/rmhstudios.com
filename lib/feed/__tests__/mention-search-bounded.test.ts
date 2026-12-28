@@ -11,8 +11,8 @@ const db = vi.hoisted(() => ({
   },
   $queryRaw: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 vi.mock('@/lib/search/db.server', () => ({
   norm: (x: unknown) => x,

@@ -10,7 +10,7 @@ import {
 } from './adapters/admit/queries';
 import { runAdmitInterviews, type AdmitInterviewsDeps } from './run-admit-interviews';
 import { ADMIT_GRAPHQL_PATH } from './sources';
-import { NEEDLES, assertNoLeak, createFakeHost, createFakePrisma, gqlKey } from './test-support';
+import { NEEDLES, assertNoLeak, createFakeHost, createFakeDb, gqlKey } from './test-support';
 
 const SECRET = 'test-secret-0123456789abcdef';
 const NOW = new Date('2026-11-20T18:00:00.000Z');
@@ -82,7 +82,7 @@ const questionsBody = (qs: Array<[number, string, number]>) =>
   });
 
 function setup(routes: Record<string, string | null>, deps: Partial<AdmitInterviewsDeps> = {}, maxFailures = 3) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push(
     { id: 's1', slug: 'harvard', active: true },
     { id: 's2', slug: 'yale', active: true },
@@ -104,7 +104,7 @@ function setup(routes: Record<string, string | null>, deps: Partial<AdmitIntervi
   const run = () =>
     runAdmitInterviews(
       {
-        prisma: fake.prisma,
+        db: fake.db,
         host: host.host,
         secret: SECRET,
         shouldStop: () => false,
@@ -376,15 +376,15 @@ describe('runAdmitInterviews', () => {
 
   it('a failed question write leaves no profile, so the next run retries the school', async () => {
     const t = setup(baseRoutes());
-    const real = t.prisma.medInterviewQuestion.createMany;
-    t.prisma.medInterviewQuestion.createMany = async () => {
+    const real = t.db.medInterviewQuestion.createMany;
+    t.db.medInterviewQuestion.createMany = async () => {
       throw new Error('db down');
     };
     const failed = await t.run();
     expect(failed.schoolsFailed).toBe(1);
     expect(failed.status).toBe('PARTIAL');
     expect(t.table('medInterviewProfile')).toHaveLength(0);
-    t.prisma.medInterviewQuestion.createMany = real;
+    t.db.medInterviewQuestion.createMany = real;
     const ok = await t.run();
     expect(ok.schoolsFetched).toBe(1);
     expect(ok.status).toBe('OK');
@@ -433,7 +433,7 @@ describe('runAdmitInterviews', () => {
 
   it('one stats row write failing is counted, the rest are written, and the run is PARTIAL', async () => {
     const t = setup(baseRoutes());
-    const stats = t.prisma.medSchoolStats as unknown as { create: (a: unknown) => Promise<unknown> };
+    const stats = t.db.medSchoolStats as unknown as { create: (a: unknown) => Promise<unknown> };
     const create = stats.create.bind(stats);
     let calls = 0;
     stats.create = (a) => {

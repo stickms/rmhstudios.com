@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (cfg: unknown) => ({ options: cfg }),
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/og/satori.server', () => ({ default: async () => '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
 vi.mock('@resvg/resvg-js', () => ({
   Resvg: class {

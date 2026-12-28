@@ -1,5 +1,5 @@
 import { VIBE_REMOVED_STATUS } from '@/lib/rmhvibe/vibe-status';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canViewPost } from '@/lib/feed/audience.server';
 import { isLocked } from '@/lib/feed/map-feed-item.server';
 import { parseTweakSpec, validateTweakValues } from '@/lib/rmhvibe/tweaks';
@@ -19,7 +19,7 @@ type PostVibe = {
  * later rebuilds or fails.
  */
 export async function getPostVibe(postId: string, viewerId: string | null): Promise<PostVibe | null> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: {
       id: postId,
     },
@@ -62,7 +62,7 @@ export async function getPostVibe(postId: string, viewerId: string | null): Prom
   // A paid post stays closed to anyone who has not unlocked it, the same rule the feed blanks it by.
   if (isLocked(post, viewerId)) return null;
   if (!(await canViewPost(post, viewerId))) return null;
-  const version = await prisma.vibePageVersion.findFirst({
+  const version = await db.vibePageVersion.findFirst({
     where: {
       id: pin.versionId,
       pageId: pin.page.id,
@@ -85,7 +85,7 @@ export async function getPostVibe(postId: string, viewerId: string | null): Prom
 
 /** A ready page at `versionId` (its latest when omitted), or null. The version must be the page's own. */
 export async function getVibeRunnable(slug: string, versionId: string | undefined) {
-  const page = await prisma.vibePage.findUnique({
+  const page = await db.vibePage.findUnique({
     where: {
       slug,
     },
@@ -104,7 +104,7 @@ export async function getVibeRunnable(slug: string, versionId: string | undefine
   if (!page || (!versionId && page.status !== 'ready')) return null;
   // Removed by site moderation: no version of it runs anywhere, by id or not.
   if (page.status === VIBE_REMOVED_STATUS) return null;
-  const version = await prisma.vibePageVersion.findFirst({
+  const version = await db.vibePageVersion.findFirst({
     where: versionId
       ? {
           id: versionId,

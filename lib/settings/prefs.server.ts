@@ -5,7 +5,7 @@
  */
 import { foldColumnsIntoMatrix } from '@/lib/notify/legacy-columns';
 import type { NotifyMatrix } from '@/lib/notify/categories';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { DEFAULT_PRESENCE_VISIBILITY } from '@/lib/presence-types';
 import { DEFAULT_CALL_PRIVACY, isCallPrivacy } from '@/lib/call/state';
 import { DEFAULT_CALL_ANSWER_MODE, isCallAnswerMode } from '@/lib/call/answer';
@@ -13,7 +13,7 @@ import { userChipSelect } from '@/lib/user-display';
 
 /** GET /api/preferences/presence. */
 export async function getPresencePrefs(userId: string) {
-  const row = await prisma.userProfile.findUnique({
+  const row = await db.userProfile.findUnique({
     where: { userId },
     select: { presenceVisibility: true, presenceDetail: true },
   });
@@ -25,7 +25,7 @@ export async function getPresencePrefs(userId: string) {
 
 /** GET /api/calls/privacy. */
 export async function getCallPrivacy(userId: string) {
-  const prefs = await prisma.notificationPreference.findUnique({
+  const prefs = await db.notificationPreference.findUnique({
     where: { userId },
     select: { callPrivacy: true },
   });
@@ -35,7 +35,7 @@ export async function getCallPrivacy(userId: string) {
 
 /** GET /api/calls/mute: active mutes only (a lapsed row is inert). */
 export async function listActiveCallMutes(userId: string) {
-  const rows = await prisma.callMute.findMany({
+  const rows = await db.callMute.findMany({
     where: { userId, until: { gt: new Date() } },
     orderBy: { until: 'asc' },
     take: 100,
@@ -46,7 +46,7 @@ export async function listActiveCallMutes(userId: string) {
 
 /** GET /api/calls/answer. */
 export async function getCallAnswer(userId: string) {
-  const prefs = await prisma.notificationPreference.findUnique({
+  const prefs = await db.notificationPreference.findUnique({
     where: { userId },
     select: { callAnswerMode: true, callBusyNote: true },
   });
@@ -67,14 +67,14 @@ const TOGGLE_DEFAULTS = {
 
 /** GET /api/notifications/preferences: the per-type toggles (defaults when no row exists yet). */
 export async function getNotificationToggles(userId: string) {
-  const prefs = await prisma.notificationPreference.findUnique({ where: { userId } });
+  const prefs = await db.notificationPreference.findUnique({ where: { userId } });
   const { likes, comments, follows, mentions, reposts, system } = prefs ?? TOGGLE_DEFAULTS;
   return { likes, comments, follows, mentions, reposts, system };
 }
 
 /** GET /api/preferences/notifications: the category x channel matrix + quiet hours. */
 export async function getNotificationMatrix(userId: string) {
-  const row = await prisma.notificationPreference.findUnique({
+  const row = await db.notificationPreference.findUnique({
     where: { userId },
     select: {
       matrix: true,

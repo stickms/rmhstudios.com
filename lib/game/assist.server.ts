@@ -8,7 +8,7 @@
  * is the one participant with a motive to lie about it.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   ASSIST_DEFAULTS,
   normalizeAssists,
@@ -20,7 +20,7 @@ import {
 /** A member's assists, defaulted when they have never set any. */
 export async function getAssists(userId: string | null): Promise<AssistSettings> {
   if (!userId) return ASSIST_DEFAULTS;
-  const row = await prisma.gameAssistPreference.findUnique({
+  const row = await db.gameAssistPreference.findUnique({
     where: { userId },
     select: {
       holdToPress: true,
@@ -53,7 +53,7 @@ export async function setAssists(
     colorSafe: next.colorSafe,
     noTimedInput: next.noTimedInput,
   };
-  await prisma.gameAssistPreference.upsert({
+  await db.gameAssistPreference.upsert({
     where: { userId },
     create: { userId, ...data },
     update: data,

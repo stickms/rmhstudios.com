@@ -61,8 +61,8 @@ vi.mock('@/lib/api/serializers.server', () => ({
   }),
   page: () => ({}),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findUnique: async () => ({
         communityId: h.communityId,

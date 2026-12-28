@@ -1,6 +1,6 @@
 /**
  * Build metering (streamModel writes one ledger row per provider call) and the preview
- * builder's lifecycle (createPreviewer). Prisma and the provider client are faked.
+ * builder's lifecycle (createPreviewer). The database and the provider client are faked.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -9,8 +9,8 @@ const db = vi.hoisted(() => ({
     create: vi.fn(),
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 
 import { createPreviewer, streamModel } from '@/lib/rmhvibe/vibe.server';

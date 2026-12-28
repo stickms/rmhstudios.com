@@ -53,7 +53,7 @@ describe('job profile AI cache', () => {
 
   it('reuses the shared source-hash cache without calling AI', async () => {
     const upsert = vi.fn();
-    const prisma = {
+    const db = {
       ladderJobProfile: {
         findFirst: vi.fn().mockResolvedValue({
           profile: aiProfile,
@@ -66,7 +66,7 @@ describe('job profile AI cache', () => {
       model: 'test',
       completeJson: vi.fn(),
     };
-    const result = await ensureCachedJobProfile(prisma, job, {
+    const result = await ensureCachedJobProfile(db, job, {
       allowAi: true,
       client,
     });
@@ -77,7 +77,7 @@ describe('job profile AI cache', () => {
 
   it('lets the worker upgrade a deterministic cache entry once AI is configured', async () => {
     const upsert = vi.fn().mockResolvedValue({});
-    const prisma = {
+    const db = {
       ladderJobProfile: {
         findFirst: vi.fn().mockResolvedValue({
           profile: aiProfile,
@@ -93,7 +93,7 @@ describe('job profile AI cache', () => {
       completeJson,
     };
 
-    await ensureCachedJobProfile(prisma, job, {
+    await ensureCachedJobProfile(db, job, {
       allowAi: true,
       client,
     });

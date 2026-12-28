@@ -1,11 +1,11 @@
 /* eslint-disable no-console */
 import '@/server/shared/load-env';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   probeUnconfiguredSources,
   PROBE_PLATFORMS,
   type ProbePlatform,
-  type ProbePrisma,
+  type ProbeDb,
 } from '@/lib/rmhladder/pipeline/probe-sources';
 
 function parseArgs() {
@@ -42,7 +42,7 @@ function parseArgs() {
 async function main() {
   const { limit, platform } = parseArgs();
 
-  const result = await probeUnconfiguredSources(prisma as unknown as ProbePrisma, {
+  const result = await probeUnconfiguredSources(db as unknown as ProbeDb, {
     limit,
     platforms: platform ? [platform] : undefined,
     log: console.log,
@@ -58,4 +58,4 @@ main()
     console.error(e);
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => db.$disconnect());

@@ -25,7 +25,7 @@
  * returns at once and does its work in the background, and nothing here throws.
  */
 import { createHash } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sendEmail } from '@/lib/email/send.server';
 import { rateLimit } from '@/lib/rate-limit';
 import { redisRateLimit } from '@/lib/redis.server';
@@ -56,7 +56,7 @@ export async function hashResetIdentifier(identifier: string): Promise<string> {
  */
 export async function revokeResetLinks(userId: string, keep?: string): Promise<number> {
   try {
-    const { count } = await prisma.verification.deleteMany({
+    const { count } = await db.verification.deleteMany({
       where: {
         value: userId,
         identifier: {
@@ -77,10 +77,14 @@ export async function revokeResetLinks(userId: string, keep?: string): Promise<n
  * password always may: its address may be unconfirmed only because it was pre-registered by someone
  * else, and the real inbox owner resetting it is exactly the recovery that should work.
  */
-export async function mayReceiveResetLink(user: { id: string; email: string; emailVerified?: boolean }): Promise<boolean> {
+export async function mayReceiveResetLink(user: {
+  id: string;
+  email: string;
+  emailVerified?: boolean;
+}): Promise<boolean> {
   if (isPlaceholderEmail(user.email)) return false;
   if (user.emailVerified) return true;
-  const credential = await prisma.account.findFirst({
+  const credential = await db.account.findFirst({
     where: {
       userId: user.id,
       providerId: CREDENTIAL_PROVIDER_ID,
@@ -134,7 +138,7 @@ export function onResetRequested(
   void (async () => {
     const stored = await hashResetIdentifier(RESET_IDENTIFIER_PREFIX + token);
     if (!(await mayReceiveResetLink(user)) || !(await takeResetAllowance(user.id))) {
-      await prisma.verification.deleteMany({ where: { identifier: stored } });
+      await db.verification.deleteMany({ where: { identifier: stored } });
       return;
     }
     await revokeResetLinks(user.id, stored);

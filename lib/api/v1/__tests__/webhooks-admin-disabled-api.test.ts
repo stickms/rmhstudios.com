@@ -40,8 +40,8 @@ const endpoint = () => ({
   createdAt: new Date('2026-11-01T00:00:00Z'),
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     webhookEndpoint: {
       findUnique: async () => ({ userId: 'owner_1' }),
       // The condition `adminDisabledAt: null` is part of the write, as the route promises.

@@ -9,7 +9,7 @@
 import type { Server, Socket } from 'socket.io';
 import { nanoid } from '@/lib/toolbox/ids';
 import { logger } from './logger';
-import { getPrismaClient } from './prisma-client';
+import { getDb } from './db-client';
 import { statsRecorder } from './stats-recorder';
 import { validated, SeekSchema } from './schemas';
 import { C2S, S2C } from '../../lib/rmhtube/events';
@@ -345,7 +345,7 @@ export class PartyHandler {
     const batch = [...this.heat];
     this.heat.clear();
     try {
-      const prisma = getPrismaClient();
+      const db = getDb();
       // perf: one multi-row upsert per chunk instead of one INSERT per bucket
       // inside a transaction. Map keys are unique `bucket|url` pairs, so no row
       // appears twice in a statement (ON CONFLICT could not handle that); the
@@ -375,7 +375,7 @@ export class PartyHandler {
       const rows = [...merged.values()];
       for (let i = 0; i < rows.length; i += HEAT_FLUSH_CHUNK) {
         const chunk = rows.slice(i, i + HEAT_FLUSH_CHUNK);
-        await prisma.$executeRaw`INSERT INTO "rmhtube_heat_bucket" ("mediaUrl", "bucket", "count")
+        await db.$executeRaw`INSERT INTO "rmhtube_heat_bucket" ("mediaUrl", "bucket", "count")
           SELECT u, b, c FROM unnest(${chunk.map((r) => r.url)}::text[], ${chunk.map((r) => r.bucket)}::int[], ${chunk.map((r) => r.n)}::int[]) AS t(u, b, c)
           ON CONFLICT ("mediaUrl", "bucket") DO UPDATE SET "count" = "rmhtube_heat_bucket"."count" + EXCLUDED."count"`;
       }

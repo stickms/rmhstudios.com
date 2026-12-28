@@ -2,7 +2,7 @@ import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
 import { getTradeInventories, TradeError } from '@/lib/cards/trades.server';
 import { TradeComposer } from '@/components/steam/TradeComposer';
@@ -14,7 +14,7 @@ const fetchComposer = createServerFn({ method: 'GET' })
   .handler(async ({ data: id }) => {
     const session = await getRequestSession();
     if (!session) return { signedOut: true as const };
-    const user = await prisma.user.findUnique({ where: { id }, select: userDisplaySelect });
+    const user = await db.user.findUnique({ where: { id }, select: userDisplaySelect });
     if (!user) throw notFound();
     try {
       const inventories = await getTradeInventories(session.user.id, id);

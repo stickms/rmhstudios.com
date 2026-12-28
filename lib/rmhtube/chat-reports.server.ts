@@ -12,7 +12,7 @@
  * - `pruneRoomChat`: the nightly retention sweep.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { redisPublish } from '@/lib/redis.server';
 import { CHAT_REMOVED_CHANNEL, DELETED_MEMBER_NAME } from '@/lib/rmhtube/events';
 
@@ -34,7 +34,7 @@ const DAY_MS = 86_400_000;
 
 /** The member who wrote a message, with no membership check (the report route's best-effort target lookup). */
 export async function chatMessageAuthor(messageId: string): Promise<string | null> {
-  const row = await prisma.rmhTubeChatMessage.findUnique({ where: { id: messageId }, select: { userId: true } });
+  const row = await db.rmhTubeChatMessage.findUnique({ where: { id: messageId }, select: { userId: true } });
   return row?.userId ?? null;
 }
 
@@ -43,12 +43,12 @@ export async function chatMessageAuthor(messageId: string): Promise<string | nul
  * joined, or the reporter's own message).
  */
 export async function chatReportAuthor(messageId: string, reporterId: string): Promise<string | null> {
-  const message = await prisma.rmhTubeChatMessage.findUnique({
+  const message = await db.rmhTubeChatMessage.findUnique({
     where: { id: messageId },
     select: { userId: true, roomId: true },
   });
   if (!message || message.userId === reporterId) return null;
-  const member = await prisma.rmhTubeRoomMember.findUnique({
+  const member = await db.rmhTubeRoomMember.findUnique({
     where: { roomId_userId: { roomId: message.roomId, userId: reporterId } },
     select: { id: true },
   });
@@ -59,7 +59,7 @@ export async function chatReportAuthor(messageId: string, reporterId: string): P
 export async function chatPreviews(ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (ids.length === 0) return out;
-  const rows = await prisma.rmhTubeChatMessage.findMany({
+  const rows = await db.rmhTubeChatMessage.findMany({
     where: { id: { in: [...ids] } },
     select: { id: true, content: true, createdAt: true, roomId: true, room: { select: { name: true } } },
   });
@@ -79,9 +79,9 @@ export interface ChatTakedown {
 
 /** Delete the message, then tell the hub. Idempotent: a message already gone publishes nothing. */
 export async function takeDownChatMessage(messageId: string): Promise<ChatTakedown> {
-  const row = await prisma.rmhTubeChatMessage.findUnique({ where: { id: messageId }, select: { roomId: true } });
+  const row = await db.rmhTubeChatMessage.findUnique({ where: { id: messageId }, select: { roomId: true } });
   if (!row) return { deleted: false, published: false };
-  await prisma.rmhTubeChatMessage.deleteMany({ where: { id: messageId } });
+  await db.rmhTubeChatMessage.deleteMany({ where: { id: messageId } });
   const published = redisPublish(CHAT_REMOVED_CHANNEL, { roomId: row.roomId, messageId });
   return { deleted: true, published };
 }
@@ -93,7 +93,7 @@ export async function takeDownChatMessage(messageId: string): Promise<ChatTakedo
  */
 export function chatMessageErasureOps(userId: string) {
   return [
-    prisma.rmhTubeChatMessage.updateMany({
+    db.rmhTubeChatMessage.updateMany({
       where: { userId, NOT: { userName: DELETED_CHAT_NAME } },
       data: { userName: DELETED_CHAT_NAME },
     }),
@@ -106,7 +106,7 @@ export function chatMessageErasureOps(userId: string) {
  * (the foreign key's `ON DELETE SET NULL`). Returns the number deleted.
  */
 async function pruneBatch(cutoff: Date, batch: number): Promise<number> {
-  const deleted = await prisma.$executeRaw`
+  const deleted = await db.$executeRaw`
     DELETE FROM "rmhtube_chat_message"
      WHERE "id" IN (
        SELECT ranked."id"

@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   findUser: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { user: { findUnique: mocks.findUser } } }));
+vi.mock('@/lib/db.server', () => ({ db: { user: { findUnique: mocks.findUser } } }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: mocks.rateLimit }));
 vi.mock('@/lib/ai/provider.server', () => ({ isAiConfigured: mocks.isAiConfigured }));
 vi.mock('./qa/followups.server', () => ({ generateFollowups: mocks.generate, schoolExampleQuestions: mocks.examples }));

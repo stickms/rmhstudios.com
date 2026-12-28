@@ -1,5 +1,5 @@
 /**
- * The post-recovery economy hold, bound to a caller's Prisma client.
+ * The post-recovery economy hold, bound to a caller's database client.
  *
  * For 72 hours after a password reset the account cannot move coins to another
  * member (`lib/recovery/hold.server.ts` has the why). The tip, gift and redeem

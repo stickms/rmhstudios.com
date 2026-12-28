@@ -5,7 +5,7 @@
  * object storage. The bookshelf and the reader loaders call these. The bundled static
  * catalog this layer used to merge in has been removed (see lib/library/library.ts).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { LibraryBook } from './library';
 import { mapDocToBook, type LibraryDocRow } from './merge';
 
@@ -40,7 +40,7 @@ const SHELF_SELECT = { ...DOC_SELECT, toc: false } as const;
  * community; we sort by title as a stable default.
  */
 export async function listAllBooks(): Promise<LibraryBook[]> {
-  const docs = await prisma.libraryDocument.findMany({
+  const docs = await db.libraryDocument.findMany({
     where: { hidden: false },
     select: SHELF_SELECT,
     orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
@@ -54,7 +54,7 @@ export async function listAllBooks(): Promise<LibraryBook[]> {
  * admin check.
  */
 export async function listAllBooksForAdmin(): Promise<LibraryBook[]> {
-  const docs = await prisma.libraryDocument.findMany({
+  const docs = await db.libraryDocument.findMany({
     select: DOC_SELECT,
     orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
   });
@@ -63,13 +63,13 @@ export async function listAllBooksForAdmin(): Promise<LibraryBook[]> {
 
 /** Resolve a book by slug. A hidden row resolves to nothing. */
 export async function getBook(slug: string): Promise<LibraryBook | undefined> {
-  const doc = await prisma.libraryDocument.findUnique({ where: { slug }, select: DOC_SELECT });
+  const doc = await db.libraryDocument.findUnique({ where: { slug }, select: DOC_SELECT });
   if (!doc || doc.hidden) return undefined;
   return mapDocToBook(doc as LibraryDocRow);
 }
 
 /** Whether a slug is already taken by an uploaded book (used during upload). */
 export async function uploadSlugExists(slug: string): Promise<boolean> {
-  const existing = await prisma.libraryDocument.findUnique({ where: { slug }, select: { id: true } });
+  const existing = await db.libraryDocument.findUnique({ where: { slug }, select: { id: true } });
   return existing !== null;
 }

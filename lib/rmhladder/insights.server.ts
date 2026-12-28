@@ -5,7 +5,7 @@
  * job, company and any recorded offer) and their status-change events since the
  * start of the range. The numbers are computed by the pure `insights.ts`.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isValidTimeZone } from '@/lib/calendar/tz';
 import { ownerOrCatalogJobWhere } from '@/lib/rmhladder/own-jobs';
 import {
@@ -35,7 +35,7 @@ export async function loadInsights(
   const since = rangeStart(range, now);
 
   const [rows, eventRows, prefs] = await Promise.all([
-    prisma.ladderApplication.findMany({
+    db.ladderApplication.findMany({
       where: {
         userId,
         // Own jobs count in the member's insights; another member's never could.
@@ -72,7 +72,7 @@ export async function loadInsights(
         },
       },
     }),
-    prisma.ladderApplicationEvent.findMany({
+    db.ladderApplicationEvent.findMany({
       where: {
         userId,
         type: 'status_changed',
@@ -95,7 +95,7 @@ export async function loadInsights(
         createdAt: true,
       },
     }),
-    prisma.ladderUserPrefs.findUnique({
+    db.ladderUserPrefs.findUnique({
       where: {
         userId,
       },

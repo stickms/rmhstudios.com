@@ -13,8 +13,8 @@ const h = vi.hoisted(() => ({
   autosaves: [] as Array<{ id: bigint; createdAt: Date }>,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
       const sql = strings.join('?');
       h.queries.push({ sql, values });

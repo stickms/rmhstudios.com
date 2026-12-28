@@ -1,6 +1,6 @@
 /**
  * `GET /api/v1/me/characters`, `/me/characters/{id}`, `/me/parties` and `/me/parties/{id}` (s12-13), driven through the
- * real developer-API wrapper, the real party module and the real rules engines on a stand-in Prisma: the
+ * real developer-API wrapper, the real party module and the real rules engines on a stand-in database: the
  * `read:characters` scope is required, another member's character and a party the owner is not in (or left) are
  * `not_found`, the party view never carries a sheet, `notes` or the invite code, the portrait image is removed from a
  * sheet, summaries equal the site's `partySummary`, pages and cursors, and every response is `private, no-store`.
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf, type TestHandler } from '@/lib/__tests__/api-handlers-of';
 
-/** Loose on purpose: the stand-in Prisma and the JSON bodies are read field by field. */
+/** Loose on purpose: the stand-in database and the JSON bodies are read field by field. */
 type Row = Record<string, ReturnType<typeof JSON.parse>>;
 const h = vi.hoisted(() => ({
   scopes: [] as string[],
@@ -47,8 +47,8 @@ const visible = (p: Row, userId: string) =>
   p.ownerId === userId || h.members.some((m) => m.partyId === p.id && m.userId === userId);
 const chip = (id: string) => ({ id, name: `Name ${id}`, handle: id, image: null });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     // The party gate (`partyAccess`, `hiddenFrom`): nobody is banned or blocked in these tests.
     user: { findUnique: vi.fn(async () => ({ bannedUntil: null })) },
     userBlock: { findFirst: vi.fn(async () => null), findMany: vi.fn(async () => []) },

@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { postInsightsApi } from '@/lib/feed/rmhark-actions.contract';
 
 /**
@@ -11,7 +11,7 @@ import { postInsightsApi } from '@/lib/feed/rmhark-actions.contract';
 export const route = apiRoute('/api/rmharks/$id/insights', {
   GET: implement(postInsightsApi, {}, async ({ params, session }) => {
     const { id } = params;
-    const post = await prisma.rMHark.findUnique({
+    const post = await db.rMHark.findUnique({
       where: { id },
       select: {
         userId: true,
@@ -30,15 +30,15 @@ export const route = apiRoute('/api/rmharks/$id/insights', {
 
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const [bookmarks, unlockAgg, recentLikes] = await Promise.all([
-      prisma.savedItem.count({ where: { entityType: 'rmhark', entityId: id } }),
+      db.savedItem.count({ where: { entityType: 'rmhark', entityId: id } }),
       post.unlockPrice
-        ? prisma.postUnlock.aggregate({
+        ? db.postUnlock.aggregate({
             where: { rmheetId: id },
             _count: { _all: true },
             _sum: { pricePaid: true },
           })
         : Promise.resolve(null),
-      prisma.rMHarkLike.findMany({
+      db.rMHarkLike.findMany({
         where: { rmheetId: id, createdAt: { gte: sevenDaysAgo } },
         select: { createdAt: true },
       }),

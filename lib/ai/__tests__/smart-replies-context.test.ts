@@ -36,8 +36,8 @@ vi.mock('@/lib/ai/text.server', () => ({
     return ['ok'];
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chat: {
       // The nested `messages` relation answered the way the database would: filtered by its `where`, newest first.
       findFirst: async (args: { select: { messages: { where?: Row; take: number } } }) => {

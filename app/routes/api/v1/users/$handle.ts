@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { serializeAuthor, apiAuthorSelect } from '@/lib/api/serializers.server';
 import { levelInfo } from '@/lib/xp/levels';
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/api/v1/users/$handle')({
           request,
           async ({ userId, json, error }) => {
             const handle = params.handle.replace(/^@/, '');
-            const user = await prisma.user.findUnique({
+            const user = await db.user.findUnique({
               where: { handle },
               select: {
                 ...apiAuthorSelect,
@@ -40,9 +40,9 @@ export const Route = createFileRoute('/api/v1/users/$handle')({
             }
 
             const [followers, following, posts] = await Promise.all([
-              prisma.follow.count({ where: { followingId: user.id } }),
-              prisma.follow.count({ where: { followerId: user.id } }),
-              prisma.rMHark.count({ where: { userId: user.id, deletedAt: null, audience: 'PUBLIC' } }),
+              db.follow.count({ where: { followingId: user.id } }),
+              db.follow.count({ where: { followerId: user.id } }),
+              db.rMHark.count({ where: { userId: user.id, deletedAt: null, audience: 'PUBLIC' } }),
             ]);
 
             const author = serializeAuthor(user);

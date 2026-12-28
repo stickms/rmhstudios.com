@@ -22,8 +22,8 @@ import { describe, it, expect, vi } from 'vitest';
 // A bare `{}` made every model access throw a TypeError, which surfaced as an
 // UNHANDLED REJECTION rather than the clean tool error the tests assert on.
 // Stub the reads the tools actually make so a failure is a value, not a crash.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     userProfile: {
       findUnique: async () => null,
     },
@@ -226,7 +226,7 @@ describe('runTool — validation before dispatch', () => {
     // not throw — it should look like a call with no arguments.
     for (const raw of [null, undefined, 'string', 42, []]) {
       const outcome = await runTool('get_my_progress', raw, CTX);
-      // `get_my_progress` reaches a stubbed Prisma and fails; the point is that
+      // `get_my_progress` reaches a stubbed the database and fails; the point is that
       // it got as far as dispatch rather than throwing during parsing.
       expect(['result', 'error']).toContain(outcome.kind);
     }

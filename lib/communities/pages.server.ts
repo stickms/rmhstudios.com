@@ -12,7 +12,7 @@
  * never destroys history, so a bad revert is as recoverable as bad vandalism.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { pageAccess, type PageAccess, type WriteRefusal } from '@/lib/communities/page-access.server';
@@ -102,11 +102,11 @@ export async function getEditorStanding(
 
   const now = new Date();
   const [member, activeStrikes] = await Promise.all([
-    prisma.communityMember.findUnique({
+    db.communityMember.findUnique({
       where: { communityId_userId: { communityId, userId } },
       select: { role: true, joinedAt: true },
     }),
-    prisma.userStrike.count({
+    db.userStrike.count({
       where: { userId, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
     }),
   ]);
@@ -183,7 +183,7 @@ function toDTO(
  */
 export async function listCommunityPages(access: PageAccess): Promise<CommunityPageSummary[]> {
   if (!access.read) return [];
-  const rows = await prisma.communityPage.findMany({
+  const rows = await db.communityPage.findMany({
     where: { communityId: access.communityId },
     orderBy: [{ pinned: 'desc' }, { updatedAt: 'desc' }],
     select: { id: true, slug: true, title: true, pinned: true, updatedAt: true },
@@ -199,7 +199,7 @@ export async function getCommunityPage(
   isSiteAdmin = false,
 ): Promise<CommunityPageDTO | null> {
   if (!access.read) return null;
-  const row = await prisma.communityPage.findUnique({
+  const row = await db.communityPage.findUnique({
     where: { communityId_slug: { communityId: access.communityId, slug } },
   });
   if (!row) return null;
@@ -210,9 +210,9 @@ export async function getCommunityPage(
 /** One page's history, newest edit first. `null` when the page is not in the community the access is for. */
 export async function listRevisions(pageId: string, access: PageAccess, limit = 50): Promise<RevisionDTO[] | null> {
   if (!access.read) return null;
-  const page = await prisma.communityPage.findUnique({ where: { id: pageId }, select: { communityId: true } });
+  const page = await db.communityPage.findUnique({ where: { id: pageId }, select: { communityId: true } });
   if (!page || page.communityId !== access.communityId) return null;
-  const rows = await prisma.communityPageRevision.findMany({
+  const rows = await db.communityPageRevision.findMany({
     where: { pageId },
     orderBy: { createdAt: 'desc' },
     take: Math.min(Math.max(limit, 1), 100),
@@ -222,7 +222,7 @@ export async function listRevisions(pageId: string, access: PageAccess, limit = 
     const editor = row.editor ? resolveUser(row.editor) : null;
     return {
       // `CommunityPageRevision.id` is a BigInt and `JSON.stringify` throws on
-      // one — a 500 on the read path that no mocked-Prisma test would catch.
+      // one — a 500 on the read path that no mocked-the database test would catch.
       id: row.id.toString(),
       body: row.body,
       summary: row.summary,
@@ -274,13 +274,13 @@ export async function createCommunityPage(
   const slug = (input.slug ? slugifyPageTitle(input.slug) : slugifyPageTitle(title)).slice(0, MAX_PAGE_SLUG);
   const editPolicy = input.editPolicy && isEditPolicy(input.editPolicy) ? input.editPolicy : 'mods';
 
-  const existing = await prisma.communityPage.findUnique({
+  const existing = await db.communityPage.findUnique({
     where: { communityId_slug: { communityId, slug } },
     select: { id: true },
   });
   if (existing) throw new CommunityPageError('A page with that slug already exists', 'CONFLICT');
 
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     const created = await tx.communityPage.create({
       data: { communityId, slug, title, body, editPolicy, pinned: !!input.pinned },
     });
@@ -330,7 +330,7 @@ export async function updateCommunityPage(
   },
   isSiteAdmin = false,
 ): Promise<CommunityPageDTO> {
-  const page = await prisma.communityPage.findUnique({ where: { id: pageId } });
+  const page = await db.communityPage.findUnique({ where: { id: pageId } });
   if (!page) throw new CommunityPageError('Page not found', 'NOT_FOUND');
 
   const access = await pageAccess(page.communityId, userId, isSiteAdmin);
@@ -356,7 +356,7 @@ export async function updateCommunityPage(
   const nextPinned = input.pinned === undefined ? page.pinned : input.pinned;
   const settingsChanged = nextPolicy !== policy || nextPinned !== page.pinned;
 
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     const claimed = await tx.communityPage.updateMany({
       where: { id: pageId, updatedAt: base },
       data: { title: nextTitle, body: nextBody, editPolicy: nextPolicy, pinned: nextPinned },
@@ -403,7 +403,7 @@ export async function rollbackCommunityPage(
   baseUpdatedAt: string,
   isSiteAdmin = false,
 ): Promise<CommunityPageDTO> {
-  const page = await prisma.communityPage.findUnique({ where: { id: pageId } });
+  const page = await db.communityPage.findUnique({ where: { id: pageId } });
   if (!page) throw new CommunityPageError('Page not found', 'NOT_FOUND');
 
   const access = await pageAccess(page.communityId, userId, isSiteAdmin);
@@ -420,7 +420,7 @@ export async function rollbackCommunityPage(
     throw new CommunityPageError('Revision not found', 'NOT_FOUND');
   }
 
-  const revision = await prisma.communityPageRevision.findUnique({ where: { id: revisionKey } });
+  const revision = await db.communityPageRevision.findUnique({ where: { id: revisionKey } });
   if (!revision || revision.pageId !== pageId) {
     throw new CommunityPageError('Revision not found', 'NOT_FOUND');
   }
@@ -428,7 +428,7 @@ export async function rollbackCommunityPage(
   const base = new Date(baseUpdatedAt);
   if (Number.isNaN(base.getTime())) throw new CommunityPageError('Invalid version', 'INVALID');
 
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     const claimed = await tx.communityPage.updateMany({
       where: { id: pageId, updatedAt: base },
       data: { body: revision.body },
@@ -458,7 +458,7 @@ export async function rollbackCommunityPage(
 
 /** Delete a page. Moderators only — history goes with it via the FK cascade; the mod-log row stays. */
 export async function deleteCommunityPage(userId: string, pageId: string, isSiteAdmin = false): Promise<void> {
-  const page = await prisma.communityPage.findUnique({
+  const page = await db.communityPage.findUnique({
     where: { id: pageId },
     select: { id: true, communityId: true, slug: true },
   });
@@ -470,7 +470,7 @@ export async function deleteCommunityPage(userId: string, pageId: string, isSite
   if (!standing.isSiteAdmin && !isModerator(standing.role)) {
     throw new CommunityPageError('Only moderators can delete pages', 'FORBIDDEN');
   }
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await tx.communityPage.delete({ where: { id: pageId } });
     await logModAction(tx, {
       communityId: page.communityId,

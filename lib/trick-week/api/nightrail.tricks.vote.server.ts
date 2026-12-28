@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { voteNightrailTrickApi } from '@/lib/trick-week/nightrail-tricks.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { voteTrickSchema, weekKey } from '@/lib/trick-week/trick-week';
 
 /**
@@ -14,7 +14,7 @@ export const route = apiRoute('/api/nightrail/tricks/vote', {
     { rateLimit: 'write', body: voteTrickSchema },
     async ({ userId, body }) => {
       const week = weekKey();
-      const trick = await prisma.nightrailTrick.findUnique({
+      const trick = await db.nightrailTrick.findUnique({
         where: { id: body.trickId },
         select: { week: true, authorId: true },
       });
@@ -22,7 +22,7 @@ export const route = apiRoute('/api/nightrail/tricks/vote', {
       if (trick.week !== week) return Response.json({ error: 'week-closed' }, { status: 409 });
       if (trick.authorId === userId) return Response.json({ error: 'own-trick' }, { status: 403 });
 
-      const myVoteTrickId = await prisma.$transaction(async (tx) => {
+      const myVoteTrickId = await db.$transaction(async (tx) => {
         const prev = await tx.nightrailTrickVote.findUnique({
           where: { week_userId: { week, userId } },
           select: { trickId: true },

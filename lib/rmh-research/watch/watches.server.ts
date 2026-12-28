@@ -3,7 +3,7 @@
  * by (member, id) or (member, picks), which is the ownership check. Naming the picks costs nothing: each is a single
  * OpenAlex record, free and kept a week (`pickInfo`).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { parsePicks } from '../cosci/topic';
 import { pickInfo } from '../scholar/topics.server';
 import type { WatchView } from '../watches.contract';
@@ -33,7 +33,7 @@ function view(r: Row): WatchView {
 }
 
 export async function listWatches(userId: string): Promise<WatchView[]> {
-  const rows = await prisma.researchWatch.findMany({
+  const rows = await db.researchWatch.findMany({
     where: { userId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: WATCH_LIMIT,
@@ -53,13 +53,13 @@ export async function addWatch(userId: string, pick: string): Promise<AddResult>
   if (!refs || refs.length === 0) return { ok: false, reason: 'invalid' };
   const key = watchKey(refs);
 
-  const existing = await prisma.researchWatch.findUnique({ where: { userId_picks: { userId, picks: key } }, select: VIEW_SELECT });
+  const existing = await db.researchWatch.findUnique({ where: { userId_picks: { userId, picks: key } }, select: VIEW_SELECT });
   if (existing) {
     if (existing.email) return { ok: true, watch: view(existing) };
-    const on = await prisma.researchWatch.update({ where: { id: existing.id }, data: { email: true }, select: VIEW_SELECT });
+    const on = await db.researchWatch.update({ where: { id: existing.id }, data: { email: true }, select: VIEW_SELECT });
     return { ok: true, watch: view(on) };
   }
-  if ((await prisma.researchWatch.count({ where: { userId } })) >= WATCH_LIMIT) return { ok: false, reason: 'limit' };
+  if ((await db.researchWatch.count({ where: { userId } })) >= WATCH_LIMIT) return { ok: false, reason: 'limit' };
 
   const named = await Promise.all(refs.map((r) => pickInfo(r)));
   if (named.some((n) => n == null)) return { ok: false, reason: 'not-found' };
@@ -70,7 +70,7 @@ export async function addWatch(userId: string, pick: string): Promise<AddResult>
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   // A second request for the same set, racing this one, lands on the unique index and returns that row.
-  const row = await prisma.researchWatch.upsert({
+  const row = await db.researchWatch.upsert({
     where: { userId_picks: { userId, picks: key } },
     create: { userId, picks: key, names: names as unknown as object },
     update: { email: true },
@@ -80,14 +80,14 @@ export async function addWatch(userId: string, pick: string): Promise<AddResult>
 }
 
 export async function setWatchEmail(userId: string, id: string, email: boolean): Promise<WatchView | null> {
-  const res = await prisma.researchWatch.updateMany({ where: { id, userId }, data: { email } });
+  const res = await db.researchWatch.updateMany({ where: { id, userId }, data: { email } });
   if (res.count === 0) return null;
-  const row = await prisma.researchWatch.findFirst({ where: { id, userId }, select: VIEW_SELECT });
+  const row = await db.researchWatch.findFirst({ where: { id, userId }, select: VIEW_SELECT });
   return row ? view(row) : null;
 }
 
 export async function removeWatch(userId: string, id: string): Promise<boolean> {
-  const res = await prisma.researchWatch.deleteMany({ where: { id, userId } });
+  const res = await db.researchWatch.deleteMany({ where: { id, userId } });
   return res.count > 0;
 }
 
@@ -103,7 +103,7 @@ export interface WatchExportRow {
 
 /** The account export: what the member watches, whether the email is on, and what it sent. No row ids, no user id. */
 export async function exportWatchesForAccount(userId: string): Promise<WatchExportRow[]> {
-  const rows = await prisma.researchWatch.findMany({
+  const rows = await db.researchWatch.findMany({
     where: { userId },
     take: WATCH_LIMIT,
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],

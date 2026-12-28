@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Moderation queue triage (s03-20): who may decide, that a decision touches only open reports and skips one decided
  * meanwhile, the caps, the bulk takedown refusal, the once-only reporter notification, and that the single-report
- * endpoint behaves as it did. Prisma is a small in-memory stand-in; nothing here touches a database.
+ * endpoint behaves as it did. The database is a small in-memory stand-in; nothing here touches a database.
  */
 
 type Status = 'PENDING' | 'REVIEWING' | 'RESOLVED' | 'DISMISSED';
@@ -87,7 +87,7 @@ const matches = (r: Row, w: Where) => {
   return true;
 };
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const contentReport = {
     findMany: vi.fn(async (args: { where: Where; take?: number }) =>
       h.rows
@@ -104,7 +104,7 @@ vi.mock('@/lib/prisma.server', () => {
         })),
     ),
     updateMany: vi.fn(async (args: { where: Where; data: Partial<Row> }) => {
-      // A real PrismaPromise runs when the transaction does: another moderator can win in between.
+      // A real DbPromise runs when the transaction does: another moderator can win in between.
       const race = h.beforeClaim;
       h.beforeClaim = null;
       race?.();
@@ -151,7 +151,7 @@ vi.mock('@/lib/prisma.server', () => {
     }),
   };
   return {
-    prisma: {
+    db: {
       contentReport,
       // s03-04: the queue reads the reported members' moderator-note counts.
       moderatorNote: {

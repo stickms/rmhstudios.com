@@ -16,7 +16,7 @@ import '@/server/shared/load-env';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { renderCensusMarkdown, summarizeCensus } from '@/lib/admin/census';
 import { findCensusBaseline, takeCensus } from '@/lib/admin/census.server';
 
@@ -56,4 +56,4 @@ main()
     console.error(err);
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => db.$disconnect());

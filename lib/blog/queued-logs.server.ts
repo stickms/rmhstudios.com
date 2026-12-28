@@ -5,7 +5,7 @@
  * worker is a no-op.
  */
 import { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { saveRevision } from '@/lib/blog/publication.server';
 import { QUEUED_LOGS, type QueuedLog } from '@/lib/blog/queued-logs';
 
@@ -23,7 +23,7 @@ export async function createQueuedLogs(
   if (active.length === 0) return [];
 
   // bounded: one row per queued entry still in its window, a handful
-  const existing = await prisma.blogPost.findMany({
+  const existing = await db.blogPost.findMany({
     where: { slug: { in: active.map((log) => log.slug) } },
     select: { slug: true },
   });
@@ -34,7 +34,7 @@ export async function createQueuedLogs(
     if (have.has(log.slug)) continue;
     const { slug, title, description, content } = log;
     try {
-      await prisma.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         const row = await tx.blogPost.create({
           data: {
             slug,

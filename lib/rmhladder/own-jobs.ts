@@ -1,5 +1,5 @@
 /**
- * RMHLadder own jobs (sprint 13, feature 08) — the pure, client-safe half. No Prisma, no zod (the schema sits beside
+ * RMHLadder own jobs (sprint 13, feature 08) — the pure, client-safe half. No database, no zod (the schema sits beside
  * this file in `own-jobs-schema.ts`, so a route that only needs the fragments below never ships zod).
  *
  * A member's own job is a `LadderJob` with an `ownerId` and its company a `LadderCompany` with an `ownerId`; the shared
@@ -192,8 +192,8 @@ export class JobNotFoundError extends Error {
   }
 }
 
-/** The structural slice of Prisma the guard needs (tests inject a fake; actions.ts passes its own client). */
-export interface JobUsablePrisma {
+/** The structural slice of the database the guard needs (tests inject a fake; actions.ts passes its own client). */
+export interface JobUsableDb {
   ladderJob: {
     findUnique(args: { where: { id: string }; select: { ownerId: true } }): Promise<{ ownerId?: string | null } | null>;
   };
@@ -204,8 +204,8 @@ export interface JobUsablePrisma {
  * first. A usable job is a catalogue job or an own job of this member; anything else, another member's own job
  * included, throws {@link JobNotFoundError}, so a guessed id answers exactly as a missing one does.
  */
-export async function assertJobUsable(prisma: JobUsablePrisma, userId: string, jobId: string): Promise<void> {
-  const row = await prisma.ladderJob.findUnique({ where: { id: jobId }, select: { ownerId: true } });
+export async function assertJobUsable(db: JobUsableDb, userId: string, jobId: string): Promise<void> {
+  const row = await db.ladderJob.findUnique({ where: { id: jobId }, select: { ownerId: true } });
   if (!row || (row.ownerId && row.ownerId !== userId)) throw new JobNotFoundError();
 }
 

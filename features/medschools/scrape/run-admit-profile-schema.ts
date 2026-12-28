@@ -12,13 +12,13 @@ import { parseProfileFields } from './adapters/admit/profile-fields';
 import type { ProfileIntrospection } from './adapters/admit/introspect';
 import type { PoliteHost } from './http';
 import { brief, closeStaleRuns } from './run-support';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export const ADMIT_PROFILE_SCHEMA_JOB = 'admit-profile-schema';
 
 /** True until one run of the job finished OK: the worker queues it at start while owed (and capture needs the list). */
-export async function admitProfileSchemaOwed(prisma: MedPrisma): Promise<boolean> {
-  const rows = await prisma.medSourceRun.findMany({ where: { source: 'ADMIT', job: ADMIT_PROFILE_SCHEMA_JOB } });
+export async function admitProfileSchemaOwed(db: MedDb): Promise<boolean> {
+  const rows = await db.medSourceRun.findMany({ where: { source: 'ADMIT', job: ADMIT_PROFILE_SCHEMA_JOB } });
   return !rows.some((r) => r.status === 'OK');
 }
 
@@ -27,8 +27,8 @@ export async function admitProfileSchemaOwed(prisma: MedPrisma): Promise<boolean
  * scalar or enum fields that are not identifying and not a sensitive category), re-checked against the identifier rules
  * here so a tampered row cannot widen the query. Empty until a run succeeded.
  */
-export async function loadAutoProfileFields(prisma: MedPrisma): Promise<string[]> {
-  const rows = (await prisma.medSourceRun.findMany({
+export async function loadAutoProfileFields(db: MedDb): Promise<string[]> {
+  const rows = (await db.medSourceRun.findMany({
     where: { source: 'ADMIT', job: ADMIT_PROFILE_SCHEMA_JOB, status: 'OK' },
   })) as Array<{ startedAt?: Date | string | null; stats?: unknown }>;
   const newest = [...rows].sort(
@@ -48,7 +48,7 @@ export async function loadAutoProfileFields(prisma: MedPrisma): Promise<string[]
 }
 
 export interface AdmitProfileSchemaDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: PoliteHost;
   shouldStop(): boolean;
   log: Logger;
@@ -68,7 +68,7 @@ export async function runAdmitProfileSchema(
   deps: AdmitProfileSchemaDeps,
   opts: { trigger: 'MANUAL' | 'BOOTSTRAP' },
 ): Promise<AdmitProfileSchemaSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const summary: AdmitProfileSchemaSummary = {
     runId: '',
@@ -78,10 +78,10 @@ export async function runAdmitProfileSchema(
     configurable: 0,
     requests: 0,
   };
-  await closeStaleRuns(prisma, 'ADMIT', ADMIT_PROFILE_SCHEMA_JOB, now, log);
+  await closeStaleRuns(db, 'ADMIT', ADMIT_PROFILE_SCHEMA_JOB, now, log);
   let run: { id: string };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: {
         source: 'ADMIT',
         job: ADMIT_PROFILE_SCHEMA_JOB,
@@ -114,7 +114,7 @@ export async function runAdmitProfileSchema(
     summary.configurable = found.fields.filter((f) => f.keep).length;
   }
   try {
-    await prisma.medSourceRun.update({
+    await db.medSourceRun.update({
       where: { id: run.id },
       data: {
         status: summary.status,

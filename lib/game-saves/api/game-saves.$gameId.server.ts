@@ -14,7 +14,7 @@
  */
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isSharedSaveGame, MAX_SAVE_BYTES } from '@/lib/game-saves/registry';
 import { deleteSave, snapshotIfDue } from '@/lib/game-saves/snapshots.server';
 import { expectedUpdatedAt as expectedUpdatedAtSchema } from '@/lib/game-saves/saves-schema';
@@ -35,7 +35,7 @@ export const route = apiRoute('/api/game-saves/$gameId', {
     const gameId = params.gameId;
     if (!isSharedSaveGame(gameId)) return UNKNOWN();
 
-    const save = await prisma.gameSave.findUnique({
+    const save = await db.gameSave.findUnique({
       where: { userId_gameId: { userId, gameId } },
     });
 
@@ -81,7 +81,7 @@ export const route = apiRoute('/api/game-saves/$gameId', {
       if (expected === undefined) {
         // One transaction, so the old blob is never gone before its copy exists. Most saves add no insert: a copy is
         // kept only when the newest snapshot is six hours old or more (`snapshotIfDue`).
-        const save = await prisma.$transaction(async (tx) => {
+        const save = await db.$transaction(async (tx) => {
           await snapshotIfDue(tx, userId, gameId);
           return tx.gameSave.upsert({
             where: { userId_gameId: { userId, gameId } },
@@ -99,7 +99,7 @@ export const route = apiRoute('/api/game-saves/$gameId', {
       // the whole transaction back, so the snapshot taken first is not kept either.
       const expectedAt = expected === null ? null : new Date(expected);
       try {
-        const updatedAt = await prisma.$transaction(async (tx) => {
+        const updatedAt = await db.$transaction(async (tx) => {
           const current = await tx.gameSave.findUnique({
             where: { userId_gameId: { userId, gameId } },
             select: { updatedAt: true },
@@ -124,7 +124,7 @@ export const route = apiRoute('/api/game-saves/$gameId', {
         return Response.json({ success: true, updatedAt });
       } catch (error) {
         if (!(error instanceof SaveChangedElsewhere) && !isUniqueViolation(error)) throw error;
-        const now = await prisma.gameSave.findUnique({
+        const now = await db.gameSave.findUnique({
           where: { userId_gameId: { userId, gameId } },
           select: { updatedAt: true },
         });

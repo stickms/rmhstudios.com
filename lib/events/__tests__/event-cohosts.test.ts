@@ -28,7 +28,7 @@ const h = vi.hoisted(() => ({
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const where = (row: Cohost, w: Record<string, unknown>): boolean => {
     for (const [k, v] of Object.entries(w)) {
       if (k === 'OR') {
@@ -161,7 +161,7 @@ vi.mock('@/lib/prisma.server', () => {
       }
     },
   };
-  return { prisma: db };
+  return { db };
 });
 vi.mock('@/lib/jobs/boss.server', () => ({ getBoss: async () => null }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: h.notify }));

@@ -11,7 +11,7 @@
  * read)`, so two tabs beating at the same instant are credited once.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isTrackableTitle } from '@/lib/games/route-match';
 import { resolveUserDisplay, userDisplaySelect } from '@/lib/user-display';
 import { creditSeconds } from '@/lib/playtime/credit';
@@ -45,7 +45,7 @@ export async function recordHeartbeat(
   const dayKey = { userId_gameId_day: { userId, gameId, day } };
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       // One clock per user, not per title: this user's beats run one at a time
       // (`pg_advisory_xact_lock` is held to the end of the transaction), and the
       // gap is measured from their latest accepted beat on ANY title. Otherwise two
@@ -110,7 +110,7 @@ async function recentSeconds(
 ): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (userIds.length === 0) return out;
-  const rows = await prisma.gamePlaytimeDay.findMany({
+  const rows = await db.gamePlaytimeDay.findMany({
     where: {
       userId: userIds.length === 1 ? userIds[0] : { in: userIds },
       gameId,
@@ -132,7 +132,7 @@ export async function getActivity(
   now: Date = new Date(),
 ): Promise<PlaytimeActivity> {
   const [row, recent] = await Promise.all([
-    prisma.gamePlaytime.findUnique({
+    db.gamePlaytime.findUnique({
       where: { userId_gameId: { userId, gameId } },
       select: { totalSeconds: true, lastPlayedAt: true },
     }),
@@ -174,7 +174,7 @@ async function visiblePlayers(
   const ids = candidates.map((c) => c.userId);
   const [followRows, recent] = await Promise.all([
     ids.length
-      ? prisma.follow.findMany({
+      ? db.follow.findMany({
           where: { followerId: viewerId, followingId: { in: ids } },
           select: { followingId: true },
         })
@@ -211,7 +211,7 @@ export async function listFriendsWhoPlay(
 ): Promise<PlayerView[]> {
   if (!viewerId) return [];
   const blocked = (await getBlockedAuthorIds(viewerId)).filter((id) => id !== viewerId);
-  const candidates = await prisma.gamePlaytime.findMany({
+  const candidates = await db.gamePlaytime.findMany({
     where: {
       gameId,
       ...(blocked.length ? { userId: { notIn: blocked } } : {}),
@@ -244,7 +244,7 @@ export async function listTopPlayers(
   if (!viewerId) return [];
   const [hidden, blocked] = await Promise.all([leaderboardHiddenUserIds(), getBlockedAuthorIds(viewerId)]);
   const excluded = [...new Set([...hidden, ...blocked])].filter((id) => id !== viewerId);
-  const candidates = await prisma.gamePlaytime.findMany({
+  const candidates = await db.gamePlaytime.findMany({
     where: {
       gameId,
       OR: [
@@ -279,7 +279,7 @@ export async function listTopPlayers(
 
 /** Catalog ids the user played most recently, newest first. */
 export async function listRecentGameIds(userId: string, limit = 10): Promise<string[]> {
-  const rows = await prisma.gamePlaytime.findMany({
+  const rows = await db.gamePlaytime.findMany({
     where: { userId },
     orderBy: { lastPlayedAt: 'desc' },
     take: limit,
@@ -291,7 +291,7 @@ export async function listRecentGameIds(userId: string, limit = 10): Promise<str
 export async function getPlaytimeSettings(
   userId: string,
 ): Promise<{ playtimePrivacy: PlaytimePrivacy; noticeDismissed: boolean }> {
-  const u = await prisma.user.findUnique({
+  const u = await db.user.findUnique({
     where: { id: userId },
     select: { playtimePrivacy: true, playtimeNoticeDismissedAt: true },
   });
@@ -302,11 +302,11 @@ export async function getPlaytimeSettings(
 }
 
 export async function setPlaytimePrivacy(userId: string, value: PlaytimePrivacy): Promise<void> {
-  await prisma.user.update({ where: { id: userId }, data: { playtimePrivacy: value } });
+  await db.user.update({ where: { id: userId }, data: { playtimePrivacy: value } });
 }
 
 export async function dismissPlaytimeNotice(userId: string): Promise<void> {
-  await prisma.user.update({
+  await db.user.update({
     where: { id: userId },
     data: { playtimeNoticeDismissedAt: new Date() },
   });

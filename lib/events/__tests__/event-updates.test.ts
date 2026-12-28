@@ -45,7 +45,7 @@ const h = vi.hoisted(() => {
   return state;
 });
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const p = {
     event: { findUnique: vi.fn(async () => h.event) },
     eventUpdate: {
@@ -112,10 +112,10 @@ const prismaMock = vi.hoisted(() => {
   return p;
 });
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   // The durable run (s08-05): the in-memory fake lives in lib/fanout/__tests__.
   const { createFanoutRunFake } = await import('@/lib/fanout/__tests__/fake-fanout-run');
-  return { prisma: { ...prismaMock, fanoutRun: createFanoutRunFake(h.fanoutRuns as never).fanoutRun } };
+  return { db: { ...dbMock, fanoutRun: createFanoutRunFake(h.fanoutRuns as never).fanoutRun } };
 });
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: vi.fn(async (_tx: unknown, key: string) => {
@@ -382,7 +382,11 @@ describe('recipients and the fan-out', () => {
     const original = vi.mocked(createNotification).getMockImplementation();
     vi.mocked(createNotification).mockImplementation(async (a: CreateNotificationInput) => {
       if (++calls === 251) throw new Error('killed');
-      h.notified.push({ userId: a.userId, preview: noticeFallbackText(a.preview) ?? '', entityType: a.entityType ?? '' });
+      h.notified.push({
+        userId: a.userId,
+        preview: noticeFallbackText(a.preview) ?? '',
+        entityType: a.entityType ?? '',
+      });
       h.stored.push({
         userId: a.userId,
         type: 'SYSTEM',

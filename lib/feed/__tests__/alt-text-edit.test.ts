@@ -1,7 +1,7 @@
 /**
  * Describe images after posting (sprint 05 #16): the author edits, nobody else does, a deleted or locked post is
  * refused, a list of the wrong length is a 400, nothing is recorded as an edit, and the settings list holds exactly the
- * caller's own posts that still have an undescribed image, in pages. Prisma is an in-memory fake; nothing here touches
+ * caller's own posts that still have an undescribed image, in pages. The database is an in-memory fake; nothing here touches
  * a database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,8 +48,8 @@ vi.mock('@/lib/rate-limit.server', () => ({
 vi.mock('@/lib/feed/map-feed-item.server', () => ({
   isLocked: () => h.locked,
 }));
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     rMHark: {
       findUnique: vi.fn(
         async ({
@@ -172,8 +172,8 @@ vi.mock('@/lib/prisma.server', () => {
     }),
   };
   return {
-    prisma,
-    default: prisma,
+    db,
+    default: db,
   };
 });
 
@@ -300,8 +300,8 @@ describe('PUT /api/rmharks/$id/alt-text', () => {
     p.imageUrls = [...original, 'https://x/new.png'];
     p.imageAlts = [];
     // A write whose CAS names the old image list matches nothing.
-    const { prisma } = await import('@/lib/prisma.server');
-    const out = await (prisma as any).rMHark.updateMany({
+    const { db } = await import('@/lib/db.server');
+    const out = await (db as any).rMHark.updateMany({
       where: { id: p.id, userId: p.userId, deletedAt: null, imageUrls: { equals: original } },
       data: { imageAlts: ['z', 'z'] },
     });

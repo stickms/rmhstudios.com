@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** An in-memory slice of Prisma; `$executeRaw` (the advisory lock) really serialises per key. */
+/** An in-memory slice of the database; `$executeRaw` (the advisory lock) really serialises per key. */
 interface DayRow {
   userId: string;
   day: string;
@@ -8,7 +8,7 @@ interface DayRow {
   docKey: string;
   seconds: number;
 }
-const db = vi.hoisted(() => ({
+const client = vi.hoisted(() => ({
   prefs: new Map<
     string,
     {
@@ -35,7 +35,7 @@ vi.mock('@/lib/library/library.server', () => ({
   ),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const match = (r: DayRow, where: Record<string, unknown>): boolean =>
     Object.entries(where).every(([k, v]) => {
       const val = r[k as keyof DayRow];
@@ -54,7 +54,7 @@ vi.mock('@/lib/prisma.server', () => {
       await Promise.resolve();
       return {
         _sum: {
-          seconds: db.rows.filter((r) => match(r, where)).reduce((n, r) => n + r.seconds, 0),
+          seconds: client.rows.filter((r) => match(r, where)).reduce((n, r) => n + r.seconds, 0),
         },
       };
     },
@@ -74,12 +74,12 @@ vi.mock('@/lib/prisma.server', () => {
       };
     }) => {
       const k = where.userId_day_docKind_docKey;
-      const row = db.rows.find(
+      const row = client.rows.find(
         (r) => r.userId === k.userId && r.day === k.day && r.docKind === k.docKind && r.docKey === k.docKey,
       );
       if (row) row.seconds += update.seconds.increment;
       else
-        db.rows.push({
+        client.rows.push({
           ...create,
         });
     },
@@ -93,7 +93,7 @@ vi.mock('@/lib/prisma.server', () => {
       take?: number;
     }) => {
       const groups = new Map<string, Record<string, unknown>>();
-      for (const r of db.rows.filter((x) => match(x, where))) {
+      for (const r of client.rows.filter((x) => match(x, where))) {
         const key = by.map((b) => r[b]).join('|');
         const g = groups.get(key) ?? {
           ...Object.fromEntries(by.map((b) => [b, r[b]])),
@@ -124,9 +124,9 @@ vi.mock('@/lib/prisma.server', () => {
       return take ? out.slice(0, take) : out;
     },
     deleteMany: async ({ where }: { where: Record<string, unknown> }) => {
-      db.rows = db.rows.filter((r) => !match(r, where));
+      client.rows = client.rows.filter((r) => !match(r, where));
     },
-    findMany: async ({ where }: { where: Record<string, unknown> }) => db.rows.filter((r) => match(r, where)),
+    findMany: async ({ where }: { where: Record<string, unknown> }) => client.rows.filter((r) => match(r, where)),
   };
   const readingPrefs = {
     findUnique: async ({
@@ -135,7 +135,7 @@ vi.mock('@/lib/prisma.server', () => {
       where: {
         userId: string;
       };
-    }) => db.prefs.get(where.userId) ?? null,
+    }) => client.prefs.get(where.userId) ?? null,
     upsert: async ({
       where,
       create,
@@ -153,8 +153,8 @@ vi.mock('@/lib/prisma.server', () => {
         weeklyMinutesTarget?: number | null;
       };
     }) => {
-      const cur = db.prefs.get(where.userId);
-      db.prefs.set(where.userId, {
+      const cur = client.prefs.get(where.userId);
+      client.prefs.set(where.userId, {
         trackTime: false,
         weeklyMinutesTarget: null,
         ...(cur ?? create),
@@ -162,7 +162,7 @@ vi.mock('@/lib/prisma.server', () => {
       });
     },
   };
-  const prisma = {
+  const db = {
     readingTimeDay,
     readingPrefs,
     blogPost: {
@@ -182,10 +182,10 @@ vi.mock('@/lib/prisma.server', () => {
       const tx = {
         readingTimeDay,
         $executeRaw: async (_s: TemplateStringsArray, key: string) => {
-          const prev = db.locks.get(key);
-          db.locks.set(key, done);
+          const prev = client.locks.get(key);
+          client.locks.set(key, done);
           if (prev) {
-            db.lockWaits++;
+            client.lockWaits++;
             await prev;
           }
         },
@@ -198,7 +198,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 
@@ -226,10 +226,10 @@ const rec = (seconds: number, extra: Partial<Parameters<typeof recordReadingTime
   );
 
 beforeEach(() => {
-  db.prefs.clear();
-  db.rows = [];
-  db.locks.clear();
-  db.lockWaits = 0;
+  client.prefs.clear();
+  client.rows = [];
+  client.locks.clear();
+  client.lockWaits = 0;
 });
 
 describe('recordReadingTime', () => {
@@ -240,7 +240,7 @@ describe('recordReadingTime', () => {
       status: 409,
       error: 'Reading time is off',
     });
-    expect(db.rows).toHaveLength(0);
+    expect(client.rows).toHaveLength(0);
   });
 
   it('increments the day row for the document', async () => {
@@ -253,7 +253,7 @@ describe('recordReadingTime', () => {
       ok: true,
       recorded: 30,
     });
-    expect(db.rows).toEqual([
+    expect(client.rows).toEqual([
       {
         userId: 'u1',
         day: '2026-11-25',
@@ -274,12 +274,12 @@ describe('recordReadingTime', () => {
       ok: false,
       status: 404,
     });
-    expect(db.rows).toHaveLength(0);
+    expect(client.rows).toHaveLength(0);
   });
 
   it('caps a member’s day at 24 hours in total and drops the excess', async () => {
     await setTracking('u1', true);
-    db.rows.push({
+    client.rows.push({
       userId: 'u1',
       day: '2026-11-25',
       docKind: 'news',
@@ -294,13 +294,13 @@ describe('recordReadingTime', () => {
       ok: true,
       recorded: 0,
     });
-    const total = db.rows.reduce((n, r) => n + r.seconds, 0);
+    const total = client.rows.reduce((n, r) => n + r.seconds, 0);
     expect(total).toBe(86_400);
   });
 
   it('two concurrent flushes at 23h59m cannot exceed 24 hours (the lock)', async () => {
     await setTracking('u1', true);
-    db.rows.push({
+    client.rows.push({
       userId: 'u1',
       day: '2026-11-25',
       docKind: 'news',
@@ -316,14 +316,14 @@ describe('recordReadingTime', () => {
     ]);
     const got = [a, b].map((r) => (r.ok ? r.recorded : -1));
     expect(got.sort()).toEqual([0, 60]);
-    expect(db.rows.reduce((n, r) => n + r.seconds, 0)).toBe(86_400);
-    expect(db.lockWaits).toBe(1);
+    expect(client.rows.reduce((n, r) => n + r.seconds, 0)).toBe(86_400);
+    expect(client.lockWaits).toBe(1);
   });
 
   it('keys the lock to the member and the day: another member is not held up', async () => {
     await setTracking('u1', true);
     await Promise.all([rec(60), rec(60, {}, new Date('2026-11-26T12:00:00Z'))]);
-    expect(db.lockWaits).toBe(0);
+    expect(client.lockWaits).toBe(0);
   });
 });
 
@@ -352,7 +352,7 @@ describe('day keys', () => {
       },
       new Date('2026-11-26T00:00:00Z'),
     );
-    expect(db.rows.map((r) => r.day).sort()).toEqual(['2026-11-25', '2026-11-26']);
+    expect(client.rows.map((r) => r.day).sort()).toEqual(['2026-11-25', '2026-11-26']);
   });
 });
 
@@ -367,7 +367,7 @@ describe('summary', () => {
     await setTracking('u1', true);
     await setWeeklyTarget('u1', 150);
     const add = (day: string, docKind: string, docKey: string, seconds: number) =>
-      db.rows.push({
+      client.rows.push({
         userId: 'u1',
         day,
         docKind,
@@ -380,7 +380,7 @@ describe('summary', () => {
     add('2026-11-17', 'blog', 'hello', 900); // previous week
     add('2026-10-20', 'blog', 'hello', 60); // 5 weeks back: outside the four
     add('2026-11-24', 'blog', 'x-no-title', 10);
-    db.rows.push({
+    client.rows.push({
       userId: 'someone-else',
       day: '2026-11-25',
       docKind: 'blog',
@@ -416,7 +416,7 @@ describe('summary', () => {
 
 describe('delete and export', () => {
   it('delete removes every row of the member and no one else’s', async () => {
-    db.rows.push(
+    client.rows.push(
       {
         userId: 'u1',
         day: '2026-11-25',
@@ -440,12 +440,12 @@ describe('delete and export', () => {
       },
     );
     await deleteReadingTime('u1');
-    expect(db.rows.map((r) => r.userId)).toEqual(['u2']);
+    expect(client.rows.map((r) => r.userId)).toEqual(['u2']);
   });
 
   it('exports per-day totals per document and the settings', async () => {
     await setTracking('u1', true);
-    db.rows.push({
+    client.rows.push({
       userId: 'u1',
       day: '2026-11-25',
       docKind: 'blog',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { schoolUrl, summaryUrl } from './adapters/cycletrack';
 import { needsBackfill, runBackfill } from './run-backfill';
-import { createFakeHost, createFakePrisma, loadFixture } from './test-support';
+import { createFakeHost, createFakeDb, loadFixture } from './test-support';
 import type { Logger } from './types';
 
 const log: Logger = {
@@ -42,7 +42,7 @@ function setup(
     Yale: 'yale.html',
   },
 ) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   for (const s of SCHOOLS) {
     fake.tables.medSchool!.push({
       id: s.id,
@@ -73,7 +73,7 @@ function setup(
 const run = (s: ReturnType<typeof setup>, host: ReturnType<typeof createFakeHost>['host'], shouldStop = () => false) =>
   runBackfill(
     {
-      prisma: s.prisma,
+      db: s.db,
       cycletrack: host,
       shouldStop,
       log,
@@ -236,16 +236,16 @@ describe('runBackfill', () => {
 
   it('needsBackfill is true until a backfill is done; hourly counts never mask it', async () => {
     const s = setup();
-    expect(await needsBackfill(s.prisma)).toBe(true);
+    expect(await needsBackfill(s.db)).toBe(true);
     s.tables.medCycleCount!.push({
       id: 'c1',
       source: 'CYCLETRACK',
     });
-    expect(await needsBackfill(s.prisma)).toBe(true);
+    expect(await needsBackfill(s.db)).toBe(true);
     await run(s, createFakeHost(s.routes).host, stopAfter(1));
-    expect(await needsBackfill(s.prisma)).toBe(true);
+    expect(await needsBackfill(s.db)).toBe(true);
     await run(s, createFakeHost(s.routes).host);
-    expect(await needsBackfill(s.prisma)).toBe(false);
+    expect(await needsBackfill(s.db)).toBe(false);
   });
 
   it('three consecutive failures stop the stage and leave the cursor on the failing school', async () => {

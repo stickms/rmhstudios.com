@@ -388,7 +388,9 @@ describe('RMH Med Schools, public and anonymous', () => {
   it("lists each school's newest public status: pinned keys, the live feed's sources only, the list's programs", async () => {
     type Row = { slug: string; latest: { eventType: string; occurredAt: string; dayOnly: boolean } | null };
     const row = async (query = '') =>
-      ((await anon.get(freshPath(`/api/medschools/schools${query}`))).body.schools as Row[]).find((r) => r.slug === SLUG)!;
+      ((await anon.get(freshPath(`/api/medschools/schools${query}`))).body.schools as Row[]).find(
+        (r) => r.slug === SLUG,
+      )!;
     const all = await row();
     expect(Object.keys(all.latest!).sort()).toEqual(['dayOnly', 'eventType', 'occurredAt']);
     // The newest is the RMH waitlist at 23:00 today, which is never public: the newest public one is today's 01:00
@@ -403,7 +405,8 @@ describe('RMH Med Schools, public and anonymous', () => {
 
   it('follows the public source= choice (owner 2026-11-24): one source, never a sum, unchanged keys, junk is a 400', async () => {
     type Row = { slug: string; reported: { source: string; count: number } | null };
-    const list = async (query = '') => (await anon.get(freshPath(`/api/medschools/schools${query}`))).body.schools as Row[];
+    const list = async (query = '') =>
+      (await anon.get(freshPath(`/api/medschools/schools${query}`))).body.schools as Row[];
     const mine = (rows: Row[]) => rows.find((r) => r.slug === SLUG)!;
     const plain = await list();
     // CycleTrack is first in the primary order; Admit.org's own interview sum (3 + 5) when asked for.
@@ -555,12 +558,12 @@ const forecastUrl = (slug = SLUG, query = '') => `/api/medschools/schools/${slug
 
 /** Run the daily forecast job's function directly (a manual run: no minimum interval), as the `jobs` worker would. */
 async function runForecastJob() {
-  const [{ prisma }, { runForecast }] = await Promise.all([
-    import('../../lib/prisma.server'),
+  const [{ db: site }, { runForecast }] = await Promise.all([
+    import('../../lib/db.server'),
     import('../../features/medschools/scrape/run-forecast'),
   ]);
   const log = { info: () => {}, warn: () => {}, error: (m: string) => console.error(m) };
-  const summary = await runForecast({ prisma: prisma as never, db: prisma, log }, { trigger: 'MANUAL' });
+  const summary = await runForecast({ db: site as never, sqlDb: site, log }, { trigger: 'MANUAL' });
   expect(summary?.status).toBe('OK');
   return summary;
 }

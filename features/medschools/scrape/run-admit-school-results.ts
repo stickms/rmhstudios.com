@@ -27,12 +27,12 @@ import { brief, closeStaleRuns } from './run-support';
 import { SOURCES } from './sources';
 import { cycleYearOf } from '../engine/cycle';
 import { signalNewLiveEvents } from '../live-signal.server';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export type SchoolResultsKind = 'current' | 'past';
 
 export interface AdmitSchoolResultsDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: PoliteHost;
   secret: string;
   /** Separate secret for the flows pseudonym (`MEDSCHOOLS_PERSON_SECRET`); unset writes no person rows. */
@@ -100,7 +100,7 @@ export async function runAdmitSchoolResults(
   deps: AdmitSchoolResultsDeps,
   opts: { kind: SchoolResultsKind; trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP' },
 ): Promise<AdmitSchoolResultsSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const job = schoolResultsJob(opts.kind);
   const deadlineMs = deps.deadlineMs ?? DEFAULT_DEADLINE_MS;
@@ -138,15 +138,15 @@ export async function runAdmitSchoolResults(
     return finish();
   }
   // Before the first write: the per-update ADMIT events would be counted again under the member key.
-  if (!(await ensureAdmitRekey(prisma, log, now))) {
+  if (!(await ensureAdmitRekey(db, log, now))) {
     log.error(`${job}: the one-time Admit re-key has not completed; run skipped`);
     return finish();
   }
-  await closeStaleRuns(prisma, 'ADMIT', job, now, log);
+  await closeStaleRuns(db, 'ADMIT', job, now, log);
 
   let run: { id: string };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: { source: 'ADMIT', job, trigger: opts.trigger, status: 'RUNNING' },
     });
   } catch (e) {
@@ -169,8 +169,8 @@ export async function runAdmitSchoolResults(
   let incomplete = false;
 
   try {
-    const aliases = await prisma.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
-    const active = new Set((await prisma.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
+    const aliases = await db.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
+    const active = new Set((await db.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
     // One Admit page per school: the first alias key (sorted) of each active school.
     const targets = new Map<string, string>();
     for (const a of [...aliases].sort((x, y) => x.sourceKey.localeCompare(y.sourceKey)))
@@ -218,18 +218,18 @@ export async function runAdmitSchoolResults(
         })),
       );
       if (candidates.length > 0) {
-        const res = await commitAdmitEvents(prisma, candidates);
+        const res = await commitAdmitEvents(db, candidates);
         // Committed: a recent event signals the open live pages (coalesced; an old one sends nothing).
         signalNewLiveEvents(res.newestCreated);
         summary.eventsCreated += res.created;
         summary.eventsMoved += res.moved;
         summary.eventsExisting += res.existing;
-        summary.rolledUp += await rollupSchool(prisma, res.touched);
+        summary.rolledUp += await rollupSchool(db, res.touched);
       }
       // Admit's printed totals for the pair, stored after its events: the index sets what we hold against them.
       try {
         const data = { ...cycle.totals, fetchedAt: now() };
-        await prisma.medAdmitCycleTotal.upsert({
+        await db.medAdmitCycleTotal.upsert({
           where: { schoolId_cycleYear: { schoolId, cycleYear: entryYearOf(year) } },
           create: { schoolId, cycleYear: entryYearOf(year), ...data },
           update: data,
@@ -259,7 +259,7 @@ export async function runAdmitSchoolResults(
     finish();
     const { runId: _id, status: _s, ...counters } = summary;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: { id: run.id },
         data: { status, finishedAt: now(), stats: counters, error },
       });
@@ -274,9 +274,9 @@ export async function runAdmitSchoolResults(
 }
 
 /** Roll one school's touched cells up (a page is one school, so one call). */
-async function rollupSchool(prisma: MedPrisma, touched: TouchedCell[]): Promise<number> {
+async function rollupSchool(db: MedDb, touched: TouchedCell[]): Promise<number> {
   if (touched.length === 0) return 0;
-  return rollupEventCounts(prisma, { source: 'ADMIT', touched });
+  return rollupEventCounts(db, { source: 'ADMIT', touched });
 }
 
 /**
@@ -284,7 +284,7 @@ async function rollupSchool(prisma: MedPrisma, touched: TouchedCell[]): Promise<
  * backfills the two earlier cycles at once and an interrupted or budget-stopped run is picked up again by the next
  * daily tick. (Re-running is cheap to reason about: every key is a no-op the second time.)
  */
-export async function schoolResultsPastOwed(prisma: MedPrisma): Promise<boolean> {
-  const rows = await prisma.medSourceRun.findMany({ where: { source: 'ADMIT', job: schoolResultsJob('past') } });
+export async function schoolResultsPastOwed(db: MedDb): Promise<boolean> {
+  const rows = await db.medSourceRun.findMany({ where: { source: 'ADMIT', job: schoolResultsJob('past') } });
   return !rows.some((r) => r.status === 'OK');
 }

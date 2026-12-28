@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../scrape/test-support';
+import { createFakeDb } from '../scrape/test-support';
 
-const fake = vi.hoisted(() => ({ current: null as null | { prisma: unknown } }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return fake.current?.prisma;
+const fake = vi.hoisted(() => ({ current: null as null | { db: unknown } }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return fake.current?.db;
   },
 }));
 
 import { recordSchoolPrompts } from './secondaries-admin.server';
 
 const NOW = new Date('2026-11-23T12:00:00Z');
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 const body = (over = {}) => ({
   schoolId: 's1',
   program: 'PHD' as const,
@@ -25,7 +25,7 @@ const body = (over = {}) => ({
 });
 
 beforeEach(() => {
-  f = createFakePrisma();
+  f = createFakeDb();
   fake.current = f;
   f.tables.medSchool.push({ id: 's1', slug: 'duke', name: 'Duke', active: true });
 });

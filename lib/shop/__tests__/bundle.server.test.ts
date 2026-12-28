@@ -10,7 +10,7 @@ const w = await vi.hoisted(async () => {
     unique: [['userId', 'itemId']],
   });
   const ledger = new FakeLedger();
-  const prisma: Record<string, unknown> = {
+  const db: Record<string, unknown> = {
     userInventory: inventory.api,
     userProfile: {
       findUnique: async ({
@@ -24,17 +24,17 @@ const w = await vi.hoisted(async () => {
       }),
     },
   };
-  prisma.$transaction = makeTransaction([inventory], ledger, () => prisma);
+  db.$transaction = makeTransaction([inventory], ledger, () => db);
   return {
     inventory,
     ledger,
     // Every query is checked against the schema before the in-memory tables see it.
-    prisma: checkedDb(prisma),
+    db: checkedDb(db),
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: w.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: w.db,
 }));
 vi.mock('@/lib/economy/ledger.server', async () => {
   const { FakeInsufficientFundsError } = await import('../../economy/__tests__/fake-db');

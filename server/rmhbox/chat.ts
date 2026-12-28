@@ -13,7 +13,7 @@ import { nanoid } from '@/lib/toolbox/ids';
 import { LobbyManager } from './lobby-manager';
 import { config } from './config';
 import { logger } from './logger';
-import { getPrismaClient } from './prisma-client';
+import { getDb } from './db-client';
 import { isMemberRestricted, restrictedChatError } from '../shared/member-restrictions';
 import { sanitizeString } from '../../lib/rmhbox/utils';
 import { S2C } from '../../lib/rmhbox/events';
@@ -67,7 +67,7 @@ export class ChatHandler {
     if (content.length === 0) return;
 
     // s14-17: a member a moderator timed out of messages and chats is refused before the line is kept or sent.
-    const restricted = await isMemberRestricted(getPrismaClient(), userId, 'message', (err) =>
+    const restricted = await isMemberRestricted(getDb(), userId, 'message', (err) =>
       logger.error({ event: 'restriction_check_failed', userId, error: String(err) }),
     );
     if (restricted) {

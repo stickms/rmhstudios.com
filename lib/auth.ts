@@ -9,7 +9,7 @@ import { betterAuth } from 'better-auth';
 import type Stripe from 'stripe';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import * as tables from '@/lib/db/schema/tables';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { generateHandle } from '@/lib/handle.server';
 import { getStripeClient } from '@/lib/billing/stripe-client.server';
 import { stripe } from '@better-auth/stripe';
@@ -174,7 +174,7 @@ export const auth = betterAuth({
       overrides: { [RESET_IDENTIFIER_PREFIX]: { hash: hashResetIdentifier } },
     },
   },
-  database: drizzleAdapter(prisma.$drizzle, { provider: 'pg', schema: tables }),
+  database: drizzleAdapter(db.$drizzle, { provider: 'pg', schema: tables }),
   trustedOrigins: [
     'https://rmhstudios.com',
     'https://www.rmhstudios.com',
@@ -312,7 +312,7 @@ export const auth = betterAuth({
     // background notice above), or the delay of this send would reveal which addresses are new.
     sendVerificationEmail: async ({ user, url }) => {
       void (async () => {
-        const owner = await prisma.user.findUnique({ where: { email: user.email }, select: { id: true } });
+        const owner = await db.user.findUnique({ where: { email: user.email }, select: { id: true } });
         if (owner?.id === user.id) {
           await sendVerificationCode(user.email);
           return;
@@ -439,7 +439,7 @@ export const auth = betterAuth({
       create: {
         after: async (account) => {
           if (account.providerId === CREDENTIAL_PROVIDER_ID) return;
-          const total = await prisma.account.count({ where: { userId: account.userId } });
+          const total = await db.account.count({ where: { userId: account.userId } });
           if (total <= 1) return;
           void notifySignInChange(account.userId, { kind: 'connected', providerId: account.providerId });
           void recordSecurityEvent({
@@ -469,7 +469,7 @@ export const auth = betterAuth({
             const handle = await generateHandle(
               (user as { username?: string }).username || user.name,
             );
-            await prisma.user.update({
+            await db.user.update({
               where: { id: user.id },
               data: { handle },
             });
@@ -492,7 +492,7 @@ export const auth = betterAuth({
       },
       update: {
         before: async (data, ctx) => {
-          // Handles change only through changeHandle(), which writes with Prisma; nothing that goes through
+          // Handles change only through changeHandle(), which writes with the database; nothing that goes through
           // Better Auth's adapter may set one (lib/auth/user-fields.ts).
           refuseAdapterHandleWrite(data);
           // A provider sign-in refreshes the name and avatar (`overrideUserInfoOnSignIn`, Steam's `overrideUserInfo`)

@@ -19,7 +19,7 @@ import { registerAll, retireQueues, type Registration } from './registry';
 import { withQueuePolicy } from './queue-policy';
 import { createLogger } from '@/server/shared/logger';
 import { startProcessMetrics } from '../../lib/perf/process-metrics';
-import { registerPrismaPoolGauges, startPerfPublisher } from '../../lib/perf/publish.server';
+import { registerPoolGauges, startPerfPublisher } from '../../lib/perf/publish.server';
 import { startOncallChecks } from '../../lib/oncall/checks.server';
 import { startMetricsRollup } from '../../lib/ops/metrics-store.server';
 import { getBoss, PROGRESSION_QUEUE } from '@/lib/jobs/boss.server';
@@ -430,7 +430,7 @@ async function main() {
   // a snapshot to Redis every 10 s (best-effort; see lib/perf/publish.server.ts).
   try {
     startProcessMetrics({ service: 'jobs' });
-    registerPrismaPoolGauges();
+    registerPoolGauges();
     startPerfPublisher('jobs');
   } catch {
     // Telemetry must not stop the worker from starting.

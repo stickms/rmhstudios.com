@@ -22,7 +22,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/game/leaderboard-privacy.server', () => ({
   leaderboardHiddenUserIds: async () => new Set<string>(),
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = {
     follow: {
       findMany: h.followFindMany,
@@ -48,8 +48,8 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: client,
-    prismaRead: client,
+    db: client,
+    dbRead: client,
   };
 });
 vi.mock('@/lib/cached.server', () => ({

@@ -14,7 +14,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transferCoins } from '@/lib/economy/ledger.server';
 import { debitCoins, creditCoins, EscrowError } from '@/lib/wager/escrow.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -98,7 +98,7 @@ export function serializeTier(tier: CreatorTier): SerializedTier {
 
 /** A creator's active tiers, cheapest-first (by `sortOrder`). */
 export async function listTiers(creatorId: string): Promise<SerializedTier[]> {
-  const rows = await prisma.creatorTier.findMany({
+  const rows = await db.creatorTier.findMany({
     where: { creatorId, active: true },
     orderBy: { sortOrder: 'asc' },
   });
@@ -145,7 +145,7 @@ export async function saveTiers(creatorId: string, tiers: TierInput[]): Promise<
     };
   });
 
-  const saved = await prisma.$transaction(async (tx) => {
+  const saved = await db.$transaction(async (tx) => {
     const existing = await tx.creatorTier.findMany({ where: { creatorId } });
     const existingIds = new Set(existing.map((e) => e.id));
     const keepIds = new Set(
@@ -233,7 +233,7 @@ export async function joinTier(
     throw new TierError('You cannot support yourself', 'SELF');
   }
 
-  const tier = await prisma.creatorTier.findFirst({
+  const tier = await db.creatorTier.findFirst({
     where: { id: tierId, creatorId, active: true },
   });
   if (!tier) throw new TierError('That tier is not available', 'NOT_FOUND');
@@ -244,7 +244,7 @@ export async function joinTier(
 
   const now = new Date();
   try {
-    const expiresAt = await prisma.$transaction(async (tx) => {
+    const expiresAt = await db.$transaction(async (tx) => {
       // Read again under a row lock, so a reprice racing this join waits for it: the charge is the price the
       // supporter was shown or nothing.
       const [row] = await tx.$queryRaw<{ priceCoins: number; active: boolean; creatorId: string }[]>`
@@ -317,7 +317,7 @@ export async function isSupporterOf(
   creatorId: string,
 ): Promise<boolean> {
   if (!viewerId) return false;
-  const membership = await prisma.creatorMembership.findUnique({
+  const membership = await db.creatorMembership.findUnique({
     where: { creatorId_supporterId: { creatorId, supporterId: viewerId } },
     select: { expiresAt: true },
   });
@@ -335,7 +335,7 @@ export async function getSupporterBadgeMap(
 ): Promise<Set<string>> {
   const ids = Array.from(new Set(viewerIds.filter(Boolean)));
   if (ids.length === 0) return new Set();
-  const rows = await prisma.creatorMembership.findMany({
+  const rows = await db.creatorMembership.findMany({
     where: { creatorId, supporterId: { in: ids }, expiresAt: { gt: new Date() } },
     select: { supporterId: true },
   });

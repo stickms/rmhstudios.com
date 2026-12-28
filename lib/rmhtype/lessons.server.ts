@@ -4,7 +4,7 @@
  * Stars are recomputed here from speed and accuracy and are never taken from a
  * client. A run only ever raises a best: a bad day cannot take a star away.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   layoutOfLessonId,
   lessonById,
@@ -35,7 +35,7 @@ function toRow(row: StoredRow): LessonProgressRow {
 }
 
 export async function getLessonProgress(userId: string): Promise<LessonProgressRow[]> {
-  const rows = await prisma.rmhTypeLessonProgress.findMany({
+  const rows = await db.rmhTypeLessonProgress.findMany({
     where: {
       userId,
     },
@@ -64,7 +64,7 @@ export async function recordLessonRun(
   if (!lesson) return null;
   const runStars = starsFor(run.wpm, run.accuracy, lesson);
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const where = {
       userId_lessonId: {
         userId,

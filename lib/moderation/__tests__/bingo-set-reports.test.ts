@@ -6,7 +6,7 @@ import { REMOVABLE_REPORT_ENTITY_TYPES, REPORT_ENTITY_TYPES } from '@/lib/modera
 /**
  * A member's bingo set goes through the existing report flow as `bingo-set`: reportable, removable (the takedown closes it
  * to everyone but its owner), shown to the admin by its words, and owned by the member who made it. The route and triage
- * pull in Prisma and the session, so they are read at source level, as the other report tests do.
+ * pull in the database and the session, so they are read at source level, as the other report tests do.
  */
 const root = join(__dirname, '..', '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');

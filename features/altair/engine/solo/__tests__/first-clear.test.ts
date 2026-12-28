@@ -33,7 +33,7 @@ vi.mock('@/lib/quests/engine.server', () => ({
 vi.mock('@/lib/user-display', () => ({
   userChipSelect: {},
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const runs = db.runs as Map<string, RunRow>;
   const metas = db.metas as Map<string, MetaRow>;
   const tx = {
@@ -131,7 +131,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       user: {
         findUnique: async () => ({
           name: 'Alice',

@@ -15,7 +15,7 @@ interface Op {
 
 const h = vi.hoisted(() => ({ email: 'Reporter@Example.test' as string | null, accountRow: true }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -32,7 +32,7 @@ const prismaMock = vi.hoisted(() => {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 vi.mock('@features/medschools/api/share-sync.server', () => ({
   eraseSharedMedEvents: vi.fn(async () => ({ events: 0 })),
 }));
@@ -42,7 +42,7 @@ import { securityReportEmailErasureOps } from '@/lib/account/erasure-plain.serve
 import { queryShapeProblems } from '@/lib/db/query-shape';
 
 async function recordAnonymize(userId: string): Promise<Op[]> {
-  const fn = prismaMock.$transaction as ReturnType<typeof vi.fn>;
+  const fn = dbMock.$transaction as ReturnType<typeof vi.fn>;
   fn.mockClear();
   await anonymizeAccount(userId);
   return fn.mock.calls[0]![0] as Op[];

@@ -2,7 +2,7 @@ import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/communities/communities.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { getCommunityBySlug, getRole, canModerate } from '@/lib/communities/access.server';
 
@@ -12,7 +12,7 @@ export const route = apiRoute('/api/communities/$slug/announcements/$id', {
     const community = await getCommunityBySlug(params.slug);
     if (!community) return Response.json({ error: 'Not found' }, { status: 404 });
 
-    const ann = await prisma.communityAnnouncement.findUnique({
+    const ann = await db.communityAnnouncement.findUnique({
       where: { id: params.id },
       select: { id: true, communityId: true, authorId: true },
     });
@@ -26,7 +26,7 @@ export const route = apiRoute('/api/communities/$slug/announcements/$id', {
       return Response.json({ ...refusalBody('COMMUNITY_NOT_ALLOWED') }, { status: 403 });
     }
 
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await tx.communityAnnouncement.delete({ where: { id: ann.id } });
       // A moderator taking down an announcement is a moderation action; an author
       // deleting their own post after losing the role is not.

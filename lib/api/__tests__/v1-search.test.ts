@@ -1,6 +1,6 @@
 /**
  * `GET /api/v1/search/posts` and `GET /api/v1/search/people` (s08-14), driven through the real developer-API wrapper
- * with the site's search functions and Prisma mocked: scope, the 3-unit cost, the site's operators passed through,
+ * with the site's search functions and the database mocked: scope, the 3-unit cost, the site's operators passed through,
  * private communities and blocks both ways excluded, banned / deleted accounts left out, a stable cursor, and the
  * shared serialiser (quiet counts) applied.
  */
@@ -33,7 +33,7 @@ vi.mock('@/lib/moderation.server', () => ({
   getHiddenAuthorIds: h.hidden,
   getBlockedAuthorIds: h.blocked,
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const p = {
     developerApiKey: {
       findUnique: vi.fn(async () => h.key.current),
@@ -56,8 +56,8 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: p,
-    prismaRead: p,
+    db: p,
+    dbRead: p,
   };
 });
 vi.mock('@/lib/entitlements', () => ({

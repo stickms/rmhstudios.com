@@ -139,9 +139,9 @@ export function createClientLobbyState(overrides: Partial<ClientLobbyState> = {}
   };
 }
 
-// ─── Mock Prisma Client ─────────────────────────────────────────
+// ─── Mock database client ─────────────────────────────────────────
 
-export interface MockPrismaClient {
+export interface MockDb {
   rMHboxProfile: {
     findMany: ReturnType<typeof vi.fn>;
     findUnique: ReturnType<typeof vi.fn>;
@@ -162,7 +162,7 @@ export interface MockPrismaClient {
   };
 }
 
-export function createMockPrisma(): MockPrismaClient {
+export function createMockDb(): MockDb {
   return {
     rMHboxProfile: {
       findMany: vi.fn().mockResolvedValue([]),

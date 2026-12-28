@@ -22,7 +22,7 @@ import { errorBody, defaultStatus } from '@/lib/api/errors';
 import { hasScope } from '@/lib/api/scopes';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { redisRateLimit, redisIncrBy } from '@/lib/redis.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordUsage } from '@/lib/api/usage.server';
 import type { Tier } from '@/lib/entitlements';
 import { sandboxResponse } from '@/lib/api/test-mode';
@@ -335,7 +335,7 @@ export async function withDeveloperApi(
       .update(`${request.method}:${new URL(request.url).pathname}:${bodyText}`)
       .digest('hex');
 
-    const prior = await prisma.apiIdempotencyKey
+    const prior = await db.apiIdempotencyKey
       .findUnique({ where: { keyId_idempotency: { keyId: auth.keyId, idempotency: idemKey } } })
       .catch(() => null);
     if (prior) {
@@ -377,7 +377,7 @@ export async function withDeveloperApi(
   if (idemKey && response.status >= 200 && response.status < 300) {
     try {
       const stored = await response.clone().text();
-      await prisma.apiIdempotencyKey.create({
+      await db.apiIdempotencyKey.create({
         data: {
           keyId: auth.keyId,
           idempotency: idemKey,
@@ -389,7 +389,7 @@ export async function withDeveloperApi(
         },
       });
       // Opportunistic sweep of expired rows (cheap, bounded, best-effort).
-      prisma.apiIdempotencyKey
+      db.apiIdempotencyKey
         .deleteMany({ where: { createdAt: { lt: new Date(Date.now() - IDEMPOTENCY_TTL_MS) } } })
         .catch(() => {});
     } catch (e) {

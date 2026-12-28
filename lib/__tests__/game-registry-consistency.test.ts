@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 
-// The adapters module builds a Prisma client at import time. These tests only
+// The adapters module builds a database client at import time. These tests only
 // read its id list, so stub the client rather than requiring a live DATABASE_URL.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import { games } from '@/lib/catalog';

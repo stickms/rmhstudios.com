@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SITE_SHORTCUTS } from '@/lib/shortcuts/registry';
 import { DEFAULT_KEYBOARD_PREFS, sanitizePrefs, type KeyboardPrefs } from '@/lib/shortcuts/bindings';
 
@@ -15,7 +15,7 @@ export function parseKeyboardRow(
 }
 
 export async function getKeyboardPrefs(userId: string): Promise<KeyboardPrefs> {
-  const row = await prisma.keyboardPreference.findUnique({
+  const row = await db.keyboardPreference.findUnique({
     where: {
       userId,
     },
@@ -32,7 +32,7 @@ export async function saveKeyboardPrefs(userId: string, prefs: KeyboardPrefs): P
     singleKeys: prefs.singleKeys,
     overrides: prefs.overrides,
   };
-  const row = await prisma.keyboardPreference.upsert({
+  const row = await db.keyboardPreference.upsert({
     where: {
       userId,
     },

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { emitActivity } from '@/lib/activity/emit.server';
 import {
   activityBatchSchema,
@@ -40,7 +40,7 @@ const listQuery = z.object({
 
 export const route = apiRoute('/api/activity', {
   GET: defineHandler({ rateLimit: 'read', query: listQuery }, async ({ userId, query }) => {
-    const rows = await prisma.activity.findMany({
+    const rows = await db.activity.findMany({
       where: {
         userId,
         ...(query.kind ? { kind: query.kind } : {}),

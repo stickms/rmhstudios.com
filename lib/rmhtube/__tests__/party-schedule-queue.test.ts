@@ -10,7 +10,7 @@ vi.mock('@/lib/rmhtube/subscriptions.server', () => ({
     db.events.push(`enqueue:${roomId}`);
   }),
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $executeRaw: async () => 1,
     rmhTubeRoom: {
@@ -31,7 +31,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       // s14-10: the host has no removed room names.
       rmhTubeRoom: { findMany: async () => [] },
       user: { findUnique: async () => ({ id: 'host', name: 'Ada', image: null, username: null, profile: null }) },

@@ -9,7 +9,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { computeAndStoreResult } from '@/lib/feed/ranked-result.server';
@@ -116,10 +116,10 @@ export async function endPoll(
     postId: string;
     userId: string;
   },
-  db: Pick<typeof prisma, '$transaction'> = prisma,
+  client: Pick<typeof db, '$transaction'> = db,
   now: Date = new Date(),
 ): Promise<PollLifecycleView> {
-  return db.$transaction(async (tx) => {
+  return client.$transaction(async (tx) => {
     const poll = await lockAuthorsPoll(tx, input.postId, input.userId);
     if (isPollEnded(poll, now)) throw pollClosedError();
     const updated = await tx.rMHarkPoll.update({
@@ -142,10 +142,10 @@ export async function extendPoll(
     userId: string;
     days: PollExtendDays;
   },
-  db: Pick<typeof prisma, '$transaction'> = prisma,
+  client: Pick<typeof db, '$transaction'> = db,
   now: Date = new Date(),
 ): Promise<PollLifecycleView> {
-  return db.$transaction(async (tx) => {
+  return client.$transaction(async (tx) => {
     const poll = await lockAuthorsPoll(tx, input.postId, input.userId);
     if (isPollEnded(poll, now)) throw pollClosedError();
     if (poll.closesAt === null) {
@@ -188,12 +188,12 @@ function endedUnannounced(now: Date): Db.Where<'rMHarkPoll'> {
   };
 }
 
-type NoticeDb = Pick<typeof prisma, 'rMHarkPoll' | 'rMHarkPollVote' | 'userBlock' | 'userMute'>;
+type NoticeDb = Pick<typeof db, 'rMHarkPoll' | 'rMHarkPollVote' | 'userBlock' | 'userMute'>;
 
 /** Voter ids a notice is not sent to: anyone blocked in either direction with the author, and anyone who muted them. */
-async function withheldFrom(db: NoticeDb, authorId: string, voterIds: string[]): Promise<Set<string>> {
+async function withheldFrom(client: NoticeDb, authorId: string, voterIds: string[]): Promise<Set<string>> {
   const [blocks, mutes] = await Promise.all([
-    db.userBlock.findMany({
+    client.userBlock.findMany({
       where: {
         OR: [
           {
@@ -215,7 +215,7 @@ async function withheldFrom(db: NoticeDb, authorId: string, voterIds: string[]):
         blockedId: true,
       },
     }),
-    db.userMute.findMany({
+    client.userMute.findMany({
       where: {
         mutedId: authorId,
         muterId: {
@@ -240,8 +240,8 @@ async function withheldFrom(db: NoticeDb, authorId: string, voterIds: string[]):
  * second worker, finds nothing to do. A poll whose post was deleted is claimed and skipped. At most
  * `POLL_NOTICE_BATCH` polls per run; returns how many were claimed.
  */
-export async function runPollEndNotices(now: Date = new Date(), db: NoticeDb = prisma): Promise<number> {
-  const due = await db.rMHarkPoll.findMany({
+export async function runPollEndNotices(now: Date = new Date(), client: NoticeDb = db): Promise<number> {
+  const due = await client.rMHarkPoll.findMany({
     where: endedUnannounced(now),
     orderBy: {
       createdAt: 'asc',
@@ -253,7 +253,7 @@ export async function runPollEndNotices(now: Date = new Date(), db: NoticeDb = p
   });
   let claimed = 0;
   for (const { id } of due) {
-    const won = await db.rMHarkPoll.updateMany({
+    const won = await client.rMHarkPoll.updateMany({
       where: {
         id,
         ...endedUnannounced(now),
@@ -264,13 +264,13 @@ export async function runPollEndNotices(now: Date = new Date(), db: NoticeDb = p
     });
     if (won.count === 0) continue;
     claimed += 1;
-    await announce(db, id);
+    await announce(client, id);
   }
   return claimed;
 }
 
-async function announce(db: NoticeDb, pollId: string): Promise<void> {
-  const poll = await db.rMHarkPoll.findUnique({
+async function announce(client: NoticeDb, pollId: string): Promise<void> {
+  const poll = await client.rMHarkPoll.findUnique({
     where: {
       id: pollId,
     },
@@ -301,7 +301,7 @@ async function announce(db: NoticeDb, pollId: string): Promise<void> {
     },
   });
   // A ranked poll is counted here, inside the end claim, so the notice and the post carry the same result.
-  const ranked = poll?.ranked ? await computeAndStoreResult(pollId, db) : null;
+  const ranked = poll?.ranked ? await computeAndStoreResult(pollId, client) : null;
   if (!poll || poll.rmhark.deletedAt) return;
   const winnerText = poll.ranked ? (poll.options.find((o) => o.id === ranked?.winnerOptionId)?.text ?? null) : null;
   const { id: postId, userId: authorId } = poll.rmhark;
@@ -323,7 +323,7 @@ async function announce(db: NoticeDb, pollId: string): Promise<void> {
   if (!votersAreNotified(totalVotesOf(poll.options))) return;
   let after = '';
   for (;;) {
-    const page = await db.rMHarkPollVote.findMany({
+    const page = await client.rMHarkPollVote.findMany({
       where: {
         option: {
           pollId,
@@ -344,7 +344,7 @@ async function announce(db: NoticeDb, pollId: string): Promise<void> {
     });
     if (page.length === 0) return;
     const ids = page.map((v) => v.userId);
-    const withheld = await withheldFrom(db, authorId, ids);
+    const withheld = await withheldFrom(client, authorId, ids);
     await Promise.allSettled(
       ids
         .filter((userId) => !withheld.has(userId))

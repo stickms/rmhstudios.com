@@ -1,5 +1,5 @@
 /**
- * `local/no-adhoc-user-select` — every Prisma select on `User` must go through
+ * `local/no-adhoc-user-select` — every database select on `User` must go through
  * one of the shared fragments in `lib/user-display.ts`.
  *
  * ## What this is protecting
@@ -21,7 +21,7 @@
  *
  * Two shapes, matching how the mistake is actually written:
  *
- *   1. `prisma.user.findMany({ select: { … } })` — any `user` model call
+ *   1. `db.user.findMany({ select: { … } })` — any `user` model call
  *      (`findMany`, `findUnique`, `findFirst`, `update`, `upsert`, …).
  *   2. `user: { select: { … } }` / `author: { select: { … } }` — a relation
  *      select on a `User` relation nested inside another query.
@@ -101,7 +101,7 @@ function inlineSelectOf(objectExpression) {
   return null;
 }
 
-/** True for `prisma.user.<anything>` / `tx.user.<anything>` member calls. */
+/** True for `db.user.<anything>` / `tx.user.<anything>` member calls. */
 function isUserModelCall(node) {
   const callee = node.callee;
   if (callee.type !== 'MemberExpression') return false;
@@ -115,12 +115,12 @@ const rule = {
   meta: {
     type: 'suggestion',
     docs: {
-      description: 'Require the shared user-display fragments instead of an ad-hoc Prisma select on User.',
+      description: 'Require the shared user-display fragments instead of an ad-hoc database select on User.',
     },
     schema: [],
     messages: {
       adhoc:
-        'Ad-hoc Prisma select on User. Use userDisplaySelect / userProfileSelect / userChipSelect ' +
+        'Ad-hoc database select on User. Use userDisplaySelect / userProfileSelect / userChipSelect ' +
         'from @/lib/user-display (or spread one) — a hand-written select drops the profile and ' +
         'cosmetics joins, so this surface renders a different user than the rest of the site.',
     },
@@ -141,7 +141,7 @@ const rule = {
     };
 
     return {
-      // 1. prisma.user.findMany({ select: { … } })
+      // 1. db.user.findMany({ select: { … } })
       CallExpression(node) {
         if (!isUserModelCall(node)) return;
         const [arg] = node.arguments;

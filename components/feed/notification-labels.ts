@@ -5,7 +5,7 @@
  * `pnpm i18n:extract`, so these strings never reached `locales/en/feed.json`
  * and every other locale showed English. Each one is written out here as a
  * literal call instead. `components/feed/__tests__/notification-labels.test.ts`
- * holds the verbs equal to Prisma's `NotificationType` and pins every system
+ * holds the verbs equal to the query layer's `NotificationType` and pins every system
  * label's key and English text.
  */
 import type { TFunction } from 'i18next';

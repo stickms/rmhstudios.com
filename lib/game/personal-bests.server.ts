@@ -4,7 +4,7 @@
  * the caller's own rows. Nothing here reads another member's history.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { PERSONAL_BEST_KEEP, type personalBestsSchema } from '@/lib/game/personal-bests-schema';
 import type { z } from 'zod';
 
@@ -25,8 +25,8 @@ export interface PersonalBestInput {
  * newest {@link PERSONAL_BEST_KEEP} for that member and game; a run that is not a record never
  * reaches this function, so ordinary submissions pay nothing.
  */
-export async function recordPersonalBest(db: DbHandle, input: PersonalBestInput): Promise<boolean> {
-  const { count } = await db.gamePersonalBest.createMany({
+export async function recordPersonalBest(tx: DbHandle, input: PersonalBestInput): Promise<boolean> {
+  const { count } = await tx.gamePersonalBest.createMany({
     data: [
       {
         userId: input.userId,
@@ -39,7 +39,7 @@ export async function recordPersonalBest(db: DbHandle, input: PersonalBestInput)
     skipDuplicates: true,
   });
   if (count === 0) return false;
-  await db.$executeRaw`
+  await tx.$executeRaw`
     DELETE FROM "game_personal_best"
     WHERE "id" IN (
       SELECT "id" FROM "game_personal_best"
@@ -54,7 +54,7 @@ type Listed = z.infer<typeof personalBestsSchema>['rows'];
 
 /** The member's records in one game, newest first, at most {@link PERSONAL_BEST_KEEP}. */
 export async function listPersonalBests(userId: string, gameId: string): Promise<Listed> {
-  const rows = await prisma.gamePersonalBest.findMany({
+  const rows = await db.gamePersonalBest.findMany({
     where: {
       userId,
       gameId,
@@ -80,7 +80,7 @@ export async function listPersonalBests(userId: string, gameId: string): Promise
 
 /** Delete the member's history in one game; returns how many rows went. The board is not touched. */
 export async function clearPersonalBests(userId: string, gameId: string): Promise<number> {
-  const { count } = await prisma.gamePersonalBest.deleteMany({
+  const { count } = await db.gamePersonalBest.deleteMany({
     where: {
       userId,
       gameId,
@@ -91,7 +91,7 @@ export async function clearPersonalBests(userId: string, gameId: string): Promis
 
 /** Every record the member holds, for the account export. */
 export async function exportPersonalBests(userId: string) {
-  const rows = await prisma.gamePersonalBest.findMany({
+  const rows = await db.gamePersonalBest.findMany({
     where: {
       userId,
     },

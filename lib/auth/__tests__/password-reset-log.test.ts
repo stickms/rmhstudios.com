@@ -34,7 +34,7 @@ vi.mock('better-auth', () => ({
 }));
 vi.mock('@/lib/auth/security-log.server', () => ({ recordSecurityEvent: h.recordSecurityEvent }));
 vi.mock('@/lib/email', async (orig) => ({ ...(await orig<object>()), sendEmail: h.sendEmail }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: new Proxy({}, { get: () => new Proxy({}, { get: () => vi.fn() }) }) }));
+vi.mock('@/lib/db.server', () => ({ db: new Proxy({}, { get: () => new Proxy({}, { get: () => vi.fn() }) }) }));
 vi.mock('@/lib/recovery/hold.server', () => ({ startRecoveryHold: h.startRecoveryHold }));
 
 const user = { id: 'user-1', email: 'a@example.com', emailVerified: true };

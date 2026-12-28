@@ -15,7 +15,7 @@
  *   transfer= Σ amount where both are set          (moved, supply-neutral)
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export interface FlowByType {
   type: string;
@@ -66,17 +66,17 @@ export async function getEconomySnapshot(windowDays = 30): Promise<EconomySnapsh
 
   const [faucetRows, sinkRows, transferRows, floatAgg, holders, negatives, top] = await Promise.all(
     [
-      prisma.coinTransaction.groupBy({
+      db.coinTransaction.groupBy({
         by: ['type'],
         where: { createdAt: { gte: since }, senderId: null },
         _sum: { amount: true },
       }),
-      prisma.coinTransaction.groupBy({
+      db.coinTransaction.groupBy({
         by: ['type'],
         where: { createdAt: { gte: since }, recipientId: null },
         _sum: { amount: true },
       }),
-      prisma.coinTransaction.groupBy({
+      db.coinTransaction.groupBy({
         by: ['type'],
         where: {
           createdAt: { gte: since },
@@ -85,12 +85,12 @@ export async function getEconomySnapshot(windowDays = 30): Promise<EconomySnapsh
         },
         _sum: { amount: true },
       }),
-      prisma.userProfile.aggregate({ _sum: { coins: true } }),
-      prisma.userProfile.count({ where: { coins: { gt: 0 } } }),
+      db.userProfile.aggregate({ _sum: { coins: true } }),
+      db.userProfile.count({ where: { coins: { gt: 0 } } }),
       // Should be zero forever. If it isn't, a debit path is bypassing the
       // ledger's conditional update — surface it rather than let it hide.
-      prisma.userProfile.count({ where: { coins: { lt: 0 } } }),
-      prisma.userProfile.findMany({
+      db.userProfile.count({ where: { coins: { lt: 0 } } }),
+      db.userProfile.findMany({
         where: { coins: { gt: 0 } },
         orderBy: { coins: 'desc' },
         select: { coins: true },

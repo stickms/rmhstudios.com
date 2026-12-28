@@ -6,7 +6,7 @@
  * FOLLOWING for 24h; an hourly maintenance sweep restores the previous value.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { redisIncrBy } from '@/lib/redis.server';
 import { createNotification } from '@/lib/notifications.server';
 import type { RMHarkReplyControl } from '@/lib/db/schema/tables';
@@ -40,14 +40,14 @@ export async function noteReply(args: {
   try {
     const { postId, authorId, replierId, replyControl } = args;
     if (replierId === authorId || replyControl !== 'EVERYONE') return;
-    const follows = await prisma.follow.findUnique({
+    const follows = await db.follow.findUnique({
       where: { followerId_followingId: { followerId: replierId, followingId: authorId } },
       select: { followerId: true },
     });
     if (follows) return;
     if ((await bump(postId)) < PILE_ON_REPLIES) return;
     // One offer per post, ever: the primary key makes the second create fail.
-    await prisma.pileOnGuard.create({
+    await db.pileOnGuard.create({
       data: { postId, authorId, previousControl: replyControl, status: 'OFFERED' },
     });
     await createNotification({
@@ -66,7 +66,7 @@ export async function noteReply(args: {
 }
 
 export async function getGuard(postId: string, userId: string) {
-  const g = await prisma.pileOnGuard.findUnique({ where: { postId } });
+  const g = await db.pileOnGuard.findUnique({ where: { postId } });
   return g && g.authorId === userId ? g : null;
 }
 
@@ -77,7 +77,7 @@ export async function acceptGuard(postId: string, userId: string): Promise<Date 
   const expiresAt = new Date(Date.now() + PILE_ON_LIMIT_MS);
   // CAS on OFFERED first, so accept racing dismiss (or a double tap) cannot
   // re-activate a dismissed/reverted guard and re-limit the post.
-  const accepted = await prisma.$transaction(async (tx) => {
+  const accepted = await db.$transaction(async (tx) => {
     const claimed = await tx.pileOnGuard.updateMany({
       where: { postId, status: 'OFFERED' },
       data: { status: 'ACTIVE', expiresAt },
@@ -92,7 +92,7 @@ export async function acceptGuard(postId: string, userId: string): Promise<Date 
 export async function dismissGuard(postId: string, userId: string): Promise<boolean> {
   const g = await getGuard(postId, userId);
   if (!g || g.status !== 'OFFERED') return false;
-  const { count } = await prisma.pileOnGuard.updateMany({
+  const { count } = await db.pileOnGuard.updateMany({
     where: { postId, status: 'OFFERED' },
     data: { status: 'DISMISSED' },
   });
@@ -103,7 +103,7 @@ export async function dismissGuard(postId: string, userId: string): Promise<bool
 async function revert(postId: string, previous: RMHarkReplyControl): Promise<boolean> {
   // CAS ACTIVE → REVERTED first: the undo and the hourly sweep racing (or two
   // sweeps) restore the control once, and never for a guard that is not active.
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const claimed = await tx.pileOnGuard.updateMany({
       where: { postId, status: 'ACTIVE' },
       data: { status: 'REVERTED' },
@@ -125,7 +125,7 @@ export async function undoGuard(postId: string, userId: string): Promise<boolean
 
 /** Hourly sweep: lift every limit whose 24h has passed. */
 export async function revertExpiredPileOnGuards(limit = 200): Promise<number> {
-  const due = await prisma.pileOnGuard.findMany({
+  const due = await db.pileOnGuard.findMany({
     where: { status: 'ACTIVE', expiresAt: { lte: new Date() } },
     select: { postId: true, previousControl: true },
     take: limit,

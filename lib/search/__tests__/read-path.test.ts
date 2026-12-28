@@ -2,7 +2,7 @@
  * WS4 / review item 13 - search read path.
  *
  * The heavy candidate scans are read-only and lag-tolerant, so they go through
- * `prismaRead` (the replica when `DATABASE_REPLICA_URL` is set, the primary
+ * `dbRead` (the replica when `DATABASE_REPLICA_URL` is set, the primary
  * otherwise). The visibility facts that must be fresh - deleted, audience,
  * private community, hidden author, still published - are NOT lag-tolerant, so
  * the final hydrated page is re-checked on the PRIMARY. A lagging replica can
@@ -19,8 +19,8 @@ const { queryRaw, userFindMany, rmharkFindMany, pQueryRaw, pUserFindMany, pRmhar
   pRmharkFindMany: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     $queryRaw: pQueryRaw,
     user: {
       findMany: pUserFindMany,
@@ -29,7 +29,7 @@ vi.mock('@/lib/prisma.server', () => ({
       findMany: pRmharkFindMany,
     },
   },
-  prismaRead: {
+  dbRead: {
     $queryRaw: queryRaw,
     user: {
       findMany: userFindMany,
@@ -73,17 +73,17 @@ beforeEach(() => {
 });
 
 describe('search read path', () => {
-  it('people: a cheap breadth probe plus one recall query, both on prismaRead', async () => {
+  it('people: a cheap breadth probe plus one recall query, both on dbRead', async () => {
     await searchPeopleScored(fuzzyTerms('ada'));
     expect(queryRaw).toHaveBeenCalledTimes(2);
   });
 
-  it('posts: one recall query on prismaRead', async () => {
+  it('posts: one recall query on dbRead', async () => {
     await searchPostsScored(fuzzyTerms('hello world'));
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['blog', 'news', 'build', 'library'] as const)('docs/%s: one query on prismaRead', async (name) => {
+  it.each(['blog', 'news', 'build', 'library'] as const)('docs/%s: one query on dbRead', async (name) => {
     await searchDocs(name, fuzzyTerms('graph'));
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });

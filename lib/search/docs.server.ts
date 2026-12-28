@@ -2,7 +2,7 @@
  * Universal search — the long-form corpora: blog posts, news articles, user
  * builds and library documents.
  *
- * These were previously reachable only through Prisma `contains`, i.e. a
+ * These were previously reachable only through the database `contains`, i.e. a
  * leading-wildcard `ILIKE '%q%'` over title and description. That is
  * unindexable, ignores the body entirely, and has zero typo tolerance: one
  * transposed letter and the article simply did not exist. They now use the same
@@ -10,7 +10,7 @@
  */
 
 import { Db } from '@/lib/db';
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { db, dbRead } from '@/lib/db.server';
 import { fuzzyAny, type FuzzyTerms } from './db.server';
 import { confidenceOf, scoreRecord, withPopularity, withRecency, MATCH_FLOOR } from './score';
 import type { SearchHit, SearchKind } from './types';
@@ -189,7 +189,7 @@ export async function searchDocs(
   const floor = opts.floor ?? MATCH_FLOOR;
   const def = CORPORA[corpus];
 
-  const rows = await prismaRead.$queryRaw<DocRow[]>(def.query(terms));
+  const rows = await dbRead.$queryRaw<DocRow[]>(def.query(terms));
   if (rows.length === 0) return [];
 
   const hits = rows
@@ -231,7 +231,7 @@ export async function searchDocs(
   // a document hidden a moment ago cannot be listed because the replica is behind.
   const idOf = new Map(rows.map((r) => [`${def.kind}:${r.id}`, r.id]));
   const ids = page.map((h) => idOf.get(h.key)).filter((id): id is string => Boolean(id));
-  const live = await prisma.$queryRaw<{ id: string }[]>(Db.sql`
+  const live = await db.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT id FROM ${Db.raw(`"${def.table}"`)}
     WHERE id IN (${Db.join(ids)}) AND ${def.visible}
   `);

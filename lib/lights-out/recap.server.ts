@@ -25,7 +25,7 @@
  * VITE_DISCORD_ACTIVITY_CLIENT_ID (fallback DISCORD_ACTIVITY_CLIENT_ID),
  * SITE_URL (fallback VITE_BETTER_AUTH_URL, default https://rmhstudios.com).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { buildRecapEmbed, type RecapEmbed, type RecapParticipant } from './recap-embed';
 
 export const RECAP_QUEUE = 'lights-out.recap';
@@ -64,9 +64,9 @@ export function recapSettings(env: NodeJS.ProcessEnv = process.env): RecapSettin
   return { appId, siteUrl };
 }
 
-export const prismaRecapRepo: RecapRepo = {
+export const dbRecapRepo: RecapRepo = {
   async dueChannels(now) {
-    const rows = await prisma.discordActivityChannel.findMany({
+    const rows = await db.discordActivityChannel.findMany({
       where: {
         activity: 'lights-out',
         recapDueAt: { not: null, lte: now },
@@ -77,22 +77,22 @@ export const prismaRecapRepo: RecapRepo = {
     return rows.map((r) => ({ ...r, recapDateKey: r.recapDateKey ?? '' }));
   },
   async participants(guildId, dateKey) {
-    // Prisma `asc` puts NULL moves last on Postgres, like the Go query's NULLS LAST.
-    return prisma.discordDailyParticipant.findMany({
+    // the database `asc` puts NULL moves last on Postgres, like the Go query's NULLS LAST.
+    return db.discordDailyParticipant.findMany({
       where: { guildId, dateKey },
       orderBy: { moves: 'asc' },
       select: { username: true, status: true, moves: true, ratingEmoji: true, ratingLabel: true },
     });
   },
   async clear(id, dateKey) {
-    const r = await prisma.discordActivityChannel.updateMany({
+    const r = await db.discordActivityChannel.updateMany({
       where: { id, recapDateKey: dateKey, recapDueAt: { not: null } },
       data: { recapDateKey: null, recapDueAt: null },
     });
     return r.count > 0;
   },
   async restore(id, dateKey, now) {
-    await prisma.discordActivityChannel.updateMany({
+    await db.discordActivityChannel.updateMany({
       where: { id, recapDateKey: null, recapDueAt: null },
       data: { recapDateKey: dateKey, recapDueAt: now },
     });
@@ -128,7 +128,7 @@ export interface RecapDeps {
 export async function processDueRecaps(
   deps: RecapDeps = {},
 ): Promise<{ due: number; posted: number }> {
-  const repo = deps.repo ?? prismaRecapRepo;
+  const repo = deps.repo ?? dbRecapRepo;
   const post = deps.post ?? discordPoster(process.env.DISCORD_ACTIVITY_BOT_TOKEN);
   const { appId, siteUrl } = deps.settings ?? recapSettings();
   const log = deps.log ?? console;

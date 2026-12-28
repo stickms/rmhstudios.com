@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The comparison reads two members and decides what the viewer may see: who can be compared with at all (blocks in
 // either direction, bans, deleted accounts and unknown handles are the same 404), and which secrets are masked. A small
-// in-memory Prisma stands in for the database.
+// in-memory database stands in for the database.
 
 const h = vi.hoisted(() => ({
   session: null as { user: { id: string } } | null,
@@ -12,8 +12,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => h.session) } } }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => h.users.find((u) => u.id === where.id) ?? null),
       findFirst: vi.fn(

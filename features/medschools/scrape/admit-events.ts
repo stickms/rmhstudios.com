@@ -13,7 +13,7 @@ import type { MedEventType, MedProgram } from '../engine/types';
 import { newestOf } from '../live-signal.server';
 import { commitPersonEvents } from './person-events';
 import type { TouchedCell } from './rollup-events';
-import type { MedAdmitMemberRow, MedPrisma } from './types';
+import type { MedAdmitMemberRow, MedDb } from './types';
 
 export interface AdmitCandidate {
   schoolId: string;
@@ -66,10 +66,10 @@ export function mergeCandidates(list: AdmitCandidate[]): AdmitCandidate[] {
   return [...byHash.values()];
 }
 
-export async function findStoredEvents(prisma: MedPrisma, hashes: string[]): Promise<Map<string, StoredAdmitEvent>> {
+export async function findStoredEvents(db: MedDb, hashes: string[]): Promise<Map<string, StoredAdmitEvent>> {
   const out = new Map<string, StoredAdmitEvent>();
   for (let i = 0; i < hashes.length; i += CHUNK) {
-    const found = await prisma.medCycleEvent.findMany({
+    const found = await db.medCycleEvent.findMany({
       where: { dedupeHash: { in: hashes.slice(i, i + CHUNK) } },
       select: { dedupeHash: true, schoolId: true, program: true, cycleYear: true, occurredAt: true },
     });
@@ -92,14 +92,14 @@ export interface CommitResult {
 
 /** Create the unseen events, move stored ones earlier when a candidate is older, and say which cells to roll up. */
 export async function commitAdmitEvents(
-  prisma: MedPrisma,
+  db: MedDb,
   candidates: AdmitCandidate[],
   known?: Map<string, StoredAdmitEvent>,
 ): Promise<CommitResult> {
   const merged = mergeCandidates(candidates);
   // The server-only person rows take every candidate that carries a key, including events already stored.
   await commitPersonEvents(
-    prisma,
+    db,
     candidates.flatMap((c) =>
       c.personKey
         ? [
@@ -117,7 +117,7 @@ export async function commitAdmitEvents(
   );
   const stored = new Map(known ?? []);
   const missing = merged.map((c) => c.dedupeHash).filter((h) => !stored.has(h));
-  if (missing.length > 0) for (const [h, e] of await findStoredEvents(prisma, missing)) stored.set(h, e);
+  if (missing.length > 0) for (const [h, e] of await findStoredEvents(db, missing)) stored.set(h, e);
 
   const result: CommitResult = { created: 0, moved: 0, existing: 0, touched: [], newestCreated: null };
   const cell = (e: { schoolId: string; program: MedProgram | null; cycleYear: number; occurredAt: Date }) => {
@@ -144,7 +144,7 @@ export async function commitAdmitEvents(
     const data: Record<string, unknown> = {};
     if (earlier) data.occurredAt = c.occurredAt;
     if (program) data.program = c.program;
-    await prisma.medCycleEvent.update({ where: { dedupeHash: c.dedupeHash }, data });
+    await db.medCycleEvent.update({ where: { dedupeHash: c.dedupeHash }, data });
     result.moved++;
     cell({
       schoolId: prior.schoolId,
@@ -154,7 +154,7 @@ export async function commitAdmitEvents(
     });
   }
   if (fresh.length > 0) {
-    const res = await prisma.medCycleEvent.createMany({
+    const res = await db.medCycleEvent.createMany({
       data: fresh.map((c) => ({
         schoolId: c.schoolId,
         cycleYear: c.cycleYear,
@@ -182,10 +182,10 @@ const RETRY_AFTER_MS = 7 * 86_400_000;
 /** Rows untouched for this long are pruned: the set stays bounded to about one cycle of members. */
 export const MEMBER_PRUNE_MS = 400 * 86_400_000;
 
-export async function loadMemberStates(prisma: MedPrisma, hashes: string[]): Promise<Map<string, MedAdmitMemberRow>> {
+export async function loadMemberStates(db: MedDb, hashes: string[]): Promise<Map<string, MedAdmitMemberRow>> {
   const out = new Map<string, MedAdmitMemberRow>();
   for (let i = 0; i < hashes.length; i += CHUNK) {
-    const rows = await prisma.medAdmitMember.findMany({
+    const rows = await db.medAdmitMember.findMany({
       where: { memberHash: { in: hashes.slice(i, i + CHUNK) } },
     });
     for (const r of rows) out.set(r.memberHash, r);
@@ -210,7 +210,7 @@ export function memberSettled(
 }
 
 export async function markMember(
-  prisma: MedPrisma,
+  db: MedDb,
   memberHash: string,
   state: 'DONE' | 'FAILED',
   now: Date,
@@ -223,7 +223,7 @@ export async function markMember(
     ...(state === 'DONE' && withPerson ? { personAt: now } : {}),
     ...(state === 'DONE' && withProfile ? { personProfileAt: now } : {}),
   };
-  await prisma.medAdmitMember.upsert({
+  await db.medAdmitMember.upsert({
     where: { memberHash },
     create: { memberHash, state, attempts: state === 'FAILED' ? 1 : 0, createdAt: now, updatedAt: now, ...personAt },
     update:
@@ -233,8 +233,8 @@ export async function markMember(
   });
 }
 
-export async function pruneMembers(prisma: MedPrisma, now: Date): Promise<number> {
-  const res = await prisma.medAdmitMember.deleteMany({
+export async function pruneMembers(db: MedDb, now: Date): Promise<number> {
+  const res = await db.medAdmitMember.deleteMany({
     where: { updatedAt: { lt: new Date(now.getTime() - MEMBER_PRUNE_MS) } },
   });
   return res.count;

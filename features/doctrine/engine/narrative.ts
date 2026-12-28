@@ -4,7 +4,7 @@
  * Feature flags as disclosures. Features are not released — they are disclosed.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCachedPrefix } from '@/lib/cached.server';
 import type { DisclosureStatus, TierId } from './types';
 import { TIER_HIERARCHY } from './constants';
@@ -18,7 +18,7 @@ export async function isFeatureDisclosed(codename: string): Promise<boolean> {
     cacheKey,
     300_000, // 5 minute cache
     async () => {
-      const disclosure = await prisma.doctrineDisclosure.findFirst({
+      const disclosure = await db.doctrineDisclosure.findFirst({
         where: {
           codename,
         },
@@ -61,7 +61,7 @@ async function fetchDisclosures(userTier: TierId) {
     statusFilter.push('DISCLOSED', 'ARCHIVED');
   }
 
-  return prisma.doctrineDisclosure.findMany({
+  return db.doctrineDisclosure.findMany({
     where: {
       status: {
         in: statusFilter,
@@ -88,7 +88,7 @@ export async function transitionDisclosure(id: string, newStatus: DisclosureStat
   if (newStatus === 'TEASED') updateData.teasedAt = now;
   if (newStatus === 'DISCLOSED') updateData.disclosedAt = now;
 
-  const disclosure = await prisma.doctrineDisclosure.update({
+  const disclosure = await db.doctrineDisclosure.update({
     where: {
       id,
     },
@@ -114,7 +114,7 @@ export async function createDisclosure(data: {
   scheduledAt?: Date;
   mediaUrls?: string[];
 }) {
-  return prisma.doctrineDisclosure.create({
+  return db.doctrineDisclosure.create({
     data: {
       codename: data.codename,
       publicTitle: data.publicTitle,

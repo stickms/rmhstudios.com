@@ -1,7 +1,7 @@
 /**
  * Everything a synced Dunesday plan publishes, as pure functions of
  * (state, time zone, now): the calendar subscription's events, the RSS items,
- * and the Discord payloads. No Prisma, no fetch — the routes and the worker
+ * and the Discord payloads. No database, no fetch — the routes and the worker
  * load the row and post the result, and these can be tested on their own.
  *
  * Every date here is a plan-zone date. "Tonight" is read in the zone the plan

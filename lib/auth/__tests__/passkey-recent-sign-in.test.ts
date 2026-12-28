@@ -18,7 +18,7 @@ vi.mock('better-auth/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('better-auth/api')>()),
   getSessionFromCtx: h.getSessionFromCtx,
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/admin-audit.server', () => ({ logAdminAction: vi.fn() }));
 vi.mock('@/lib/auth/account-history.server', () => ({ findAccountHistory: vi.fn() }));
 vi.mock('@/lib/auth/security-notice.server', () => ({ notifySignInChange: h.notifySignInChange }));
@@ -34,7 +34,8 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('passkey registration needs a recent sign-in', () => {
   const hook = consolidation().hooks.before[0]!;
-  const run = (path: string) => (hook.handler as (ctx: unknown) => Promise<unknown>)({ path, context: {}, headers: new Headers() });
+  const run = (path: string) =>
+    (hook.handler as (ctx: unknown) => Promise<unknown>)({ path, context: {}, headers: new Headers() });
 
   it('both registration endpoints are under the rule', () => {
     for (const path of REGISTRATION) {
@@ -91,7 +92,9 @@ describe('adding or removing a passkey is announced', () => {
     request = new Request('https://rmhstudios.com/api/auth/passkey/verify-registration', { method: 'POST' });
     await captureSecurityActor(ctx('/passkey/verify-registration'));
     await recordSecurityAfter(ctx('/passkey/verify-registration', { id: 'pk1' }));
-    expect(h.recordSecurityEvent).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u1', kind: 'passkey_added' }));
+    expect(h.recordSecurityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'u1', kind: 'passkey_added' }),
+    );
     expect(h.notifySignInChange).toHaveBeenCalledWith('u1', { kind: 'passkey_added' });
   });
 

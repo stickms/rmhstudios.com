@@ -5,7 +5,7 @@
  *
  *   pnpm tsx scripts/perf/seed-perf-db.ts [--db rmh_perf_build] [--small]
  *
- * WHY SQL AND NOT PRISMA: 4M+ rows through `createMany` is an hour; one
+ * WHY SQL AND NOT lib/db: 4M+ rows through `createMany` is an hour; one
  * `INSERT … SELECT generate_series` per table is a few minutes. Every "random"
  * value is a pure function of the row index (`perf_rand(i, salt)`, md5-based),
  * so two runs produce the same rows — the only non-deterministic input is the

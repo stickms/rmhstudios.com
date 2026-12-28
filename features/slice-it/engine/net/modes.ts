@@ -6,7 +6,7 @@
  * rule the SERVER has to apply, and every one of them is currently a rule
  * nowhere.
  *
- * Deliberately free of socket.io, Prisma and the lobby type: the handler is
+ * Deliberately free of socket.io, the database and the lobby type: the handler is
  * 1900 lines and untestable, and a policy that lives inside it cannot be
  * exercised without standing up a hub. These are functions over values.
  */

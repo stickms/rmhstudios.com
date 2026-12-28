@@ -1,10 +1,10 @@
 /**
  * The pure half of entitlements: tiers, their ordering, and the predicates
- * derived from them. No Prisma, no cache, no `.server` imports.
+ * derived from them. No database, no cache, no `.server` imports.
  *
  * `lib/entitlements.ts` re-exports everything here, so existing call sites are
  * unaffected and `@/lib/entitlements` remains the normal import. This module
- * exists because that file reaches for `lib/prisma.server` at module scope:
+ * exists because that file reaches for `lib/db.server` at module scope:
  * harmless in the browser (the Vite plugin stubs it) but fatal anywhere the
  * real module loads without a `DATABASE_URL` — which is to say, in tests.
  * Anything that only needs to know what a tier *means* should import from here
@@ -40,7 +40,7 @@ export function parseTier(value: string | null | undefined): Tier | null {
   return value && Object.hasOwn(TIER_RANK, value) ? (value as Tier) : null;
 }
 
-/** Map a Stripe/Prisma plan name to a tier. Unknown -> free. */
+/** Map a Stripe/the database plan name to a tier. Unknown -> free. */
 export function mapPlanToTier(plan: string | null | undefined): Tier {
   switch (plan) {
     case 'starter':

@@ -15,7 +15,7 @@
  * A legacy single-HTML response (no `===FILES===` marker) still renders via the
  * older injectCsp() path, so older pages and malformed responses keep working.
  *
- * Server-only (`.server.ts`) — uses process.env and the Prisma client.
+ * Server-only (`.server.ts`) — uses process.env and the database client.
  */
 
 import { VIBE_REMOVED_STATUS } from '@/lib/rmhvibe/vibe-status';
@@ -26,7 +26,7 @@ import { planVibeWrite } from '@/lib/rmhvibe/ownership';
 import type { VibeSelection } from '@/lib/rmhvibe/bridge';
 import { formatEarlierRequests, formatSelectionBlock } from '@/lib/rmhvibe/vibe-selection';
 import { nanoid } from '@/lib/toolbox/ids';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { VibeStreamEvent, VibeModel, VibeProvider } from '@/lib/rmhvibe/vibe-types';
 import { DEFAULT_VIBE_MODEL, VIBE_MODEL_META, VIBE_PROVIDER_LABELS } from '@/lib/rmhvibe/vibe-types';
 import {
@@ -381,7 +381,7 @@ async function uniqueSlug(suggested: string): Promise<string> {
 
   for (let attempt = 0; attempt < 4; attempt++) {
     const candidate = attempt === 0 ? base : `${base.slice(0, 24)}-${nanoid(6).toLowerCase()}`;
-    const existing = await prisma.vibePage.findUnique({ where: { slug: candidate } });
+    const existing = await db.vibePage.findUnique({ where: { slug: candidate } });
     if (!existing) return candidate;
   }
   return nanoid(10).toLowerCase();
@@ -401,7 +401,7 @@ const VIBE_PAGE_INCLUDE = {
 } as const;
 
 export async function getVibePage(slug: string) {
-  const page = await prisma.vibePage.findUnique({ where: { slug }, include: VIBE_PAGE_INCLUDE });
+  const page = await db.vibePage.findUnique({ where: { slug }, include: VIBE_PAGE_INCLUDE });
   if (
     page &&
     page.status === 'generating' &&
@@ -409,7 +409,7 @@ export async function getVibePage(slug: string) {
   ) {
     // Settle it on read (CAS on still-generating and still-stale, so a build
     // finishing at this instant wins) instead of showing "building" forever.
-    const { count } = await prisma.vibePage
+    const { count } = await db.vibePage
       .updateMany({
         where: {
           id: page.id,
@@ -420,14 +420,14 @@ export async function getVibePage(slug: string) {
       })
       .catch(() => ({ count: 0 }));
     if (count > 0) return { ...page, status: 'error' };
-    return prisma.vibePage.findUnique({ where: { slug }, include: VIBE_PAGE_INCLUDE });
+    return db.vibePage.findUnique({ where: { slug }, include: VIBE_PAGE_INCLUDE });
   }
   return page;
 }
 
 /** The page's tweak knobs (latest version's spec) and the owner's saved values for them. */
 export async function getVibeTweaks(slug: string) {
-  const page = await prisma.vibePage.findUnique({
+  const page = await db.vibePage.findUnique({
     where: { slug },
     select: {
       tweakValues: true,
@@ -451,10 +451,10 @@ export type VibeVersionSummary = {
  * `conversationHistory`; fetch a single version with getVibeVersion for the body.
  */
 export async function listVibeVersions(slug: string): Promise<VibeVersionSummary[]> {
-  const page = await prisma.vibePage.findUnique({ where: { slug }, select: { id: true, status: true } });
+  const page = await db.vibePage.findUnique({ where: { slug }, select: { id: true, status: true } });
   if (!page || page.status === VIBE_REMOVED_STATUS) return [];
 
-  const versions = await prisma.vibePageVersion.findMany({
+  const versions = await db.vibePageVersion.findMany({
     where: { pageId: page.id },
     select: { id: true, prompt: true, title: true, createdAt: true },
     orderBy: { createdAt: 'asc' },
@@ -473,7 +473,7 @@ export async function listVibeVersions(slug: string): Promise<VibeVersionSummary
  * can't read another page's content. Used to preview an earlier variant.
  */
 export async function getVibeVersion(slug: string, versionId: string) {
-  const version = await prisma.vibePageVersion.findFirst({
+  const version = await db.vibePageVersion.findFirst({
     where: { id: versionId, page: { slug, status: { not: VIBE_REMOVED_STATUS } } },
     select: {
       id: true,
@@ -541,7 +541,7 @@ export async function listVibePages(opts: {
   // Ranked, not insertion order (lib/ranking/best.ts): read the signals of everything that matches, pick
   // this page's ids, then read the cards for those ids. A page has no like or view counter; its
   // engagement is its version history.
-  const slim = await prisma.vibePage.findMany({
+  const slim = await db.vibePage.findMany({
     where,
     select: { id: true, createdAt: true, _count: { select: { versions: true } } },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -558,7 +558,7 @@ export async function listVibePages(opts: {
     GALLERY_PAGE_SIZE,
   );
 
-  const rows = await prisma.vibePage.findMany({
+  const rows = await db.vibePage.findMany({
     where: { id: { in: ids } },
     select: {
       id: true,
@@ -1020,7 +1020,7 @@ export async function* generateVibeStream(opts: {
     | undefined;
 
   const existing = opts.slug
-    ? await prisma.vibePage.findUnique({ where: { slug: opts.slug } })
+    ? await db.vibePage.findUnique({ where: { slug: opts.slug } })
     : null;
   if (opts.slug && !existing) {
     yield { type: 'error', message: 'Vibe page not found' };
@@ -1052,7 +1052,7 @@ export async function* generateVibeStream(opts: {
     // otherwise from the page's latest.
     const sourceVersionId = plan.mode === 'remix' ? plan.sourceVersionId : (opts.fromVersionId ?? null);
     if (sourceVersionId) {
-      const version = await prisma.vibePageVersion.findFirst({
+      const version = await db.vibePageVersion.findFirst({
         where: { id: sourceVersionId, pageId: existing.id },
         select: { conversationHistory: true, project: true, tweakSpec: true },
       });
@@ -1065,7 +1065,7 @@ export async function* generateVibeStream(opts: {
       storedTweaks = version.tweakSpec;
     } else {
       history = (existing.conversationHistory as VibeMessage[]) ?? [];
-      const latest = await prisma.vibePageVersion.findFirst({
+      const latest = await db.vibePageVersion.findFirst({
         where: { pageId: existing.id },
         orderBy: { createdAt: 'desc' },
         select: { project: true, tweakSpec: true },
@@ -1117,7 +1117,7 @@ export async function* generateVibeStream(opts: {
     const parentVersionId = remixSource
       ? (remixSource.versionId ??
         (
-          await prisma.vibePageVersion.findFirst({
+          await db.vibePageVersion.findFirst({
             where: { pageId: remixSource.id },
             orderBy: { createdAt: 'desc' },
             select: { id: true },
@@ -1125,7 +1125,7 @@ export async function* generateVibeStream(opts: {
         )?.id ??
         null)
       : null;
-    const created = await prisma.vibePage.create({
+    const created = await db.vibePage.create({
       data: {
         slug: reservedSlug,
         prompt: opts.prompt,
@@ -1299,8 +1299,8 @@ export async function* generateVibeStream(opts: {
       // Update the page (its `html`/etc. always mirror the latest version) and
       // append an immutable version snapshot — atomically, so history stays in
       // sync with the page.
-      const [, version] = await prisma.$transaction([
-        prisma.vibePage.update({
+      const [, version] = await db.$transaction([
+        db.vibePage.update({
           where: { id: existingPageId },
           // Mark the thumbnail stale so the jobs thumbnail worker re-renders it for the new content.
           data: {
@@ -1313,7 +1313,7 @@ export async function* generateVibeStream(opts: {
             status: 'ready',
           },
         }),
-        prisma.vibePageVersion.create({
+        db.vibePageVersion.create({
           data: {
             pageId: existingPageId,
             prompt: opts.prompt,
@@ -1339,8 +1339,8 @@ export async function* generateVibeStream(opts: {
       // its history land together. We keep the slug we reserved up front (the client
       // may already be viewing /v/<slug>), ignoring the model's SLUG suggestion.
       // thumbnailStale: true → the jobs thumbnail worker now renders the screenshot.
-      const [, version] = await prisma.$transaction([
-        prisma.vibePage.update({
+      const [, version] = await db.$transaction([
+        db.vibePage.update({
           where: { id: newPageId },
           data: {
             html,
@@ -1351,7 +1351,7 @@ export async function* generateVibeStream(opts: {
             thumbnailStale: true,
           },
         }),
-        prisma.vibePageVersion.create({
+        db.vibePageVersion.create({
           data: {
             pageId: newPageId,
             prompt: opts.prompt,
@@ -1377,7 +1377,7 @@ export async function* generateVibeStream(opts: {
     // (which the client may have already navigated to) shows a failure instead of
     // polling forever. Best-effort; the customize path has no reserved row.
     if (newPageId && !succeeded) {
-      await prisma.vibePage
+      await db.vibePage
         .update({ where: { id: newPageId }, data: { status: 'error' } })
         .catch(() => {});
     }

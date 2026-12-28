@@ -16,8 +16,8 @@ const h = vi.hoisted(() => ({
   upserts: 0,
 }));
 
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     userProfile: {
       findUnique: vi.fn(async ({ select }: { select: Record<string, true> }) =>
         select.membershipPriceCoins ? { membershipPriceCoins: h.shown } : { coins: 100 },
@@ -50,9 +50,9 @@ vi.mock('@/lib/prisma.server', () => {
       if (sql.includes('"user_theme"')) return [{ priceCoins: h.locked, status: 'PUBLISHED' }];
       return [];
     }),
-    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(db)),
   };
-  return { prisma };
+  return { db };
 });
 vi.mock('@/lib/economy/ledger.server', () => ({
   InsufficientFundsError: class extends Error {},

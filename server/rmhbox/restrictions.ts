@@ -6,7 +6,7 @@
  */
 import { peekRestrictedIn } from '../../lib/moderation/restrictions-core';
 import { isMemberRestricted } from '../shared/member-restrictions';
-import { getPrismaClient } from './prisma-client';
+import { getDb } from './db-client';
 import { logger } from './logger';
 
 export function peekMessageRestriction(userId: string): boolean | undefined {
@@ -14,7 +14,7 @@ export function peekMessageRestriction(userId: string): boolean | undefined {
 }
 
 export function loadMessageRestriction(userId: string): Promise<boolean> {
-  return isMemberRestricted(getPrismaClient(), userId, 'message', (err) =>
+  return isMemberRestricted(getDb(), userId, 'message', (err) =>
     logger.error({ event: 'restriction_check_failed', userId, error: String(err) }),
   );
 }

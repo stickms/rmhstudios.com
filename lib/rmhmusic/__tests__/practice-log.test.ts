@@ -97,8 +97,8 @@ const m = vi.hoisted(() => {
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: m.session } } }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     musicPracticeEntry: m.entry,
     musicLearnProfile: { findUnique: m.profile },
     musicSongBest: { deleteMany: m.bestDelete },

@@ -15,11 +15,11 @@ import {
   fetchTasksSchema,
 } from '@/lib/rmhladder/server-fn-schemas.server';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
-import { listReviewTasks, type QueriesPrisma } from '@/lib/rmhladder/server/queries';
+import { db } from '@/lib/db.server';
+import { listReviewTasks, type QueriesDb } from '@/lib/rmhladder/server/queries';
 import {
   resolveReviewTask,
-  type ActionsPrisma,
+  type ActionsDb,
   type ReviewResolution,
 } from '@/lib/rmhladder/server/actions';
 import { useTranslation } from 'react-i18next';
@@ -29,8 +29,8 @@ import { Button } from '@/components/rmhladder/ui/button';
 import { EmptyState } from '@/components/rmhladder/ui/empty-state';
 import { Tabs } from '@/components/rmhladder/ui/tabs';
 
-const queriesPrisma = prisma as unknown as QueriesPrisma;
-const actionsPrisma = prisma as unknown as ActionsPrisma;
+const queriesDb = db as unknown as QueriesDb;
+const actionsDb = db as unknown as ActionsDb;
 
 type AnyRow = Record<string, unknown>;
 
@@ -40,9 +40,9 @@ const fetchTasks = createServerFn({ method: 'GET' })
     const request = getRequest();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session?.user) throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/review' } });
-    const admin = await prisma.user.findUnique({ where: { id: session.user.id }, select: { isAdmin: true } });
+    const admin = await db.user.findUnique({ where: { id: session.user.id }, select: { isAdmin: true } });
     if (!admin?.isAdmin) throw redirect({ to: '/rmhladder' });
-    const tasks = await listReviewTasks(queriesPrisma, { status: data.tab });
+    const tasks = await listReviewTasks(queriesDb, { status: data.tab });
     return { tasks: data.tab === 'resolved' ? tasks.slice(0, 50) : tasks };
   });
 
@@ -52,9 +52,9 @@ const doResolve = createServerFn({ method: 'POST' })
     const request = getRequest();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session?.user) throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/review' } });
-    const admin = await prisma.user.findUnique({ where: { id: session.user.id }, select: { isAdmin: true } });
+    const admin = await db.user.findUnique({ where: { id: session.user.id }, select: { isAdmin: true } });
     if (!admin?.isAdmin) throw redirect({ to: '/rmhladder' });
-    return resolveReviewTask(actionsPrisma, session.user.id, data.taskId, data.resolution);
+    return resolveReviewTask(actionsDb, session.user.id, data.taskId, data.resolution);
   });
 
 export interface ReviewSearch {

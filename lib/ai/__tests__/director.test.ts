@@ -18,11 +18,11 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-// The director imports the adapter registry (Prisma) for board reads and the
+// The director imports the adapter registry (the database) for board reads and the
 // Redis helpers for claims. Neither is exercised by `envelopeFor`, which is the
 // pure core under test — stubbed so the suite runs anywhere.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import {

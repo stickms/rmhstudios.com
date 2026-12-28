@@ -23,8 +23,8 @@ const record = vi.hoisted(
     }),
 );
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     follow: { findMany: record('follow', () => db.follows) },
     userBlock: { findMany: record('userBlock', () => db.blocks) },
     userAchievement: { findMany: record('userAchievement', () => db.rows.userAchievement) },

@@ -72,8 +72,8 @@ const find =
   async (args: { where?: Record<string, unknown> } = {}) =>
     rows.filter((r) => matches(r, args.where));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     community: {
       findMany: async (args: { where?: Record<string, unknown> }) => find(db.communities)(args),
       count: async (args: { where?: Record<string, unknown> }) => (await find(db.communities)(args)).length,

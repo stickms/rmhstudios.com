@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { HistoryList } from '@/components/history/HistoryList';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listHistory, type HistoryView } from '@/lib/history/history.server';
 
 export interface HistoryData {
@@ -18,7 +18,7 @@ const fetchHistory = createServerFn({ method: 'GET' }).handler(async (): Promise
   if (!session) return { items: [], nextCursor: null, paused: false };
   const [result, profile] = await Promise.all([
     listHistory(session.user.id, {}),
-    prisma.userProfile.findUnique({
+    db.userProfile.findUnique({
       where: { userId: session.user.id },
       select: { historyPaused: true },
     }),

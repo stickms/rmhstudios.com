@@ -1,6 +1,6 @@
 /** Data for the games Store front and "Players also played". */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
 import { getRatingAggs } from '@/lib/games/meta.server';
 import { trendingTitles } from '@/lib/games/trending.server';
@@ -123,14 +123,14 @@ export async function getStoreTitle(id: string): Promise<StoreTitle | null> {
  * `public`, and returns only totals, so it cannot reveal who played what.
  */
 export async function getAlsoPlayed(gameId: string, limit = 6): Promise<AlsoPlayed[]> {
-  const fans = await prisma.gamePlaytime.findMany({
+  const fans = await db.gamePlaytime.findMany({
     where: { gameId, user: { playtimePrivacy: 'public' } },
     orderBy: { totalSeconds: 'desc' },
     take: 500,
     select: { userId: true },
   });
   if (fans.length === 0) return [];
-  const others = await prisma.gamePlaytime.groupBy({
+  const others = await db.gamePlaytime.groupBy({
     by: ['gameId'],
     where: { userId: { in: fans.map((f) => f.userId) }, gameId: { not: gameId } },
     _count: { userId: true },

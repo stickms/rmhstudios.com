@@ -7,10 +7,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  replay: null as null | { id: string; game: string; visibility: string; author: { id: string } } & Record<
-    string,
-    unknown
-  >,
+  replay: null as
+    null | ({ id: string; game: string; visibility: string; author: { id: string } } & Record<string, unknown>),
   blocked: [] as string[],
   session: null as null | { user: { id: string } },
 }));
@@ -18,7 +16,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: async () => h.session } } }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => h.blocked }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {}, prismaRead: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {}, dbRead: {} }));
 vi.mock('@/lib/replays.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/replays.server')>()),
   getReplay: async () => h.replay,

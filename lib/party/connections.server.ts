@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { utcDayKey } from '@/lib/arcade/seeded';
@@ -65,7 +65,7 @@ function summary(r: GridRow): GridSummary {
  * created under one lock per author, so two quick saves cannot both pass a cap that has room for one.
  */
 export async function createGrid(userId: string, input: Pick<SaveGridInput, 'title' | 'groups'>, draft = false) {
-  const made = await prisma.$transaction(async (tx) => {
+  const made = await db.$transaction(async (tx) => {
     await lockKey(tx, `connections-grids:${userId}`);
     const owned = await tx.connectionsGrid.count({ where: { authorId: userId } });
     if (owned >= MAX_GRIDS_PER_MEMBER) return null;
@@ -93,7 +93,7 @@ export type MakerResult = { ok: true } | { ok: false; status: number; code: Erro
  * and a guess is never judged against groups that changed under it.
  */
 export async function updateGrid(userId: string, id: string, input: EditGridInput): Promise<MakerResult> {
-  const result = await prisma.$transaction(async (tx): Promise<MakerResult & { listed?: boolean }> => {
+  const result = await db.$transaction(async (tx): Promise<MakerResult & { listed?: boolean }> => {
     await lockKey(tx, `connections-grid:${id}`);
     const g = await tx.connectionsGrid.findUnique({
       where: { id },
@@ -118,7 +118,7 @@ export async function updateGrid(userId: string, id: string, input: EditGridInpu
 
 /** Turn a complete draft into a published grid. Publishing a grid that is already published is a no-op. */
 export async function publishGrid(userId: string, id: string): Promise<MakerResult> {
-  const result = await prisma.$transaction(async (tx): Promise<MakerResult & { published?: boolean }> => {
+  const result = await db.$transaction(async (tx): Promise<MakerResult & { published?: boolean }> => {
     await lockKey(tx, `connections-grid:${id}`);
     const g = await tx.connectionsGrid.findUnique({
       where: { id },
@@ -142,7 +142,7 @@ export async function publishGrid(userId: string, id: string): Promise<MakerResu
 
 /** The author's own grids, drafts first, with the figures for each published one. Never cached: it is private. */
 export async function listMyGrids(userId: string): Promise<MyGridSummary[]> {
-  const rows = await prisma.connectionsGrid.findMany({
+  const rows = await db.connectionsGrid.findMany({
     where: { authorId: userId },
     orderBy: [{ draft: 'desc' }, { createdAt: 'desc' }],
     take: MAX_GRIDS_PER_MEMBER,
@@ -179,11 +179,11 @@ export async function listGrids() {
   return cached(LIST_KEY, 30_000, async () => {
     const today = utcDayKey();
     const [daily, recent] = await Promise.all([
-      prisma.connectionsGrid.findFirst({
+      db.connectionsGrid.findFirst({
         where: { dailyDate: today, hidden: false, draft: false },
         select: gridSelect,
       }),
-      prisma.connectionsGrid.findMany({
+      db.connectionsGrid.findMany({
         where: { hidden: false, draft: false },
         orderBy: { createdAt: 'desc' },
         take: 60,
@@ -200,7 +200,7 @@ export async function listGrids() {
 }
 
 export async function getGrid(id: string, userId: string | null): Promise<GridPlayView | null> {
-  const g = await prisma.connectionsGrid.findUnique({
+  const g = await db.connectionsGrid.findUnique({
     where: { id },
     select: { ...gridSelect, hidden: true, draft: true },
   });
@@ -210,7 +210,7 @@ export async function getGrid(id: string, userId: string | null): Promise<GridPl
   if (g.draft && !isAuthor) return null;
   const groups = groupsOf(g);
   const play = userId
-    ? await prisma.connectionsPlay.findUnique({
+    ? await db.connectionsPlay.findUnique({
         where: { gridId_userId: { gridId: id, userId } },
         select: { found: true, mistakes: true, status: true, rating: true },
       })
@@ -253,7 +253,7 @@ const PICK_ERRORS = {
 } as const;
 
 export async function submitGuess(userId: string, id: string, items: string[]): Promise<GuessResult> {
-  return prisma.$transaction(async (tx): Promise<GuessResult> => {
+  return db.$transaction(async (tx): Promise<GuessResult> => {
     // The same lock an edit takes: the groups are read below, inside the lock, so a guess is judged against the
     // groups as they are now and an edit cannot land between the read and the first play being written.
     await lockKey(tx, `connections-grid:${id}`);
@@ -315,7 +315,7 @@ export async function submitGuess(userId: string, id: string, items: string[]): 
 }
 
 export async function rateGrid(userId: string, id: string, rating: number) {
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     // A draft cannot be played, so it cannot be rated either.
     const play = await tx.connectionsPlay.findFirst({
       where: { gridId: id, userId, grid: { draft: false } },
@@ -336,7 +336,7 @@ export async function rateGrid(userId: string, id: string, rating: number) {
 }
 
 export async function deleteGrid(userId: string, id: string, isAdmin: boolean) {
-  const r = await prisma.connectionsGrid.deleteMany({
+  const r = await db.connectionsGrid.deleteMany({
     where: isAdmin ? { id } : { id, authorId: userId },
   });
   if (r.count) void invalidateCached(LIST_KEY);
@@ -346,20 +346,20 @@ export async function deleteGrid(userId: string, id: string, isAdmin: boolean) {
 // s12-16 member-reports
 /** A moderator's takedown of a reported grid: it leaves every list and its link, as an admin hide does (idempotent). */
 export async function hideGridForReport(gridId: string): Promise<void> {
-  const r = await prisma.connectionsGrid.updateMany({ where: { id: gridId, hidden: false }, data: { hidden: true } });
+  const r = await db.connectionsGrid.updateMany({ where: { id: gridId, hidden: false }, data: { hidden: true } });
   if (r.count) void invalidateCached(LIST_KEY);
 }
 
 /** The author of a grid, for the report route (a report is about the member who made it). Drafts and hidden grids have no public page. */
 export async function gridReportAuthor(gridId: string): Promise<string | null> {
-  const row = await prisma.connectionsGrid.findUnique({ where: { id: gridId }, select: { authorId: true, draft: true, hidden: true } });
+  const row = await db.connectionsGrid.findUnique({ where: { id: gridId }, select: { authorId: true, draft: true, hidden: true } });
   return row && !row.draft && !row.hidden ? row.authorId : null;
 }
 
 /** A grid's title, for an admin reading a report (whatever its state). */
 export async function gridReportTitles(ids: readonly string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
-  const rows = await prisma.connectionsGrid.findMany({ where: { id: { in: [...ids] } }, select: { id: true, title: true } });
+  const rows = await db.connectionsGrid.findMany({ where: { id: { in: [...ids] } }, select: { id: true, title: true } });
   return new Map(rows.map((r) => [r.id, r.title]));
 }
 
@@ -369,7 +369,7 @@ export async function scheduleGrid(id: string, date: string | null) {
     return { ok: false as const, status: 400, error: 'Pick today or a future date' };
   }
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       if (date)
         await tx.connectionsGrid.updateMany({
           where: { dailyDate: date, NOT: { id } },

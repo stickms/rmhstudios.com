@@ -23,7 +23,7 @@ import { PartyHandler } from './party-handler';
 import { ReconnectionHandler } from './reconnection';
 import { cleanupRateLimits } from './rate-limit';
 import { forgetPasswordSocket } from './room-password';
-import { disconnectPrisma } from './prisma-client';
+import { disconnectDb } from './db-client';
 import { logger } from './logger';
 import { protocolGuard, protocolLogger } from '../shared/protocol';
 import { boundedFlush } from './shutdown';
@@ -158,7 +158,7 @@ function shutdown(signal: string): void {
 
   syncEngine.stopHeartbeat();
   // Heat (party-handler) and chat (chat-handler) each own a batch writer; flush
-  // both before the Prisma pool closes.
+  // both before the database pool closes.
   const partyStopped = partyHandler.stop().catch(() => undefined);
   roomManager.stopGarbageCollector();
   // Flush chat now, not only once the HTTP server has drained: `httpServer.close`
@@ -176,7 +176,7 @@ function shutdown(signal: string): void {
       chatFlushed,
       statsFlushed,
       boundedFlush(chatHandler.flushPersistence(), FLUSH_BOUND_MS),
-    ]).then(() => disconnectPrisma()).finally(() => {
+    ]).then(() => disconnectDb()).finally(() => {
       process.exit(0);
     });
   });

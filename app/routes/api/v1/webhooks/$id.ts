@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { validateWebhookUrl } from '@/lib/webhooks/emit.server';
@@ -26,7 +26,7 @@ export const Route = createFileRoute('/api/v1/webhooks/$id')({
         withDeveloperApi(
           request,
           async ({ userId, json, error }) => {
-            const w = await prisma.webhookEndpoint.findUnique({
+            const w = await db.webhookEndpoint.findUnique({
               where: { id: params.id },
               select: {
                 id: true, userId: true, url: true, events: true, description: true, enabled: true, failureCount: true, lastDeliveryAt: true, createdAt: true,
@@ -46,7 +46,7 @@ export const Route = createFileRoute('/api/v1/webhooks/$id')({
         withDeveloperApi(
           request,
           async ({ userId, json, error }) => {
-            const existing = await prisma.webhookEndpoint.findUnique({ where: { id: params.id }, select: { userId: true } });
+            const existing = await db.webhookEndpoint.findUnique({ where: { id: params.id }, select: { userId: true } });
             if (!existing || existing.userId !== userId) return error('not_found', 'Webhook not found.', 404);
 
             const body = await request.json().catch(() => null);
@@ -73,14 +73,14 @@ export const Route = createFileRoute('/api/v1/webhooks/$id')({
             // An admin switch-off (s10-15) cannot be undone from here: the condition is in the write, so a disable
             // that lands between the read above and this statement still wins.
             if (parsed.data.enabled) {
-              const { count } = await prisma.webhookEndpoint.updateMany({
+              const { count } = await db.webhookEndpoint.updateMany({
                 where: { id: params.id, userId, adminDisabledAt: null },
                 data,
               });
               if (count === 0) return error('conflict', 'An admin turned this webhook off. It stays off until they lift it.', 409);
             }
 
-            const updated = await prisma.webhookEndpoint.update({
+            const updated = await db.webhookEndpoint.update({
               where: { id: params.id },
               data: parsed.data.enabled ? {} : data,
               select: { id: true, url: true, events: true, description: true, enabled: true, failureCount: true, lastDeliveryAt: true, createdAt: true },
@@ -94,9 +94,9 @@ export const Route = createFileRoute('/api/v1/webhooks/$id')({
         withDeveloperApi(
           request,
           async ({ userId, error, noContent }) => {
-            const existing = await prisma.webhookEndpoint.findUnique({ where: { id: params.id }, select: { userId: true } });
+            const existing = await db.webhookEndpoint.findUnique({ where: { id: params.id }, select: { userId: true } });
             if (!existing || existing.userId !== userId) return error('not_found', 'Webhook not found.', 404);
-            await prisma.webhookEndpoint.delete({ where: { id: params.id } });
+            await db.webhookEndpoint.delete({ where: { id: params.id } });
             return noContent();
           },
           { scope: 'manage:webhooks', idempotent: true }

@@ -1,5 +1,5 @@
 /**
- * A small in-memory stand-in for Prisma, shared by the deletion-pause and deletion-restore tests (s09-14).
+ * A small in-memory stand-in for the database, shared by the deletion-pause and deletion-restore tests (s09-14).
  * It understands the `where` shapes those features use: equality, `null`, `{ in }`, `{ not }`, `{ gte, lte }`,
  * `OR`, and array `NOT`-free filters. Rows are plain objects; every call is recorded in `calls`.
  */

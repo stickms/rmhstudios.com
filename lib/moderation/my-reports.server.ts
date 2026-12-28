@@ -10,7 +10,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { partyPath } from '@/lib/rmhtube/parties';
 import { createNotification } from '@/lib/notifications.server';
@@ -49,7 +49,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   const postIds = ids(rows, 'rmhark');
   if (postIds.length) {
     const visible = await viewerVisiblePostWhere(viewerId);
-    const posts = await prisma.rMHark.findMany({
+    const posts = await db.rMHark.findMany({
       where: { id: { in: postIds }, ...visible },
       select: {
         id: true,
@@ -72,7 +72,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
 
   const commentIds = ids(rows, 'comment');
   if (commentIds.length) {
-    const comments = await prisma.rMHarkComment.findMany({
+    const comments = await db.rMHarkComment.findMany({
       where: { id: { in: commentIds }, deletedAt: null, rmhark: await viewerVisiblePostWhere(viewerId) },
       select: { id: true, content: true, rmheetId: true },
     });
@@ -90,7 +90,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   const buildIds = ids(rows, 'build');
   const blocked = userIds.length || buildIds.length ? new Set(await getBlockedAuthorIds(viewerId)) : new Set<string>();
   if (userIds.length) {
-    const users = await prisma.user.findMany({
+    const users = await db.user.findMany({
       where: { id: { in: userIds.filter((id) => !blocked.has(id)) }, handle: { not: null } },
       select: { id: true, handle: true },
     });
@@ -102,7 +102,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   }
 
   if (buildIds.length) {
-    const builds = await prisma.userBuild.findMany({
+    const builds = await db.userBuild.findMany({
       where: {
         id: { in: buildIds },
         OR: [{ visibility: 'PUBLIC', userId: { notIn: [...blocked] } }, { userId: viewerId }],
@@ -131,7 +131,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
     [authorField]: { notIn: [...blockedAuthors] },
   });
   if (gridIds.length) {
-    const grids = await prisma.connectionsGrid.findMany({
+    const grids = await db.connectionsGrid.findMany({
       where: { id: { in: gridIds }, hidden: false, draft: false, ...notBlocked('authorId') },
       select: { id: true, title: true },
     });
@@ -145,7 +145,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
     }
   }
   if (deckIds.length) {
-    const decks = await prisma.flashcardDeck.findMany({
+    const decks = await db.flashcardDeck.findMany({
       where: { id: { in: deckIds }, isPublic: true, moderatedAt: null, ...notBlocked('userId') },
       select: { id: true, title: true },
     });
@@ -154,7 +154,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
     }
   }
   if (personaIds.length) {
-    const personas = await prisma.aiPersona.findMany({
+    const personas = await db.aiPersona.findMany({
       where: { id: { in: personaIds }, isPublic: true, moderatedAt: null, ...notBlocked('ownerId') },
       select: { id: true, name: true },
     });
@@ -163,7 +163,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
     }
   }
   if (listingIds.length) {
-    const listings = await prisma.homeListing.findMany({
+    const listings = await db.homeListing.findMany({
       where: { id: { in: listingIds }, moderatedAt: null, ...notBlocked('authorId') },
       select: { id: true, title: true },
     });
@@ -185,7 +185,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   const tubeChatIds = ids(rows, 'tube-chat');
   if (tubeChatIds.length) {
     const blocked = new Set(await getBlockedAuthorIds(viewerId));
-    const messages = await prisma.rmhTubeChatMessage.findMany({
+    const messages = await db.rmhTubeChatMessage.findMany({
       where: { id: { in: tubeChatIds } },
       select: { id: true, content: true, userId: true },
     });
@@ -200,7 +200,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   // Never coordinates, never the chat.
   const rideIds = ids(rows, 'ride');
   if (rideIds.length) {
-    const trips = await prisma.ride.findMany({
+    const trips = await db.ride.findMany({
       where: { id: { in: rideIds }, OR: [{ riderId: viewerId }, { driverId: viewerId }] },
       select: { id: true, pickupLabel: true, dropoffLabel: true },
     });
@@ -219,7 +219,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   // not its owner, so the block filter applies to the owner like any other member's item.
   const packIds = ids(rows, 'rmhbox-pack');
   if (packIds.length) {
-    const packs = await prisma.rmhboxPack.findMany({
+    const packs = await db.rmhboxPack.findMany({
       where: { id: { in: packIds }, moderatedAt: null, ...notBlocked('ownerId') },
       select: { id: true, name: true },
     });
@@ -234,7 +234,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   const dmIds = ids(rows, 'dm');
   if (dmIds.length) {
     const blocked = new Set(await getBlockedAuthorIds(viewerId));
-    const messages = await prisma.chatMessage.findMany({
+    const messages = await db.chatMessage.findMany({
       where: {
         id: { in: dmIds },
         deletedAt: null,
@@ -264,14 +264,14 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
     const blocked = [...new Set(await getBlockedAuthorIds(viewerId))];
     const live = { isPublic: true, takenDownAt: null, uploadedBy: { notIn: blocked } } as const;
     if (songIds.length) {
-      const songs = await prisma.song.findMany({
+      const songs = await db.song.findMany({
         where: { id: { in: songIds }, ...live },
         select: { id: true, title: true },
       });
       for (const s of songs) set('song', s.id, { kind: 'song', available: true, name: snippet(s.title), href: null });
     }
     if (songCommentIds.length) {
-      const comments = await prisma.songComment.findMany({
+      const comments = await db.songComment.findMany({
         where: { id: { in: songCommentIds }, userId: { notIn: blocked }, song: live },
         select: { id: true, content: true },
       });
@@ -303,7 +303,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   const impersonationIds = ids(rows, 'impersonation');
   if (impersonationIds.length) {
     const blockedAccounts = new Set(await getBlockedAuthorIds(viewerId));
-    const accused = await prisma.user.findMany({
+    const accused = await db.user.findMany({
       where: { id: { in: impersonationIds.filter((id) => !blockedAccounts.has(id)) }, handle: { not: null } },
       select: { id: true, handle: true },
     });
@@ -325,7 +325,7 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   const tubeRoomIds = ids(rows, 'tube-room');
   if (tubeRoomIds.length) {
     const blockedHosts = [...new Set(await getBlockedAuthorIds(viewerId))];
-    const rooms = await prisma.rmhTubeRoom.findMany({
+    const rooms = await db.rmhTubeRoom.findMany({
       where: { id: { in: tubeRoomIds }, moderatedAt: null, hostId: { notIn: blockedHosts } },
       select: { id: true, name: true, scheduledFor: true },
     });
@@ -454,7 +454,7 @@ export async function listMyReports(
   userId: string,
   opts: { filter?: MyReportsFilter | undefined; cursor?: string | undefined; now?: Date } = {},
 ): Promise<MyReportsPage> {
-  const rows = await prisma.contentReport.findMany({
+  const rows = await db.contentReport.findMany({
     where: {
       reporterId: userId,
       createdAt: { gte: windowStart(opts.now ?? new Date()) },
@@ -504,14 +504,14 @@ export type WithdrawResult = 'withdrawn' | 'not_found' | 'not_pending';
  */
 export async function withdrawReport(userId: string, reportId: string): Promise<WithdrawResult> {
   const now = new Date();
-  const claimed = await prisma.contentReport.updateMany({
+  const claimed = await db.contentReport.updateMany({
     where: { id: reportId, reporterId: userId, status: 'PENDING' },
     data: { status: 'DISMISSED', withdrawnAt: now, reporterNotifiedAt: now },
   });
   if (claimed.count === 1) {
     // s13-16: taking back the last open report of a pack the reports hid brings the pack back, as a dismissal does.
     try {
-      const row = await prisma.contentReport.findUnique({
+      const row = await db.contentReport.findUnique({
         where: { id: reportId },
         select: { entityType: true, entityId: true },
       });
@@ -525,13 +525,13 @@ export async function withdrawReport(userId: string, reportId: string): Promise<
     }
     return 'withdrawn';
   }
-  const mine = await prisma.contentReport.findFirst({
+  const mine = await db.contentReport.findFirst({
     where: { id: reportId, reporterId: userId },
     select: { id: true },
   });
   if (!mine) return 'not_found';
   // Withdrawing twice is the same answer as withdrawing once.
-  const again = await prisma.contentReport.findFirst({
+  const again = await db.contentReport.findFirst({
     where: { id: reportId, reporterId: userId, withdrawnAt: { not: null } },
     select: { id: true },
   });
@@ -547,7 +547,7 @@ export async function withdrawReport(userId: string, reportId: string): Promise<
  */
 export async function notifyReportersOfOutcome(reportIds: readonly string[]): Promise<number> {
   if (reportIds.length === 0) return 0;
-  const rows = await prisma.contentReport.findMany({
+  const rows = await db.contentReport.findMany({
     where: {
       id: { in: [...reportIds] },
       status: { in: ['RESOLVED', 'DISMISSED'] },
@@ -560,7 +560,7 @@ export async function notifyReportersOfOutcome(reportIds: readonly string[]): Pr
   for (const row of rows) {
     const outcome = outcomeOf(row);
     if (!outcome) continue;
-    const claimed = await prisma.contentReport.updateMany({
+    const claimed = await db.contentReport.updateMany({
       where: { id: row.id, status: row.status, withdrawnAt: null, reporterNotifiedAt: null },
       data: { reporterNotifiedAt: new Date() },
     });
@@ -580,7 +580,7 @@ export async function notifyReportersOfOutcome(reportIds: readonly string[]): Pr
 
 /** Everything the member wrote or caused on the reports they filed, for the account export. */
 export async function exportMyReports(userId: string) {
-  const rows = await prisma.contentReport.findMany({
+  const rows = await db.contentReport.findMany({
     where: { reporterId: userId },
     orderBy: { createdAt: 'desc' },
     select: {

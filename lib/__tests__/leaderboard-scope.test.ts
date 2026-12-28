@@ -25,8 +25,8 @@ const { followingIds, followFindMany, memberFindMany, getRole } = vi.hoisted(() 
 vi.mock('@/lib/game/leaderboard-privacy.server', () => ({
   leaderboardHiddenUserIds: async () => new Set<string>(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     follow: {
       findMany: followFindMany,
     },

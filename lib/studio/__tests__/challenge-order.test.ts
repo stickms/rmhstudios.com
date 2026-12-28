@@ -10,8 +10,8 @@ const h = vi.hoisted(() => ({
   count: vi.fn(async () => 0),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     studioChallenge: {
       findUnique: async () => h.challenge,
       updateMany: async () => ({ count: 0 }),

@@ -11,7 +11,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import { randomInt } from 'node:crypto';
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { userChipSelect } from '@/lib/user-display';
 import { drawExchange } from '@/lib/gifting/secret-santa';
@@ -46,9 +46,9 @@ export async function createExchange(
   const lead = drawAt.getTime() - now.getTime();
   if (lead < MIN_LEAD_MS || lead > MAX_LEAD_MS)
     return fail(400, 'Pick a draw date in the next 120 days');
-  const open = await prisma.giftExchange.count({ where: { organizerId, status: 'OPEN' } });
+  const open = await db.giftExchange.count({ where: { organizerId, status: 'OPEN' } });
   if (open >= MAX_OPEN_PER_ORGANIZER) return fail(429, 'You have too many open exchanges');
-  const row = await prisma.giftExchange.create({
+  const row = await db.giftExchange.create({
     data: {
       organizerId,
       kind: input.kind,
@@ -65,7 +65,7 @@ export async function createExchange(
 }
 
 export async function listMyExchanges(userId: string): Promise<ExchangeSummary[]> {
-  const rows = await prisma.giftExchange.findMany({
+  const rows = await db.giftExchange.findMany({
     where: { OR: [{ organizerId: userId }, { members: { some: { userId } } }] },
     orderBy: { createdAt: 'desc' },
     take: 30,
@@ -95,7 +95,7 @@ export async function getExchange(
   viewerId: string,
   now = new Date(),
 ): Promise<ExchangeView | null> {
-  const ex = await prisma.giftExchange.findUnique({
+  const ex = await db.giftExchange.findUnique({
     where: { id },
     include: {
       organizer: { select: userChipSelect },
@@ -123,7 +123,7 @@ export async function getExchange(
   let me: ExchangeView['me'] = null;
   if (mine) {
     const excluded = mine.excludeIds.length
-      ? await prisma.user.findMany({
+      ? await db.user.findMany({
           where: { id: { in: mine.excludeIds } },
           select: { handle: true },
         })
@@ -167,7 +167,7 @@ export async function getExchange(
 }
 
 async function openExchange(id: string, now: Date) {
-  const ex = await prisma.giftExchange.findUnique({
+  const ex = await db.giftExchange.findUnique({
     where: { id },
     select: { id: true, kind: true, status: true, drawAt: true, organizerId: true },
   });
@@ -179,9 +179,9 @@ async function openExchange(id: string, now: Date) {
 export async function joinExchange(id: string, userId: string, now = new Date()) {
   const ex = await openExchange(id, now);
   if ('ok' in ex) return ex;
-  const count = await prisma.giftExchangeMember.count({ where: { exchangeId: id } });
+  const count = await db.giftExchangeMember.count({ where: { exchangeId: id } });
   if (count >= EXCHANGE_MAX_MEMBERS) return fail(409, 'This exchange is full');
-  await prisma.giftExchangeMember.upsert({
+  await db.giftExchangeMember.upsert({
     where: { exchangeId_userId: { exchangeId: id, userId } },
     create: { exchangeId: id, userId },
     update: {},
@@ -193,7 +193,7 @@ export async function leaveExchange(id: string, userId: string, now = new Date()
   const ex = await openExchange(id, now);
   if ('ok' in ex) return ex;
   if (ex.organizerId === userId) return fail(400, 'Organisers cancel instead of leaving');
-  await prisma.giftExchangeMember.deleteMany({ where: { exchangeId: id, userId } });
+  await db.giftExchangeMember.deleteMany({ where: { exchangeId: id, userId } });
   return { ok: true as const };
 }
 
@@ -209,7 +209,7 @@ export async function updateMember(
   if (input.excludeHandles) {
     const handles = input.excludeHandles.map((h) => h.replace(/^@/, ''));
     const users = handles.length
-      ? await prisma.user.findMany({
+      ? await db.user.findMany({
           where: {
             OR: handles.map((h) => ({ handle: { equals: h, mode: 'insensitive' as const } })),
           },
@@ -222,7 +222,7 @@ export async function updateMember(
     if (ex.kind !== 'MIXTAPE') return fail(400, 'Only mixtape exchanges have tracks');
     data.tracks = input.tracks as unknown as Db.InputJsonValue;
   }
-  const res = await prisma.giftExchangeMember.updateMany({
+  const res = await db.giftExchangeMember.updateMany({
     where: { exchangeId: id, userId },
     data,
   });
@@ -230,7 +230,7 @@ export async function updateMember(
 }
 
 export async function cancelExchange(id: string, organizerId: string) {
-  const res = await prisma.giftExchange.updateMany({
+  const res = await db.giftExchange.updateMany({
     where: { id, organizerId, status: 'OPEN' },
     data: { status: 'CANCELLED' },
   });
@@ -264,7 +264,7 @@ async function drawMembers(
   id: string,
   kind: string,
 ): Promise<(DrawMember & { tracks: unknown })[]> {
-  const all = await prisma.giftExchangeMember.findMany({
+  const all = await db.giftExchangeMember.findMany({
     where: { exchangeId: id },
     select: { userId: true, excludeIds: true, tracks: true },
     take: EXCHANGE_MAX_MEMBERS,
@@ -274,7 +274,7 @@ async function drawMembers(
 }
 
 export async function runDraw(id: string): Promise<{ ok: true } | Fail> {
-  const ex = await prisma.giftExchange.findUnique({
+  const ex = await db.giftExchange.findUnique({
     where: { id },
     select: { id: true, kind: true, status: true, title: true, organizerId: true },
   });
@@ -287,7 +287,7 @@ export async function runDraw(id: string): Promise<{ ok: true } | Fail> {
     ids.length >= EXCHANGE_MIN_MEMBERS ? drawExchange({ members: ids, exclusions, seed }) : null;
 
   if (!result || !result.ok) {
-    const claim = await prisma.giftExchange.updateMany({
+    const claim = await db.giftExchange.updateMany({
       where: { id, status: 'OPEN' },
       data: { status: 'FAILED', drawnAt: new Date() },
     });
@@ -304,7 +304,7 @@ export async function runDraw(id: string): Promise<{ ok: true } | Fail> {
     return fail(422, 'No valid draw');
   }
 
-  const claimed = await prisma.$transaction(async (tx) => {
+  const claimed = await db.$transaction(async (tx) => {
     const claim = await tx.giftExchange.updateMany({
       where: { id, status: 'OPEN' },
       data: { status: 'DRAWN', seed, singleCycle: result.singleCycle, drawnAt: new Date() },
@@ -338,7 +338,7 @@ export async function runDraw(id: string): Promise<{ ok: true } | Fail> {
 
 /** Draws every open exchange whose sign-up window has closed. Idempotent. */
 export async function sweepDueExchanges(now = new Date()): Promise<number> {
-  const due = await prisma.giftExchange.findMany({
+  const due = await db.giftExchange.findMany({
     where: { status: 'OPEN', drawAt: { lte: now } },
     select: { id: true },
     take: 20,
@@ -354,7 +354,7 @@ export async function sweepDueExchanges(now = new Date()): Promise<number> {
 
 /** Organiser draws early, once there are enough members. */
 export async function drawNow(id: string, organizerId: string) {
-  const ex = await prisma.giftExchange.findUnique({
+  const ex = await db.giftExchange.findUnique({
     where: { id },
     select: { organizerId: true },
   });
@@ -368,7 +368,7 @@ export async function drawNow(id: string, organizerId: string) {
  * pairings. Used by admins to settle a dispute.
  */
 export async function verifyExchangeDraw(id: string) {
-  const ex = await prisma.giftExchange.findUnique({
+  const ex = await db.giftExchange.findUnique({
     where: { id },
     select: { kind: true, status: true, seed: true },
   });
@@ -377,7 +377,7 @@ export async function verifyExchangeDraw(id: string) {
   const { ids, exclusions } = drawInputs(members);
   const rerun = drawExchange({ members: ids, exclusions, seed: ex.seed });
   if (!rerun.ok) return { matches: false, singleCycle: null };
-  const stored = await prisma.giftExchangeMember.findMany({
+  const stored = await db.giftExchangeMember.findMany({
     where: { exchangeId: id, recipientId: { not: null } },
     select: { userId: true, recipientId: true },
   });
@@ -395,7 +395,7 @@ export async function sendExchangeGift(
   amount: number,
   note?: string,
 ): Promise<{ ok: true } | Fail> {
-  const ex = await prisma.giftExchange.findUnique({
+  const ex = await db.giftExchange.findUnique({
     where: { id },
     select: { kind: true, status: true, budget: true, title: true },
   });
@@ -403,14 +403,14 @@ export async function sendExchangeGift(
   if (ex.status !== 'DRAWN') return fail(409, 'The draw has not happened yet');
   if (ex.budget !== null && amount > ex.budget)
     return fail(400, `The budget is ${ex.budget} coins`);
-  const me = await prisma.giftExchangeMember.findUnique({
+  const me = await db.giftExchangeMember.findUnique({
     where: { exchangeId_userId: { exchangeId: id, userId } },
     select: { id: true, recipientId: true },
   });
   if (!me?.recipientId) return fail(403, 'You were not drawn in this exchange');
 
   // One gift per member per exchange: the claim happens before any coin moves.
-  const claim = await prisma.giftExchangeMember.updateMany({
+  const claim = await db.giftExchangeMember.updateMany({
     where: { id: me.id, giftedAt: null },
     data: { giftedAt: new Date() },
   });
@@ -423,7 +423,7 @@ export async function sendExchangeGift(
       note: note || `Gift exchange: ${ex.title}`,
     });
   } catch (err) {
-    await prisma.giftExchangeMember.updateMany({ where: { id: me.id }, data: { giftedAt: null } });
+    await db.giftExchangeMember.updateMany({ where: { id: me.id }, data: { giftedAt: null } });
     if (err instanceof CoinGiftError) {
       const status = err.code === 'INSUFFICIENT_COINS' ? 402 : err.code === 'CAP' ? 429 : 400;
       return fail(status, err.code);

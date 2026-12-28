@@ -17,8 +17,8 @@ vi.mock('@/lib/ssrf-guard.server', () => ({
   safeFetch: mocks.safeFetch,
   SsrfError: class SsrfError extends Error {},
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     webhookEndpoint: {
       findUnique: vi.fn(
         async (a: { where: { id: string } }) => mocks.endpoints.find((e) => e.id === a.where.id) ?? null,

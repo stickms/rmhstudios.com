@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const reactionUsed = vi.hoisted(() => vi.fn());
 vi.mock('../stats-recorder', () => ({ statsRecorder: { reactionUsed } }));
-vi.mock('../prisma-client', () => ({
-  getPrismaClient: () => ({ $executeRaw: vi.fn(async () => 0) }),
-  disconnectPrisma: () => Promise.resolve(),
+vi.mock('../db-client', () => ({
+  getDb: () => ({ $executeRaw: vi.fn(async () => 0) }),
+  disconnectDb: () => Promise.resolve(),
 }));
 vi.mock('../logger', () => ({ logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));
 
@@ -27,7 +27,14 @@ function setup() {
     leaderUserId: 'host',
     members: new Map(),
     currentItem: { id: 'item1', url: 'https://www.youtube.com/watch?v=abcdefghijk', live: false },
-    videoState: { playing: false, stalled: false, mode: 'vod', currentTime: 125, updatedAt: Date.now(), playbackRate: 1 },
+    videoState: {
+      playing: false,
+      stalled: false,
+      mode: 'vod',
+      currentTime: 125,
+      updatedAt: Date.now(),
+      playbackRate: 1,
+    },
   };
   const roomManager = { getRoomForUser: () => room };
   const io = { to: () => ({ emit: vi.fn() }) };

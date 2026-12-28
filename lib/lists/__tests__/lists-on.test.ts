@@ -2,7 +2,7 @@
  * The lists a member is on (s13-11): only public and unlisted lists are shown, blocked owners are left out, leaving
  * removes the membership and records it, the owner's re-add is refused (the site's add and the developer API's
  * replace), a blocked, banned or erased member cannot be added, and the cap is counted under the list's lock.
- * Prisma is an in-memory fake that runs the `where` shapes the code writes; nothing here touches a database.
+ * The database is an in-memory fake that runs the `where` shapes the code writes; nothing here touches a database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf, type TestHandler } from '@/lib/__tests__/api-handlers-of';
@@ -67,7 +67,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   type Feed = (typeof h.feeds)[number];
   type Where = {
     id?: string;
@@ -176,7 +176,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       ...tx,
       $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
     },

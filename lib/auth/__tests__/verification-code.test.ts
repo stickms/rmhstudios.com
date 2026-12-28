@@ -22,8 +22,8 @@ const h = vi.hoisted(() => ({
   redisRateLimit: vi.fn(async (..._a: unknown[]): Promise<{ allowed: boolean } | null> => null),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: vi.fn(async ({ where }: { where: { email: string } }) => {
         const row = db.user!.find((u) => u.email === where.email);

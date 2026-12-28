@@ -30,8 +30,8 @@ const h = vi.hoisted(() => ({
   handlers: new Map<string, (jobs: { data: { postId: string } }[]) => Promise<void>>(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findUnique: async () => h.post,
       findMany: async (a: { where: Record<string, unknown> }) => {

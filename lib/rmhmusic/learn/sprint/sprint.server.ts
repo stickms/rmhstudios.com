@@ -20,7 +20,7 @@
  *   (`review.server.ts`); it never blocks the save.
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateBoard } from '../social/board-cache.server';
 import { utcDate } from './generate';
 import { isSprintLevelId, type SprintLevelId } from './levels';
@@ -35,7 +35,7 @@ const STREAK_LOOKBACK = 400;
 
 export async function loadSprintOverview(userId: string, date: string, now: number): Promise<SprintOverview> {
   const [bests, row, scored] = await Promise.all([
-    prisma.musicSprintBest.findMany({
+    db.musicSprintBest.findMany({
       where: {
         userId,
       },
@@ -45,7 +45,7 @@ export async function loadSprintOverview(userId: string, date: string, now: numb
         bestAvgMs: true,
       },
     }),
-    prisma.musicSprintDaily.findUnique({
+    db.musicSprintDaily.findUnique({
       where: {
         userId_date: {
           userId,
@@ -56,7 +56,7 @@ export async function loadSprintOverview(userId: string, date: string, now: numb
         score: true,
       },
     }),
-    prisma.musicSprintDaily.findMany({
+    db.musicSprintDaily.findMany({
       where: {
         userId,
         score: {
@@ -101,7 +101,7 @@ export async function saveSprintFreeplay(
 ): Promise<SprintLevelBest | null> {
   const run = checkFreeplayRun(level, results);
   if (!run) return null;
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const prev = await tx.musicSprintBest.findUnique({
       where: {
         userId_level: {
@@ -145,7 +145,7 @@ export async function startSprintDaily(
   scored: boolean;
 } | null> {
   if (!acceptDealtDate(date, now)) return null;
-  const made = await prisma.musicSprintDaily.createMany({
+  const made = await db.musicSprintDaily.createMany({
     data: [
       {
         userId,
@@ -175,7 +175,7 @@ export async function saveSprintDaily(
   if (!run) return 'invalid';
   // The start may never have reached the server: make the row if it is missing. A row this save
   // had to make is a run with no recorded start, which the board does not rank (`no-start`).
-  const made = await prisma.musicSprintDaily.createMany({
+  const made = await db.musicSprintDaily.createMany({
     data: [
       {
         userId,
@@ -187,7 +187,7 @@ export async function saveSprintDaily(
   const started =
     made.count === 1
       ? null
-      : await prisma.musicSprintDaily.findUnique({
+      : await db.musicSprintDaily.findUnique({
           where: {
             userId_date: {
               userId,
@@ -199,7 +199,7 @@ export async function saveSprintDaily(
           },
         });
   const verdict = judgeDailyRun(run.results, started ? now - started.createdAt.getTime() : null);
-  const filled = await prisma.musicSprintDaily.updateMany({
+  const filled = await db.musicSprintDaily.updateMany({
     where: {
       userId,
       date,
@@ -224,7 +224,7 @@ export async function saveSprintDaily(
     }
     return 'saved';
   }
-  const stored = await prisma.musicSprintDaily.findUnique({
+  const stored = await db.musicSprintDaily.findUnique({
     where: {
       userId_date: {
         userId,
@@ -254,7 +254,7 @@ async function reviewRankedRun(
   if (summary.score !== 100) return;
   try {
     // A private run (the board switch off) is on no one's board: nothing for a moderator to check.
-    const social = await prisma.musicSocial.findUnique({
+    const social = await db.musicSocial.findUnique({
       where: {
         userId,
       },
@@ -263,7 +263,7 @@ async function reviewRankedRun(
       },
     });
     if (!social?.board) return;
-    const perfect = await prisma.musicSprintDaily.count({
+    const perfect = await db.musicSprintDaily.count({
       where: {
         userId,
         ranked: true,
@@ -274,7 +274,7 @@ async function reviewRankedRun(
       },
     });
     if (!needsReview(summary, perfect)) return;
-    const row = await prisma.musicSprintDaily.findUnique({
+    const row = await db.musicSprintDaily.findUnique({
       where: {
         userId_date: {
           userId,

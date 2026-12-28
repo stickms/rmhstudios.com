@@ -12,7 +12,7 @@
 
 import { createHash } from 'node:crypto';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lruL1 } from '@/lib/cached.server';
 import { safeFetch, SsrfError } from '@/lib/ssrf-guard.server';
 import { canonicalizeUrl } from '@/lib/unfurl/parse';
@@ -67,7 +67,7 @@ export async function noteLinkSeen(
 
     const now = new Date();
     // Healthy rows keep their snapshot fresh; any other state keeps the last good one.
-    const refreshed = await prisma.linkCheck.updateMany({
+    const refreshed = await db.linkCheck.updateMany({
       where: { urlKey, status: 'ok' },
       data: {
         lastSeenAt: now,
@@ -77,12 +77,12 @@ export async function noteLinkSeen(
       },
     });
     if (refreshed.count > 0) return;
-    const touched = await prisma.linkCheck.updateMany({
+    const touched = await db.linkCheck.updateMany({
       where: { urlKey },
       data: { lastSeenAt: now },
     });
     if (touched.count > 0) return;
-    await prisma.linkCheck.createMany({
+    await db.linkCheck.createMany({
       data: [
         {
           urlKey,
@@ -112,7 +112,7 @@ export interface ArchivedCard {
 export async function getArchivedCard(rawUrl: string): Promise<ArchivedCard | null> {
   const url = canonicalizeUrl(rawUrl);
   if (!url) return null;
-  const row = await prisma.linkCheck.findUnique({
+  const row = await db.linkCheck.findUnique({
     where: { urlKey: linkKey(url) },
     select: {
       status: true,
@@ -200,7 +200,7 @@ export async function checkOne(row: DueRow, now: Date): Promise<void> {
 
   if (out.blocked) {
     // The guard refuses this destination; checking it again will not change that.
-    await prisma.linkCheck.update({
+    await db.linkCheck.update({
       where: { urlKey: row.urlKey },
       data: {
         status: 'blocked',
@@ -212,7 +212,7 @@ export async function checkOne(row: DueRow, now: Date): Promise<void> {
   }
 
   if (out.verdict === 'ok') {
-    await prisma.linkCheck.update({
+    await db.linkCheck.update({
       where: { urlKey: row.urlKey },
       data: {
         status: 'ok',
@@ -229,7 +229,7 @@ export async function checkOne(row: DueRow, now: Date): Promise<void> {
   }
 
   if (out.verdict === 'unknown') {
-    await prisma.linkCheck.update({
+    await db.linkCheck.update({
       where: { urlKey: row.urlKey },
       data: {
         lastStatusCode: out.status,
@@ -243,7 +243,7 @@ export async function checkOne(row: DueRow, now: Date): Promise<void> {
   // 404 / 410.
   const failCount = row.failCount + 1;
   if (failCount < DEAD_AFTER_FAILS) {
-    await prisma.linkCheck.update({
+    await db.linkCheck.update({
       where: { urlKey: row.urlKey },
       data: {
         status: 'failing',
@@ -256,7 +256,7 @@ export async function checkOne(row: DueRow, now: Date): Promise<void> {
     return;
   }
   const snapshot = await lookupWayback(row.url);
-  await prisma.linkCheck.update({
+  await db.linkCheck.update({
     where: { urlKey: row.urlKey },
     data: snapshot
       ? {
@@ -290,7 +290,7 @@ export interface RescueRunResult {
 /** One bounded pass: check the links that are due, then prune links nobody has seen in 90 days. */
 export async function runLinkRescue(now: Date = new Date()): Promise<RescueRunResult> {
   const result: RescueRunResult = { checked: 0, archived: 0, pruned: 0 };
-  const due = await prisma.linkCheck.findMany({
+  const due = await db.linkCheck.findMany({
     where: { nextCheckAt: { lte: now }, status: { not: 'blocked' } },
     orderBy: { nextCheckAt: 'asc' },
     take: BATCH,
@@ -312,18 +312,18 @@ export async function runLinkRescue(now: Date = new Date()): Promise<RescueRunRe
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, worker));
 
   result.archived = due.length
-    ? await prisma.linkCheck.count({
+    ? await db.linkCheck.count({
         where: { urlKey: { in: due.map((d) => d.urlKey) }, status: 'archived', lastCheckedAt: now },
       })
     : 0;
 
-  const stale = await prisma.linkCheck.findMany({
+  const stale = await db.linkCheck.findMany({
     where: { lastSeenAt: { lt: new Date(now.getTime() - PRUNE_AFTER_MS) } },
     take: 500,
     select: { urlKey: true },
   });
   if (stale.length) {
-    const del = await prisma.linkCheck.deleteMany({
+    const del = await db.linkCheck.deleteMany({
       where: { urlKey: { in: stale.map((s) => s.urlKey) } },
     });
     result.pruned = del.count;

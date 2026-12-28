@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { patchAlbumSchema } from '@/lib/admin/albums-schema';
 import { adminAlbumDelete, adminAlbumPatch } from '@/lib/admin/albums.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { deleteAlbum } from '@/lib/albums.admin.server';
 
@@ -20,13 +20,13 @@ export const route = apiRoute('/api/admin/albums/$id', {
     async ({ userId, body, params }) => {
       if (body.title === undefined && body.description === undefined) return NOTHING();
 
-      const exists = await prisma.album.findUnique({
+      const exists = await db.album.findUnique({
         where: { id: params.id },
         select: { id: true },
       });
       if (!exists) return Response.json({ error: 'Album not found.' }, { status: 404 });
 
-      const album = await prisma.album.update({
+      const album = await db.album.update({
         where: { id: params.id },
         data: {
           ...(body.title !== undefined ? { title: body.title } : {}),

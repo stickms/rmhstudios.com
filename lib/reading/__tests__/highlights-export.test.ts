@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- an in-memory stand-in for Prisma's loose where shapes */
+/* eslint-disable @typescript-eslint/no-explicit-any -- an in-memory stand-in for the query layer's loose where shapes */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -9,35 +9,35 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 type Row = Record<string, any>;
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   highlights: [] as Row[],
   calls: [] as Row[],
   links: [] as Row[],
   linkCalls: [] as Row[],
 }));
 
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     readingHighlight: {
       findMany: vi.fn(async (args: Row) => {
-        db.calls.push(args);
+        tx.calls.push(args);
         const where = args.where as Row;
-        let rows = db.highlights.filter((h) => h.userId === where.userId);
+        let rows = tx.highlights.filter((h) => h.userId === where.userId);
         if (where.id?.in) rows = rows.filter((h) => where.id.in.includes(h.id));
         return rows.slice(0, args.take).map((h) => ({
           ...h,
         }));
       }),
       count: vi.fn(async (args: Row) => {
-        db.calls.push(args);
-        return db.highlights.filter((h) => h.userId === args.where.userId).length;
+        tx.calls.push(args);
+        return tx.highlights.filter((h) => h.userId === args.where.userId).length;
       }),
     },
     // The decks holding a card made from a highlight (s10-01), read once per page.
     highlightCardLink: {
       findMany: vi.fn(async (args: Row) => {
-        db.linkCalls.push(args);
-        return db.links.filter((l) => args.where.highlightId.in.includes(l.highlightId));
+        tx.linkCalls.push(args);
+        return tx.links.filter((l) => args.where.highlightId.in.includes(l.highlightId));
       }),
     },
     blogPost: {
@@ -56,7 +56,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 vi.mock('@/lib/moderation.server', () => ({
@@ -92,8 +92,8 @@ function row(id: string, userId: string, exact = 'a quote'): Row {
 }
 
 beforeEach(() => {
-  db.highlights = [row('m1', 'me'), row('m2', 'me'), row('o1', 'other')];
-  db.calls = [];
+  tx.highlights = [row('m1', 'me'), row('m2', 'me'), row('o1', 'other')];
+  tx.calls = [];
 });
 
 describe('exportHighlights', () => {
@@ -104,18 +104,18 @@ describe('exportHighlights', () => {
       title: 'A Post',
       url: 'https://rmhstudios.com/blog/post',
     });
-    expect(db.calls[0]!.where.userId).toBe('me');
+    expect(tx.calls[0]!.where.userId).toBe('me');
   });
 
   it('ignores ids that are not the member’s instead of failing', async () => {
     const rows = await exportHighlights('me', {}, ['m2', 'o1', 'nope']);
     expect(rows.map((r) => r.id)).toEqual(['m2']);
-    expect(db.calls[0]!.where.userId).toBe('me');
+    expect(tx.calls[0]!.where.userId).toBe('me');
   });
 
   it('caps one export at 10,000 rows', async () => {
     await exportHighlights('me', {});
-    expect(db.calls[0]!.take).toBe(EXPORT_CAP);
+    expect(tx.calls[0]!.take).toBe(EXPORT_CAP);
     expect(EXPORT_CAP).toBe(10_000);
   });
 
@@ -126,7 +126,7 @@ describe('exportHighlights', () => {
       hasNote: true,
       visibility: 'public',
     });
-    expect(db.calls[0]!.where).toMatchObject({
+    expect(tx.calls[0]!.where).toMatchObject({
       userId: 'me',
       docKind: 'news',
       isPublic: true,
@@ -134,7 +134,7 @@ describe('exportHighlights', () => {
         not: null,
       },
     });
-    expect(db.calls[0]!.where.OR).toEqual([
+    expect(tx.calls[0]!.where.OR).toEqual([
       {
         exact: {
           contains: 'gate',
@@ -151,7 +151,7 @@ describe('exportHighlights', () => {
   });
 
   it('feeds a CSV that does not evaluate a quote starting with =', async () => {
-    db.highlights = [
+    tx.highlights = [
       row('m1', 'me', '=HYPERLINK("http://evil","x")'),
       row('m2', 'me', '+1 or -2'),
       row('m3', 'me', 'plain'),
@@ -175,13 +175,13 @@ describe('searchHighlights', () => {
     expect(page.items.map((i) => i.id)).toEqual(['m1', 'm2']);
     expect(page.total).toBe(2);
     expect(page.nextCursor).toBeNull();
-    expect(db.calls.every((c) => c.where.userId === 'me')).toBe(true);
-    expect(db.calls[0]!.where.OR).toHaveLength(2);
+    expect(tx.calls.every((c) => c.where.userId === 'me')).toBe(true);
+    expect(tx.calls[0]!.where.OR).toHaveLength(2);
   });
 
   it('adds the decks holding a card to each row, from one query for the page and only for the member', async () => {
-    db.linkCalls = [];
-    db.links = [
+    tx.linkCalls = [];
+    tx.links = [
       { highlightId: 'm1', card: { deck: { id: 'd1', title: 'Tides' } } },
       { highlightId: 'm1', card: { deck: { id: 'd1', title: 'Tides' } } },
       { highlightId: 'm1', card: { deck: { id: 'd2', title: 'Sea' } } },
@@ -192,9 +192,9 @@ describe('searchHighlights', () => {
       { id: 'd2', title: 'Sea' },
     ]);
     expect(page.items.find((i) => i.id === 'm2')?.cardDecks).toEqual([]);
-    expect(db.linkCalls).toHaveLength(1);
-    expect(db.linkCalls[0]!.where.highlight).toEqual({ userId: 'me' });
-    db.links = [];
+    expect(tx.linkCalls).toHaveLength(1);
+    expect(tx.linkCalls[0]!.where.highlight).toEqual({ userId: 'me' });
+    tx.links = [];
   });
 
   it('pages with a cursor when more rows match than fit', async () => {

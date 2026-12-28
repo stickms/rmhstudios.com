@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { nanoid } from '@/lib/toolbox/ids';
 import { config } from './config';
 import { logger } from './logger';
-import { getPrismaClient } from './prisma-client';
+import { getDb } from './db-client';
 import { isMemberRestricted, restrictedChatError } from '../shared/member-restrictions';
 import { statsRecorder } from './stats-recorder';
 import { validated } from './schemas';
@@ -58,15 +58,15 @@ export class ChatHandler {
     flushMs: 1_000,
     maxBatch: 200,
     write: async (rows) => {
-      const prisma = getPrismaClient();
+      const db = getDb();
       try {
-        await prisma.rmhTubeChatMessage.createMany({
+        await db.rmhTubeChatMessage.createMany({
           data: rows,
           skipDuplicates: true,
         });
       } catch {
         for (const data of rows) {
-          await prisma.rmhTubeChatMessage
+          await db.rmhTubeChatMessage
             .create({
               data,
             })
@@ -95,7 +95,7 @@ export class ChatHandler {
 
   // S3: host-set slow mode + raid protection, enforced before a message exists.
   private slowMode = new RoomSlowMode(async (userId) => {
-    const row = await getPrismaClient().user.findUnique({
+    const row = await getDb().user.findUnique({
       where: {
         id: userId,
       },
@@ -189,7 +189,7 @@ export class ChatHandler {
     if (!content) return;
 
     // s14-17: a member a moderator timed out of messages and chats is refused before the line is counted, kept or sent.
-    if (await isMemberRestricted(getPrismaClient(), userId, 'message', (err) => logRestrictionFailure(userId, err))) {
+    if (await isMemberRestricted(getDb(), userId, 'message', (err) => logRestrictionFailure(userId, err))) {
       socket.emit(S2C.ERROR, restrictedChatError());
       return;
     }

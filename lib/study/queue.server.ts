@@ -5,7 +5,7 @@
  * `ACTIVE_REVIEW_WHERE`, or `"suspendedAt" IS NULL` in raw SQL (registry: `DUE_COUNT_READ_PATHS`).
  */
 import type { Db } from '@/lib/db';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isCardKind } from '@/lib/study/card-types';
 import { ACTIVE_REVIEW_WHERE, CARD_ORDER, REVIEWABLE_WHERE } from '@/lib/study/card-query.server';
 import { LEECH_RESET, NEW_PER_SESSION, SESSION_MAX, type QueueCard, type SuspendReason } from '@/lib/study/queue';
@@ -169,7 +169,7 @@ export async function reviewQueue(
   deckId?: string,
 ): Promise<ReviewQueueRes> {
   const boundary = decodeCursor(after);
-  const scheduled = await prisma.flashcardReview.findMany({
+  const scheduled = await db.flashcardReview.findMany({
     where: {
       userId,
       ...ACTIVE_REVIEW_WHERE,
@@ -223,7 +223,7 @@ export async function reviewQueue(
       batch = batch.slice(0, cut);
     } else {
       // Every card of the batch shares the one `dueAt`: serve the rest of the run now (past the cap) rather than skip it.
-      const rest = await prisma.flashcardReview.findMany({
+      const rest = await db.flashcardReview.findMany({
         where: {
           userId,
           ...ACTIVE_REVIEW_WHERE,
@@ -294,7 +294,7 @@ export async function reviewQueue(
     ];
     const fetchFresh = async (excluded: string[], take: number = room) =>
       (
-        await prisma.flashcard.findMany({
+        await db.flashcard.findMany({
           where: excluded.length
             ? {
                 ...freshWhere,
@@ -389,7 +389,7 @@ async function applyPace(
       const more = new Set(held);
       const justFilled = [...saturated].filter((id) => !held.has(id));
       if (justFilled.length > 0) {
-        const left = await prisma.flashcard.groupBy({
+        const left = await db.flashcard.groupBy({
           by: ['deckId'],
           where: {
             ...REVIEWABLE_WHERE,
@@ -439,7 +439,7 @@ interface DeckDueRow {
  * cards its allowance for today still lets in (the same allowance as `reviewQueue`).
  */
 export async function dueByDeck(userId: string, now: Date = new Date(), tz?: string): Promise<Map<string, number>> {
-  const rows = await prisma.$queryRaw<DeckDueRow[]>`
+  const rows = await db.$queryRaw<DeckDueRow[]>`
     SELECT c."deckId" AS "deckId",
            (COUNT(*) FILTER (WHERE r."id" IS NULL OR (r."suspendedAt" IS NULL AND r."dueAt" <= ${now})))::int AS "due",
            (COUNT(*) FILTER (WHERE r."id" IS NULL))::int AS "fresh",
@@ -489,7 +489,7 @@ export async function reviewAllCount(userId: string, now: Date = new Date(), tz?
     },
   };
   const [scheduled, freshAll, pacedDecks] = await Promise.all([
-    prisma.flashcardReview.count({
+    db.flashcardReview.count({
       where: {
         userId,
         ...ACTIVE_REVIEW_WHERE,
@@ -502,11 +502,11 @@ export async function reviewAllCount(userId: string, now: Date = new Date(), tz?
         },
       },
     }),
-    prisma.flashcard.count({
+    db.flashcard.count({
       where: freshWhere,
     }),
     // One card per paced deck that still has new cards; empty for a member who set no pace.
-    prisma.flashcard.findMany({
+    db.flashcard.findMany({
       where: {
         ...freshWhere,
         deck: {
@@ -537,7 +537,7 @@ export async function reviewAllCount(userId: string, now: Date = new Date(), tz?
     const ids = paced.map((p) => p.deckId);
     const [introduced, counts] = await Promise.all([
       newIntroducedToday(userId, ids, dayStartUtc(today, zone)),
-      prisma.flashcard.groupBy({
+      db.flashcard.groupBy({
         by: ['deckId'],
         where: {
           ...REVIEWABLE_WHERE,
@@ -583,7 +583,7 @@ export async function setSuspended(
   suspended: boolean,
   now: Date = new Date(),
 ): Promise<SuspendResult | null> {
-  const card = await prisma.flashcard.findUnique({
+  const card = await db.flashcard.findUnique({
     where: {
       id: cardId,
     },
@@ -601,7 +601,7 @@ export async function setSuspended(
   if (!card) return null;
   if (!(await canReadDeck(userId, { id: card.deckId, ...card.deck }))) return null;
 
-  const targets = await prisma.flashcard.findMany({
+  const targets = await db.flashcard.findMany({
     where: {
       OR: [
         {
@@ -621,8 +621,8 @@ export async function setSuspended(
   if (ids.length === 0) return null;
 
   if (suspended) {
-    await prisma.$transaction([
-      prisma.flashcardReview.updateMany({
+    await db.$transaction([
+      db.flashcardReview.updateMany({
         where: {
           userId,
           cardId: {
@@ -635,7 +635,7 @@ export async function setSuspended(
           suspendReason: 'manual',
         },
       }),
-      prisma.flashcardReview.createMany({
+      db.flashcardReview.createMany({
         data: ids.map((id) => ({
           userId,
           cardId: id,
@@ -651,8 +651,8 @@ export async function setSuspended(
     };
   }
 
-  await prisma.$transaction([
-    prisma.flashcardReview.updateMany({
+  await db.$transaction([
+    db.flashcardReview.updateMany({
       where: {
         userId,
         cardId: {
@@ -669,7 +669,7 @@ export async function setSuspended(
         lapses: LEECH_RESET,
       },
     }),
-    prisma.flashcardReview.updateMany({
+    db.flashcardReview.updateMany({
       where: {
         userId,
         cardId: {
@@ -696,7 +696,7 @@ export async function setSuspended(
 
 /** The member's suspended cards, for the account export. */
 export async function exportSuspendedCards(userId: string) {
-  const rows = await prisma.flashcardReview.findMany({
+  const rows = await db.flashcardReview.findMany({
     where: {
       userId,
       suspendedAt: {

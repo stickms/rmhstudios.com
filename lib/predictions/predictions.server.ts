@@ -6,12 +6,12 @@
  * casino games and tips). A trade debits coins and credits the user with
  * fractional shares; at resolution each winning share pays back 1 coin.
  *
- * Server-only (`.server.ts`) — reuses the singleton Prisma client.
+ * Server-only (`.server.ts`) — reuses the singleton database client.
  */
 
 import type { Db } from '@/lib/db';
 import type { PredictionStatus } from '@/lib/db/schema/tables';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { creditCoins, debitCoins, getBalance, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import type { ErrorCode } from '@/lib/errors/codes';
 import { priceYes, proceedsForShares, sharesForBudget, type Side } from './lmsr';
@@ -121,12 +121,12 @@ export async function placeTrade(
     /** Refuse (`PREDICTION_PRICE_MOVED`) a trade that would buy fewer shares. Bots omit it. */
     minShares?: number;
   },
-  db: DbHandle = prisma,
+  conn: DbHandle = db,
 ): Promise<{ market: SerializedMarket; sharesBought: number; newBalance: number }> {
   const { userId, predictionId, side, amount, minShares } = opts;
   if (amount <= 0) throw new PredictionError('Invalid amount', 'INVALID_AMOUNT');
 
-  return db.$transaction(async (tx) => {
+  return conn.$transaction(async (tx) => {
     const seen = await tx.prediction.findUnique({ where: { id: predictionId } });
     if (!seen) throw new PredictionError('Market not found', 'NOT_FOUND', 404);
     if (seen.status !== 'OPEN') {
@@ -168,7 +168,7 @@ export async function placeTrade(
     // Atomic conditional debit instead of writing an absolute precomputed balance:
     // `coins >= amount` in the WHERE clause serializes concurrent trades so they
     // cannot all deduct one stake yet each record a position (coin minting on
-    // resolution). Prisma returns the updated row so we read the fresh balance.
+    // resolution). The query layer returns the updated row so we read the fresh balance.
     try {
       await debitCoins(userId, amount, {
         tx,
@@ -250,7 +250,7 @@ export async function sellShares(
     minProceeds: number;
     key: string;
   },
-  db: DbHandle = prisma,
+  conn: DbHandle = db,
 ): Promise<{
   market: SerializedMarket;
   sharesSold: number;
@@ -262,7 +262,7 @@ export async function sellShares(
   if (!Number.isFinite(requested) || requested <= 0) throw new PredictionError('Invalid amount', 'INVALID_AMOUNT');
   const idempotencyKey = `prediction-sale:${predictionId}:${userId}:${key}`;
 
-  return db.$transaction(async (tx) => {
+  return conn.$transaction(async (tx) => {
     const view = () =>
       tx.prediction.findUniqueOrThrow({
         where: { id: predictionId },
@@ -375,7 +375,7 @@ export async function sellShares(
 
 /** The member's positions for the account export: market title, shares, coins in and out, settled. */
 export async function exportPredictionPositions(userId: string) {
-  const rows = await prisma.predictionPosition.findMany({
+  const rows = await db.predictionPosition.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     include: { prediction: { select: { title: true, status: true } } },
@@ -403,10 +403,10 @@ export async function resolvePrediction(
     predictionId: string;
     outcome: Side;
   },
-  db: DbHandle = prisma,
+  conn: DbHandle = db,
 ): Promise<{ resolved: boolean; payouts: number }> {
   const { predictionId, outcome } = opts;
-  return db.$transaction(async (tx) => {
+  return conn.$transaction(async (tx) => {
     const market = await tx.prediction.findUnique({ where: { id: predictionId } });
     if (!market) throw new PredictionError('Market not found', 'NOT_FOUND', 404);
     if (market.status === 'RESOLVED_YES' || market.status === 'RESOLVED_NO') {
@@ -459,19 +459,19 @@ export async function moderatePrediction(opts: {
   predictionId: string;
   approve: boolean;
 }): Promise<Prediction> {
-  const market = await prisma.prediction.findUnique({ where: { id: opts.predictionId } });
+  const market = await db.prediction.findUnique({ where: { id: opts.predictionId } });
   if (!market) throw new PredictionError('Market not found', 'NOT_FOUND', 404);
   if (market.status !== 'PENDING') {
     throw new PredictionError('Only pending markets can be moderated', 'NOT_PENDING');
   }
-  const { count } = await prisma.prediction.updateMany({
+  const { count } = await db.prediction.updateMany({
     where: { id: opts.predictionId, status: 'PENDING' },
     data: { status: opts.approve ? 'OPEN' : 'DENIED' },
   });
   if (count === 0) {
     throw new PredictionError('Only pending markets can be moderated', 'NOT_PENDING');
   }
-  return prisma.prediction.findUniqueOrThrow({ where: { id: opts.predictionId } });
+  return db.prediction.findUniqueOrThrow({ where: { id: opts.predictionId } });
 }
 
 /** Fetch + serialize a list of markets for the client. */
@@ -480,7 +480,7 @@ export async function listMarkets(opts: {
   viewerId?: string;
   take?: number;
 }): Promise<SerializedMarket[]> {
-  const rows = await prisma.prediction.findMany({
+  const rows = await db.prediction.findMany({
     where: { status: { in: opts.statuses } },
     orderBy: { createdAt: 'desc' },
     take: opts.take ?? 60,

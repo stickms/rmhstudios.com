@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { streakKey } from '@/lib/streaks/kinds';
 import { cached } from '@/lib/cached.server';
 import { games } from '@/lib/catalog';
@@ -10,14 +10,14 @@ import { renderBadge } from '@/lib/developer/badge';
 const TTL_MS = 10 * 60_000;
 
 async function buildSvg(userKey: string, gameId: string): Promise<string> {
-  const user = await prisma.user.findFirst({
+  const user = await db.user.findFirst({
     where: { OR: [{ id: userKey }, { handle: userKey }] },
     select: { id: true },
   });
   if (!user) return renderBadge('rmhstudios', 'unknown player', '#9f9f9f');
 
   if (gameId === 'streak') {
-    const s = await prisma.streak.findUnique({
+    const s = await db.streak.findUnique({
       where: streakKey(user.id, 'daily'),
       select: { current: true },
     });

@@ -11,8 +11,8 @@ const db = vi.hoisted(() => ({
   userFind: vi.fn(),
   cached: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     blogPost: {
       findUnique: db.blogFind,
       updateMany: db.blogMany,

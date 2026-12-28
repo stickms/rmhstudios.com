@@ -7,7 +7,7 @@
  * create and may only add books they uploaded; admins own "official" collections
  * and may add any book.
  *
- * Pure (no Prisma/secrets) so it's safe to import from the page and the server.
+ * Pure (no database/secrets) so it's safe to import from the page and the server.
  */
 import type { LibraryBook } from './library';
 

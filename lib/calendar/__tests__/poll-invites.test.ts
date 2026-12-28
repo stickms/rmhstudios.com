@@ -18,8 +18,8 @@ const h = vi.hoisted(() => ({
   restricted: false,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findMany: async (args: { where: { OR: { id?: string; handle?: string }[] } }) =>
         h.users.filter((u) =>

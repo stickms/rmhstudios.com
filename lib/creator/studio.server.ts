@@ -8,7 +8,7 @@
  * creator's tiers, and their most recent tips. Read-only; no ledger writes.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getCreatorEarnings } from '@/lib/creator/earnings.server';
 import { listTiers, type SerializedTier } from '@/lib/creator/tiers.server';
 
@@ -64,8 +64,8 @@ export async function getStudioOverview(creatorId: string): Promise<StudioOvervi
   const [earnings, tiers, supporterCount, windowTxns, recentTipRows] = await Promise.all([
     getCreatorEarnings(creatorId),
     listTiers(creatorId),
-    prisma.creatorMembership.count({ where: { creatorId, expiresAt: { gt: now } } }),
-    prisma.coinTransaction.findMany({
+    db.creatorMembership.count({ where: { creatorId, expiresAt: { gt: now } } }),
+    db.coinTransaction.findMany({
       where: {
         recipientId: creatorId,
         amount: { gt: 0 },
@@ -77,7 +77,7 @@ export async function getStudioOverview(creatorId: string): Promise<StudioOvervi
       },
       select: { amount: true, type: true, createdAt: true },
     }),
-    prisma.coinTransaction.findMany({
+    db.coinTransaction.findMany({
       where: { recipientId: creatorId, type: 'TIP', amount: { gt: 0 } },
       orderBy: { createdAt: 'desc' },
       take: 8,

@@ -1,8 +1,8 @@
 /**
  * rmhladder dashboard — read-side query layer.
  *
- * Every function takes a structurally-typed prisma client so tests inject an
- * in-memory fake (see queries.test.ts). No prisma import here.
+ * Every function takes a structurally-typed db client so tests inject an
+ * in-memory fake (see queries.test.ts). No db import here.
  *
  * US-ness display rule: a job appears in default views only when its LATEST
  * verification status is not non_us_role / blocked_or_inaccessible. The
@@ -13,11 +13,11 @@ import { computeUserBoost, finalRelevance, type ScorableJob } from '../scoring';
 import type { ProgramType } from '../classifiers/early-career';
 import { catalogCompanyWhere, catalogJobWhere, ownerOrCatalogJobWhere } from '../own-jobs';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural prisma rows
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural db rows
 type AnyRow = Record<string, any>;
 
-/** Minimal structural prisma surface used by this module. */
-export interface QueriesPrisma {
+/** Minimal structural db surface used by this module. */
+export interface QueriesDb {
   ladderJob: {
     findMany(args: AnyRow): Promise<AnyRow[]>;
     findUnique(args: AnyRow): Promise<AnyRow | null>;
@@ -109,7 +109,7 @@ function toPublicJob(job: AnyRow): AnyRow {
   return publicJob;
 }
 
-async function loadUserContext(prisma: QueriesPrisma, userId: string | null) {
+async function loadUserContext(db: QueriesDb, userId: string | null) {
   if (!userId) {
     return {
       prefs: null,
@@ -121,9 +121,9 @@ async function loadUserContext(prisma: QueriesPrisma, userId: string | null) {
     };
   }
   const [prefs, keywords, watchlist] = await Promise.all([
-    prisma.ladderUserPrefs.findUnique({ where: { userId } }),
-    prisma.ladderKeyword.findMany({ where: { userId } }),
-    prisma.ladderWatchlistEntry.findMany({ where: { userId } }),
+    db.ladderUserPrefs.findUnique({ where: { userId } }),
+    db.ladderKeyword.findMany({ where: { userId } }),
+    db.ladderWatchlistEntry.findMany({ where: { userId } }),
   ]);
   return {
     prefs,
@@ -158,7 +158,7 @@ function toScorable(job: AnyRow): ScorableJob {
 }
 
 export async function listJobs(
-  prisma: QueriesPrisma,
+  db: QueriesDb,
   userId: string | null,
   filters: ListJobsFilters,
 ): Promise<{ rows: JobRow[]; nextCursor: string | null }> {
@@ -180,7 +180,7 @@ export async function listJobs(
         company: { enabled: true },
       };
 
-  const ctx = await loadUserContext(prisma, userId);
+  const ctx = await loadUserContext(db, userId);
 
   switch (filters.preset) {
     case 'new':
@@ -222,7 +222,7 @@ export async function listJobs(
     : ctx.preferredProgramTypes;
   if (programTypes.length) where.programType = { in: programTypes };
 
-  const candidates = await prisma.ladderJob.findMany({
+  const candidates = await db.ladderJob.findMany({
     where,
     include: {
       company: { select: PUBLIC_COMPANY_SELECT },
@@ -233,8 +233,8 @@ export async function listJobs(
 
   const [actions, applications] = userId
     ? await Promise.all([
-        prisma.ladderJobAction.findMany({ where: { userId } }),
-        prisma.ladderApplication.findMany({ where: { userId } }),
+        db.ladderJobAction.findMany({ where: { userId } }),
+        db.ladderApplication.findMany({ where: { userId } }),
       ])
     : [[], []];
   const actionByJob = new Map(actions.map((a) => [a.jobId as string, a.action as string]));
@@ -322,12 +322,12 @@ export async function listJobs(
  * card passes `catalogJobWhere()`, so the card of an own job is a 404 whoever asks).
  */
 export async function getJobDetail(
-  prisma: QueriesPrisma,
+  db: QueriesDb,
   userId: string | null,
   jobId: string,
   options: { where?: AnyRow } = {},
 ): Promise<AnyRow | null> {
-  const job = await prisma.ladderJob.findUnique({
+  const job = await db.ladderJob.findUnique({
     where: { id: jobId, ...options.where },
     include: {
       company: { select: PUBLIC_COMPANY_SELECT },
@@ -370,13 +370,13 @@ export async function getJobDetail(
 }
 
 export async function getOverview(
-  prisma: QueriesPrisma,
+  db: QueriesDb,
   userId: string | null,
   options: { includeAdminStats?: boolean } = {},
 ) {
   const now = new Date();
   const [activeJobs, openTasks, runs, actions, applications] = await Promise.all([
-    prisma.ladderJob.findMany({
+    db.ladderJob.findMany({
       where: {
         ...catalogJobWhere(),
         status: 'active',
@@ -386,9 +386,9 @@ export async function getOverview(
       include: { verifications: { orderBy: { checkedAt: 'desc' }, take: 1 } },
     }),
     options.includeAdminStats
-      ? prisma.ladderReviewTask.findMany({ where: { status: 'open' } })
+      ? db.ladderReviewTask.findMany({ where: { status: 'open' } })
       : Promise.resolve([]),
-    prisma.ladderScrapeRun.findMany({
+    db.ladderScrapeRun.findMany({
       orderBy: [{ startedAt: 'desc' }],
       take: 1,
       select: {
@@ -403,8 +403,8 @@ export async function getOverview(
         errorCount: true,
       },
     }),
-    userId ? prisma.ladderJobAction.findMany({ where: { userId } }) : Promise.resolve([]),
-    userId ? prisma.ladderApplication.findMany({ where: { userId } }) : Promise.resolve([]),
+    userId ? db.ladderJobAction.findMany({ where: { userId } }) : Promise.resolve([]),
+    userId ? db.ladderApplication.findMany({ where: { userId } }) : Promise.resolve([]),
   ]);
 
   const eligible = activeJobs.filter((job) => {
@@ -443,8 +443,8 @@ export async function getOverview(
   };
 }
 
-export async function listReviewTasks(prisma: QueriesPrisma, filters: { status?: string } = {}) {
-  return prisma.ladderReviewTask.findMany({
+export async function listReviewTasks(db: QueriesDb, filters: { status?: string } = {}) {
+  return db.ladderReviewTask.findMany({
     where: { status: filters.status ?? 'open' },
     orderBy: [{ createdAt: 'desc' }],
     include: {
@@ -457,13 +457,13 @@ export async function listReviewTasks(prisma: QueriesPrisma, filters: { status?:
 }
 
 export async function listCompanies(
-  prisma: QueriesPrisma,
+  db: QueriesDb,
   filters: { q?: string; enabledOnly?: boolean } = {},
 ) {
   const where: AnyRow = { ...catalogCompanyWhere() };
   if (filters.enabledOnly) where.enabled = true;
   if (filters.q) where.OR = [{ name: { contains: filters.q, mode: 'insensitive' } }];
-  const companies = await prisma.ladderCompany.findMany({
+  const companies = await db.ladderCompany.findMany({
     where,
     include: {
       sources: true,
@@ -477,8 +477,8 @@ export async function listCompanies(
   }));
 }
 
-export async function listRuns(prisma: QueriesPrisma, take = 20) {
-  return prisma.ladderScrapeRun.findMany({
+export async function listRuns(db: QueriesDb, take = 20) {
+  return db.ladderScrapeRun.findMany({
     orderBy: [{ startedAt: 'desc' }],
     take,
     include: { errors: true },
@@ -486,9 +486,9 @@ export async function listRuns(prisma: QueriesPrisma, take = 20) {
 }
 
 /** Sources still active but silent for two expected four-hour scrape cycles. */
-export async function listStaleSources(prisma: QueriesPrisma, now = new Date()) {
+export async function listStaleSources(db: QueriesDb, now = new Date()) {
   const threshold = new Date(now.getTime() - 8 * 60 * 60 * 1000);
-  return prisma.ladderSource.findMany({
+  return db.ladderSource.findMany({
     where: {
       status: { in: ['active', 'error'] },
       OR: [{ status: 'error' }, { lastSuccessAt: null }, { lastSuccessAt: { lt: threshold } }],
@@ -497,22 +497,22 @@ export async function listStaleSources(prisma: QueriesPrisma, now = new Date()) 
   });
 }
 
-export async function getSettings(prisma: QueriesPrisma, userId: string) {
-  const prefs = await prisma.ladderUserPrefs.upsert({
+export async function getSettings(db: QueriesDb, userId: string) {
+  const prefs = await db.ladderUserPrefs.upsert({
     where: { userId },
     create: { userId },
     update: {},
   });
   const [keywords, watchlist] = await Promise.all([
-    prisma.ladderKeyword.findMany({ where: { userId } }),
-    prisma.ladderWatchlistEntry.findMany({ where: { userId } }),
+    db.ladderKeyword.findMany({ where: { userId } }),
+    db.ladderWatchlistEntry.findMany({ where: { userId } }),
   ]);
   return { prefs, keywords, watchlistCompanyIds: watchlist.map((w) => w.companyId as string) };
 }
 
 /** All of a user's applications with job + company context, for the pipeline ladder. */
-export async function listApplications(prisma: QueriesPrisma, userId: string) {
-  return prisma.ladderApplication.findMany({
+export async function listApplications(db: QueriesDb, userId: string) {
+  return db.ladderApplication.findMany({
     // The member's applications: catalogue jobs and their own jobs, never another member's.
     where: { userId, job: ownerOrCatalogJobWhere(userId) },
     include: { job: { include: { company: true } }, offer: { select: { id: true } } },
@@ -520,8 +520,8 @@ export async function listApplications(prisma: QueriesPrisma, userId: string) {
 }
 
 /** The companies the settings page offers for the watchlist: the shared catalogue's, never a member's own. */
-export async function listWatchlistCompanies(prisma: QueriesPrisma) {
-  return prisma.ladderCompany.findMany({
+export async function listWatchlistCompanies(db: QueriesDb) {
+  return db.ladderCompany.findMany({
     where: { ...catalogCompanyWhere(), enabled: true },
     select: { id: true, name: true },
     orderBy: { name: 'asc' },
@@ -529,8 +529,8 @@ export async function listWatchlistCompanies(prisma: QueriesPrisma) {
   });
 }
 
-export async function listAlerts(prisma: QueriesPrisma, userId: string) {
-  return prisma.ladderAlertEvent.findMany({
+export async function listAlerts(db: QueriesDb, userId: string) {
+  return db.ladderAlertEvent.findMany({
     where: { userId },
     orderBy: [{ createdAt: 'desc' }],
     include: {

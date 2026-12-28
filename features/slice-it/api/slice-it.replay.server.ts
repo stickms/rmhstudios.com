@@ -37,7 +37,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sliceItReplaySchema } from '@/lib/game/replay';
 import { ReplayError, saveReplay } from '@/lib/replays.server';
 import { poolOf } from '@features/slice-it/engine/pools';
@@ -78,7 +78,7 @@ export const route = apiRoute('/api/slice-it/replay', {
         .slice(0, 50);
       if (userIds.length === 0) return Response.json({ replays: {} });
 
-      const rows = await prisma.gameReplay.findMany({
+      const rows = await db.gameReplay.findMany({
         where: {
           game: 'slice-it',
           visibility: 'public',
@@ -113,7 +113,7 @@ export const route = apiRoute('/api/slice-it/replay', {
       const replay = body.replay;
       const modifiers = modsFromReplay(replay.mods);
 
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: replay.track },
         select: { id: true, duration: true, isPublic: true, uploadedBy: true },
       });
@@ -124,7 +124,7 @@ export const route = apiRoute('/api/slice-it/replay', {
       // The run this replay claims to be must already exist as a stored
       // personal best on this exact board. Without this, the endpoint is an
       // open writable store of 256 KB blobs.
-      const best = await prisma.songLeaderboard.findUnique({
+      const best = await db.songLeaderboard.findUnique({
         where: {
           songId_difficulty_modPool_userId: {
             songId: song.id,
@@ -167,7 +167,7 @@ export const route = apiRoute('/api/slice-it/replay', {
       // that makes `SongLeaderboard` an upsert. Scoped by difficulty as well
       // as by track, because an `easy` best is not a reason to throw away
       // the `expert` run somebody might actually want to watch.
-      await prisma.gameReplay
+      await db.gameReplay
         .deleteMany({
           where: {
             game: 'slice-it',
