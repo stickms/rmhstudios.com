@@ -62,7 +62,10 @@ import { resolveRequestFonts, type AccountFontsRow } from '@/lib/appearance/font
 import { resolveLocale, parseLocaleCookie } from '@/lib/i18n/resolve';
 import { dataSaverFromRequest } from '@/lib/data-saver-request';
 import { dirFor, DEFAULT_LOCALE, LOCALES, type Locale } from '@/lib/i18n/config';
-import { localeCoreResources, preloadLocale } from '@/lib/i18n/resources.server';
+import { localeCoreResources, localePageResources, preloadLocale } from '@/lib/i18n/resources.server';
+import { stripUrlLocale, urlLocaleOf } from '@/lib/i18n/url-locale';
+import type { LocaleDocument } from '@/components/i18n/document-locale';
+import { optionalStringParam } from '@/lib/route/server-fn-input';
 import { orFallback } from '@/lib/errors/settle';
 
 /**
@@ -245,11 +248,18 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
  * Resolve the locale from the session cookie (explicit user preference) or
  * Accept-Language header (browser default) on the server, so SSR renders in
  * the correct language on the very first paint.
+ *
+ * `data` is the page's public path (`/es/games`) on a document whose own address
+ * names its language, and absent on every other. The address wins over the cookie and
+ * the header: that URL is the Spanish page for everyone, which is what lets it be
+ * indexed and cached (docs/translations.md). It is an argument, not read from the
+ * request, because a refetch in the browser arrives at the server function's URL.
  */
-const getInitialI18n = createServerFn({ method: 'GET' }).handler(async () => {
+const getInitialI18n = createServerFn({ method: 'GET' }).validator(optionalStringParam).handler(async ({ data: publicPath = '' }) => {
   const request = getRequest();
   const cookie = parseLocaleCookie(request.headers.get('cookie'));
-  const locale = resolveLocale({ cookie, acceptLanguage: request.headers.get('accept-language') });
+  const urlLocale = urlLocaleOf(publicPath);
+  const locale = urlLocale ?? resolveLocale({ cookie, acceptLanguage: request.headers.get('accept-language') });
   // The request's data-saver answer rides along with the other per-request
   // preference this function already resolves, so it costs no extra round trip on
   // a client refetch. It shapes the first page's images, and the client reads the
@@ -273,7 +283,10 @@ const getInitialI18n = createServerFn({ method: 'GET' }).handler(async () => {
   if (locale === DEFAULT_LOCALE) return { locale, resources: null, saveData, fontsCookie, appearanceSyncOff: appearanceSyncOffCookie };
   try {
     await preloadLocale(locale);
-    return { locale, resources: localeCoreResources(locale), saveData, fontsCookie, appearanceSyncOff: appearanceSyncOffCookie };
+    const resources = urlLocale
+      ? await localePageResources(locale, stripUrlLocale(publicPath))
+      : localeCoreResources(locale);
+    return { locale, resources, saveData, fontsCookie, appearanceSyncOff: appearanceSyncOffCookie };
   } catch {
     // A failed locale chunk load must not take the whole document down with a
     // 500 / "Something went wrong": render English (the always-available
@@ -377,16 +390,39 @@ const hintDocumentAssets = createIsomorphicFn()
   })
   .client(() => {});
 
+/**
+ * The language the document was rendered in, for the shared-cache gate (server/nitro/anon-html-cache.ts): it stores a page
+ * only when this is the language its address promises, so a render that fell back to English is never kept as `/es`.
+ */
+const declareContentLanguage = createIsomorphicFn()
+  .server((locale: Locale) => setResponseHeader('Content-Language', locale))
+  .client(() => {});
+
 /** Check if a URL path is a Discord Activity route (embedded iframe) */
 function isDiscordRoute(pathname: string): boolean {
   return pathname.startsWith('/discord/') || pathname === '/discord';
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<{
+  queryClient: QueryClient;
+  /** Set on a document whose address names its language (components/i18n/document-locale.ts). */
+  localeDocument: LocaleDocument | null;
+}>()({
   // Old URLs that only forward (lib/route/legacy-redirects.ts). The root runs for
   // every navigation, server and client, so one table covers shared links (a
   // 301 from SSR) and in-app links alike.
   beforeLoad: ({ location }) => {
+    // A language prefix still here was not one the router's rewrite takes off (docs/translations.md). On the server that
+    // is a page with one URL (`/es/wallet`), so go there. In the browser it is a link into another language, which
+    // is another document: load it, and let the server answer as above. Without its fragment: this address is already the
+    // tab's own by now, and assigning it again with one only scrolls, which would run this again for ever.
+    if (urlLocaleOf(location.pathname)) {
+      throw redirect(
+        import.meta.env.SSR
+          ? { href: stripUrlLocale(location.pathname) + location.searchStr, statusCode: 307 }
+          : { href: location.publicHref.split('#')[0], reloadDocument: true },
+      );
+    }
     const target = legacyRedirectFor(location.pathname);
     if (target) throw redirect({ href: target, statusCode: 301, replace: true });
   },
@@ -399,7 +435,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // sign-out flow) and full-document reloads (OAuth sign-in returns) still get
   // fresh data, and any missed refresh self-heals within the window.
   staleTime: 5 * 60_000,
-  loader: async () => {
+  loader: async ({ context, location }) => {
     // Bound the session wait so a slow/contended DB can't hold the whole
     // document hostage (initial-load audit). i18n is NOT wrapped: it loads a
     // local locale chunk (no DB) and MUST finish before the synchronous SSR
@@ -412,7 +448,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         accountFonts: null,
         layoutSeed: null,
       }),
-      getInitialI18n().catch(i18nFallback),
+      getInitialI18n({ data: context.localeDocument?.publicPath(location.pathname) }).catch(i18nFallback),
     ]);
     return {
       user: user.user,
@@ -482,6 +518,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     }
 
     hintDocumentAssets(appCss, FONT_ASSETS[fonts.main].latin);
+    declareContentLanguage((ctx.loaderData as { locale?: Locale } | undefined)?.locale ?? DEFAULT_LOCALE);
 
     return {
       meta: ROOT_META,

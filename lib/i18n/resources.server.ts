@@ -21,6 +21,7 @@
 // catalog either), and getServerI18n only calls localeCoreResources for non-en
 // locales.
 import { CORE_NAMESPACES, DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config';
+import { localizedPageOf, namespacesFor } from '@/lib/i18n/localized-paths';
 import { loadNamespaces, type LocaleBundle } from '@/lib/i18n/resources';
 
 /** Per-locale bundle cache, populated on first preloadLocale()/access and kept
@@ -91,4 +92,15 @@ export function localeCoreResources(locale: Locale): LocaleBundle {
     if (v !== undefined) core[ns] = v as LocaleBundle[string];
   }
   return core;
+}
+
+/**
+ * The core namespaces plus those the page at `path` (unprefixed) draws, for a document at its own language's URL
+ * (docs/translations.md): there the server must render the page's text in that language, not only the shell's. A page
+ * with one URL gets the core set. The JSON chunks are cached by the module loader, so this costs a lookup after the first.
+ */
+export async function localePageResources(locale: Locale, path: string): Promise<LocaleBundle> {
+  const page = localizedPageOf(path);
+  const own = page ? await loadNamespaces(locale, namespacesFor(page)) : {};
+  return { ...localeCoreResources(locale), ...own };
 }

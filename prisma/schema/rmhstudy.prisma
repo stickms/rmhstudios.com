@@ -36,7 +36,6 @@ model RmhStudySession {
   endedAt       DateTime?
 
   @@index([profileId])
-  @@index([userId])
   @@index([startedAt(sort: Desc)])
   @@index([userId, startedAt(sort: Desc)])
   @@map("rmhstudy_session")
@@ -93,7 +92,6 @@ model FlashcardDeck {
   editors     DeckEditor[]
   ratings     DeckRating[]
 
-  @@index([userId])
   @@index([isPublic, updatedAt(sort: Desc)])
   @@index([userId, clonedFromId])
   @@index([userId, folderId])
@@ -184,7 +182,6 @@ model Flashcard {
   highlightLink HighlightCardLink?
   suggestions   DeckSuggestion[]
 
-  @@index([deckId])
   @@index([sourceId])
   @@index([frontImageUrl])
   @@index([backImageUrl])

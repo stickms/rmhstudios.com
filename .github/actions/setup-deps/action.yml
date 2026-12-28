@@ -45,7 +45,7 @@ runs:
           node_modules
           rmhcode/node_modules
           docs/*/build/node_modules
-        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'package.json', 'rmhcode/package.json', 'docs/*/build/package.json', 'pnpm-workspace.yaml', 'patches/*.patch', 'prisma/schema/**', 'prisma.config.ts') }}
+        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'package.json', 'rmhcode/package.json', 'docs/*/build/package.json', 'pnpm-workspace.yaml', 'patches/*.patch', 'prisma/schema/**', 'prisma/client-omitted-relations.txt', 'scripts/prisma/**', 'prisma.config.ts') }}
     - name: Locate the pnpm store
       if: steps.nm.outputs.cache-hit != 'true'
       id: store
@@ -60,7 +60,7 @@ runs:
         key: pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
         restore-keys: |
           pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-
-    # postinstall runs `prisma generate` (schema-only, no DB needed).
+    # postinstall generates the Prisma client (schema-only, no DB needed).
     - name: Install dependencies
       if: steps.nm.outputs.cache-hit != 'true'
       shell: bash

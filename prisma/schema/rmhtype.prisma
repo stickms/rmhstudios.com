@@ -65,7 +65,6 @@ model RmhTypeMatchPlayer {
 
   @@unique([matchId, userId])
   @@index([profileId])
-  @@index([userId])
   @@index([userId, createdAt(sort: Desc)])
   @@index([wpm(sort: Desc)])
   @@map("rmhtype_match_player")

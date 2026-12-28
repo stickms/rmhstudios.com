@@ -82,6 +82,31 @@ the next run keeps it. When the English later changes, the key is translated aga
 sets. Nobody runs it locally: the key is a repository secret, and a local run's output would reach nothing until someone
 committed it to `i18n/catalogs` by hand.
 
+### A URL for each language
+
+One URL cannot be indexed in nine languages, so the pages whose text is the site's own also have an address per language:
+`/es/games`, `/fr/terms`. English has no prefix, and its URL still follows the reader's `rmh-lang` cookie or browser
+language as every other page does.
+
+- `lib/i18n/url-locale.ts` holds the languages that have URLs (`URL_LOCALES`). `lib/i18n/localized-paths.ts` holds the
+  pages: home, `/games`, the pages of the site's own games, `/library` and the four legal pages. A page made of what
+  members write keeps one URL. A prefixed address for anything else redirects (307) to the page's own URL.
+- The language of a document is decided once, from the address it was loaded at, and nothing overrides it: not the
+  cookie, not the browser's language. `components/i18n/document-locale.ts` gives the router its `rewrite`, so routes,
+  links and `navigate()` go on naming plain paths. A plain `<a href>` is not rewritten: use `Link` on these pages.
+- Opening a prefixed page does not write the cookie. Choosing a language does, and goes to that language's address when
+  the page has one (`components/i18n/switch-locale.ts`). Nothing redirects by `Accept-Language`.
+- The title, description, canonical, `hreflang` set, `og:locale` and JSON-LD come from
+  `components/i18n/localized-head.ts` for every page at once, and `lib/sitemap.server.ts` lists the same alternates.
+- The response names the language it was rendered in (`Content-Language`). `server/nitro/anon-html-cache.ts` marks a
+  prefixed page shareable only when that is the language in its address, and an unprefixed page only when it is English.
+
+To add a page: list it in `localized-paths.ts` with the namespaces its server render uses, and give it its copy in
+`localized-head.ts`. To add a language: add it to `URL_LOCALES`, after its catalogs cover those namespaces. Either one
+changes `CACHEABLE_LOCALIZED_PATHS`, so update the expression in `deploy/apply-cloudflare-cache-rules.sh` and the one in
+[critical-css.md](critical-css.md#by-hand-in-the-dashboard), then in the dashboard; a test compares the script with the
+list. New strings show in English until the translate workflow has run.
+
 ## Docs pages (`docs/locale/`)
 
 ### How it works

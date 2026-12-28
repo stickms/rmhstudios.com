@@ -270,6 +270,10 @@ export default defineConfig({
       // COMPONENTS: anything else a route module touches at top level lands in
       // the shared entry that every page loads. See
       // docs/archive/2026/performance-audit-2026-08-04.md.
+      //
+      // `head` is lifted out with the component (2026-12-28), by a patch to the splitter's table
+      // (patches/README.md): the router awaits it after the loader, so it costs no round trip. `loader` is
+      // NOT: a loader in the page chunk could only start fetching once that chunk had arrived.
     }),
     react(),
     babel({ presets: [scopedReactCompiler()] }),

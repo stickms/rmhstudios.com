@@ -113,6 +113,28 @@ describe('pre-paint steps', () => {
     ).toBe(false);
   });
 
+  it('an address that names its language: that language, and every other step as at the page’s own path', () => {
+    const at = (path: string, cookie?: string) => runPrepaint({ path, cookie });
+    expect(at('/es/games', 'rmh-lang=ar').html.lang).toBe('es');
+    expect(at('/es/games', 'rmh-lang=ar').attrs.get('dir')).toBe('ltr');
+    expect(at('/fr').html.lang).toBe('fr');
+    // Unprefixed: the cookie, as before. A segment that only looks like a language is a page.
+    expect(at('/games', 'rmh-lang=ar').html.lang).toBe('ar');
+    expect(at('/de/games').html.lang).toBe('en');
+    // The theme step reads the page's path: a route's own ground is the same in every language.
+    const plain = at('/games');
+    const spanish = at('/es/games');
+    expect(spanish.classes.has('app-route')).toBe(plain.classes.has('app-route'));
+    expect(spanish.html.style.backgroundColor).toBe(plain.html.style.backgroundColor);
+    expect(plain.html.style.backgroundColor).not.toBe(at('/').html.style.backgroundColor);
+  });
+
+  it('a client navigation that runs the script again keeps the language the document was loaded in', () => {
+    expect(runPrepaint({ path: '/es' }).rerunAt('/news').lang).toBe('es');
+    expect(runPrepaint({ path: '/es', cookie: 'rmh-lang=ar' }).rerunAt('/news').lang).toBe('es');
+    expect(runPrepaint({ path: '/games', cookie: 'rmh-lang=ar' }).rerunAt('/news').lang).toBe('ar');
+  });
+
   it('one failing step never blocks the others', () => {
     // No config block: theme/seed skip themselves, the rest still run.
     const noCfg = runPrepaint({ noConfigBlock: true, cookie: 'rmh-lang=ja' });

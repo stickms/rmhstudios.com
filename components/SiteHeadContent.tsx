@@ -21,7 +21,14 @@
  * differs from `HeadContent` is {@link deprioritizeModulePreloads}.
  */
 import { Asset, type RouterManagedTag, useRouter, useTags } from '@tanstack/react-router';
+import { createIsomorphicFn } from '@tanstack/react-start';
+import { withAlternates } from '@/components/i18n/localized-head';
 import { useIsStaticDocument } from '@/lib/static-document';
+
+/** hreflang links for an unprefixed page: in the served document only, which is what a crawler reads. */
+const serverAlternates = createIsomorphicFn()
+  .server(withAlternates)
+  .client((tags: RouterManagedTag[]) => tags);
 
 /** A tag that loads an island (lib/islands/reading-island.server.ts marks them `data-rmh-island`). */
 function isIslandTag(tag: RouterManagedTag): boolean {
@@ -74,7 +81,14 @@ export function gateStylesheets(tags: readonly RouterManagedTag[]): RouterManage
 
 export function SiteHeadContent() {
   const staticDocument = useIsStaticDocument();
-  const all = gateStylesheets(deprioritizeModulePreloads(useTags()));
+  const router = useRouter();
+  const routeTags = useTags();
+  // A document at `/es/…` localizes the whole head (components/i18n/localized-head.ts).
+  const { localeDocument } = router.options.context;
+  const localized = localeDocument
+    ? localeDocument.head(routeTags, router.state.matches[0]?.loaderData)
+    : serverAlternates(routeTags);
+  const all = gateStylesheets(deprioritizeModulePreloads(localized));
   // A static document (lib/static-document.ts) boots no client app: no entry
   // module and nothing preloaded for one. Except an island's own tags (a Log served with the reading island).
   const tags = staticDocument
@@ -84,7 +98,7 @@ export function SiteHeadContent() {
           (!(tag.tag === 'link' && tag.attrs?.rel === 'modulepreload') && !(tag.tag === 'script' && tag.attrs?.src)),
       )
     : all;
-  const nonce = useRouter().options.ssr?.nonce;
+  const nonce = router.options.ssr?.nonce;
   return (
     <>
       {tags.map((tag) => (

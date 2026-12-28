@@ -28,12 +28,15 @@ import { join, resolve } from 'node:path';
 import anonHtmlCachePlugin, {
   CACHEABLE_ANON_PATHS,
   CACHEABLE_ANON_PREFIXES,
+  CACHEABLE_LOCALIZED_PATHS,
   anonCachePolicy,
   carriesEnforcedNonce,
   decideCacheControl,
   isUncacheableAssetError,
   privateFallbackCacheControl,
 } from '@/server/nitro/anon-html-cache';
+import { localizedPageOf } from '@/lib/i18n/localized-paths';
+import { URL_LOCALES, withUrlLocale } from '@/lib/i18n/url-locale';
 
 /** Cookie shapes Better Auth actually emits, plus the bare dev-mode name. */
 const SESSION_COOKIES = [
@@ -531,6 +534,95 @@ describe('anon-html-cache — a non-default Accept-Language is never shared', ()
 });
 
 /**
+ * A page whose address names its language (`/es/games`, docs/translations.md). The URL is the cache key, so the one thing
+ * that must hold is that what is stored under it is in that language, and that nothing in another language is ever stored
+ * under an unprefixed URL.
+ */
+describe('anon-html-cache — a URL per language', () => {
+  const SHARED = 'public, max-age=0, s-maxage=30, stale-while-revalidate=120';
+  const PRIVATE = 'private, no-cache, max-age=0, must-revalidate';
+  const LOCALIZED = URL_LOCALES.flatMap((locale) =>
+    [...CACHEABLE_LOCALIZED_PATHS].map((page) => ({ locale, page, path: withUrlLocale(locale, page) })),
+  );
+  const rendered = (language: string) => ({ 'Content-Language': language });
+
+  it('shares a prefixed page rendered in its language, whatever the reader’s browser speaks', () => {
+    for (const { locale, path } of LOCALIZED) {
+      for (const acceptLanguage of [null, 'en-US', 'ar', locale]) {
+        const headers = runPlugin({ path, acceptLanguage, responseHeaders: rendered(locale) });
+        expect(cacheControl(headers), `${path} for ${acceptLanguage}`).toBe(SHARED);
+        // The address decides, so a shared cache must not split (or refuse) on the header.
+        expect(headers.get('Vary')).toBeNull();
+      }
+    }
+  });
+
+  it('never shares a prefixed page rendered in any other language, or one that does not say', () => {
+    for (const { locale, path } of LOCALIZED) {
+      const others = ['en', 'ar', ...URL_LOCALES.filter((l) => l !== locale)];
+      for (const responseHeaders of [...others.map(rendered), {}]) {
+        expect(cacheControl(runPlugin({ path, responseHeaders })), `${path} ${JSON.stringify(responseHeaders)}`).toBe(
+          PRIVATE,
+        );
+      }
+    }
+  });
+
+  it('never shares an unprefixed page rendered in another language, whatever the request said', () => {
+    for (const path of ALLOWLISTED_PATHS) {
+      for (const language of [...URL_LOCALES, 'ar', 'ja']) {
+        for (const acceptLanguage of [null, 'en-US', language]) {
+          const headers = runPlugin({ path, acceptLanguage, responseHeaders: rendered(language) });
+          expect(cacheControl(headers), `${path} in ${language} for ${acceptLanguage}`).toBe(PRIVATE);
+        }
+      }
+      expect(cacheControl(runPlugin({ path, responseHeaders: rendered('en') })), path).toContain('public');
+    }
+  });
+
+  it('keeps every cookie gate on prefixed pages', () => {
+    for (const { locale, path } of LOCALIZED) {
+      for (const cookie of [
+        ...SESSION_COOKIES,
+        `rmh-lang=${locale}`,
+        'rmh-data-saver=on',
+        'rmh-fonts=main:lora',
+        'rmh-css=1',
+      ]) {
+        const value = cacheControl(runPlugin({ path, cookie, responseHeaders: rendered(locale) }));
+        expect(value, `${path} + ${cookie}`).not.toContain('public');
+      }
+    }
+  });
+
+  it('shares only the listed pages, by their one spelling', () => {
+    for (const path of [
+      '/es/',
+      '/es/games/',
+      '/es//games',
+      '/es/news',
+      '/es/security',
+      '/es/blog/a-post',
+      '/es/news/a-story',
+      '/es/games/altair',
+      '/es/wallet',
+      '/es/es/games',
+      '/de/games',
+      '/ES/games',
+    ]) {
+      expect(runPlugin({ path, responseHeaders: rendered('es') }).get('Cache-Control'), path).toBeNull();
+    }
+  });
+
+  it('lists only pages that are cached in English and have a URL per language', () => {
+    for (const path of CACHEABLE_LOCALIZED_PATHS) {
+      expect(CACHEABLE_ANON_PATHS.has(path), path).toBe(true);
+      expect(localizedPageOf(path), path).not.toBeNull();
+    }
+  });
+});
+
+/**
  * Web cache deception (security audit 2026-12): a response with NO Cache-Control
  * is stored by any CDN rule that makes its URL cache-eligible, so a non-HTML
  * response that may carry a viewer's data must say `private` itself. The plugin
@@ -761,6 +853,20 @@ describe('cloudflare cache rule stays in sync with the origin allowlist', () => 
       missing,
       'The origin marks these edge-cacheable but the Cloudflare rule does not match them, so they are never cached.',
     ).toEqual([]);
+  });
+
+  it('matches every address of a page with a URL per language, one by one', () => {
+    const paths = URL_LOCALES.flatMap((l) => [...CACHEABLE_LOCALIZED_PATHS].map((page) => withUrlLocale(l, page)));
+    const missing = paths.filter((path) => !htmlRule?.includes(`\\"${path}\\"`));
+    expect(missing, `Add to the rule: ${missing.map((p) => `"${p}"`).join(' ')}`).toEqual([]);
+    // Never a prefix: every other `/es/…` address is a redirect.
+    for (const locale of URL_LOCALES)
+      expect(htmlRule).not.toContain(`starts_with(http.request.uri.path, \\"/${locale}`);
+  });
+
+  it('is written out in full where the owner copies it from', () => {
+    const expression = (JSON.parse(`{${htmlRule!.trim().replace(/,$/, '')}}`) as { expression: string }).expression;
+    expect(readFileSync(join(process.cwd(), 'docs/critical-css.md'), 'utf8')).toContain(expression);
   });
 
   it('matches every prefix the origin will mark public', () => {
@@ -1113,7 +1219,9 @@ describe('API responses without a policy are never shareable', () => {
     // Public folders carry their route rule's policy (vite.config.ts routeRules), which is never overridden.
     const media = 'public, max-age=2592000';
     expect(
-      run('/music/track.mp3', { headers: { 'content-type': 'audio/mpeg', 'cache-control': media } }).get('cache-control'),
+      run('/music/track.mp3', { headers: { 'content-type': 'audio/mpeg', 'cache-control': media } }).get(
+        'cache-control',
+      ),
     ).toBe(media);
     expect(privateFallbackCacheControl('/api/x', null, new Headers())).toBe('private, no-store');
   });

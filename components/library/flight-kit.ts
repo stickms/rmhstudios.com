@@ -3,6 +3,7 @@
  * an object from the shelf into its viewer across the route change, timed with the Web Animations API on the site's
  * own curves.
  */
+import { stripUrlLocale } from '@/lib/i18n/url-locale';
 
 /** Reads a timing token (an `--ease-*` custom property) so the motion stays on the site's curves. */
 export function ease(name: string, fallback = 'ease-out'): string {
@@ -28,7 +29,7 @@ export async function settled(animations: readonly Animation[]): Promise<void> {
  */
 let shelf: { from: string; to: string } | null = null;
 
-const here = () => `${location.pathname}${location.search}`;
+const here = () => `${stripUrlLocale(location.pathname)}${location.search}`;
 
 /** Called by an opening flight just before it changes the route to `to` (a path). */
 export function leaveShelf(to: string): void {

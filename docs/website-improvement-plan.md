@@ -28,7 +28,7 @@ blind and are listed as deferred.
 | 1 | Client RUM (Core Web Vitals → `/api/rum`) | ✅ done |
 | 1 | JSON-LD structured data (`lib/schema.ts`, wired 4 route types + site-wide) | ✅ done |
 | 1 | Canonical URLs on content routes | ✅ done |
-| 1 | `hreflang` | ⏸️ deferred — needs per-locale URLs (architectural); same-URL alternates would be invalid |
+| 1 | `hreflang` | ✅ done — a URL per language for the pages in `lib/i18n/localized-paths.ts` ([translations.md](translations.md#a-url-for-each-language)) |
 | 1 | Security VERIFY sweep | ✅ done — Range bounds & Socket CORS confirmed already-fixed; PAT/AI quotas flagged for owner |
 | 1 | Form labels + Escape-to-close (first pass) | ✅ done (ComposeBox poll, ImageCropModal) |
 | 1 | Stripe payment tests | ⏸️ skipped by request (no tests) |

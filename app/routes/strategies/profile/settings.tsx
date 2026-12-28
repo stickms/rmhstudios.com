@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { noindexHead } from '@/lib/seo';
 import { useState } from 'react';
 import { Settings } from 'lucide-react';
@@ -17,7 +17,7 @@ function SettingsPage() {
   const { t } = useTranslation('nav');
   const { t: tr } = useTranslation('r-strategies');
   const locale = useLocaleStore((s) => s.locale);
-  const setLocale = useLocaleStore((s) => s.setLocale);
+  const documentLocale = useRouter().options.context.localeDocument?.locale ?? null;
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 pb-20 md:pb-6">
@@ -43,7 +43,10 @@ function SettingsPage() {
             id="strategies-language"
             aria-label={t('language', { defaultValue: 'Language' })}
             value={locale}
-            onChange={(e) => setLocale(e.target.value as Locale)}
+            onChange={(e) => {
+              const chosen = e.target.value as Locale;
+              void import('@/components/i18n/locale-document').then((m) => m.switchLocale(chosen, documentLocale));
+            }}
           >
             {LOCALES.map((l) => (
               <option key={l} value={l}>

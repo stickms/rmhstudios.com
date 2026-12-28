@@ -181,7 +181,7 @@ export function Providers({
 }: ProvidersProps) {
   // The router's QueryClient (lib/query/make-query-client.ts): built once per SSR request and once
   // per page load in getRouter(), so route loaders seed the same cache the components read.
-  const queryClient = useRouter().options.context.queryClient;
+  const { queryClient, localeDocument } = useRouter().options.context;
   const session = useLiveSession();
   const style = useThemeStore((s) => s.style);
   const styleFromDevice = useThemeStore((s) => s.styleFromDevice);
@@ -226,10 +226,11 @@ export function Providers({
   useEffect(() => {
     if (typeof document !== 'undefined') {
       applyHtmlLangDir(locale, document.documentElement);
-      writeLocaleCookie(locale);
+      // Not on a page whose address names the language: opening a Spanish link does not make the whole site Spanish.
+      if (!localeDocument) writeLocaleCookie(locale);
     }
     useLocaleStore.setState({ locale });
-  }, [locale]);
+  }, [locale, localeDocument]);
 
   // Seeded from the server-resolved user and the persisted last-known user, so nothing
   // flashes signed-out (components/session/session-context.tsx).

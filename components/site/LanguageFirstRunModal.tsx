@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from 'react';
 import { useCookieConsentAnswered } from '@/components/site/CookieConsent';
+import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Globe, Check } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -21,7 +22,7 @@ export const LANG_PICKED_EVENT = 'rmh:lang-picked';
 export function LanguageFirstRunModal() {
   const { t } = useTranslation('nav');
   const locale = useLocaleStore((s) => s.locale);
-  const setLocale = useLocaleStore((s) => s.setLocale);
+  const localeDocument = useRouter().options.context.localeDocument;
   const consentAnswered = useCookieConsentAnswered();
   const [open, setOpen] = useState(false);
 
@@ -39,13 +40,18 @@ export function LanguageFirstRunModal() {
   }, [consentAnswered]);
 
   const finish = (chosen?: Locale) => {
-    if (chosen && chosen !== locale) setLocale(chosen);
     try {
       localStorage.setItem(STORAGE_KEY, '1');
     } catch {
       // ignore
     }
     setOpen(false);
+    // On a page whose address names the language nothing has been saved yet, so choosing the one it is in counts too.
+    if (chosen && (chosen !== locale || localeDocument)) {
+      void import('@/components/i18n/locale-document').then((m) =>
+        m.switchLocale(chosen, localeDocument?.locale ?? null),
+      );
+    }
     // Let WelcomeModal know it can take the stage now.
     window.dispatchEvent(new Event(LANG_PICKED_EVENT));
   };
@@ -115,7 +121,7 @@ export function LanguageFirstRunModal() {
         </div>
 
         <div className="mt-6 flex justify-center">
-          <Button variant="default" size="sm" onClick={() => finish()}>
+          <Button variant="default" size="sm" onClick={() => finish(locale)}>
             {t('lang-firstrun-continue', {
               defaultValue: 'Continue in {{lang}}',
               lang: LOCALE_LABELS[locale],

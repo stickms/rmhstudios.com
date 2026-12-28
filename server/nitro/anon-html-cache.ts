@@ -38,6 +38,12 @@
 // visitor can be HANDED the cached English copy on a HIT until choosing a
 // language sets `rmh-lang`, which bypasses the cache thereafter.
 //
+// LANGUAGE IN THE ADDRESS: `/es/games` is the Spanish page for everyone (docs/translations.md), so there
+// the request's language does not matter and the edge key needs nothing: the language is in the URL. What must hold is
+// that the stored copy IS Spanish. The render says which language it came out in (`Content-Language`, set by
+// app/routes/__root.tsx), and a page is shared only when that is the language its address promises: a `/es` page whose
+// catalog failed to load rendered in English, and is not kept. The same test holds an unprefixed page to English.
+//
 // NON-HTML: a JSON / API / server-function response that may carry a viewer's
 // data and names no `Cache-Control` gets `private, no-store` here (see
 // `privateFallbackCacheControl`), so no CDN rule can store it under a URL an
@@ -90,6 +96,7 @@ import { responseHeaders } from './security-headers';
 import { dataSaverFromRequest } from '../../lib/data-saver-request';
 import { resolveLocale } from '../../lib/i18n/resolve';
 import { DEFAULT_LOCALE } from '../../lib/i18n/config';
+import { stripUrlLocale, urlLocaleOf, withUrlLocale } from '../../lib/i18n/url-locale';
 
 /**
  * Exact paths whose HTML is byte-identical for every signed-out, default-locale
@@ -194,6 +201,22 @@ export const CACHEABLE_ANON_PATHS = new Set<string>([
  */
 export const CACHEABLE_ANON_PREFIXES: readonly string[] = ['/blog/', '/news/'];
 
+/**
+ * The pages above that also have a URL per language (`/es/games`). Named one by one, like the list they come from:
+ * a page added to `lib/i18n/localized-paths.ts` is not cached until someone has read it. A `/es` page renders from the
+ * same loaders as the English one, so an entry needs no audit beyond its own above, but it must be in both lists, and
+ * the Cloudflare rule names each address (lib/__tests__/anon-html-cache.test.ts holds all three).
+ */
+export const CACHEABLE_LOCALIZED_PATHS: ReadonlySet<string> = new Set([
+  '/',
+  '/games',
+  '/library',
+  '/privacy',
+  '/terms',
+  '/cookies',
+  '/copyright',
+]);
+
 /** Shared-cache freshness (s) — matches the anon feed assembly TTL. */
 const S_MAXAGE = 30;
 /** Serve-stale-while-revalidating window (s) at the shared cache. */
@@ -256,6 +279,14 @@ function hasCssCookie(cookieHeader: string | null | undefined): boolean {
  * so a future exact entry can always override a prefix's TTL.
  */
 export function anonCachePolicy(pathname: string): string | null {
+  const urlLocale = urlLocaleOf(pathname);
+  if (urlLocale) {
+    const page = stripUrlLocale(pathname);
+    // Only the one spelling: `/es/`, `/es//games` and the like redirect or 404, and are nobody's cache entry.
+    return CACHEABLE_LOCALIZED_PATHS.has(page) && withUrlLocale(urlLocale, page) === pathname
+      ? anonCachePolicy(page)
+      : null;
+  }
   if (CACHEABLE_ANON_PATHS.has(pathname)) {
     return `public, max-age=0, s-maxage=${S_MAXAGE}, stale-while-revalidate=${SWR}`;
   }
@@ -286,6 +317,7 @@ export function decideCacheControl(
   cookieHeader: string | null | undefined,
   saveDataHeader?: string | null,
   acceptLanguage?: string | null,
+  contentLanguage?: string | null,
 ): CacheDecision | null {
   // Authenticated → guarantee no shared cache ever stores this personalized
   // HTML. Defense-in-depth beneath the edge rule's cookie bypass. Checked first
@@ -322,7 +354,16 @@ export function decideCacheControl(
   // marked private EXPLICITLY rather than left alone: the edge HTML rule still
   // matches this request, and a response with no Cache-Control would fall back to
   // the CDN's default TTL there.
-  if (resolveLocale({ cookie: null, acceptLanguage }) !== DEFAULT_LOCALE)
+  //
+  // Where the address names the language, the header decides nothing. Either way the render itself has the last word:
+  // `contentLanguage` is what the document says it was rendered in. An unprefixed document that does not say (the
+  // island pages build their own) is held to the header alone; a prefixed one that does not say is never shared.
+  const urlLocale = urlLocaleOf(pathname);
+  const rightLanguage = urlLocale
+    ? contentLanguage === urlLocale
+    : resolveLocale({ cookie: null, acceptLanguage }) === DEFAULT_LOCALE &&
+      (!contentLanguage || contentLanguage === DEFAULT_LOCALE);
+  if (!rightLanguage)
     return {
       value: AUTHENTICATED_CACHE_CONTROL,
       shared: false,
@@ -477,6 +518,7 @@ export default function anonHtmlCachePlugin(nitroApp: {
         cookie,
         req.headers?.get?.('save-data') ?? null,
         req.headers?.get?.('accept-language') ?? null,
+        headers.get('Content-Language'),
       );
       if (!decision) {
         // Not a page the shared policy governs. An HTML answer from an API or
@@ -501,7 +543,8 @@ export default function anonHtmlCachePlugin(nitroApp: {
         headers.set('Cache-Control', decision.value);
         // Backstop for compliant shared caches that key on it; the edge rule's
         // cookie bypass is the primary language/identity separator.
-        if (!headers.get('Vary')) headers.set('Vary', 'Accept-Language');
+        // A page whose address names its language does not vary by it.
+        if (!headers.get('Vary') && !urlLocaleOf(pathname)) headers.set('Vary', 'Accept-Language');
       }
     } catch {
       // Never let cache logic break a response.

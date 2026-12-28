@@ -394,7 +394,6 @@ model MedTrackerCycle {
   applications MedTrackerApplication[]
 
   @@unique([userId, cycleYear])
-  @@index([userId])
   @@map("med_tracker_cycle")
 }
 
@@ -540,7 +539,6 @@ model MedAdmitPersonEvent {
 
   @@unique([personHash, schoolId, cycleYear, eventType])
   @@index([schoolId, cycleYear, eventType])
-  @@index([personHash])
   @@map("med_admit_person_event")
 }
 
@@ -740,7 +738,6 @@ model MedSecondaryPrompt {
   observations MedSecondaryObservation[]
 
   @@unique([schoolId, program, key])
-  @@index([schoolId])
   @@map("med_secondary_prompt")
 }
 
@@ -862,7 +859,6 @@ model MedSchoolFact {
   school MedSchool @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@unique([schoolId, program, cycleYear, kind, source])
-  @@index([schoolId])
   @@map("med_school_fact")
 }
 

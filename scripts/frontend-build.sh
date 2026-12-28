@@ -14,7 +14,7 @@ if [ ! -d node_modules ]; then
   echo "[frontend] installing dependencies (pnpm install --frozen-lockfile --ignore-scripts)"
   pnpm install --frozen-lockfile --ignore-scripts
   echo "[frontend] generating Prisma client"
-  pnpm exec prisma generate
+  node scripts/prisma/generate-client.mjs
 fi
 
 echo "[frontend] building (pnpm run build:frontend)"

@@ -36,7 +36,6 @@ model VibePage {
   /// Feed posts that embed this page.
   postEmbeds PostVibeEmbed[]
 
-  @@index([slug])
   @@index([ownerId, createdAt])
   @@map("vibe_page")
 }
@@ -79,7 +78,6 @@ model VibeKv {
   page VibePage @relation(fields: [pageId], references: [id], onDelete: Cascade)
 
   @@unique([pageId, scope, ownerKey, key])
-  @@index([pageId, scope, ownerKey])
   @@map("vibe_kv")
 }
 

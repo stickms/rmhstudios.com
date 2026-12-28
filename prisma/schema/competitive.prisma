@@ -368,7 +368,6 @@ model BracketPick {
   entrant    TournamentEntrant @relation(fields: [entrantId], references: [id], onDelete: Cascade)
 
   @@unique([tournamentId, userId, entrantId])
-  @@index([tournamentId, userId])
   @@map("bracket_pick")
 }
 

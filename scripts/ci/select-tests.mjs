@@ -69,6 +69,8 @@ export const GLOBAL = [
   /^testing\/[^/]*\.(ts|tsx|mts|mjs|js)$/,
   /(^|\/)(setup|vitest\.setup|test-setup)\.(ts|tsx|mts|mjs|js)$/,
   /^prisma\/schema\//,
+  /^prisma\/client-omitted-relations\.txt$/,
+  /^scripts\/prisma\//,
   /^prisma\.config\.ts$/,
 ];
 /** The main suite's global setup: a change to anything it imports changes every run. */

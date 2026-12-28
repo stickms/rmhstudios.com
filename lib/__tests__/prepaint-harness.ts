@@ -150,6 +150,12 @@ export function runPrepaint(opts: PrepaintRun = {}) {
     setItemCalls,
     listeners,
     window: sandbox.window,
+    /** Run the head script again in the same document at another path, as a client navigation that re-emits it does. */
+    rerunAt(path: string) {
+      sandbox.location.pathname = path;
+      runInNewContext(PREPAINT_CODE, sandbox);
+      return html;
+    },
     /** Run the <body>-top script against the same document. */
     runBody() {
       runInNewContext(PREPAINT_BODY_CODE, sandbox);

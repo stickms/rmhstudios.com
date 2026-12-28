@@ -195,3 +195,24 @@ describe('client i18n backend (per-namespace loading)', () => {
     ).toBe('Fallback');
   });
 });
+
+/** A page at its own language's URL renders from more namespaces than the shared per-locale instance holds. */
+describe('server instances', () => {
+  const core = { common: { greeting: 'hola' } };
+  const page = { ...core, 'c-game': { play: 'Jugar' } };
+
+  it('shares one instance per language for the core set', async () => {
+    const { getServerI18n } = await freshClient();
+    expect(getServerI18n('es')).toBe(getServerI18n('es', core));
+    expect(getServerI18n('en')).toBe(getServerI18n('en', null));
+  });
+
+  it('gives a page’s own set its own instance, so an unprefixed page never renders from it', async () => {
+    const { getServerI18n } = await freshClient();
+    const own = getServerI18n('es', page);
+    expect(own.t('c-game:play', { defaultValue: 'Play' })).toBe('Jugar');
+    expect(getServerI18n('es', page)).toBe(own);
+    // The browser of an unprefixed page is sent the core set only, so the server must render the same English.
+    expect(getServerI18n('es', core).t('c-game:play', { defaultValue: 'Play' })).toBe('Play');
+  });
+});

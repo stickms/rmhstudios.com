@@ -111,7 +111,6 @@ model Rsvp {
   user  User  @relation("EventRsvps", fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([eventId, userId, occurrenceAt])
-  @@index([eventId, occurrenceAt, status])
   @@index([eventId, occurrenceAt, status, waitlistedAt])
   @@index([userId, occurrenceAt])
   @@index([userId, createdAt])
@@ -160,7 +159,6 @@ model EventOccurrenceOverride {
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@unique([eventId, occurrenceAt])
-  @@index([eventId])
   @@map("event_occurrence_override")
 }
 

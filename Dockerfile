@@ -76,13 +76,15 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store,sharin
 FROM deps AS prisma-generate
 
 COPY prisma/schema ./prisma/schema
+COPY prisma/client-omitted-relations.txt ./prisma/client-omitted-relations.txt
 COPY prisma.config.ts ./
+COPY scripts/prisma ./scripts/prisma
 
 # Records every file `prisma generate` writes under node_modules, for the
 # prisma-client stage below: that is how the runner gets them without taking
 # node_modules from this stage.
 RUN touch /tmp/prisma-generate.marker \
-    && pnpm exec prisma generate \
+    && node scripts/prisma/generate-client.mjs \
     && (cd /app && find node_modules -type f -newer /tmp/prisma-generate.marker) > /prisma-generated.list \
     && rm /tmp/prisma-generate.marker
 
@@ -146,7 +148,7 @@ RUN set -eu; \
     find /layers -exec touch -h -d @0 {} +
 
 # ── Stage 2: Server bundles (env-agnostic, decoupled from app source) ─────
-# esbuild runs in <3s and produces CJS bundles for the six Node services.
+# esbuild and the slim Prisma clients take ~4s and produce CJS bundles for the six Node services.
 # Copies server/ + lib/ and nothing else — app/, components/ and public/ stay
 # out, so a page or component change does NOT invalidate this stage.
 # Because this stage has NO build args, it caches perfectly across builds of
@@ -184,29 +186,23 @@ COPY features ./features/
 COPY data/medschools/schools.json data/medschools/cycles.json data/medschools/admit-aliases.json ./data/medschools/
 COPY data/medschools/sdn-aliases.json data/medschools/sdn-forums.json data/medschools/school-pages.json data/medschools/msar-reports.json data/medschools/mdphd-programs.json data/medschools/mstp-t32.json data/medschools/class-profiles.json ./data/medschools/
 
-# Only the Node services still served by compose (socket/rmhbox/rmhtube +
-# ladder-worker + medschools-worker + jobs) are bundled here.
+# The six Node services still served by compose and the audio worker `jobs` spawns; the list is in the script, which
+# `pnpm build` runs too. It also cuts each hub and worker its own Prisma client, from prisma/schema (in this stage
+# through prisma-generate) and the models the bundle reaches, and bundles it in: the shared client costs a process
+# ~345 MB.
 # status is the Go status binary (built in the go-builder stage); recap, doctrine, the
 # streak-saver, the bot-worker, the vibe thumbnail worker and the Discord bot live in the jobs
 # bundle (D3).
-RUN pnpm exec esbuild \
-    server/socket-server/index.ts \
-    server/rmhbox/index.ts \
-    server/rmhtube/index.ts \
-    server/ladder-worker/index.ts \
-    server/medschools-worker/index.ts \
-    server/jobs/index.ts \
-    --bundle --platform=node --target=node26 \
-    --outdir=dist-server --outbase=. \
-    --format=cjs --out-extension:.js=.cjs --packages=external --tree-shaking=true \
-    --tsconfig=tsconfig.server.json
+COPY scripts/build-servers.mjs ./scripts/build-servers.mjs
+RUN node scripts/build-servers.mjs
 
 RUN test -f dist-server/server/socket-server/index.cjs && \
     test -f dist-server/server/rmhbox/index.cjs && \
     test -f dist-server/server/rmhtube/index.cjs && \
     test -f dist-server/server/ladder-worker/index.cjs && \
     test -f dist-server/server/medschools-worker/index.cjs && \
-    test -f dist-server/server/jobs/index.cjs
+    test -f dist-server/server/jobs/index.cjs && \
+    test -f dist-server/features/slice-it/engine/beatmap/stft.worker.cjs
 
 # The runner's copy, staged with a fixed owner and mtime (see "Stable layers" above
 # the runner). esbuild's output is deterministic, so a commit that leaves the bundles'

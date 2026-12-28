@@ -431,7 +431,7 @@ exports[`catalog contract > games: ids, order and every card field 1`] = `
     "authGate": false,
     "bannerPath": "/images/games/banners/hearthworks.webp",
     "color": "from-sky-300/20 to-teal-300/20 hover:border-teal-300/50",
-    "description": "Build a cozy town, farm and forage, cook and sell — in one world you plan from above.",
+    "description": "Build a cozy town, farm and forage, cook and sell, in one world you plan from above.",
     "gradient": "from-sky-300 to-teal-300",
     "href": "/hearthworks",
     "iconName": "House",

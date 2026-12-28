@@ -86,7 +86,6 @@ model ContentReport {
 
   @@index([status, createdAt(sort: Desc)])
   @@index([entityType, entityId])
-  @@index([reporterId])
   @@index([reporterId, createdAt(sort: Desc)])
   /// s03-20: the grouped moderation queue counts open reports per target.
   @@index([status, entityType, entityId])
@@ -158,7 +157,6 @@ model UserBlock {
   blocked User @relation("BlockBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
 
   @@unique([blockerId, blockedId])
-  @@index([blockerId])
   @@index([blockedId])
   @@map("user_block")
 }
@@ -175,7 +173,6 @@ model UserMute {
   muted User @relation("MuteMuted", fields: [mutedId], references: [id], onDelete: Cascade)
 
   @@unique([muterId, mutedId])
-  @@index([muterId])
   @@index([expiresAt])
   @@map("user_mute")
 }
