@@ -2,7 +2,7 @@
  * Altair co-op verification as a queued job.
  *
  * A finished match is handed over as a CoopRunJob (hub-trusted setup + the host's untrusted log and
- * claim). The replay is CPU-heavy (~2.5 ms per sim step, so a 20 minute match is a few minutes of
+ * claim). The replay is CPU-heavy (~0.3 ms per sim step, so a 20 minute match is about 25 seconds of
  * CPU), which is why it never runs in the hub or in a request: it is a pg-boss job drained by the
  * dedicated `jobs` worker, one at a time, yielding to the event loop as it goes. When the queue is
  * unavailable the work runs in-process, in the background, through the same serialised replay
@@ -11,7 +11,7 @@
  * Bounds that keep a cheater from turning the verifier into a DoS:
  *   - the log is structurally capped before any step is simulated (run-log.ts);
  *   - a run cannot contain more sim time than the hub saw on the wall clock (verify-coop.ts), so
- *     verification costs at most ~15% of the time the match was actually played;
+ *     verification costs a few percent of the time the match was actually played;
  *   - one job at a time, a wall-clock deadline, and a retry limit of 0 for a rejected run;
  *   - at most MAX_RUNS_PER_HOST_PER_HOUR submissions per host and MAX_VERIFY_BACKLOG waiting jobs;
  *   - the unique `runId` makes a replayed submission a no-op.

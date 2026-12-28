@@ -11,7 +11,7 @@ import { ALGORITHM_FAST } from '../../features/mjify/engine/abi';
 import { PROXIMITY_DEFAULT, REFERENCE_SWAPS_PER_PIXEL, SOLVER_SEED } from '../../features/mjify/engine/constants';
 import { instantiateCore } from '../../features/mjify/engine/core';
 import { applyCrop, encodeAssignments, isPermutation, scaleProximity } from '../../features/mjify/engine/image';
-import { CORE_WASM_PATH } from './core-hash.mjs';
+import { CORES } from '../wasm/cores.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ASSETS = path.join(ROOT, 'features/mjify/assets');
@@ -30,7 +30,7 @@ async function rgbOf(file: string): Promise<{ width: number; height: number; dat
 }
 
 async function main(): Promise<void> {
-  const core = await instantiateCore(await WebAssembly.compile(readFileSync(CORE_WASM_PATH as string)));
+  const core = await instantiateCore(await WebAssembly.compile(readFileSync(CORES.mjify.wasmPath as string)));
   const target = (await rgbOf(path.join(ASSETS, 'marlonjack-128.png'))).data;
   const weights = new Uint8Array(await sharp(path.join(ASSETS, 'weights-128.png')).extractChannel(0).raw().toBuffer());
   if (target.length !== CELLS * 3 || weights.length !== CELLS) throw new Error('target or weights are not 128x128');

@@ -11,3 +11,11 @@ app/fonts/vendor/** linguist-vendored
 features/mjify/engine/wasm/*.wasm binary linguist-generated
 features/mjify/assets/presets/*.bin binary
 features/mjify/core/** text eol=lf
+
+# The fly brain core (`pnpm fly:wasm`).
+lib/adaptive-intelligence/fly/wasm/*.wasm binary linguist-generated
+lib/adaptive-intelligence/fly/core/** text eol=lf
+
+# The war paint core (`pnpm paint:wasm`).
+lib/tf2-loadout/wasm/*.wasm binary linguist-generated
+lib/tf2-loadout/paint-core/** text eol=lf

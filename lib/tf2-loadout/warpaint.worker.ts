@@ -5,7 +5,10 @@
  */
 
 import { fetchFile } from '@/lib/core/fetch-file';
-import { compose, fromRgba, kitTextureUrl, kitUrl, texturesOf, toRgba, type KitScript, type Raster } from './warpaint';
+import { compileWasm } from '@/lib/core/compile-wasm';
+import coreUrl from './wasm/paint_core.wasm?url';
+import { kitTextureUrl, kitUrl, texturesOf, type KitScript } from './warpaint';
+import { Compositor, type TextureId } from './warpaint-compose';
 
 export interface PaintRequest {
   id: number;
@@ -28,14 +31,14 @@ export type PaintResponse =
       ok: false;
     };
 
-const WHITE: Raster = {
-  w: 1,
-  h: 1,
-  data: new Float32Array([1, 1, 1]),
-};
-const scripts = new Map<string, Promise<KitScript | null>>();
-const rasters = new Map<string, Promise<Raster | null>>();
 const MAX_CACHED = 80;
+const scripts = new Map<string, Promise<KitScript | null>>();
+const textures = new Map<string, Promise<TextureId | null>>();
+
+const compositor = compileWasm(coreUrl).then((module) => new Compositor(module));
+// Every paint awaits it, and fails with it; before the first one there is nobody to tell.
+compositor.catch(() => {});
+let white: TextureId | undefined;
 
 function remember<T>(cache: Map<string, Promise<T>>, key: string, make: () => Promise<T>): Promise<T> {
   let hit = cache.get(key);
@@ -44,9 +47,22 @@ function remember<T>(cache: Map<string, Promise<T>>, key: string, make: () => Pr
     cache.set(key, hit);
     // A failed load must not be remembered forever (the sync may publish it later).
     void hit.then((v) => v === null && cache.delete(key));
-    if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value as string);
   }
   return hit;
+}
+
+/** Drop the oldest entries over the limit. Run between paints (the page sends one at a time), when none is in use. */
+async function trim(): Promise<void> {
+  for (const key of scripts.keys()) {
+    if (scripts.size <= MAX_CACHED) break;
+    scripts.delete(key);
+  }
+  for (const [key, loading] of textures) {
+    if (textures.size <= MAX_CACHED) break;
+    textures.delete(key);
+    const id = await loading;
+    if (id !== null) (await compositor).release(id);
+  }
 }
 
 const loadScript = (name: string) =>
@@ -55,8 +71,8 @@ const loadScript = (name: string) =>
     return res?.ok ? ((await res.json()) as KitScript) : null;
   });
 
-const loadRaster = (path: string) =>
-  remember(rasters, path, async () => {
+const loadTexture = (path: string) =>
+  remember(textures, path, async () => {
     const res = await fetchFile(kitTextureUrl(path)).catch(() => null);
     if (!res?.ok) return null;
     // `none`: the group maps hold ids, which a colour conversion would change.
@@ -71,7 +87,7 @@ const loadRaster = (path: string) =>
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close();
     const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    return fromRgba(data, width, height);
+    return (await compositor).add({ w: width, h: height, data });
   });
 
 async function paint(req: PaintRequest): Promise<PaintResponse> {
@@ -83,21 +99,24 @@ async function paint(req: PaintRequest): Promise<PaintResponse> {
       ok: false,
     };
   const paths = [...texturesOf(tree)];
-  const loaded = await Promise.all(paths.map(loadRaster));
+  const loaded = await Promise.all(paths.map(loadTexture));
   // The stock models' ambient-occlusion maps are not in the game files; AO only darkens, so none is white.
-  const byPath = new Map(paths.map((p, i) => [p, loaded[i] ?? (p.endsWith('_ao') ? WHITE : null)] as const));
-  const out = compose(tree, {
+  const painter = await compositor;
+  white ??= painter.add({ w: 1, h: 1, data: new Uint8ClampedArray([255, 255, 255, 255]) });
+  const byPath = new Map(paths.map((p, i) => [p, loaded[i] ?? (p.endsWith('_ao') ? white : undefined)] as const));
+  const out = painter.compose(tree, {
     size: req.size,
     seed: req.seed,
     wear: req.wear,
-    texture: (p) => byPath.get(p) ?? undefined,
+    texture: (p) => byPath.get(p),
   });
+  await trim();
   return {
     id: req.id,
     ok: true,
     w: out.w,
     h: out.h,
-    rgba: toRgba(out),
+    rgba: out.data,
   };
 }
 

@@ -157,3 +157,5 @@ data/balatro-mp/
 
 # MJify core: cargo build output (the built module is committed under features/mjify/engine/wasm).
 features/mjify/core/target
+lib/adaptive-intelligence/fly/core/target
+lib/tf2-loadout/paint-core/target

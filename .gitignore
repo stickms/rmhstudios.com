@@ -142,6 +142,9 @@ __pycache__/
 # MJify core (features/mjify/core): cargo build output. The built module is committed at
 # features/mjify/engine/wasm/mjify_core.wasm (docs/superpowers/specs/2026-12-06-mjify-design.md, 4.1).
 /features/mjify/core/target/
+# The other cores, the same way (docs/rust-wasm.md).
+/lib/adaptive-intelligence/fly/core/target/
+/lib/tf2-loadout/paint-core/target/
 
 # Originals fetched by pnpm shelf:fetch (docs/design-sources.md, "Pictures from the web"): never committed.
 /.cache/shelf-images/

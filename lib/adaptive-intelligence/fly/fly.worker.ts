@@ -5,9 +5,11 @@
  * time (Infinity runs flat out); when the device cannot keep up it runs as fast as it can and says so in the frame.
  * It never touches `document` or `window`.
  */
+import { compileWasm } from '@/lib/core/compile-wasm';
 import { decodeGraph, maybeGunzip } from './graph';
 import type { FlyMeta, FromWorker, ToWorker } from './protocol';
 import { BrainRunner } from './runner';
+import coreUrl from './wasm/fly_core.wasm?url';
 
 interface WorkerScope {
   postMessage: (message: FromWorker, transfer?: Transferable[]) => void;
@@ -116,6 +118,9 @@ function startRun(nextSpeed: number): void {
 }
 
 async function load(url: string, metaUrl: string, seed: number): Promise<void> {
+  const core = compileWasm(coreUrl);
+  // Awaited once the connectome is here; a failure before then must not count as unhandled.
+  core.catch(() => {});
   const metaRes = await fetch(metaUrl);
   if (!metaRes.ok) throw new Error(`The neuron list did not load (HTTP ${metaRes.status}).`);
   const meta = (await metaRes.json()) as FlyMeta;
@@ -150,7 +155,7 @@ async function load(url: string, metaUrl: string, seed: number): Promise<void> {
   if (graph.n !== meta.neurons || graph.targets.length !== meta.edges) {
     throw new Error('The connectome file does not match its neuron list.');
   }
-  runner = new BrainRunner(graph, meta, seed);
+  runner = new BrainRunner(await core, graph, meta, seed);
   const decodeMs = performance.now() - t0;
   post({
     type: 'ready',
