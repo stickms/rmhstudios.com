@@ -441,9 +441,6 @@ importers:
       remark-gfm:
         specifier: ^4.0.1
         version: 4.0.1(supports-color@11.0.0)
-      rhyming-part:
-        specifier: ^2.1.0
-        version: 2.1.0
       satori:
         specifier: 0.67.1
         version: 0.67.1
@@ -471,9 +468,6 @@ importers:
       stripe:
         specifier: ^23.4.0
         version: 23.4.0(@types/node@26.6.12)
-      syllable-count-english:
-        specifier: ^1.0.6
-        version: 1.0.6
       tailwind-merge:
         specifier: ^3.7.3
         version: 3.7.3
@@ -565,6 +559,9 @@ importers:
       babel-plugin-react-compiler:
         specifier: 1.0.0
         version: 1.0.0
+      cmu-pronouncing-dictionary:
+        specifier: ^3.0.0
+        version: 3.0.0
       concurrently:
         specifier: ^10.1.0
         version: 10.1.0
@@ -3367,9 +3364,6 @@ packages:
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
 
-  '@types/pluralize@0.0.29':
-    resolution: {integrity: sha512-BYOID+l2Aco2nBik+iYS4SZX0Lf20KPILP5RGmM1IgzdwNdTs0eebiFriOPcej1sX9mLnSoiNte5zcFxssgpGA==}
-
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
     peerDependencies:
@@ -4481,10 +4475,6 @@ packages:
   extend@3.0.2:
     resolution: {integrity: sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==}
 
-  extractwords@2.1.0:
-    resolution: {integrity: sha512-JQkYsRZYXzr31RlzQ8NBenPzqAPBCDbMHyrsU/SX9K37uZtItyvw0O9Cngd+j0eI0ujxfiV20n1ryJETtLUvDA==}
-    engines: {node: '>=18'}
-
   fake-indexeddb@6.2.9:
     resolution: {integrity: sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg==}
     engines: {node: '>=18'}
@@ -5306,9 +5296,6 @@ packages:
     resolution: {integrity: sha512-TMB1uHiGsHRGv1uYclfhivcnf0/PdFp2pNqRxXjncaAsjYMoisaQJI+SSZCqRq+VliwRTC8tsMQfmrWjDMhkPQ==}
     engines: {node: '>=20'}
 
-  normalize-strings@1.1.1:
-    resolution: {integrity: sha512-fARPRdTwmrQDLYhmeh7j/eZwrCP6WzxD6uKOdK/hT/uKACAE9AG2Bc2dgqOZLkfmmctHpfcJ9w3AQnfLgg3GYg==}
-
   normalize-wheel@1.0.1:
     resolution: {integrity: sha512-1OnlAPZ3zgrk8B91HyRj+eVv+kS5u+Z0SCsak6Xil/kmgEia50ga7zfkumayonZrImffAxPU/5WcyGhzetHNPA==}
 
@@ -5503,10 +5490,6 @@ packages:
     resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
     engines: {node: '>=20'}
     hasBin: true
-
-  pluralize@8.0.0:
-    resolution: {integrity: sha512-Nc3IT5yHzflTfbjgqWcCPpo7DaKy4FnpB0l/zCAW0Tc7jxAiuqSxHasntB3D7887LSrA93kDJ9IXovxJYxyLCA==}
-    engines: {node: '>=4'}
 
   postcss-selector-parser@7.2.1:
     resolution: {integrity: sha512-GwxlMgTTXwIom+ebC7an3k6RaJDwklRQQnfiXsLPGicu8FYV/k/+1/9YY2OU2+r938H2t4X0TDxoif+HP2rjzQ==}
@@ -5721,10 +5704,6 @@ packages:
   ret@0.1.15:
     resolution: {integrity: sha512-TTlYpa+OL+vMMNG24xSlQGEJ3B/RzEfUlLct7b5G/ytav+wPrplCpVMFuwzXbkecJrb6IYo1iFb0S9v37754mg==}
     engines: {node: '>=0.12'}
-
-  rhyming-part@2.1.0:
-    resolution: {integrity: sha512-7zQLnXW8B7Zkl/Ztn/k3Z0EUSSeCFsQp/kNsppSH2ZIHreZU+bpJBxlSGMI2YhnxMAXL16Tx2hnefJmVf0y5Wg==}
-    engines: {node: '>=18'}
 
   rolldown@1.5.1:
     resolution: {integrity: sha512-KWyt0TfYKmhdnGQk1+fXT2KWrH6bwdBL3hbUk4or2hA5NO3pVaKSY4905CwzntZi1pXIp9tcKNazviqlm0JAwQ==}
@@ -6006,13 +5985,6 @@ packages:
     resolution: {integrity: sha512-aqldKgX9aZqpoDp3e8/BZ8Dm7x1pJl+qI3ZKxDN0i/IQTWUwBx/ManmlVJ3wowqbno6c2bmiIfs+Um6LbsjJyQ==}
     peerDependencies:
       react: '>=17.0'
-
-  syllable-count-english@1.0.6:
-    resolution: {integrity: sha512-Z0Sj+Djb9jMOQqJACqx93zGXbKOxKvWUwxQJ878leGHM4RWhxBDcvem/311xUY4cTPY+8sgkiYpr+nEStSg0DA==}
-
-  syllable@5.0.1:
-    resolution: {integrity: sha512-HWtNCp6v7J8H0lrT8j1HHjfOLltRoDcC7QRFVu25p4BE52JqetXG65nqC7CsatT8WQRfY4Qvh93BWJIUxbmXFg==}
-    hasBin: true
 
   tagged-tag@1.0.0:
     resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
@@ -9095,8 +9067,6 @@ snapshots:
       pg-protocol: 1.16.1
       pg-types: 2.2.0
 
-  '@types/pluralize@0.0.29': {}
-
   '@types/react-dom@19.3.0(@types/react@19.3.4)':
     dependencies:
       '@types/react': 19.3.4
@@ -9956,8 +9926,6 @@ snapshots:
       is-extendable: 1.0.1
 
   extend@3.0.2: {}
-
-  extractwords@2.1.0: {}
 
   fake-indexeddb@6.2.9: {}
 
@@ -11022,8 +10990,6 @@ snapshots:
 
   non-error@0.1.0: {}
 
-  normalize-strings@1.1.1: {}
-
   normalize-wheel@1.0.1: {}
 
   notepack.io@3.0.1: {}
@@ -11242,8 +11208,6 @@ snapshots:
   playwright@1.66.1:
     dependencies:
       playwright-core: 1.66.1
-
-  pluralize@8.0.0: {}
 
   postcss-selector-parser@7.2.1:
     dependencies:
@@ -11473,11 +11437,6 @@ snapshots:
   resolve-pkg-maps@1.0.0: {}
 
   ret@0.1.15: {}
-
-  rhyming-part@2.1.0:
-    dependencies:
-      cmu-pronouncing-dictionary: 3.0.0
-      extractwords: 2.1.0
 
   rolldown@1.5.1:
     dependencies:
@@ -11793,16 +11752,6 @@ snapshots:
   suspend-react@0.1.3(react@19.3.1):
     dependencies:
       react: 19.3.1
-
-  syllable-count-english@1.0.6:
-    dependencies:
-      syllable: 5.0.1
-
-  syllable@5.0.1:
-    dependencies:
-      '@types/pluralize': 0.0.29
-      normalize-strings: 1.1.1
-      pluralize: 8.0.0
 
   tagged-tag@1.0.0: {}
 

@@ -76,7 +76,7 @@ interface RootWordRaw {
 // Runtime-enriched structure (after loading via dictionary-loader.ts)
 interface RootWord {
   word: string;              // e.g., "power"
-  syllableCount: number;     // computed at runtime via syllable-count-english
+  syllableCount: number;     // from rhymes.txt
   difficulty: 'easy' | 'medium' | 'hard';
 }
 ```
@@ -85,39 +85,18 @@ interface RootWord {
 
 All validation is **server-side only**. The client never receives rhyme data.
 
-Rhyme detection uses the `rhyming-part` npm package, which extracts the rhyming
-portion of a word from the CMU Pronouncing Dictionary. Two words rhyme if their
-rhyming parts match. This is a runtime check — no pre-generated dictionary is needed.
+Rhyme detection uses `data/rmhbox/rhyme-time/rhymes.txt`, a word list made from the CMU Pronouncing Dictionary by
+`scripts/gen-rhyme-words.ts`. Each word has its syllable count and numbers that stand for what it rhymes with. The hub
+keeps the file as bytes and finds a word by binary search, so it holds no dictionary object in memory.
 
 A submission is a valid rhyme if:
 
-1. **Phonetic match:** The word's rhyming part (from CMU dictionary via `rhyming-part`) matches the Root Word's rhyming part.
-2. **Known word:** The submission exists in the CMU Pronouncing Dictionary (checked via `rhyming-part`'s dictionary lookup).
+1. **Phonetic match:** Any way of saying the word shares a rhyme with any way of saying the Root Word.
+2. **Known word:** The submission is in the word list.
 3. **Not the root word itself.**
 4. **Not already submitted by this player** (duplicate detection per-player).
 5. **Minimum length:** At least 2 characters.
 6. **Maximum length:** At most 30 characters.
-
-```typescript
-// lib/rmhbox/rhyme-time/dictionary-loader.ts
-import { rhymingPart } from 'rhyming-part';
-import { syllableCount } from 'syllable-count-english';
-
-function isValidRhyme(word: string, rootWord: string): boolean {
-  const wordPart = rhymingPart(word);    // e.g., "AW ER" for "power"
-  const rootPart = rhymingPart(rootWord);
-  if (!wordPart || !rootPart) return false;
-  return wordPart === rootPart && word.toLowerCase() !== rootWord.toLowerCase();
-}
-
-function isMultiSyllableRhyme(word: string, rootSyllableCount: number): boolean {
-  return syllableCount(word) >= rootSyllableCount + 1;
-}
-
-function isKnownWord(word: string): boolean {
-  return rhymingPart(word) !== null; // returns null for unknown words
-}
-```
 
 #### 1.3.4 Scoring System
 
@@ -310,14 +289,10 @@ On reconnect:
 | Quick Draw | Most speed bonuses earned | `zap` |
 | Overachiever | Hit max submission count in any round | `trophy` |
 
-### 1.10 NPM Package Suggestions
+### 1.10 Data Files
 
-| Package | Purpose | Notes |
-|---|---|---|
-| `rhyming-part` | Extracts the rhyming portion of a word using CMU pronouncing dictionary phonemes | Runtime rhyme detection — two words rhyme if they share the same `rhymingPart()`. MIT license. |
-| `syllable-count-english` | Count syllables in English words using CMU pronouncing dictionary data | Preferentially uses CMU data; falls back to heuristic syllable counting. Used for multi-syllable bonus. |
-
-**Runtime approach:** Both `rhyming-part` and `syllable-count-english` operate at runtime (no build step). Root words are loaded from `data/rmhbox/rhyme-time/root-words.json` (a curated list of ~34 words with `word` and `difficulty` fields). Syllable counts are computed on load via `syllableCount()`. Rhyme validation uses `rhymingPart()` comparisons at submission time. The data file and rhyme dictionary are never exposed to clients.
+`data/rmhbox/rhyme-time/root-words.json` is a curated list of root words with a difficulty. `rhymes.txt` beside it is
+generated: `pnpm exec tsx scripts/gen-rhyme-words.ts`. Neither is ever sent to a client.
 
 ### 1.11 Client Component Structure
 

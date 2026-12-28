@@ -1,47 +1,13 @@
 /**
  * Rhyme Time — Dictionary Loader
  *
- * Loads curated root words from root-words.json and provides runtime
- * rhyme detection via the `rhyming-part` package (which wraps the CMU
- * Pronouncing Dictionary internally). No pre-generated rhyme dictionary
- * is needed — rhyme matching is computed on-the-fly.
- *
- * Syllable counts are computed at load time via `syllable-count-english`
- * which preferentially uses CMU dictionary data, falling back to a
- * heuristic algorithm.
+ * Loads the curated root words from root-words.json, and answers "does it rhyme" and "how many syllables" from
+ * rhymes.txt, a list made from the CMU Pronouncing Dictionary (scripts/gen-rhyme-words.ts, which describes the file).
  */
 
 import fs from 'fs';
 import path from 'path';
-import * as rhymingPartModule from 'rhyming-part';
-import { syllableCount as countSyllables } from 'syllable-count-english';
-
-type RhymingPartFn = (typeof rhymingPartModule)['default'];
-
-/**
- * `rhyming-part` is ESM-only. The rmhbox hub is bundled by esbuild as CJS
- * with `--packages=external`, so in production the package is `require()`d
- * and esbuild's interop hands a default import the whole module namespace,
- * not the function: `rhymingPart(...)` threw "is not a function" on every
- * Rhyme Time submission (dev under tsx was fine). Resolve the function in
- * either shape.
- */
-function resolveRhymingPart(): RhymingPartFn {
-  let candidate: unknown = rhymingPartModule;
-  for (let depth = 0; depth < 3 && typeof candidate !== 'function'; depth++) {
-    candidate = (
-      candidate as {
-        default?: unknown;
-      } | null
-    )?.default;
-  }
-  if (typeof candidate !== 'function') {
-    throw new Error('rhyming-part: default export is not a function');
-  }
-  return candidate as RhymingPartFn;
-}
-
-const rhymingPart = resolveRhymingPart();
+import { rhymeKey } from './schemas';
 
 // ─── Types ───────────────────────────────────────────────────────
 
@@ -61,12 +27,47 @@ export interface RootWord {
 // ─── Singleton Cache ─────────────────────────────────────────────
 
 let cachedRootWords: RootWord[] | null = null;
+let cachedWordList: Buffer | null = null;
 
 const DATA_DIR = path.join(process.cwd(), 'data', 'rmhbox', 'rhyme-time');
 
+interface WordSounds {
+  syllables: number;
+  /** Numbers that stand for what the word rhymes with, one per way of saying it. Two words that share one rhyme. */
+  rhymes: string[];
+}
+
+const NEWLINE = 10;
+
+/**
+ * Finds one word (lower case, no hyphen) by binary search over the sorted list. The file stays one buffer: split into
+ * an object it would take tens of megabytes to answer a question asked a few times a second.
+ */
+function lookUp(word: string): WordSounds | null {
+  cachedWordList ??= fs.readFileSync(path.join(DATA_DIR, 'rhymes.txt'));
+  const list = cachedWordList;
+  let low = 0;
+  let high = list.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    const start = middle === 0 ? 0 : list.lastIndexOf(NEWLINE, middle - 1) + 1;
+    const end = list.indexOf(NEWLINE, middle);
+    const [entry, syllables, rhymes] = list.toString('latin1', start, end).split(' ') as [string, string, string];
+    if (entry === word) return { syllables: Number(syllables), rhymes: rhymes.split(',') };
+    if (entry < word) low = end + 1;
+    else high = start;
+  }
+  return null;
+}
+
+/** Syllables in a word, counting each hyphenated part the list knows. */
+function countSyllables(word: string): number {
+  return word.split('-').reduce((sum, part) => sum + (lookUp(part)?.syllables ?? 0), 0);
+}
+
 /**
  * Loads and returns the root words from root-words.json.
- * Syllable counts are computed via `syllable-count-english` on first load.
+ * Syllable counts come from the word list.
  * Cached as a singleton — subsequent calls return the same array reference.
  */
 export function loadRootWords(): RootWord[] {
@@ -87,24 +88,17 @@ export function loadRootWords(): RootWord[] {
  * Checks whether a submitted word is a valid rhyme for the given root word.
  *
  * A word is a valid rhyme if:
- *  - It exists in the CMU dictionary (rhymingPart returns non-empty)
- *  - Any of its rhyming parts overlaps with any of the root word's rhyming parts
- *    (handles words with multiple pronunciations in the CMU dictionary)
+ *  - It is in the word list
+ *  - Any way of saying it shares a rhyme with any way of saying the root word
  *  - It is not the root word itself
+ *
+ * A hyphenated word rhymes by its last part (`rhymeKey`).
  */
 export function isValidRhyme(word: string, rootWord: string): boolean {
   if (word === rootWord) return false;
-  const wordParts = rhymingPart(word, {
-    multiple: true,
-  }) as string[];
-  if (!wordParts || wordParts.length === 0) return false; // word not in dictionary
-  const rootParts = rhymingPart(rootWord, {
-    multiple: true,
-  }) as string[];
-  if (!rootParts || rootParts.length === 0) return false;
-  // Strip lexical stress markers (0, 1, 2) before comparing rhyming parts
-  const strip = (s: string) => s.replace(/[012]/g, '');
-  return wordParts.some((wp) => rootParts.some((rp) => strip(wp) === strip(rp)));
+  const rhymes = lookUp(rhymeKey(word))?.rhymes;
+  const rootRhymes = lookUp(rhymeKey(rootWord))?.rhymes;
+  return rhymes?.some((rhyme) => rootRhymes?.includes(rhyme)) ?? false;
 }
 
 /**
@@ -115,15 +109,13 @@ export function isMultiSyllableRhyme(word: string, rootSyllableCount: number): b
   return countSyllables(word) >= rootSyllableCount + 1;
 }
 
-/**
- * Returns whether a word exists in the CMU Pronouncing Dictionary
- * (i.e., is a known English word for rhyme purposes).
- */
+/** Whether the game knows the word (a hyphenated one by its last part). */
 export function isKnownWord(word: string): boolean {
-  return rhymingPart(word) !== '';
+  return lookUp(rhymeKey(word)) !== null;
 }
 
-/** Resets the root words cache (for testing purposes only). */
+/** Resets the caches (for testing purposes only). */
 export function _resetCache(): void {
   cachedRootWords = null;
+  cachedWordList = null;
 }

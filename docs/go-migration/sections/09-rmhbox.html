@@ -385,7 +385,7 @@ Overachiever).</p>
 <li><b>Fully ported (1):</b> <code>rhyme-time</code> — full phase FSM, input
 validation, rarity/speed/multi-syllable scoring, per-player state masking, and
 awards. <em>Caveat:</em> the Node handler validated rhymes against the CMU
-pronouncing dictionary (the <code>rhyming-part</code> package). To stay
+pronouncing dictionary (<code>data/rmhbox/rhyme-time/rhymes.txt</code>). To stay
 dependency-free the Go port substitutes a deterministic phonetic-suffix heuristic
 (<code>rtRhymeKey</code>) over a small bundled word set; the <em>structure</em>,
 scoring, masking and awards are faithful, the phonetic accuracy is approximate.</li>
