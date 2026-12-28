@@ -314,6 +314,18 @@ importers:
       '@tanstack/react-virtual':
         specifier: ^3.15.4
         version: 3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tensorflow/tfjs-backend-cpu':
+        specifier: 3.21.0
+        version: 3.21.0(@tensorflow/tfjs-core@3.21.0)
+      '@tensorflow/tfjs-backend-webgl':
+        specifier: 3.21.0
+        version: 3.21.0(@tensorflow/tfjs-core@3.21.0)
+      '@tensorflow/tfjs-converter':
+        specifier: 3.21.0
+        version: 3.21.0(@tensorflow/tfjs-core@3.21.0)
+      '@tensorflow/tfjs-core':
+        specifier: 3.21.0
+        version: 3.21.0
       '@twemoji/api':
         specifier: ^17.0.3
         version: 17.0.3

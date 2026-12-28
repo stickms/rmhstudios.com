@@ -220,11 +220,16 @@ const clientChunkGroups = [
 // the request-count problem needs route-level chunk shaping, not a size floor.
 // Full numbers: docs/archive/2026/loading-audit-2026-08-11/06-backlog.md §7.
 
+/** `@spotify/basic-pitch` imports the whole of TensorFlow.js; it runs on the parts this file names. */
+const TFJS_FOR_BASIC_PITCH = {
+  '@tensorflow/tfjs': fileURLToPath(new URL('./lib/rmhmusic/audio/tfjs.ts', import.meta.url)),
+};
+
 export default defineConfig({
   customLogger: logger,
   resolve: {
     tsconfigPaths: true,
-    alias: { ...FRAMER_MOTION_INTERNALS, ...I18N_RUNTIME_ALIASES },
+    alias: { ...FRAMER_MOTION_INTERNALS, ...I18N_RUNTIME_ALIASES, ...TFJS_FOR_BASIC_PITCH },
   },
   server: {
     port: 7005,
