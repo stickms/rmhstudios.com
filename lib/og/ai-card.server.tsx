@@ -240,13 +240,14 @@ export function renderAiCard(d: AiCardInput): Promise<Buffer> {
       height: withArt ? 216 : 200,
       steps: withArt ? [80, 72, 66, 60, 54, 50, 46] : [96, 88, 80, 72, 64, 58],
       lineHeight: 1.06,
+      advance: 0.49,
     });
     // fitText reckons by characters per line, but a word never breaks: the longest one ("integrate-and-fire.") has to
     // fit the column on its own, at a wide letter's advance.
     const longest = Math.max(...titleText.split(' ').map((w) => w.length));
     const titleSize = Math.min(fitted, Math.floor(textW / (longest * LONG_WORD_ADVANCE)));
     const subW = withArt ? textW : 900;
-    const subSize = fitText(m.subtitle, { width: subW, height: 116, steps: [30, 28, 26, 24], lineHeight: 1.36 });
+    const subSize = fitText(m.subtitle, { width: subW, height: 116, steps: [30, 28, 26, 24], lineHeight: 1.36, advance: 0.49 });
 
     const brand = (
       <div key="brand" style={{ display: 'flex', alignItems: 'center' }}>
@@ -317,7 +318,7 @@ export function renderAiCard(d: AiCardInput): Promise<Buffer> {
       </div>
     );
     // One line always: a long address steps down rather than wrapping into the body above it.
-    const footSize = fitText(m.url, { width: textW, height: 30, steps: [21, 20, 19, 18, 17, 16], lineHeight: 1.3 });
+    const footSize = fitText(m.url, { width: textW, height: 30, steps: [21, 20, 19, 18, 17, 16], lineHeight: 1.3, advance: 0.49 });
     const foot = (
       <div key="foot" style={{ display: 'flex', fontSize: footSize, color: inks.meta, whiteSpace: 'nowrap' }}>
         {m.url}

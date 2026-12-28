@@ -39,7 +39,6 @@ import { renderCard } from '@/lib/og/card.server';
 import { dedupeOgRender } from './render.server';
 import {
   DIM,
-  HAIRLINE_W,
   INK,
   MUTED,
   SCALE,
@@ -51,18 +50,21 @@ import {
 } from '@/lib/og/shared.server';
 import {
   LANDSCAPE,
+  MONO,
   avatarDisc,
   cardFrame,
   displayTracking,
   fitText,
   frameMetrics,
   inset,
+  meta,
   pane,
+  paneBox,
   statChips,
   verifiedBadge,
   type Stat,
 } from '@/lib/og/chrome.server';
-import { MAX_COLLAGE_TILES, type CollageBox } from '@/lib/og/collage';
+import { MAX_COLLAGE_TILES } from '@/lib/og/collage';
 import { collage, encodeTiles } from '@/lib/og/collage-render.server';
 import { readImageSources } from '@/lib/og/media.server';
 
@@ -79,25 +81,23 @@ const PNG_MAX = 100;
 /* The pane's own geometry, named because every band's height is derived from
    it — see the arithmetic in `renderPostOgImage`. Takumi does not clip, so an
    overlong body paints straight over the rows around it. */
-const PANE_PAD = 22 * SCALE;
+const PANE_PAD = 24 * SCALE;
 /* The author is the first thing a reader looks for in an unfurl shown at ~500px, so
    the avatar and name are sized against the body, not as a caption above it. */
 const AVATAR = 44 * SCALE;
 const NAME_SIZE = 23 * SCALE;
-const BYLINE_SIZE = 16 * SCALE;
+const BYLINE_SIZE = 13 * SCALE;
 const BODY_LINE_HEIGHT = 1.28;
 const GAP = 12 * SCALE;
 /** The attachment / poll chip line, when it stands in for pictures. */
 const CHIP_ROW = 34 * SCALE;
-/** Between the text column and the media column. */
-const COL_GAP = 20 * SCALE;
 /** One poll option row, and the space between two of them. */
 const POLL_ROW = 24 * SCALE;
 const POLL_GAP = 6 * SCALE;
 /** The quoted-post block. */
 const QUOTE_BAND = 52 * SCALE;
 /** Share of the pane the pictures take beside the post's text. */
-const MEDIA_SHARE = 0.4;
+const MEDIA_SHARE = 0.44;
 /**
  * Share of the pane the pictures take when they are the whole post. With no
  * text the left column only has to carry who posted it, so the picture gets the
@@ -312,14 +312,7 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
   const question = data.pollQuestion ? cardText(data.pollQuestion).trim() : '';
   const pollOptions = (data.pollOptions ?? []).filter(Boolean).slice(0, 4);
 
-  // The pane's own content box. The rim is subtracted as well as the padding —
-  // Takumi lays out border-box, so the 2px hairline is 4px this card does not
-  // have, and unlike the fitter's estimate the columns below are drawn at
-  // exactly these widths: four pixels of overflow is a shrunk column or a tile
-  // hanging off the pane, not a slightly optimistic type size.
   const frame = frameMetrics(LANDSCAPE.width, LANDSCAPE.height);
-  const paneWidth = frame.width - PANE_PAD * 2 - HAIRLINE_W * 2;
-  const paneHeight = frame.height - PANE_PAD * 2 - HAIRLINE_W * 2;
 
   // The pictures, first: everything else is measured against whether they are
   // there, and "the post claims four attachments" and "four attachments could
@@ -328,15 +321,12 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
   const gifOnly = photos.length === 0 && data.gifUrl ? [data.gifUrl] : [];
   const sources = photos.length ? photos : gifOnly;
   const pictureIsThePost = sources.length > 0 && !text && !question;
-  const mediaBox: CollageBox = {
-    width: Math.round(paneWidth * (pictureIsThePost ? MEDIA_ONLY_SHARE : MEDIA_SHARE)),
-    height: paneHeight,
-  };
-  const tiles = sources.length ? await encodeTiles(await readImageSources(sources), mediaBox) : [];
+  const beside = paneBox(frame, PANE_PAD, pictureIsThePost ? MEDIA_ONLY_SHARE : MEDIA_SHARE);
+  const tiles = sources.length ? await encodeTiles(await readImageSources(sources), beside.media) : [];
   const hasMedia = tiles.length > 0;
   const mediaOnly = hasMedia && pictureIsThePost;
 
-  const textWidth = hasMedia ? paneWidth - mediaBox.width - COL_GAP : paneWidth;
+  const { width: textWidth, height: paneHeight } = hasMedia ? beside : paneBox(frame, PANE_PAD);
 
   // What sits under the body, and how tall it is. Exactly one of these: the
   // poll grid and the quote block both want the same band, and a card that
@@ -392,7 +382,7 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
           },
         ];
 
-  // Geist 600 averages a little over half an em; the badge and the disc come off the top.
+  // The name averages a little under half an em; the badge and the disc come off the top.
   const nameRoom = textWidth - (mediaOnly ? 0 : AVATAR + 14 * SCALE) - (data.authorVerified ? 26 * SCALE : 0);
   const nameChars = Math.max(8, Math.min(32, Math.floor(nameRoom / (NAME_SIZE * 0.56))));
   /* What a picture-only post says in place of text: what it shared, not "view this post". */
@@ -454,16 +444,7 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
             </span>
             {data.authorVerified ? verifiedBadge(20 * SCALE) : null}
           </div>
-          {byline ? (
-            <span
-              style={{
-                fontSize: BYLINE_SIZE,
-                color: MUTED,
-              }}
-            >
-              {byline}
-            </span>
-          ) : null}
+          {byline ? <span style={{ fontFamily: MONO, fontSize: BYLINE_SIZE, color: MUTED }}>{byline}</span> : null}
         </div>
       </div>
 
@@ -569,48 +550,13 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
     ...LANDSCAPE,
     eyebrow: data.community ? `Post · ${truncate(cardText(data.community), 24)}` : 'Post',
     children: pane({
-      style: {
-        flex: 1,
-        padding: PANE_PAD,
-      },
-      children: hasMedia ? (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'row',
-            gap: COL_GAP,
-            // The picture hangs on the right edge, as on a page card.
-            justifyContent: 'space-between',
-          }}
-        >
-          {column}
-          <div
-            key="media"
-            style={{
-              display: 'flex',
-              flexShrink: 0,
-            }}
-          >
-            {collage(tiles, mediaBox, gifOnly.length > 0)}
-          </div>
-        </div>
-      ) : (
-        column
-      ),
+      pad: PANE_PAD,
+      media: hasMedia ? collage(tiles, beside.media, gifOnly.length > 0) : undefined,
+      children: column,
     }),
     // The footer is reference, not content: smaller than the byline.
-    footerLeft: statChips(stats, 0.8),
-    footerRight: (
-      <span
-        style={{
-          fontSize: 11 * SCALE,
-          fontWeight: 500,
-          color: DIM,
-        }}
-      >
-        rmhstudios.com
-      </span>
-    ),
+    footerLeft: statChips(stats, 0.86),
+    footerRight: meta('rmhstudios.com'),
   });
 
   const png = await renderCard(element, {

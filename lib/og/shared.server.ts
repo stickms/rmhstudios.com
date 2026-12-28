@@ -12,24 +12,23 @@
  */
 
 import { loadOgImage } from '@/lib/og/media.server';
-import { cardFontFaces } from '@/lib/og/fonts.server';
+import { siteFontFaces } from '@/lib/og/fonts.server';
 
 /* -------------------------------------------------------------------------- */
 /* Fonts                                                                      */
 /* -------------------------------------------------------------------------- */
 
 /**
- * Geist 400/500/600 (Steel's weights, Y1: never 700 or above), read from disk by `./fonts.server`.
- * Kept async so the renderers' `await loadFonts()` call sites do not change, and so
- * a missing file is a rejected render rather than an import-time crash.
+ * The site's faces, read from disk by `./fonts.server`. Kept async so the renderers' `await loadFonts()` call sites do
+ * not change, and so a missing file is a rejected render rather than an import-time crash.
  */
 export async function loadFonts(): Promise<void> {
-  cardFontFaces({ weights: [400, 500, 600] });
+  siteFontFaces();
 }
 
 /** The `fonts` of a card. */
 export function cardFonts() {
-  return cardFontFaces({ weights: [400, 500, 600] });
+  return siteFontFaces();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -76,7 +75,7 @@ export async function fetchAvatarDataUri(url: string | null | undefined): Promis
 /**
  * Member text as a card draws it. Emoji and non-Latin text used to be stripped
  * here because the renderer had no face for them; `card.server` now loads Twemoji
- * for emoji (`fallback-glyphs.server`; a script Geist lacks draws as a box), so this only collapses
+ * for emoji (`fallback-glyphs.server`; a script the site's face lacks draws as a box), so this only collapses
  * runs of whitespace (a card line has no use for a blank line or a tab).
  */
 export function cardText(s: string): string {
@@ -101,37 +100,35 @@ export function truncate(s: string, n: number): string {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The card palette: the Day edition (design.md §2, `app/globals/tokens-themes.css`),
- * restated by hand because a card has no stylesheet. This is the
- * one place in the codebase allowed to restate them; keep it in sync with the
- * `:root` block and `lib/__tests__/site-tokens.test.ts`.
- *
- * Steel is flat (R1): every value here is a solid colour. There is no
- * translucency, so the old glass tints are gone and the names that remain map
- * onto the Steel roles a card uses.
+ * The card palette: the Day edition (design.md §2, `app/globals/tokens-themes.css`), restated by hand because a card has
+ * no stylesheet. `lib/og/__tests__/frame.test.ts` holds these equal to the `:root` block.
  */
-export const CANVAS = '#fafafa'; // --site-bg: the page
-export const SURFACE = '#ffffff'; // --site-surface: controls (a stat chip)
-export const INK = '#0b0d10'; // --site-text, --site-accent
-export const INK_FG = '#fafafa'; // --site-accent-fg: text on ink
-export const MUTED = '#606873'; // --site-text-muted
-/** Steel has no lighter grey for text (T1): the dimmest text is the muted ink. */
+export const CANVAS = '#efeeea'; // --site-bg: the page
+export const SURFACE = '#ffffff'; // --site-surface: the panel, a stat pill
+export const INK = '#0f1012'; // --site-text
+export const MUTED = '#5b5e64'; // --site-text-muted
+/** There is no lighter grey for text: the dimmest text is the muted ink. */
 export const DIM = MUTED;
-export const HAIRLINE = '#e3e6e9'; // --site-border: every rule and control border
-export const WELL = '#f0f2f4'; // --site-bg-subtle: picture placeholder, quoted fragment
-export const SUCCESS = '#167d3a'; // --site-success: a gain (RMexcHange trade cards)
+export const ACCENT = '#b33507'; // --site-accent: the signal, once or twice on a card
+export const ACCENT_FG = '#ffffff'; // --site-accent-fg
+export const HAIRLINE = '#d9d6cf'; // --site-border: rules, rims, the fine ticks
+export const EDGE = '#7d8088'; // --site-edge: the tall ticks
+export const WELL = '#e6e4df'; // --site-bg-subtle: picture placeholder, quoted fragment
+export const SUCCESS = '#136b32'; // --site-success: a gain (RMexcHange trade cards)
 export const DANGER = '#c40016'; // --site-danger: a loss
 
 /**
  * Everything geometric on a card is a site token times this.
  *
  * A 1200×630 card is displayed at roughly half that in every unfurl that
- * matters (Discord ~500px, Twitter ~600px, iMessage ~340px), so an 8px radius
- * and a 1px hairline drawn at card scale would arrive at the viewer as 4px and half
+ * matters (Discord ~500px, Twitter ~600px, iMessage ~340px), so a 20px radius
+ * and a 1px hairline drawn at card scale would arrive at the viewer as 10px and half
  * a pixel. Doubling the tokens means the card lands on the *rendered* value the
  * design specifies.
  */
 export const SCALE = 2;
-export const RADIUS = 8 * SCALE; // --site-radius
-export const RADIUS_SM = 4 * SCALE; // --site-radius-sm
+export const RADIUS_POOL = 28 * SCALE; // --site-radius-pool: the panel
+export const RADIUS_CARD = 20 * SCALE; // --site-radius-card: the panel's picture, a plate
+export const RADIUS = 10 * SCALE; // --site-radius: a tile in a grid, a quoted fragment
+export const RADIUS_PILL = 999; // --site-radius-pill
 export const HAIRLINE_W = 1 * SCALE; // a 1px rule

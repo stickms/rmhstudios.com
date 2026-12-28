@@ -22,6 +22,10 @@ export const OG_FONT_IM_FELL = 'IM Fell English';
 /** Adaptive Intelligence keeps its own face on its cards (`./ai-card.server`), as its pages do (L8). */
 export const OG_FONT_INTER = 'Inter';
 
+/** The site's own faces, on every card in the shared frame (`./chrome.server`): the default pair of `lib/appearance/fonts.ts`. */
+export const OG_FONT_SITE = 'PP Neue Montreal';
+export const OG_FONT_SITE_MONO = 'DM Mono';
+
 type Weight = 400 | 500 | 600 | 700 | 800;
 const SANS_FILES: Record<Weight, string> = {
   400: 'Geist-400.ttf',
@@ -92,6 +96,26 @@ export function cardFontFaces(opts: { weights: readonly Weight[]; mono?: boolean
     }
   }
   return faces;
+}
+
+/**
+ * The site's main face with its Cyrillic, and DM Mono: the same files the site serves. The site draws 500 and 600 from the
+ * one medium cut (`app/fonts/choice/neue-montreal.css`), and so does a card.
+ */
+export function siteFontFaces(): CardFont[] {
+  const face = (name: string, file: string, weight: Weight): CardFont => ({
+    name,
+    data: readFont(`${file}-${weight === 400 ? 400 : 500}.woff2`),
+    weight,
+    style: 'normal',
+  });
+  return [
+    ...([400, 500, 600] as const).flatMap((weight) => [
+      face(OG_FONT_SITE, 'NeueMontreal', weight),
+      face(`${OG_FONT_SITE} Cyrillic`, 'NeueMontrealCyrillic', weight),
+    ]),
+    ...([400, 500] as const).map((weight) => face(OG_FONT_SITE_MONO, 'DMMono', weight)),
+  ];
 }
 
 /** DM Sans 400/500/600 (static instances, `scripts/gen-og-fonts.py`): the RMH Med Schools cards. */

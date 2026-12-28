@@ -8,12 +8,8 @@
  *   a supporting line and a user — which is exactly what `page-card.server`
  *   renders for every other page on the site. Keeping a second engine for it
  *   meant two places to fix whenever the card design moved.
- * - **The accents are gone because the design is monochrome.** The default theme
- *   is strict high-contrast monochrome glass and "restraint in the palette is
- *   what lets the optics be loud" (design.md §1). Seven hard-coded hues were a
- *   different product's branding. What each kind *is* still reads, because the
- *   kicker says so in words — which is also the rule that colour may never be
- *   the only carrier of meaning (design.md §7).
+ * - **The accents are gone** because the frame has one accent (design.md §2). What each kind *is* still reads: the
+ *   kicker says so in words.
  *
  * Two outputs, unchanged:
  *   - 'landscape' → 1200×630 (OG unfurl)
