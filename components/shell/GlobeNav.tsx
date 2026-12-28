@@ -21,6 +21,7 @@ import { useIsBareDocument } from '@/lib/static-document';
 import { landGlobe } from './globe-home';
 import { globeBlackHole, globeSupernova } from './globe-cosmos';
 import './globe-nav.css';
+import { stripUrlLocale } from '@/lib/i18n/url-locale';
 
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -275,8 +276,9 @@ export function GlobeNav() {
     const aim = (e: Event) => {
       if (!isDesktop()) return;
       const link = (e.target as Element | null)?.closest?.('a[href]');
-      const href = link?.getAttribute('href');
-      if (!href) return;
+      const own = link?.getAttribute('href');
+      if (!own) return;
+      const href = stripUrlLocale(own);
       const i = nodesRef.current.findIndex((n) => !n.external && n.href === href);
       if (i < 0 || i === last) return;
       last = i;

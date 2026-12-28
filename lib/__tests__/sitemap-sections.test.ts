@@ -452,3 +452,40 @@ describe('visibility predicates', () => {
     expect(unfiltered).toEqual([]);
   });
 });
+
+describe('pages with a URL per language', () => {
+  it('lists every version as its own URL, each with the same hreflang links, and counts them all', async () => {
+    const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
+    const { alternatesFor, localizedPaths } = await import('@/lib/i18n/localized-paths');
+    const { URL_LOCALES, withUrlLocale } = await import('@/lib/i18n/url-locale');
+    const count = await SITEMAP_SECTIONS.pages.count();
+    const entries = await SITEMAP_SECTIONS.pages.page(0, SITEMAP_CHUNK_SIZE);
+    expect(entries).toHaveLength(count);
+    expect(new Set(entries.map((e) => e.loc)).size).toBe(count);
+
+    const byLoc = new Map(entries.map((e) => [e.loc, e]));
+    for (const path of localizedPaths()) {
+      for (const loc of [path, ...URL_LOCALES.map((l) => withUrlLocale(l, path))]) {
+        expect(byLoc.get(loc)?.alternates, loc).toEqual(alternatesFor(path));
+      }
+    }
+    expect(entries.filter((e) => e.alternates)).toHaveLength(localizedPaths().length * (URL_LOCALES.length + 1));
+    // Paged in slices, nothing is lost or repeated.
+    const half = Math.ceil(count / 2);
+    const paged = [
+      ...(await SITEMAP_SECTIONS.pages.page(0, half)),
+      ...(await SITEMAP_SECTIONS.pages.page(half, half)),
+    ];
+    expect(paged).toEqual(entries);
+  });
+
+  it('writes the links in the xhtml namespace the urlset declares', async () => {
+    const { renderUrlset, withLocalizedUrls } = await import('@/lib/sitemap');
+    const xml = renderUrlset(withLocalizedUrls([{ loc: '/games' }, { loc: '/wallet' }]), 'https://rmhstudios.com');
+    expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+    expect(xml).toContain('<loc>https://rmhstudios.com/es/games</loc>');
+    expect(xml).toContain('<xhtml:link rel="alternate" hreflang="es" href="https://rmhstudios.com/es/games"/>');
+    expect(xml).toContain('<xhtml:link rel="alternate" hreflang="x-default" href="https://rmhstudios.com/games"/>');
+    expect(xml.split('<url>').at(-1)).toContain('/wallet</loc>\n  </url>');
+  });
+});

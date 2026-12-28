@@ -55,7 +55,7 @@ export const Route = createFileRoute('/games/_library/')({
     path: '/games',
     title: 'Games and apps | RMH Studios',
     description:
-      'Every game and app made at RMH Studios — party games, puzzles, city builders, racers, multiplayer arenas, and tools to watch, listen, study, type and code. Free to play in the browser, no install.',
+      'Every game and app made at RMH Studios: party games, puzzles, city builders, racers, multiplayer arenas, and tools to watch, listen, study, type and code. Free to play in the browser, no install.',
     jsonLd: () => [
       catalogItemListSchema('game'),
       catalogItemListSchema('app'),

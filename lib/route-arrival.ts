@@ -25,6 +25,7 @@
  */
 import { motionStill } from '@/lib/appearance/prefs';
 import { DURATION } from '@/lib/motion';
+import { stripUrlLocale } from '@/lib/i18n/url-locale';
 
 /**
  * Content that brings its own M9 fade, below the column's direct children (which take the page's one fade): the
@@ -145,6 +146,6 @@ export function pendingPlaceArrives(place: string) {
  * longer in its place) leaves no claim behind for a later arrival there.
  */
 export function pendingPlaceLeaves(place: string) {
-  if (typeof location !== 'undefined' && placeOf(location.pathname) !== place) pendingPlace = undefined;
+  if (typeof location !== 'undefined' && placeOf(stripUrlLocale(location.pathname)) !== place) pendingPlace = undefined;
   markRouteArrival('held');
 }

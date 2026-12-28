@@ -149,7 +149,7 @@ export const Route = createFileRoute('/games/_library/$gameId')({
       : {
           meta: buildMeta({
             title: loaderData
-              ? `${loaderData.title} — reviews, guides & leaderboard | RMH Studios`
+              ? `${loaderData.title}: reviews, guides & leaderboard | RMH Studios`
               : 'Game hub | RMH Studios',
             description: loaderData?.description ?? '',
             path: `/games/${params.gameId}`,

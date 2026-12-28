@@ -19,10 +19,10 @@
  * why server code should prefer one. The graph has to be walked either way,
  * because a single `@/…` hop hides everything below it too.)
  *
- * So this walks the real import graph from the Dockerfile's own entrypoints and
+ * So this walks the real import graph from the build script's own entrypoints and
  * asserts every repo file it reaches is covered by a COPY in that stage. It
- * reads the entrypoints AND the COPY list out of the Dockerfile rather than
- * duplicating either, which is what makes it strategy-agnostic: the stage used
+ * reads the entrypoints from scripts/build-servers.mjs, which the stage runs, and
+ * the COPY list out of the Dockerfile rather than duplicating either, which is what makes it strategy-agnostic: the stage used
  * to copy a curated per-module list of ~83 `lib/` paths and now copies `lib/`
  * wholesale, and this check is the correct check under both. If someone narrows
  * it back for cache-granularity reasons, the walk starts failing on whatever
@@ -38,6 +38,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync, statSync } from 'fs';
 import { resolve, dirname, join, relative, posix } from 'path';
+import { PLAIN_ENTRIES, SLIM_SERVICES } from '../../scripts/build-servers.mjs';
 
 const ROOT = resolve(__dirname, '../..');
 const dockerfile = readFileSync(join(ROOT, 'Dockerfile'), 'utf-8');
@@ -71,8 +72,8 @@ const copied: string[] = [...stage.matchAll(/^COPY\s+(.+)$/gm)].flatMap((m) => {
   return tokens.filter((t) => !t.startsWith('--')).slice(0, -1);
 });
 
-/** The entrypoints this stage actually bundles, read off its esbuild command. */
-const entrypoints: string[] = [...stage.matchAll(/(server\/[\w-]+\/index\.ts)/g)].map((m) => m[1]);
+/** The entrypoints this stage bundles: the script's own lists. */
+const entrypoints: string[] = [...SLIM_SERVICES.map((service) => `server/${service}/index.ts`), ...PLAIN_ENTRIES];
 
 /* ─── Walk the import graph ─────────────────────────────────────────────── */
 
@@ -148,9 +149,10 @@ function isCopied(relPath: string): boolean {
 /* ─── The check ─────────────────────────────────────────────────────────── */
 
 describe('Dockerfile server-builder copies everything the bundles import', () => {
-  it('reads its entrypoints and COPY list from the Dockerfile', () => {
+  it('runs the build script, and reads its COPY list from the Dockerfile', () => {
     // If either extraction breaks, the check below would silently pass on an
     // empty graph — which is worse than failing.
+    expect(stage).toMatch(/^RUN node scripts\/build-servers\.mjs$/m);
     expect(entrypoints.length).toBeGreaterThan(0);
     expect(copied).toContain('server');
     expect(copied.length).toBeGreaterThan(1);

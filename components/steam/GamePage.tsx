@@ -31,6 +31,7 @@ export type { PersonalBestsData };
 import { PlayingThisGame } from './PlayingThisGame';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import { scoredGameIds } from '@/lib/game/registry';
+import { gameDescription } from './game-descriptions';
 
 export type GamePageData = {
   gameId: string;
@@ -221,7 +222,7 @@ export function GamePage({ data }: { data: GamePageData }) {
             <h2 id="stm-about-h" className="stm-card-head">
               {t('steam-about', { defaultValue: 'About' })}
             </h2>
-            <p className="stm-about">{data.description}</p>
+            <p className="stm-about">{gameDescription(t, data.gameId) ?? data.description}</p>
             <ul className="stm-tags" aria-label={t('steam-tags', { defaultValue: 'Tags' })}>
               {data.tags.map((tag) => (
                 <li key={tag}>{tag}</li>

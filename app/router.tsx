@@ -15,6 +15,7 @@ import { installExplorePopGuard } from '@/lib/explore-pop-guard';
 import appTierCss from '@/app/app-tier.css?url';
 import { mintRequestCspNonce } from '@/lib/csp/nonce.server';
 import { registerInternalReader } from '@/lib/route/route-query';
+import { documentLocale } from '@/components/i18n/document-locale';
 
 // The CSP nonce (redesign audit F5, docs/csp.md). On the server it is minted here,
 // inside Start's request scope, by mintRequestCspNonce (which also sets the
@@ -67,6 +68,9 @@ export function getRouter() {
   // sees another's cache) and once per page load in the browser. Loaders seed it; the
   // router carries it across the wire (dehydrate/hydrate below).
   const queryClient = makeQueryClient();
+  // Set when the address names the language (`/es/games`): the rewrite keeps the language out of the route tree, so
+  // every route, link and redirect works in unprefixed paths (docs/translations.md).
+  const localeDocument = documentLocale();
   // Explore's `~` modal answers Back and Forward across its own history entry before the router can hear them, and takes
   // `?explore` off an arriving address before the router reads it, so the page under it is never loaded again. Both
   // have to happen before the router exists (lib/explore-pop-guard.ts).
@@ -75,7 +79,8 @@ export function getRouter() {
   let ownEntrance: (to: ParsedLocation) => boolean = () => false;
   const router = createTanStackRouter({
     routeTree,
-    context: { queryClient },
+    context: { queryClient, localeDocument },
+    rewrite: localeDocument?.rewrite,
     // `as never`: Start's serializability check reads `mutationKey: unknown[]` as possibly
     // unserializable. Query and mutation keys here are plain JSON arrays, and only queries are
     // dehydrated (paused mutations never exist during SSR), so the wire value is plain data.

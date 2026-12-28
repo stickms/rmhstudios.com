@@ -167,7 +167,6 @@ model Song {
   @@unique([uploadedBy, contentHash])
   @@index([title])
   @@index([artist])
-  @@index([uploadedBy])
   /// The library's default sort is `createdAt desc`; without this it was a full
   /// scan and sort of the table on every open.
   @@index([isPublic, createdAt(sort: Desc)])
@@ -619,9 +618,8 @@ model SliceNoteStat {
 
   updatedAt DateTime @updatedAt
 
+  /// Also the heatmap read: one chart revision, in time order.
   @@id([chartId, chartHash, noteMs])
-  /// The heatmap read: one chart revision, in time order.
-  @@index([chartId, chartHash, noteMs])
   @@map("slice_note_stat")
 }
 

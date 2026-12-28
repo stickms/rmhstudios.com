@@ -13,10 +13,19 @@ import { localeCoreResources } from '@/lib/i18n/resources.server';
  * bundles are the same static objects regardless of request. At most one instance
  * per active locale is ever built (≤32), versus one per request under load.
  */
-const serverInstances = new Map<Locale, i18n>();
+const serverInstances = new Map<string, i18n>();
 
-export function getServerI18n(locale: Locale): i18n {
-  const existing = serverInstances.get(locale);
+/**
+ * `resources` is what the root loader hands the client for the first render. For most pages that is the language's core
+ * namespaces and the one instance per locale serves them all. A page at its own language's URL also carries its own
+ * namespaces (`localePageResources`), and the server must render from exactly that set, so it gets an instance keyed by the
+ * set: one per kind of page, never shared with a page whose client would not have the same text (that is a hydration
+ * mismatch).
+ */
+export function getServerI18n(locale: Locale, resources?: LocaleBundle | null): i18n {
+  const extra = Object.keys(resources ?? {}).filter((ns) => !(CORE_NAMESPACES as readonly string[]).includes(ns));
+  const key = extra.length ? `${locale}:${extra.sort().join()}` : locale;
+  const existing = serverInstances.get(key);
   if (existing) return existing;
   const instance = i18next.createInstance();
   // No English catalog, and only the CORE namespaces of another language (perf
@@ -25,10 +34,10 @@ export function getServerI18n(locale: Locale): i18n {
   // either — so hydration matches by construction; a non-en locale's core
   // namespaces are the same payload the root loader hands the client. The
   // client loads every other namespace on demand (clientI18nBackend).
-  const resources: Record<string, LocaleBundle> = {};
-  if (locale !== DEFAULT_LOCALE) resources[locale] = localeCoreResources(locale);
-  instance.use(initReactI18next).init(buildInitOptions(locale, resources));
-  serverInstances.set(locale, instance);
+  const bundles: Record<string, LocaleBundle> = {};
+  if (locale !== DEFAULT_LOCALE) bundles[locale] = extra.length ? (resources as LocaleBundle) : localeCoreResources(locale);
+  instance.use(initReactI18next).init(buildInitOptions(locale, bundles));
+  serverInstances.set(key, instance);
   return instance;
 }
 

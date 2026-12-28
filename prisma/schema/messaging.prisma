@@ -202,7 +202,6 @@ model ChatMessageReaction {
   user    User        @relation("ChatMessageReactor", fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([messageId, userId, emoji])
-  @@index([messageId])
   @@map("chat_message_reaction")
 }
 
@@ -218,7 +217,6 @@ model ChatPollVote {
   user    User        @relation("ChatPollVoter", fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([messageId, userId])
-  @@index([messageId])
   @@map("chat_poll_vote")
 }
 

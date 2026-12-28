@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouterState } from '@tanstack/react-router';
+import { stripUrlLocale } from '@/lib/i18n/url-locale';
 
 // useLayoutEffect warns during SSR (it can't run there); fall back to useEffect on
 // the server so the render stays quiet. On the client we want layout timing so the
@@ -208,7 +209,7 @@ export function useScrollRestoration() {
       // on a page that claimed this href change as an in-page filter.
       // Already at the top (nothing scrolled since the last reset) → nothing to
       // do, and `scrollTo` would force a layout of the page being committed.
-      if (!claimSuppression(window.location.pathname) && lastTop !== 0) {
+      if (!claimSuppression(stripUrlLocale(window.location.pathname)) && lastTop !== 0) {
         applyScroll(s, 0);
         lastTop = 0;
       }

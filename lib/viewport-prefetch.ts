@@ -1,5 +1,6 @@
 import type { AnyRouter } from '@tanstack/react-router';
 import { shouldSpeculate } from '@/lib/network-quality';
+import { stripUrlLocale } from '@/lib/i18n/url-locale';
 
 /**
  * OPT-33 — viewport prefetch for the first on-screen links, connection-aware.
@@ -171,7 +172,8 @@ export function startViewportPrefetch(router: PrefetchRouter, options: ViewportP
     try {
       void Promise.resolve(
         router.preloadRoute({
-          to,
+          // The router's own path: a link on a `/es/…` page carries the language, and `to` does not.
+          to: stripUrlLocale(to),
         }),
       ).catch(() => {});
     } catch {

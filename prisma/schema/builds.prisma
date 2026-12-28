@@ -13,7 +13,6 @@ model RmhCodeToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-  @@index([token])
   @@map("rmhcode_token")
 }
 
@@ -73,7 +72,6 @@ model UserBuild {
   @@index([userId])
   @@index([visibility, publishedAt(sort: Desc)])
   @@index([gameId, visibility, publishedAt(sort: Desc)])
-  @@index([slug])
   @@map("user_build")
 }
 
@@ -106,7 +104,6 @@ model BuildUnlock {
   build UserBuild @relation(fields: [buildId], references: [id], onDelete: Cascade)
 
   @@unique([userId, buildId])
-  @@index([buildId])
   @@index([buildId, createdAt])
   @@map("build_unlock")
 }

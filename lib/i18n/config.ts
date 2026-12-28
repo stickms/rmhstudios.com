@@ -380,6 +380,7 @@ export const NAMESPACES = [
   "search",
   "security-activity",
   "send-later",
+  "seo",
   "sequence-sam",
   "settings-appearance",
   "settings-content",

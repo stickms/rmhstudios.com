@@ -64,3 +64,19 @@ effect re-ran and appended the pre-paint script (`lib/prepaint`) again: every cl
 step inside the view transition's update. Its `lang` and `dir` writes restyled the whole page, and the media-reveal step
 added another pair of capture listeners on `document` each time. The patch compares `el.nonce` (falling back to the
 attribute). Drop it once upstream reads the property.
+
+# TanStack router plugin: `head` split out of the entry with the component
+
+The route tree imports every route module, so whatever a route keeps outside its component is in the entry chunk that
+every page loads. `@tanstack/router-plugin@1.170.1` can split `loader` and the four components, not `head`, so ~600
+pages' titles, descriptions, JSON-LD and the helpers they call were in it. The patch adds `head` to the splitter's table
+(the same `lazyFn` strategy `loader` has) and puts it in the default group with `component`: one chunk, no extra request.
+The entry went from 224 to 192 KB brotli, and a page's own record from a median 255 to 88 bytes.
+
+It costs no waiting. The router calls `head` after the loader and awaits it, and by then it has asked for the component's
+chunk; on hydration it loads that chunk first anyway. A `head` that is an exported binding, or a method (`head() {}`),
+stays in the entry. Tests read `Route.options.head` from source, where it is still the plain function.
+
+`lib/__tests__/route-head-split.test.ts` compiles a route through the installed plugin, and the bundle budget
+(`scripts/check-bundle-budget.ts`) holds the result. Drop the patch if upstream makes `head` splittable: then set
+`codeSplittingOptions.defaultBehavior` instead.

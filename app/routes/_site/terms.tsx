@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { useTranslation } from 'react-i18next';
 import { LegalSummaryBox } from '@/components/access/LegalSummaryBox';
@@ -113,7 +113,7 @@ function TermsPage() {
         {t('terms-p-privacy-before-link', {
           defaultValue: 'Your use of the Services is also governed by our',
         })}{' '}
-        <a href="/privacy">{t('terms-privacy-link', { defaultValue: 'Privacy Policy' })}</a>
+        <Link to="/privacy">{t('terms-privacy-link', { defaultValue: 'Privacy Policy' })}</Link>
         {t('terms-p-privacy-after-link', {
           defaultValue:
             ', which is incorporated into these Terms by reference. Please review it carefully.',

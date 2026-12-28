@@ -19,6 +19,8 @@ import { currentCycle } from '@/lib/elections/calendar';
 import { isFeedWindow } from '@/lib/elections/feed';
 import { games, apps } from '@/lib/catalog';
 import { TOOLS } from '@/lib/toolbox/catalog';
+import { alternatesFor, localizedPageOf, type Alternate } from '@/lib/i18n/localized-paths';
+import { URL_LOCALES, withUrlLocale } from '@/lib/i18n/url-locale';
 
 /** One `<url>` in a sitemap. */
 import { VERTICALS, verticalPriority } from '@/lib/verticals';
@@ -28,6 +30,8 @@ export interface SitemapEntry {
   lastmod?: Date | string;
   changefreq?: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
   priority?: number;
+  /** Every language version of the page, itself included, as `hreflang` links (docs/translations.md). */
+  alternates?: Alternate[];
 }
 
 /**
@@ -536,6 +540,22 @@ export function catalogRoutes(): SitemapEntry[] {
   // same URL is never emitted twice (a validation warning in Search Console).
   const seen = new Set<string>();
   return entries.filter((e) => (seen.has(e.loc) ? false : (seen.add(e.loc), true)));
+}
+
+/**
+ * A section's entries with the pages that have a URL per language expanded: the page itself, then its address in each
+ * language, all carrying the same `hreflang` links the pages' own heads do. `STATIC_ROUTES` and `catalogRoutes()` stay
+ * lists of pages, one per route.
+ */
+export function withLocalizedUrls(entries: readonly SitemapEntry[]): SitemapEntry[] {
+  return entries.flatMap((entry) => {
+    if (!localizedPageOf(entry.loc)) return [entry];
+    const alternates = alternatesFor(entry.loc);
+    return [
+      { ...entry, alternates },
+      ...URL_LOCALES.map((locale) => ({ ...entry, loc: withUrlLocale(locale, entry.loc), alternates })),
+    ];
+  });
 }
 
 // ─────────────────────── deliberately not indexed ───────────────────────
@@ -1129,7 +1149,7 @@ function isoDate(value: Date | string): string {
 }
 
 export const URLSET_OPEN =
-  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
 export const URLSET_CLOSE = '\n</urlset>\n';
 
 /** One `<url>` element. Shared by the string and the streaming renderer so they cannot drift. */
@@ -1139,6 +1159,9 @@ export function renderUrlEntry(entry: SitemapEntry, origin: string): string {
   if (entry.changefreq) parts.push(`    <changefreq>${entry.changefreq}</changefreq>`);
   if (entry.priority !== undefined) {
     parts.push(`    <priority>${entry.priority.toFixed(1)}</priority>`);
+  }
+  for (const { hreflang, href } of entry.alternates ?? []) {
+    parts.push(`    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${xmlEscape(href)}"/>`);
   }
   return `  <url>\n${parts.join('\n')}\n  </url>`;
 }

@@ -2,19 +2,24 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
+import { OMITTED_FILE, omittedFields, parseOmitted } from '../../../scripts/prisma/generate-client.mjs';
+import { parseSchema, readSchema } from '../../../scripts/prisma/schema-slice.mjs';
 import { assertJsonSafe, assertQueryShape, queryShapeProblems, schemaModels, shapeChecked } from '@/lib/db/query-shape';
 
 const ROOT = resolve(__dirname, '../../..');
 const problems = queryShapeProblems;
 
 describe('the schema map', () => {
-  it('agrees with Prisma.dmmf on every model and every field', () => {
+  it('agrees with Prisma.dmmf on every model and every field, but for the relations left out of the client', () => {
     const runtime = Prisma.dmmf.datamodel.models;
     const parsed = schemaModels();
+    const listed = parseOmitted(readFileSync(join(ROOT, OMITTED_FILE), 'utf8'));
+    const omitted = omittedFields(parseSchema(readSchema(join(ROOT, 'prisma', 'schema'))), listed);
     expect([...parsed.keys()].sort()).toEqual(runtime.map((m) => m.name).sort());
     for (const model of runtime) {
       const mine = parsed.get(model.name)!;
-      expect([...mine.fields.keys()].sort(), model.name).toEqual(model.fields.map((f) => f.name).sort());
+      const inClient = [...mine.fields.keys()].filter((name) => !omitted.has(`${model.name}.${name}`));
+      expect(inClient.sort(), model.name).toEqual(model.fields.map((f) => f.name).sort());
       for (const f of model.fields) {
         const p = mine.fields.get(f.name)!;
         expect({ type: p.type, kind: p.kind }, `${model.name}.${f.name}`).toEqual({

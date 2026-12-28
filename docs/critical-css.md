@@ -75,15 +75,16 @@ for `link` samples rises more than the first-visit gain, that trade is not worth
 ### By hand in the dashboard
 
 The rules are managed by hand now (the script is the written reference). Open **Caching > Cache Rules**, edit the rule named
-**Cache anonymous default-locale public HTML**, and make sure its expression ends with the `rmh-css=` clause. The whole
-expression, as the script writes it:
+**Cache anonymous default-locale public HTML**, and replace its expression with this one, as the script writes it:
 
 ```
-(http.request.method eq "GET" and (http.request.uri.path in {"/" "/games" "/apps" "/news" "/library" "/rmh-research/reports/optimization" "/security" "/privacy" "/terms" "/cookies" "/copyright"} or starts_with(http.request.uri.path, "/blog/") or starts_with(http.request.uri.path, "/news/")) and not (http.cookie contains "session_token") and not (http.cookie contains "rmh-lang=") and not (http.cookie contains "rmh-data-saver=on") and not any(http.request.headers["save-data"][*] eq "on")) and not (http.cookie contains "rmh-fonts=") and not (http.cookie contains "rmh-css=")
+(http.request.method eq "GET" and (http.request.uri.path in {"/" "/games" "/apps" "/news" "/library" "/rmh-research/reports/optimization" "/security" "/privacy" "/terms" "/cookies" "/copyright" "/es" "/es/games" "/es/library" "/es/privacy" "/es/terms" "/es/cookies" "/es/copyright" "/fr" "/fr/games" "/fr/library" "/fr/privacy" "/fr/terms" "/fr/cookies" "/fr/copyright" "/pt" "/pt/games" "/pt/library" "/pt/privacy" "/pt/terms" "/pt/cookies" "/pt/copyright"} or starts_with(http.request.uri.path, "/blog/") or starts_with(http.request.uri.path, "/news/")) and not (http.cookie contains "session_token") and not (http.cookie contains "rmh-lang=") and not (http.cookie contains "rmh-data-saver=on") and not any(http.request.headers["save-data"][*] eq "on")) and not (http.cookie contains "rmh-fonts=") and not (http.cookie contains "rmh-css=")
 ```
 
-Only the last clause is new. Everything else in the rule is unchanged: Cache eligibility **Eligible for cache**, Edge TTL
-**Use cache-control header if present, bypass cache if not**, Browser TTL **Respect origin**.
+The addresses with a language (`/es` to `/pt/copyright`) are `CACHEABLE_LOCALIZED_PATHS`
+([translations.md](translations.md#a-url-for-each-language)). Until they are in the rule those pages come from the origin,
+which is slower and never wrong. Everything else in the rule is unchanged: Cache eligibility **Eligible for cache**, Edge
+TTL **Use cache-control header if present, bypass cache if not**, Browser TTL **Respect origin**.
 
 Check it from outside after the deploy (a plain `curl` has no cookies, so it is a first visit):
 
