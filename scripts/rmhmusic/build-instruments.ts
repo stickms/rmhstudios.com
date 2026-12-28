@@ -438,7 +438,7 @@ async function main() {
   }
   writeZones(all);
   if (pin) writeFileSync(SOURCES, JSON.stringify(sources, null, 2) + '\n');
-  await run('pnpm', ['exec', 'prettier', '--write', ZONES_TS, SOURCES], {
+  await run('pnpm', ['exec', 'oxfmt', ZONES_TS, SOURCES], {
     cwd: ROOT,
   });
 }

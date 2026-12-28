@@ -41,7 +41,7 @@ commit and say why in the message.
 pnpm check:consistency --base main   # gate the whole branch, not just the last commit
 pnpm typecheck           # typecheck — don't add new errors vs. the base branch
 pnpm lint                # ESLint (incl. jsx-a11y at "warn")
-pnpm format              # Prettier (optional but appreciated for files you touch)
+pnpm format              # oxfmt (optional but appreciated for files you touch)
 ```
 
 > The repo currently carries a baseline of pre-existing type/lint warnings. The bar for a PR is **don't add new ones**

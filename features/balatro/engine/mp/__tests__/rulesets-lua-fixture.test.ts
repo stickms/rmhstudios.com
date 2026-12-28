@@ -11,7 +11,7 @@
  * Regenerate after a deliberate ruleset change:
  *   RMH_UPDATE_FIXTURES=1 pnpm exec vitest run --config vitest.balatro.config.ts \
  *     features/balatro/engine/mp/__tests__/rulesets-lua-fixture.test.ts
- *   then `pnpm exec prettier --write features/balatro/engine/mp/__fixtures__/rulesets-resolved.json`
+ *   then `pnpm exec oxfmt features/balatro/engine/mp/__fixtures__/rulesets-resolved.json`
  *   (the comparison is on parsed JSON, so formatting never fails it).
  */
 

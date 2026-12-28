@@ -22,6 +22,7 @@
  * The scene names are `LOGIN_ART` in lib/auth/login-art.ts, which the login page picks from at random; the two lists
  * are held equal by lib/auth/__tests__/login-art.test.ts.
  */
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
@@ -705,9 +706,8 @@ ${entries}
 };
 `;
   const file = resolve(PREVIEWS_FILE);
-  const prettier = await import('prettier');
-  const formatted = await prettier.format(source, { ...(await prettier.resolveConfig(file)), filepath: file });
-  writeFileSync(file, formatted);
+  writeFileSync(file, source);
+  execFileSync('pnpm', ['exec', 'oxfmt', file], { stdio: 'inherit' });
   process.stdout.write(`wrote ${file}\n`);
 }
 

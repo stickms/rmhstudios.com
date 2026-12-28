@@ -1,4 +1,5 @@
 {
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
   "tabWidth": 2,
   "semi": true,
@@ -6,5 +7,6 @@
   "trailingComma": "all",
   "arrowParens": "always",
   "endOfLine": "lf",
-  "proseWrap": "always"
+  "proseWrap": "always",
+  "sortPackageJson": false
 }
