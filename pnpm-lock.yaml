@@ -318,8 +318,8 @@ importers:
         specifier: 3.21.0
         version: 3.21.0(@tensorflow/tfjs-core@3.21.0)
       '@tensorflow/tfjs-converter':
-        specifier: 3.21.0
-        version: 3.21.0(@tensorflow/tfjs-core@3.21.0)
+        specifier: 4.22.0
+        version: 4.22.0(@tensorflow/tfjs-core@3.21.0)
       '@tensorflow/tfjs-core':
         specifier: 3.21.0
         version: 3.21.0
@@ -3332,6 +3332,11 @@ packages:
     resolution: {integrity: sha512-12Y4zVDq3yW+wSjSDpSv4HnpL2sDZrNiGSg8XNiDE4HQBdjdA+a+Q3sZF/8NV9y2yoBhL5L7V4mMLDdbZBd9/Q==}
     peerDependencies:
       '@tensorflow/tfjs-core': 3.21.0
+
+  '@tensorflow/tfjs-converter@4.22.0':
+    resolution: {integrity: sha512-PT43MGlnzIo+YfbsjM79Lxk9lOq6uUwZuCc8rrp0hfpLjF6Jv8jS84u2jFb+WpUeuF4K33ZDNx8CjiYrGQ2trQ==}
+    peerDependencies:
+      '@tensorflow/tfjs-core': 4.22.0
 
   '@tensorflow/tfjs-core@3.21.0':
     resolution: {integrity: sha512-YSfsswOqWfd+M4bXIhT3hwtAb+IV8+ODwIxwdFR/7jTAPZP1wMVnSlpKnXHAN64HFOiP+Tm3HmKusEZ0+09A0w==}
@@ -8723,6 +8728,10 @@ snapshots:
       seedrandom: 3.0.5
 
   '@tensorflow/tfjs-converter@3.21.0(@tensorflow/tfjs-core@3.21.0)':
+    dependencies:
+      '@tensorflow/tfjs-core': 3.21.0
+
+  '@tensorflow/tfjs-converter@4.22.0(@tensorflow/tfjs-core@3.21.0)':
     dependencies:
       '@tensorflow/tfjs-core': 3.21.0
 
