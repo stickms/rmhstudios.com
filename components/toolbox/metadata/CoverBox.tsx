@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { Crop, Download, Image as ImageIcon, ImagePlus, MoreHorizontal, Trash2 } from 'lucide-react';
+import { ClipboardPaste, Crop, Download, Image as ImageIcon, ImagePlus, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AnchoredMenu } from '@/components/ui/anchored-menu';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,8 @@ import { downloadBlob } from '@/lib/shared/download';
 import { formatBytes } from '@/lib/toolbox/image-resize';
 import { imageSize } from '@/lib/toolbox/metadata/bytes';
 import type { Picture } from '@/lib/toolbox/metadata/types';
+import { IconButton } from '@/components/ui/icon-button';
+import { usePasteButton } from '../use-file-paste';
 import { pictureBlob, pictureName } from './cover-image';
 
 /** An address for a picture's bytes, let go when the picture changes or leaves the page. */
@@ -80,11 +82,12 @@ export function CoverBox({
   const url = usePictureUrl(cover);
   const size = cover ? imageSize(cover.data) : null;
 
-  const take = (files: FileList | undefined) => {
+  const take = (files: Iterable<File> | undefined) => {
     const file = [...(files ?? [])].find((f) => f.type.startsWith('image/'));
     if (file) onFile?.(file);
     return Boolean(file);
   };
+  const pasting = usePasteButton(take, 'image/*');
   const pick = (act: () => void) => () => {
     setOpen(false);
     act();
@@ -178,9 +181,15 @@ export function CoverBox({
             <MoreHorizontal aria-hidden />
           </Button>
         )}
+        {!cover && pasting.shown && <IconButton icon={ClipboardPaste} label={t('md-picture-paste', { defaultValue: 'Paste a picture' })} onClick={() => void pasting.paste()} />}
       </div>
       {cover && (
         <AnchoredMenu open={open} onClose={() => setOpen(false)} anchorRef={trigger} align="start" label={t('md-cover-menu', { defaultValue: 'Cover actions' })} className="w-56">
+          {pasting.shown && (
+            <MenuItem icon={ClipboardPaste} onSelect={pick(() => void pasting.paste())}>
+              {t('md-picture-paste', { defaultValue: 'Paste a picture' })}
+            </MenuItem>
+          )}
           {covers.length > 1 && (
             <MenuItem icon={ImagePlus} onSelect={pick(() => onFile?.(pictureBlob(cover)))}>
               {t('md-cover-use-this', { defaultValue: 'Use this one on all' })}
