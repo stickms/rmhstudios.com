@@ -285,7 +285,6 @@ export function ExploreColumn({
         }}
         aria-label={t('explore-views-label', { ns: 'site', defaultValue: 'Explore views' })}
         search={
-          onSections ? undefined : (
           <div className="flex items-center gap-2">
             <SearchField
               ref={fieldRef}
@@ -313,7 +312,6 @@ export function ExploreColumn({
             )}
             <SurpriseButton iconOnly />
           </div>
-          )
         }
       />
 

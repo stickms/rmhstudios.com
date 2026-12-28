@@ -233,11 +233,6 @@
   left: auto;
   right: 40px;
 }
-.xn-hub__count {
-  font-weight: 500;
-  color: var(--nebula-ink-soft);
-  margin-inline-start: 4px;
-}
 
 /* A moon's name shows when it is pointed at or focused. */
 .xn-moon__label {

@@ -379,26 +379,27 @@ and each has its own document.
   2026-12-08: catalogue pages read as wider than normal; their grids auto-fill to the column). Explore has no margin and
   runs across its track (owner, 2026-12-18, 2026-12-27), and the altimeter steps aside. **It has one list of views**
   (`explore-tabs.ts`: Overview, each hub, Everything): the tab strip, the stem's rows under Explore and every "See all"
-  are links to the same `?tab=` addresses, so they cannot point at different things; the address is the state, a typed
-  query stays with the view that can search it, and a view's own pill leads on to that hub's page. On the map only the
-  marks (each with a 24px hit area) and the hubs' names take a pointer, never a node's 32px box, so Chromium's touch
-  adjustment picks the mark nearest the finger; every node is also a full-size row in the index and the sections, the
-  44px path to it. Explore's page title shows; its sections head at 21.25/600 with a muted count. On the Overview each
-  has a quiet "See all", and games and apps run as a sideways row of 4:5 art tiles with Previous and Next pills on a
-  fine pointer from 1024px; a hub's own view is a grid across the page. On the desktop the stem's sidebar carries the
-  same views under Explore (`ExploreSidebarIndex`; the current one a pool droplet with `aria-current`) and the hero's
-  own index hides; the web map is a pool whose `--xw-*` palette now derives from the theme (pool, ink, accent), which
-  supersedes the navy panel of the 2026-12-05 edition spec. The store's eight kinds wrap from 1024px as a row of pool
-  chips, the chosen one the pearl droplet, rather than scroll half out of the column. Search is a 56px capsule; a hit is
-  a title, a kind chip and a muted line. Notifications group by day (Today, Yesterday, then the weekday and date) under
-  a plain toolbar (filter, Unread, a quiet "Mark all read"); each row is the actor's face with a 20px glyph badge for
-  the kind, and an unread row is a pool tint plus an accent dot and the words "Unread" for a screen reader; a run of
-  unread rows joins into one pool parted by hairlines. Messages is one row: search, an Unread switch (folder tabs
-  instead when the reader has folders) and a `…` for New chat, Mark all read, Away message and Manage folders. On a
-  phone a conversation's head keeps the call button and folds pin, mute, group call and chat options into a `…`; the
-  thread scrolls inside its column and never moves the page. A conversation's bubbles are 20px with a 6px tail at the
-  speaker's corner, yours in ink and theirs in pool; the composer is a pearl sheet. Sections is two pool lists of 56px
-  rows with a 20px glyph and hairlines; a tag page's title is a muted "#" and the tag.
+  are links to the same `?tab=` addresses, so they cannot point at different things; the address is the state, the tabs
+  and the search field are one box of one size and place on every view (owner, 2026-12-28), a typed query stays with the
+  view that can search it, and a view's own pill leads on to that hub's page. On the map only the marks (each with a
+  24px hit area) and the hubs' names take a pointer, never a node's 32px box, so Chromium's touch adjustment picks the
+  mark nearest the finger; every node is also a full-size row in the index and the sections, the 44px path to it.
+  Explore's page title shows; its sections head at 21.25/600, and no hub's name carries a count (owner, 2026-12-28). On
+  the Overview each has a quiet "See all", and games and apps run as a sideways row of 4:5 art tiles with Previous and
+  Next pills on a fine pointer from 1024px; a hub's own view is a grid across the page. On the desktop the stem's
+  sidebar carries the same views under Explore (`ExploreSidebarIndex`; the current one a pool droplet with
+  `aria-current`) and the hero's own index hides; the web map is a pool whose `--xw-*` palette now derives from the
+  theme (pool, ink, accent), which supersedes the navy panel of the 2026-12-05 edition spec. The store's eight kinds
+  wrap from 1024px as a row of pool chips, the chosen one the pearl droplet, rather than scroll half out of the column.
+  Search is a 56px capsule; a hit is a title, a kind chip and a muted line. Notifications group by day (Today,
+  Yesterday, then the weekday and date) under a plain toolbar (filter, Unread, a quiet "Mark all read"); each row is the
+  actor's face with a 20px glyph badge for the kind, and an unread row is a pool tint plus an accent dot and the words
+  "Unread" for a screen reader; a run of unread rows joins into one pool parted by hairlines. Messages is one row:
+  search, an Unread switch (folder tabs instead when the reader has folders) and a `…` for New chat, Mark all read, Away
+  message and Manage folders. On a phone a conversation's head keeps the call button and folds pin, mute, group call and
+  chat options into a `…`; the thread scrolls inside its column and never moves the page. A conversation's bubbles are
+  20px with a 6px tail at the speaker's corner, yours in ink and theirs in pool; the composer is a pearl sheet. Sections
+  is two pool lists of 56px rows with a 20px glyph and hairlines; a tag page's title is a muted "#" and the tag.
 - **Meniscus pages B (owner, 2026-12-08; chunk 4).** Settings reads in the one column like every page, and its list of
   settings pages (`SettingsNav`, grouped as the index groups them; the current page a pool droplet with `aria-current`)
   stands in the frame's end track: from 1280px it is the margin (a margin takeover, `SettingsMarginRail`, under the

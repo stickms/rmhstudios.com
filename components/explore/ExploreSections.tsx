@@ -11,7 +11,6 @@
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatCount } from '@/lib/utils';
 import type { ExploreIndexModel, HubId, IndexHub } from '@/lib/explore-index';
 import { RMHarkCard } from '@/components/feed/RMHarkCard';
 import { BookRow, CommunityRow, PersonRow, TrendingTag, WritingRow } from '@/components/feed/explore-rows';
@@ -226,7 +225,7 @@ export function ExploreSections({
               <div className="xs-band">
                 <div className="xs-head">
                   <h2 id={nameId} className="xs-head__name">
-                    {labels[hub.id]} <span className="xs-head__count">{formatCount(hub.total)}</span>
+                    {labels[hub.id]}
                   </h2>
                   {!only && (hub.id === 'games' || hub.id === 'apps') ? (
                     <ArtRowArrows rowId={`${sectionId(hub.id)}-row`} />
