@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use serde::Deserialize;
+use site_ui::dates::DayWords;
 use site_ui::i18n::{Catalog, Locale, URL_LOCALES};
 
 #[derive(Deserialize)]
@@ -11,15 +12,40 @@ use site_ui::i18n::{Catalog, Locale, URL_LOCALES};
 pub struct Bridge {
     pub site_sheet: String,
     pub latin_font: String,
+    pub css_cookie: CssCookie,
+    /// The text of each stylesheet a first visit gets in the page.
+    #[serde(skip)]
+    pub inlined: HashMap<String, String>,
+    /// Linked after a route's sheets on a page with script, for what the script draws.
+    pub scripted_sheets: Vec<String>,
+    /// And on a member's page after those.
+    pub member_sheets: Vec<String>,
     /// The stylesheets of each React route, in order.
     pub css: HashMap<String, Vec<String>>,
     pub prepaint: Prepaint,
     pub json_ld: String,
     pub speculation_rules: String,
     pub view_transition_css: String,
-    pub card_version: String,
+    /// The share pictures made for a page and those under it, by path (`lib/og/static-card-index.ts`).
+    cards: HashMap<String, Card>,
+    card_version: String,
     pub csp: Csp,
+    #[serde(default)]
+    pub ads: bool,
     catalogs: HashMap<String, Catalog>,
+    days: HashMap<String, DayWords>,
+}
+
+#[derive(Deserialize)]
+pub struct CssCookie {
+    pub value: String,
+    pub script: String,
+}
+
+#[derive(Deserialize)]
+struct Card {
+    file: String,
+    version: String,
 }
 
 #[derive(Deserialize)]
@@ -42,21 +68,62 @@ impl Bridge {
     /// (and a deploy stops at its health check) instead of serving unstyled pages.
     pub fn load(path: &Path) -> Result<&'static Bridge, String> {
         let text = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let bridge: Bridge = serde_json::from_slice(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let mut bridge: Bridge = serde_json::from_slice(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         for page in &site_ui::pages::PAGES {
             if !bridge.css.contains_key(page.route) {
                 return Err(format!("{} names no stylesheets for {}", path.display(), page.route));
             }
         }
+        if std::env::var("INLINE_CRITICAL_CSS").as_deref() != Ok("0") {
+            let public = path.parent().unwrap_or(path).join("../public");
+            for sheet in site_ui::pages::PAGES
+                .iter()
+                .flat_map(|p| &bridge.css[p.route])
+                .chain(&bridge.scripted_sheets)
+                .chain(&bridge.member_sheets)
+            {
+                let css = std::fs::read_to_string(public.join(sheet.trim_start_matches('/')))
+                    .map_err(|e| format!("{sheet}: {e}"))?;
+                // `</style` in a sheet would end the element.
+                bridge.inlined.insert(sheet.clone(), css.replace("</style", "<\\/style"));
+            }
+        }
         // One for the life of the process: pages borrow their translations from it.
+        site_ui::shell::cookie::ADS.store(bridge.ads, std::sync::atomic::Ordering::Relaxed);
         Ok(Box::leak(Box::new(bridge)))
+    }
+
+    /// The share picture of a page that names none (`cardImageForPath`): the one made for its path, or one drawn from
+    /// what its head says.
+    pub fn card(&self, path: &str) -> String {
+        let path = path.split('?').next().unwrap_or(path);
+        let of_section = |card: &Card| match card.file.as_str() {
+            "default" => format!("/images/og/default.png?v={}", self.card_version),
+            file => format!("/api/og/section/{file}?v={}", card.version),
+        };
+        if let Some(card) = self.cards.get(path) {
+            return of_section(card);
+        }
+        let above = path.rmatch_indices('/').filter(|(at, _)| *at > 0).find_map(|(at, _)| self.cards.get(&path[..at]));
+        let plain = path.len() <= 300
+            && path[1..].starts_with(|c: char| c.is_ascii_alphanumeric() || c == '@')
+            && path[1..].bytes().all(|b| b.is_ascii_alphanumeric() || b"_./@-".contains(&b))
+            && !path.contains("..");
+        if plain {
+            let version = above.map_or(&self.card_version, |card| &card.version);
+            // `~` joins the parts, and `@` is the only other character that is escaped.
+            return format!("/api/og/page/{}?v={version}", path[1..].replace('/', "~").replace('@', "%40"));
+        }
+        above.map_or_else(|| format!("/images/og/default.png?v={}", self.card_version), of_section)
     }
 
     pub fn locale(&'static self, code: &str) -> Locale {
         URL_LOCALES
             .into_iter()
             .find(|c| *c == code)
-            .and_then(|code| self.catalogs.get(code).map(|catalog| Locale::new(code, catalog)))
+            .and_then(|code| {
+                self.catalogs.get(code).map(|catalog| Locale::new(code, catalog).with_days(self.days.get(code)))
+            })
             .unwrap_or(Locale::ENGLISH)
     }
 }
@@ -71,17 +138,40 @@ pub fn for_tests() -> &'static Bridge {
     Box::leak(Box::new(Bridge {
         site_sheet: "/assets/site.css".into(),
         latin_font: "/assets/font.woff2".into(),
+        css_cookie: CssCookie { value: "rmh-css=v1".into(), script: "cookie()".into() },
+        inlined: HashMap::from([("/assets/site.css".into(), "a{}".into())]),
+        scripted_sheets: vec!["/assets/Altimeter.css".into()],
+        member_sheets: vec!["/assets/AccountMenu.css".into()],
         css,
         prepaint: Prepaint { config: "{}".into(), head: "head()".into(), body: "body()".into() },
         json_ld: "[]".into(),
         speculation_rules: "{}".into(),
         view_transition_css: "@view-transition{navigation:auto}".into(),
+        cards: HashMap::from([
+            ("/".into(), Card { file: "default".into(), version: "v1".into() }),
+            ("/news".into(), Card { file: "news".into(), version: "v2".into() }),
+        ]),
         card_version: "v1".into(),
         csp: Csp {
             enforced: "frame-ancestors 'self'".into(),
             report_only: "default-src 'self'".into(),
             reporting_endpoints: "csp=\"/api/csp-report\"".into(),
         },
+        ads: false,
         catalogs: HashMap::from([("es".to_owned(), spanish)]),
+        days: HashMap::new(),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_page_shows_the_picture_made_for_it_or_one_of_its_own() {
+        let card = |path| super::for_tests().card(path);
+        assert_eq!(card("/"), "/images/og/default.png?v=v1");
+        assert_eq!(card("/news?category=World"), "/api/og/section/news?v=v2");
+        assert_eq!(card("/news/a-story"), "/api/og/page/news~a-story?v=v2");
+        assert_eq!(card("/privacy"), "/api/og/page/privacy?v=v1");
+        assert_eq!(card("/news/caf%C3%A9"), "/api/og/section/news?v=v2");
+    }
 }

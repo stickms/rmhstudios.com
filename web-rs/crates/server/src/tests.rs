@@ -57,11 +57,13 @@ async fn start() -> Running {
     tokio::spawn(stand_in(app, on_second_part));
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
+    let app = Arc::new(Upstream::new(authority));
     let site = Site {
         documents: Documents::new(bridge::for_tests(), None),
         client: None,
         members: false,
-        app: Upstream::new(authority),
+        asks: Asks::new(app.clone()),
+        app,
     };
     let (stop, on_stop) = oneshot::channel();
     let server = tokio::spawn(serve(listener, Arc::new(site), async { drop(on_stop.await) }));
@@ -138,11 +140,13 @@ async fn an_app_that_is_not_up_is_a_503() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     // Port 9 (discard) has no listener.
+    let app = Arc::new(Upstream::new("127.0.0.1:9".parse().unwrap()));
     let site = Site {
         documents: Documents::new(bridge::for_tests(), None),
         client: None,
         members: false,
-        app: Upstream::new("127.0.0.1:9".parse().unwrap()),
+        asks: Asks::new(app.clone()),
+        app,
     };
     let server = tokio::spawn(serve(listener, Arc::new(site), std::future::pending()));
     let running = Running { address, second_part: None, stop: None, server };

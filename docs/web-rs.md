@@ -32,6 +32,15 @@ chose (`GET /api/viewer`), and leaves the page to React if the answer takes long
 who chose fonts on this device. Signed-in readers are next: `WEB_RS_MEMBERS=1` turns them on, and it stays off until
 every part of the shell they use has moved.
 
+A page that shows data names what it needs (`asks`): `GET`s of the site's own API, sent at once with the reader's
+cookies. It is drawn from the answers. If one does not come in 6 seconds, or is not what the page expects, React draws
+the page. For a page that is the same for every signed-out reader (`kept`), the answers are kept for 30 seconds, and
+used for two minutes more while new ones are fetched. A React loader and the endpoint for its Rust page call the same
+function (`lib/news-wire/front.server.ts`).
+
+A page that loads the script gets its styles inline on a first visit, as React's do ([critical CSS](critical-css.md)).
+`INLINE_CRITICAL_CSS=0` turns it off here too.
+
 A page drawn by Rust carries `server-timing: rust`.
 
 ## What runs in the browser
@@ -40,12 +49,21 @@ Pages are documents: a link loads the next one. What a reader operates on a page
 `crates/ui/src/islands/`): the server draws it with the rest, and the same code takes it over in the browser. A page
 with no island on it loads no script.
 
+Most of the frame is not an island. A behaviour (`crates/ui/src/browser/`) finds the server's markup and moves, measures
+or marks it: the sidebar's fit, the globe, the margin's rows, the altimeter, the reports of errors and speed. It costs
+no hydration, so use one wherever the markup stays, and an island where the content changes. `browser::attach()` lists
+them. Arithmetic goes to `crates/ui/src/calc/`, where `cargo test` reaches it.
+
+Every page with script loads the same main file, so `pnpm web-rs:client` fails when it is over 240 KB compressed. What
+only some pages need, or only some readers open, is fetched when it is wanted: `crates/ui/src/browser/lazy.rs` names
+each such part, and the build moves it, and all that nothing else uses, into a file of its own.
+
 - `pnpm web-rs:client` builds `web-rs/client/`: one JavaScript and one WebAssembly file, named by their content.
 - An island draws the same thing on both sides the first time. What only the browser knows (storage, the window's size,
   the answer to a request) goes into a signal afterwards. Code for the browser alone is in `crates/ui/src/browser/`,
   built with the `hydrate` feature, and the server's with `ssr`.
 - A page in another language carries the words its islands use, and no others, in `#rmh-words`. `crates/ui/build.rs`
-  collects the keys from `src/islands/`, so keep keys literal there.
+  collects the keys from `src/islands/`, `src/browser/` and `src/calc/`, so keep keys literal there.
 
 ## What the build hands over
 
@@ -57,7 +75,8 @@ React.
 ## Move a page
 
 1. `node scripts/web-rs/tsx-to-leptos.mjs <file.tsx>` writes a first draft. Finish it by hand.
-2. Add it to `PAGES`, and its namespace to `namespaces.json`.
+2. Add it to `PAGES`, and its namespace to `namespaces.json`. `pages/news.rs` is an example with data, tabs, a search
+   and a head of its own.
 3. New icons: write `Icon::Name`, then `pnpm web-rs:icons`.
 4. Run `cargo fmt`, `cargo clippy --all-targets`, `cargo clippy -p site-client --target wasm32-unknown-unknown` and
    `cargo test` in `web-rs/`, and `pnpm test scripts/web-rs/__tests__/web-rs.test.ts`.
@@ -75,8 +94,9 @@ NITRO_PRESET=node-cluster pnpm build:frontend && pnpm web-rs:build && pnpm web-r
 WEB_RS_BIN=web-rs/target/release/rmh-web NODE_ENV=production node server/web-cluster.mjs
 ```
 
-`pnpm web-rs:client` needs `wasm-bindgen` (`cargo install wasm-bindgen-cli`, at the version in `web-rs/Cargo.lock`) and
-`wasm-opt` (binaryen).
+`pnpm web-rs:client` needs `wasm-bindgen` (`cargo install wasm-bindgen-cli`, at the version in `web-rs/Cargo.lock`),
+`wasm-split-cli` (`cargo install wasm_split_cli_support --version 0.2.5 --features build-binary`) and `wasm-opt`
+(binaryen).
 
 `WEB_RS=0` turns Rust off: the workers answer on the port themselves and React draws every page. It is also the way back
 in production: set it in the environment file and deploy again.

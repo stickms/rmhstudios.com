@@ -1,8 +1,10 @@
 //! The frame every site page sits in (`components/shell/`): the phone's bar, the sidebar, the page, the margin and the
-//! globe. This is its form in a page that loads no script, for a signed-out reader: every control in it is a link, and
-//! nothing is drawn that would need script to work.
+//! globe. On a page that loads no script (`viewer::scripted`) every control in it is a link, and nothing is drawn
+//! that would need script to work.
 
 mod bar;
+pub mod cookie;
+mod fab;
 mod globe;
 mod margin;
 mod sidebar;
@@ -10,11 +12,12 @@ mod sidebar;
 use leptos::prelude::*;
 
 use crate::i18n::use_t;
+use crate::viewer::{scripted, use_user};
 
 #[component]
 pub fn SiteShell(children: Children) -> impl IntoView {
     view! {
-        <div class="vibe-app site-shell">
+        <div class="vibe-app site-shell" data-member=use_user().map(|user| user.id)>
             <a href="#main-content" class="site-skip">
                 {use_t("common").s("skipToContent", "Skip to content")}
             </a>
@@ -27,6 +30,9 @@ pub fn SiteShell(children: Children) -> impl IntoView {
                 <margin::MarginColumn />
                 <globe::GlobeNav />
             </div>
+            {scripted().then(|| view! { <fab::FabLane /> })}
+            // Its buttons are script's.
+            {scripted().then(|| view! { <cookie::CookieNotice /> })}
         </div>
     }
 }

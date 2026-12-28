@@ -11,6 +11,8 @@ use std::fmt::Display;
 #[cfg(not(feature = "hydrate"))]
 use leptos::prelude::*;
 
+use crate::dates::DayWords;
+
 /// The namespaces the ported pages read. `scripts/web-rs/bridge.ts` ships exactly these.
 pub const NAMESPACES_JSON: &str = include_str!("../namespaces.json");
 
@@ -21,6 +23,19 @@ static ISLAND_WORDS: &[(&str, &[&str])] = include!(concat!(env!("OUT_DIR"), "/is
 /// Languages with an address of their own (`/es/privacy`), in the order `lib/i18n/url-locale.ts` lists them.
 pub const URL_LOCALES: [&str; 8] = ["zh", "ar", "hi", "es", "fr", "pt", "ru", "ja"];
 
+/// Every page with an address per language (`lib/i18n/localized-paths.ts`), those React still draws included, because
+/// links to them carry the language too. Titles under `/games/` are in it as well: see {@link is_localized}.
+const LOCALIZED: [&str; 7] = ["/", "/games", "/library", "/privacy", "/terms", "/cookies", "/copyright"];
+
+pub fn is_localized(path: &str) -> bool {
+    LOCALIZED.contains(&path)
+}
+
+/// `/es/privacy`, and `/es` for the home page.
+pub fn with_locale(code: &str, path: &str) -> String {
+    if path == "/" { format!("/{code}") } else { format!("/{code}{path}") }
+}
+
 pub type Catalog = HashMap<String, HashMap<String, String>>;
 
 /// The language a page is drawn in.
@@ -28,13 +43,22 @@ pub type Catalog = HashMap<String, HashMap<String, String>>;
 pub struct Locale {
     pub code: &'static str,
     catalog: Option<&'static Catalog>,
+    days: Option<&'static DayWords>,
 }
 
 impl Locale {
-    pub const ENGLISH: Locale = Locale { code: "en", catalog: None };
+    pub const ENGLISH: Locale = Locale { code: "en", catalog: None, days: None };
 
     pub fn new(code: &'static str, catalog: &'static Catalog) -> Self {
-        Self { code, catalog: Some(catalog) }
+        Self { code, catalog: Some(catalog), days: None }
+    }
+
+    pub fn with_days(self, days: Option<&'static DayWords>) -> Self {
+        Self { days, ..self }
+    }
+
+    pub fn days(self) -> Option<&'static DayWords> {
+        self.days
     }
 
     /// The page's language: what the server was asked to draw, or in the browser what the page says it was drawn in.

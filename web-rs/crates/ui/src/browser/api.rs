@@ -32,6 +32,15 @@ impl fmt::Display for ApiError {
     }
 }
 
+/// Sends a report that outlives the page. Nothing is heard back.
+pub fn beacon(path: &str, body: &js_sys::Object) {
+    let Ok(text) = js_sys::JSON::stringify(body) else { return };
+    let json = web_sys::BlobPropertyBag::new();
+    json.set_type("application/json");
+    let Ok(blob) = web_sys::Blob::new_with_str_sequence_and_options(&js_sys::Array::of1(&text), &json) else { return };
+    let _ = window().navigator().send_beacon_with_opt_blob(path, Some(&blob));
+}
+
 /// `GET`, asked once more if the first try got no answer or a server error.
 pub async fn get<T: DeserializeOwned>(path: &str) -> Result<T, ApiError> {
     match call("GET", path, None).await {

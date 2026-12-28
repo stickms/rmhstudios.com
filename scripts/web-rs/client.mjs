@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Builds what the browser runs from the Rust pages (web-rs/crates/client): one JavaScript file and one WebAssembly file
- * with a hash of their content in the name, their brotli forms, and `entry.json`, which names them for the server.
+ * Builds what the browser runs from the Rust pages (web-rs/crates/client): one JavaScript file, one WebAssembly file,
+ * the WebAssembly fetched only when it is wanted (`ui/src/browser/lazy.rs`), their brotli
+ * forms, and `entry.json`, which names them for the server.
  *
  *   pnpm web-rs:client [<output folder>]        # web-rs/client
  *
@@ -10,7 +11,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
@@ -18,6 +19,8 @@ import { brotliCompressSync, constants } from 'node:zlib';
 const ROOT = join(import.meta.dirname, '../..');
 const WORKSPACE = join(ROOT, 'web-rs');
 const TARGET = 'wasm32-unknown-unknown';
+/** Every page with script loads the main file and the script. React's own core, which this stands in for, is about 300 KB. */
+const MOST_KB = 240;
 /** Where Cargo builds. */
 const BUILT = process.env.CARGO_TARGET_DIR ?? join(WORKSPACE, 'target');
 const out = resolve(process.argv[2] ?? join(WORKSPACE, 'client'));
@@ -40,15 +43,25 @@ const visit = (node) => {
   if (children) above.pop();
 };
 visit(document.body);
+attach();
 `;
 
+// The splitter moves functions between files, and needs to know every place that names one.
+process.env.RUSTFLAGS = `${process.env.RUSTFLAGS ?? ''} -Clink-args=--emit-relocs`.trim();
 run('cargo', ['build', '--locked', '--profile', 'browser', '--target', TARGET, '-p', 'site-client']);
 const work = mkdtempSync(join(tmpdir(), 'web-rs-client-'));
 try {
   const built = join(BUILT, TARGET, 'browser/site_client.wasm');
-  run('wasm-bindgen', ['--target', 'web', '--no-typescript', '--out-dir', work, '--out-name', 'site', built]);
-  let wasm = join(work, 'site_bg.wasm');
-  try {
+  // No merging of small parts: which are worth a request is decided in lazy.rs.
+  run('wasm-split-cli', ['--cost-model', 'none', '--out-name', 'site', built, work]);
+  const cut = readdirSync(work).filter((file) => file.endsWith('.wasm') && file !== 'site.wasm');
+  const main = join(work, 'site.wasm');
+  // The parts share the main file's table of functions, which wasm-bindgen drops unless told.
+  const how = ['--target', 'web', '--no-typescript', '--keep-lld-exports'];
+  run('wasm-bindgen', [...how, '--out-dir', work, '--out-name', 'site', main]);
+  /** The bytes of a WebAssembly file, as small as they get. */
+  const smallest = (file) => {
+    const [from, to] = [join(work, file), join(work, `small-${file}`)];
     const features = [
       'bulk-memory',
       'multivalue',
@@ -57,19 +70,24 @@ try {
       'reference-types',
       'sign-ext',
     ];
-    run('wasm-opt', ['-Oz', ...features.map((f) => `--enable-${f}`), wasm, '-o', join(work, 'small.wasm')]);
-    wasm = join(work, 'small.wasm');
-  } catch (error) {
-    if (error.code !== 'ENOENT' || process.env.CI || process.env.WEB_RS_STRICT) throw error;
-    console.warn('[web-rs] no wasm-opt here: the file is larger than the one that ships');
-  }
+    try {
+      run('wasm-opt', ['-Oz', ...features.map((f) => `--enable-${f}`), from, '-o', to]);
+      return readFileSync(to);
+    } catch (error) {
+      if (error.code !== 'ENOENT' || process.env.CI || process.env.WEB_RS_STRICT) throw error;
+      console.warn('[web-rs] no wasm-opt here: the file is larger than the one that ships');
+      return readFileSync(from);
+    }
+  };
 
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  const write = (extension, content) => {
+  let total = 0;
+  const write = (extension, content, stem = 'site') => {
     const hash = createHash('sha256').update(content).digest('base64url').slice(0, 10);
-    const name = `site-${hash}.${extension}`;
+    const name = `${stem}-${hash}.${extension}`;
     const small = brotliCompressSync(content, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } });
+    if (stem === 'site') total += small.length / 1024;
     writeFileSync(join(out, name), content);
     writeFileSync(join(out, `${name}.br`), small);
     console.log(
@@ -77,13 +95,31 @@ try {
     );
     return name;
   };
-  const wasmName = write('wasm', readFileSync(wasm));
-  const glue = readFileSync(join(work, 'site.js'), 'utf8');
+  const wasmName = write('wasm', smallest('site_bg.wasm'));
+  // The splitter's loaders are a module of their own, which the glue imports and which imports the glue. They go in the
+  // glue's file, as the object the import would have been.
+  let loaders = readFileSync(join(work, '__wasm_split.js'), 'utf8').replace(/^import .*$/m, '');
+  for (const file of cut) {
+    const stem = file.replace(/^split_|\.wasm$/g, '');
+    loaders = loaders.replaceAll(`"./${file}"`, JSON.stringify(`./${write('wasm', smallest(file), stem)}`));
+  }
+  const load = [...loaders.matchAll(/^export const (\w+)/gm)].map(([, name]) => name);
+  loaders = loaders.replace(/^export const /gm, 'const ');
+  const imported = /^import \* as (\w+) from ".\/__wasm_split.js"$/gm;
+  let first;
+  const glue = readFileSync(join(work, 'site.js'), 'utf8').replace(imported, (_, name) => {
+    if (first) return `const ${name} = ${first};`;
+    first = name;
+    return `const ${name} = (() => {\n${loaders}\nreturn { ${load.join(', ')} };\n})();`;
+  });
+  if (cut.length && !first) throw new Error('wasm-bindgen no longer imports the loaders as it did');
   const islands = [...glue.matchAll(/^export function (\w+_\d+)\(el\)/gm)].map(([, name]) => name);
   if (!islands.length) throw new Error('wasm-bindgen exported no island');
   const start = START.replace('WASM', JSON.stringify(wasmName)).replace('ISLANDS', islands.join(', '));
   const js = write('js', Buffer.from(glue + start));
-  writeFileSync(join(out, 'entry.json'), JSON.stringify({ js, wasm: wasmName }));
+  const parts = readdirSync(out).filter((file) => file.endsWith('.wasm') && file !== wasmName);
+  if (total > MOST_KB) throw new Error(`the browser's part is ${total.toFixed(0)} KB compressed, over ${MOST_KB} KB`);
+  writeFileSync(join(out, 'entry.json'), JSON.stringify({ js, wasm: wasmName, parts }));
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

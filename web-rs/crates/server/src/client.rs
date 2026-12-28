@@ -19,6 +19,9 @@ pub const BASE: &str = "/assets/rs/";
 pub struct Entry {
     pub js: String,
     pub wasm: String,
+    /// More WebAssembly, which the script asks for by itself.
+    #[serde(default)]
+    pub parts: Vec<String>,
 }
 
 pub struct Client {
@@ -40,7 +43,10 @@ impl Client {
         };
         let entry: Entry = serde_json::from_slice(&read("entry.json")?).map_err(|e| format!("entry.json: {e}"))?;
         let mut files = HashMap::new();
-        for (name, kind) in [(&entry.js, "text/javascript; charset=utf-8"), (&entry.wasm, "application/wasm")] {
+        let parts = entry.parts.iter().map(|name| (name, "application/wasm"));
+        for (name, kind) in
+            [(&entry.js, "text/javascript; charset=utf-8"), (&entry.wasm, "application/wasm")].into_iter().chain(parts)
+        {
             files.insert(name.clone(), File { kind, plain: read(name)?, brotli: read(&format!("{name}.br")).ok() });
         }
         Ok(Self { entry, files })

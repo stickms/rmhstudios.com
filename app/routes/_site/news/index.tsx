@@ -9,10 +9,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { objectInput } from '@/lib/route/server-fn-input';
-import { getNewsFront, NEWS_PAGE_SIZE } from '@/lib/news';
 import { isNewsCategory, type NewsCategory } from '@/lib/news-wire/categories';
-import { NEWS_FRONT_TAG } from '@/lib/news-wire/sources';
-import { cached } from '@/lib/cached.server';
+import { loadNewsFront } from '@/lib/news-wire/front.server';
 import { NewsFront } from '@/components/news/NewsFront';
 import { buildCanonical, buildMeta, SITE_URL } from '@/lib/seo';
 
@@ -34,17 +32,7 @@ function parseNewsSearch(search: Record<string, unknown>): NewsSearch {
 
 const fetchFront = createServerFn({ method: 'GET' })
   .validator((input: NewsSearch) => parseNewsSearch(objectInput(input)))
-  .handler(async ({ data }) => {
-    const query = { category: data.category, q: data.q, page: data.page ?? 1 };
-    // The unsearched views are the same for every reader and change once per ingest, which drops the tag. A search
-    // goes straight to the replica: its keys are unbounded and each is read once.
-    const result = query.q
-      ? await getNewsFront(query)
-      : await cached(`news:front:${query.category ?? 'all'}:${query.page}`, 60_000, () => getNewsFront(query), {
-          tags: [NEWS_FRONT_TAG],
-        });
-    return { ...result, page: query.page, pageSize: NEWS_PAGE_SIZE };
-  });
+  .handler(({ data }) => loadNewsFront(data));
 
 export const Route = createFileRoute('/_site/news/')({
   validateSearch: parseNewsSearch,

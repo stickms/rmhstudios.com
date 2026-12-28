@@ -1,18 +1,49 @@
 use leptos::prelude::*;
 
-use super::bar::{SearchLink, SignInLink};
+use super::bar::{Account, SearchLink};
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
+use crate::islands::{InboxBadge, StemMore};
 use crate::link::{Link, current_path, link_state, localized};
-use crate::nav::{Place, SIDEBAR_GROUPS, Section, place_by_id};
+use crate::nav::{Group, Place, Section, stem_groups};
+use crate::viewer::{scripted, use_viewer};
 
 /// The desktop's column of places, in groups, with the room the globe sits in at its foot.
 #[component]
 pub fn Sidebar() -> impl IntoView {
     let t = use_t("feed");
-    let [lead, others @ ..] = SIDEBAR_GROUPS;
-    let rows = |ids: &'static [&'static str]| {
-        ids.iter().filter_map(|id| place_by_id(id)).map(|place| view! { <PlaceRow place=place /> }).collect_view()
+    let mut groups = use_viewer().with_value(|viewer| {
+        let none = Default::default();
+        stem_groups(
+            viewer.layout.as_ref().map_or(&none, |layout| &layout.sidebar),
+            viewer.user.is_some(),
+            viewer.user.as_ref().is_some_and(|user| user.is_admin),
+            viewer.risk_hidden,
+        )
+    });
+    let member = use_viewer().with_value(|viewer| viewer.user.is_some());
+    let lead = (!groups.is_empty()).then(|| groups.remove(0));
+    let (others, alone) = (!groups.is_empty(), groups.is_empty());
+    // A group's head is a row of its own, so its hairline stays while any of its places do.
+    let rows = move |group: Group, broken: bool| {
+        let head = (broken || !group.name.is_empty()).then(|| {
+            let named = (!group.name.is_empty()).then_some(group.name);
+            let unnamed = named.is_none().then_some("true");
+            view! {
+                <li class="site-sidebar__group" data-break=broken.then_some("") aria-hidden=unnamed>
+                    {named
+                        .map(|name| {
+                            view! {
+                                <span class="site-sidebar__group-name" dir="auto">
+                                    {name}
+                                </span>
+                            }
+                        })}
+                </li>
+            }
+        });
+        let places = group.places.into_iter().map(|place| view! { <PlaceRow place=place member=member /> });
+        (head, places.collect_view())
     };
     view! {
         <aside class="site-sidebar">
@@ -25,24 +56,29 @@ pub fn Sidebar() -> impl IntoView {
                     </Link>
                     <div class="site-sidebar__tools">
                         <SearchLink />
-                        <SignInLink />
+                        <Account />
                     </div>
                 </div>
-                <nav class="site-sidebar__sections" aria-label=t.s("shell-sections-label", "Sections")>
-                    <ul class="site-sidebar__list">{rows(lead)}</ul>
-                </nav>
-                <nav class="site-sidebar__more" aria-label=t.s("shell-sections-more", "More places")>
-                    <ul class="site-sidebar__list">
-                        {others
-                            .map(|ids| {
-                                view! {
-                                    <li class="site-sidebar__group" data-break="" aria-hidden="true"></li>
-                                    {rows(ids)}
-                                }
-                            })
-                            .collect_view()} <MorePlaces />
-                    </ul>
-                </nav>
+                {lead
+                    .map(|group| {
+                        view! {
+                            <nav class="site-sidebar__sections" aria-label=t.s("shell-sections-label", "Sections")>
+                                <ul class="site-sidebar__list">
+                                    {rows(group, false)} {alone.then(|| view! { <MorePlaces /> })}
+                                </ul>
+                            </nav>
+                        }
+                    })}
+                {others
+                    .then(|| {
+                        view! {
+                            <nav class="site-sidebar__more" aria-label=t.s("shell-sections-more", "More places")>
+                                <ul class="site-sidebar__list">
+                                    {groups.into_iter().map(|group| rows(group, true)).collect_view()} <MorePlaces />
+                                </ul>
+                            </nav>
+                        }
+                    })}
                 <div class="site-sidebar__globe-space" aria-hidden="true"></div>
             </div>
         </aside>
@@ -51,9 +87,9 @@ pub fn Sidebar() -> impl IntoView {
 
 /// A place: lit on its own pages, or, for one of the four words at the top, on its whole section's.
 #[component]
-fn PlaceRow(place: &'static Place) -> impl IntoView {
+fn PlaceRow(place: &'static Place, member: bool) -> impl IntoView {
     let t = use_t("feed");
-    let path = current_path();
+    let path = &*current_path();
     let current = match place.section() {
         Some(section) => Section::of(path) == Some(section),
         None => place.is_current(path),
@@ -64,12 +100,14 @@ fn PlaceRow(place: &'static Place) -> impl IntoView {
             <a class=class data-status=status href=localized(place.href) aria-current=current.then_some("page")>
                 {icon(place.icon, "")}
                 <span class="site-sidebar__label">{place.sidebar_word(t)}</span>
+                {(member && place.id == "/messages").then(|| view! { <InboxBadge class="site-sidebar__count".to_owned() /> })}
             </a>
         </li>
     }
 }
 
-/// The row that lists what a short window has no room for. Script fills it, so here it only holds its (hidden) place.
+/// The row that lists what a short window has no room for. With script it has its menu; without, it only holds its
+/// (hidden) place.
 #[component]
 fn MorePlaces() -> impl IntoView {
     view! {
@@ -86,6 +124,7 @@ fn MorePlaces() -> impl IntoView {
                 {icon(Icon::Ellipsis, "")}
                 <span class="site-sidebar__label">{use_t("feed").s("shell-more-places", "More")}</span>
             </button>
+            {scripted().then(|| view! { <StemMore /> })}
         </li>
     }
 }

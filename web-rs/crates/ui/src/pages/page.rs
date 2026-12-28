@@ -1,0 +1,144 @@
+//! What a page is: its address, what it asks the app for, what its head says and how it is drawn.
+
+use std::sync::Arc;
+
+use leptos::prelude::*;
+use serde::de::DeserializeOwned;
+
+use crate::address::Address;
+
+pub struct Page {
+    /// `/news/:slug`: `:slug` is any one part.
+    pub path: &'static str,
+    /// The React route whose stylesheets it takes from the Vite build.
+    pub route: &'static str,
+    pub title: &'static str,
+    pub description: &'static str,
+    /// The start of its keys in the `seo` namespace, for a page with an address in every language.
+    pub seo: Option<&'static str>,
+    pub kept: Kept,
+    /// It loads the script for every reader, not only for a member: parts of it work in the browser.
+    pub script: bool,
+    /// The `GET`s of the site's own API whose answers it is drawn from, all sent at once with the reader's cookies.
+    pub asks: Option<fn(&Address) -> Vec<String>>,
+    /// None hands the page to React.
+    pub draw: fn(&Address, &Answers) -> Option<Drawn>,
+}
+
+/// Who else may get the document a signed-out reader got (`server/nitro/anon-html-cache.ts`). A page may only be
+/// `Shortly` or `Article` if it is the same for every one of them: its answers are then kept and reused too.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Kept {
+    No,
+    Shortly,
+    /// It changes when it is published again, not with time.
+    Article,
+}
+
+/// What most pages are.
+pub const PAGE: Page = Page {
+    path: "",
+    route: "",
+    title: "",
+    description: "",
+    seo: None,
+    kept: Kept::No,
+    script: false,
+    asks: None,
+    draw: |_, _| None,
+};
+
+/// A page as drawn. `head` is only for a page whose head depends on what it was drawn from.
+pub struct Drawn {
+    pub view: AnyView,
+    pub head: Option<Head>,
+    pub status: u16,
+}
+
+/// The whole page is `view`, and its head is what [`Page`] says.
+pub fn drawn(view: impl IntoView + 'static) -> Option<Drawn> {
+    Some(Drawn { view: view.into_any(), head: None, status: 200 })
+}
+
+impl Drawn {
+    pub fn with_head(self, head: Head) -> Self {
+        Self { head: Some(head), ..self }
+    }
+
+    pub fn with_status(self, status: u16) -> Self {
+        Self { status, ..self }
+    }
+}
+
+/// What a page's head says (`buildMeta` in `lib/seo.ts`).
+#[derive(Clone, Default)]
+pub struct Head {
+    pub title: String,
+    pub description: String,
+    /// Its canonical address, from the slash on.
+    pub path: String,
+    /// `og:type`. Empty is `website`.
+    pub kind: &'static str,
+    /// Its share picture, when it is not the card drawn from the page.
+    pub image: Option<Image>,
+    /// `noindex, follow`: search engines keep it out.
+    pub hidden: bool,
+    /// The large picture at its top, from another site: fetched with the page.
+    pub picture: Option<String>,
+    /// Its feed: title and path.
+    pub feed: Option<(&'static str, &'static str)>,
+    /// schema.org nodes as JSON.
+    pub json_ld: Vec<serde_json::Value>,
+}
+
+#[derive(Clone)]
+pub struct Image {
+    /// A path on the site or a whole address.
+    pub url: String,
+    pub size: Option<(u32, u32)>,
+    /// What it shows, when that is not the page's title.
+    pub alt: Option<String>,
+}
+
+/// What the app answered, in the order the page asked.
+#[derive(Default)]
+pub struct Answers(pub Vec<Answer>);
+
+#[derive(Clone)]
+pub struct Answer {
+    pub status: u16,
+    pub body: Arc<[u8]>,
+}
+
+pub enum Said<T> {
+    Found(T),
+    /// The app says there is no such thing.
+    Missing,
+}
+
+impl Answers {
+    /// The answer to the ask at `index`. None when the app failed or said something else than expected; `?` then leaves
+    /// the page to React, which has its own way to fail.
+    pub fn said<T: DeserializeOwned>(&self, index: usize) -> Option<Said<T>> {
+        let answer = self.0.get(index)?;
+        match answer.status {
+            200..300 => match serde_json::from_slice(&answer.body) {
+                Ok(value) => Some(Said::Found(value)),
+                Err(error) => {
+                    eprintln!("[rmh-web] answer {index} is not what the page expects: {error}");
+                    None
+                }
+            },
+            404 | 410 => Some(Said::Missing),
+            _ => None,
+        }
+    }
+
+    /// [`Self::said`], for what is always there.
+    pub fn found<T: DeserializeOwned>(&self, index: usize) -> Option<T> {
+        match self.said(index)? {
+            Said::Found(value) => Some(value),
+            Said::Missing => None,
+        }
+    }
+}

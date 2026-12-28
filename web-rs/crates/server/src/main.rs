@@ -8,6 +8,7 @@
 //! WEB_RS_MEMBERS  1 to draw pages for signed-in readers too. Off until the whole shell has moved: until then theirs
 //!                 come from React
 
+mod asks;
 mod bridge;
 mod client;
 mod document;
@@ -28,13 +29,14 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 use hyper_util::server::graceful::GracefulShutdown;
-use site_ui::Page;
+use site_ui::pages::Kept;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 
+use asks::Asks;
 use bridge::Bridge;
 use client::Client;
-use document::Documents;
+use document::{Asked, Documents};
 use proxy::Upstream;
 use visitor::Visitor;
 
@@ -50,7 +52,8 @@ struct Site {
     documents: Documents,
     client: Option<Client>,
     members: bool,
-    app: Upstream,
+    app: Arc<Upstream>,
+    asks: Asks,
 }
 
 impl Site {
@@ -70,39 +73,42 @@ impl Site {
             let missing = || text(StatusCode::NOT_FOUND, "Not found");
             return Some(self.client.as_ref().and_then(|c| c.answer(name, request.headers())).unwrap_or_else(missing));
         }
-        let (page, address) = site_ui::find(request.uri().path())?;
-        self.page(request, page, address).await
-    }
-
-    async fn page(
-        &self,
-        request: &Request<Incoming>,
-        page: &'static Page,
-        address: Option<&'static str>,
-    ) -> Option<Response<Body>> {
-        let started = Instant::now();
         let visitor = Visitor::of(request.headers());
         if visitor.session && !self.members {
             return None;
         }
-        let language = address.unwrap_or_else(|| visitor.language());
+        let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
+        // A page that loads no script is the same either way.
+        let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
+        let language = named.unwrap_or_else(|| visitor.language());
+        self.page(request, Asked { page, address, language, named, has_css }, &visitor).await
+    }
+
+    async fn page(&self, request: &Request<Incoming>, asked: Asked, visitor: &Visitor<'_>) -> Option<Response<Body>> {
+        let started = Instant::now();
+        let personal = visitor.session || visitor.fonts;
         let mut response = Response::new(Either::Left(Full::default()));
-        let cache = if visitor.session || visitor.fonts {
-            let viewer = self.app.viewer(request.headers()).await?;
-            let document = self.documents.personal(page, language, address, viewer)?;
+        let cache =
+            if personal { document::PERSONAL } else { document::cache_control(asked.page, visitor, asked.named) };
+        if personal || asked.page.asks.is_some() {
+            let asks = asked.page.asks.map(|asks| asks(&asked.address)).unwrap_or_default();
+            let shared = !visitor.session && asked.page.kept != Kept::No;
+            let viewer =
+                async { if personal { self.app.viewer(request.headers()).await.map(Some) } else { Some(None) } };
+            let (viewer, answers) = tokio::join!(viewer, self.asks.answers(&asks, request.headers(), shared));
+            let document = self.documents.draw(&asked, &answers?, viewer?)?;
+            *response.status_mut() = document.status;
             *response.headers_mut() = document.headers;
             *response.body_mut() = Either::Left(Full::new(document.html));
-            document::PERSONAL
         } else {
-            let document = self.documents.get(page, language, address)?;
+            let document = self.documents.kept(&asked)?;
             *response.headers_mut() = document.headers.clone();
             if document::is_fresh(&document, request.headers()) {
                 *response.status_mut() = StatusCode::NOT_MODIFIED;
             } else {
                 *response.body_mut() = Either::Left(Full::new(document.html.clone()));
             }
-            document::cache_control(page, &visitor, address)
-        };
+        }
         let headers = response.headers_mut();
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
         let timing = format!("rust, total;dur={:.3}", started.elapsed().as_secs_f64() * 1000.0);
@@ -183,15 +189,17 @@ async fn run() -> Result<(), Box<dyn Error>> {
     let build = std::env::var_os("WEB_RS_BUILD").map_or_else(|| ".output/server/web-rs.json".into(), PathBuf::from);
     let client = std::env::var_os("WEB_RS_CLIENT").map_or_else(|| "web-rs/client".into(), PathBuf::from);
     let client = Client::load(&client)?;
+    let app = Arc::new(Upstream::new(format!("127.0.0.1:{app}").parse()?));
     let site = Site {
         documents: Documents::new(Bridge::load(&build)?, Some(client.entry.clone())),
         client: Some(client),
         members: std::env::var("WEB_RS_MEMBERS").is_ok_and(|on| on == "1"),
-        app: Upstream::new(format!("127.0.0.1:{app}").parse()?),
+        asks: Asks::new(app.clone()),
+        app,
     };
     let (mut term, mut int) = (signal(SignalKind::terminate())?, signal(SignalKind::interrupt())?);
     let listener = listen(own).await?;
-    println!("[rmh-web] listening on {own}, in front of {app}");
+    println!("[rmh-web] listening on {own}");
     serve(listener, Arc::new(site), async {
         tokio::select! { _ = term.recv() => {}, _ = int.recv() => {} }
     })

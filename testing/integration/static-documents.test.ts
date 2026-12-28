@@ -75,7 +75,9 @@ describe('static documents', () => {
   it('an ordinary page under the site shell keeps its normal shell: the cookie banner, and the globe link in <noscript>', async () => {
     const h = await html('/news');
     expect(h).toContain('data-floating="cookie"');
-    expect(h).toMatch(/<noscript><a class="globe-nav__fallback" href="\/sections">/);
+    const link = /<noscript><a ([^>]*)>/.exec(h)?.[1];
+    expect(link).toContain('class="globe-nav__fallback"');
+    expect(link).toContain('href="/sections"');
     expect(h).toContain('fab-lane');
   });
 });

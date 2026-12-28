@@ -73,14 +73,9 @@ describe('the Rust pages', () => {
   it('give each page the title and description of its translated copy', () => {
     const seo = catalog('seo');
     const pages = sources.find(({ file }) => file === 'pages/mod.rs')!.code;
-    const entries = [
-      ...pages.matchAll(
-        new RegExp(
-          `title: (${STRING}),\\s*description:\\s*(${STRING}),[\\s\\S]*?seo: (?:Some\\("([\\w-]+)"\\)|None)`,
-          'g',
-        ),
-      ),
-    ];
+    const entries = [...pages.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)].map(([, page]) =>
+      new RegExp(`title: (${STRING}),\\s*description:\\s*(${STRING}),(?:\\s*seo: Some\\("([\\w-]+)"\\))?`).exec(page!)!,
+    );
     expect(entries.length).toBeGreaterThanOrEqual(6);
     for (const [, title, description, name] of entries) {
       if (!name) continue;
@@ -102,7 +97,7 @@ describe('the Rust pages', () => {
     expect(list('i18n.rs', 'URL_LOCALES')).toEqual([...URL_LOCALES]);
     expect(LOCALES).toHaveLength(URL_LOCALES.length + 1);
     // A game's own page is one too. Nothing drawn by Rust links to one yet.
-    expect(list('pages/mod.rs', 'LOCALIZED').sort()).toEqual(
+    expect(list('i18n.rs', 'LOCALIZED').sort()).toEqual(
       localizedPaths()
         .filter((p) => !p.startsWith('/games/'))
         .sort(),

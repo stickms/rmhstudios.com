@@ -49,16 +49,38 @@ ${icons.map((i) => `    ${i.name},`).join('\n')}
 
 impl Icon {
     /// The class names lucide gives the icon, and its shapes.
-    const fn data(self) -> (&'static str, &'static str) {
+    pub const fn data(self) -> (&'static str, &'static str) {
         match self {
 ${icons.map((i) => `            Icon::${i.name} => (\n                r#"${i.className}"#,\n                r#"${i.body}"#,\n            ),`).join('\n')}
         }
     }
 }
 
-/// The icon as lucide-react draws it, hidden from a screen reader.
-pub fn icon(icon: Icon, class: &'static str) -> impl IntoView {
+/// The same as text, for html built in the browser. \`class\` must be safe inside quotes.
+#[cfg(feature = "hydrate")]
+pub fn markup(icon: Icon, class: &str) -> String {
     let (name, body) = icon.data();
+    let space = if class.is_empty() { "" } else { " " };
+    [
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class=""#,
+        name,
+        space,
+        class,
+        r#"" aria-hidden="true">"#,
+        body,
+        "</svg>",
+    ]
+    .concat()
+}
+
+/// The icon as lucide-react draws it, hidden from a screen reader.
+pub fn icon(icon: Icon, class: &str) -> impl IntoView + use<> {
+    let (name, body) = icon.data();
+    svg(name, body.to_owned(), class)
+}
+
+/// An icon from its classes and shapes, for one whose name travels as text.
+pub fn svg(name: &str, body: String, class: &str) -> impl IntoView + use<> {
     let class = if class.is_empty() { name.to_owned() } else { format!("{name} {class}") };
     view! {
         <svg

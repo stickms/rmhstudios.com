@@ -3,36 +3,58 @@ use leptos::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
+    AlertTriangle,
     ArrowLeft,
     ArrowUp,
+    ArrowUpRight,
+    BookOpen,
+    Check,
     ChevronLeft,
     ChevronRight,
+    Circle,
+    CircleCheck,
     Clock,
     Compass,
+    Cookie,
     Ellipsis,
     FileText,
     Gamepad2,
+    Gift,
+    Globe,
     Home,
     Inbox,
     LayoutGrid,
     Library,
+    Loader2,
     LogIn,
+    LogOut,
     Newspaper,
+    PenLine,
     Rocket,
     Search,
     Settings,
     ShieldCheck,
     ShoppingBag,
+    Sparkles,
     Terminal,
     TrendingUp,
+    User,
+    UserCircle,
     Users,
+    Wallet,
     Wand2,
+    Wrench,
+    X,
 }
 
 impl Icon {
     /// The class names lucide gives the icon, and its shapes.
-    const fn data(self) -> (&'static str, &'static str) {
+    pub const fn data(self) -> (&'static str, &'static str) {
         match self {
+            Icon::AlertTriangle => (
+                r#"lucide lucide-triangle-exclamation-point lucide-alert-triangle lucide-triangle-alert"#,
+                r#"<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>"#,
+            ),
             Icon::ArrowLeft => (
                 r#"lucide lucide-arrow-left"#,
                 r#"<path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path>"#,
@@ -40,6 +62,18 @@ impl Icon {
             Icon::ArrowUp => (
                 r#"lucide lucide-arrow-up"#,
                 r#"<path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path>"#,
+            ),
+            Icon::ArrowUpRight => (
+                r#"lucide lucide-arrow-up-right"#,
+                r#"<path d="M7 7h10v10"></path><path d="M7 17 17 7"></path>"#,
+            ),
+            Icon::BookOpen => (
+                r#"lucide lucide-book-open"#,
+                r#"<path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"></path>"#,
+            ),
+            Icon::Check => (
+                r#"lucide lucide-check"#,
+                r#"<path d="M20 6 9 17l-5-5"></path>"#,
             ),
             Icon::ChevronLeft => (
                 r#"lucide lucide-chevron-left"#,
@@ -49,6 +83,14 @@ impl Icon {
                 r#"lucide lucide-chevron-right"#,
                 r#"<path d="m9 18 6-6-6-6"></path>"#,
             ),
+            Icon::Circle => (
+                r#"lucide lucide-circle"#,
+                r#"<circle cx="12" cy="12" r="10"></circle>"#,
+            ),
+            Icon::CircleCheck => (
+                r#"lucide lucide-circle-check lucide-check-circle-2"#,
+                r#"<circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path>"#,
+            ),
             Icon::Clock => (
                 r#"lucide lucide-clock"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path>"#,
@@ -56,6 +98,10 @@ impl Icon {
             Icon::Compass => (
                 r#"lucide lucide-compass"#,
                 r#"<circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path>"#,
+            ),
+            Icon::Cookie => (
+                r#"lucide lucide-cookie"#,
+                r#"<path d="M11 17h.01"></path><path d="M11.496 2c.324-.016.558.292.529.615a4 4 0 0 0 4.235 4.368.713.713 0 0 1 .758.757 4 4 0 0 0 4.366 4.237c.323-.03.63.204.614.527a10 10 0 0 1-2.915 6.566A1 1 0 1 1 4.93 4.918 10 10 0 0 1 11.496 2"></path><path d="M12 12h.01"></path><path d="M16 16h.01"></path><path d="M16 3h.01"></path><path d="M21 4h.01"></path><path d="M21 8h.01"></path><path d="M7 14h.01"></path><path d="M9 8h.01"></path>"#,
             ),
             Icon::Ellipsis => (
                 r#"lucide lucide-ellipsis lucide-more-horizontal"#,
@@ -68,6 +114,14 @@ impl Icon {
             Icon::Gamepad2 => (
                 r#"lucide lucide-gamepad-2"#,
                 r#"<line x1="6" x2="10" y1="11" y2="11"></line><line x1="8" x2="8" y1="9" y2="13"></line><line x1="15" x2="15.01" y1="12" y2="12"></line><line x1="18" x2="18.01" y1="10" y2="10"></line><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"></path>"#,
+            ),
+            Icon::Gift => (
+                r#"lucide lucide-gift"#,
+                r#"<path d="M12 7v14"></path><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"></path><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"></path><rect x="3" y="7" width="18" height="4" rx="1"></rect>"#,
+            ),
+            Icon::Globe => (
+                r#"lucide lucide-globe"#,
+                r#"<circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path>"#,
             ),
             Icon::Home => (
                 r#"lucide lucide-house lucide-home"#,
@@ -85,13 +139,25 @@ impl Icon {
                 r#"lucide lucide-library"#,
                 r#"<path d="m16 6 4 14"></path><path d="M12 6v14"></path><path d="M8 8v12"></path><path d="M4 4v16"></path>"#,
             ),
+            Icon::Loader2 => (
+                r#"lucide lucide-loader-circle lucide-loader-2"#,
+                r#"<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>"#,
+            ),
             Icon::LogIn => (
                 r#"lucide lucide-log-in"#,
                 r#"<path d="m10 17 5-5-5-5"></path><path d="M15 12H3"></path><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>"#,
             ),
+            Icon::LogOut => (
+                r#"lucide lucide-log-out"#,
+                r#"<path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>"#,
+            ),
             Icon::Newspaper => (
                 r#"lucide lucide-newspaper"#,
                 r#"<path d="M15 18h-5"></path><path d="M18 14h-8"></path><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"></path><rect width="8" height="4" x="10" y="6" rx="1"></rect>"#,
+            ),
+            Icon::PenLine => (
+                r#"lucide lucide-pen-line lucide-edit-3"#,
+                r#"<path d="M13 21h8"></path><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path>"#,
             ),
             Icon::Rocket => (
                 r#"lucide lucide-rocket"#,
@@ -113,6 +179,10 @@ impl Icon {
                 r#"lucide lucide-shopping-bag"#,
                 r#"<path d="M16 10a4 4 0 0 1-8 0"></path><path d="M3.103 6.034h17.794"></path><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"></path>"#,
             ),
+            Icon::Sparkles => (
+                r#"lucide lucide-sparkles lucide-stars"#,
+                r#"<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle>"#,
+            ),
             Icon::Terminal => (
                 r#"lucide lucide-terminal"#,
                 r#"<path d="M12 19h8"></path><path d="m4 17 6-6-6-6"></path>"#,
@@ -121,21 +191,63 @@ impl Icon {
                 r#"lucide lucide-trending-up"#,
                 r#"<path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path>"#,
             ),
+            Icon::User => (
+                r#"lucide lucide-user"#,
+                r#"<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>"#,
+            ),
+            Icon::UserCircle => (
+                r#"lucide lucide-circle-user lucide-user-circle"#,
+                r#"<circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="10" r="3"></circle><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"></path>"#,
+            ),
             Icon::Users => (
                 r#"lucide lucide-users"#,
                 r#"<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle>"#,
+            ),
+            Icon::Wallet => (
+                r#"lucide lucide-wallet"#,
+                r#"<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>"#,
             ),
             Icon::Wand2 => (
                 r#"lucide lucide-wand-sparkles lucide-wand-2"#,
                 r#"<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path>"#,
             ),
+            Icon::Wrench => (
+                r#"lucide lucide-wrench"#,
+                r#"<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"></path>"#,
+            ),
+            Icon::X => (
+                r#"lucide lucide-x"#,
+                r#"<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>"#,
+            ),
         }
     }
 }
 
-/// The icon as lucide-react draws it, hidden from a screen reader.
-pub fn icon(icon: Icon, class: &'static str) -> impl IntoView {
+/// The same as text, for html built in the browser. `class` must be safe inside quotes.
+#[cfg(feature = "hydrate")]
+pub fn markup(icon: Icon, class: &str) -> String {
     let (name, body) = icon.data();
+    let space = if class.is_empty() { "" } else { " " };
+    [
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class=""#,
+        name,
+        space,
+        class,
+        r#"" aria-hidden="true">"#,
+        body,
+        "</svg>",
+    ]
+    .concat()
+}
+
+/// The icon as lucide-react draws it, hidden from a screen reader.
+pub fn icon(icon: Icon, class: &str) -> impl IntoView + use<> {
+    let (name, body) = icon.data();
+    svg(name, body.to_owned(), class)
+}
+
+/// An icon from its classes and shapes, for one whose name travels as text.
+pub fn svg(name: &str, body: String, class: &str) -> impl IntoView + use<> {
     let class = if class.is_empty() { name.to_owned() } else { format!("{name} {class}") };
     view! {
         <svg

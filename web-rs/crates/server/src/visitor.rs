@@ -10,6 +10,8 @@ pub struct Visitor<'a> {
     /// They chose fonts of their own on this device.
     pub fonts: bool,
     pub data_saver: bool,
+    /// The stylesheets this browser says it holds: the whole cookie (`rmh-css=…`).
+    css: Option<&'a str>,
     /// The language they picked on the site (`rmh-lang`).
     chosen: Option<&'a str>,
     /// A cookie that changes the document: it must not be kept for anyone else.
@@ -34,6 +36,7 @@ impl<'a> Visitor<'a> {
             visitor.session |= ["session_token", "session_data"].iter().any(|name| value.contains(name));
             visitor.fonts |= value.contains("rmh-fonts=");
             visitor.private |= ["rmh-lang=", "rmh-css="].iter().any(|name| value.contains(name));
+            visitor.css = visitor.css.or(value.split(';').map(str::trim).find(|pair| pair.starts_with("rmh-css=")));
             for (name, value) in value.split(';').filter_map(|pair| pair.trim().split_once('=')) {
                 match (name, value.trim()) {
                     ("rmh-lang", code) => visitor.chosen = Some(code),
@@ -44,6 +47,11 @@ impl<'a> Visitor<'a> {
             }
         }
         visitor
+    }
+
+    /// Whether this browser holds the current stylesheets, whose cookie is `current`.
+    pub fn has_css(&self, current: &str) -> bool {
+        self.css == Some(current)
     }
 
     /// The language of a page whose address names none (`lib/i18n/resolve.ts`): the one they picked, else the first

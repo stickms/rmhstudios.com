@@ -3,6 +3,8 @@ import { apiRoute } from '@/lib/api/route.server';
 import { fontHeadLinks, PREPAINT_FONTS } from '@/lib/appearance/font-head';
 import { DEFAULT_FONTS, type FontSlot } from '@/lib/appearance/fonts';
 import { resolveRequestFonts } from '@/lib/appearance/fonts-request';
+import { isSelfExcluded } from '@/lib/economy/play-limits.server';
+import { orFallback, withTimeout } from '@/lib/errors/settle';
 import { buildPrepaintConfig, serializePrepaintConfig } from '@/lib/prepaint/config';
 import { viewerApi } from '@/lib/session/viewer.contract';
 import { loadViewer } from '@/lib/session/viewer.server';
@@ -17,12 +19,19 @@ const SLOTS: readonly FontSlot[] = ['main', 'reading', 'mono'];
 export const route = apiRoute('/api/viewer', {
   GET: implement(viewerApi, { auth: 'optional' }, async ({ request, session }) => {
     const cookie = request.headers.get('cookie');
-    const viewer = await loadViewer(session?.user, cookie);
+    const [viewer, riskHidden] = await Promise.all([
+      loadViewer(session?.user, cookie),
+      // A failed or slow lookup hides nothing, as in the browser (hooks/useRiskSurfacesHidden.ts).
+      session?.user
+        ? withTimeout(orFallback(isSelfExcluded(session.user.id), false, { source: 'viewer:self-exclusion' }), 400, false)
+        : false,
+    ]);
     const { choice } = resolveRequestFonts({ row: viewer.accountFonts, cookieHeader: cookie });
     const links = fontHeadLinks(choice);
     return {
       user: viewer.user,
       layout: viewer.layoutSeed,
+      riskHidden,
       prepaint: serializePrepaintConfig(buildPrepaintConfig({ seed: viewer.appearanceSeed, fonts: PREPAINT_FONTS })),
       fonts: {
         chosen: Object.fromEntries(

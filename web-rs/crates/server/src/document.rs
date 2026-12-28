@@ -8,13 +8,13 @@ use std::sync::{Arc, RwLock};
 use base64::Engine;
 use base64::prelude::BASE64_URL_SAFE_NO_PAD;
 use bytes::Bytes;
-use http::{HeaderMap, HeaderValue, header};
+use http::{HeaderMap, HeaderValue, StatusCode, header};
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use site_ui::Page;
 use site_ui::i18n::{Locale, URL_LOCALES};
-use site_ui::pages::with_locale;
+use site_ui::pages::{Answers, Body, Head, Kept, Reader, with_locale};
 use site_ui::viewer::Viewer;
+use site_ui::{Address, Page};
 use time::OffsetDateTime;
 
 use crate::bridge::Bridge;
@@ -27,63 +27,56 @@ const SITE: &str = "https://rmhstudios.com";
 pub struct Document {
     pub html: Bytes,
     pub headers: HeaderMap,
+    pub status: StatusCode,
     year: i32,
 }
 
-/// Every page drawn so far. A page is the same for each reader who gets it, so it is drawn once per language.
+/// Draws pages, and keeps those that are the same for every reader who gets them.
 pub struct Documents {
     bridge: &'static Bridge,
     client: Option<Entry>,
     drawn: RwLock<HashMap<Key, Arc<Document>>>,
 }
 
-type Key = (&'static str, &'static str, Option<&'static str>);
+type Key = (&'static str, &'static str, Option<&'static str>, bool);
+
+/// A page as asked for: where, in which language, and the language its address names.
+pub struct Asked {
+    pub page: &'static Page,
+    pub address: Address,
+    pub language: &'static str,
+    pub named: Option<&'static str>,
+    /// The browser holds the current stylesheets (`lib/critical-css/transform.ts`).
+    pub has_css: bool,
+}
 
 impl Documents {
     pub fn new(bridge: &'static Bridge, client: Option<Entry>) -> Self {
         Self { bridge, client, drawn: RwLock::default() }
     }
 
-    /// The page for one reader, never kept.
-    pub fn personal(
-        &self,
-        page: &'static Page,
-        language: &'static str,
-        address: Option<&'static str>,
-        viewer: ViewerPage,
-    ) -> Option<Document> {
-        self.draw(page, language, address, OffsetDateTime::now_utc().year(), Some(viewer))
+    /// The cookie of a browser that holds the current stylesheets.
+    pub fn css_cookie(&self) -> &str {
+        &self.bridge.css_cookie.value
     }
 
-    fn draw(
-        &self,
-        page: &'static Page,
-        language: &'static str,
-        address: Option<&'static str>,
-        year: i32,
-        viewer: Option<ViewerPage>,
-    ) -> Option<Document> {
-        let locale = self.bridge.locale(language);
-        catch_unwind(AssertUnwindSafe(|| draw(self.bridge, self.client.as_ref(), page, locale, address, year, viewer)))
-            .ok()
-    }
-
-    /// `address` is the language the address names, and `language` the one to draw in. None if drawing it panicked
-    /// (the message is on stderr), and then React draws it.
-    pub fn get(
-        &self,
-        page: &'static Page,
-        language: &'static str,
-        address: Option<&'static str>,
-    ) -> Option<Arc<Document>> {
+    /// The page from `answers`, for one reader if there is a `viewer`. None if it is React's to draw, or drawing it
+    /// panicked (the message is on stderr).
+    pub fn draw(&self, asked: &Asked, answers: &Answers, viewer: Option<ViewerPage>) -> Option<Document> {
         let year = OffsetDateTime::now_utc().year();
-        let key = (page.path, language, address);
+        catch_unwind(AssertUnwindSafe(|| draw(self.bridge, self.client.as_ref(), asked, answers, year, viewer))).ok()?
+    }
+
+    /// A page drawn from nothing but its own words, for everyone: drawn once per language and year.
+    pub fn kept(&self, asked: &Asked) -> Option<Arc<Document>> {
+        let year = OffsetDateTime::now_utc().year();
+        let key = (asked.page.path, asked.language, asked.named, asked.has_css);
         if let Some(document) = self.drawn.read().unwrap_or_else(|e| e.into_inner()).get(&key)
             && document.year == year
         {
             return Some(document.clone());
         }
-        let document = Arc::new(self.draw(page, language, address, year, None)?);
+        let document = Arc::new(self.draw(asked, &Answers::default(), None)?);
         self.drawn.write().unwrap_or_else(|e| e.into_inner()).insert(key, document.clone());
         Some(document)
     }
@@ -93,38 +86,45 @@ impl Documents {
 pub const PERSONAL: &str = "private, no-cache, max-age=0, must-revalidate";
 
 /// Who may keep a page, and for how long (`decideCacheControl` in `server/nitro/anon-html-cache.ts`).
-pub fn cache_control(page: &Page, visitor: &Visitor, address: Option<&str>) -> &'static str {
-    let shared = page.seo.is_some()
-        && !visitor.data_saver
-        && !visitor.private
-        && (address.is_some() || visitor.language() == "en");
-    if shared { "public, max-age=0, s-maxage=30, stale-while-revalidate=120" } else { "private, no-cache" }
+pub fn cache_control(page: &Page, visitor: &Visitor, named: Option<&str>) -> &'static str {
+    let everyones = !visitor.data_saver && !visitor.private && (named.is_some() || visitor.language() == "en");
+    match page.kept {
+        Kept::Shortly if everyones => "public, max-age=0, s-maxage=30, stale-while-revalidate=120",
+        Kept::Article if everyones => "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
+        _ => "private, no-cache",
+    }
 }
 
 fn draw(
     bridge: &'static Bridge,
     client: Option<&Entry>,
-    page: &Page,
-    locale: Locale,
-    address: Option<&'static str>,
+    asked: &Asked,
+    answers: &Answers,
     year: i32,
     viewer: Option<ViewerPage>,
-) -> Document {
+) -> Option<Document> {
+    let (page, address, locale) = (asked.page, asked.named, bridge.locale(asked.language));
     let (viewer, own) = match viewer {
         Some(ViewerPage { viewer, prepaint, fonts }) => (viewer, Some(Own { prepaint, fonts })),
         None => (Viewer::default(), None),
     };
-    let body = page.body(locale, address, year, viewer);
-    // A page with nothing to run loads no script at all.
-    let client = client.filter(|_| body.contains("<leptos-island"));
+    let member = viewer.user.is_some();
+    let scripted = page.script || member;
+    let Body { html: body, head: own_head, status } =
+        page.body(&asked.address, answers, Reader { locale, address, year, viewer })?;
+    // An address that names no language has one head, in English, whatever language its reader gets.
+    let said = own_head.unwrap_or_else(|| page.head(&asked.address, address.map_or(Locale::ENGLISH, |_| locale)));
+    let client = client.filter(|_| scripted);
     let mut html = String::with_capacity(body.len() + 32 * 1024);
     let _ = write!(html, r#"<!DOCTYPE html><html lang="{}" dir="{}""#, locale.code, locale.dir());
     for (slot, face) in own.iter().flat_map(|own| &own.fonts.chosen) {
         let _ = write!(html, r#" data-font-{slot}="{}""#, Escaped(face));
     }
     html.push_str("><head>");
-    head(&mut html, bridge, page, locale, address, own.as_ref());
-    if let Some(Entry { js, wasm }) = client {
+    // A page that loads no script has nothing to say when its sheets are in, and keeps its links.
+    let first_visit = client.is_some() && !asked.has_css && !bridge.inlined.is_empty();
+    head(&mut html, bridge, page, &said, address, own.as_ref(), client, [first_visit, member]);
+    if let Some(Entry { js, wasm, .. }) = client {
         let _ = write!(
             html,
             concat!(
@@ -134,6 +134,9 @@ fn draw(
             ),
             BASE, js, BASE, wasm
         );
+    }
+    if first_visit {
+        let _ = write!(html, "<script data-rmh-css-cookie>{}</script>", bridge.css_cookie.script);
     }
     let _ =
         write!(html, r#"</head><body class="font-body antialiased"><script>{}</script>{body}"#, bridge.prepaint.body);
@@ -174,7 +177,8 @@ fn draw(
     set("content-security-policy", &bridge.csp.enforced);
     set("content-security-policy-report-only", &bridge.csp.report_only);
     set("reporting-endpoints", &bridge.csp.reporting_endpoints);
-    Document { html: html.into(), headers, year }
+    let status = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
+    Some(Document { html: html.into(), headers, status, year })
 }
 
 /// Whether the reader already has this document. Apache adds `-gzip` (or `-br`) to the tag of one it compressed.
@@ -199,48 +203,69 @@ fn head(
     out: &mut String,
     bridge: &Bridge,
     page: &Page,
-    locale: Locale,
+    said: &Head,
     address: Option<&'static str>,
     own: Option<&Own>,
+    client: Option<&Entry>,
+    [first_visit, member]: [bool; 2],
 ) {
-    // An address that names no language has one head, in English, whatever language its reader gets.
-    let head_locale = if address.is_some() { locale } else { Locale::ENGLISH };
-    let (title, description) = page.words(head_locale.t("seo"));
+    let (title, description) = (said.title.as_str(), said.description.as_str());
     let url = match address {
-        Some(code) => format!("{SITE}{}", with_locale(code, page.path)),
-        None => format!("{SITE}{}", page.path),
+        Some(code) => format!("{SITE}{}", with_locale(code, &said.path)),
+        None => format!("{SITE}{}", said.path),
     };
-    let image = format!("{SITE}{}?v={}", page.card, bridge.card_version);
+    let absolute = |url: &str| if url.starts_with('/') { format!("{SITE}{url}") } else { url.to_owned() };
+    let (image, size, alt) = match &said.image {
+        Some(image) => (absolute(&image.url), image.size, image.alt.as_deref()),
+        None => (absolute(&bridge.card(&said.path)), Some((1200, 630)), None),
+    };
+    // A card is drawn from the English page, so its text is described in English.
+    let alt = alt.unwrap_or(if address.is_some() { page.title } else { title });
 
     out.push_str(r#"<meta charset="utf-8">"#);
     meta(out, "name", "viewport", "width=device-width, initial-scale=1, viewport-fit=cover");
     // The faces' sheets come right after the site's own, as the root route links them.
     let (site, rest) = bridge.css[page.route].split_at(1);
     let faces = own.map(|own| own.fonts.sheets.as_slice()).unwrap_or_default();
-    for sheet in site.iter().chain(faces).chain(rest) {
-        let _ = write!(out, r#"<link rel="stylesheet" href="{sheet}">"#);
+    let ours = if client.is_some() { bridge.scripted_sheets.as_slice() } else { &[] };
+    let theirs = if member { bridge.member_sheets.as_slice() } else { &[] };
+    for sheet in site.iter().chain(faces).chain(rest).chain(ours).chain(theirs) {
+        // On a first visit the sheet's text is in the page, so that nothing holds up the first paint, and the link only
+        // fetches it for the next one.
+        let _ = match bridge.inlined.get(sheet).filter(|_| first_visit) {
+            Some(css) => write!(
+                out,
+                r#"<style data-rmh-css="{sheet}">{css}</style><link media="print" data-rmh-defer="" rel="stylesheet" href="{sheet}">"#
+            ),
+            None => write!(out, r#"<link rel="stylesheet" href="{sheet}">"#),
+        };
     }
     let _ = write!(out, "<title>{}</title>", Escaped(title));
+    let large = size.is_none_or(|(width, _)| width >= 600);
+    let size = size.map(|(width, height)| (width.to_string(), height.to_string()));
+    let (width, height) = size.as_ref().map_or(("", ""), |(width, height)| (width, height));
     for (kind, name, content) in [
         ("name", "description", description),
         ("property", "og:title", title),
         ("property", "og:description", description),
-        ("property", "og:type", "website"),
+        ("property", "og:type", if said.kind.is_empty() { "website" } else { said.kind }),
         ("property", "og:url", &url),
         ("property", "og:image", &image),
-        ("property", "og:image:width", "1200"),
-        ("property", "og:image:height", "630"),
-        // The picture is drawn from the English page, so its text is described in English.
-        ("property", "og:image:alt", page.title),
+        ("property", "og:image:width", width),
+        ("property", "og:image:height", height),
+        ("property", "og:image:alt", alt),
         ("property", "og:site_name", "RMH Studios"),
         ("property", "og:locale", og_locale(address.unwrap_or("en"))),
-        ("name", "twitter:card", "summary_large_image"),
+        ("name", "twitter:card", if large { "summary_large_image" } else { "summary" }),
         ("name", "twitter:title", title),
         ("name", "twitter:description", description),
         ("name", "twitter:image", &image),
-        ("name", "twitter:image:alt", page.title),
+        ("name", "twitter:image:alt", alt),
+        ("name", "robots", if said.hidden { "noindex, follow" } else { "" }),
     ] {
-        meta(out, kind, name, content);
+        if !content.is_empty() {
+            meta(out, kind, name, content);
+        }
     }
     out.push_str(concat!(
         r#"<link rel="icon" type="image/svg+xml" href="/favicon.svg">"#,
@@ -250,12 +275,23 @@ fn head(
         r#"<link rel="manifest" href="/manifest.webmanifest">"#,
         r#"<link rel="search" type="application/opensearchdescription+xml" title="RMH Studios" href="/opensearch.xml">"#,
     ));
+    if let Some(picture) = &said.picture {
+        let _ =
+            write!(out, r#"<link rel="preload" as="image" href="{}" referrerpolicy="no-referrer">"#, Escaped(picture));
+    }
     let default = std::slice::from_ref(&bridge.latin_font);
     for font in own.map_or(default, |own| &own.fonts.preloads) {
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
     }
-    let _ = write!(out, r#"<link rel="canonical" href="{url}">"#);
+    let _ = write!(out, r#"<link rel="canonical" href="{}">"#, Escaped(&url));
+    if let Some((title, path)) = said.feed {
+        let _ = write!(
+            out,
+            r#"<link rel="alternate" type="application/rss+xml" title="{}" href="{SITE}{path}">"#,
+            Escaped(title)
+        );
+    }
     if page.seo.is_some() {
         if let Some(code) = address {
             for other in std::iter::once("en").chain(URL_LOCALES).filter(|l| *l != code) {
@@ -265,11 +301,11 @@ fn head(
         let mut alternate = |language: &str, path: &str| {
             let _ = write!(out, r#"<link rel="alternate" hreflang="{language}" href="{SITE}{path}">"#);
         };
-        alternate("en", page.path);
+        alternate("en", &said.path);
         for code in URL_LOCALES {
-            alternate(code, &with_locale(code, page.path));
+            alternate(code, &with_locale(code, &said.path));
         }
-        alternate("x-default", page.path);
+        alternate("x-default", &said.path);
     }
     let _ = write!(
         out,
@@ -293,8 +329,10 @@ fn head(
             "inLanguage": code,
             "isPartOf": { "@type": "WebSite", "url": SITE },
         });
-        let node = node.to_string().replace('<', "\\u003c");
-        let _ = write!(out, r#"<script type="application/ld+json">{node}</script>"#);
+        json_ld(out, &node);
+    }
+    for node in &said.json_ld {
+        json_ld(out, node);
     }
     let _ = write!(
         out,
@@ -305,6 +343,11 @@ fn head(
         ),
         bridge.speculation_rules, bridge.view_transition_css
     );
+}
+
+fn json_ld(out: &mut String, node: &serde_json::Value) {
+    let node = node.to_string().replace('<', "\\u003c");
+    let _ = write!(out, r#"<script type="application/ld+json">{node}</script>"#);
 }
 
 fn meta(out: &mut String, kind: &str, name: &str, content: &str) {
@@ -351,10 +394,15 @@ mod tests {
     use super::*;
     use crate::bridge::for_tests;
     use site_ui::find;
+    use site_ui::pages::Answer;
+
+    fn asked(path: &str, language: &'static str) -> Asked {
+        let (page, address, named) = find(path, None).unwrap();
+        Asked { page, address, language, named, has_css: true }
+    }
 
     fn html(path: &str, language: &'static str) -> String {
-        let (page, address) = find(path).unwrap();
-        let document = Documents::new(for_tests(), None).get(page, language, address).unwrap();
+        let document = Documents::new(for_tests(), None).kept(&asked(path, language)).unwrap();
         String::from_utf8(document.html.to_vec()).unwrap()
     }
 
@@ -385,15 +433,15 @@ mod tests {
 
     #[test]
     fn a_member_gets_their_own_page_and_its_script() {
-        let client = Entry { js: "site.js".into(), wasm: "site.wasm".into() };
+        let client = Entry { js: "site.js".into(), wasm: "site.wasm".into(), parts: Vec::new() };
         let documents = Documents::new(for_tests(), Some(client));
-        let (page, address) = find("/es/privacy").unwrap();
+        let asked = asked("/es/privacy", "es");
         let personal = |user: &str| {
             let viewer = serde_json::from_str(&format!(
                 r#"{{"user":{user},"layout":null,"prepaint":"{{\"seed\":1}}",
                     "fonts":{{"chosen":{{"main":"a\"b"}},"preloads":["/f.woff2"],"sheets":["/f.css"]}}}}"#
             ));
-            documents.personal(page, "es", address, viewer.unwrap()).unwrap()
+            documents.draw(&asked, &Answers::default(), Some(viewer.unwrap())).unwrap()
         };
         let text = |document: &Document| String::from_utf8(document.html.to_vec()).unwrap();
 
@@ -402,6 +450,7 @@ mod tests {
         for part in [
             r#" data-font-main="a&quot;b">"#,
             r#"<link rel="stylesheet" href="/f.css">"#,
+            r#"<link rel="stylesheet" href="/assets/Altimeter.css">"#,
             r#"{"seed":1}"#,
             r#"href="/f.woff2""#,
             r#"<script type="application/json" id="rmh-words">"#,
@@ -411,9 +460,25 @@ mod tests {
         }
         assert!(!member.headers.contains_key("etag"));
 
-        for html in [text(&personal("null")), text(&documents.get(page, "es", address).unwrap())] {
-            assert!(!html.contains("/assets/rs/") && !html.contains("rmh-words"));
+        for html in [text(&personal("null")), text(&documents.kept(&asked).unwrap())] {
+            assert!(!html.contains("/assets/rs/") && !html.contains("rmh-words") && !html.contains("Altimeter"));
         }
+    }
+
+    #[test]
+    fn a_first_visit_has_its_styles_in_the_page() {
+        let client = Entry { js: "site.js".into(), wasm: "site.wasm".into(), parts: Vec::new() };
+        let documents = Documents::new(for_tests(), Some(client));
+        let front = r#"{"items":[],"total":0,"page":1,"pageSize":30}"#;
+        let answers = Answers(vec![Answer { status: 200, body: front.as_bytes().into() }]);
+        let html = |has_css| {
+            let document = documents.draw(&Asked { has_css, ..asked("/news", "en") }, &answers, None).unwrap();
+            String::from_utf8(document.html.to_vec()).unwrap()
+        };
+        let (first, next) = (html(false), html(true));
+        assert!(first.contains(r#"<style data-rmh-css="/assets/site.css">a{}</style><link media="print""#));
+        assert!(first.contains("<script data-rmh-css-cookie>cookie()</script></head>"));
+        assert!(next.contains(r#"<link rel="stylesheet" href="/assets/site.css">"#) && !next.contains("data-rmh-css"));
     }
 
     #[test]
@@ -422,8 +487,8 @@ mod tests {
             pairs.iter().map(|(k, v)| (http::HeaderName::from_static(k), HeaderValue::from_static(v))).collect()
         };
         let shared = |path: &str, pairs: &[_]| {
-            let (page, address) = find(path).unwrap();
-            cache_control(page, &Visitor::of(&headers(pairs)), address).starts_with("public")
+            let asked = asked(path, "en");
+            cache_control(asked.page, &Visitor::of(&headers(pairs)), asked.named).starts_with("public")
         };
         assert!(shared("/privacy", &[]) && shared("/es/privacy", &[("accept-language", "fr")]));
         assert!(!shared("/privacy", &[("accept-language", "fr")]));
@@ -433,7 +498,7 @@ mod tests {
 
     #[test]
     fn a_kept_document_is_recognised_after_apache_compressed_it() {
-        let document = Documents::new(for_tests(), None).get(find("/terms").unwrap().0, "en", None).unwrap();
+        let document = Documents::new(for_tests(), None).kept(&asked("/terms", "en")).unwrap();
         let tag = document.headers[header::ETAG].to_str().unwrap().trim_matches('"').to_owned();
         let sent = |value: String| {
             let headers = HeaderMap::from_iter([(header::IF_NONE_MATCH, HeaderValue::from_str(&value).unwrap())]);
