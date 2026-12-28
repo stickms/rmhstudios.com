@@ -427,12 +427,16 @@ the old Node source from git history if a rollback ever needs it.
   bot-worker crons run in `jobs` (D3), so they do (the bot-worker idles without `DEEPSEEK_API_KEY`).
 - **Build order is load-bearing:** `pnpm build`
   =
-  build-vibe-packages → `vite build` → esbuild bundles exactly **7 entrypoints** (socket-server, rmhbox, rmhtube,
-  ladder-worker, medschools-worker, jobs) into `dist-server/**/*.cjs` with
-  `--packages=external` (deps, including the generated Prisma client, resolve at runtime — `prisma generate` must have
-  run).
-- **Adding a new Node service** requires editing the `build` and `start` scripts in `package.json` AND
-  `docker-compose.yml`. First ask whether it should be a pg-boss cron in `jobs` instead (D4: one scheduler); there are
+  build-vibe-packages → `vite build` → `scripts/build-servers.mjs`, which bundles exactly **7 entrypoints** (socket-server,
+  rmhbox, rmhtube, ladder-worker, medschools-worker, jobs and the `stft.worker` that jobs spawns) into
+  `dist-server/**/*.cjs` with external packages. The image build runs the same script.
+- **Each hub and worker carries its own Prisma client.** The build reads from a service's bundle which models it reaches,
+  generates a client with only those and bundles it in (the full client is ~345 MB of RSS a process, a slim one
+  ~100 MB). Nothing to keep in step: using another table in a handler adds it in the next build. The scan looks for the
+  accessor (`prisma.user`) and for relation names as keys (`include: { members }`), so do not build either from a
+  computed string. `jobs` reaches two thirds of the models and keeps the full client; so do `tsx watch` and `tsc`.
+- **Adding a new Node service** requires editing `scripts/build-servers.mjs`, the `start` script in
+  `package.json` AND `docker-compose.yml`. First ask whether it should be a pg-boss cron in `jobs` instead (D4: one scheduler); there are
   no Go workers any more (D3).
 - **Prod:** Docker Compose via `deploy.sh` — **not PM2** (old README claim). Web deploys blue/green via
   `deploy/hotswap-web.sh` (spare port 7015, health-gated Apache flip).
@@ -482,8 +486,8 @@ the old Node source from git history if a rollback ever needs it.
    game room there are memory only.
 4. Leaderboard/match writes are fire-and-forget — never block gameplay on DB success.
 5. Per-socket rate limits reset on reconnect; the rule maps in each `config.ts` are the de-facto event allowlists.
-6. `tsconfig.server.json` includes more than gets bundled — esbuild's 7 entrypoints (socket-server, rmhbox, rmhtube,
-   ladder-worker, medschools-worker, jobs) are the truth.
+6. `tsconfig.server.json` includes more than gets bundled — the 7 entrypoints in
+   `scripts/build-servers.mjs` are the truth.
 7. **Server code imports `lib/` RELATIVELY, never through `@/`.** esbuild does apply the `paths` map in
    `tsconfig.server.json`, so `@/lib/x` resolves — right up until the file isn't in the image's build context (gotcha
    8). Then the map misses, the specifier falls back to looking like a package name, and `--packages=external` emits a
