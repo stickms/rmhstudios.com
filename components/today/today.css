@@ -217,6 +217,7 @@
   max-inline-size: 320px;
   margin-inline: auto;
   border-radius: 50%;
+  corner-shape: round;
   user-select: none;
   touch-action: pan-y;
 }
@@ -708,11 +709,6 @@ html[data-jelly-motion='still'] :is(.td-column__sheets, .td-column__count) {
 }
 html[data-jelly-motion='still'] :is(.td-spokes, .td-puzzle__tile, .td-quest__rule::after) {
   transition: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  :is(.td-column__sheets, .td-column__count) {
-    animation: none;
-  }
 }
 
 /* ── A narrow column: a phone, or the shell between two frames ────────────────────────────────────────────────────── */

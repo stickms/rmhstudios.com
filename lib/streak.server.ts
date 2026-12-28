@@ -68,6 +68,7 @@ const HISTORY_DAYS = 400;
  * reward does, so the ledger is the history.
  */
 async function getCheckInDays(userId: string): Promise<StreakDay[]> {
+  // bounded: one check-in a day at most, over HISTORY_DAYS
   const rows = await prisma.coinTransaction.findMany({
     where: {
       recipientId: userId,

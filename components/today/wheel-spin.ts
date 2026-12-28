@@ -5,8 +5,8 @@
  * A flick, or `spin()`, draws the wheel back and lets it go. It keeps its speed until the server says what it won, then
  * brakes to a stop there.
  */
+import { motionStill } from '@/lib/appearance/prefs';
 import { hapticsEnabled, vibrate } from '@/lib/shared/platform';
-import { still } from './still';
 import { prizeAt, restAngle, SPOKES, stopAngle, stopAt, stopSpeed, type Prize, type Stop } from './wheel-motion';
 import type { WheelPrint } from './wheel-print';
 
@@ -158,7 +158,7 @@ export function createWheel(host: WheelHost): WheelSpin {
       (prize) => {
         if (gone) return;
         won = prize;
-        if (!still()) return;
+        if (!motionStill()) return;
         angle = restAngle(host.prizes[prize]!, host.seed);
         paint();
         arrive(prize);
@@ -175,7 +175,7 @@ export function createWheel(host: WheelHost): WheelSpin {
   const spin = () => {
     if (!free()) return;
     take();
-    if (still()) return;
+    if (motionStill()) return;
     mode = 'draw';
     clock = 0;
     base = angle;
@@ -191,7 +191,7 @@ export function createWheel(host: WheelHost): WheelSpin {
     return (Math.atan2(e.clientY - box.top - box.height / 2, e.clientX - box.left - box.width / 2) * 180) / Math.PI;
   };
   const down = (e: PointerEvent) => {
-    if (e.button !== 0 || (mode !== 'rest' && mode !== 'coast') || still() || !host.canSpin()) return;
+    if (e.button !== 0 || (mode !== 'rest' && mode !== 'coast') || motionStill() || !host.canSpin()) return;
     if ((e.target as Element).closest('button')) return;
     host.dial.setPointerCapture(e.pointerId);
     hand = angleOf(e);

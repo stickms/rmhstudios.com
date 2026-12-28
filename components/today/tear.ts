@@ -9,11 +9,11 @@
  * Timing: the pull takes 0.36s, the flight 0.72s on Recto's crossing curve, `cubic-bezier(0.65, 0, 0.25, 1)`
  * (REFERENCES.md).
  */
+import { motionStill } from '@/lib/appearance/prefs';
 import { clamp01, lerp } from '@/lib/core/math';
 import { hapticsEnabled, vibrate } from '@/lib/shared/platform';
 import { drawFree, drawPeel, foldFor, reachable, tornShare, type Paper, type Point } from './paper';
 import { placeNumerals, SHEET, SHEET_OUTLINE, type SheetFace } from './sheet-face';
-import { still } from './still';
 
 /** Where the sheet lands: the middle of the pile's next line, its width and its lie. */
 export interface Landing extends Point {
@@ -294,7 +294,7 @@ export function createTear(host: TearHost): Tear {
     window.clearTimeout(hintTimer);
     grab = null;
     host.onTear();
-    if (still() || !lift() || !paper) {
+    if (motionStill() || !lift() || !paper) {
       cancelAnimationFrame(raf);
       raf = 0;
       mode = 'gone';
@@ -312,7 +312,7 @@ export function createTear(host: TearHost): Tear {
     wake();
   }
 
-  const moving = () => mode === 'away' || mode === 'gone' || still();
+  const moving = () => mode === 'away' || mode === 'gone' || motionStill();
   const raise = (share: number) => {
     if (moving() || mode === 'hold' || !lift() || !paper) return;
     mode = 'lift';
@@ -382,7 +382,7 @@ export function createTear(host: TearHost): Tear {
   return {
     tear,
     hint: () => {
-      if (mode !== 'rest' || still()) return;
+      if (mode !== 'rest' || motionStill()) return;
       raise(LIFT * 1.15);
       hintTimer = window.setTimeout(lower, 520);
     },

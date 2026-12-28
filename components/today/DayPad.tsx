@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { Button } from '@/components/ui/button';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { motionStill } from '@/lib/appearance/prefs';
 import type { StreakHistoryView, StreakStateView } from '@/lib/streak.contract';
 import { checkInReward } from '@/lib/streaks/reward';
 import { toast } from '@/lib/toast';
@@ -12,7 +13,6 @@ import { Pile } from './Pile';
 import { laySheet, pitchFor } from './piles';
 import { Sheet } from './Sheet';
 import { dayDate, sheetFace } from './sheet-face';
-import { still } from './still';
 import { createTear, type Landing, type Tear } from './tear';
 import { useCheckIn } from './use-check-in';
 import { focusLost, useRtl, useTurnTime } from './use-day';
@@ -152,7 +152,7 @@ export function DayPad({ day, streak }: { day: string; streak: StreakHistoryView
   // The count hops when a sheet lands under it.
   const before = useRef(inARow);
   useLayoutEffect(() => {
-    if (inARow > before.current && !still()) count.current?.animate(HOP, { duration: 460 });
+    if (inARow > before.current && !motionStill()) count.current?.animate(HOP, { duration: 460 });
     before.current = inARow;
   }, [inARow]);
 
