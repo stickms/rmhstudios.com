@@ -3,7 +3,9 @@
 // The recorded hashes in golden-master.json were produced by the engine BEFORE
 // the multiplayer refactor. If a hash changes you changed gameplay: fix the
 // engine change, never the golden. Regenerate only for an intentional,
-// reviewed gameplay change:  ALTAIR_UPDATE_GOLDEN=1 pnpm exec vitest run <this file>
+// reviewed gameplay change:  ALTAIR_UPDATE_GOLDEN=1 pnpm exec vitest run <this file>, and once more with
+// `pnpm test:bun`. Single-player runs on the JS engine's own Math (dmath.ts), whose last bits differ between V8 and
+// Bun's JavaScriptCore, so each engine has its own recording of the same code.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,7 +45,7 @@ const SCENARIOS: Scenario[] = [
 // Each scenario simulates up to 3000 frames of a full world; on a loaded CI worker that can pass the 5 s default.
 vi.setConfig({ testTimeout: 60_000 });
 
-const GOLDEN_PATH = join(__dirname, 'golden-master.json');
+const GOLDEN_PATH = join(__dirname, process.versions.bun ? 'golden-master.jsc.json' : 'golden-master.json');
 const update = process.env.ALTAIR_UPDATE_GOLDEN === '1';
 const golden: Record<string, GoldenResult> = existsSync(GOLDEN_PATH)
   ? JSON.parse(readFileSync(GOLDEN_PATH, 'utf8'))

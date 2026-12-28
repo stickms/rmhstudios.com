@@ -2035,7 +2035,7 @@ describe('go-test on a push that touches no Go', () => {
     writeFileSync(output, '');
     spawnSync('/bin/bash', ['-c', changed.run!], {
       cwd: repo,
-      env: { PATH: `${bin}:${posix.dirname(process.execPath)}:/usr/bin:/bin`, BEFORE: before, GITHUB_OUTPUT: output },
+      env: { PATH: `${bin}:${process.env.PATH}`, BEFORE: before, GITHUB_OUTPUT: output },
       encoding: 'utf8',
     });
     // The last answer wins, as in GITHUB_OUTPUT.

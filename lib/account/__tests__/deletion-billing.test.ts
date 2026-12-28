@@ -443,7 +443,7 @@ describe('the client getter', () => {
     else process.env.STRIPE_SECRET_KEY = saved;
   });
 
-  it('throws under vitest for a live key, and builds for the placeholder and a test key', async () => {
+  it('throws in a test for a live key, and builds for the placeholder and a test key', async () => {
     const real = await vi.importActual<typeof import('@/lib/billing/stripe-client.server')>(
       '@/lib/billing/stripe-client.server',
     );

@@ -123,7 +123,8 @@ describe('quaternion algebra', () => {
 
   test('a rotation composed with its conjugate is the identity', () => {
     const r = fromAxisAngle([0.6, 0.8, 0], 73 * DEG);
-    expect(angleBetween(multiply(r, conjugate(r)), IDENTITY)).toBeCloseTo(0, 12);
+    // An angle read from a cosine beside 1: one bit of the cosine is 3e-8 of the angle.
+    expect(angleBetween(multiply(r, conjugate(r)), IDENTITY)).toBeCloseTo(0, 6);
   });
 
   test('wrapAngle folds a turn past the seam into the short way round', () => {

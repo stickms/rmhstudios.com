@@ -586,12 +586,19 @@ type Fn = (...args: unknown[]) => unknown;
 const delegateCache = new WeakMap<object, object>();
 const clientCache = new WeakMap<object, object>();
 
+/** A spy's own members, read from and called on the spy: Bun's are native and refuse the Proxy as their `this`. */
+function ofTheSpy(spy: Fn, prop: string | symbol): unknown {
+  const value: unknown = Reflect.get(spy, prop, spy);
+  return typeof value === 'function' && typeof prop === 'string' && prop.startsWith('mock') ? value.bind(spy) : value;
+}
+
 /**
  * A Proxy over the fake's own function, so a `vi.fn` stays a spy through the wrapper: `mock.calls`,
  * `mockResolvedValueOnce` and `toHaveBeenCalledWith` all reach the original. Only a call is intercepted.
  */
 function checkedCall(fn: Fn, before: (args: unknown[]) => void, self: object): Fn {
   return new Proxy(fn, {
+    get: ofTheSpy,
     apply(target, _thisArg, args: unknown[]) {
       before(args);
       return Reflect.apply(target, self, args);
@@ -655,6 +662,7 @@ export function shapeChecked<T extends object>(fake: T): T {
         if (transaction?.fn === value) return transaction.wrapped;
         // Only the interactive form hands over a client: wrap its callback so `tx.<model>.<op>` is checked too.
         const call = new Proxy(value as Fn, {
+          get: ofTheSpy,
           apply(fn, _thisArg, [arg, ...rest]: unknown[]) {
             const callback =
               typeof arg === 'function'

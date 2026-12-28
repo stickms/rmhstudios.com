@@ -1,0 +1,544 @@
+{
+ "knight-walk": {
+  "checkpoints": [
+   [
+    100,
+    "8fbcee7733483bc2"
+   ],
+   [
+    200,
+    "94845ce10e8c28ba"
+   ],
+   [
+    300,
+    "cfc32c89a780651b"
+   ],
+   [
+    400,
+    "e1916b67c1fa824a"
+   ],
+   [
+    500,
+    "80af5ea3ef7766ad"
+   ],
+   [
+    600,
+    "588c5c3b809aa41f"
+   ],
+   [
+    700,
+    "3e804ebf718e75cf"
+   ],
+   [
+    800,
+    "c84c01146759c297"
+   ],
+   [
+    900,
+    "e7d6a1c405923033"
+   ],
+   [
+    1000,
+    "96ae0048eed3f02d"
+   ],
+   [
+    1100,
+    "ed70024adb15c273"
+   ],
+   [
+    1200,
+    "f86918ea41877d02"
+   ],
+   [
+    1300,
+    "a2343dfe9a8e70ce"
+   ],
+   [
+    1400,
+    "2ed4d2be4a98e3cd"
+   ],
+   [
+    1500,
+    "9f337bdf88f00db9"
+   ]
+  ],
+  "events": [
+   "f1135:levelup:2:3"
+  ],
+  "final": {
+   "frames": 1501,
+   "time": 25.04999999999986,
+   "kills": 36,
+   "level": 2,
+   "xp": 15,
+   "coins": 0,
+   "enemies": 22,
+   "rngCalls": 1919,
+   "died": false
+  }
+ },
+ "ranger-walk": {
+  "checkpoints": [
+   [
+    100,
+    "b0460e3aec728d12"
+   ],
+   [
+    200,
+    "cf3de3f8124b15a8"
+   ],
+   [
+    300,
+    "b968f63d3ed4ce30"
+   ],
+   [
+    400,
+    "1142dc1755d95a29"
+   ],
+   [
+    500,
+    "1a422ea26ba74111"
+   ],
+   [
+    600,
+    "e5717a4527a3451c"
+   ],
+   [
+    700,
+    "4fba8f6e20a3391a"
+   ],
+   [
+    800,
+    "f71ad39e841c1281"
+   ],
+   [
+    900,
+    "47addfa90fd99bd4"
+   ],
+   [
+    1000,
+    "5335c432a09d02c7"
+   ],
+   [
+    1100,
+    "8fa27877ef02d12f"
+   ],
+   [
+    1200,
+    "3666da6e6f42df19"
+   ],
+   [
+    1300,
+    "198a5bee08d52461"
+   ],
+   [
+    1400,
+    "4903bfb5cfd5a871"
+   ],
+   [
+    1500,
+    "150da07d2826aeb5"
+   ]
+  ],
+  "events": [
+   "f1221:levelup:2:3"
+  ],
+  "final": {
+   "frames": 1501,
+   "time": 25.04999999999986,
+   "kills": 13,
+   "level": 2,
+   "xp": 3,
+   "coins": 3,
+   "enemies": 45,
+   "rngCalls": 908,
+   "died": false
+  }
+ },
+ "necromancer-summons": {
+  "checkpoints": [
+   [
+    100,
+    "4907f10be130dba6"
+   ],
+   [
+    200,
+    "d52fe313a80aedef"
+   ],
+   [
+    300,
+    "a68443c58e6e9d36"
+   ],
+   [
+    400,
+    "409bc1adeae32d54"
+   ],
+   [
+    500,
+    "7a08488f9eea56d5"
+   ],
+   [
+    600,
+    "78e68f08a9134826"
+   ],
+   [
+    700,
+    "e85e8bb4ddc4797d"
+   ],
+   [
+    800,
+    "f73fd08699efe023"
+   ],
+   [
+    900,
+    "fdbd52b220f8f146"
+   ],
+   [
+    1000,
+    "a730cf25bc0b1ba9"
+   ],
+   [
+    1100,
+    "c098d4daccdd0f2e"
+   ],
+   [
+    1200,
+    "64c1039e6436f594"
+   ],
+   [
+    1300,
+    "ba387a104f591d34"
+   ],
+   [
+    1400,
+    "99c98469f8fa557d"
+   ],
+   [
+    1500,
+    "e8972bc185edaa85"
+   ]
+  ],
+  "events": [
+   "f855:levelup:2:3"
+  ],
+  "final": {
+   "frames": 1501,
+   "time": 85.04999999999858,
+   "kills": 88,
+   "level": 2,
+   "xp": 11,
+   "coins": 0,
+   "enemies": 13,
+   "rngCalls": 4218,
+   "died": false
+  }
+ },
+ "hemomancer-hollow-king": {
+  "checkpoints": [
+   [
+    100,
+    "eb3d6648aeccf118"
+   ],
+   [
+    200,
+    "f33374291f4a1518"
+   ],
+   [
+    300,
+    "16e88e5fcaaa606f"
+   ],
+   [
+    400,
+    "dbc15432f4921723"
+   ],
+   [
+    500,
+    "4d3807985669ec16"
+   ],
+   [
+    600,
+    "a7f95cdbc9558856"
+   ],
+   [
+    700,
+    "87a9d24df02df00f"
+   ],
+   [
+    800,
+    "d3fe1b656f82ba9b"
+   ],
+   [
+    900,
+    "d84a0857d6eb3047"
+   ],
+   [
+    1000,
+    "7f95956dfffca386"
+   ],
+   [
+    1100,
+    "5e13b4e0c1061508"
+   ],
+   [
+    1200,
+    "7bf4684ee65db646"
+   ],
+   [
+    1300,
+    "f6dcab7026ff1327"
+   ],
+   [
+    1400,
+    "fa6a096bd411347b"
+   ]
+  ],
+  "events": [
+   "f61:bossSpawn:hollow_king",
+   "f330:levelup:2:3",
+   "f471:levelup:3:3",
+   "f689:levelup:4:3",
+   "f854:levelup:5:3",
+   "f1155:levelup:6:3"
+  ],
+  "final": {
+   "frames": 1401,
+   "time": 319.3666666666454,
+   "kills": 189,
+   "level": 6,
+   "xp": 17,
+   "coins": 4,
+   "enemies": 51,
+   "rngCalls": 10208,
+   "died": false
+  }
+ },
+ "plague-doctor-countess": {
+  "checkpoints": [
+   [
+    100,
+    "a82e65c80c6d2d2c"
+   ],
+   [
+    200,
+    "c273073e4e22b022"
+   ],
+   [
+    300,
+    "7504c322f6b20cb2"
+   ],
+   [
+    319,
+    "b54e7a5b85bbed68"
+   ]
+  ],
+  "events": [
+   "f61:bossSpawn:crimson_countess",
+   "f319:death"
+  ],
+  "final": {
+   "frames": 319,
+   "time": 601.3166666666618,
+   "kills": 16,
+   "level": 1,
+   "xp": 9,
+   "coins": 1,
+   "enemies": 209,
+   "rngCalls": 2104,
+   "died": true
+  }
+ },
+ "chronomancer-walk": {
+  "checkpoints": [
+   [
+    100,
+    "7f021d6b8c91c878"
+   ],
+   [
+    200,
+    "2d2edd6f99d466d8"
+   ],
+   [
+    300,
+    "2f045cea56485cc4"
+   ],
+   [
+    400,
+    "83e7e318ba676824"
+   ],
+   [
+    500,
+    "1f9207fc38b38ecd"
+   ],
+   [
+    600,
+    "590efac2fe481165"
+   ],
+   [
+    700,
+    "9227c4da66b3af18"
+   ],
+   [
+    800,
+    "bc0f82fa96e1ee09"
+   ],
+   [
+    900,
+    "bac77771df00b565"
+   ],
+   [
+    1000,
+    "ffe77d6beaf942c1"
+   ],
+   [
+    1100,
+    "f56680490c708224"
+   ],
+   [
+    1130,
+    "05bf74550400790d"
+   ]
+  ],
+  "events": [
+   "f1130:death"
+  ],
+  "final": {
+   "frames": 1130,
+   "time": 48.866666666665594,
+   "kills": 25,
+   "level": 1,
+   "xp": 6,
+   "coins": 0,
+   "enemies": 36,
+   "rngCalls": 1325,
+   "died": true
+  }
+ },
+ "arcanist-late-waves": {
+  "checkpoints": [
+   [
+    100,
+    "312227e77af2585e"
+   ],
+   [
+    200,
+    "1f7d76d2a60e4da4"
+   ],
+   [
+    300,
+    "a41743dd07abc378"
+   ],
+   [
+    400,
+    "cc54164beab85b22"
+   ],
+   [
+    500,
+    "4c778842dd9ed09b"
+   ],
+   [
+    600,
+    "fa7a6ca73204953a"
+   ],
+   [
+    700,
+    "9b36090ffe834291"
+   ],
+   [
+    800,
+    "86f68fac99b20886"
+   ],
+   [
+    900,
+    "a63629a488c44949"
+   ],
+   [
+    1000,
+    "d162a172b9fe1257"
+   ],
+   [
+    1100,
+    "f30277f400bfe503"
+   ],
+   [
+    1192,
+    "793cf454023d48b4"
+   ]
+  ],
+  "events": [
+   "f307:levelup:2:3",
+   "f409:levelup:4:3",
+   "f477:levelup:5:3",
+   "f551:levelup:6:3",
+   "f788:levelup:7:3",
+   "f986:levelup:8:3",
+   "f1192:death"
+  ],
+  "final": {
+   "frames": 1192,
+   "time": 419.8999999999819,
+   "kills": 514,
+   "level": 8,
+   "xp": 55,
+   "coins": 23,
+   "enemies": 209,
+   "rngCalls": 18130,
+   "died": true
+  }
+ },
+ "berserker-death": {
+  "checkpoints": [
+   [
+    100,
+    "d3fd0eefd26b6c8c"
+   ],
+   [
+    200,
+    "79ae9223798b9f1a"
+   ],
+   [
+    300,
+    "1404512730b9e86c"
+   ],
+   [
+    400,
+    "9c450f03b4eb7a79"
+   ],
+   [
+    500,
+    "f5cd68f24193bdce"
+   ],
+   [
+    600,
+    "fc6d920d3dea0a38"
+   ],
+   [
+    700,
+    "70ba69d6e50ed04a"
+   ],
+   [
+    734,
+    "b26e5c5f42cce820"
+   ]
+  ],
+  "events": [
+   "f312:levelup:2:3",
+   "f316:levelup:3:3",
+   "f409:levelup:4:3",
+   "f494:levelup:5:3",
+   "f501:levelup:6:3",
+   "f596:levelup:7:3",
+   "f734:death"
+  ],
+  "final": {
+   "frames": 734,
+   "time": 712.2499999999889,
+   "kills": 218,
+   "level": 7,
+   "xp": 55,
+   "coins": 39,
+   "enemies": 205,
+   "rngCalls": 10307,
+   "died": true
+  }
+ }
+}

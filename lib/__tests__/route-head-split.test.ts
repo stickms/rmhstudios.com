@@ -1,4 +1,4 @@
-import { stripTypeScriptTypes } from 'node:module';
+import { transformSync } from 'esbuild';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -80,6 +80,6 @@ describe('route head splitting', () => {
       filename: '/app/routes/x.tsx?tsr-split=component---head',
       splitTargets: ['component', 'head'],
     }).code;
-    expect(stripTypeScriptTypes(chunk).replace(/\s+/g, '')).toContain('constSplitHead=definePage({');
+    expect(transformSync(chunk, { loader: 'tsx' }).code.replace(/\s+/g, '')).toContain('constSplitHead=definePage({');
   });
 });

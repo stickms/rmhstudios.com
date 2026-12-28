@@ -88,7 +88,9 @@ describe('me/lists/import routes', () => {
     const res = await post(parse, await req.arrayBuffer(), req.headers.get('content-type')!);
     expect(res.status).toBe(200);
     const input = mocks.parseListImport.mock.calls[0]?.[0].input;
-    expect(input).toMatchObject({ kind: 'file', mimeType: 'text/plain', filename: 'list.txt' });
+    expect(input).toMatchObject({ kind: 'file', filename: 'list.txt' });
+    // Bun writes a text file's charset into the form.
+    expect(input.mimeType).toMatch(/^text\/plain(;charset=utf-8)?$/);
     expect(input.buffer.toString()).toBe('Harvard');
   });
 

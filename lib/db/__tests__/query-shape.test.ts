@@ -281,8 +281,9 @@ describe('shapeChecked', () => {
     db.sliceRun.findMany.mockResolvedValueOnce([{ id: 2 }]);
     await expect(db.sliceRun.findMany({ where: { userId: 'u' } })).resolves.toEqual([{ id: 2 }]);
     await expect(db.sliceRun.findMany()).resolves.toEqual([{ id: 1 }]);
-    expect(db.sliceRun.findMany).toHaveBeenCalledWith({ where: { userId: 'u' } });
-    expect(db.sliceRun.findMany.mock.calls).toHaveLength(2);
+    expect(db.sliceRun.findMany.mock.calls).toEqual([[{ where: { userId: 'u' } }], []]);
+    // Bun's `expect` takes its own spies only, not a Proxy of one.
+    if (!process.versions.bun) expect(db.sliceRun.findMany).toHaveBeenCalledWith({ where: { userId: 'u' } });
     expect(db.sliceRun.findMany).toBe(db.sliceRun.findMany);
     // The same function under a second operation is checked as that operation.
     expect(() => db.sliceRun.findFirst({ where: { nope: 1 } })).toThrow(/SliceRun\.findFirst/);
@@ -294,7 +295,7 @@ describe('shapeChecked', () => {
     const $transaction = vi.fn(async (fn: (tx: typeof inner) => unknown) => fn(inner));
     const db = shapeChecked({ $transaction });
     await expect(db.$transaction(async (tx) => tx.sliceRun.findMany({ where: { nope: 1 } }))).rejects.toThrow(/nope/);
-    expect(db.$transaction).toHaveBeenCalledTimes(1);
+    if (!process.versions.bun) expect(db.$transaction).toHaveBeenCalledTimes(1);
     expect(db.$transaction.mock.calls).toHaveLength(1);
   });
 

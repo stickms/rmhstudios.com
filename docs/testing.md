@@ -255,10 +255,12 @@ that fails only in `shared` goes in the JSON list, and the list only shrinks.
 
 To get logs back while debugging: `LOG_LEVEL=debug pnpm test <path>`.
 
-**On Bun, locally (pilot, 2026-12-28).** `pnpm test:bun [path…]` runs the same files on Bun's test runner. A file that
-does not pass there is run again in Vitest, and that answer counts. The whole suite took 206 s that way against 344 s on
-Vitest (4 cores); 2,511 of 2,551 files passed on Bun itself. It uses the `bun` on your PATH, or fetches a pinned one.
-CI, the commit gate and `pnpm test` stay on Vitest.
+**On Bun (2026-12-28).** `pnpm test:bun [path…]` runs the same files on Bun's test runner, and every one of them passes
+there too. A file that fails is run again in Vitest, only to say whether the two disagree. What Bun needs first (the
+Vite aliases, the pipes TypeScript's synchronous API reads) is in `scripts/test-bun-setup.mjs`. It uses the `bun` on
+your PATH when that is the pinned version, or fetches it. A test for both runners keeps to what they share: no
+`expect()` on a Proxy of a spy, no imports of packages the repo does not list, and one recording per JS engine for
+anything built on `Math.sin` and its kind (`golden-master.jsc.json`).
 
 **Worker threads, not `vmThreads` (measured 2026-12-28).** `vmThreads` with the module cache took about a tenth off the
 whole suite and failed three tests that pass on threads, so the suite stays where it is.

@@ -30,7 +30,9 @@ vi.mock('react', async (orig) => {
     // Lazy panels resolve synchronously to a marker named after their import path,
     // or (suspend mode) stay pending so the Suspense fallbacks are pinned too.
     lazy: ((loader: () => Promise<unknown>) => {
-      const name = /dynamic_import__\("([^"]+)"\)/.exec(String(loader))?.[1] ?? 'lazy';
+      // Vitest writes the resolved file here (`/components/x.tsx`), Bun the import as it stands (`@/components/x`).
+      const from = /import(?:__)?\("([^"]+)"\)/.exec(String(loader))?.[1];
+      const name = from?.replace(/^@(\/.*)$/, '$1.tsx') ?? 'lazy';
       const Lazy = (props: Record<string, unknown>) => {
         if (ctl.suspend) throw new Promise(() => undefined);
         return (

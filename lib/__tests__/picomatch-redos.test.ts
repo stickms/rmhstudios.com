@@ -6,7 +6,8 @@ import YAML from 'yaml';
 
 // GHSA-fc5q-39xc-vjpf: resolve the picomatch copy tinyglobby actually loads.
 const require = createRequire(import.meta.url);
-const tinyglobbyRequire = createRequire(require.resolve('tinyglobby'));
+const viteRequire = createRequire(require.resolve('vite/package.json'));
+const tinyglobbyRequire = createRequire(viteRequire.resolve('tinyglobby'));
 // picomatch is a transitive dependency without its own types here, so type the
 // two calls this test makes.
 const picomatch = tinyglobbyRequire('picomatch') as {
