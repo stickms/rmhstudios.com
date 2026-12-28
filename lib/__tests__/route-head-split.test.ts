@@ -1,3 +1,4 @@
+import { stripTypeScriptTypes } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -65,5 +66,20 @@ describe('route head splitting', () => {
     expect(chunk).toContain('buildMeta');
     expect(chunk).toContain('A title only the head uses');
     expect(chunk).toMatch(/export \{ SplitHead as head \}/);
+  });
+
+  // The splitter read a call back as plain JavaScript, where `definePage<Data>({ … })` is two comparisons. The page
+  // then threw "Data is not defined" on the server and was served as the error page (/med, /compete, 2026-12-28).
+  it('keeps a head built by a call with type arguments a call', async () => {
+    const { compileCodeSplitVirtualRoute } = await compilers();
+    const chunk = compileCodeSplitVirtualRoute({
+      code: ROUTE.replace(/head: .*\n/, "head: definePage<Data, { id: string }>({ title: 'Typed' }),\n").replace(
+        "import { buildMeta }",
+        "type Data = { text: string };\nimport { definePage }",
+      ),
+      filename: '/app/routes/x.tsx?tsr-split=component---head',
+      splitTargets: ['component', 'head'],
+    }).code;
+    expect(stripTypeScriptTypes(chunk).replace(/\s+/g, '')).toContain('constSplitHead=definePage({');
   });
 });
