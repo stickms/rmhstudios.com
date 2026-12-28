@@ -177,7 +177,8 @@ describe('the English copy is the pages’ own', () => {
     );
   });
 
-  it.each(Object.keys(ROUTES))('%s', async (path) => {
+  // The time goes to importing the route: 1.5 s for the home page alone, and past the default 5 s on a busy machine.
+  it.each(Object.keys(ROUTES))('%s', { timeout: 30_000 }, async (path) => {
     const route = (await ROUTES[path]()).Route as {
       options: { head: (ctx: object) => { meta: { title?: string }[] } };
     };
