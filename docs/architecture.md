@@ -229,28 +229,32 @@ client build (`vite.config.ts`). Every environment keeps fonts out of stylesheet
 compile to the same bytes, and the same name, on client and server. `scripts/check-ssr-css-hash.mjs` then checks that
 every sheet the server render links exists in the client output.
 
-### Why the services run on Node and not Bun
+### Why the services run on Node
 
-Measured on 2026-12-28 with Bun 1.5.0 and Node 26.15.1: the production build under `server/web-cluster.mjs`, two workers
-on two cores, inside the web container's 2304 MB limit, two runs each.
+Measured on 2026-12-28 with Node 26.15.1, Bun 1.5.0 and Deno 2.9.10: the production build under
+`server/web-cluster.mjs`, two workers on two cores, inside the web container's 2304 MB limit, two runs each. Pages are
+`/`, `/library` and `/games`, averaged over the runs.
 
-|                                | Node                     | Bun                                                                |
-| ------------------------------ | ------------------------ | ------------------------------------------------------------------ |
-| Pages a second, 16 connections | 151 to 217               | 187 to 236 (12 to 25% more, by page)                               |
-| 30 s burst of 150 connections  | no failures, 1.7 GB peak | a worker killed for memory in both runs, 69 and 85 failed requests |
-| Hubs, idle                     | 138 to 149 MB each       | 80 to 97 MB each                                                   |
-| Pinned address in `safeFetch`  | enforced                 | not enforced: Bun replaces `undici` with a stand-in                |
+|                                | Node                 | Bun                                            | Deno                          |
+| ------------------------------ | -------------------- | ---------------------------------------------- | ----------------------------- |
+| Pages a second, 16 connections | 162, 232, 155        | 216, 258, 206 (11 to 33% more)                 | 178, 247, 166 (6 to 10% more) |
+| 20 s burst of 150 connections  | 174 and 188 a second | 62 and 66 a second, a worker killed in one run | 157 and 159 a second          |
+| Most memory used               | 1.6 to 1.7 GB        | the whole 2.3 GB                               | 2.0 GB                        |
+| Hubs, idle                     | 139 to 150 MB        | 77 to 96 MB                                    | 134 to 144 MB                 |
+| Pinned address in `safeFetch`  | enforced             | not enforced: `undici` is a stand-in           | enforced                      |
 
-- With a 5 GB limit Bun peaked at 3.35 GB, failed nothing and was better in the burst than Node: 200 pages a second
-  against 151 to 156, and 1.5 s against 14 s for the slowest 1%. A deploy runs two web containers at once.
-- `BUN_JSC_forceRAMSize` at 1000, 1200 and 1500 MB did not keep the burst under the limit. Bun has no equal of
-  `--max-old-space-size`.
+- **Deno** is within the noise of Node's own two runs (135 and 189 on `/`), uses more memory, and needs files the
+  build's tracing leaves out (`takumi-js` and `@takumi-rs/wasm`). Nothing is gained.
+- **Bun** needs more room: with a 5 GB limit it peaked at 2.7 GB and served 210 pages a second in the burst. A deploy
+  runs two web containers at once. `BUN_JSC_forceRAMSize` at 1000, 1200 and 1500 MB did not keep it under the limit, and
+  it has no equal of `--max-old-space-size`.
 - The pin stops a host from passing the address check and then resolving somewhere private (issue #407). `safeFetch`
   refuses to send on such a runtime, so on Bun every feature that fetches a member's URL would fail.
-- The admin profiler's flame graphs use `node:inspector`, which has not been tried on Bun.
+- The admin profiler's flame graphs use `node:inspector`, which has not been tried on either.
+- A shell that exports `BUN_OPTIONS=--smol` puts Bun in its low-memory mode: unset it before measuring.
 
 CI tests on Node because that is what ships. The unit suite passes on Bun too: `pnpm test:bun` ([testing](testing.md)).
-Try again when Bun honours an undici `Agent` and the host can give each web container about 3.5 GB.
+Try Bun again when it honours an undici `Agent` and the host can give each web container about 3 GB.
 
 ## 3. Deploy pipeline (push → production)
 
