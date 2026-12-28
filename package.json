@@ -117,7 +117,6 @@
   "dependencies": {
     "7.css": "0.21.1",
     "@audio/decode": "^4.4.0",
-    "@aws-sdk/client-s3": "^3.1194.0",
     "@better-auth/passkey": "1.7.31",
     "@better-auth/stripe": "^1.7.31",
     "@codemirror/autocomplete": "^6.20.4",

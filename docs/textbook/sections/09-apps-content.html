@@ -124,7 +124,7 @@ S3_FORCE_PATH_STYLE=true
 
 <p>
   The application's gateway to the bucket is a small server-only module,
-  <code>lib/storage/s3.server.ts</code>, built on the official <code>@aws-sdk/client-s3</code>. It exports exactly the
+  <code>lib/storage/s3.server.ts</code>, built on our own small S3 client, <code>lib/storage/s3-client.server.ts</code>. It exports exactly the
   primitives an object store needs and nothing more: <code>putObject(key, body, contentType)</code>,
   <code>getObject(key)</code>, <code>deleteObject(key)</code>, <code>objectExists(key)</code>, and
   <code>getBucket()</code>. Keys are minted by <code>lib/storage/keys.ts</code>, which defines a single prefix,

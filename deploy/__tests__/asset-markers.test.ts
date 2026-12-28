@@ -133,7 +133,7 @@ describe('reading the markers on the CDN', () => {
 });
 
 describe('writing the markers', () => {
-  type Sent = { command: string; input: { Key?: string; Body?: unknown; Prefix?: string; ContentType?: string; CacheControl?: string } };
+  type Put = { key: string; body: Buffer | string; headers: Record<string, string> };
   function publicDir() {
     const dir = mkdtempSync(join(tmpdir(), 'public-'));
     mkdirSync(join(dir, 'music/a'), { recursive: true });
@@ -145,33 +145,33 @@ describe('writing the markers', () => {
   }
   /** An S3 client with an empty bucket; `failOn` makes the PUT of that key fail. */
   function client(failOn?: string) {
-    const sent: Sent[] = [];
+    const puts: Put[] = [];
     return {
-      sent,
-      send: async (command: { constructor: { name: string }; input: Sent['input'] }) => {
-        sent.push({ command: command.constructor.name, input: command.input });
-        if (command.constructor.name === 'ListObjectsV2Command') return { Contents: [] };
-        if (failOn && command.input.Key === failOn) throw new Error('SlowDown');
-        return {};
+      puts,
+      list: async () => [],
+      put: async (key: string, body: Buffer | string, headers: Record<string, string>) => {
+        puts.push({ key, body, headers });
+        if (key === failOn) throw new Error('SlowDown');
       },
+      deleteMany: async () => {},
     };
   }
-  const puts = (sent: Sent[]) => sent.filter((s) => s.command === 'PutObjectCommand').map((s) => s.input.Key!);
+  const markersIn = (puts: Put[]) => puts.map((put) => put.key).filter((key) => key.endsWith('.complete.json'));
 
   it('writes each namespace’s marker after all of its files, with the files counted', async () => {
     const dir = publicDir();
     const parsed = staticAssetVersions(dir) as Record<string, string>;
     const s3 = client();
-    const result = await syncStaticAssets({ client: s3, bucket: 'b', publicDir: dir, versions: parsed, log: () => {} });
+    const result = await syncStaticAssets({ client: s3, publicDir: dir, versions: parsed, log: () => {} });
     expect(result).toMatchObject({ uploaded: 3, markers: 2 });
-    const keys = puts(s3.sent);
+    const keys = s3.puts.map((put) => put.key);
     const musicMarker = assetMarkerKey(parsed.music!, 'music');
     expect(keys.indexOf(musicMarker)).toBeGreaterThan(keys.indexOf(`static/${parsed.music}/music/a/one.mp3`));
     expect(keys.indexOf(musicMarker)).toBeGreaterThan(keys.indexOf(`static/${parsed.music}/music/two.mp3`));
-    const marker = s3.sent.find((s) => s.input.Key === musicMarker)!.input;
-    expect(JSON.parse(String(marker.Body))).toEqual(assetMarkerBody(parsed.music!, 'music', 2));
-    expect(marker.ContentType).toBe('application/json');
-    expect(marker.CacheControl).toContain('immutable');
+    const marker = s3.puts.find((put) => put.key === musicMarker)!;
+    expect(JSON.parse(String(marker.body))).toEqual(assetMarkerBody(parsed.music!, 'music', 2));
+    expect(marker.headers['content-type']).toBe('application/json');
+    expect(marker.headers['cache-control']).toContain('immutable');
     expect(keys).toContain(assetMarkerKey(parsed.models!, 'models'));
   });
 
@@ -179,18 +179,18 @@ describe('writing the markers', () => {
     const dir = publicDir();
     const parsed = staticAssetVersions(dir) as Record<string, string>;
     const s3 = client(`static/${parsed.music}/music/two.mp3`);
-    await expect(syncStaticAssets({ client: s3, bucket: 'b', publicDir: dir, versions: parsed, log: () => {} })).rejects.toThrow('SlowDown');
-    expect(puts(s3.sent).filter((key) => key.endsWith('.complete.json'))).toEqual([]);
+    await expect(syncStaticAssets({ client: s3, publicDir: dir, versions: parsed, log: () => {} })).rejects.toThrow('SlowDown');
+    expect(markersIn(s3.puts)).toEqual([]);
   });
 
   it('writes markers only for the namespaces it publishes, and none without versions', async () => {
     const dir = publicDir();
     const parsed = staticAssetVersions(dir) as Record<string, string>;
     const s3 = client();
-    await syncStaticAssets({ client: s3, bucket: 'b', publicDir: dir, versions: { music: parsed.music! }, log: () => {} });
-    expect(puts(s3.sent).filter((key) => key.endsWith('.complete.json'))).toEqual([assetMarkerKey(parsed.music!, 'music')]);
+    await syncStaticAssets({ client: s3, publicDir: dir, versions: { music: parsed.music! }, log: () => {} });
+    expect(markersIn(s3.puts)).toEqual([assetMarkerKey(parsed.music!, 'music')]);
     const unversioned = client();
-    await syncStaticAssets({ client: unversioned, bucket: 'b', publicDir: dir, log: () => {} });
-    expect(puts(unversioned.sent).filter((key) => key.endsWith('.complete.json'))).toEqual([]);
+    await syncStaticAssets({ client: unversioned, publicDir: dir, log: () => {} });
+    expect(markersIn(unversioned.puts)).toEqual([]);
   });
 });

@@ -1,17 +1,10 @@
-import {
-  S3Client,
-  PutObjectCommand,
-  GetObjectCommand,
-  DeleteObjectCommand,
-  HeadObjectCommand,
-  ListObjectsV2Command,
-  NoSuchKey,
-} from "@aws-sdk/client-s3";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { brotliDecompressSync } from "node:zlib";
 import { contentTypeForFilename } from "./keys";
 import { compressForStorage } from "./compress.server";
+import { createS3Client, readAll, type S3Client } from "./s3-client.server";
 
 function requireEnv(name: string): string {
   const v = process.env[name];
@@ -147,8 +140,8 @@ async function localList(prefix: string, limit: number): Promise<string[]> {
 // ─── S3 backend ──────────────────────────────────────────────────────────────
 /**
  * The R2 dashboard's "S3 API" value includes the bucket
- * (…cloudflarestorage.com/rmh-media), but the SDK endpoint must be the bare
- * account host — it appends the bucket itself. Normalize to the origin so a
+ * (…cloudflarestorage.com/rmh-media), but the client wants the bare
+ * account host — it adds the bucket itself. Normalize to the origin so a
  * pasted-with-bucket value still works.
  */
 function getEndpoint(): string {
@@ -156,23 +149,34 @@ function getEndpoint(): string {
   try {
     return new URL(raw).origin;
   } catch {
-    return raw; // malformed — let the SDK surface a clear error
+    return raw; // malformed — let the client surface a clear error
   }
 }
 
 let client: S3Client | null = null;
 function getClient(): S3Client {
   if (client) return client;
-  client = new S3Client({
+  client = createS3Client({
     endpoint: getEndpoint(),
     region: process.env.S3_REGION || "us-east-1",
-    forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
-    credentials: {
-      accessKeyId: requireEnv("S3_ACCESS_KEY_ID"),
-      secretAccessKey: requireEnv("S3_SECRET_ACCESS_KEY"),
-    },
+    bucket: getBucket(),
+    pathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
+    accessKeyId: requireEnv("S3_ACCESS_KEY_ID"),
+    secretAccessKey: requireEnv("S3_SECRET_ACCESS_KEY"),
   });
   return client;
+}
+
+/** A read of something that is not there: no such key, or a range past its end. */
+function isMissing(err: unknown): boolean {
+  const name = (err as { name?: string })?.name;
+  return name === "NoSuchKey" || name === "InvalidRange";
+}
+
+/** `Content-Range: bytes <start>-<end>/<total>`: what the store actually returned (it clamps an over-long end). */
+function parseContentRange(header: string | undefined): { start: number; end: number; total: number } | null {
+  const parsed = /bytes (\d+)-(\d+)\/(\d+)/.exec(header ?? "");
+  return parsed ? { start: Number(parsed[1]), end: Number(parsed[2]), total: Number(parsed[3]) } : null;
 }
 
 /**
@@ -209,15 +213,10 @@ export async function putObject(
   // stores what it was handed.
   if (!s3Configured()) return localPut(key, encoding === "br" ? body : out, contentEncoding);
 
-  await getClient().send(
-    new PutObjectCommand({
-      Bucket: getBucket(),
-      Key: key,
-      Body: out,
-      ContentType: contentType,
-      ...(encoding ? { ContentEncoding: encoding } : {}),
-    })
-  );
+  await getClient().put(key, out, {
+    "content-type": contentType,
+    ...(encoding ? { "content-encoding": encoding } : {}),
+  });
 }
 
 /**
@@ -271,21 +270,14 @@ export async function getObjectEncoded(
 ): Promise<{ body: Buffer; contentType: string; contentEncoding?: string | undefined } | null> {
   if (!s3Configured()) return localGet(key);
   try {
-    const res = await getClient().send(
-      new GetObjectCommand({ Bucket: getBucket(), Key: key })
-    );
-    const bytes = await (res.Body as {
-      transformToByteArray: () => Promise<Uint8Array>;
-    }).transformToByteArray();
+    const res = await getClient().get(key);
     return {
-      body: Buffer.from(bytes),
-      contentType: res.ContentType || "application/octet-stream",
-      contentEncoding: res.ContentEncoding,
+      body: await readAll(res),
+      contentType: res.headers["content-type"] || "application/octet-stream",
+      contentEncoding: res.headers["content-encoding"],
     };
   } catch (err) {
-    if (err instanceof NoSuchKey || (err as { name?: string })?.name === "NoSuchKey") {
-      return null;
-    }
+    if (isMissing(err)) return null;
     throw err;
   }
 }
@@ -340,35 +332,23 @@ export async function getObjectRange(
   }
 
   try {
-    const res = await getClient().send(
-      new GetObjectCommand({
-        Bucket: getBucket(),
-        Key: key,
-        Range: `bytes=${start}-${end}`,
-      })
-    );
-    if (res.ContentEncoding === "br") return null;
-
-    const bytes = await (res.Body as {
-      transformToByteArray: () => Promise<Uint8Array>;
-    }).transformToByteArray();
-
-    // `Content-Range: bytes <start>-<end>/<total>` is the authority on what the
-    // store actually returned — it clamps an over-long end for us.
-    const parsed = /bytes (\d+)-(\d+)\/(\d+)/.exec(res.ContentRange ?? "");
-    const body = Buffer.from(bytes);
+    const res = await getClient().get(key, `bytes=${start}-${end}`);
+    if (res.headers["content-encoding"] === "br") {
+      res.destroy();
+      return null;
+    }
+    const body = await readAll(res);
     return {
       body,
-      contentType: res.ContentType || contentTypeForFilename(key),
-      start: parsed ? Number(parsed[1]) : start,
-      end: parsed ? Number(parsed[2]) : start + body.length - 1,
-      total: parsed ? Number(parsed[3]) : body.length,
+      contentType: res.headers["content-type"] || contentTypeForFilename(key),
+      ...(parseContentRange(res.headers["content-range"]) ?? {
+        start,
+        end: start + body.length - 1,
+        total: body.length,
+      }),
     };
   } catch (err) {
-    const name = (err as { name?: string })?.name;
-    if (err instanceof NoSuchKey || name === "NoSuchKey") return null;
-    // 416 from the store — the caller asked past the end of the object.
-    if (name === "InvalidRange") return null;
+    if (isMissing(err)) return null;
     throw err;
   }
 }
@@ -440,34 +420,28 @@ export async function getObjectStream(key: string, range?: ByteRange): Promise<O
       : `bytes=${range.start}-${range.end ?? ""}`
     : undefined;
   try {
-    const res = await getClient().send(
-      new GetObjectCommand({ Bucket: getBucket(), Key: key, ...(rangeHeader ? { Range: rangeHeader } : {}) })
-    );
-    const sdkBody = res.Body as
-      | { transformToWebStream: () => ReadableStream<Uint8Array>; destroy?: () => void }
-      | undefined;
-    if (!sdkBody) return null;
-    if (res.ContentEncoding === "br" || typeof res.ContentLength !== "number") {
-      sdkBody.destroy?.();
+    const res = await getClient().get(key, rangeHeader);
+    const contentLength = Number(res.headers["content-length"] ?? NaN);
+    if (res.headers["content-encoding"] === "br" || Number.isNaN(contentLength)) {
+      res.destroy();
       return null;
     }
-    let returned: ObjectStream["range"];
-    if (range) {
-      const parsed = /bytes (\d+)-(\d+)\/(\d+)/.exec(res.ContentRange ?? "");
-      returned = parsed
-        ? { start: Number(parsed[1]), end: Number(parsed[2]), total: Number(parsed[3]) }
-        : { start: 0, end: res.ContentLength - 1, total: res.ContentLength };
-    }
     return {
-      body: sdkBody.transformToWebStream(),
-      contentType: res.ContentType || contentTypeForFilename(key),
-      contentLength: res.ContentLength,
-      ...(returned ? { range: returned } : {}),
+      body: Readable.toWeb(res) as ReadableStream<Uint8Array>,
+      contentType: res.headers["content-type"] || contentTypeForFilename(key),
+      contentLength,
+      ...(range
+        ? {
+            range: parseContentRange(res.headers["content-range"]) ?? {
+              start: 0,
+              end: contentLength - 1,
+              total: contentLength,
+            },
+          }
+        : {}),
     };
   } catch (err) {
-    const name = (err as { name?: string })?.name;
-    if (err instanceof NoSuchKey || name === "NoSuchKey") return null;
-    if (name === "InvalidRange") return null;
+    if (isMissing(err)) return null;
     throw err;
   }
 }
@@ -479,10 +453,8 @@ export async function getObjectSize(key: string): Promise<number | null> {
     return stored ? stored.body.length : null;
   }
   try {
-    const res = await getClient().send(
-      new HeadObjectCommand({ Bucket: getBucket(), Key: key })
-    );
-    return typeof res.ContentLength === "number" ? res.ContentLength : null;
+    const length = (await getClient().head(key))["content-length"];
+    return length === undefined ? null : Number(length);
   } catch {
     return null;
   }
@@ -490,9 +462,7 @@ export async function getObjectSize(key: string): Promise<number | null> {
 
 export async function deleteObject(key: string): Promise<void> {
   if (!s3Configured()) return localDelete(key);
-  await getClient().send(
-    new DeleteObjectCommand({ Bucket: getBucket(), Key: key })
-  );
+  await getClient().delete(key);
 }
 
 /**
@@ -509,23 +479,7 @@ export async function deleteObject(key: string): Promise<void> {
 export async function listObjects(prefix: string, limit = 5000): Promise<string[]> {
   if (!s3Configured()) return localList(prefix, limit);
 
-  const keys: string[] = [];
-  let token: string | undefined;
-  do {
-    const page = await getClient().send(
-      new ListObjectsV2Command({
-        Bucket: getBucket(),
-        Prefix: prefix,
-        ContinuationToken: token,
-        MaxKeys: Math.min(1000, limit - keys.length),
-      })
-    );
-    for (const object of page.Contents ?? []) {
-      if (object.Key) keys.push(object.Key);
-    }
-    token = page.IsTruncated ? page.NextContinuationToken : undefined;
-  } while (token && keys.length < limit);
-  return keys;
+  return (await getClient().list(prefix, limit)).map((object) => object.key);
 }
 
 /** An object's key and the time storage last modified it (null when storage gave none). */
@@ -544,31 +498,13 @@ export interface ObjectEntry {
 export async function listObjectEntries(prefix: string, limit = 5000): Promise<ObjectEntry[]> {
   if (!s3Configured()) return localListEntries(prefix, limit);
 
-  const entries: ObjectEntry[] = [];
-  let token: string | undefined;
-  do {
-    const page = await getClient().send(
-      new ListObjectsV2Command({
-        Bucket: getBucket(),
-        Prefix: prefix,
-        ContinuationToken: token,
-        MaxKeys: Math.min(1000, limit - entries.length),
-      })
-    );
-    for (const object of page.Contents ?? []) {
-      if (object.Key) entries.push({ key: object.Key, lastModified: object.LastModified ?? null });
-    }
-    token = page.IsTruncated ? page.NextContinuationToken : undefined;
-  } while (token && entries.length < limit);
-  return entries;
+  return (await getClient().list(prefix, limit)).map(({ key, lastModified }) => ({ key, lastModified }));
 }
 
 export async function objectExists(key: string): Promise<boolean> {
   if (!s3Configured()) return localExists(key);
   try {
-    await getClient().send(
-      new HeadObjectCommand({ Bucket: getBucket(), Key: key })
-    );
+    await getClient().head(key);
     return true;
   } catch {
     return false;
@@ -588,17 +524,12 @@ export async function putObjectVerified(
   md5Hex: string
 ): Promise<boolean> {
   if (!s3Configured()) throw new Error("putObjectVerified needs object storage (S3_*)");
-  await getClient().send(
-    new PutObjectCommand({
-      Bucket: getBucket(),
-      Key: key,
-      Body: body,
-      ContentType: contentType,
-      ContentMD5: Buffer.from(md5Hex, "hex").toString("base64"),
-    })
-  );
-  const head = await getClient().send(new HeadObjectCommand({ Bucket: getBucket(), Key: key }));
-  return head.ContentLength === body.length && head.ETag?.replace(/"/g, "").toLowerCase() === md5Hex;
+  await getClient().put(key, body, {
+    "content-type": contentType,
+    "content-md5": Buffer.from(md5Hex, "hex").toString("base64"),
+  });
+  const head = await getClient().head(key);
+  return Number(head["content-length"]) === body.length && head.etag?.replace(/"/g, "").toLowerCase() === md5Hex;
 }
 
 export { getBucket };
