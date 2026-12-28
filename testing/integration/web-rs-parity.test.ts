@@ -18,8 +18,12 @@ const SOURCE = readFileSync(join(import.meta.dirname, '../../web-rs/crates/ui/sr
 const PAGES = [...SOURCE.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)]
   .map(([, page]) => ({ path: /path: "([^"]+)"/.exec(page!)![1]!, localized: /\bseo: Some/.test(page!) }))
   .filter(({ path }) => !path.includes(':'));
+/** A page that needs a query to be one. */
+const QUERY: Record<string, string> = { '/out': '?url=https%3A%2F%2Fexample.com%2F' };
+/** React draws a skeleton and fetches what the page is about; Rust draws the page. */
+const DRAWN_SOONER = new Set(['/museum']);
 const PATHS = PAGES.flatMap(({ path, localized }) => [
-  path,
+  path + (QUERY[path] ?? ''),
   ...(localized ? URL_LOCALES.map((locale) => `/${locale}${path}`) : []),
 ]);
 
@@ -30,60 +34,85 @@ async function load(path: string, cookie?: string) {
   return { headers: res.headers, document: parse(await res.text(), options) };
 }
 
-/** What React writes for its own use or for this one request, and what Rust's script knows its elements by. */
-const IGNORED_ATTRIBUTES = new Set(['nonce', 'data-precedence', 'data-ago', 'data-act', 'data-to']);
-/** `useId` in React, a plain name in Rust. */
-const GENERATED_ID = /_R_\w*_(-\w+)?|\b(page-description|globe-pins|globe-body|globe-dots|margin-search)\b/g;
+/** What React writes for its own use, or for this one request. */
+const IGNORED_ATTRIBUTES = new Set(['nonce', 'data-precedence']);
+/** Attributes that name elements. The two may name one differently (`useId` in React, a plain name in Rust). */
+const NAMING = new Set(['id', 'for', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'href', 'popovertarget']);
 
-/** A tab's name for its panel's `aria-labelledby`; on a page whose tabs are links there is no panel. */
-const unused = (name: string, value: string) => name === 'id' && value.startsWith('liquid-tab-_R_');
-/** Material for Rust's script, which draws nothing: icons to copy, and the place an island starts from. */
-const isMaterial = (e: HTMLElement) => /^template$/i.test(e.rawTagName) || e.outerHTML === '<span hidden=""></span>';
+/** What draws nothing: icons to copy, what is shown only once script says so, and the sidebar's place for a page's own. */
+const isUnseen = (e: HTMLElement) =>
+  /^template$/i.test(e.rawTagName) ||
+  e.hasAttribute('hidden') ||
+  (e.classList.contains('site-sidebar__local') && e.childNodes.length === 0);
 
-/** Differences of spelling that mean the same to a browser. */
-const spelled = (name: string, value: string) =>
-  name === 'style' ? value.replace(/\s*([:;])\s*/g, '$1').replace(/;$/, '') : value.replace(GENERATED_ID, 'ID');
+/** What React's page calls things, which Rust's is read by. */
+class Reader {
+  private readonly ids: Set<string>;
+  private readonly data: Set<string>;
 
-function describeElement(element: HTMLElement): string {
-  const attributes = Object.entries(element.attributes)
-    .map(([name, value]) => [name.toLowerCase(), value] as const)
-    .filter(([name, value]) => !IGNORED_ATTRIBUTES.has(name) && !(name === 'class' && !value) && !unused(name, value))
-    .map(([name, value]) => ` ${name}="${spelled(name, value)}"`)
-    .sort();
-  return `<${element.rawTagName.toLowerCase()}${attributes.join('')}>`;
-}
-
-/** The tree as lines, one per element and one per run of text. */
-function outline(element: HTMLElement, depth = 0): string[] {
-  const pad = '  '.repeat(depth);
-  const lines = [pad + describeElement(element)];
-  if (element.getAttribute('type')?.endsWith('json')) {
-    // The order of an object's keys means nothing.
-    const sorted = (_: string, v: unknown) =>
-      v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v;
-    return [...lines, JSON.stringify(JSON.parse(element.rawText), sorted)];
+  constructor(react: HTMLElement) {
+    const all = react.querySelectorAll('*');
+    this.ids = new Set(all.map((e) => e.id).filter((id) => id && !id.includes('_R_')));
+    this.data = new Set(all.flatMap((e) => Object.keys(e.attributes)).filter((name) => name.startsWith('data-')));
   }
-  let text = '';
-  const flush = () => {
-    // Leptos marks where an island's parts begin.
-    text = text.replaceAll('<!>', '');
-    if (text) lines.push(`${pad}  ${JSON.stringify(text)}`);
-    text = '';
-  };
-  for (const node of element.childNodes) {
-    if (node.nodeType === NodeType.TEXT_NODE) text += node.text;
-    if (node.nodeType !== NodeType.ELEMENT_NODE || isMaterial(node as HTMLElement)) continue;
-    // An island is what is inside it.
-    if (/^leptos-(?:island|children)$/i.test((node as HTMLElement).rawTagName)) {
+
+  /** Differences of spelling that mean the same to a browser. */
+  private spelled(name: string, value: string): string {
+    value = value.replace(/url\(#([^)]+)\)/g, (url, id: string) => (this.ids.has(id) ? url : 'url(#ID)'));
+    if (name === 'style') return value.replace(/\s*([:;])\s*/g, '$1').replace(/;$/, '');
+    if (!NAMING.has(name)) return value;
+    if (name === 'href') return value.startsWith('#') && !this.ids.has(value.slice(1)) ? '#ID' : value;
+    return value.replace(/\S+/g, (id) => (this.ids.has(id) ? id : 'ID'));
+  }
+
+  /** A name only one of the two has: nothing on React's page has that `data-` attribute, or refers to that id. */
+  private unused(name: string, value: string): boolean {
+    if (name.startsWith('data-')) return !this.data.has(name);
+    return name === 'id' && !this.ids.has(value);
+  }
+
+  element(element: HTMLElement): string {
+    const attributes = Object.entries(element.attributes)
+      .map(([name, value]) => [name.toLowerCase(), value] as const)
+      .filter(([name, value]) => !IGNORED_ATTRIBUTES.has(name) && !(name === 'class' && !value))
+      .filter(([name, value]) => !this.unused(name, value))
+      .map(([name, value]) => ` ${name}="${this.spelled(name, value)}"`)
+      .sort();
+    return `<${element.rawTagName.toLowerCase()}${attributes.join('')}>`;
+  }
+
+  /** The tree as lines, one per element and one per run of text. */
+  outline(element: HTMLElement, depth = 0): string[] {
+    const pad = '  '.repeat(depth);
+    const lines = [pad + this.element(element)];
+    if (element.getAttribute('type')?.endsWith('json')) {
+      // The order of an object's keys means nothing.
+      const sorted = (_: string, v: unknown) =>
+        v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v;
+      return [...lines, JSON.stringify(JSON.parse(element.rawText), sorted)];
+    }
+    let text = '';
+    const flush = () => {
+      // Leptos marks where an island's parts begin.
+      text = text.replaceAll('<!>', '');
+      if (text) lines.push(`${pad}  ${JSON.stringify(text)}`);
+      text = '';
+    };
+    for (const node of element.childNodes) {
+      if (node.nodeType === NodeType.TEXT_NODE) text += node.text;
+      if (node.nodeType !== NodeType.ELEMENT_NODE || isUnseen(node as HTMLElement)) continue;
+      // An island is what is inside it.
+      if (/^leptos-(?:island|children)$/i.test((node as HTMLElement).rawTagName)) {
+        flush();
+        lines.push(...this.outline(node as HTMLElement, depth).slice(1));
+        continue;
+      }
       flush();
-      lines.push(...outline(node as HTMLElement, depth).slice(1));
-      continue;
+      lines.push(...this.outline(node as HTMLElement, depth + 1));
     }
     flush();
-    lines.push(...outline(node as HTMLElement, depth + 1));
+    return lines;
   }
-  flush();
-  return lines;
 }
 
 /** What names the page's code, which each fetches in its own way; `csp-nonce` is there for React's scripts. */
@@ -94,17 +123,21 @@ const isCode = (e: HTMLElement) =>
   e.hasAttribute('data-rmh-css-cookie');
 
 /** The head's tags in any order. A sheet is its address, in the page (a first visit) or linked. */
-const headTags = (document: HTMLElement) =>
+const headTags = (document: HTMLElement, reader: Reader) =>
   document
     .querySelector('head')!
     .children.filter((e) => !isCode(e) && !e.hasAttribute('data-rmh-css'))
-    .map((e) => (e.getAttribute('rel') === 'stylesheet' ? `sheet ${e.getAttribute('href')}` : outline(e).join('\n')))
+    .map((e) =>
+      e.getAttribute('rel') === 'stylesheet' ? `sheet ${e.getAttribute('href')}` : reader.outline(e).join('\n'),
+    )
     .sort();
 
-/** What only a document with script of Rust's has: how it moves to the next one, and sheets React's script fetches. */
-const OWN = /^(sheet |<script type="speculationrules">|<style>\n\s*"(@view-transition|leptos-island))/;
+/** What only Rust's document has: how it moves to the next one. */
+const MOVES = /^(<script type="speculationrules">|<style>\n\s*"(@view-transition|leptos-island))/;
 
-const shell = (document: HTMLElement) => outline(document.querySelector('.site-shell')!);
+/** The page's frame and all in it: the site's, or a page's own (the games library). */
+const shell = (document: HTMLElement, reader: Reader) =>
+  reader.outline(document.querySelector('.site-shell, .steam')!).join('\n');
 
 // `WEB_RS=0` is the same switch the server has (server/web-cluster.mjs): this run has no Rust server to compare.
 describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
@@ -118,15 +151,18 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
     expect(rust.headers.get('server-timing')).toMatch(/^rust,/);
     expect(react.headers.get('server-timing') ?? '').not.toMatch(/^rust,/);
 
-    expect(describeElement(rust.document.querySelector('html')!)).toBe(
-      describeElement(react.document.querySelector('html')!),
-    );
-    const [ours, theirs] = [headTags(rust.document), headTags(react.document)];
-    if (rust.document.querySelector('script[type="module"]')) {
-      expect(theirs.filter((tag) => !ours.includes(tag))).toEqual([]);
-      expect(ours.filter((tag) => !theirs.includes(tag) && !OWN.test(tag))).toEqual([]);
-    } else expect(ours).toEqual(theirs);
-    expect(shell(rust.document).join('\n')).toBe(shell(react.document).join('\n'));
+    const reader = new Reader(react.document);
+    const html = (document: HTMLElement) => reader.element(document.querySelector('html')!);
+    expect(html(rust.document)).toBe(html(react.document));
+    const [ours, theirs] = [headTags(rust.document, reader), headTags(react.document, reader)];
+    // React asks early for every picture in its markup, a small drawing too.
+    const wanted = theirs.filter((tag) => !/^<link as="image" href="[^"]+\.svg"/.test(tag));
+    expect(wanted.filter((tag) => !ours.includes(tag))).toEqual([]);
+    // React's script fetches the sheets that Rust's page with script links.
+    const scripted = rust.document.querySelector('script[type="module"]') !== null;
+    const own = (tag: string) => MOVES.test(tag) || (scripted && tag.startsWith('sheet '));
+    expect(ours.filter((tag) => !theirs.includes(tag) && !own(tag))).toEqual([]);
+    if (!DRAWN_SOONER.has(path)) expect(shell(rust.document, reader)).toBe(shell(react.document, reader));
 
     // Set on every response, whoever draws it. Not equal: a signed-in reader's cache-control, and the report-only
     // policy, where React's page names its request's nonce and Rust's names its scripts' hashes.
@@ -151,10 +187,11 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
       load('/privacy', `${fonts}; better-auth.session_token=none`),
     ]);
     expect(rust.headers.get('server-timing')).toMatch(/^rust,/);
-    const html = describeElement(rust.document.querySelector('html')!);
+    const reader = new Reader(react.document);
+    const html = reader.element(rust.document.querySelector('html')!);
     expect(html).toContain('data-font-main=');
-    expect(html).toBe(describeElement(react.document.querySelector('html')!));
-    expect(headTags(rust.document)).toEqual(headTags(react.document));
+    expect(html).toBe(reader.element(react.document.querySelector('html')!));
+    expect(headTags(rust.document, reader)).toEqual(headTags(react.document, reader));
     for (const name of ['link', 'cache-control']) expect(rust.headers.get(name), name).toBe(react.headers.get(name));
   });
 

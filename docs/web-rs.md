@@ -38,6 +38,9 @@ the page. For a page that is the same for every signed-out reader (`kept`), the 
 used for two minutes more while new ones are fetched. A React loader and the endpoint for its Rust page call the same
 function (`lib/news-wire/front.server.ts`).
 
+What a page shows from the repository itself, such as the list of works on `/credits`, is made at build time: the page's
+`data` names an entry of `scripts/web-rs/data.ts`, which the bridge below carries.
+
 A page that loads the script gets its styles inline on a first visit, as React's do ([critical CSS](critical-css.md)).
 `INLINE_CRITICAL_CSS=0` turns it off here too.
 

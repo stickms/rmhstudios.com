@@ -3,12 +3,23 @@
 mod ai_practices;
 mod cookies;
 mod copyright;
+mod credits;
+mod developer;
+pub mod games;
+mod hubs;
 mod legal;
+mod museum;
 mod news;
+mod news_article;
+mod news_stories;
+mod out;
 mod page;
 mod privacy;
 mod quotes;
+mod sections;
+mod tag;
 mod terms;
+pub mod tools;
 
 use leptos::prelude::*;
 
@@ -25,7 +36,7 @@ use crate::viewer::{Scripted, Viewer};
 #[derive(Clone, Copy)]
 pub struct Year(pub i32);
 
-pub static PAGES: [Page; 7] = [
+pub static PAGES: [Page; 20] = [
     Page {
         path: "/privacy",
         route: "/_site/privacy",
@@ -93,7 +104,169 @@ pub static PAGES: [Page; 7] = [
         draw: news::front,
         ..PAGE
     },
+    Page { path: "/tag/:tag", route: "/_site/tag/$tag", asks: Some(tag::asks), script: true, draw: tag::page, ..PAGE },
+    // Before `/news/:slug`, which would take it for an article.
+    Page {
+        path: "/news/stories",
+        route: "/_site/news/stories/",
+        title: "Stories | RMH News",
+        description: "Running stories from RMH News: related articles kept together on one dated timeline.",
+        kept: Kept::Article,
+        script: true,
+        asks: Some(news_stories::index_asks),
+        draw: news_stories::index,
+        ..PAGE
+    },
+    Page {
+        path: "/news/stories/:slug",
+        route: "/_site/news/stories/$slug",
+        kept: Kept::Article,
+        script: true,
+        asks: Some(news_stories::story_asks),
+        draw: news_stories::story,
+        ..PAGE
+    },
+    // Wire articles only: an editorial body has the reading tools, which are React's.
+    Page {
+        path: "/news/:slug",
+        route: "/_site/news/$slug",
+        kept: Kept::Article,
+        script: true,
+        asks: Some(news_article::asks),
+        draw: news_article::article,
+        ..PAGE
+    },
+    Page {
+        path: "/games",
+        route: "/games/_library/",
+        title: "Games and apps | RMH Studios",
+        description: "Every game and app made at RMH Studios: party games, puzzles, city builders, racers, multiplayer arenas, and tools to watch, listen, study, type and code. Free to play in the browser, no install.",
+        seo: Some("games"),
+        kept: Kept::Shortly,
+        script: true,
+        bare: true,
+        full_pictures: true,
+        // Drawn for each request: the address's filters change it.
+        asks: Some(|_| Vec::new()),
+        draw: games::games,
+        ..PAGE
+    },
+    Page {
+        path: "/tools",
+        route: "/_site/tools/",
+        title: "Toolbox | RMH Studios",
+        description: "Free, private browser utilities: text, JSON, regex, hashes, IDs, colours, dates, money and more. Almost all of them run entirely on your device.",
+        script: true,
+        draw: tools::tools,
+        ..PAGE
+    },
+    Page {
+        path: "/sections",
+        route: "/_site/sections",
+        title: "Sections | RMH Studios",
+        description: "Every place on RMH Studios, as one list.",
+        script: true,
+        draw: |_, _| drawn(view! { <sections::SectionsPage /> }),
+        ..PAGE
+    },
+    Page {
+        path: "/credits",
+        route: "/_site/credits",
+        title: "Credits | RMH Studios",
+        description: "The pictures, fonts, sounds and code by other people that RMH Studios uses, each with its author, licence and source.",
+        script: true,
+        data: Some("credits"),
+        draw: credits::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/services",
+        route: "/_site/services/",
+        title: "Services | RMH Studios",
+        description: "RMHHomes, RMHLadder, RMH Rideshare, Rebar & Rutabaga, RMH Med Schools, RMH Cars, RMH Fashion and RMexcHange, the services of RMH Studios.",
+        // A thing does its trick when a finger scrolls it to the reading height (`browser/scrolled_to.rs`).
+        script: true,
+        data: Some("services"),
+        draw: hubs::services,
+        ..PAGE
+    },
+    Page {
+        path: "/ventures",
+        route: "/_site/ventures",
+        title: "RMH Ventures | RMH Studios",
+        description: "RMH Capital, RMH Datacenter, RMH PMC, RMH Research, Adaptive Intelligence, RMH Deeplink and RMH Elections, the brands around RMH Studios.",
+        script: true,
+        data: Some("ventures"),
+        draw: hubs::ventures,
+        ..PAGE
+    },
+    Page {
+        path: "/museum",
+        route: "/_site/museum",
+        title: "Site museum | RMH Studios",
+        description: "A timeline of the eras of RMH Studios, with screenshots and what changed in each.",
+        script: true,
+        asks: Some(museum::asks),
+        draw: museum::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/developer",
+        route: "/_site/developer/",
+        title: "Developer API | RMH Studios",
+        description: "Build on RMH Studios: scoped API keys, a documented REST API, webhooks and usage quotas.",
+        data: Some("developer"),
+        script: true,
+        draw: developer::draw,
+        ..PAGE
+    },
+    Page {
+        path: "/out",
+        route: "/_site/out",
+        title: "Leaving RMH Studios | RMH Studios",
+        script: true,
+        // Nothing to ask, but it is drawn from its address, so no drawing of it may be kept for the next reader.
+        asks: Some(|_| Vec::new()),
+        draw: out::draw,
+        ..PAGE
+    },
 ];
+
+/// The /services tabs that once were and the /ventures ones: each now is a place on its page.
+const SERVICE_TABS: [&str; 6] = ["homes", "rmhladder", "rideshare", "restaurant", "cars", "fashion"];
+const VENTURE_TABS: [&str; 7] =
+    ["rmh-capital", "rmh-datacenter", "rmh-pmc", "rmh-research", "adaptive-intelligence", "deeplink", "elections"];
+
+/// Where an address that has moved leads, as React's routes redirect it.
+pub fn redirect(path: &str, query: Option<&str>) -> Option<(u16, String)> {
+    let tab = || {
+        let address = Address::matched("/", "/", query)?;
+        Some(address.query("tab")?.to_owned())
+    };
+    let to = |status, to: &str| Some((status, to.to_owned()));
+    match path {
+        // The page is one of an address: React writes the empty `url` in (app/routes/_site/out.tsx).
+        "/out" if !query.unwrap_or_default().split('&').any(|part| part == "url" || part.starts_with("url=")) => {
+            let had = query.filter(|query| !query.is_empty()).map(|query| [query, "&"].concat()).unwrap_or_default();
+            Some((307, ["/out?", &had, "url="].concat()))
+        }
+        "/psychology" => to(307, "/rmh-research/psychology"),
+        "/services/fashion" => to(301, "/rmh-fashion"),
+        "/services" => {
+            let tab = tab().filter(|tab| SERVICE_TABS.contains(&tab.as_str()))?;
+            match tab.as_str() {
+                "cars" => to(307, "/rmh-cars/models"),
+                "fashion" => to(307, "/rmh-fashion"),
+                tab => Some((307, ["/services#", tab].concat())),
+            }
+        }
+        "/ventures" => {
+            let tab = tab().filter(|tab| VENTURE_TABS.contains(&tab.as_str()))?;
+            Some((307, ["/ventures#", &tab].concat()))
+        }
+        _ => None,
+    }
+}
 
 /// The page at a request's path, that address, and the language the path names.
 pub fn find(path: &str, query: Option<&str>) -> Option<(&'static Page, Address, Option<&'static str>)> {
@@ -160,7 +333,8 @@ impl Page {
                 provide_context(AddressLocale(code));
             }
             let Drawn { view, head, status } = (self.draw)(address, answers)?;
-            let html = without_marks(&view! { <SiteShell>{view}</SiteShell> }.to_html());
+            let view = if self.bare { view } else { view! { <SiteShell>{view}</SiteShell> }.into_any() };
+            let html = without_marks(&view.to_html());
             Some(Body { html, head, status })
         });
         owner.unset_with_forced_cleanup();
@@ -210,6 +384,20 @@ mod tests {
     }
 
     #[test]
+    fn a_moved_address_leads_where_reacts_does() {
+        let to = |path, query| redirect(path, query);
+        assert_eq!(to("/out", None), Some((307, "/out?url=".to_owned())));
+        assert_eq!(to("/out", Some("x=1")), Some((307, "/out?x=1&url=".to_owned())));
+        assert_eq!(to("/out", Some("url=")), None);
+        assert_eq!(to("/psychology", Some("a=1")), Some((307, "/rmh-research/psychology".to_owned())));
+        assert_eq!(to("/services/fashion", None), Some((301, "/rmh-fashion".to_owned())));
+        assert_eq!(to("/services", Some("tab=cars")), Some((307, "/rmh-cars/models".to_owned())));
+        assert_eq!(to("/services", Some("tab=homes")), Some((307, "/services#homes".to_owned())));
+        assert_eq!(to("/ventures", Some("tab=deeplink")), Some((307, "/ventures#deeplink".to_owned())));
+        assert_eq!((to("/services", Some("tab=x")), to("/ventures", None)), (None, None));
+    }
+
+    #[test]
     fn only_islands_keep_their_marks() {
         let island = r#"<leptos-island><i>a<!>b</i><leptos-island><!></leptos-island><!></leptos-island>"#;
         assert_eq!(without_marks(&format!("x<!>y<b>{island}</b><!>")), format!("xy<b>{island}</b>"));
@@ -222,7 +410,7 @@ mod tests {
             let reader = Reader { locale: Locale::ENGLISH, address: None, year: 2027, viewer: Viewer::default() };
             page.body(&address, &Answers::default(), reader).unwrap().html
         };
-        for page in PAGES.iter().filter(|page| page.asks.is_none()) {
+        for page in PAGES.iter().filter(|page| page.asks.is_none() && page.data.is_none()) {
             let html = html(page);
             assert_eq!(html.matches("<h1").count(), 1, "{}", page.path);
             assert!(!html.contains("{{"), "{} has an unfilled placeholder", page.path);

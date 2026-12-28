@@ -6,6 +6,7 @@ use std::path::Path;
 use serde::Deserialize;
 use site_ui::dates::DayWords;
 use site_ui::i18n::{Catalog, Locale, URL_LOCALES};
+use site_ui::pages::Answer;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +35,15 @@ pub struct Bridge {
     pub ads: bool,
     catalogs: HashMap<String, Catalog>,
     days: HashMap<String, DayWords>,
+    #[serde(default)]
+    games: Option<site_ui::pages::games::Catalogue>,
+    #[serde(default)]
+    tools: Option<site_ui::pages::tools::Catalogue>,
+    /// What pages take from the React app's modules, by name.
+    #[serde(default)]
+    data: HashMap<String, serde_json::Value>,
+    #[serde(skip)]
+    pub data_answers: HashMap<String, Answer>,
 }
 
 #[derive(Deserialize)]
@@ -73,7 +83,14 @@ impl Bridge {
             if !bridge.css.contains_key(page.route) {
                 return Err(format!("{} names no stylesheets for {}", path.display(), page.route));
             }
+            if let Some(name) = page.data.filter(|name| !bridge.data.contains_key(*name)) {
+                return Err(format!("{} has no data for {name}", path.display()));
+            }
         }
+        bridge.data_answers = std::mem::take(&mut bridge.data)
+            .into_iter()
+            .map(|(name, value)| (name, Answer { status: 200, body: value.to_string().into_bytes().into() }))
+            .collect();
         if std::env::var("INLINE_CRITICAL_CSS").as_deref() != Ok("0") {
             let public = path.parent().unwrap_or(path).join("../public");
             for sheet in site_ui::pages::PAGES
@@ -87,6 +104,12 @@ impl Bridge {
                 // `</style` in a sheet would end the element.
                 bridge.inlined.insert(sheet.clone(), css.replace("</style", "<\\/style"));
             }
+        }
+        if let Some(games) = bridge.games.take() {
+            site_ui::pages::games::provide(games);
+        }
+        if let Some(tools) = bridge.tools.take() {
+            site_ui::pages::tools::provide(tools);
         }
         // One for the life of the process: pages borrow their translations from it.
         site_ui::shell::cookie::ADS.store(bridge.ads, std::sync::atomic::Ordering::Relaxed);
@@ -160,6 +183,10 @@ pub fn for_tests() -> &'static Bridge {
         ads: false,
         catalogs: HashMap::from([("es".to_owned(), spanish)]),
         days: HashMap::new(),
+        games: None,
+        tools: None,
+        data: HashMap::new(),
+        data_answers: HashMap::new(),
     }))
 }
 

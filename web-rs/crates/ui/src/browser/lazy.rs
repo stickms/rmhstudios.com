@@ -12,6 +12,55 @@ use crate::islands::dialogs;
 type Answer<T> = Pin<Box<dyn Future<Output = T>>>;
 type Loaded<T> = Result<T, SplitLoaderError>;
 
+/// What works on the posts of a page.
+#[wasm_split(posts, fallible)]
+pub fn posts() -> Loaded<()> {
+    super::post::attach();
+    Ok(())
+}
+
+/// The controls of a news article and of the stories.
+#[wasm_split(reading, fallible)]
+pub fn reading() -> Loaded<()> {
+    super::reading::attach();
+    Ok(())
+}
+
+/// The games library's search, filters, folds and favourites.
+#[wasm_split(games, fallible)]
+pub fn games() -> Loaded<()> {
+    super::games::attach();
+    Ok(())
+}
+
+/// The toolbox's filter and pins.
+#[wasm_split(tools, fallible)]
+pub fn tools() -> Loaded<()> {
+    super::tools::attach();
+    Ok(())
+}
+
+/// The credits' search and filters.
+#[wasm_split(credits, fallible)]
+pub fn credits() -> Loaded<()> {
+    super::credits::attach();
+    Ok(())
+}
+
+/// The drawer of ventures, turned by key, wheel, touch and tab.
+#[wasm_split(drawer, fallible)]
+pub fn drawer() -> Loaded<()> {
+    super::drawer::attach();
+    Ok(())
+}
+
+/// The page a link to another site passes through.
+#[wasm_split(out, fallible)]
+pub fn out() -> Loaded<()> {
+    super::out::attach();
+    Ok(())
+}
+
 /// What the shell lays over a page.
 #[wasm_split(overlays, fallible)]
 pub fn overlays() -> Loaded<()> {

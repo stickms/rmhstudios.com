@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
 import type { StoryIndexRow } from '@/lib/reading/stories-index';
 import type { storiesQuery } from '@/lib/reading/stories-schema';
+import type { StoryPageData } from '@/lib/reading/schema';
 
 export type { StoryIndexRow };
 
@@ -13,6 +14,14 @@ export const listStoriesApi = endpoint<{
 }>()({
   method: 'GET',
   path: '/api/news/stories',
+});
+
+/** One story's timeline, with the address of its share card. 404 for an unknown slug. */
+export const getStoryPageApi = endpoint<{
+  res: StoryPageData & { card: string };
+}>()({
+  method: 'GET',
+  path: '/api/news/stories/$slug',
 });
 
 /** Whether the signed-in member follows the story. */

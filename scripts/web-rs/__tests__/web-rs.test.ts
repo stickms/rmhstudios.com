@@ -73,14 +73,16 @@ describe('the Rust pages', () => {
   it('give each page the title and description of its translated copy', () => {
     const seo = catalog('seo');
     const pages = sources.find(({ file }) => file === 'pages/mod.rs')!.code;
-    const entries = [...pages.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)].map(([, page]) =>
-      new RegExp(`title: (${STRING}),\\s*description:\\s*(${STRING}),(?:\\s*seo: Some\\("([\\w-]+)"\\))?`).exec(page!)!,
-    );
-    expect(entries.length).toBeGreaterThanOrEqual(6);
-    for (const [, title, description, name] of entries) {
-      if (!name) continue;
-      expect(seo[`${name}-title`]).toBe(unquote(title!));
-      expect(seo[`${name}-description`]).toBe(unquote(description!));
+    // A page about one thing (an article) makes its head from that, and has none of these.
+    const translated = [...pages.matchAll(/^ {4}Page \{\n([\s\S]*?)^ {4}\},/gm)].flatMap(([, page]) => {
+      const name = /seo: Some\("([\w-]+)"\)/.exec(page!)?.[1];
+      return name ? [{ name, page: page! }] : [];
+    });
+    expect(translated.length).toBeGreaterThanOrEqual(5);
+    for (const { name, page } of translated) {
+      const field = (of: string) => unquote(new RegExp(`${of}:\\s*(${STRING}),`).exec(page)![1]!);
+      expect(seo[`${name}-title`]).toBe(field('title'));
+      expect(seo[`${name}-description`]).toBe(field('description'));
     }
   });
 

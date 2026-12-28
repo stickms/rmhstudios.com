@@ -43,8 +43,8 @@ pub fn beacon(path: &str, body: &js_sys::Object) {
 
 /// `GET`, asked once more if the first try got no answer or a server error.
 pub async fn get<T: DeserializeOwned>(path: &str) -> Result<T, ApiError> {
-    match call("GET", path, None).await {
-        Err(error) if error.status == 0 || error.status >= 500 => call("GET", path, None).await,
+    match call("GET", path, None, TIMEOUT_MS).await {
+        Err(error) if error.status == 0 || error.status >= 500 => call("GET", path, None, TIMEOUT_MS).await,
         answer => answer,
     }
 }
@@ -52,14 +52,30 @@ pub async fn get<T: DeserializeOwned>(path: &str) -> Result<T, ApiError> {
 /// `POST`, `PUT`, `PATCH` or `DELETE` with a JSON body, asked once.
 pub async fn send<T: DeserializeOwned>(method: &str, path: &str, body: &impl Serialize) -> Result<T, ApiError> {
     let body = serde_json::to_string(body).map_err(|e| ApiError { status: 0, message: Some(e.to_string()) })?;
-    call(method, path, Some(body)).await
+    call(method, path, Some(body), TIMEOUT_MS).await
 }
 
-async fn call<T: DeserializeOwned>(method: &str, path: &str, body: Option<String>) -> Result<T, ApiError> {
+/// `PUT` or `DELETE` with nothing to say.
+pub async fn act<T: DeserializeOwned>(method: &str, path: &str) -> Result<T, ApiError> {
+    call(method, path, None, TIMEOUT_MS).await
+}
+
+/// `POST` with a JSON body, waited for `ms`: an answer a model writes.
+pub async fn post_within<T: DeserializeOwned>(path: &str, body: &impl Serialize, ms: u32) -> Result<T, ApiError> {
+    let body = serde_json::to_string(body).map_err(|e| ApiError { status: 0, message: Some(e.to_string()) })?;
+    call("POST", path, Some(body), ms).await
+}
+
+async fn call<T: DeserializeOwned>(
+    method: &str,
+    path: &str,
+    body: Option<String>,
+    timeout: u32,
+) -> Result<T, ApiError> {
     let lost = |error: JsValue| ApiError { status: 0, message: Some(format!("{error:?}")) };
     let request = RequestInit::new();
     request.set_method(method);
-    request.set_signal(Some(&AbortSignal::timeout_with_u32(TIMEOUT_MS)));
+    request.set_signal(Some(&AbortSignal::timeout_with_u32(timeout)));
     if let Some(body) = body {
         let headers = web_sys::Headers::new().map_err(lost)?;
         headers.set("content-type", "application/json").map_err(lost)?;

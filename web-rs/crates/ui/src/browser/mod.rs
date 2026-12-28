@@ -8,8 +8,12 @@ pub mod avatar;
 pub mod calm;
 pub mod chrome;
 pub mod cookie;
+mod credits;
 pub mod device_data;
 pub mod dom;
+mod drawer;
+mod games;
+mod glide;
 pub mod globe;
 pub mod globe_home;
 pub mod grow_panel;
@@ -18,12 +22,17 @@ pub mod lazy;
 mod margin;
 pub mod menu;
 pub mod motion;
+mod out;
 mod overlays;
+mod post;
+mod reading;
 mod report;
 mod rum;
 mod scrollbars;
 mod scrolled;
+mod scrolled_to;
 pub mod session;
+mod sign_out_row;
 pub mod slide;
 mod spotlight;
 pub mod stem;
@@ -31,6 +40,7 @@ pub mod storage;
 mod sw;
 mod swap_reveal;
 pub mod tab_badge;
+mod tools;
 
 use std::cell::OnceCell;
 use std::time::Duration;
@@ -67,6 +77,8 @@ pub fn attach() {
     }
     altimeter::attach();
     margin::attach();
+    scrolled_to::attach();
+    sign_out_row::attach();
     scrolled::attach();
     spotlight::attach();
     scrollbars::attach();
@@ -74,11 +86,42 @@ pub fn attach() {
     rum::attach();
     sw::attach();
     cookie::attach();
+    parts();
     // For when nothing else is going on; a page is whole without them.
-    when_idle(|| {
-        leptos::task::spawn_local(async {
-            let _ = lazy::overlays().await;
-        });
+    when_idle(|| fetch(lazy::overlays()));
+}
+
+/// What only some pages need, on a page that has something for it to work on.
+fn parts() {
+    let page = document();
+    let has = |selector: &str| page.query_selector(selector).is_ok_and(|found| found.is_some());
+    if has(post::CARD) {
+        fetch(lazy::posts());
+    }
+    if window().location().pathname().is_ok_and(|path| path.starts_with("/news/")) {
+        fetch(lazy::reading());
+    }
+    if has(".steam") {
+        fetch(lazy::games());
+    }
+    if has("[data-toolbox]") {
+        fetch(lazy::tools());
+    }
+    if has(".credits[data-slot=credits]") {
+        fetch(lazy::credits());
+    }
+    if has(".hv-stage") {
+        fetch(lazy::drawer());
+    }
+    if window().location().pathname().as_deref() == Ok("/out") {
+        fetch(lazy::out());
+    }
+}
+
+/// Fetches a part and starts it. One that cannot be fetched leaves the page as the server drew it.
+fn fetch(part: impl Future + 'static) {
+    leptos::task::spawn_local(async move {
+        let _ = part.await;
     });
 }
 

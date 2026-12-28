@@ -194,7 +194,7 @@ fn remember(rows: &[Option<usize>; 6]) {
     storage::write(KEY, &next);
 }
 
-fn number(n: usize, short: bool) -> String {
+pub(super) fn number(n: usize, short: bool) -> String {
     let options = js_sys::Object::new();
     if short {
         let _ = js_sys::Reflect::set(&options, &"notation".into(), &"compact".into());

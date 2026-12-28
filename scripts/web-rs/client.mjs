@@ -52,8 +52,10 @@ run('cargo', ['build', '--locked', '--profile', 'browser', '--target', TARGET, '
 const work = mkdtempSync(join(tmpdir(), 'web-rs-client-'));
 try {
   const built = join(BUILT, TARGET, 'browser/site_client.wasm');
-  // No merging of small parts: which are worth a request is decided in lazy.rs.
-  run('wasm-split-cli', ['--cost-model', 'none', '--out-name', 'site', built, work]);
+  // Code that several parts share goes in the main file when it is small: a file of its own for each combination of
+  // parts was 27 more files. A request counts as much as 32 KB, and a page is taken to open a given part one time in five.
+  const cost = ['--cost-model', 'binary', '--request-cost', '32768', '--load-probability', '0.2'];
+  run('wasm-split-cli', [...cost, '--out-name', 'site', built, work]);
   const cut = readdirSync(work).filter((file) => file.endsWith('.wasm') && file !== 'site.wasm');
   const main = join(work, 'site.wasm');
   // The parts share the main file's table of functions, which wasm-bindgen drops unless told.

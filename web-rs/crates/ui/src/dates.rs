@@ -18,11 +18,13 @@ pub enum Day {
     Medium,
     /// `December 28, 2026`
     Long,
+    /// `December 2026`
+    Month,
 }
 
 /// How a language writes days: for each [`Day`], its text in each month, with `{d}` and `{y}` where the numbers go.
 #[derive(serde::Deserialize)]
-pub struct DayWords(pub [[String; 12]; 3]);
+pub struct DayWords(pub [[String; 12]; 4]);
 
 impl Moment {
     pub fn from_ms(ms: i64) -> Self {
@@ -77,6 +79,9 @@ fn english(day: Day, year: i64, month: usize, date: i64) -> String {
         "November",
         "December",
     ];
+    if matches!(day, Day::Month) {
+        return format!("{} {year}", MONTHS[month]);
+    }
     let name = if matches!(day, Day::Long) { MONTHS[month] } else { &MONTHS[month][..3] };
     let mut out = format!("{name} {date}");
     if !matches!(day, Day::Short) {
@@ -140,6 +145,7 @@ mod tests {
         let (year, month, day) = civil_from_days(date.0.div_euclid(86_400_000));
         let say = |form| english(form, year, month as usize - 1, day);
         assert_eq!([say(Day::Short), say(Day::Medium), say(Day::Long)], ["Sep 5", "Sep 5, 2026", "September 5, 2026"]);
+        assert_eq!(say(Day::Month), "September 2026");
     }
 
     #[test]

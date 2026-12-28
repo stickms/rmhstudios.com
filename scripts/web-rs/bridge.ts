@@ -9,16 +9,33 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import * as React from 'react';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { TitleArt, CAPSULE_SIZES } from '@/components/steam/TitleArt';
+import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
+import { capabilitiesFor } from '@/lib/game-capabilities';
+import type { TFunction } from 'i18next';
+import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
+import { TOOL_CATEGORIES, TOOLS } from '@/lib/toolbox/catalog';
+import { ACCESS_OPTIONS, matchesAccess, PLAY_OPTIONS } from '@/lib/games/access-filter';
+import { breadcrumbSchema } from '@/lib/schema';
+import { catalogItemListSchema } from '@/lib/seo-catalog';
 import { DEFAULT_FONTS, FONT_CATALOGUE } from '@/lib/appearance/fonts';
 import { buildCspPolicy, FRAME_ANCESTORS, REPORTING_ENDPOINTS } from '@/lib/csp/policy.server';
 import { cookieScript, CSS_COOKIE, cssVersionOf } from '@/lib/critical-css/transform';
 import { LOCALES } from '@/lib/i18n/config';
+import { localizedPageOf } from '@/lib/i18n/localized-paths';
 import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
 import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } from '@/lib/prepaint/config';
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
 import { STATIC_DOCUMENT_SPECULATION_RULES, STATIC_DOCUMENT_VIEW_TRANSITION_CSS } from '@/lib/static-document';
 import namespaces from '@/web-rs/crates/ui/namespaces.json';
+import { pageData } from './data';
+
+// tsx compiles a component's JSX to `React.createElement`, which Vite's build would import for it.
+Object.assign(globalThis, { React });
 
 const output = resolve(process.argv[2] ?? '.output');
 const assets = readdirSync(join(output, 'public/assets'));
@@ -34,6 +51,11 @@ function asset(name: string, extension: string, start = ''): string {
   return `/assets/${found[0]}`;
 }
 
+const HEAD_SHEETS: Record<string, string[]> = {
+  '/_site/services/': ['hub-chips', 'hubs', 'services'],
+  '/_site/ventures': ['hub-chips', 'hubs', 'ventures'],
+};
+
 /** Each site route's stylesheets, in the order React links them: the site's, then each layout's, then its own. */
 async function stylesheets(): Promise<Record<string, string[]>> {
   const server = join(output, 'server');
@@ -48,9 +70,15 @@ async function stylesheets(): Promise<Record<string, string[]>> {
   const visit = (id: string, above: string[]) => {
     const css = [...above, ...(routes[id]?.css ?? [])];
     if (id.startsWith('/_site/')) out[id] = [...new Set(css)];
+    // The games library is its own frame, on the app tier's sheet (lib/native-material-routes.ts), with the sheet its
+    // `/games` route links in `head()`.
+    if (id === '/games/_library/')
+      out[id] = [...new Set([asset('app-tier', 'css'), asset('steam', 'css'), ...css.slice(1)])];
     for (const child of routes[id]?.children ?? []) visit(child, css);
   };
   visit('__root__', [asset('site-tier', 'css')]);
+  // Sheets a route links from its `head` are not in the manifest. React puts them right after the site's own.
+  for (const [id, names] of Object.entries(HEAD_SHEETS)) out[id]?.splice(1, 0, ...names.map((n) => asset(n, 'css')));
   return out;
 }
 
@@ -78,6 +106,7 @@ const days = () => {
     { month: 'short', day: 'numeric' },
     { dateStyle: 'medium' },
     { dateStyle: 'long' },
+    { year: 'numeric', month: 'long' },
   ];
   const write = (locale: string, form: Intl.DateTimeFormatOptions, month: number) =>
     new Intl.DateTimeFormat(locale, { ...form, timeZone: 'UTC' })
@@ -91,6 +120,66 @@ const days = () => {
     ]),
   );
 };
+
+/**
+ * The games library's titles as the Rust page draws and filters them: A to Z, with the place each has in the catalog
+ * (the order Favorites lists them in), the access options it satisfies, and its art drawn by the component React uses.
+ */
+function games() {
+  const titles = listCuratedBuilds();
+  const art = (build: CuratedBuild, props: { width: number; height: number; sizes?: string; icon?: boolean }) =>
+    renderToStaticMarkup(createElement(TitleArt, { build, ...props }));
+  const met = <T extends string>(id: string, options: readonly T[], filter: (option: T) => [T[], T[]]) =>
+    options.filter((option) => {
+      const [play, access] = filter(option);
+      return matchesAccess(capabilitiesFor(id), { play, access } as Parameters<typeof matchesAccess>[1]);
+    });
+  return {
+    items: [...titles]
+      .sort((a, b) => a.title.localeCompare(b.title))
+      .map((build) => ({
+        id: build.id,
+        title: build.title,
+        game: build.kind === 'game',
+        // Its page has an address per language.
+        localized: localizedPageOf(`/games/${build.id}`) !== null,
+        at: titles.indexOf(build),
+        // What the search looks through (`filterRail`): the title and each tag, on a line of its own.
+        words: [build.title, ...build.tags].join('\n').toLowerCase(),
+        play: met(build.id, PLAY_OPTIONS, (option) => [[option], []]),
+        access: met(build.id, ACCESS_OPTIONS, (option) => [[], [option]]),
+        icon: art(build, { width: 22, height: 22, icon: true }),
+        capsule: art(build, { width: 240, height: 360, sizes: CAPSULE_SIZES }),
+      })),
+    jsonLd: [
+      catalogItemListSchema('game'),
+      catalogItemListSchema('app'),
+      breadcrumbSchema([{ name: 'Games', path: '/games' }]),
+    ],
+  };
+}
+
+/**
+ * The toolbox as the Rust index draws and filters it: each name and line as its translation key and English, which is
+ * what `toolCopy` asks a translator for, and its icon drawn by the component React uses.
+ */
+function tools() {
+  const t = ((key: string, options: { defaultValue: string }) => [key, options.defaultValue]) as unknown as TFunction;
+  return {
+    categories: TOOL_CATEGORIES.map((category) => ({ id: category, label: categoryLabel(t, category) })),
+    items: TOOLS.map((tool) => {
+      const { name, description, icon } = toolCopy(t, tool.slug);
+      return {
+        slug: tool.slug,
+        category: tool.category,
+        name,
+        description,
+        keywords: tool.keywords.join(' '),
+        icon: renderToStaticMarkup(createElement(icon, { className: 'size-5', 'aria-hidden': true })),
+      };
+    }),
+  };
+}
 
 const sheets = (mono: boolean) =>
   Object.fromEntries(
@@ -137,6 +226,9 @@ const bridge = {
   ads: Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()),
   catalogs: catalogs(),
   days: days(),
+  games: games(),
+  tools: tools(),
+  data: pageData(),
 };
 
 const file = join(output, 'server/web-rs.json');

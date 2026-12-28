@@ -21,6 +21,12 @@ pub struct Page {
     pub script: bool,
     /// The `GET`s of the site's own API whose answers it is drawn from, all sent at once with the reader's cookies.
     pub asks: Option<fn(&Address) -> Vec<String>>,
+    /// Its frame is its own: it is not drawn inside the site's.
+    pub bare: bool,
+    /// React draws it for a reader saving data, whose pictures it asks for smaller.
+    pub full_pictures: bool,
+    /// A list the build took from the React app's modules (`scripts/web-rs/data.ts`), answered after [`Page::asks`].
+    pub data: Option<&'static str>,
     /// None hands the page to React.
     pub draw: fn(&Address, &Answers) -> Option<Drawn>,
 }
@@ -45,6 +51,9 @@ pub const PAGE: Page = Page {
     kept: Kept::No,
     script: false,
     asks: None,
+    bare: false,
+    full_pictures: false,
+    data: None,
     draw: |_, _| None,
 };
 
@@ -83,10 +92,12 @@ pub struct Head {
     pub image: Option<Image>,
     /// `noindex, follow`: search engines keep it out.
     pub hidden: bool,
+    /// It names no canonical address.
+    pub no_canonical: bool,
     /// The large picture at its top, from another site: fetched with the page.
     pub picture: Option<String>,
     /// Its feed: title and path.
-    pub feed: Option<(&'static str, &'static str)>,
+    pub feed: Option<(String, String)>,
     /// schema.org nodes as JSON.
     pub json_ld: Vec<serde_json::Value>,
 }

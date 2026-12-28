@@ -1,0 +1,136 @@
+//! The toolbox's index in the browser (`ToolboxHub.tsx`, `use-pinned-tools.ts`): its filter, and the tools a signed-out
+//! reader pins, kept on this device.
+
+use std::rc::Rc;
+
+use leptos::prelude::*;
+use wasm_bindgen::JsCast;
+use web_sys::{Element, Event, HtmlInputElement, HtmlTemplateElement, Node};
+
+use super::dom::{all, find, set_attr};
+use super::{listen, storage};
+use crate::calc::tools as calc;
+use crate::islands::tooltip;
+
+const PINS: &str = "rmh-toolbox-pins";
+
+pub fn attach() {
+    let Ok(Some(hub)) = document().query_selector("[data-toolbox]") else { return };
+    let hub = Rc::new(hub);
+    let page = hub.clone();
+    listen(&hub, "input", false, move |_| draw(&page));
+    let page = hub.clone();
+    listen(&hub, "click", false, move |event| click(&page, &event));
+    let page = hub.clone();
+    // A change made in another tab.
+    listen(&window(), "storage", false, move |_| draw(&page));
+    tooltip::labels(&hub);
+    draw(&hub);
+}
+
+fn pins(hub: &Element) -> Vec<String> {
+    calc::pins(storage::read_json(PINS).unwrap_or_default(), |slug| {
+        // Only what a selector can be made of.
+        slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            && find::<Element>(hub, &["section:not([data-pinned]) li[data-slug='", slug, "']"].concat()).is_some()
+    })
+}
+
+fn click(hub: &Element, event: &Event) {
+    let Some(target) = event.target().and_then(|t| t.dyn_into::<Element>().ok()) else { return };
+    if target.closest("[data-slot=search-field] button").ok().flatten().is_some() {
+        if let Some(field) = find::<HtmlInputElement>(hub, "input") {
+            field.set_value("");
+            let _ = field.focus();
+        }
+    } else if let Some(slug) = target
+        .closest("button[aria-pressed]")
+        .ok()
+        .flatten()
+        .and_then(|button| button.closest("li").ok().flatten())
+        .and_then(|li| li.get_attribute("data-slug"))
+    {
+        let mut pins = pins(hub);
+        match pins.iter().position(|pin| *pin == slug) {
+            Some(at) => drop(pins.remove(at)),
+            None => pins.push(slug),
+        }
+        storage::write_json(PINS, &pins);
+    } else {
+        return;
+    }
+    draw(hub);
+}
+
+fn draw(hub: &Element) {
+    let query = find::<HtmlInputElement>(hub, "input").map(|field| field.value()).unwrap_or_default();
+    if let Some(clear) = find::<Element>(hub, "[data-slot=search-field] button") {
+        set_attr(&clear, "hidden", query.is_empty().then_some(""));
+    }
+    let pins = pins(hub);
+    // The pinned group is copies of the rows below. It is redrawn only when the pins change, so that a press on one of
+    // its buttons keeps the focus.
+    if let Some(list) = find::<Element>(hub, "[data-pinned] ul") {
+        let there: Vec<_> = all::<Element>(&list, "li").iter().filter_map(|li| li.get_attribute("data-slug")).collect();
+        if there != pins {
+            list.set_text_content(None);
+            for slug in &pins {
+                let selector = ["section:not([data-pinned]) li[data-slug='", slug, "']"].concat();
+                let copy = find::<Element>(hub, &selector)
+                    .and_then(|row| row.clone_node_with_deep(true).ok())
+                    .map(JsCast::unchecked_into::<Node>);
+                if let Some(copy) = copy {
+                    let _ = list.append_child(&copy);
+                }
+            }
+        }
+    }
+    let mut any = false;
+    for section in all::<Element>(hub, "section") {
+        let shown: Vec<_> = all::<Element>(&section, "li")
+            .into_iter()
+            .filter(|row| {
+                let words = [row.text_content(), row.get_attribute("data-words")];
+                let words = words.into_iter().flatten().collect::<Vec<_>>().join(" ");
+                let shown = calc::matches(&words, &query);
+                set_attr(row, "hidden", (!shown).then_some(""));
+                shown
+            })
+            .collect();
+        any |= !shown.is_empty();
+        set_attr(&section, "hidden", shown.is_empty().then_some(""));
+        // No rule under the last row (`Cells`).
+        let last_row = shown.len().saturating_sub(1) / 2 * 2;
+        for (at, row) in shown.iter().enumerate() {
+            set_attr(row, "data-last-row", (at >= last_row).then_some(""));
+        }
+    }
+    if let Some(empty) = find::<Element>(hub, "[role=status]") {
+        set_attr(&empty, "hidden", any.then_some(""));
+    }
+    paint(hub, &pins);
+}
+
+/// Each pin button says whether its tool is pinned.
+fn paint(hub: &Element, pins: &[String]) {
+    let Some(template) = find::<HtmlTemplateElement>(hub, "template") else { return };
+    let icons = template.content();
+    for row in all::<Element>(hub, "li[data-slug]") {
+        let slug = row.get_attribute("data-slug").unwrap_or_default();
+        let pinned = pins.contains(&slug);
+        let Some(button) = find::<Element>(&row, "button") else { continue };
+        if button.get_attribute("aria-pressed").as_deref() == Some(if pinned { "true" } else { "false" }) {
+            continue;
+        }
+        set_attr(&button, "aria-pressed", Some(if pinned { "true" } else { "false" }));
+        let name = find::<Element>(&row, "a > span:last-child > span").and_then(|span| span.text_content());
+        let words = hub.get_attribute(if pinned { "data-say-unpin" } else { "data-say-pin" }).unwrap_or_default();
+        set_attr(&button, "aria-label", Some(&words.replace("%s", &name.unwrap_or_default())));
+        let selector = if pinned { ".lucide-pin-off" } else { ".lucide-pin" };
+        let icon = icons.query_selector(selector).ok().flatten().and_then(|svg| svg.clone_node_with_deep(true).ok());
+        if let Some(icon) = icon {
+            button.set_text_content(None);
+            let _ = button.append_child(&icon);
+        }
+    }
+}
