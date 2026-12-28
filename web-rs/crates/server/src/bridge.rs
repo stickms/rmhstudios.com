@@ -1,0 +1,87 @@
+//! What the Vite build hands over (`scripts/web-rs/bridge.ts`).
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use serde::Deserialize;
+use site_ui::i18n::{Catalog, Locale, URL_LOCALES};
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Bridge {
+    pub site_sheet: String,
+    pub latin_font: String,
+    /// The stylesheets of each React route, in order.
+    pub css: HashMap<String, Vec<String>>,
+    pub prepaint: Prepaint,
+    pub json_ld: String,
+    pub speculation_rules: String,
+    pub view_transition_css: String,
+    pub card_version: String,
+    pub csp: Csp,
+    catalogs: HashMap<String, Catalog>,
+}
+
+#[derive(Deserialize)]
+pub struct Prepaint {
+    pub config: String,
+    pub head: String,
+    pub body: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Csp {
+    pub enforced: String,
+    pub report_only: String,
+    pub reporting_endpoints: String,
+}
+
+impl Bridge {
+    /// Reads the file and checks that it has what every page needs, so a build that lost something fails to start
+    /// (and a deploy stops at its health check) instead of serving unstyled pages.
+    pub fn load(path: &Path) -> Result<&'static Bridge, String> {
+        let text = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let bridge: Bridge = serde_json::from_slice(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        for page in &site_ui::pages::PAGES {
+            if !bridge.css.contains_key(page.route) {
+                return Err(format!("{} names no stylesheets for {}", path.display(), page.route));
+            }
+        }
+        // One for the life of the process: pages borrow their translations from it.
+        Ok(Box::leak(Box::new(bridge)))
+    }
+
+    pub fn locale(&'static self, code: &str) -> Locale {
+        URL_LOCALES
+            .into_iter()
+            .find(|c| *c == code)
+            .and_then(|code| self.catalogs.get(code).map(|catalog| Locale::new(code, catalog)))
+            .unwrap_or(Locale::ENGLISH)
+    }
+}
+
+#[cfg(test)]
+pub fn for_tests() -> &'static Bridge {
+    let css = site_ui::pages::PAGES.iter().map(|p| (p.route.to_owned(), vec!["/assets/site.css".to_owned()])).collect();
+    let spanish = HashMap::from([
+        ("seo".to_owned(), HashMap::from([("privacy-title".to_owned(), "Privacidad | RMH Studios".to_owned())])),
+        ("pages".to_owned(), HashMap::from([("privacy-title".to_owned(), "Privacidad".to_owned())])),
+    ]);
+    Box::leak(Box::new(Bridge {
+        site_sheet: "/assets/site.css".into(),
+        latin_font: "/assets/font.woff2".into(),
+        css,
+        prepaint: Prepaint { config: "{}".into(), head: "head()".into(), body: "body()".into() },
+        json_ld: "[]".into(),
+        speculation_rules: "{}".into(),
+        view_transition_css: "@view-transition{navigation:auto}".into(),
+        card_version: "v1".into(),
+        csp: Csp {
+            enforced: "frame-ancestors 'self'".into(),
+            report_only: "default-src 'self'".into(),
+            reporting_endpoints: "csp=\"/api/csp-report\"".into(),
+        },
+        catalogs: HashMap::from([("es".to_owned(), spanish)]),
+    }))
+}

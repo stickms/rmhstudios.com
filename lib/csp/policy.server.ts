@@ -63,6 +63,8 @@ export const PREPAINT_SCRIPT_HASHES = [
 export interface CspOptions {
   /** The per-request nonce (base64). Omit for a response that carries no framework scripts. */
   nonce?: string | null;
+  /** The sha256 (base64) of each further inline script the page carries, for a page that is the same on every request. */
+  hashes?: readonly string[];
 }
 
 /** A nonce is base64 from random bytes; refuse anything else so a header can never be injected. */
@@ -70,12 +72,13 @@ export function isValidNonce(nonce: unknown): nonce is string {
   return typeof nonce === 'string' && /^[A-Za-z0-9+/]{16,64}={0,2}$/.test(nonce);
 }
 
-export function buildScriptSrc({ nonce }: CspOptions = {}): string {
+export function buildScriptSrc({ nonce, hashes = [] }: CspOptions = {}): string {
   return [
     'script-src',
     "'self'",
     ...(isValidNonce(nonce) ? [`'nonce-${nonce}'`, "'strict-dynamic'"] : []),
     ...PREPAINT_SCRIPT_HASHES,
+    ...hashes.map((hash) => `'sha256-${hash}'`),
     "'wasm-unsafe-eval'",
     ...AD_SCRIPT_HOSTS,
     TURNSTILE_HOST,

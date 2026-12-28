@@ -206,6 +206,7 @@ function "reusable_caches" {
     "type=registry,ref=${IMAGE_WEB}:cache-media",
     "type=registry,ref=${IMAGE_WEB}:cache-vibe",
     "type=registry,ref=${IMAGE_WEB}:cache-static",
+    "type=registry,ref=${IMAGE_WEB}:cache-rust",
   ]
 }
 target "_cache" {
@@ -256,6 +257,13 @@ target "cache-vibe" {
   inherits = ["_cache"]
   target = "vibe-builder"
   cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-vibe,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
+}
+# The Rust web server's cargo dependencies (Dockerfile stage `rust-deps`), so an image build after a change to a page
+# compiles the workspace crates and nothing else.
+target "cache-rust" {
+  inherits = ["_cache"]
+  target = "rust-deps"
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-rust,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 # rmx-server's cargo dependencies (exchange/Dockerfile stage `deps`), so an image build after a source-only change
 # compiles the workspace crates and nothing else.

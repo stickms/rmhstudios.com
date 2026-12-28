@@ -23,8 +23,10 @@
 #                 └──→ build-gates (bundle budget, entry composition,
 #                                   static layer == build's static set)
 #
+#   rust-chef ──→ rust-planner ──→ rust-deps ──→ rust-builder  (web-rs/: the Rust web server)
+#
 #   runtime-chromium(runtime-base + apk chromium) + prod-deps, public-static,
-#     server/vite, runner-context, build-gates (an edge only) → runner (slim)
+#     server/vite, rust-builder, runner-context, build-gates (an edge only) → runner (slim)
 #   runtime-base + go-builder                                  → runner-full
 #
 # Cache strategy:
@@ -307,13 +309,15 @@ COPY --link public ./public/
 # vite.config.ts references only server/nitro). Excluding them here keeps a
 # server-service-only change from busting this stage's ~40s vite build.
 # server/nitro (referenced by vite.config.ts) and server/rmhbox (reachable via
-# lib/rmhbox) are intentionally kept.
+# lib/rmhbox) are intentionally kept. The Rust sources are rust-builder's; what stays
+# of web-rs/ is crates/ui/namespaces.json, which web-rs:bridge reads.
 COPY --link --exclude=public --exclude=go-services \
      --exclude=server/socket-server --exclude=server/rmhtube \
      --exclude=server/recap \
      --exclude=server/bot-worker --exclude=server/doctrine-worker \
      --exclude=server/status --exclude=server/vibe-worker \
-     --exclude=server/shared . .
+     --exclude=server/shared \
+     --exclude=web-rs/crates/server --exclude=web-rs/crates/ui/src . .
 
 # Responsive image variants + their regenerated manifest, from the cached stage
 # above. Unlike the vibe packages (next note), these DO have to land before
@@ -445,6 +449,9 @@ ENV DATABASE_URL=${DATABASE_URL} \
 #   4. check-ssr-css-hash: every stylesheet the server render links is a file the
 #      client build wrote, the entry sheets by their exact name (Tailwind runs in the
 #      client build only; vite.config.ts).
+#      Then web-rs:bridge writes .output/server/web-rs.json, what the Rust web server
+#      (rust-builder below) takes from this build: the stylesheets' names, the pre-paint
+#      script, the security headers and its translations (docs/web-rs.md).
 #   5. The bundle gates' input, set aside as HARD LINKS (no bytes copied) in /gates: the
 #      raw .output with its maps, and dist-islands. The gates themselves run in the
 #      `build-gates` stage below, beside the runner's copies instead of before them.
@@ -517,6 +524,7 @@ RUN rm -rf .output /gates /static-built \
          'pnpm exec vite build -c vite.islands.config.ts' \
     && CLIENT_SOURCEMAP=hidden NODE_OPTIONS='--max-old-space-size=8192 --max-semi-space-size=64' pnpm exec vite build \
     && node scripts/check-ssr-css-hash.mjs \
+    && pnpm run web-rs:bridge \
     && test -f /app/.output/server/index.mjs \
     && test -f /app/.output/public/robots.txt \
     && mkdir -p /gates/app \
@@ -573,6 +581,38 @@ RUN --mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/
     && mkdir -p /layers/gates \
     && chown -R 1001:1001 /layers/gates \
     && find /layers/gates -exec touch -h -d @0 {} +
+
+# ── Stage 3d: The Rust web server ────────────────────────────────────────
+# web-rs/ is its own Cargo workspace (docs/web-rs.md). `rmh-web` listens on the web container's port, draws the pages
+# that have moved to Rust and hands the rest to the Node workers; server/web-cluster.mjs starts it. It takes nothing
+# from vite-builder at build time (it reads .output/server/web-rs.json when it starts), so the two build side by side.
+#
+# Its dependencies build in their own stage (cargo-chef), keyed on the manifests and Cargo.lock only, so a change to a
+# page compiles the workspace's crates and nothing else. build-cache.yml keeps that stage in the registry cache
+# `cache-rust` (docker-bake.hcl). The Alpine image builds against musl and links it in, so the binary needs nothing
+# from the runner.
+FROM rust:1.100.1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS rust-chef
+RUN apk add --no-cache build-base \
+    && cargo install cargo-chef --locked --version =0.1.79
+WORKDIR /src
+
+FROM rust-chef AS rust-planner
+COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
+COPY web-rs/crates ./crates
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM rust-chef AS rust-deps
+COPY --from=rust-planner /src/recipe.json recipe.json
+RUN cargo chef cook --release --locked --recipe-path recipe.json
+
+FROM rust-deps AS rust-builder
+COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
+COPY web-rs/crates ./crates
+RUN cargo build --release --locked -p site-server \
+    && mkdir -p /layers/web-rs/app/web-rs \
+    && cp target/release/rmh-web /layers/web-rs/app/web-rs/rmh-web \
+    && chown -R 1001:1001 /layers/web-rs/app \
+    && find /layers/web-rs -exec touch -h -d @0 {} +
 
 # ── Stage 3b: Go binaries ────────────────────────────────────────────────
 # Builds status and assets (every cmd/ package; there are no others)
@@ -748,6 +788,9 @@ COPY --link --from=vibe-builder /layers/vibe/ /
 
 # ─── Custom server bundles (from env-agnostic stage) ────────────────────
 COPY --link --from=server-builder /layers/dist/ /
+
+# ─── The Rust web server ────────────────────────────────────────────────
+COPY --link --from=rust-builder /layers/web-rs/ /
 
 # ─── Supporting files (from build context, not a builder stage) ─────────
 # NOTE: content/ is intentionally NOT copied. It's untracked, host-only seed

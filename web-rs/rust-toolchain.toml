@@ -1,0 +1,5 @@
+# The Dockerfile's rust image carries the same version (scripts/web-rs/__tests__/web-rs.test.ts).
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

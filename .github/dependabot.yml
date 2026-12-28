@@ -55,6 +55,20 @@ updates:
     cooldown:
       default-days: 7
 
+  # The Rust web server and pages (web-rs/). Leptos and its parts move together.
+  - package-ecosystem: cargo
+    directory: "/web-rs"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: ["dependencies"]
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
   # The production images' base images, pinned by tag and digest (Dockerfile, exchange/Dockerfile), so a re-pushed
   # tag changes nothing until a reviewed pull request moves the digest.
   - package-ecosystem: docker

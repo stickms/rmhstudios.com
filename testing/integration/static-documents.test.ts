@@ -44,9 +44,7 @@ describe('static documents', () => {
   const routes = staticRoutes();
 
   it('finds the opted-in routes', () => {
-    expect(routes).toEqual(
-      expect.arrayContaining(['/cookies', '/copyright', '/privacy', '/terms', '/quotes']),
-    );
+    expect(routes).toEqual(expect.arrayContaining(['/cookies', '/copyright', '/privacy', '/terms', '/quotes']));
   });
 
   it.each(routes)('%s ships no client JavaScript, and still its text and pre-paint', async (path) => {
@@ -60,8 +58,8 @@ describe('static documents', () => {
     // no back-to-top button, and the globe is a real link to the sections page.
     expect(h).not.toContain('data-floating="cookie"');
     expect(h).not.toContain('fab-lane');
-    expect(h).toMatch(/<a class="globe-nav__fallback" href="\/sections">/);
-    expect(h).not.toMatch(/<noscript><a class="globe-nav__fallback"/);
+    expect(h).toMatch(/<a (?=[^>]*class="globe-nav__fallback")[^>]*href="\/sections"/);
+    expect(h).not.toMatch(/<noscript><a [^>]*class="globe-nav__fallback"/);
     expect(h).toContain('id="rmh-prepaint"');
     expect(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').length).toBeGreaterThan(2000);
   });

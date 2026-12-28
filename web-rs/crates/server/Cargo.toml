@@ -1,0 +1,28 @@
+[package]
+name = "site-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "rmh-web"
+path = "src/main.rs"
+
+[dependencies]
+site-ui = { path = "../ui" }
+base64 = "0.22"
+bytes = "1"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "server-graceful", "tokio"] }
+mimalloc = { version = "0.1", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+time = "0.3"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+
+[lints]
+workspace = true

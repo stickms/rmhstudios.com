@@ -215,7 +215,7 @@ The root `Dockerfile` builds both production images; `vite build` runs once:
 
 | Image                   | Target        | Contents                                                                                                                                          | Runs                                                            |
 | ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `rmhstudios-app` (slim) | `runner`      | Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                                                                        | web, socket, rmhbox, rmhtube, ladder-worker, jobs |
+| `rmhstudios-app` (slim) | `runner`      | The Rust web server (`web-rs/rmh-web`) + Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                                                                        | web, socket, rmhbox, rmhtube, ladder-worker, jobs |
 | `rmhstudios-app-full`   | `runner-full` | shared runtime base + Go binaries in `/app/bin/` (built by the Dockerfile's `go-builder` stage — plain `go build`, not Bazel); no Node app layers | status, assets                                                  |
 
 Inside `runner`, the Vite build (`vite-builder`) produces only the per-commit layers. The verbatim `public/` files
@@ -228,6 +228,12 @@ In the build, Tailwind runs in the client environment only, and the server bundl
 client build (`vite.config.ts`). Every environment keeps fonts out of stylesheets, so the other `*.css?url` sheets
 compile to the same bytes, and the same name, on client and server. `scripts/check-ssr-css-hash.mjs` then checks that
 every sheet the server render links exists in the client output.
+
+### The web container
+
+`server/web-cluster.mjs` starts the Rust web server on the container's port and two Node workers on the loopback behind
+it. The Rust server draws the pages that have moved to Rust and passes every other request on: [the Rust web
+server](web-rs.md).
 
 ### Why the services run on Node
 

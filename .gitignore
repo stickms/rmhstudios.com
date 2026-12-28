@@ -148,3 +148,7 @@ __pycache__/
 
 # Originals fetched by pnpm shelf:fetch (docs/design-sources.md, "Pictures from the web"): never committed.
 /.cache/shelf-images/
+
+# The Rust web server's build (web-rs/)
+/web-rs/target/
+/web-rs/rmh-web

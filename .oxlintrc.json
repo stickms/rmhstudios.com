@@ -219,6 +219,14 @@
     },
     {
       "files": [
+        "scripts/web-rs/icons.mjs"
+      ],
+      "rules": {
+        "local/no-lucide-namespace-import": "off"
+      }
+    },
+    {
+      "files": [
         "components/**/*.tsx",
         "features/*/ui/**/*.tsx",
         "app/routes/**/*.tsx"
