@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
-import babel from '@rolldown/plugin-babel';
-import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import react from '@vitejs/plugin-react';
+import { transform as compileReact } from 'oxc-transform-react';
 import { nitro } from 'nitro/vite';
 // `.server` stubbing, the compile-time constants, the quiet logger and the rolldown
 // checks are shared with the island build (vite.islands.config.ts, redesign audit B1).
@@ -31,16 +31,35 @@ const REPO_ROOT = fileURLToPath(new URL('./', import.meta.url));
  * with its own before/after (docs/archive/2026/react-compiler-pilot-2026-11-18.md).
  */
 const REACT_COMPILER_DIRS = ['components/steam/'];
-function scopedReactCompiler() {
-  const preset = reactCompilerPreset();
-  preset.rolldown.filter = {
-    ...preset.rolldown.filter,
-    id: {
-      include: REACT_COMPILER_DIRS.map((dir) => new RegExp(`/${dir}.*\\.tsx?$`)),
-      exclude: [/\.test\.tsx?$/],
+/**
+ * The compiler's Rust port. `react({ compiler: true })` runs the same thing, but it takes over the transform of every
+ * file and turns fast refresh off outside the ones it compiles. This compiles only these directories, for the browser,
+ * and leaves JSX and refresh to the plugins after it.
+ */
+function scopedReactCompiler(): Plugin {
+  return {
+    name: 'rmh:react-compiler',
+    enforce: 'pre',
+    applyToEnvironment: (environment) => environment.config.consumer === 'client',
+    config: () => ({ optimizeDeps: { include: ['react/compiler-runtime'] } }),
+    transform: {
+      filter: {
+        id: {
+          include: REACT_COMPILER_DIRS.map((dir) => new RegExp(`/${dir}.*\\.tsx?$`)),
+          exclude: [/\.test\.tsx?$/],
+        },
+      },
+      async handler(source, id) {
+        const { code, map, errors, fatal } = await compileReact(id, source, {
+          jsx: 'preserve',
+          reactCompiler: true,
+          sourcemap: true,
+        });
+        if (fatal) this.error(errors.map((error) => error.codeframe ?? error.message).join('\n'));
+        return { code, map };
+      },
     },
   };
-  return preset;
 }
 const logger = quietLogger();
 
@@ -280,7 +299,7 @@ export default defineConfig({
       // NOT: a loader in the page chunk could only start fetching once that chunk had arrived.
     }),
     react(),
-    babel({ presets: [scopedReactCompiler()] }),
+    scopedReactCompiler(),
     nitro({
       // Pre-compress static assets at build time so the origin serves gzip
       // directly (Nitro negotiates via Accept-Encoding). Cloudflare compresses at

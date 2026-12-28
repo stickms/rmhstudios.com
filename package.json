@@ -212,8 +212,6 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.9",
-    "@rolldown/plugin-babel": "0.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-generator": "1.169.1",
     "@tanstack/router-plugin": "1.170.1",
@@ -230,7 +228,6 @@
     "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
-    "babel-plugin-react-compiler": "1.0.0",
     "cmu-pronouncing-dictionary": "^3.0.0",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
@@ -240,6 +237,7 @@
     "i18next-cli": "1.99.2",
     "knip": "^6.57.0",
     "nitro": "3.0.261221-rc",
+    "oxc-transform-react": "0.164.0",
     "oxfmt": "^0.84.0",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.1.2000",
