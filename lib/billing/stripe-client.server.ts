@@ -28,8 +28,8 @@ let cached: { key: string; client: Stripe } | null = null;
 
 export function getStripeClient(): Stripe {
   const key = stripeSecretKey();
-  if (process.env.VITEST && key !== STRIPE_UNCONFIGURED_KEY && !key.startsWith('sk_test_')) {
-    throw new Error('Refusing to build a live Stripe client under vitest; inject a fake client instead.');
+  if ((process.env.VITEST || process.env.NODE_ENV === 'test') && key !== STRIPE_UNCONFIGURED_KEY && !key.startsWith('sk_test_')) {
+    throw new Error('Refusing to build a live Stripe client in a test; inject a fake client instead.');
   }
   if (!cached || cached.key !== key) cached = { key, client: new Stripe(key) };
   return cached.client;

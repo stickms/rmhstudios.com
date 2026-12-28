@@ -131,8 +131,8 @@ firewall-allowlist upkeep that the current mod_remoteip comment depends on.
   `scripts/` sets `ecdhCurve` or a custom `secureContext`. The one custom undici `Agent`
   (`lib/ssrf-guard.server.ts`) overrides only the DNS lookup.
 - Node 26 bundles OpenSSL 3.5.9, whose default group list sends an `X25519MLKEM768` key share first.
-  `lib/__tests__/post-quantum-tls.test.ts` runs a loopback TLS 1.3 handshake (TLS-PSK: offline, no certificate) and
-  fails if the runtime stops negotiating it.
+  `lib/__tests__/post-quantum-tls.test.ts` reads the key shares out of the first message a client sends to a loopback
+  socket (offline, no certificate) and fails if the runtime stops sending it first. Bun 1.5.0 (BoringSSL) sends it too.
 - The production images run the same Node version (`node:26.15.1-alpine`). To confirm their OpenSSL, run
   `docker compose exec web node -p process.versions.openssl`.
 - **Go.** `crypto/tls` offers `X25519MLKEM768` by default when `Config.CurvePreferences` is nil (Go 1.24+; the module

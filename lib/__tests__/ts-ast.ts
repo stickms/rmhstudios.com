@@ -25,7 +25,8 @@ function client(): API {
       api?.close();
       api = undefined;
     };
-    process.once('exit', stop);
+    // First, as the API's own exit listener kills the helper that `close()` says goodbye to.
+    process.prependOnceListener('exit', stop);
     process.once('beforeExit', stop);
   }
   return api;

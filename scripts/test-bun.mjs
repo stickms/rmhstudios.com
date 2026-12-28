@@ -2,17 +2,18 @@
  * `pnpm test:bun [path…]`: the unit suite on Bun's test runner, for a faster loop while working. A pilot.
  *
  * Bun reads the same test files (it answers `import … from 'vitest'` with its own API) and runs the suite in
- * about 60% of the time. A few files lean on something only Vitest has (a snapshot's exact text, a Vite alias), so a file that fails
- * here is run again in Vitest and that second answer is the one reported. Vitest stays the suite of record: CI, the
- * commit gate and `pnpm test` all use it.
+ * about half the time. Every file passes on both runners, so a failure here is a failure: a file that fails is run again
+ * in Vitest only to say whether the two disagree. `scripts/test-bun-setup.mjs` gives Bun the aliases Vitest has. Vitest stays
+ * the suite of record: CI, the commit gate and `pnpm test` all use it.
  *
- * Bun is not a dependency of the repo, so CI does not install it: the one on your PATH is used, or pnpm fetches the
- * pinned version once.
+ * Bun is not a dependency of the repo, so CI does not install it: the one on your PATH is used when it is the pinned
+ * version (an older one lacks much of `vi`), else pnpm fetches it once.
  */
 import { spawnSync } from 'node:child_process';
 import { globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUN_VERSION = '1.5.0';
@@ -31,7 +32,7 @@ async function testFiles(filters) {
 
 function bunCommand() {
   const onPath = spawnSync('bun', ['--version'], { encoding: 'utf8' });
-  if (onPath.status === 0) return ['bun'];
+  if (onPath.status === 0 && onPath.stdout.trim() === BUN_VERSION) return ['bun'];
   return ['pnpm', '--allow-build=bun', `--package=bun@${BUN_VERSION}`, 'dlx', 'bun'];
 }
 
@@ -64,6 +65,7 @@ const run = spawnSync(
   [
     ...prefix,
     'test',
+    '--preload=./scripts/test-bun-setup.mjs',
     `--parallel=${workers}`,
     '--only-failures',
     '--reporter=junit',
@@ -74,7 +76,8 @@ const run = spawnSync(
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 1 << 29,
-    env: { ...process.env, NODE_ENV: 'test', LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent' },
+    // CI: a snapshot that is missing is a failure, never a line added to the file Vitest wrote.
+    env: { ...process.env, CI: '1', NODE_ENV: 'test', LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent' },
   },
 );
 const seconds = ((performance.now() - started) / 1000).toFixed(1);
@@ -91,5 +94,8 @@ console.log(`Bun: ${files.length - retry.length} of ${files.length} files passed
 // A failing run whose report blames no file is a runner fault, never a pass.
 if (run.status !== 0 && retry.length === 0) retry = files;
 if (retry.length === 0) process.exit(0);
-console.log(`Asking Vitest about ${retry.length} that did not:\n${retry.map((f) => `  ${f}`).join('\n')}`);
-process.exit(spawnSync('pnpm', ['exec', 'vitest', 'run', ...retry], { cwd: ROOT, stdio: 'inherit' }).status ?? 1);
+console.log(stripVTControlCharacters(run.stderr).split('\n').slice(-120).join('\n'));
+console.log(`These did not pass on Bun:\n${retry.map((f) => `  ${f}`).join('\n')}\nThe same files on Vitest:`);
+const vitest = spawnSync('pnpm', ['exec', 'vitest', 'run', ...retry], { cwd: ROOT, stdio: 'inherit' });
+if (vitest.status === 0) console.log('They pass on Vitest, so the runners disagree (a missing piece goes in scripts/test-bun-setup.mjs).');
+process.exit(1);

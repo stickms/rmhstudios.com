@@ -186,10 +186,18 @@ interface Harness {
   seed: (entry: Partial<OutboxEntry>) => Promise<void>;
 }
 
-/** A `Request` that resolves a relative URL against the worker's origin, as one in a real worker does. */
+/**
+ * A `Request` that resolves a relative URL against the worker's origin, as one in a real worker does, and keeps its
+ * `credentials` (Bun's own always says `include`).
+ */
 class WorkerRequest extends Request {
+  readonly #credentials: RequestCredentials | undefined;
+  override get credentials() {
+    return this.#credentials ?? super.credentials;
+  }
   constructor(input: RequestInfo | URL, init?: RequestInit) {
     super(typeof input === 'string' && input.startsWith('/') ? `https://rmhstudios.com${input}` : input, init);
+    this.#credentials = init?.credentials;
   }
 }
 

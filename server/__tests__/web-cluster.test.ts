@@ -21,7 +21,10 @@ import http from 'node:http';
 import { writeFileSync } from 'node:fs';
 const dir = process.env.FIXTURE_DIR;
 const server = http.createServer((req, res) => {
-  if (req.url === '/die') {
+  // \`/die?1,2\`: only one of these, so a request that reaches the replacement of the last one leaves it be.
+  const doomed = req.url.startsWith('/die?') && req.url.slice(5).split(',').includes(String(process.pid));
+  if (doomed) {
+    res.setHeader('connection', 'close');
     res.end('bye');
     // What the kernel's OOM killer does: no exit code, no chance to clean up.
     setTimeout(() => process.kill(process.pid, 'SIGKILL'), 10);
@@ -54,6 +57,7 @@ async function get(port: number, path = '/'): Promise<string | null> {
   try {
     const res = await fetch(`http://127.0.0.1:${port}${path}`, {
       signal: AbortSignal.timeout(1000),
+      headers: { connection: 'close' },
     });
     return await res.text();
   } catch {
@@ -74,6 +78,15 @@ async function until<T>(fn: () => Promise<T | null | false>, ms = 15_000): Promi
     if (v) return v as T;
     if (Date.now() > end) throw new Error('timed out');
     await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
+function gone(pid: string): boolean {
+  try {
+    process.kill(Number(pid), 0);
+    return false;
+  } catch {
+    return true;
   }
 }
 
@@ -126,8 +139,12 @@ describe('the web cluster primary', () => {
     const before = new Set(await until(async () => (readyPids().length === 2 ? readyPids() : null)));
     await until(() => get(port));
 
-    // Kill every worker, one after the other: under Nitro's primary this is the outage.
-    for (let i = 0; i < 2; i++) await get(port, '/die');
+    // Kill every worker, one after the other: under Nitro's primary this is the outage. Which worker answers is the
+    // runtime's business (Node takes turns, Bun leaves it to the kernel), so ask until both are gone.
+    await until(async () => {
+      await get(port, `/die?${[...before].join()}`);
+      return [...before].every(gone);
+    });
 
     const after = await until(async () => {
       const pid = await get(port);
