@@ -88,7 +88,7 @@ One URL cannot be indexed in nine languages, so the pages whose text is the site
 `/es/games`, `/fr/terms`. English has no prefix, and its URL still follows the reader's `rmh-lang` cookie or browser
 language as every other page does.
 
-- `lib/i18n/url-locale.ts` holds the languages that have URLs (`URL_LOCALES`). `lib/i18n/localized-paths.ts` holds the
+- Every shipped language but English has them (`URL_LOCALES` in `lib/i18n/url-locale.ts`). `lib/i18n/localized-paths.ts` holds the
   pages: home, `/games`, the pages of the site's own games, `/library` and the four legal pages. A page made of what
   members write keeps one URL. A prefixed address for anything else redirects (307) to the page's own URL.
 - The language of a document is decided once, from the address it was loaded at, and nothing overrides it: not the
@@ -102,7 +102,7 @@ language as every other page does.
   prefixed page shareable only when that is the language in its address, and an unprefixed page only when it is English.
 
 To add a page: list it in `localized-paths.ts` with the namespaces its server render uses, and give it its copy in
-`localized-head.ts`. To add a language: add it to `URL_LOCALES`, after its catalogs cover those namespaces. Either one
+`localized-head.ts`. A language added to `LOCALES` goes in `URL_LOCALES` and `OG_LOCALE` too. Either one
 changes `CACHEABLE_LOCALIZED_PATHS`, so update the expression in `deploy/apply-cloudflare-cache-rules.sh` and the one in
 [critical-css.md](critical-css.md#by-hand-in-the-dashboard), then in the dashboard; a test compares the script with the
 list. New strings show in English until the translate workflow has run.

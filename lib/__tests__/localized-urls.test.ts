@@ -8,7 +8,7 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LOCALES, RTL_LOCALES } from '@/lib/i18n/config';
+import { LOCALES } from '@/lib/i18n/config';
 import {
   alternatesFor,
   localeRewrite,
@@ -22,12 +22,8 @@ import { SITE_URL } from '@/lib/seo';
 import { catalogRoutes, STATIC_ROUTES } from '@/lib/sitemap';
 
 describe('the prefix', () => {
-  it('is one of a few shipped, left-to-right languages, and never English', () => {
-    for (const locale of URL_LOCALES) {
-      expect(LOCALES).toContain(locale);
-      expect(locale).not.toBe('en');
-      expect(RTL_LOCALES.has(locale), `${locale}: check the pages mirror before giving it URLs`).toBe(false);
-    }
+  it('is every shipped language but English, which has the plain address', () => {
+    expect([...URL_LOCALES]).toEqual(LOCALES.filter((l) => l !== 'en'));
   });
 
   it('takes no address a route already has', () => {
@@ -49,7 +45,8 @@ describe('the prefix', () => {
       '/es-MX/games',
       '/ES/games',
       '/de/games',
-      '/ar',
+      '/arcade',
+      '/en/games',
       '/u/es',
       'es/games',
     ]) {
@@ -204,13 +201,9 @@ describe('choosing a language', () => {
     expect(localeSwitchPath('en', '/es', 'es')).toBe('/');
   });
 
-  it('goes to the plain address for a language without URLs, where the cookie decides', () => {
-    expect(localeSwitchPath('ja', '/es/games', 'es')).toBe('/games');
-  });
-
   it('switches in place where the page has one URL', () => {
     expect(localeSwitchPath('es', '/settings', null)).toBeNull();
-    expect(localeSwitchPath('ja', '/games', null)).toBeNull();
+    expect(localeSwitchPath('en', '/games', null)).toBeNull();
     expect(localeSwitchPath('es', '/es/games', 'es')).toBeNull();
   });
 

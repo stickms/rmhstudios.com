@@ -63,14 +63,14 @@ export function findBreakingChanges(sql) {
   return [...new Set(found)];
 }
 
+/** Migrations new since `base`, by content: one that only moved to another directory is history too. */
 export function addedMigrations(base) {
-  return execFileSync(
-    'git',
-    ['diff', '--name-only', '--diff-filter=A', '-z', base, 'HEAD', '--', 'drizzle'],
-    { encoding: 'utf8' },
-  )
-    .split('\0')
-    .filter((file) => /^drizzle\/[^/]+\/migration\.sql$/.test(file));
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0');
+  const known = new Set(git('ls-tree', '-r', '-z', base).map((entry) => entry.split(/[ \t]/, 3)[2]));
+  return git('ls-tree', '-r', '-z', 'HEAD', '--', 'drizzle')
+    .map((entry) => entry.split(/[ \t]/))
+    .filter(([, , blob, file]) => /^drizzle\/[^/]+\/migration\.sql$/.test(file ?? '') && !known.has(blob))
+    .map(([, , , file]) => file);
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

@@ -18,8 +18,20 @@ import { SITE_URL } from '@/lib/seo';
  * app's library page), a 404 and a page with one URL are all left exactly as their route wrote them.
  */
 
-/** `og:locale` takes a territory. Portuguese is Brazilian here, as everywhere on the site (lib/i18n/config.ts). */
-const OG_LOCALE: Readonly<Record<UrlLocale, string>> = { es: 'es_ES', fr: 'fr_FR', pt: 'pt_BR' };
+/**
+ * `og:locale` takes a territory. Portuguese is Brazilian and Chinese is Simplified here, as everywhere on the site
+ * (lib/i18n/config.ts).
+ */
+const OG_LOCALE: Readonly<Record<UrlLocale, string>> = {
+  zh: 'zh_CN',
+  ar: 'ar_AR',
+  hi: 'hi_IN',
+  es: 'es_ES',
+  fr: 'fr_FR',
+  pt: 'pt_BR',
+  ru: 'ru_RU',
+  ja: 'ja_JP',
+};
 
 type Translate = (key: string, options: { defaultValue: string; title?: string }) => string;
 type Copy = { title: string; description: string };

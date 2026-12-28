@@ -335,6 +335,7 @@ export const embedding = pgTable(
   (t): PgTableExtraConfigValue[] => [
     primaryKey({ name: 'embedding_pkey', columns: [t.id] }),
     index('embedding_kind_updatedAt_idx').on(t.kind, t.updatedAt),
+    index('embedding_vector_hnsw_idx').using('hnsw', t.vector.op('vector_cosine_ops')),
     uniqueIndex('embedding_kind_entityId_key').on(t.kind, t.entityId),
   ],
 );

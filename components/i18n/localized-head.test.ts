@@ -87,7 +87,16 @@ describe('a page in its own language', () => {
   it('says its language to cards and to structured data', () => {
     const tags = localizeHead(page('/games'), 'pt', copy);
     expect(attr(tags, 'og:locale')).toEqual(['pt_BR']);
-    expect(attr(tags, 'og:locale:alternate')).toEqual(['en_US', 'es_ES', 'fr_FR']);
+    expect(attr(tags, 'og:locale:alternate')).toEqual([
+      'en_US',
+      'zh_CN',
+      'ar_AR',
+      'hi_IN',
+      'es_ES',
+      'fr_FR',
+      'ru_RU',
+      'ja_JP',
+    ]);
     expect(jsonLd(tags).find((n) => n['@type'] === 'WebPage')).toMatchObject({
       url: `${SITE_URL}/pt/games`,
       inLanguage: 'pt',

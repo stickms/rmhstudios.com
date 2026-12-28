@@ -176,8 +176,8 @@ jobs:
     env:
       BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
     steps:
-      # The script runs `git diff base HEAD -- drizzle`, a two-tree diff
-      # that needs those two commits' trees and the new migration files, nothing
+      # The script compares the blob ids in the base and HEAD trees, which
+      # needs those two commits' trees and the new migration files, nothing
       # else. A plain depth-1 checkout still fetched the whole 19k-file tree and
       # took 7m49s in one run while the same fetch took 20-60s in sibling jobs
       # (server-side pack generation), so fetch trees only (blobless) and

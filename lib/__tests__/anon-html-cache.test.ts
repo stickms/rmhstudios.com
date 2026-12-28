@@ -559,7 +559,7 @@ describe('anon-html-cache — a URL per language', () => {
 
   it('never shares a prefixed page rendered in any other language, or one that does not say', () => {
     for (const { locale, path } of LOCALIZED) {
-      const others = ['en', 'ar', ...URL_LOCALES.filter((l) => l !== locale)];
+      const others = ['en', 'de', ...URL_LOCALES.filter((l) => l !== locale)];
       for (const responseHeaders of [...others.map(rendered), {}]) {
         expect(cacheControl(runPlugin({ path, responseHeaders })), `${path} ${JSON.stringify(responseHeaders)}`).toBe(
           PRIVATE,
@@ -570,7 +570,7 @@ describe('anon-html-cache — a URL per language', () => {
 
   it('never shares an unprefixed page rendered in another language, whatever the request said', () => {
     for (const path of ALLOWLISTED_PATHS) {
-      for (const language of [...URL_LOCALES, 'ar', 'ja']) {
+      for (const language of [...URL_LOCALES, 'de']) {
         for (const acceptLanguage of [null, 'en-US', language]) {
           const headers = runPlugin({ path, acceptLanguage, responseHeaders: rendered(language) });
           expect(cacheControl(headers), `${path} in ${language} for ${acceptLanguage}`).toBe(PRIVATE);
