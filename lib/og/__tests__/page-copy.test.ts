@@ -35,5 +35,16 @@ describe('the words of a page card', () => {
     expect(long).toMatch(/^(word )+word…$/);
     expect(long.length).toBeLessThanOrEqual(50);
     expect(long.endsWith('…')).toBe(true);
+    expect(cardLine('One of nine spherified courses at Rebar & Rutabaga, a tasting room.', 42)).toBe(
+      'One of nine spherified courses at Rebar…',
+    );
+    expect(cardLine('Seven daily brain games, fresh at the start of every day.', 40)).toBe(
+      'Seven daily brain games, fresh…',
+    );
+  });
+
+  it('leaves out the opening that repeats the title and the brand', () => {
+    expect(cardLine('Play Altair on RMH Studios. Survive the swarm.')).toBe('Survive the swarm.');
+    expect(cardLine('Play Counter-Strike on RMH Studios.')).toBe('Play Counter-Strike on RMH Studios.');
   });
 });

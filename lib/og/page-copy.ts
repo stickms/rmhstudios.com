@@ -27,9 +27,14 @@ function splitTitle(pageTitle: string, path: string): { title: string; part: str
   return named ? { title, part } : { title: bare, part: null };
 }
 
+/** A game's description opens by naming the game and the site, which the card's title and brand row already say. */
+const OPENING = /^(?:About|Play) .{1,60}? on RMH Studios\.\s+(?=\S)/;
+/** Words a cut line must not end on. */
+const DANGLING = /(?:[\s,;:.&]+(?:an?|and|at|by|for|from|in|its|of|on|or|the|to|with)?)+$/i;
+
 /** The description's first sentences that fit, or as many whole words as do. */
 export function cardLine(description: string, max = LINE_MAX): string {
-  const text = description.replace(/\s+/g, ' ').trim();
+  const text = description.replace(/\s+/g, ' ').trim().replace(OPENING, '');
   if (text.length <= max) return text;
   let line = '';
   for (const sentence of text.split(/(?<=[.!?])\s+/)) {
@@ -39,7 +44,7 @@ export function cardLine(description: string, max = LINE_MAX): string {
   }
   if (line.length >= 40) return line;
   const words = text.slice(0, max - 1);
-  return `${words.slice(0, words.lastIndexOf(' ')).replace(/[\s,;:.]+$/, '')}…`;
+  return `${words.slice(0, words.lastIndexOf(' ')).replace(DANGLING, '')}…`;
 }
 
 export function cardWords(
