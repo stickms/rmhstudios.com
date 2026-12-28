@@ -6,7 +6,7 @@
  * and rasterises each page to a GPU texture, which we hand to <BookCanvas> — the
  * exact same drag-follow curl renderer the PDF reader uses. The reader therefore
  * shares the PDF toolbar, navigation, scrubber and personalization (resume,
- * bookmarks, notes), and adds a light/sepia/dark page theme.
+ * bookmarks, notes and appearance).
  *
  * Every page number in this file is a screen of this device. What is saved is the place behind it (`EpubPages`), so the
  * two are converted here, on the way in and out of `marks`, and nowhere else.
@@ -16,21 +16,16 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { epubThemeLabels } from '@/components/library/epub-theme-labels';
 import { Link } from '@tanstack/react-router';
-import {
-  ArrowLeft,
-  Bookmark,
-  BookmarkCheck,
-  Download,
-  Info,
-  Maximize2,
-  Minimize2,
-  Palette,
-  Search,
-} from 'lucide-react';
+import { ArrowLeft, Bookmark, BookmarkCheck, Download, Info, Maximize2, Minimize2, Search } from 'lucide-react';
 import type { LibraryBook } from '@/lib/library/library';
-import { EpubRasterStore, THEME_COLORS, type EpubTheme, type EpubToc } from '@/lib/library/epub-raster';
+import { EpubRasterStore, type EpubToc } from '@/lib/library/epub-raster';
+import type { BookLook } from '@/lib/library/book-style';
+import { lookColors, type ReaderLook } from '@/lib/library/reader-look';
+import { ensureFontSheet } from '@/lib/appearance/apply-fonts';
+import { LookMenu } from './LookMenu';
+import { ReaderBackdrop } from './ReaderBackdrop';
+import { textViewStyle, useAround, useReaderLook } from './useReaderLook';
 import type { EpubPages } from '@/lib/library/epub-pages';
 import { useSyncedBookState } from '@/lib/library/reader-store';
 import { useSession } from '@/components/Providers';
@@ -39,28 +34,27 @@ import { isFindShortcut, shouldOpenFind } from '@/lib/library/reader-keys';
 import type { FindTarget } from '@/lib/library/find';
 import type { FindSource } from '@/lib/library/find-index';
 import { BookCanvas } from './BookCanvas';
-import { Dropdown, MarksMenu, ChapterMenu, ScrubBar, type Chapter } from './BookReader';
+import { Dropdown, MarksMenu, MenuRow, MoreMenu, ChapterMenu, ScrubBar, type Chapter } from './BookReader';
 import { ReaderDetails } from './ReaderDetails';
 import { FindPanel } from './FindPanel';
 import { ReaderReadingTools, type ReaderTextSource } from '@/components/reading/ReaderReadingTools';
 import { useArrival } from '@/components/ui/arrive';
 import { ReaderStagePlaceholder } from './ReaderShell';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/utils';
 import '@/components/library/library.css';
 import { IconButton } from '@/components/ui/icon-button';
 
-const THEME_KEY = 'rmh-epub-theme';
-const THEMES: EpubTheme[] = ['light', 'sepia', 'dark'];
+/** Wait this long after the last press before setting the book again: the size buttons are pressed in runs. */
+const SETTLE_MS = 350;
 
-function loadTheme(): EpubTheme {
-  try {
-    const v = typeof localStorage !== 'undefined' && localStorage.getItem(THEME_KEY);
-    if (v === 'light' || v === 'sepia' || v === 'dark') return v;
-  } catch {
-    /* ignore */
-  }
-  return 'dark';
-}
+const bookLook = (look: ReaderLook): BookLook => ({
+  ...lookColors(look),
+  bookColors: look.theme === 'original',
+  font: look.font,
+  size: look.size,
+  line: look.line,
+});
 
 export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?: number | undefined }) {
   const { t } = useTranslation('c-library');
@@ -76,7 +70,11 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
   const [pageLabel, setPageLabel] = useState('');
   const [curPage, setCurPage] = useState(1);
   const [chapters, setChapters] = useState<Chapter[]>([]);
-  const [theme, setTheme] = useState<EpubTheme>(() => loadTheme());
+  const { look, change: changeLook } = useReaderLook('epub');
+  const lookRef = useRef(look);
+  lookRef.current = look;
+  const [setting, setSetting] = useState(false);
+  const [spread, setSpread] = useState({ left: 0, right: 0 });
   const [zoom, setZoom] = useState(1);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -113,7 +111,25 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
     return () => window.removeEventListener('resize', apply);
   }, [aspect]);
 
+  /** Put a laid-out book on the stage, in place of the one there. */
+  const show = useCallback(
+    (init: Awaited<ReturnType<typeof EpubRasterStore.open>>) => {
+      const old = storeRef.current;
+      storeRef.current = init.store;
+      setAspect(init.aspect);
+      setPages(init.pages);
+      // Prefer the book's pre-computed TOC; else the EPUB's own nav mapped to pages.
+      const toc: Chapter[] = book.toc.length
+        ? book.toc.map((tc) => ({ title: tc.title, page: init.pages.screenOf(tc.page), depth: tc.depth ?? 0 }))
+        : init.toc.map((e: EpubToc) => ({ title: e.title, page: e.page, depth: e.depth }));
+      setChapters(toc);
+      old?.destroy();
+    },
+    [book.toc],
+  );
+
   // Load + paginate the EPUB, then stand up the raster store.
+  const fileRef = useRef<ArrayBuffer | null>(null);
   useEffect(() => {
     const leaving = new AbortController();
     setStatus('loading');
@@ -125,29 +141,15 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
         const init = await EpubRasterStore.open(buf, {
           slug: book.slug,
           signal: leaving.signal,
-          theme: loadTheme(),
+          look: bookLook(lookRef.current),
           onChange: force,
         });
         if (leaving.signal.aborted) {
           init.store.destroy();
           return;
         }
-        storeRef.current = init.store;
-        setAspect(init.aspect);
-        setPages(init.pages);
-        // Prefer the book's pre-computed TOC; else the EPUB's own nav mapped to pages.
-        const toc: Chapter[] = book.toc.length
-          ? book.toc.map((tc) => ({
-              title: tc.title,
-              page: init.pages.screenOf(tc.page),
-              depth: tc.depth ?? 0,
-            }))
-          : init.toc.map((e: EpubToc) => ({
-              title: e.title,
-              page: e.page,
-              depth: e.depth,
-            }));
-        setChapters(toc);
+        fileRef.current = buf;
+        show(init);
         setStatus('ready');
       } catch (err) {
         if (leaving.signal.aborted) return;
@@ -160,7 +162,58 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
       storeRef.current?.destroy();
       storeRef.current = null;
     };
-  }, [book.slug, book.url, book.toc]);
+  }, [book.slug, book.url, show]);
+
+  // Follow the reader's look. Colours go onto the pages as they are. Another face, size or spacing moves every line, so
+  // the book is laid out again beside the one being read, which stays on the stage until the new one is ready.
+  const resuming = useRef(false);
+  const resumed = useRef(false);
+  const opened = useRef(false);
+  useEffect(() => {
+    const store = storeRef.current;
+    const file = fileRef.current;
+    if (status !== 'ready' || !store || !file) return;
+    const next = bookLook(look);
+    if (store.sameLayout(next)) {
+      setSetting(false);
+      // A drag in the colour picker sends many; each one draws the pages on show again.
+      const settled = setTimeout(() => void store.recolor(next), 80);
+      return () => clearTimeout(settled);
+    }
+    const newer = new AbortController();
+    const timer = setTimeout(() => {
+      setSetting(true);
+      EpubRasterStore.open(file, { slug: book.slug, signal: newer.signal, look: next, onChange: force }).then(
+        (init) => {
+          if (newer.signal.aborted) return init.store.destroy();
+          // Back to the saved place, which is the page on show, on whichever screen now holds it.
+          resuming.current = false;
+          resumed.current = false;
+          show(init);
+          setSetting(false);
+        },
+        (err: unknown) => {
+          if (newer.signal.aborted) return;
+          console.error('Failed to set the EPUB again', err);
+          setSetting(false);
+        },
+      );
+    }, SETTLE_MS);
+    return () => {
+      clearTimeout(timer);
+      newer.abort();
+    };
+  }, [look, status, book.slug, show]);
+  const { style: aroundStyle, backdrop } = useAround(
+    look,
+    spread.left ? getTex(spread.left) : undefined,
+    spread.right ? getTex(spread.right) : undefined,
+    undefined,
+  );
+  const textStyle = useMemo(() => textViewStyle(look), [look]);
+  useEffect(() => {
+    if (look.font !== 'book') ensureFontSheet(look.font);
+  }, [look.font]);
 
   // Save the first page on show, unless the saved place is on show already: a place from another device, or from
   // before pages were screens, then keeps its own number.
@@ -179,8 +232,6 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
 
   // Resume once both the book and saved state are ready. Nothing is saved before that: the book opens on its first
   // page, and saving that would replace the place about to be read.
-  const resuming = useRef(false);
-  const resumed = useRef(false);
   const shownRef = useRef({ first: 1, last: 1 });
   useEffect(() => {
     if (resuming.current || status !== 'ready' || !marks.ready || !pages) return;
@@ -188,8 +239,10 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
     const { page, loc } = marks.state;
     // A link that names a page (a read-along's part) wins over the saved place. A read-along splits an EPUB by
     // `book.pages`, its sections.
+    const again = opened.current;
+    opened.current = true;
     const p =
-      startPage === undefined
+      startPage === undefined || again
         ? page > 0
           ? pages.screenOf(page, loc)
           : 1
@@ -205,7 +258,8 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
   }, [status, marks.ready, marks.state, pages, goToPage, startPage, book.pages, savePlace]);
 
   const onPageChange = useCallback(
-    ({ label, page, right }: { label: string; page: number; right: number }) => {
+    ({ label, page, left, right }: { label: string; page: number; left: number; right: number }) => {
+      setSpread({ left, right });
       setPageLabel(label);
       setCurPage(page);
       curPageRef.current = page;
@@ -238,16 +292,6 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
     [marks, pages],
   );
 
-  const changeTheme = useCallback((next: EpubTheme) => {
-    setTheme(next);
-    storeRef.current?.setTheme(next);
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
   // P13 reading (L1): the selectable-text view reads one chapter (spine item) at a time.
   const textSource = useMemo<ReaderTextSource | null>(() => {
     const store = storeRef.current;
@@ -259,7 +303,9 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
       unitKey: (n) => `c${n}`,
       load: (n) => store.chapterText(n - 1),
     };
-  }, [status, curPage]);
+    // `pages` changes with the store behind it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, curPage, pages]);
 
   // Find in book searches the same chapter text. Stable per book so the index survives page turns.
   const findSource = useMemo<FindSource | null>(() => {
@@ -269,7 +315,8 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
       count: store.chapterCount,
       load: (n) => store.chapterText(n - 1),
     };
-  }, [status]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, pages]);
   const openFind = useCallback(() => {
     setFindOpen(true);
     setFindFocus((n) => n + 1);
@@ -331,11 +378,81 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
     setDetailsOpen(true);
   }, []);
 
+  // One set of controls, in a row on a wide screen and folded into the ⋯ menu on a phone, as in BookReader.
+  const compact = useMediaQuery('(max-width: 800px)');
+  const chapterMenu = (
+    <>
+      {status === 'ready' && chapters.length > 0 && (
+        <ChapterMenu chapters={chapters} curPage={curPage} onJump={goToPage} />
+      )}
+    </>
+  );
+  const findButton = (
+    <>
+      {status === 'ready' && (
+        <button
+          ref={findButtonRef}
+          type="button"
+          className={`lib-reader__btn${findOpen ? ' is-on' : ''}`}
+          onClick={() => (findOpen ? closeFind(false) : openFind())}
+          aria-keyshortcuts="Control+F Meta+F"
+          aria-pressed={findOpen}
+          title={ts('panel-title', {
+            defaultValue: 'Find in book',
+          })}
+          aria-label={ts('panel-title', {
+            defaultValue: 'Find in book',
+          })}
+        >
+          <Search size={16} />
+        </button>
+      )}
+    </>
+  );
+  const marksMenu = (
+    <>
+      {status === 'ready' && (
+        <MarksMenu
+          bookmarks={shown.bookmarks}
+          notes={shown.notes}
+          curPage={curPage}
+          onJump={goToPage}
+          onRemoveBookmark={marks.removeBookmark}
+          onAddNote={addNote}
+          onRemoveNote={marks.removeNote}
+        />
+      )}
+    </>
+  );
+  const readingTools = (
+    <ReaderReadingTools
+      book={book}
+      source={textSource}
+      numPages={numPages}
+      curPage={curPage}
+      ready={status === 'ready'}
+      stageEl={readerRef.current?.querySelector<HTMLElement>('.lib-reader__stage') ?? null}
+      findJump={findJump}
+      textStyle={textStyle}
+      rows={compact}
+      Dropdown={Dropdown}
+    />
+  );
+  const lookMenu = (
+    <>
+      {status === 'ready' && (
+        <LookMenu kind="epub" look={look} onChange={changeLook} busy={setting} Dropdown={Dropdown} />
+      )}
+    </>
+  );
+
   return (
     <main
       ref={readerRef}
       tabIndex={-1}
       className="lib-reader"
+      data-around={look.around === 'site' ? undefined : look.around}
+      style={aroundStyle}
       onKeyDown={(e) => {
         // Mod+F finds in the book only while focus is inside the reader; elsewhere the browser keeps it.
         if (status !== 'ready' || !isFindShortcut(e.nativeEvent) || !shouldOpenFind(e.target)) return;
@@ -343,6 +460,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
         openFind();
       }}
     >
+      {backdrop && <ReaderBackdrop backdrop={backdrop} />}
       <header className="lib-reader__bar">
         <Link
           to="/library"
@@ -366,9 +484,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
           </span>
         </button>
         <div className="lib-reader__actions">
-          {status === 'ready' && chapters.length > 0 && (
-            <ChapterMenu chapters={chapters} curPage={curPage} onJump={goToPage} />
-          )}
+          {!compact && chapterMenu}
           {status === 'ready' && pageLabel && <span className="lib-reader__count">{pageLabel}</span>}
           {status === 'ready' && (
             <button
@@ -398,84 +514,93 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
               {bookmarked ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
             </button>
           )}
-          {status === 'ready' && (
-            <button
-              ref={findButtonRef}
-              type="button"
-              className={`lib-reader__btn${findOpen ? ' is-on' : ''}`}
-              onClick={() => (findOpen ? closeFind(false) : openFind())}
-              aria-keyshortcuts="Control+F Meta+F"
-              aria-pressed={findOpen}
-              title={ts('panel-title', {
-                defaultValue: 'Find in book',
-              })}
-              aria-label={ts('panel-title', {
-                defaultValue: 'Find in book',
-              })}
-            >
-              <Search size={16} />
-            </button>
+          {compact ? (
+            <MoreMenu label={t('more-actions', { defaultValue: 'More actions' })}>
+              {(close) => (
+                <>
+                  {chapterMenu}
+                  {status === 'ready' && (
+                    <MenuRow
+                      onClick={() => {
+                        close();
+                        openFind();
+                      }}
+                    >
+                      <Search size={16} />
+                      <span>{ts('panel-title', { defaultValue: 'Find in book' })}</span>
+                    </MenuRow>
+                  )}
+                  {marksMenu}
+                  {readingTools}
+                  {lookMenu}
+                  <MenuRow
+                    onClick={(event) => {
+                      const trigger = event.currentTarget;
+                      close();
+                      openDetails(trigger);
+                    }}
+                  >
+                    <Info size={16} />
+                    <span>{t('book-details', { defaultValue: 'Book details' })}</span>
+                  </MenuRow>
+                  <a href={book.url} download className="lib-reader__row" onClick={close}>
+                    <Download size={16} />
+                    <span>{t('download-book', { defaultValue: 'Download book' })}</span>
+                  </a>
+                </>
+              )}
+            </MoreMenu>
+          ) : (
+            <>
+              {findButton}
+              {marksMenu}
+              {readingTools}
+              {lookMenu}
+              <IconButton
+                icon={Info}
+                label={t('book-details', {
+                  defaultValue: 'Book details',
+                })}
+                size="icon-sm"
+                onClick={(event) => openDetails(event.currentTarget)}
+              />
+              <button
+                type="button"
+                className="lib-reader__btn lib-reader__desktop-action"
+                onClick={toggleFullscreen}
+                aria-label={
+                  fullscreen
+                    ? t('exit-fullscreen', {
+                        defaultValue: 'Exit fullscreen',
+                      })
+                    : t('enter-fullscreen', {
+                        defaultValue: 'Enter fullscreen',
+                      })
+                }
+                title={
+                  fullscreen
+                    ? t('exit-fullscreen', {
+                        defaultValue: 'Exit fullscreen',
+                      })
+                    : t('enter-fullscreen', {
+                        defaultValue: 'Enter fullscreen',
+                      })
+                }
+              >
+                {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              </button>
+              <a
+                href={book.url}
+                download
+                className="lib-reader__btn"
+                aria-label={t('download-book', {
+                  defaultValue: 'Download book',
+                })}
+              >
+                <Download size={16} />
+              </a>
+            </>
           )}
-          {status === 'ready' && (
-            <MarksMenu
-              bookmarks={shown.bookmarks}
-              notes={shown.notes}
-              curPage={curPage}
-              onJump={goToPage}
-              onRemoveBookmark={marks.removeBookmark}
-              onAddNote={addNote}
-              onRemoveNote={marks.removeNote}
-            />
-          )}
-          <ReaderReadingTools
-            book={book}
-            source={textSource}
-            numPages={numPages}
-            curPage={curPage}
-            ready={status === 'ready'}
-            stageEl={readerRef.current?.querySelector<HTMLElement>('.lib-reader__stage') ?? null}
-            findJump={findJump}
-            Dropdown={Dropdown}
-          />
-          {status === 'ready' && <ThemeMenu theme={theme} onChange={changeTheme} />}
-          <IconButton icon={Info} label={t('book-details', {
-              defaultValue: 'Book details',
-            })} size="icon-sm" onClick={(event) => openDetails(event.currentTarget)} />
-          <button
-            type="button"
-            className="lib-reader__btn lib-reader__desktop-action"
-            onClick={toggleFullscreen}
-            aria-label={
-              fullscreen
-                ? t('exit-fullscreen', {
-                    defaultValue: 'Exit fullscreen',
-                  })
-                : t('enter-fullscreen', {
-                    defaultValue: 'Enter fullscreen',
-                  })
-            }
-            title={
-              fullscreen
-                ? t('exit-fullscreen', {
-                    defaultValue: 'Exit fullscreen',
-                  })
-                : t('enter-fullscreen', {
-                    defaultValue: 'Enter fullscreen',
-                  })
-            }
-          >
-            {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-          </button>
-          <a
-            href={book.url}
-            download
-            className="lib-reader__btn"
-            aria-label={t('download-book', {
-              defaultValue: 'Download book',
-            })}
-          >
-            <Download size={16} />
-          </a>
         </div>
       </header>
       <ContinuedNotice
@@ -510,6 +635,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
                 seek={seek}
                 zoom={zoom}
                 onPageChange={onPageChange}
+                blank={lookColors(look).page}
               />
             </div>
             {numPages > 1 && (
@@ -546,48 +672,5 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
         />
       )}
     </main>
-  );
-}
-
-/** Light / sepia / dark page-theme picker for the EPUB reader. */
-function ThemeMenu({ theme, onChange }: { theme: EpubTheme; onChange: (t: EpubTheme) => void }) {
-  const { t } = useTranslation('c-library');
-  const themeLabels = epubThemeLabels(t);
-  return (
-    <Dropdown
-      icon={<Palette size={16} />}
-      label={t('theme', {
-        defaultValue: 'Theme',
-      })}
-    >
-      {(close) => (
-        <div className="lib-epub__settings">
-          <div className="lib-epub__set-row">
-            <span className="lib-marks__head">
-              {t('theme', {
-                defaultValue: 'Theme',
-              })}
-            </span>
-            <div className="lib-epub__themes">
-              {THEMES.map((th) => (
-                <button
-                  key={th}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={theme === th}
-                  className={`lib-epub__theme${theme === th ? ' is-active' : ''}`}
-                  style={{ background: THEME_COLORS[th].bg }}
-                  onClick={() => {
-                    onChange(th);
-                    close();
-                  }}
-                  aria-label={themeLabels[th]}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-    </Dropdown>
   );
 }

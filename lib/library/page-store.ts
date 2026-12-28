@@ -29,6 +29,7 @@
  */
 
 import * as THREE from 'three';
+import { pictureBoxes } from './page-ambience';
 
 /** Minimal pdf.js surface we depend on — avoids a hard type dependency on pdfjs. */
 type PdfPage = {
@@ -36,9 +37,16 @@ type PdfPage = {
     width: number;
     height: number;
   };
-  render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: unknown; canvas?: HTMLCanvasElement }) => {
+  render: (opts: {
+    canvasContext: CanvasRenderingContext2D;
+    viewport: unknown;
+    canvas?: HTMLCanvasElement;
+    recordImages?: boolean;
+  }) => {
     promise: Promise<void>;
   };
+  /** Where the page's pictures are, once a render that recorded them is done. */
+  imageCoordinates?: ArrayLike<number> | null;
 };
 type PdfDoc = {
   numPages: number;
@@ -281,6 +289,8 @@ export class PageStore {
         canvasContext: ctx,
         viewport,
         canvas,
+        // Asked for once: pdf.js keeps the answer on the page.
+        recordImages: true,
       }).promise;
       if (this.destroyed) return;
       const bitmap = await createImageBitmap(canvas, {
@@ -292,6 +302,7 @@ export class PageStore {
       }
       const texture = new THREE.Texture(bitmap);
       configureTexture(texture);
+      texture.userData.pictures = pictureBoxes(page.imageCoordinates);
       this.store(job, {
         texture,
         bitmap,

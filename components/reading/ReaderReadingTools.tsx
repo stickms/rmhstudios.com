@@ -10,7 +10,7 @@
  *    happens in this view.
  */
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSearch } from '@tanstack/react-router';
 import { parsePassageSearch } from '@/lib/library/passage-link';
 import { createPortal } from 'react-dom';
@@ -59,6 +59,8 @@ export function ReaderReadingTools({
   ready,
   stageEl,
   findJump,
+  textStyle,
+  rows = false,
   Dropdown,
 }: {
   book: {
@@ -74,6 +76,10 @@ export function ReaderReadingTools({
   stageEl: HTMLElement | null;
   /** The match last chosen in the Find panel; the text view shows and marks it. */
   findJump?: FindTarget | null;
+  /** The reader's colours and type for the text view, as custom properties. */
+  textStyle?: CSSProperties | undefined;
+  /** Inside the phone's menu: rows with their names, not toolbar icons. */
+  rows?: boolean;
   Dropdown: DropdownComponent;
 }) {
   const { t } = useTranslation('f-reading');
@@ -171,6 +177,8 @@ export function ReaderReadingTools({
   }
 
   if (!ready) return null;
+  const textLabel = t('text-view', { defaultValue: 'Text view: highlights and notes' });
+  const rulerLabel = t('ruler-label', { defaultValue: 'Reading ruler' });
 
   return (
     <>
@@ -240,33 +248,27 @@ export function ReaderReadingTools({
       {source ? (
         <button
           type="button"
-          className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${textOpen ? ' is-on' : ''}`}
+          className={`${rows ? 'lib-reader__row' : 'lib-reader__btn'}${textOpen ? ' is-on' : ''}`}
           aria-pressed={textOpen}
           onClick={() => (textOpen ? setTextOpen(false) : openText())}
-          title={t('text-view', {
-            defaultValue: 'Text view: highlights and notes',
-          })}
-          aria-label={t('text-view', {
-            defaultValue: 'Text view: highlights and notes',
-          })}
+          title={textLabel}
+          aria-label={textLabel}
         >
           <FileText size={16} />
+          {rows ? <span>{t('text-view-row', { defaultValue: 'Text view' })}</span> : null}
         </button>
       ) : null}
 
       <button
         type="button"
-        className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${ruler ? ' is-on' : ''}`}
+        className={`${rows ? 'lib-reader__row' : 'lib-reader__btn'}${ruler ? ' is-on' : ''}`}
         aria-pressed={ruler}
         onClick={() => setRuler(!ruler)}
-        title={t('ruler-label', {
-          defaultValue: 'Reading ruler',
-        })}
-        aria-label={t('ruler-label', {
-          defaultValue: 'Reading ruler',
-        })}
+        title={rulerLabel}
+        aria-label={rulerLabel}
       >
         <ScanLine size={16} />
+        {rows ? <span>{rulerLabel}</span> : null}
       </button>
 
       {ruler && !textOpen && stageEl
@@ -286,6 +288,7 @@ export function ReaderReadingTools({
                 source={source}
                 jump={findJump}
                 passage={passage}
+                style={textStyle}
                 onClose={() => setTextOpen(false)}
               />
             </Suspense>,

@@ -50,7 +50,7 @@ export function makeBook(): Uint8Array {
     ),
     'b.opf': strToU8(opf),
     'nav.xhtml': strToU8(nav),
-    's.css': strToU8('p{margin:0 0 1em}.tall{writing-mode:vertical-rl}h1{margin:1em 0}'),
+    's.css': strToU8('p{margin:0 0 1em}.tall{writing-mode:vertical-rl}h1{margin:1em 0;color:#000}'),
     'red.png': new Uint8Array(Buffer.from(PNG, 'base64')),
     ...Object.fromEntries(names.map((n) => [`${n}.xhtml`, strToU8(page(files[n].body, files[n].attrs))])),
   });

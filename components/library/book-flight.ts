@@ -15,6 +15,8 @@
  * caller opens the book as before.
  */
 import { motionStill } from '@/lib/appearance/prefs';
+import { inkPixels, type PictureBox } from '@/lib/library/page-ambience';
+import type { PaperColors } from '@/lib/library/reader-look';
 import { ease, findOnShelf, leaveShelf, settled, timing } from './flight-kit';
 
 const READY_EVENT = 'rmh:book-ready';
@@ -269,20 +271,29 @@ export interface ClosingBook {
   /** The pages on show: the left page (none on one page or the opening spread) and the right one. */
   left?: ClosingPage | undefined;
   right?: ClosingPage | undefined;
+  /** The colours the reader shows the pages in, when they are not the book's own, and the pictures they leave alone. */
+  ink?: { colors: PaperColors; left: PictureBox[]; right: PictureBox[] } | undefined;
 }
 
 /** A canvas showing `page` the right way up (the store keeps it flipped for the GPU), or plain paper. */
-function paper(page: ClosingPage | undefined): HTMLCanvasElement | null {
+function paper(page: ClosingPage | undefined, colors?: PaperColors, pictures: PictureBox[] = []): HTMLCanvasElement | null {
   if (!page || !page.width || !page.height) return null;
   const c = document.createElement('canvas');
   c.className = 'lib-flight__page';
-  c.width = page.width;
-  c.height = page.height;
+  // Re-inking runs pixel by pixel, and the page is in the air for less than a second.
+  const scale = colors ? Math.min(1, 1000 / page.width) : 1;
+  c.width = Math.round(page.width * scale);
+  c.height = Math.round(page.height * scale);
   const g = c.getContext('2d');
   if (!g) return null;
   g.translate(0, c.height);
   g.scale(1, -1);
-  g.drawImage(page, 0, 0);
+  g.drawImage(page, 0, 0, c.width, c.height);
+  if (colors) {
+    const pixels = g.getImageData(0, 0, c.width, c.height);
+    inkPixels(pixels, colors, pictures);
+    g.putImageData(pixels, 0, 0);
+  }
   return c;
 }
 
@@ -317,6 +328,8 @@ export function flyBookClose(book: ClosingBook, go: () => unknown): boolean {
   layer.className = 'lib-flight lib-flight--closing';
   layer.setAttribute('aria-hidden', 'true');
   layer.style.setProperty('--book-hue', String(book.hue));
+  // The leaves are the colour of the pages just read: white ones would flash at someone reading in the dark.
+  if (book.ink) layer.style.setProperty('--book-paper', book.ink.colors.page);
   // The shelf board's fore-edge corner (bound-books.css: 3px on a volume about 150px wide), grown to the page.
   layer.style.setProperty('--book-r', `${(SHELF_BOOK_R * w) / SHELF_BOOK_W}px`);
   // A right-to-left shelf turns its books the other way (bound-books.css `--side`), so the book lands in that pose.
@@ -333,7 +346,7 @@ export function flyBookClose(book: ClosingBook, go: () => unknown): boolean {
   shell.className = 'lib-flight__book';
   const block = document.createElement('div');
   block.className = 'lib-flight__block';
-  const rightPage = paper(book.right);
+  const rightPage = paper(book.right, book.ink?.colors, book.ink?.right);
   if (rightPage) block.append(rightPage);
 
   const leaves = Array.from({ length: LEAVES }, (_, i) => {
@@ -375,7 +388,7 @@ export function flyBookClose(book: ClosingBook, go: () => unknown): boolean {
   front.append(cover);
   const inside = document.createElement('div');
   inside.className = 'lib-flight__inside';
-  const leftPage = paper(book.left);
+  const leftPage = paper(book.left, book.ink?.colors, book.ink?.left);
   if (leftPage) inside.append(leftPage);
   board.append(front, inside);
 

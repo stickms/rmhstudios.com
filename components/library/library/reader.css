@@ -24,6 +24,11 @@
   --lib-overlay-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
+/* The reader is the whole window and nothing behind it scrolls: without this its ground stops short of the edge. */
+html:has(> body .lib-reader) {
+  scrollbar-gutter: auto;
+}
+
 /* ─── Bar ────────────────────────────────────────────────────────────────────── */
 .lib-reader__bar {
   position: relative;
@@ -200,6 +205,7 @@
 }
 .lib-reader__marks-menu {
   inline-size: min(88vw, 360px);
+  max-block-size: min(72dvh, 640px);
 }
 .lib-reader__chapters-list,
 .lib-reader__quality-menu {
@@ -524,7 +530,7 @@
 }
 /* Page arrows: bordered controls at the stage edges. On a touch screen the page itself is the control (swipe, or tap
    an edge), so they step out of the way until a keyboard or screen reader reaches them. */
-.lib-reader__nav {
+.lib-canvas-wrap > .lib-reader__nav {
   position: absolute;
   inset-block-start: 50%;
   z-index: 6;
@@ -817,36 +823,165 @@
   font-size: 0.75rem;
 }
 
-/* ─── EPUB settings ──────────────────────────────────────────────────────────── */
-.lib-epub__settings {
+/* ─── Around the book ────────────────────────────────────────────────────────── */
+/* The reader has its own ground (useReaderLook.ts sets the tokens): it follows the pages, so it eases over a turn. */
+.lib-reader[data-around] {
+  transition: background-color 420ms var(--ease-smooth);
+}
+.lib-reader[data-around] :is(.lib-reader__bar, .lib-reader__scrub) {
+  transition: background-color 420ms var(--ease-smooth);
+}
+.lib-reader__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.lib-reader__backdrop canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  transition: opacity 420ms var(--ease-smooth);
+}
+.lib-reader__backdrop canvas[data-front] {
+  opacity: 1;
+}
+html[data-jelly-motion='still'] .lib-reader[data-around],
+html[data-jelly-motion='still'] .lib-reader[data-around] :is(.lib-reader__bar, .lib-reader__scrub),
+html[data-jelly-motion='still'] .lib-reader__backdrop canvas {
+  transition: none;
+}
+
+/* ─── Appearance panel ───────────────────────────────────────────────────────── */
+.lib-look {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  min-inline-size: 200px;
-  padding: 2px;
+  gap: 18px;
+  padding: 6px 4px;
 }
-.lib-epub__set-row {
+.lib-look > section {
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lib-look .lib-marks__head,
+.lib-look .lib-marks__empty {
+  padding: 0;
+}
+.lib-look .lib-marks__empty:empty {
+  display: none;
+}
+.lib-look__themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+}
+.lib-look [data-slot='button'][role='radio'] {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--site-text);
+}
+.lib-look [data-slot='button'][role='radio']:hover {
+  background: var(--site-bg-subtle);
+}
+.lib-look .lib-look__themes > [data-slot='button'][role='radio'] {
+  flex-direction: column;
+  gap: 6px;
+  block-size: auto;
+  min-block-size: 44px;
+  padding: 4px;
+  border-radius: var(--site-radius-sm);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: normal;
+}
+.lib-look .lib-look__themes > [data-slot='button'][aria-checked='true'] {
+  font-weight: 600;
+}
+.lib-look__swatch {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 44px;
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius-sm);
+  background: var(--look-page);
+  color: var(--look-text);
+  font-size: 1rem;
+}
+/* The chosen swatch has a tick in it and an ink frame, so it is not told by its colour. */
+[aria-checked='true'] > .lib-look__swatch {
+  border-color: var(--site-text);
+  box-shadow: inset 0 0 0 1px var(--site-text);
+}
+.lib-look__own {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.lib-look__warn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--site-text);
+  font-size: 0.8125rem;
+}
+.lib-look__warn > svg {
+  flex-shrink: 0;
+  inline-size: 16px;
+}
+.lib-look__warn > span {
+  flex: 1 1 12em;
+}
+.lib-look__picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lib-look .lib-look__picks > [data-slot='button'][role='radio'] {
+  gap: 6px;
+  block-size: 32px;
+  padding-inline: 10px;
+  border: 1px solid var(--site-edge);
+  border-radius: var(--site-radius-sm);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.lib-look .lib-look__picks > [data-slot='button'][role='radio'][aria-checked='true'] {
+  background: var(--site-text);
+  color: var(--site-bg);
+}
+/* The scale of spacings is as wide as the panel, so it goes under its name. */
+.lib-look__row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+  font-size: 0.875rem;
 }
-.lib-epub__themes {
+.lib-look__size {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
 }
-/* A swatch of the page colour it sets; the active one is ringed by the focus-ring recipe, not by hue. */
-.lib-epub__theme {
-  inline-size: 28px;
-  block-size: 28px;
-  border: 1px solid var(--site-border);
-  border-radius: 50%;
-  corner-shape: round;
-  cursor: pointer;
+.lib-look__size output {
+  min-inline-size: 3.5em;
+  font-family: var(--site-font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
-.lib-epub__theme.is-active {
-  outline: 2px solid var(--site-text);
-  outline-offset: 2px;
+@media (pointer: coarse) {
+  .lib-look .lib-look__picks > [data-slot='button'][role='radio'] {
+    block-size: 44px;
+  }
 }
 
 /* ─── Phone ──────────────────────────────────────────────────────────────────── */

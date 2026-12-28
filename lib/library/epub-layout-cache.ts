@@ -2,7 +2,7 @@
  * RMH Studios — Library, the measured pages of an EPUB, kept on the device (client-only).
  *
  * Measuring a book takes a second or so and gives the same answer until the file, the page size or the browser's text
- * changes, so all of those are in the key. Its own database, not the reader's: raising that one's version would lock a
+ * changes, or the reader picks another face, size or line spacing, so all of those are in the key. Its own database, not the reader's: raising that one's version would lock a
  * tab still on the older code out of the reader's places.
  */
 
@@ -12,7 +12,7 @@ import type { EpubLayout } from './epub-pages';
 const DB_NAME = 'rmh-library-layout';
 const STORE = 'layouts';
 /** Raise it when the measuring changes. */
-const VERSION = 1;
+const VERSION = 2;
 /** The books remembered; the oldest goes first. */
 const KEEP = 40;
 
@@ -35,8 +35,8 @@ function textWidth(): string {
     .join('/');
 }
 
-export function layoutKey(bytes: number, width: number, height: number): string {
-  return [VERSION, bytes, `${width}x${height}`, window.devicePixelRatio, textWidth(), navigator.userAgent].join('|');
+export function layoutKey(bytes: number, width: number, height: number, type: string): string {
+  return [VERSION, bytes, `${width}x${height}`, type, window.devicePixelRatio, textWidth(), navigator.userAgent].join('|');
 }
 
 async function withDb<T>(run: (db: IDBPDatabase) => Promise<T>): Promise<T | null> {

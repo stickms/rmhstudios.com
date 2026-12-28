@@ -21,6 +21,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import * as THREE from 'three';
+import { bookStyle, layoutPart, READER_SHEETS, styleSection, type BookLook, type BookStyle } from './book-style';
 import { layoutKey, readLayout, writeLayout } from './epub-layout-cache';
 import { measureEpub, type NavEntry } from './epub-layout';
 import { EpubPages } from './epub-pages';
@@ -36,15 +37,6 @@ export type EpubInit = {
   title: string;
   toc: EpubToc[];
 };
-export type EpubTheme = 'light' | 'sepia' | 'dark';
-
-/** The page colours of each reading theme; the settings swatches show the same values. */
-export const THEME_COLORS: Record<EpubTheme, { bg: string; fg: string }> = {
-  light: { bg: '#ffffff', fg: '#1a1a1a' },
-  sepia: { bg: '#f4ecd8', fg: '#3a2f23' },
-  dark: { bg: '#15151a', fg: '#d7d7db' },
-};
-
 // Page geometry: a paperback-ish ratio. Height in CSS px sets the layout box; the
 // snapshot scale lifts it to a crisp bitmap.
 const PAGE_H = 1180;
@@ -88,7 +80,7 @@ function navEntries(book: any): NavEntry[] {
   return flat.slice(0, 80);
 }
 
-type Rec = { texture: THREE.Texture; bitmap: ImageBitmap };
+type Rec = { texture: THREE.Texture; bitmap: ImageBitmap; era: number };
 
 export class EpubRasterStore {
   private book: any;
@@ -104,7 +96,11 @@ export class EpubRasterStore {
   private busy = false;
   private focus = 1;
   private destroyed = false;
-  private theme: EpubTheme = 'dark';
+  /** What the sections are written with; read by the hook that writes it. */
+  private readonly style: { look: BookLook; css: BookStyle };
+  /** Raised by a change of colours, so a page drawn before it is known to be old. */
+  private era = 0;
+  private restyled = false;
 
   private trash: Rec[] = [];
   private trashTimer: ReturnType<typeof setTimeout> | null = null;
@@ -116,7 +112,10 @@ export class EpubRasterStore {
     rendition: any,
     host: HTMLDivElement,
     readonly pages: EpubPages,
+    style: { look: BookLook; css: BookStyle },
+    private readonly page: { width: number; height: number },
   ) {
+    this.style = style;
     this.book = book;
     this.rendition = rendition;
     this.host = host;
@@ -126,29 +125,36 @@ export class EpubRasterStore {
   /** Open an EPUB and prepare it for rasterised 3D rendering. */
   static async open(
     data: ArrayBuffer,
-    opts: { slug: string; theme?: EpubTheme; onChange?: () => void; signal?: AbortSignal },
+    opts: { slug: string; look: BookLook; onChange?: () => void; signal?: AbortSignal },
   ): Promise<EpubInit> {
     const lib = (await import('@likecoin/epub-ts')) as any;
+    const { look } = opts;
+    // Larger text is a smaller page drawn larger, so everything on it grows by the same amount.
+    const width = Math.round(PAGE_W / look.size);
+    const height = Math.round(PAGE_H / look.size);
+    const style = { look, css: await bookStyle(look) };
+    opts.signal?.throwIfAborted();
     const host = document.createElement('div');
     Object.assign(host.style, {
       position: 'fixed',
       left: '-10000px',
       top: '0',
-      width: `${PAGE_W}px`,
-      height: `${PAGE_H}px`,
+      width: `${width}px`,
+      height: `${height}px`,
       overflow: 'hidden',
-      background: '#ffffff',
+      background: look.page,
       zIndex: '-1',
       pointerEvents: 'none',
     } as CSSStyleDeclaration);
     document.body.appendChild(host);
 
-    const key = layoutKey(data.byteLength, PAGE_W, PAGE_H);
+    const key = layoutKey(data.byteLength, width, height, layoutPart(look));
     const book = lib.default(data);
     await book.ready;
+    book.spine.hooks.content.register((doc: Document) => styleSection(doc, style.css));
     const rendition = book.renderTo(host, {
-      width: PAGE_W,
-      height: PAGE_H,
+      width,
+      height,
       flow: 'paginated',
       spread: 'none',
       allowScriptedContent: false,
@@ -165,8 +171,8 @@ export class EpubRasterStore {
           rendition,
           lib,
           host,
-          width: PAGE_W,
-          height: PAGE_H,
+          width,
+          height,
           nav,
           signal: opts.signal,
         });
@@ -180,9 +186,8 @@ export class EpubRasterStore {
     }
     const pages = new EpubPages(layout);
 
-    const store = new EpubRasterStore(book, rendition, host, pages);
+    const store = new EpubRasterStore(book, rendition, host, pages, style, { width, height });
     store.onChange = opts.onChange ?? (() => {});
-    store.applyTheme(opts.theme ?? 'dark');
 
     return {
       store,
@@ -225,10 +230,10 @@ export class EpubRasterStore {
       const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
       if (text) paras.push(text);
     });
-    const text = paras.length
-      ? paras.join('\n\n')
-      : (root.textContent ?? '').replace(/[ \t]+/g, ' ').trim();
-    return text;
+    if (paras.length) return paras.join('\n\n');
+    const own = root.cloneNode(true) as Element;
+    own.querySelectorAll(READER_SHEETS).forEach((el) => el.remove());
+    return (own.textContent ?? '').replace(/[ \t]+/g, ' ').trim();
   }
 
   setFocus(page: number): void {
@@ -247,34 +252,36 @@ export class EpubRasterStore {
 
   ensure(n: number): void {
     if (this.destroyed || n < 1 || n > this.numPages) return;
-    if (this.cache.has(n) || this.inflight.has(n)) return;
+    if (this.cache.get(n)?.era === this.era || this.inflight.has(n)) return;
     if (this.queue.includes(n)) return;
     this.inflight.add(n);
     this.queue.push(n);
     void this.pump();
   }
 
-  /** Re-theme: drop all cached pages so they re-rasterise with the new colours. */
-  setTheme(theme: EpubTheme): void {
-    if (theme === this.theme) return;
-    this.applyTheme(theme);
-    for (const rec of this.cache.values()) this.trash.push(rec);
-    this.cache.clear();
-    this.scheduleTrash();
-    this.notify();
+  /** Whether `look` breaks lines where this one does. If not, the book has to be opened again with it. */
+  sameLayout(look: BookLook): boolean {
+    return layoutPart(look) === layoutPart(this.style.look);
   }
 
-  private applyTheme(theme: EpubTheme): void {
-    this.theme = theme;
-    const { bg, fg } = THEME_COLORS[theme];
-    this.host.style.background = bg;
-    try {
-      this.rendition.themes.override('color', fg, true);
-      this.rendition.themes.override('background', bg, true);
-      this.rendition.themes.override('background-color', bg, true);
-    } catch {
-      /* themes API best-effort */
-    }
+  /** Other colours on the same pages. The old ones stay on show until each is drawn again. */
+  async recolor(look: BookLook): Promise<void> {
+    const was = this.style.look;
+    if (look.page === was.page && look.text === was.text && look.bookColors === was.bookColors) return;
+    const css = await bookStyle(look);
+    if (this.destroyed) return;
+    Object.assign(this.style, { look, css });
+    this.era += 1;
+    this.restyled = true;
+    this.host.style.background = look.page;
+    for (const n of this.cache.keys()) this.ensure(n);
+  }
+
+  /** Let go of the sections written in the old colours, so the next one shown is written again. */
+  private restyle(): void {
+    this.restyled = false;
+    this.rendition.clear();
+    for (const section of this.book.spine.spineItems) section.unload();
   }
 
   destroy(): void {
@@ -316,13 +323,15 @@ export class EpubRasterStore {
     }
     const n = this.queue.splice(bi, 1)[0];
     this.busy = true;
+    let again = false;
     try {
-      await this.rasterize(n);
+      again = await this.rasterize(n);
     } catch {
       /* leave page absent; a later ensure() can retry */
     } finally {
       this.inflight.delete(n);
       this.busy = false;
+      if (again) this.ensure(n);
       if (!this.destroyed && this.queue.length) void this.pump();
     }
   }
@@ -338,33 +347,38 @@ export class EpubRasterStore {
     manager.scrollTo(fromStart ? container.scrollWidth - (at + 1) * layout.delta : -at * layout.delta, 0, true);
   }
 
-  private async rasterize(n: number): Promise<void> {
+  /** Draw a page into the cache. True if its colours were changed meanwhile, so that it has to be drawn again. */
+  private async rasterize(n: number): Promise<boolean> {
+    if (this.restyled) this.restyle();
+    const { era } = this;
     const { index, at } = this.pages.sectionOf(n);
     await this.rendition.display(index);
-    if (this.destroyed) return;
+    if (this.destroyed) return false;
     this.showScreen(at);
     // Let the iframe lay out + fonts settle before snapshotting.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    if (this.destroyed) return;
+    await this.host.querySelector('iframe')?.contentDocument?.fonts?.ready;
+    if (this.destroyed) return false;
 
     const canvas = await this.snapshot.draw(this.rendition.manager.container, {
-      background: THEME_COLORS[this.theme].bg,
-      width: PAGE_W,
-      height: PAGE_H,
-      scale: SNAP_SCALE,
+      background: this.style.look.page,
+      ...this.page,
+      scale: (SNAP_SCALE * PAGE_W) / this.page.width,
     });
-    if (this.destroyed) return;
+    if (this.destroyed) return false;
+    // The colours changed while this one was being drawn: it goes round again.
+    if (era !== this.era) return true;
 
     const bitmap = await createImageBitmap(canvas, { imageOrientation: 'flipY' });
     if (this.destroyed) {
       bitmap.close();
-      return;
+      return false;
     }
     const texture = new THREE.Texture(bitmap);
     configureTexture(texture);
     const prev = this.cache.get(n);
     if (prev) this.trash.push(prev);
-    this.cache.set(n, { texture, bitmap });
+    this.cache.set(n, { texture, bitmap, era });
     while (this.cache.size > CACHE_CAP) {
       const oldest = this.cache.keys().next().value as number | undefined;
       if (oldest === undefined || oldest === n) break;
@@ -374,6 +388,7 @@ export class EpubRasterStore {
     }
     this.scheduleTrash();
     this.notify();
+    return false;
   }
 
   private notify(): void {
