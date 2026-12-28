@@ -35,9 +35,16 @@ const MAX_CACHED = 80;
 const scripts = new Map<string, Promise<KitScript | null>>();
 const textures = new Map<string, Promise<TextureId | null>>();
 
-const compositor = compileWasm(coreUrl).then((module) => new Compositor(module));
-// Every paint awaits it, and fails with it; before the first one there is nobody to tell.
-compositor.catch(() => {});
+let compositor: Promise<Compositor> | undefined;
+/** The one compositor, made on the first paint; a failed load is tried again on the next. */
+const getCompositor = () =>
+  (compositor ??= compileWasm(coreUrl).then(
+    (module) => new Compositor(module),
+    (error: unknown) => {
+      compositor = undefined;
+      throw error;
+    },
+  ));
 let white: TextureId | undefined;
 
 function remember<T>(cache: Map<string, Promise<T>>, key: string, make: () => Promise<T>): Promise<T> {
@@ -61,7 +68,7 @@ async function trim(): Promise<void> {
     if (textures.size <= MAX_CACHED) break;
     textures.delete(key);
     const id = await loading;
-    if (id !== null) (await compositor).release(id);
+    if (id !== null) (await getCompositor()).release(id);
   }
 }
 
@@ -87,11 +94,11 @@ const loadTexture = (path: string) =>
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close();
     const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    return (await compositor).add({ w: width, h: height, data });
+    return (await getCompositor()).add({ w: width, h: height, data });
   });
 
 async function paint(req: PaintRequest): Promise<PaintResponse> {
-  const script = await loadScript(req.script);
+  const [painter, script] = await Promise.all([getCompositor(), loadScript(req.script)]);
   const tree = script?.w[Math.min(5, Math.max(1, req.wear)) - 1];
   if (!tree)
     return {
@@ -101,7 +108,6 @@ async function paint(req: PaintRequest): Promise<PaintResponse> {
   const paths = [...texturesOf(tree)];
   const loaded = await Promise.all(paths.map(loadTexture));
   // The stock models' ambient-occlusion maps are not in the game files; AO only darkens, so none is white.
-  const painter = await compositor;
   white ??= painter.add({ w: 1, h: 1, data: new Uint8ClampedArray([255, 255, 255, 255]) });
   const byPath = new Map(paths.map((p, i) => [p, loaded[i] ?? (p.endsWith('_ao') ? white : undefined)] as const));
   const out = painter.compose(tree, {

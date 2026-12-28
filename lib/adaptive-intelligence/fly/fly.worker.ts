@@ -118,10 +118,7 @@ function startRun(nextSpeed: number): void {
 }
 
 async function load(url: string, metaUrl: string, seed: number): Promise<void> {
-  const core = compileWasm(coreUrl);
-  // Awaited once the connectome is here; a failure before then must not count as unhandled.
-  core.catch(() => {});
-  const metaRes = await fetch(metaUrl);
+  const [core, metaRes] = await Promise.all([compileWasm(coreUrl), fetch(metaUrl)]);
   if (!metaRes.ok) throw new Error(`The neuron list did not load (HTTP ${metaRes.status}).`);
   const meta = (await metaRes.json()) as FlyMeta;
   const res = await fetch(url);
@@ -155,7 +152,7 @@ async function load(url: string, metaUrl: string, seed: number): Promise<void> {
   if (graph.n !== meta.neurons || graph.targets.length !== meta.edges) {
     throw new Error('The connectome file does not match its neuron list.');
   }
-  runner = new BrainRunner(await core, graph, meta, seed);
+  runner = new BrainRunner(core, graph, meta, seed);
   const decodeMs = performance.now() - t0;
   post({
     type: 'ready',
