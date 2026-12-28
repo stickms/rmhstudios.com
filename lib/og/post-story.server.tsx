@@ -114,9 +114,8 @@ async function renderPostStoryImageUncached(data: PostStoryData): Promise<Buffer
     children: [
       React.cloneElement(
         pane({
-          style: {
-            padding: PANE_PAD,
-          },
+          pad: PANE_PAD,
+          hug: true,
           children: [
             <div
               key="author"

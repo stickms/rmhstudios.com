@@ -1124,6 +1124,7 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"fonts","n":"DM Mono 500","a":"Colophon Foundry","l":"OFL 1.1","u":"https://fontsource.org/fonts/dm-mono","r":2},
   {"k":"fonts","n":"DM Sans 600","a":"Colophon Foundry","l":"OFL 1.1","u":"https://fontsource.org/fonts/dm-sans","r":2},
   {"k":"fonts","n":"DM Sans 700","a":"Colophon Foundry","l":"OFL 1.1","u":"https://fontsource.org/fonts/dm-sans","r":2},
+  {"k":"fonts","n":"DMMono-400.woff2, DMMono-500.woff2","a":"The DM Mono Project Authors (Colophon Foundry)","l":"OFL 1.1","u":"https://github.com/googlefonts/dm-mono","r":17},
   {"k":"fonts","n":"EB Garamond (upstream, small capitals) 600, capitals to small capitals (c2sc)","a":"Georg Duffner, Octavio Pardo","l":"OFL 1.1","r":2},
   {"k":"fonts","n":"Ewert","a":"@fontsource/ewert","l":"OFL 1.1","u":"https://fontsource.org/fonts/ewert","r":0},
   {"k":"fonts","n":"Familjen Grotesk (variable, Latin subset): the wordmark, headings and all text","a":"Fontsource @fontsource-variable/familjen-grotesk","l":"OFL 1.1","u":"https://fontsource.org/fonts/familjen-grotesk","r":1},
@@ -1167,6 +1168,7 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"fonts","n":"Mona Sans 640, width 114","a":"GitHub (Mona Sans Project Authors)","l":"OFL 1.1","u":"https://fontsource.org/fonts/mona-sans","r":2},
   {"k":"fonts","n":"Monoton","a":"@fontsource/monoton","l":"OFL 1.1","u":"https://fontsource.org/fonts/monoton","r":0},
   {"k":"fonts","n":"Nabla","a":"@fontsource/nabla","l":"OFL 1.1","u":"https://fontsource.org/fonts/nabla","r":0},
+  {"k":"fonts","n":"NeueMontreal-400.woff2, NeueMontreal-500.woff2, NeueMontrealCyrillic-400.woff2, NeueMontrealCyrillic-500.woff2","a":"Pangram Pangram Foundry","l":"Pangram Pangram's own terms: free to try for…","u":"https://pangrampangram.com/products/neue-montreal","r":17},
   {"k":"fonts","n":"Newsreader 600","a":"Production Type","l":"OFL 1.1","u":"https://fontsource.org/fonts/newsreader","r":2},
   {"k":"fonts","n":"Noto Naskh Arabic","a":"@fontsource-variable/noto-naskh-arabic","l":"OFL 1.1","u":"https://fontsource.org/fonts/noto-naskh-arabic","r":0},
   {"k":"fonts","n":"Noto Naskh Arabic (variable wght 400-700, the Arabic subset)","a":"Fontsource @fontsource-variable/noto-naskh-arabic 5.3.1, by the Noto Project Authors","l":"OFL 1.1","u":"https://fontsource.org/fonts/noto-naskh-arabic","r":4},
@@ -1215,11 +1217,11 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"sounds","n":"Versilian Community Sample Library: Pipe Organ (quiet stop, manual III)","a":"Simon Dalzell (Ivy Audio) and Versilian Studios LLC","l":"CC0 1.0","u":"https://github.com/sgossner/VCSL","r":27},
   {"k":"sounds","n":"VS Chamber Orchestra: Community Edition (solo violin, cello section, flute, clarinet, oboe)","a":"Versilian Studios LLC","l":"CC0 1.0","u":"https://github.com/sgossner/VSCO-2-CE","r":27},
   {"k":"code","n":"2D simplex noise (GLSL)","a":"webgl-noise by Ian McEwan","l":"MIT","u":"https://github.com/stegu/webgl-noise","r":49},
-  {"k":"code","n":"Colour values (--dl-* in ui/deadlock.css)","a":"api.deadlock-api.com/v1/assets/colors, the game's own UI colour table","l":"Valve Corporation","r":11},
-  {"k":"code","n":"Deflate inside EPUB, comic and Office files","a":"Arjun Barrett","l":"MIT","u":"https://github.com/101arrowz/fflate","r":7},
 ];
 
 const ROWS_4: readonly CreditRow[] = [
+  {"k":"code","n":"Colour values (--dl-* in ui/deadlock.css)","a":"api.deadlock-api.com/v1/assets/colors, the game's own UI colour table","l":"Valve Corporation","r":11},
+  {"k":"code","n":"Deflate inside EPUB, comic and Office files","a":"Arjun Barrett","l":"MIT","u":"https://github.com/101arrowz/fflate","r":7},
   {"k":"code","n":"Finding the lines, and reading the European languages and simplified Chinese (@img-text-selection/model-ppocrv6-tiny…","a":"PaddlePaddle, Baidu; the packages by vergil-lai","l":"Apache 2.0","u":"https://github.com/PaddlePaddle/PaddleOCR","r":8},
   {"k":"code","n":"Game-wide figures, builds and leaderboards (engine/meta.server.ts)","a":"api.deadlock-api.com/v1/analytics/*, /v1/builds, /v1/leaderboard/*","l":"Valve's match data and its players' published…","r":11},
   {"k":"code","n":"Its models (@tesseract.js-data/ara and eng 1.0.0, the 4.0.0_best_int files), 1.6 and 2.9 MB","a":"Google and the Tesseract contributors; the packages by Balearica","l":"Apache 2.0","u":"https://github.com/naptha/tessdata","r":8},

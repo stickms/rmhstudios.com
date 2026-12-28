@@ -30,7 +30,9 @@ import {
   displayTracking,
   fitText,
   frameMetrics,
+  meta,
   pane,
+  paneBox,
   statChips,
   type Stat,
 } from '@/lib/og/chrome.server';
@@ -86,9 +88,9 @@ async function renderProfileOgImageUncached(data: ProfileOgData): Promise<Buffer
   const bio = truncate(data.bio || '', 180);
 
   const frame = frameMetrics(LANDSCAPE.width, LANDSCAPE.height);
-  const inner = frame.width - PANE_PAD * 2;
+  const { width: inner, height: paneHeight } = paneBox(frame, PANE_PAD, 0, true);
   // The identity row takes the avatar's height; the bio gets what's left.
-  const bioBox = frame.height - PANE_PAD * 2 - AVATAR - 18 * SCALE;
+  const bioBox = paneHeight - AVATAR - 18 * SCALE;
   const nameSize = fitText(name, {
     width: inner - AVATAR - 20 * SCALE,
     height: AVATAR * 0.62,
@@ -117,10 +119,8 @@ async function renderProfileOgImageUncached(data: ProfileOgData): Promise<Buffer
     ...LANDSCAPE,
     eyebrow: 'Profile',
     children: pane({
-      style: {
-        flex: 1,
-        padding: PANE_PAD,
-      },
+      pad: PANE_PAD,
+      rings: true,
       children: [
         <div
           key="identity"
@@ -148,14 +148,7 @@ async function renderProfileOgImageUncached(data: ProfileOgData): Promise<Buffer
               {name}
             </span>
             {data.handle ? (
-              <span
-                style={{
-                  fontSize: 17 * SCALE,
-                  color: MUTED,
-                }}
-              >
-                @{data.handle}
-              </span>
+              <span style={{ display: 'flex', marginTop: 4 * SCALE }}>{meta(`@${data.handle}`, 14 * SCALE)}</span>
             ) : null}
           </div>
         </div>,
@@ -166,6 +159,7 @@ async function renderProfileOgImageUncached(data: ProfileOgData): Promise<Buffer
             display: 'flex',
             flex: 1,
             alignItems: 'center',
+            width: inner,
             marginTop: 16 * SCALE,
           }}
         >
@@ -183,19 +177,8 @@ async function renderProfileOgImageUncached(data: ProfileOgData): Promise<Buffer
         </div>,
       ],
     }),
-    footerLeft: statChips(stats),
-    footerRight: data.handle ? (
-      <span
-        style={{
-          fontSize: 13 * SCALE,
-          fontWeight: 500,
-          color: MUTED,
-        }}
-      >
-        rmhstudios.com/u/
-        {truncate(data.handle, 24)}
-      </span>
-    ) : null,
+    footerLeft: statChips(stats, 0.86),
+    footerRight: data.handle ? meta(`rmhstudios.com/u/${truncate(data.handle, 24)}`) : null,
   });
 
   const png = await renderCard(element, {

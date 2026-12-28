@@ -10,7 +10,7 @@ const NOINDEX = { 'X-Robots-Tag': 'noindex' };
  * GET /api/og/music/$token — the card of a shared RMH Music result (Phase 6, plan 1.4).
  *
  * Drawn from the snapshot the server stored when the link was made, never from client text, as
- * the site's Steel page card (`docs/open-graph.md` §1), in English like every card. The name and
+ * the site's page card (`docs/open-graph.md` §1), in English like every card. The name and
  * picture appear only when the link chose to show them, resolved live. Read as a signed-out
  * viewer would: every reason a link cannot be seen (stopped, expired, hidden, a banned author) is
  * a 404. Cached ten minutes, not immutable: stopping a link must take its card down on our side

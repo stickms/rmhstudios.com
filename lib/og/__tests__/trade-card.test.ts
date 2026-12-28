@@ -102,7 +102,7 @@ describe('GET /api/og/rmexchange-trade/$id', () => {
 describe('tradeChartSvg', () => {
   const svgOf = (c: TradeCard) => tradeChartSvg(c).toString();
   it('marks a gain in the success colour and a loss in the danger colour, zero counting as a gain', () => {
-    expect(svgOf(card({ pnlBp: 0 }))).toContain('#167d3a');
+    expect(svgOf(card({ pnlBp: 0 }))).toContain('#136b32');
     expect(svgOf(card({ pnlBp: -1 }))).toContain('#c40016');
   });
 });

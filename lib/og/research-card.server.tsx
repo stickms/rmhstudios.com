@@ -72,6 +72,7 @@ function titleSize(title: string, hasRows: boolean): number {
     height: hasRows ? 214 : 270,
     steps: [76, 66, 58, 50, 44, 38],
     lineHeight: 1.1,
+    advance: 0.49,
   });
 }
 

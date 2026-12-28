@@ -134,8 +134,8 @@ the owner's 2026-11-19 decision for that catalogue: at most three colours, neigh
 
 ## 3. Type
 
-On the site tier the shared faces are **DM Sans** and **DM Mono** for timestamps, counts and small data (owner,
-2026-11-23). A reader may choose their own main, reading and mono faces from the catalogue in `lib/appearance/fonts.ts`;
+On the site tier the shared faces are **PP Neue Montreal** (owner, 2026-12-14) and **DM Mono** for timestamps,
+counts and small data (owner, 2026-11-23). A reader may choose their own main, reading and mono faces from the catalogue in `lib/appearance/fonts.ts`;
 post and article text (`t-post`, `t-prose`) is set in `--site-font-reading`, which follows the main face unless they
 split them. Seven classes carry the shared scale (`app/styles/steel-type.css`):
 
@@ -276,9 +276,9 @@ metadata to fill in later. There is no list of exceptions.
   `appHubHead`), which owns the whole `og:*` and `twitter:*` block. Never hand-roll those tags.
 - **Private pages too.** A page outside the sitemap that opens without signing in (settings, drafts, the sign-in page)
   passes its description to `noindexHead(title, description)`; the rest is filled in from that.
-- **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn in the Day tokens: the page ground,
-  the favicon as the mark, rules between the brand row, body and footer, DM Sans, a picture in a bordered box. A card
-  type does not improvise its own; a redesign of the cards changes the shared frame.
+- **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn as Orbit's Day edition: the dotted field,
+  one white panel with the measuring rule at its foot, a picture or the planet's rings at the panel's end, pills and the
+  address below. A card type does not improvise its own; a redesign of the cards changes the shared frame.
 
 Two tests hold this. `testing/integration/page-previews.test.ts` opens every page of the built site in CI and fails on a
 title, description or picture that two pages share, one that is missing, or a card that does not draw.

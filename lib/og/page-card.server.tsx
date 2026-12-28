@@ -29,11 +29,8 @@ import React from 'react';
 import { renderCard } from '@/lib/og/card.server';
 import { dedupeOgRender } from './render.server';
 import {
-  DIM,
-  HAIRLINE_W,
   INK,
   MUTED,
-  RADIUS_SM,
   SCALE,
   fetchAvatarDataUri,
   loadFonts,
@@ -48,16 +45,19 @@ import {
   cardFrame,
   displayTracking,
   fitText,
+  linesOf,
   frameMetrics,
   framedImage,
   brandMark,
   kicker,
+  meta,
   pane,
+  paneBox,
   statChips,
   type Stat,
 } from '@/lib/og/chrome.server';
 import { encodeOgImage, loadOgImage, readImageSources } from '@/lib/og/media.server';
-import { MAX_COLLAGE_TILES, type CollageBox } from '@/lib/og/collage';
+import { MAX_COLLAGE_TILES } from '@/lib/og/collage';
 import { collage, encodeTiles } from '@/lib/og/collage-render.server';
 
 const pngCache = new Map<
@@ -69,14 +69,17 @@ const pngCache = new Map<
 >();
 const PNG_MAX = 160;
 
-const PANE_PAD = 30 * SCALE;
+const PANE_PAD = 28 * SCALE;
 const PANE_PAD_STORY = 44 * SCALE;
-/** Share of the pane the page's own picture takes, when it has one. */
-const ART_SHARE = 0.42;
-/** Between the text block and that picture. */
-const ART_GAP = 24 * SCALE;
+/** Share of the panel the page's own picture takes, when it has one. */
+const ART_SHARE = 0.46;
+const TITLE_LINE = 1.06;
+const SUBTITLE_LINE = 1.4;
+const SUBTITLE_GAP = 12 * SCALE;
+const BYLINE_AVATAR = 20 * SCALE;
+const BYLINE_GAP = 16 * SCALE;
 /** The footer's chips, at the size the post card draws them. */
-const FOOTER_CHIP_SCALE = 0.8;
+const FOOTER_CHIP_SCALE = 0.86;
 
 export type PageCardVariant = 'landscape' | 'story';
 
@@ -161,63 +164,54 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
   const lead = clean(data.lead, 60);
   const stats = data.stats ?? [];
 
-  // The pane's content box. The rim comes off as well as the padding: Takumi
-  // lays out border-box, and the art column is drawn at an exact width rather
-  // than estimated, so 4px of overflow would be a picture hanging off the pane.
   const frame = frameMetrics(size.width, size.height, centred);
-  const paneWidth = frame.width - pad * 2 - HAIRLINE_W * 2;
-  const paneHeight = frame.height - pad * 2 - HAIRLINE_W * 2;
 
-  // The pictures first — what is left of the pane is what the text gets.
-  const galleryBox: CollageBox = {
-    width: Math.round(paneWidth * ART_SHARE),
-    height: paneHeight,
-  };
+  // The pictures first: what is left of the panel is what the text gets.
+  const beside = paneBox(frame, pad, ART_SHARE);
   const tiles =
-    centred || gallerySources.length === 0 ? [] : await encodeTiles(await readImageSources(gallerySources), galleryBox);
+    centred || gallerySources.length === 0
+      ? []
+      : await encodeTiles(await readImageSources(gallerySources), beside.media);
+  const artBox = { ...beside.media, fit: 'cover' as const };
   const art =
     centred || tiles.length > 0
       ? null
       : data.artBytes
-        ? await encodeOgImage(data.artBytes, {
-            width: Math.round(paneWidth * ART_SHARE),
-            height: paneHeight,
-            fit: 'cover',
-          })
-        : await loadOgImage(data.art, {
-            width: Math.round(paneWidth * ART_SHARE),
-            height: paneHeight,
-            fit: 'cover',
-          });
-  const artWidth = tiles.length > 0 ? galleryBox.width : (art?.width ?? 0);
-  const hasArt = artWidth > 0;
-  const inner = hasArt ? paneWidth - artWidth - ART_GAP : paneWidth;
+        ? await encodeOgImage(data.artBytes, artBox)
+        : await loadOgImage(data.art, artBox);
+  const hasArt = tiles.length > 0 || art !== null;
+  const { width: inner, height: paneHeight } = hasArt ? beside : paneBox(frame, pad, 0, !centred);
 
   // Height the pane's own rows claim before the title gets any: the lead line,
   // the subtitle, and the byline each reserve their band only when present.
   //
-  // The lead is measured rather than assumed to be one line. It is set
-  // set as a 600-weight label, and the estimate below assumes about 0.82em per character (generous for sentence case) —
-  // over half again what the fitter's mixed-case estimate would say — and a
-  // card with art has barely half the width to spend it in. Reserving one band
-  // for a lead that wraps to two is how the title below it gets sized for room
-  // it does not have.
+  // The lead is measured rather than assumed to be one line, generously (0.6em a character), because a card with art
+  // has barely half the width: reserving one band for a lead that wraps to two sizes the title for room it does not
+  // have.
   const kickerSize = 11 * SCALE * (centred ? 1.3 : 1);
-  const leadLines = lead ? Math.min(2, Math.max(1, Math.ceil((lead.length * kickerSize * 0.82) / inner))) : 0;
+  const leadLines = lead ? Math.min(2, Math.max(1, Math.ceil((lead.length * kickerSize * 0.6) / inner))) : 0;
   const leadBand = leadLines * 26 * SCALE;
-  const subtitleSize = centred ? 32 * SCALE : 19 * SCALE;
-  // Two lines, or as many as the subtitle takes beside a picture (about half an em a character).
-  const subtitleLines = Math.max(2, Math.ceil((subtitle.length * subtitleSize * 0.52) / inner));
-  const subtitleBand = subtitle ? subtitleSize * 1.45 * subtitleLines : 0;
-  const bylineBand = data.byline ? 34 * SCALE : 0;
-  const titleBox = paneHeight - leadBand - subtitleBand - bylineBand;
-
-  const titleSize = fitText(title, {
-    width: inner,
-    height: titleBox,
-    steps: centred ? [120, 100, 84, 68, 56, 46] : [104, 88, 72, 60, 50, 40],
-    lineHeight: 1.06,
-  });
+  // The supporting line takes at most a good third of the panel, and ends in an ellipsis past that.
+  const subtitleRoom = paneHeight * (centred ? 0.5 : 0.36);
+  const bylineBand = data.byline ? BYLINE_AVATAR + BYLINE_GAP : 0;
+  const measured = (subtitleSize: number) => {
+    const subtitleLines = Math.max(1, Math.floor(subtitleRoom / (subtitleSize * SUBTITLE_LINE)));
+    const taken = Math.min(subtitleLines, linesOf(subtitle, inner, subtitleSize));
+    const band = subtitle ? subtitleSize * SUBTITLE_LINE * taken + SUBTITLE_GAP : 0;
+    const titleBox = paneHeight - leadBand - band - bylineBand;
+    const titleSize = fitText(title, {
+      width: inner,
+      height: titleBox,
+      steps: centred ? [120, 100, 84, 68, 56, 46] : [104, 92, 80, 70, 60, 52, 45, 39, 34],
+      lineHeight: TITLE_LINE,
+    });
+    return { subtitleSize, subtitleLines, titleSize, titleLines: Math.max(1, Math.floor(titleBox / (titleSize * TITLE_LINE))) };
+  };
+  // The largest supporting line that fits and still leaves the title clearly the larger of the two.
+  const subtitleSteps = centred ? [64, 56, 48] : [38, 34, 30, 27, 24];
+  const fitting = subtitleSteps.filter((s) => linesOf(subtitle, inner, s) * s * SUBTITLE_LINE <= subtitleRoom);
+  const { subtitleSize, subtitleLines, titleSize, titleLines } =
+    fitting.map(measured).find((m) => m.titleSize >= m.subtitleSize * 1.6) ?? measured(subtitleSteps.at(-1)!);
 
   const avatar = data.byline ? await fetchAvatarDataUri(data.byline.image) : null;
   const bylineName = data.byline ? clean(data.byline.name, 30) : '';
@@ -247,9 +241,13 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
     >
       <span
         style={{
+          // Takumi clamps only a block box. The fitter estimates; this is the hard stop.
+          display: 'block',
+          lineClamp: titleLines,
+          textWrap: 'balance',
           fontSize: titleSize,
           fontWeight: 600,
-          lineHeight: 1.06,
+          lineHeight: TITLE_LINE,
           letterSpacing: displayTracking(titleSize),
           color: INK,
         }}
@@ -263,15 +261,18 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
         key="subtitle"
         style={{
           display: 'flex',
-          marginTop: 14 * SCALE,
+          marginTop: SUBTITLE_GAP,
           justifyContent: centred ? 'center' : 'flex-start',
           textAlign: centred ? 'center' : 'left',
         }}
       >
         <span
           style={{
+            display: 'block',
+            lineClamp: subtitleLines,
+            textWrap: 'pretty',
             fontSize: subtitleSize,
-            lineHeight: 1.45,
+            lineHeight: SUBTITLE_LINE,
             color: MUTED,
           }}
         >
@@ -287,11 +288,11 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
           display: 'flex',
           alignItems: 'center',
           gap: 10 * SCALE,
-          marginTop: 18 * SCALE,
+          marginTop: BYLINE_GAP,
           alignSelf: align,
         }}
       >
-        {avatarDisc(avatar, (bylineName || 'R')[0]?.toUpperCase() ?? 'R', 22 * SCALE)}
+        {avatarDisc(avatar, (bylineName || 'R')[0]?.toUpperCase() ?? 'R', BYLINE_AVATAR)}
         <span
           style={{
             fontSize: 15 * SCALE,
@@ -316,51 +317,19 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
   ];
 
   const body = pane({
+    pad,
+    hug: centred,
+    rings: !centred && !hasArt,
+    media: tiles.length > 0 ? collage(tiles, beside.media) : art ? framedImage(art) : undefined,
     style: {
-      // Landscape fills the body slot; the story card stacks pane → chips →
-      // globe down the middle, so there the pane has to hug its own content.
-      ...(centred
-        ? {}
-        : {
-            flex: 1,
-          }),
-      ...(hasArt
-        ? {
-            flexDirection: 'row' as const,
-            alignItems: 'center' as const,
-          }
-        : {
-            justifyContent: 'center' as const,
-            alignItems: centred ? ('center' as const) : ('stretch' as const),
-          }),
-      padding: pad,
+      justifyContent: 'center',
+      alignItems: centred ? 'center' : 'stretch',
     },
-    children: hasArt
-      ? [
-          <div
-            key="text"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              flexShrink: 0,
-              width: inner,
-              justifyContent: 'center',
-            }}
-          >
-            {textChildren}
-          </div>,
-          <div
-            key="art"
-            style={{
-              display: 'flex',
-              flexShrink: 0,
-              marginLeft: ART_GAP,
-            }}
-          >
-            {tiles.length > 0 ? collage(tiles, galleryBox) : art ? framedImage(art, RADIUS_SM) : null}
-          </div>,
-        ]
-      : textChildren,
+    children: centred ? (
+      textChildren
+    ) : (
+      <div style={{ display: 'flex', flexDirection: 'column', width: inner }}>{textChildren}</div>
+    ),
   });
 
   // The footer URL shares its row with the chips, and Takumi will happily run it
@@ -368,14 +337,14 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
   // text fitter uses) and drop the path when the two together won't fit — the
   // origin alone always does.
   //
-  // The footer is reference, not content, so it is drawn at the post card's size: chips at 0.8 and an 11px URL.
+  // The footer is reference, not content, so it is drawn at the post card's size.
   const chipsWidth = stats.reduce(
-    (sum, s) => sum + (22 * SCALE + s.value.length * 17 + s.label.length * 11 + 10 * SCALE) * FOOTER_CHIP_SCALE,
+    (sum, s) => sum + (22 * SCALE + s.value.length * 17 + s.label.length * 11 + 16 * SCALE) * FOOTER_CHIP_SCALE,
     0,
   );
   const host = data.host ?? 'rmhstudios.com';
   const withPath = `${host}${data.path ?? ''}`;
-  const shown = chipsWidth + withPath.length * 11 <= frame.width ? withPath : host;
+  const shown = chipsWidth + withPath.length * 13.5 <= frame.width ? withPath : host;
   const url = (
     <div
       style={{
@@ -383,15 +352,7 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
         flexShrink: 0,
       }}
     >
-      <span
-        style={{
-          fontSize: (centred ? 20 : 11) * SCALE,
-          fontWeight: 500,
-          color: DIM,
-        }}
-      >
-        {centred ? 'rmhstudios.com' : shown}
-      </span>
+      {meta(centred ? host : shown, (centred ? 18 : 11) * SCALE)}
     </div>
   );
 
@@ -401,7 +362,7 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
     centred,
     children: centred
       ? // The story card has room for the globe under the pane — the mark at the
-        // size the navigator actually reads at, rather than a favicon in a corner.
+        // size the navigator actually reads at.
         [
           React.cloneElement(body, {
             key: 'pane',

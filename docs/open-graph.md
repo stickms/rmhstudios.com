@@ -3,8 +3,8 @@
 How a link to rmhstudios.com looks when it is pasted somewhere else: what the image is, where it comes from, and how to
 add one for a new kind of page.
 
-The short version: **every card is the liquid globe design language, in ink on white, and every card says something
-about the specific page it points at.** Both halves of that were previously untrue.
+The short version: **every card is in the site's present look, Orbit, and every card says something about the
+specific page it points at.**
 
 ---
 
@@ -39,25 +39,30 @@ To see a card before shipping it, open `/api/og/page/<path with ~ for />` on a d
 
 ## 1. The design
 
-A card is 1200×630 (1080×1920 for a story), and it is the site's Day palette ([`design.md`](../design.md) section 2) on
-a single page:
+A card is 1200×630 (1080×1920 for a story), and it is the site's Day edition of Orbit ([`design.md`](../design.md)
+section 2): the page's own marks (`components/shell/orbit-signature.css`) on a single picture.
 
-| Part          | On the card                                                                                                                                                                                                                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The page      | Flat `#fafafa` (`--site-bg`). No gradient, glass, glow, shadow or backdrop.                                                                                                                                                                                                                     |
-| The brand row | The favicon (`public/favicon.svg`, cropped to its disc and drawn as a vector by `brandMark`, with no ring; 1.375× the row's height, which it overhangs rather than grows), "RMH Studios" at 600, and the kind of page as a `t-label` kicker: 13px, 600, muted, sentence case, no tracking (Y2). |
-| Rules         | A 1px `--site-border` rule under the brand row and another over the footer: Content sits directly on the page between them.                                                                                                                                                                     |
-| The title     | Geist 600, tracked at `t-title`'s -0.025em; the subtitle 400 in `--site-text-muted`. Weights are 400, 500 and 600.                                                                                                                                                                              |
-| The picture   | When the page has one (a post's attachments, a game's key art, a section's `art`, or a section's `gallery`: four catalog cards picked at random per render, as the apps card shows), it is a picture box: `--site-bg-subtle`, a 1px border, the 8px radius, hung on the right edge.             |
-| The footer    | The URL (11px), or stat chips at 0.8×: controls in `--site-surface` with a 1px border and the 8px radius, the headline figure ink-filled (one per card, R4).                                                                                                                                    |
+| Part          | On the card                                                                                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The field     | The warm page (`--site-bg`) with its halftone dots and a faint accent light from the top, both fading as they fall.                                                                                                                               |
+| The brand row | On the field: the favicon (`brandMark`), "RMH Studios" at 600, and the kind of page in the mono face after the satellite, an accent dot.                                                                                                          |
+| The panel     | One `--site-surface` sheet at the 28px pool radius with the site's soft depth. Along its foot runs the measuring rule from its accent zero mark.                                                                                                  |
+| The title     | PP Neue Montreal 600 at -0.025em, as large as fits and at least 1.6 times the supporting line, which is 400 in `--site-text-muted`. Both end in an ellipsis past their room.                                                                      |
+| The picture   | When the page has one (a post's attachments, a game's key art, a section's `art`, or a section's `gallery`: four catalog cards picked at random per render): it runs to the panel's end, 8px in, at the 20px radius that keeps the corners concentric. |
+| The rings     | A panel with no picture carries the planet's rings and its satellite in the same place. Words never cross them.                                                                                                                                   |
+| The footer    | On the field: stat pills, at most one filled with the accent, and the address in DM Mono.                                                                                                                                                         |
 
-The palette is **the Day `:root` block, restated by hand** in `lib/og/shared.server.ts`, because a card is drawn outside any page and
-has no CSS custom properties to read. That file is the only place in the codebase allowed to restate those tokens; keep it in sync with
+The palette is **the Day `:root` block, restated by hand** in `lib/og/shared.server.ts`, because a card is drawn outside
+any page and has no CSS custom properties to read. `lib/og/__tests__/frame.test.ts` holds it equal to
 `app/globals/tokens-themes.css`.
 
 Geometry goes through `SCALE = 2`. A card is displayed at roughly half its rendered size in every unfurl that matters
-(Discord ~500px, Twitter ~600px, iMessage ~340px), so the 8px radius and 1px rule are drawn at 16px and 2px in order to
-_arrive_ at 8 and 1. The fonts are static Geist TTFs in `public/fonts/og/` (`python3 scripts/gen-og-fonts.py`).
+(Discord ~500px, Twitter ~600px, iMessage ~340px), so the 28px radius is drawn at 56px in order to _arrive_ at 28. The
+faces are the site's own files, copied into `public/fonts/og/`.
+
+References (SR1), for ideas and measurements only: Cardenden Boy (a rounded, soft-shadowed sheet on a quiet pale ground,
+small data in the corners), MTX Finance (a dotted planet as a line drawing that runs off the edge) and Unfable Studio
+(pills, one filled, under a large light headline).
 
 ### Changing the design
 
@@ -92,12 +97,12 @@ their own cards. The palette is held equal to `features/deadlock/ui/deadlock.css
 | File                              | What it is                                                                                                                                                                                                                                                                                                     |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lib/og/card.server.ts`           | **The one way to draw a card**, `renderCard(node, { width, height, fonts })`, on Takumi (`lib/og/__tests__/card.test.ts` fails a second import of the renderer). Sets `box-sizing: border-box` on every element, because the cards are written for it, draws emoji from the bundled pictures, and never touches the network |
-| `lib/og/fonts.server.ts`          | Reads the static Geist / Geist Mono TTFs from `public/fonts/og/` (no network). Also used by `lib/discord-activity-image.tsx` and `scripts/gen-pwa-icons.tsx`. Rebuild with `python3 scripts/gen-og-fonts.py`                                                  |
-| `lib/og/shared.server.ts`         | Font faces (Geist 400/700, via `fonts.server.ts`), the avatar fetcher, `stripEmoji`/`truncate`, the palette and `SCALE`                                                                                                                                                                                 |
+| `lib/og/fonts.server.ts`          | Reads the cards' faces from `public/fonts/og/` (no network): PP Neue Montreal and DM Mono for the shared frame, Geist and the apps' own. Also used by `lib/discord-activity-image.tsx` and `scripts/gen-pwa-icons.tsx`. Rebuild with `python3 scripts/gen-og-fonts.py`                                                  |
+| `lib/og/shared.server.ts`         | The shared frame's faces (via `fonts.server.ts`), the avatar fetcher, `stripEmoji`/`truncate`, the palette and `SCALE`                                                                                                                                                                                 |
 | `lib/og/media.server.ts`          | **Pictures.** Resolves a stored object / `public/` path / remote URL to bytes, then re-encodes to the exact box the card draws                                                                                                                                                                                 |
 | `lib/og/collage.ts`               | The 1–4 photo grid, as geometry. Client-safe, so the "every tile is inside the box" rule is testable                                                                                                                                                                                                           |
 | `lib/og/post-visibility.ts`       | **The one rule** deciding whether a post's card, description and title may show the post. Client-safe                                                                                                                                                                                                          |
-| `lib/og/chrome.server.tsx`        | The design system: `brandMark` (the favicon), `cardFrame`, `pane`, `inset`, `statChips`, `avatarDisc`, `framedImage`, `mediaTag`, `verifiedBadge`, `kicker`, `fitText`, `frameMetrics`                                                                                                                         |
+| `lib/og/chrome.server.tsx`        | The design system: `brandMark` (the favicon), `cardFrame`, `paneBox` and `pane`, `meta`, `inset`, `statChips`, `avatarDisc`, `framedImage`, `mediaTag`, `verifiedBadge`, `kicker`, `fitText`, `linesOf`, `frameMetrics`                                                                                                                         |
 | `lib/og/page-card.server.tsx`     | **The generic card.** Kicker + title + subtitle + byline + stats + optional `art`, landscape or story. Most cards are this                                                                                                                                                                                     |
 | `lib/og/post-image.server.tsx`    | The post card — author, text, **the attached pictures**, poll, quote, engagement                                                                                                                                                                                                                               |
 | `lib/og/post-story.server.tsx`    | The 1080×1920 post card for stories                                                                                                                                                                                                                                                                            |

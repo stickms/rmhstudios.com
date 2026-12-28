@@ -23,9 +23,10 @@
  * in the old design. Bump this when the look of the cards changes (not when
  * one card's content does: the renderers key that themselves) and every page's
  * og:image becomes a new URL. `steel` is the Steel redesign of 2026-11-15; `steel-2` (2026-11-23) draws the mark
- * larger and as a vector, and sets every footer at the post card's size.
+ * larger and as a vector, and sets every footer at the post card's size. `orbit-1` (2026-12-28) redraws them all in
+ * Orbit, the site's present look.
  */
-export const OG_CARD_VERSION = 'steel-2';
+export const OG_CARD_VERSION = 'orbit-1';
 
 /**
  * A card family drawn in an app's own design (L8) carries its own version, so redrawing it moves only its URLs and
@@ -44,9 +45,9 @@ export const RESEARCH_CARD_VERSION = 'rr-2';
 /**
  * The post card's own version, so a change to how a post is drawn moves only post URLs. `post-1` (2026-12-04): a
  * post that is only a picture or a GIF gives it the larger column instead of a "view this post" placeholder, and a
- * quote-repost keeps its quote beside the picture (`lib/og/post-image.server.tsx`).
+ * quote-repost keeps its quote beside the picture (`lib/og/post-image.server.tsx`). `post-2` (2026-12-28): Orbit.
  */
-export const POST_CARD_VERSION = 'post-1';
+export const POST_CARD_VERSION = 'post-2';
 
 /**
  * The RMH Deeplink card in the lapis look (`lib/og/deeplink-card.server.tsx`), 2026-12-07: hatched lapis, gilt frame,

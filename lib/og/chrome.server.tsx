@@ -1,22 +1,20 @@
 /**
- * The shared look of every Open Graph card: **Steel, on a 1200×630 page.**
+ * The shared look of every link-preview card: **Orbit, on a 1200×630 page.**
  *
- * A card is the site's Day edition (design.md): a flat `#fafafa` page in Geist,
- * divided by 1px rules, with no gradient, glass, glow or shadow (R1). From the
- * top:
+ * A card is the site's Day edition (design.md §2), built from the marks every page carries
+ * (`components/shell/orbit-signature.css`):
  *
- * 1. **The brand row.** The favicon (`brandMark`), "RMH Studios" at 600, and the
- *    kind of page as a `t-label` kicker on the right.
- * 2. **A rule, the body, a rule.** Content sits directly on the page (S1, R3);
- *    a picture is a picture box (`--site-bg-subtle`, 1px border, 8px radius).
- * 3. **The footer.** The URL, or a row of stat chips (controls: `--site-surface`,
- *    1px border, 8px radius; at most one ink-filled, R4).
+ * 1. **The field.** The warm page with its halftone dots and a faint accent light, fading as it falls.
+ * 2. **The brand row**, on the field: the favicon (`brandMark`), "RMH Studios", and the kind of page in the mono face
+ *    after the satellite, an accent dot.
+ * 3. **The panel.** One white sheet at the pool radius with the site's soft depth. The words sit in it; a picture runs
+ *    to its edges, 8px in, at the radius that keeps the corners concentric; a panel with no picture carries the
+ *    planet's rings. The measuring rule runs along its foot from an accent zero mark.
+ * 4. **The footer**, on the field: stat pills, at most one filled with the accent, and the address.
  *
- * Type is the site's: weights 400/500/600 only (Y1), titles tracked at
- * -0.025em, no letterspaced capitals (Y2). Everything geometric goes through
- * `SCALE` (see `shared.server.ts`): a card is viewed at about half its rendered
- * size, so the 8px radius and 1px rule are drawn at 16px and 2px to arrive
- * correct.
+ * Type is the site's: PP Neue Montreal at 400 and 500, titles tracked at -0.025em, DM Mono for small data, no
+ * letterspaced capitals. Everything geometric goes through `SCALE` (see `shared.server.ts`): a card is viewed at about
+ * half its rendered size, so radii and rules are drawn at twice the token to arrive correct.
  *
  * ## Nothing clips
  *
@@ -25,17 +23,21 @@
  */
 
 import React from 'react';
-import { OG_FONT_SANS } from '@/lib/og/fonts.server';
+import { OG_FONT_SITE, OG_FONT_SITE_MONO } from '@/lib/og/fonts.server';
 import {
+  ACCENT,
+  ACCENT_FG,
   CANVAS,
   DIM,
+  EDGE,
   HAIRLINE,
   HAIRLINE_W,
   INK,
-  INK_FG,
   MUTED,
   RADIUS,
-  RADIUS_SM,
+  RADIUS_CARD,
+  RADIUS_PILL,
+  RADIUS_POOL,
   SCALE,
   SURFACE,
   WELL,
@@ -131,11 +133,16 @@ export function brandMark(size: number, layoutSize: number = size): React.ReactE
 /* Type                                                                       */
 /* -------------------------------------------------------------------------- */
 
-/**
- * The kicker: what this card *is* ("Post", "Game hub", "Devlog"). Steel's
- * `t-label` (13px, 600, muted), doubled by `SCALE`: sentence case and no
- * tracking, because Steel sets no letterspaced capitals (Y2).
- */
+/** The site's face, with its Cyrillic behind it. */
+const SANS = `${OG_FONT_SITE}, ${OG_FONT_SITE} Cyrillic`;
+/** The mono face, for small data (`t-meta`): the kind of page, a handle, a date, an address. */
+export const MONO = `${OG_FONT_SITE_MONO}, ${SANS}`;
+
+/** The site's soft depth, `--site-depth`, at card scale. */
+const DEPTH = '0 2px 4px rgba(15, 16, 18, 0.06), 0 24px 64px -24px rgba(15, 16, 18, 0.18)';
+const DEPTH_PILL = '0 2px 4px rgba(15, 16, 18, 0.05), 0 6px 16px -8px rgba(15, 16, 18, 0.14)';
+
+/** A label over a title, or the kind of page in the story card: sentence case, no tracking. */
 export function kicker(text: string, color = MUTED, scale = 1): React.ReactElement {
   return (
     <span
@@ -150,22 +157,32 @@ export function kicker(text: string, color = MUTED, scale = 1): React.ReactEleme
   );
 }
 
-/**
- * Display tracking: `t-title`'s -0.025em at every size. Kept as a function so
- * the renderers' call sites read the same.
- */
+/** The kind of page: the satellite, then the words in the mono face. */
+function satellite(text: string, scale: number): React.ReactElement {
+  const dot = 7 * SCALE * scale;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 7 * SCALE * scale }}>
+      <div style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: ACCENT }} />
+      <span style={{ fontFamily: MONO, fontSize: 11.5 * SCALE * scale, color: MUTED }}>{text}</span>
+    </div>
+  );
+}
+
+/** Small data in the footer or under a name: an address, a handle, a date. */
+export function meta(text: string, size: number = 11 * SCALE): React.ReactElement {
+  return <span style={{ fontFamily: MONO, fontSize: size, color: DIM }}>{text}</span>;
+}
+
+/** Display tracking: `t-title`'s -0.025em at every size (design.md §3). */
 export function displayTracking(_fontSize: number): string {
-  // Steel has one display tracking, `t-title`'s (design.md §3).
   return '-0.025em';
 }
 
 /**
- * Geist's average advance width as a fraction of the em, measured across the
- * mixed-case prose these cards actually carry (0.476, with the same ~2.5% safety
- * margin the old Inter value of 0.5 carried over its measured 0.488). Used to
- * guess line counts.
+ * PP Neue Montreal's average advance width as a fraction of the em, measured across the mixed-case prose these cards
+ * carry (0.436 at 500), with a margin for the end of each wrapped line. Used to guess line counts.
  */
-const AVG_ADVANCE = 0.49;
+const AVG_ADVANCE = 0.47;
 
 export interface FitOptions {
   /** Width available for the text, in px. */
@@ -175,6 +192,8 @@ export interface FitOptions {
   /** Candidate font sizes, largest first. */
   steps: number[];
   lineHeight?: number;
+  /** The face's average advance in em, for a card that keeps its app's own face. */
+  advance?: number;
 }
 
 /**
@@ -183,80 +202,225 @@ export interface FitOptions {
  * **Takumi does not clip overflow** and offers no measurement API, so a body
  * that turns out one line too tall paints straight over the rows above and below
  * it — which is exactly how the old cards produced their overlapping text. This
- * estimates the wrap (characters per line from the average advance, lines from
- * the character count) and steps the type down until the estimate fits. It is
+ * estimates the wrap (`linesOf`) and steps the type down until the estimate fits. It is
  * approximate by construction, so callers should also cap the input length: the
  * estimate protects the layout, the cap protects the estimate.
  */
-export function fitText(text: string, { width, height, steps, lineHeight = 1.28 }: FitOptions): number {
-  for (const size of steps) {
-    const perLine = Math.max(1, Math.floor(width / (size * AVG_ADVANCE)));
-    const lines = Math.max(1, Math.ceil(text.length / perLine));
-    if (lines * size * lineHeight <= height) return size;
+export function fitText(
+  text: string,
+  { width, height, steps, lineHeight = 1.28, advance = AVG_ADVANCE }: FitOptions,
+): number {
+  const fits = (size: number) => linesOf(text, width, size, advance) * size * lineHeight <= height;
+  return steps.find(fits) ?? steps[steps.length - 1]!;
+}
+
+/** Scripts that break between any two characters, and are about twice as wide as a Latin letter. */
+const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]|\p{Extended_Pictographic}/u;
+const CYRILLIC = /\p{Script=Cyrillic}/u;
+
+/**
+ * How many lines `text` takes at `size`, by the average advance of its letters. Infinite when a word is wider than the
+ * box: it cannot wrap, so it would run out of the side.
+ */
+export function linesOf(text: string, width: number, size: number, advance = AVG_ADVANCE): number {
+  const room = width / (size * advance);
+  let lines = 1;
+  let at = 0;
+  for (const word of text.split(/\s+/)) {
+    const letters = [...word];
+    const long = letters.reduce((sum, c) => sum + (WIDE.test(c) ? 2.1 : CYRILLIC.test(c) ? 1.25 : 1), 0);
+    if (long > room && !letters.some((c) => WIDE.test(c))) return Infinity;
+    if (long > room) {
+      lines += Math.floor((at + long) / room);
+      at = (at + long) % room;
+    } else if (at + long > room) {
+      lines += 1;
+      at = long + 1;
+    } else at += long + 1;
   }
-  return steps[steps.length - 1];
+  return lines;
 }
 
 /* -------------------------------------------------------------------------- */
 /* Surfaces                                                                   */
 /* -------------------------------------------------------------------------- */
 
+/** How far a picture stands in from the panel's edges, and the radius that keeps its corners concentric with the panel's. */
+const MEDIA_INSET = 8 * SCALE;
+export const MEDIA_RADIUS = RADIUS_CARD;
+
+export interface PaneBox {
+  /** The room for the words. */
+  width: number;
+  height: number;
+  /** The box a picture beside them is encoded for. */
+  media: { width: number; height: number };
+}
+
+/**
+ * The room in a panel of a frame's size: `pad` round the words, and beside them a picture that takes `mediaShare` of the
+ * panel's width, or the planet's `rings`. A card has to know this before it picks a type size, and before it encodes the picture.
+ */
+export function paneBox(frame: FrameMetrics, pad: number, mediaShare = 0, rings = false): PaneBox {
+  const media = mediaShare > 0 ? Math.round(frame.width * mediaShare) - MEDIA_INSET : 0;
+  return {
+    width: media || !rings ? frame.width - pad * 2 - (media ? media + MEDIA_INSET : 0) : frame.width - pad - RINGS * 0.88,
+    height: frame.height - pad * 2,
+    media: { width: media, height: frame.height - MEDIA_INSET * 2 },
+  };
+}
+
 interface PaneOptions {
-  /** Extra styles merged onto the pane. */
+  /** Extra styles merged onto the box. */
   style?: React.CSSProperties;
   children: React.ReactNode;
 }
 
+interface PanelOptions extends PaneOptions {
+  /** Round the words. */
+  pad: number;
+  /** The picture, encoded for `paneBox(…).media`. It stands at the panel's end. */
+  media?: React.ReactNode;
+  /** The planet's rings at the panel's end, where a picture would stand. Measure with `paneBox(…, rings)`. */
+  rings?: boolean;
+  /** As tall as what it holds, instead of filling the body: a story card's panel. */
+  hug?: boolean;
+}
+
 /**
- * The card's content block. Steel puts content directly on the page (S1, R3:
- * rules before boxes), so this draws no fill and no visible rim: it is a column
- * with the vertical padding the renderers measure against. The transparent
- * border keeps the box model the renderers' arithmetic expects (they subtract
- * the rim from the width they lay out), and there is no horizontal padding so
- * the content lines up with the brand row above it.
+ * The panel: the white sheet a card's words and picture sit on. `style` lays out the words' own column. In a landscape
+ * card it fills the body (`cardFrame`).
  */
-export function pane({ style, children }: PaneOptions): React.ReactElement {
-  const row = style?.flexDirection === 'row';
+export function pane({ style, pad, media, rings, hug, children }: PanelOptions): React.ReactElement {
   return (
     <div
       style={{
         display: 'flex',
-        flexDirection: 'column',
-        border: `${HAIRLINE_W}px solid transparent`,
-        paddingTop: 24 * SCALE,
-        paddingBottom: 24 * SCALE,
-        ...style,
-        // After the caller's style, which sets an all-round `padding`: the
-        // content hangs from the same left edge as the brand row and the rules.
-        // The renderers measured their columns for the padded box, so a row
-        // (text beside a picture) spreads to the edges rather than leaving the
-        // padding as an empty strip on the right.
-        paddingLeft: 0,
-        paddingRight: 0,
-        ...(row
-          ? {
-              justifyContent: 'space-between' as const,
-            }
-          : {}),
+        position: 'relative',
+        flexGrow: hug ? 0 : 1,
+        borderRadius: RADIUS_POOL,
+        backgroundColor: SURFACE,
+        boxShadow: DEPTH,
       }}
     >
-      {children}
+      {rings ? planetRings() : null}
+      {measuringRule(pad)}
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flexGrow: 1,
+          flexBasis: 0,
+          minWidth: 0,
+          padding: pad,
+          ...style,
+        }}
+      >
+        {children}
+      </div>
+      {media ? (
+        <div style={{ display: 'flex', flexShrink: 0, padding: MEDIA_INSET, paddingLeft: 0 }}>{media}</div>
+      ) : null}
     </div>
   );
 }
 
-/**
- * A quoted or embedded fragment of the page's own content: Steel's picture
- * treatment (`--site-bg-subtle`, a 1px border, the 8px radius; S5).
- */
+const svgUri = (width: number, height: number, body: string) =>
+  `data:image/svg+xml;base64,${Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`,
+  ).toString('base64')}`;
+
+const TICK = 8 * SCALE;
+const TICKS = 33;
+
+/** The page head's measuring rule (`orbit-signature.css` §2): a tick every 8px, a tall one every 64, an accent zero. */
+function measuringRule(left: number): React.ReactElement {
+  const width = TICK * (TICKS - 1) + 2 * HAIRLINE_W;
+  const height = 9 * SCALE;
+  const ticks = Array.from({ length: TICKS }, (_, i) => {
+    const tall = i % 8 === 0;
+    const x = i * TICK + HAIRLINE_W / 2;
+    const y = i === 0 || tall ? 0 : height - 4 * SCALE;
+    const [stroke, w] = i === 0 ? [ACCENT, HAIRLINE_W * 2] : [tall ? EDGE : HAIRLINE, HAIRLINE_W];
+    return `<path d="M${x + (i === 0 ? HAIRLINE_W / 2 : 0)} ${y}V${height}" stroke="${stroke}" stroke-width="${w}" opacity="${i === 0 ? 1 : 1 - (i / TICKS) ** 2}"/>`;
+  });
+  return (
+    <img
+      src={svgUri(width, height, ticks.join(''))}
+      alt=""
+      width={width}
+      height={height}
+      style={{ position: 'absolute', left, bottom: 0 }}
+    />
+  );
+}
+
+/** How far the rings reach in from the panel's end. */
+const RINGS = 180 * SCALE;
+
+/** The planet's rings, off the panel's far corner, with the satellite on the outer one. */
+function planetRings(): React.ReactElement {
+  const size = RINGS;
+  const c = size;
+  const ring = (r: number, extra = '') =>
+    `<circle cx="${c}" cy="${c / 2}" r="${r}" fill="none" stroke="${HAIRLINE}" stroke-width="${HAIRLINE_W}" ${extra}/>`;
+  const outer = size * 0.86;
+  const dial = Array.from({ length: 60 }, (_, i) => {
+    const a = (Math.PI * 2 * i) / 60;
+    const [r1, r2] = [size * 0.7, size * (i % 5 === 0 ? 0.655 : 0.68)];
+    const p = (r: number) => `${(c + r * Math.cos(a)).toFixed(1)} ${(c / 2 + r * Math.sin(a)).toFixed(1)}`;
+    return `<path d="M${p(r1)}L${p(r2)}" stroke="${i % 5 === 0 ? EDGE : HAIRLINE}" stroke-width="${HAIRLINE_W}"/>`;
+  }).join('');
+  const at = Math.PI * 0.86;
+  const dot = `<circle cx="${c + outer * Math.cos(at)}" cy="${c / 2 + outer * Math.sin(at)}" r="${6 * SCALE}" fill="${ACCENT}"/>`;
+  return (
+    <img
+      src={svgUri(
+        size,
+        size,
+        `${ring(size * 0.44)}${dial}${ring(outer, `stroke-dasharray="${HAIRLINE_W} ${6 * SCALE}"`)}${dot}`,
+      )}
+      alt=""
+      width={size}
+      height={size}
+      style={{ position: 'absolute', right: 0, bottom: 0 }}
+    />
+  );
+}
+
+/** The field: the page's halftone dots under a faint accent light, fading as it falls (`orbit-signature.css` §1). */
+function field(width: number, height: number): React.ReactElement {
+  const step = 22 * SCALE;
+  const fall = Math.min(height, 820 * SCALE);
+  const body =
+    `<defs><radialGradient id="l" cx="50%" cy="0%" r="70%"><stop offset="0" stop-color="${ACCENT}" stop-opacity=".12"/>` +
+    `<stop offset="1" stop-color="${ACCENT}" stop-opacity="0"/></radialGradient>` +
+    `<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/>` +
+    `<stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>` +
+    `<pattern id="d" width="${step}" height="${step}" patternUnits="userSpaceOnUse">` +
+    `<circle cx="${step / 2}" cy="${step / 2}" r="${SCALE}" fill="${INK}" fill-opacity=".17"/></pattern>` +
+    `<mask id="m"><rect width="${width}" height="${fall}" fill="url(#f)"/></mask></defs>` +
+    `<rect width="${width}" height="${height}" fill="url(#l)"/>` +
+    `<rect width="${width}" height="${fall}" fill="url(#d)" mask="url(#m)"/>`;
+  return (
+    <img
+      src={svgUri(width, height, body)}
+      alt=""
+      width={width}
+      height={height}
+      style={{ position: 'absolute', left: 0, top: 0 }}
+    />
+  );
+}
+
+/** A quoted or embedded fragment of the page's own content: a well in the panel (`--site-bg`). */
 export function inset({ style, children }: PaneOptions): React.ReactElement {
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: WELL,
-        border: `${HAIRLINE_W}px solid ${HAIRLINE}`,
+        backgroundColor: CANVAS,
         borderRadius: RADIUS,
         padding: 18 * SCALE,
         ...style,
@@ -276,15 +440,13 @@ export interface Stat {
   value: string;
   /** What it counts. */
   label: string;
-  /** Fill the chip with ink instead of outlining it. One per card, at most. */
+  /** Fill the pill with the accent. One per card, at most. */
   lead?: boolean;
 }
 
 /**
- * The card's answer to "what does this page actually say?" — a row of figures
- * pulled off the page being linked to. Ink-filled for the headline figure,
- * hairline-outlined for the rest, so one number survives being shrunk to an
- * iMessage thumbnail.
+ * The card's answer to "what does this page actually say?": a row of figures pulled off the page being linked to, as
+ * pills. The headline figure takes the accent, so one number survives being shrunk to an iMessage thumbnail.
  */
 export function statChips(stats: Stat[], scale = 1): React.ReactElement | null {
   const shown = stats.filter((s) => s.value);
@@ -304,13 +466,13 @@ export function statChips(stats: Stat[], scale = 1): React.ReactElement | null {
             display: 'flex',
             alignItems: 'baseline',
             gap: 5 * SCALE,
-            paddingLeft: 11 * SCALE * scale,
-            paddingRight: 11 * SCALE * scale,
+            paddingLeft: 14 * SCALE * scale,
+            paddingRight: 14 * SCALE * scale,
             paddingTop: 5 * SCALE * scale,
             paddingBottom: 6 * SCALE * scale,
-            borderRadius: RADIUS,
-            backgroundColor: s.lead ? INK : SURFACE,
-            border: `${HAIRLINE_W}px solid ${s.lead ? INK : HAIRLINE}`,
+            borderRadius: RADIUS_PILL,
+            backgroundColor: s.lead ? ACCENT : SURFACE,
+            boxShadow: DEPTH_PILL,
           }}
         >
           <span
@@ -318,7 +480,7 @@ export function statChips(stats: Stat[], scale = 1): React.ReactElement | null {
               fontSize: 15 * SCALE * scale,
               fontWeight: 600,
               letterSpacing: '-0.022em',
-              color: s.lead ? INK_FG : INK,
+              color: s.lead ? ACCENT_FG : INK,
             }}
           >
             {s.value}
@@ -327,7 +489,7 @@ export function statChips(stats: Stat[], scale = 1): React.ReactElement | null {
             style={{
               fontSize: 11 * SCALE * scale,
               fontWeight: 500,
-              color: s.lead ? INK_FG : MUTED,
+              color: s.lead ? ACCENT_FG : MUTED,
             }}
           >
             {s.label}
@@ -342,11 +504,7 @@ export function statChips(stats: Stat[], scale = 1): React.ReactElement | null {
 /* Avatars                                                                    */
 /* -------------------------------------------------------------------------- */
 
-/**
- * An avatar, or the initial in a glass well when there isn't one. Ringed with
- * the same hairline every surface takes, so a transparent PNG doesn't dissolve
- * into the white canvas.
- */
+/** An avatar, or the initial in a well when there isn't one, ringed so a white picture doesn't dissolve into the panel. */
 export function avatarDisc(dataUri: string | null, initial: string, size: number): React.ReactElement {
   if (dataUri) {
     return (
@@ -409,18 +567,11 @@ export function avatarDisc(dataUri: string | null, initial: string, size: number
 /* -------------------------------------------------------------------------- */
 
 /**
- * A picture on a card: the bitmap, plus the hairline rim every surface here
- * takes.
+ * A picture on a card: the bitmap, under a hairline rim so a picture that is white at its edges does not dissolve into
+ * the panel. The rim is a sibling overlay, not a `border` on the `<img>`: a border would sit outside the width Takumi was
+ * told to lay out and push a collage's tiles past their box.
  *
- * The rim is drawn as a sibling overlay rather than as a `border` on the `<img>`
- * because a border would sit *outside* the width Takumi was told to lay out,
- * pushing a collage's tiles past the box they were measured into. It matters
- * for the same reason it matters on `avatarDisc`: a screenshot that is white at
- * the edges dissolves into the pane without it, and most screenshots are.
- *
- * `image` carries the size it was encoded at (see `lib/og/media.server`), so the
- * element always draws at its real pixel size — nothing here relies on Takumi's
- * `objectFit`, and nothing is scaled twice.
+ * `image` carries the size it was encoded at (see `lib/og/media.server`), so it is always drawn at its real pixel size.
  */
 export function framedImage(
   image: {
@@ -428,7 +579,7 @@ export function framedImage(
     width: number;
     height: number;
   },
-  radius: number = RADIUS_SM,
+  radius: number = MEDIA_RADIUS,
   overlay?: React.ReactNode,
 ): React.ReactElement {
   return (
@@ -459,7 +610,7 @@ export function framedImage(
           width: image.width,
           height: image.height,
           borderRadius: radius,
-          border: `${HAIRLINE_W}px solid ${HAIRLINE}`,
+          border: `${HAIRLINE_W}px solid rgba(15, 16, 18, 0.08)`,
         }}
       />
       {overlay ?? null}
@@ -483,13 +634,13 @@ export function mediaTag(text: string, inset: number): React.ReactElement {
         bottom: inset,
         display: 'flex',
         alignItems: 'center',
-        paddingLeft: 8 * SCALE,
-        paddingRight: 8 * SCALE,
+        paddingLeft: 9 * SCALE,
+        paddingRight: 9 * SCALE,
         paddingTop: 3 * SCALE,
         paddingBottom: 4 * SCALE,
-        borderRadius: RADIUS_SM,
+        borderRadius: RADIUS_PILL,
         backgroundColor: INK,
-        color: INK_FG,
+        color: ACCENT_FG,
         fontSize: 11 * SCALE,
         fontWeight: 600,
         letterSpacing: '0',
@@ -520,7 +671,7 @@ export function verifiedBadge(size: number): React.ReactElement {
         width: size,
         height: size,
         borderRadius: size,
-        backgroundColor: INK,
+        backgroundColor: ACCENT,
       }}
     >
       <div
@@ -528,8 +679,8 @@ export function verifiedBadge(size: number): React.ReactElement {
           width: arm,
           height: arm * 0.62,
           marginBottom: arm * 0.24,
-          borderLeft: `${weight}px solid ${INK_FG}`,
-          borderBottom: `${weight}px solid ${INK_FG}`,
+          borderLeft: `${weight}px solid ${ACCENT_FG}`,
+          borderBottom: `${weight}px solid ${ACCENT_FG}`,
           transform: 'rotate(-45deg)',
         }}
       />
@@ -545,7 +696,7 @@ export function verifiedBadge(size: number): React.ReactElement {
 /* Frame metrics                                                              */
 /* -------------------------------------------------------------------------- */
 
-const PAD = 24 * SCALE;
+const PAD = 20 * SCALE;
 const PAD_STORY = 44 * SCALE;
 /* The brand row is a label, not the subject: kept small so the body (the post, the
    profile, the game) owns the card at the ~500px an unfurl is shown at. */
@@ -555,8 +706,8 @@ const MARK_STORY = 30 * SCALE;
 const MARK_GROW = 1.375;
 /** The chip row / URL line at the bottom. Tallest thing that goes there. */
 const FOOTER = 27 * SCALE;
-/** Gap between the brand row, the body and the footer. */
-const GUTTER = 14 * SCALE;
+/** Gap between the brand row, the panel and the footer. */
+const GUTTER = 13 * SCALE;
 
 export interface FrameMetrics {
   /** Width available to the body, inside the frame's padding. */
@@ -581,7 +732,7 @@ export function frameMetrics(width: number, height: number, centred = false): Fr
   const mark = centred ? MARK_STORY : MARK;
   return {
     width: width - pad * 2,
-    height: height - pad * 2 - mark - FOOTER - GUTTER * 2 - HAIRLINE_W * 2,
+    height: height - pad * 2 - mark - FOOTER - GUTTER * 2,
     pad,
     gutter: GUTTER,
   };
@@ -603,12 +754,9 @@ export interface CardFrameOptions {
 }
 
 /**
- * The frame every card shares: brand row, rule, body, rule, footer, on the flat
- * Steel page.
+ * The frame every card shares: the field, the brand row, the body, the footer.
  *
- * Callers supply only what is specific to the page being linked to. That is the
- * whole point — the parts that say "RMH Studios" are written once here, so a new
- * card type is a body and a list of stats rather than another improvisation.
+ * Callers supply only what is specific to the page being linked to: a new card type is a panel and a list of stats.
  */
 export function cardFrame({
   width,
@@ -625,22 +773,28 @@ export function cardFrame({
   return (
     <div
       style={{
+        position: 'relative',
         width,
         height,
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: CANVAS,
         padding: pad,
-        fontFamily: OG_FONT_SANS,
+        fontFamily: SANS,
       }}
     >
+      {/* Positioned, so it paints over anything after it that is not: each row below is. */}
+      {field(width, height)}
+
       {/* Brand row */}
       <div
         style={{
+          position: 'relative',
           display: 'flex',
           alignItems: 'center',
           justifyContent: centred ? 'center' : 'space-between',
           gap: 12 * SCALE,
+          height: markSize,
         }}
       >
         <div
@@ -653,65 +807,43 @@ export function cardFrame({
           {brandMark(Math.round(markSize * MARK_GROW), markSize)}
           <span
             style={{
-              fontSize: (centred ? 20 : 12) * SCALE,
+              fontSize: (centred ? 20 : 13) * SCALE,
               fontWeight: 600,
-              letterSpacing: '-0.022em',
+              letterSpacing: '-0.01em',
               color: INK,
             }}
           >
             RMH Studios
           </span>
         </div>
-        {eyebrow && !centred ? kicker(eyebrow, MUTED, 0.85) : null}
+        {eyebrow && !centred ? satellite(eyebrow, 1) : null}
       </div>
-
-      {/* A 1px rule under the brand row: rules before boxes (R3). */}
-      <div
-        style={{
-          display: 'flex',
-          height: HAIRLINE_W,
-          backgroundColor: HAIRLINE,
-          marginTop: GUTTER,
-        }}
-      />
 
       {/* Body */}
       <div
         style={{
+          position: 'relative',
           display: 'flex',
           flexDirection: 'column',
           flex: 1,
           justifyContent: 'center',
           minHeight: 0,
+          marginTop: GUTTER,
+          marginBottom: GUTTER,
         }}
       >
         {centred && eyebrow ? (
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              marginBottom: 20 * SCALE,
-            }}
-          >
-            {kicker(eyebrow, MUTED, 1.4)}
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 * SCALE }}>
+            {satellite(eyebrow, 1.6)}
           </div>
         ) : null}
         {children}
       </div>
 
-      {/* And one over the footer. */}
-      <div
-        style={{
-          display: 'flex',
-          height: HAIRLINE_W,
-          backgroundColor: HAIRLINE,
-          marginBottom: GUTTER,
-        }}
-      />
-
       {/* Footer */}
       <div
         style={{
+          position: 'relative',
           display: 'flex',
           alignItems: 'center',
           justifyContent: centred ? 'center' : 'space-between',
@@ -719,17 +851,7 @@ export function cardFrame({
           height: FOOTER,
         }}
       >
-        {footerLeft ?? (
-          <span
-            style={{
-              fontSize: 13 * SCALE,
-              fontWeight: 500,
-              color: DIM,
-            }}
-          >
-            rmhstudios.com
-          </span>
-        )}
+        {footerLeft ?? meta('rmhstudios.com', (centred ? 18 : 11) * SCALE)}
         {footerRight ?? null}
       </div>
     </div>
