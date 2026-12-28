@@ -255,6 +255,14 @@ file that fails only in `shared` goes in the JSON list, and the list only shrink
 
 To get logs back while debugging: `LOG_LEVEL=debug pnpm test <path>`.
 
+**On Bun, locally (pilot, 2026-12-28).** `pnpm test:bun [path…]` runs the same files on Bun's test runner. A
+file that does not pass there is run again in Vitest, and that answer counts. The whole suite took 206 s that way against
+344 s on Vitest (4 cores); 2,511 of 2,551 files passed on Bun itself. It uses the `bun` on your PATH, or fetches a pinned
+one. CI, the commit gate and `pnpm test` stay on Vitest.
+
+**Worker threads, not `vmThreads` (measured 2026-12-28).** `vmThreads` with the module cache took about a tenth off the
+whole suite and failed three tests that pass on threads, so the suite stays where it is.
+
 #### What is not tested
 
 On **2026-08-08** the suite was deliberately narrowed to what is mission critical, to cut the run from ~37s to ~20s. 180

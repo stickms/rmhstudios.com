@@ -79,6 +79,7 @@
     "docs:site:check": "pnpm exec tsx scripts/generate-site-reference.ts --check",
     "audit": "pnpm audit --audit-level=moderate",
     "test": "vitest run",
+    "test:bun": "node scripts/test-bun.mjs",
     "test:toolbox": "vitest run --config vitest.toolbox.config.ts",
     "test:product": "vitest run --config vitest.product.config.ts",
     "test:watch": "vitest",
