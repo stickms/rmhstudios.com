@@ -1,0 +1,72 @@
+//! Calls to the site's own API.
+
+use std::fmt;
+
+use leptos::prelude::*;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen_futures::JsFuture;
+use web_sys::{AbortSignal, RequestInit, Response};
+
+/// As long as `api()` waits (`lib/http.ts`).
+const TIMEOUT_MS: u32 = 15_000;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ApiError {
+    /// The answer's status, or 0 when there was none.
+    pub status: u16,
+    /// The server's own words, when it gave any.
+    pub message: Option<String>,
+}
+
+impl ApiError {
+    pub fn signed_out(&self) -> bool {
+        matches!(self.status, 401 | 403)
+    }
+}
+
+impl fmt::Display for ApiError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.status, self.message.as_deref().unwrap_or("no message"))
+    }
+}
+
+/// `GET`, asked once more if the first try got no answer or a server error.
+pub async fn get<T: DeserializeOwned>(path: &str) -> Result<T, ApiError> {
+    match call("GET", path, None).await {
+        Err(error) if error.status == 0 || error.status >= 500 => call("GET", path, None).await,
+        answer => answer,
+    }
+}
+
+/// `POST`, `PUT`, `PATCH` or `DELETE` with a JSON body, asked once.
+pub async fn send<T: DeserializeOwned>(method: &str, path: &str, body: &impl Serialize) -> Result<T, ApiError> {
+    let body = serde_json::to_string(body).map_err(|e| ApiError { status: 0, message: Some(e.to_string()) })?;
+    call(method, path, Some(body)).await
+}
+
+async fn call<T: DeserializeOwned>(method: &str, path: &str, body: Option<String>) -> Result<T, ApiError> {
+    let lost = |error: JsValue| ApiError { status: 0, message: Some(format!("{error:?}")) };
+    let request = RequestInit::new();
+    request.set_method(method);
+    request.set_signal(Some(&AbortSignal::timeout_with_u32(TIMEOUT_MS)));
+    if let Some(body) = body {
+        let headers = web_sys::Headers::new().map_err(lost)?;
+        headers.set("content-type", "application/json").map_err(lost)?;
+        request.set_headers(&headers);
+        request.set_body(&body.into());
+    }
+    let answer = JsFuture::from(window().fetch_with_str_and_init(path, &request)).await.map_err(lost)?;
+    let answer: Response = answer.unchecked_into();
+    let text = JsFuture::from(answer.text().map_err(lost)?).await.map_err(lost)?.as_string().unwrap_or_default();
+    let status = answer.status();
+    if !answer.ok() {
+        let said = serde_json::from_str::<serde_json::Value>(&text).ok();
+        let message = said.as_ref().and_then(|v| v.get("error")?.as_str()).map(str::to_owned);
+        return Err(ApiError { status, message });
+    }
+    // An endpoint with nothing to say answers 204, or an empty body.
+    let text = if text.is_empty() { "null" } else { &text };
+    serde_json::from_str(text).map_err(|e| ApiError { status, message: Some(e.to_string()) })
+}

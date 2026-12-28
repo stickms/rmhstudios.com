@@ -317,10 +317,13 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         working-directory: web-rs
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Clippy, the browser's part
+        working-directory: web-rs
+        run: cargo clippy -p site-client --target wasm32-unknown-unknown --locked -- -D warnings
       - name: Tests
         working-directory: web-rs
-        run: cargo test --workspace --locked
+        run: cargo test --locked
       - name: Save the Rust build
         if: success() && github.ref == 'refs/heads/main' && steps.cargo.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -56,6 +56,7 @@ describe('Dockerfile stable layers', () => {
       'vibe-builder',
       'server-builder',
       'rust-builder',
+      'rust-client',
       'runner-context',
       'runner-context',
       'runner-context',
@@ -73,6 +74,7 @@ describe('Dockerfile stable layers', () => {
     for (const name of [
       'server-builder',
       'rust-builder',
+      'rust-client',
       'vibe-builder',
       'public-static',
       'vite-builder',

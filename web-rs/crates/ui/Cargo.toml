@@ -5,11 +5,39 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+# `ssr` draws pages on the server and `hydrate` runs their islands in the browser. One build has one of the two.
+[features]
+default = ["ssr"]
+ssr = ["leptos/ssr", "dep:icu_locale_core", "dep:icu_plurals"]
+hydrate = ["leptos/hydrate", "dep:js-sys", "dep:wasm-bindgen-futures", "dep:web-sys"]
+
 [dependencies]
-leptos = { workspace = true, features = ["ssr"] }
-icu_locale_core = "2"
-icu_plurals = "2"
+leptos = { workspace = true, features = ["islands"] }
+serde.workspace = true
 serde_json.workspace = true
+wasm-bindgen = "0.2"
+icu_locale_core = { version = "2", optional = true }
+icu_plurals = { version = "2", optional = true }
+js-sys = { version = "0.3", optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+
+[dependencies.web-sys]
+version = "0.3"
+optional = true
+features = [
+    "AbortSignal",
+    "Document",
+    "Element",
+    "EventSource",
+    "Headers",
+    "HtmlElement",
+    "MessageEvent",
+    "PageTransitionEvent",
+    "RequestInit",
+    "Response",
+    "VisibilityState",
+    "Window",
+]
 
 [lints]
 workspace = true

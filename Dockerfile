@@ -24,9 +24,10 @@
 #                                   static layer == build's static set)
 #
 #   rust-chef ──→ rust-planner ──→ rust-deps ──→ rust-builder  (web-rs/: the Rust web server)
+#                             └──→ rust-client-deps ──→ rust-client  (its pages' browser code)
 #
 #   runtime-chromium(runtime-base + apk chromium) + prod-deps, public-static,
-#     server/vite, rust-builder, runner-context, build-gates (an edge only) → runner (slim)
+#     server/vite, rust-builder, rust-client, runner-context, build-gates (an edge only) → runner (slim)
 #   runtime-base + go-builder                                  → runner-full
 #
 # Cache strategy:
@@ -317,7 +318,8 @@ COPY --link --exclude=public --exclude=go-services \
      --exclude=server/bot-worker --exclude=server/doctrine-worker \
      --exclude=server/status --exclude=server/vibe-worker \
      --exclude=server/shared \
-     --exclude=web-rs/crates/server --exclude=web-rs/crates/ui/src . .
+     --exclude=web-rs/crates/server --exclude=web-rs/crates/client \
+     --exclude=web-rs/crates/ui/src --exclude=web-rs/crates/ui/build.rs . .
 
 # Responsive image variants + their regenerated manifest, from the cached stage
 # above. Unlike the vibe packages (next note), these DO have to land before
@@ -605,6 +607,25 @@ FROM rust-chef AS rust-deps
 COPY --from=rust-planner /src/recipe.json recipe.json
 RUN cargo chef cook --release --locked --recipe-path recipe.json
 
+# What the browser runs (web-rs/crates/client), built for WebAssembly by scripts/web-rs/client.mjs. The version of
+# wasm-bindgen-cli is the crate's in web-rs/Cargo.lock (scripts/web-rs/__tests__/web-rs.test.ts).
+FROM rust-chef AS rust-client-deps
+RUN apk add --no-cache binaryen nodejs \
+    && rustup target add wasm32-unknown-unknown \
+    && cargo install wasm-bindgen-cli --locked --version =0.2.131
+WORKDIR /src/web-rs
+COPY --from=rust-planner /src/recipe.json recipe.json
+RUN cargo chef cook --profile browser --target wasm32-unknown-unknown -p site-client --locked --recipe-path recipe.json
+
+FROM rust-client-deps AS rust-client
+WORKDIR /src
+COPY web-rs/Cargo.toml web-rs/Cargo.lock ./web-rs/
+COPY web-rs/crates ./web-rs/crates
+COPY scripts/web-rs/client.mjs ./scripts/web-rs/
+RUN WEB_RS_STRICT=1 node scripts/web-rs/client.mjs /layers/web-rs-client/app/web-rs/client \
+    && chown -R 1001:1001 /layers/web-rs-client/app \
+    && find /layers/web-rs-client -exec touch -h -d @0 {} +
+
 FROM rust-deps AS rust-builder
 COPY web-rs/Cargo.toml web-rs/Cargo.lock ./
 COPY web-rs/crates ./crates
@@ -791,6 +812,7 @@ COPY --link --from=server-builder /layers/dist/ /
 
 # ─── The Rust web server ────────────────────────────────────────────────
 COPY --link --from=rust-builder /layers/web-rs/ /
+COPY --link --from=rust-client /layers/web-rs-client/ /
 
 # ─── Supporting files (from build context, not a builder stage) ─────────
 # NOTE: content/ is intentionally NOT copied. It's untracked, host-only seed

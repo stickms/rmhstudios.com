@@ -2,7 +2,9 @@ use leptos::prelude::*;
 
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
+use crate::islands::InboxBadge;
 use crate::link::Link;
+use crate::viewer::use_user;
 
 /// The phone's bar: the studio's name, search and the account.
 #[component]
@@ -15,6 +17,18 @@ pub fn ShellBar() -> impl IntoView {
                 {t.s("shell-brand", "RMH Studios")}
             </Link>
             <SearchLink />
+            {use_user()
+                .map(|_| {
+                    let label = t.s("shell-section-inbox", "Inbox");
+                    // Named by its content, not `aria-label`, which would replace it: "Inbox", then "3 unread".
+                    view! {
+                        <Link to="/messages" class="lq-act lq-bar__inbox" {..} title=label>
+                            {icon(Icon::Inbox, "")}
+                            <span class="sr-only">{label}</span>
+                            <InboxBadge />
+                        </Link>
+                    }
+                })}
             <SignInLink />
         </header>
     }

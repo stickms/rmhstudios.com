@@ -22,7 +22,7 @@ const sources = readdirSync(UI, { recursive: true, encoding: 'utf8' })
   .map((file) => ({
     file,
     code: readFileSync(join(UI, file), 'utf8')
-      .split('#[cfg(test)]')[0]!
+      .split(/#\[cfg\((?:all\()?test\b/)[0]!
       .replace(/^\s*\/\/.*$/gm, ''),
   }));
 
@@ -118,5 +118,10 @@ describe('the Rust pages', () => {
   it('are built by the compiler the image has', () => {
     const channel = /channel = "([\d.]+)"/.exec(read('web-rs/rust-toolchain.toml'))![1];
     expect(read('Dockerfile')).toContain(`FROM rust:${channel}-alpine@sha256:`);
+  });
+
+  it('have their browser code bound by the wasm-bindgen they are compiled with', () => {
+    const version = /name = "wasm-bindgen"\nversion = "([\d.]+)"/.exec(read('web-rs/Cargo.lock'))![1];
+    expect(read('Dockerfile')).toContain(`cargo install wasm-bindgen-cli --locked --version =${version}\n`);
   });
 });

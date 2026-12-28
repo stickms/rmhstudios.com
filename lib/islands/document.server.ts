@@ -35,6 +35,7 @@
  * Not carried: the router, its dehydration payload, the radial shell, the site
  * `Providers`, the site stylesheet — the whole point.
  */
+import { withTimeout } from '@/lib/errors/settle';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { mintRequestCspNonce } from '@/lib/csp/nonce.server';
 import type { FeatureManifest } from '@/lib/core/feature';
@@ -202,22 +203,6 @@ export function islandAssetTags(
     ),
     script(ISLANDS_BASE + entry.file),
   ].join('');
-}
-
-function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
-  return new Promise<T>((resolve) => {
-    const timer = setTimeout(() => resolve(fallback), ms);
-    p.then(
-      (v) => {
-        clearTimeout(timer);
-        resolve(v);
-      },
-      () => {
-        clearTimeout(timer);
-        resolve(fallback);
-      },
-    );
-  });
 }
 
 async function resolveUser(): Promise<{ user: CachedSessionUser | null; resolved: boolean }> {

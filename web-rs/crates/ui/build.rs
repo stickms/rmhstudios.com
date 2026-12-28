@@ -1,0 +1,39 @@
+//! Finds the words the islands say, so that a page carries the translations of those and no others.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::{env, fs};
+
+/// The string literal right after each `name`, spaces and line breaks aside.
+fn literals<'a>(code: &'a str, name: &str) -> impl Iterator<Item = &'a str> {
+    code.match_indices(name)
+        .filter_map(move |(at, name)| code[at + name.len()..].trim_start().strip_prefix('"')?.split('"').next())
+}
+
+fn main() {
+    println!("cargo::rerun-if-changed=src/islands");
+    let mut words = BTreeMap::<String, BTreeSet<String>>::new();
+    let mut folders = vec![Path::new("src/islands").to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let code = fs::read_to_string(&path).expect("a readable source file");
+                let keys: Vec<_> = [".s(", ".with(", ".count("]
+                    .iter()
+                    .flat_map(|call| literals(&code, call))
+                    .map(str::to_owned)
+                    .collect();
+                for namespace in literals(&code, "use_t(") {
+                    words.entry(namespace.to_owned()).or_default().extend(keys.iter().cloned());
+                }
+            }
+        }
+    }
+    let words: Vec<_> = words.iter().map(|(ns, keys)| (ns, keys.iter().collect::<Vec<_>>())).collect();
+    let code = format!("&{words:?}").replace(", [", ", &[");
+    let out = env::var_os("OUT_DIR").expect("cargo sets OUT_DIR");
+    fs::write(Path::new(&out).join("island_words.rs"), code).expect("a writable OUT_DIR");
+}

@@ -15,6 +15,8 @@ const read = (p: string) => readCss(join(ROOT, p));
 
 const globals = read('app/globals.css');
 const rootRoute = read('app/routes/__root.tsx');
+/** What the root route and the pages Rust draws put in their heads for the faces. */
+const fontHead = read('lib/appearance/font-head.ts');
 const comfort = read('app/globals/comfort-suite.css');
 
 /** The value of the FIRST declaration of `prop` (the default `:root` / theme block). */
@@ -86,10 +88,11 @@ describe('site fonts: Neue Montreal + DM Mono by default, the reader\'s choice o
 
   it('preloads only the text faces in use, from the generated asset list, and links only chosen sheets', () => {
     expect(rootRoute).not.toMatch(/@fontsource-variable\/geist/);
-    expect(rootRoute).toContain("from '@/lib/appearance/font-assets.gen'");
-    expect(rootRoute).toMatch(/href: FONT_ASSETS\[id\]\.latin/);
-    expect(rootRoute).toMatch(/fontsInUse\(fonts\)\.map\(\(id\) => \(\{ rel: 'stylesheet', href: FONT_ASSETS\[id\]\.sheet \}\)\)/);
-    expect(rootRoute.match(/as: 'font'/g)?.length).toBe(1);
+    expect(rootRoute).toContain("from '@/lib/appearance/font-head'");
+    expect(fontHead).toMatch(/href: FONT_ASSETS\[id\]\.latin/);
+    expect(fontHead).toMatch(/fontsInUse\(fonts\)\.map\(\(id\) => \(\{ rel: 'stylesheet', href: FONT_ASSETS\[id\]\.sheet \}\)\)/);
+    expect(rootRoute.match(/as: 'font'/g)).toBeNull();
+    expect(fontHead.match(/as: 'font'/g)?.length).toBe(1);
   });
 
   it('the Discord head links the chosen faces too, since it stamps their attributes', () => {

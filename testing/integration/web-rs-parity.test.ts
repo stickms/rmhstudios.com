@@ -118,6 +118,20 @@ describe.skipIf(process.env.WEB_RS === '0')('pages drawn by Rust', () => {
     expect(pick(rust.headers)).toEqual(pick(react.headers));
   });
 
+  it('sets a reader who chose fonts here in them, as React does', async () => {
+    const fonts = 'rmh-fonts=inter.geist.geist-mono';
+    const [rust, react] = await Promise.all([
+      load('/privacy', fonts),
+      load('/privacy', `${fonts}; better-auth.session_token=none`),
+    ]);
+    expect(rust.headers.get('server-timing')).toMatch(/^rust,/);
+    const html = describeElement(rust.document.querySelector('html')!);
+    expect(html).toContain('data-font-main=');
+    expect(html).toBe(describeElement(react.document.querySelector('html')!));
+    expect(headTags(rust.document)).toEqual(headTags(react.document));
+    for (const name of ['link', 'cache-control']) expect(rust.headers.get(name), name).toBe(react.headers.get(name));
+  });
+
   it('allows every inline script it carries, by hash', async () => {
     const { headers, document } = await load('/privacy');
     const policy = headers.get('content-security-policy-report-only') ?? '';

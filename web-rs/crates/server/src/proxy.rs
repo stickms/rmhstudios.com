@@ -4,19 +4,26 @@
 //! is left exactly as it came. The app takes the entry Apache appended as the client's address (`lib/rate-limit.ts`), so
 //! one more would put every visitor in one rate limit.
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use http::uri::{Authority, PathAndQuery, Scheme};
 use http::{HeaderMap, HeaderName, Request, Response, StatusCode, Uri, Version, header};
+use http_body_util::{BodyExt, Full};
 use hyper::body::Incoming;
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioTimer};
+use serde::Deserialize;
+use site_ui::viewer::Viewer;
 
 use crate::{Body, text};
 
+/// As long as the React root waits for the session (`app/routes/__root.tsx`). Then React draws the page.
+const VIEWER_TIMEOUT: Duration = Duration::from_millis(800);
+
 pub struct Upstream {
-    client: Client<HttpConnector, Incoming>,
+    client: Client<HttpConnector, Body>,
     authority: Authority,
 }
 
@@ -47,7 +54,7 @@ impl Upstream {
         strip_hop_headers(&mut parts.headers);
         parts.headers.remove(header::EXPECT);
 
-        match self.client.request(Request::from_parts(parts, body)).await {
+        match self.client.request(Request::from_parts(parts, Body::Right(body))).await {
             Ok(response) => {
                 let (mut parts, body) = response.into_parts();
                 strip_hop_headers(&mut parts.headers);
@@ -65,6 +72,47 @@ impl Upstream {
             }
         }
     }
+}
+
+impl Upstream {
+    /// Asks the app who a request's reader is (`lib/api/routes/viewer.server.ts`). None if it did not say in time.
+    pub async fn viewer(&self, request: &HeaderMap) -> Option<ViewerPage> {
+        let mut ask =
+            Request::get(format!("http://{}/api/viewer", self.authority)).body(Body::Left(Full::default())).ok()?;
+        // What the session and the rate limit read: the cookie, and the address Apache wrote down.
+        for name in ["cookie", "host", "user-agent", "x-forwarded-for", "x-forwarded-proto"] {
+            for value in request.get_all(name) {
+                ask.headers_mut().append(HeaderName::from_static(name), value.clone());
+            }
+        }
+        let answer = async {
+            let answer = self.client.request(ask).await.ok()?;
+            let ok = answer.status().is_success();
+            let body = answer.into_body().collect().await.ok()?.to_bytes();
+            if ok {
+                serde_json::from_slice(&body).map_err(|e| eprintln!("[rmh-web] /api/viewer: {e}")).ok()
+            } else {
+                None
+            }
+        };
+        tokio::time::timeout(VIEWER_TIMEOUT, answer).await.ok()?
+    }
+}
+
+/// What a page needs to know about its one reader.
+#[derive(Deserialize)]
+pub struct ViewerPage {
+    #[serde(flatten)]
+    pub viewer: Viewer,
+    pub prepaint: String,
+    pub fonts: Fonts,
+}
+
+#[derive(Deserialize)]
+pub struct Fonts {
+    pub chosen: BTreeMap<String, String>,
+    pub preloads: Vec<String>,
+    pub sheets: Vec<String>,
 }
 
 /// Headers about one connection, which must not travel to the next (RFC 9110, 7.6.1), and those `Connection` names.

@@ -1335,6 +1335,7 @@ import { route as r_lib_rmhvibe_api_vibe_gallery } from '@/lib/rmhvibe/api/vibe.
 import { route as r_lib_rmhvibe_api_vibe_kv_slug } from '@/lib/rmhvibe/api/vibe.kv.$slug.server';
 import { route as r_lib_rmhvibe_api_vibe_page_slug } from '@/lib/rmhvibe/api/vibe.page.$slug.server';
 import { route as r_lib_rmhvibe_api_vibe_page_slug_tweaks } from '@/lib/rmhvibe/api/vibe.page.$slug.tweaks.server';
+import { route as r_lib_api_routes_viewer } from '@/lib/api/routes/viewer.server';
 import { route as r_lib_game_api_void_breaker_leaderboard } from '@/lib/game/api/void-breaker.leaderboard.server';
 import { route as r_lib_game_api_void_breaker_score } from '@/lib/game/api/void-breaker.score.server';
 import { route as r_lib_wager_api_wager } from '@/lib/wager/api/wager.server';
@@ -2745,6 +2746,7 @@ const API_ROUTES_V: readonly ApiRoute[] = [
   r_lib_rmhvibe_api_vibe_kv_slug, // /api/vibe/kv/$slug
   r_lib_rmhvibe_api_vibe_page_slug, // /api/vibe/page/$slug
   r_lib_rmhvibe_api_vibe_page_slug_tweaks, // /api/vibe/page/$slug/tweaks
+  r_lib_api_routes_viewer, // /api/viewer
   r_lib_game_api_void_breaker_leaderboard, // /api/void-breaker/leaderboard
   r_lib_game_api_void_breaker_score, // /api/void-breaker/score
 ];
