@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SLIM_SERVICES } from '../../scripts/build-servers.mjs';
 
 const root = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -38,14 +39,17 @@ describe('medschools-worker wiring', () => {
     const dev = scripts['medschools-worker:dev'] ?? '';
     expect(dev).toContain('server/medschools-worker/index.ts');
     expect(dev).toContain('features/medschools');
-    for (const name of ['dev', 'build', 'start']) {
+    for (const name of ['dev', 'start']) {
       expect(scripts[name], name).toContain('medschools-worker');
     }
+    expect(scripts.build).toContain('pnpm run build:servers');
+    expect(scripts['build:servers']).toBe('node scripts/build-servers.mjs');
+    expect(SLIM_SERVICES).toContain('medschools-worker');
   });
 
   it('the Dockerfile bundles it and asserts the output exists', () => {
     const dockerfile = read('Dockerfile');
-    expect(dockerfile).toContain('server/medschools-worker/index.ts');
+    expect(dockerfile).toMatch(/^RUN node scripts\/build-servers\.mjs$/m);
     expect(dockerfile).toContain('test -f dist-server/server/medschools-worker/index.cjs');
     // The worker inlines its seed JSON at bundle time, so the builder stage must copy every file it imports.
     for (const f of ['sdn-aliases.json', 'sdn-forums.json']) expect(dockerfile, f).toContain(`data/medschools/${f}`);
