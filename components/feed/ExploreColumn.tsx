@@ -20,7 +20,8 @@ import type {
 } from './explore-data';
 import { PageTabs } from './PageTabs';
 import { SectionsList } from '@/components/shell/SectionsList';
-import { OVERVIEW, SECTIONS_TAB, VIEW_SEARCH, type ExploreTabId } from './explore-tabs';
+import { VIEW_SEARCH } from './explore-search';
+import { OVERVIEW, SECTIONS_TAB, type ExploreTabId } from './explore-tabs';
 import { Spine } from '@/components/ui/spine';
 import { SearchField } from '@/components/ui/search-field';
 import { IconButton } from '@/components/ui/icon-button';

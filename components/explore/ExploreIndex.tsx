@@ -31,7 +31,8 @@ import {
   type IndexHub,
   type Point,
 } from '@/lib/explore-index';
-import { OVERVIEW, VIEW_SEARCH, type ExploreTabId } from '@/components/feed/explore-tabs';
+import { VIEW_SEARCH } from '@/components/feed/explore-search';
+import { OVERVIEW, type ExploreTabId } from '@/components/feed/explore-tabs';
 import { webCanvas } from './web/ref';
 import './explore-index.css';
 

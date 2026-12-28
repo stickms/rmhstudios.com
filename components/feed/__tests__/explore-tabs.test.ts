@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { HUB_IDS } from '@/lib/explore-index';
 import { SEARCH_TABS } from '@/lib/search/types';
-import { EXPLORE_TAB_IDS, exploreView, VIEW_SEARCH } from '../explore-tabs';
+import { VIEW_SEARCH } from '../explore-search';
+import { EXPLORE_TAB_IDS, exploreView } from '../explore-tabs';
 
 describe('exploreView', () => {
   it('has a view for every hub, between the overview and the directory', () => {

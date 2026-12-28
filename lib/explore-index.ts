@@ -12,8 +12,9 @@
  * in every browser.
  */
 
-export const HUB_IDS = ['games', 'apps', 'people', 'communities', 'tags', 'library', 'writing', 'posts'] as const;
-export type HubId = (typeof HUB_IDS)[number];
+import type { HubId } from './explore-hubs';
+
+export { HUB_IDS, type HubId } from './explore-hubs';
 
 /**
  * The wide space is square: from 1152px the map is as tall as it is wide (the hero's row is never shorter than the
