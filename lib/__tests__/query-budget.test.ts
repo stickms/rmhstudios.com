@@ -6,7 +6,7 @@
  * how loudly), and the fallback that makes `dbRead` safe to adopt before a
  * replica exists.
  *
- * `lib/db.server.ts` constructs a Db.Database at module scope and THROWS
+ * `lib/db.server.ts` constructs a database client at module scope and THROWS
  * without DATABASE_URL, so every import here is dynamic and preceded by the env
  * the module needs. Nothing connects — `DbPg` builds a pg Pool lazily and
  * no query is ever issued.

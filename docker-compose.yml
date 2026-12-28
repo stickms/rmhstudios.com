@@ -268,7 +268,7 @@ services:
       # under the 2.25g cgroup. Kept below the limit because V8 does not reliably
       # size its heap to a container limit (OOM-flap or GC-thrash otherwise).
       # MEASURED (local production-like load test, 2026-10-21): after warm-up a web worker's LIVE heap is
-      # ~400 MB (database query-compiler schema ~100 MB, 739-route tree ~30 MB, Better Auth,
+      # ~400 MB (~100 MB of it the ORM since replaced by lib/db, at ~20 MB; 739-route tree ~30 MB, Better Auth,
       # caches) — ABOVE the old 384 cap, so workers died with "Ineffective mark-compacts
       # near heap limit" within ~40 s of real traffic (server/web-cluster.mjs now
       # replaces a dead worker, but each respawn is a cold, failed-request blip). 640 leaves ~240 MB for request transients;
@@ -490,7 +490,7 @@ services:
     cpu_shares: 256
     env_file: ${ENV_FILE:-.env.production}
     environment:
-      # The worker builds its own Db.Database (max 3), but its alerts module
+      # The worker builds its own database client (max 3), but its alerts module
       # (lib/rmhladder/alerts/dispatch.server) imports lib/db.server, which
       # silently opened a SECOND 20-connection pool. Alerts run a few queries per
       # cycle, so 3 is plenty. Set after env_file so it wins over a shared value.
@@ -542,7 +542,7 @@ services:
     # SIGKILL (cgroup OOM), at a minute where several cron ticks coincide. deploy.sh then counted ANY change in a worker's
     # RestartCount as a failed release (`check_workers`; it now waits for the worker to run steadily instead), so one
     # transient kill rolled back the whole non-web fleet.
-    # 768m matches the other workers that carry ~37 queues' worth of the database + pg-boss; it is a ceiling, the
+    # 768m matches the other workers that carry ~37 queues' worth of database + pg-boss; it is a ceiling, the
     # reservation below is what the scheduler counts on.
     # 1280m (was 768m, D3): the vibe thumbnail cron launches headless Chromium here (PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     # from the image), which needs ~400-500 MB while a page renders.
@@ -575,7 +575,7 @@ services:
       - DATABASE_POOL_SIZE=${JOBS_DB_POOL_SIZE:-16}
       # V8 old-space cap, below the cgroup limit (see web: V8 does not reliably size its heap to a container limit, so
       # an uncapped heap climbs until the kernel kills the process with no log). 768 (was 512, raised with the Discord
-      # bot, D3) leaves ~1 GB of the 1792m for Chromium's renderer (~500 MB, outside the V8 heap), the database engine,
+      # bot, D3) leaves ~1 GB of the 1792m for Chromium's renderer (~500 MB, outside the V8 heap),
       # pg-boss's pool, the gateway's buffers and the runtime itself.
       - NODE_OPTIONS=--max-old-space-size=768
       # Chromium (vibe thumbnails) writes its crash/config dirs under $HOME; the root FS is read-only, /tmp is the tmpfs.

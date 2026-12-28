@@ -146,7 +146,7 @@ export async function kvSet(
 }
 
 /**
- * One atomic upsert-and-add. The raw path writes what database writes for this model: a
+ * One atomic upsert-and-add. The raw path writes what the query layer writes for this model: a
  * time-sortable UUIDv7 id (`@default(uuid(7))`; minted here because the Postgres version on
  * the VPS is not pinned in the repo, so `uuidv7()` cannot be assumed) and UTC wall-clock
  * timestamps (the columns are `TIMESTAMP(3)` without a zone, so a bare `now()` would be
