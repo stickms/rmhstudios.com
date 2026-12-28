@@ -1816,7 +1816,7 @@ journal_failed() { local svc; for svc in $2; do journal_step "$1-$svc" 0; done; 
 # steady in (HEALTH_RESULT_FILE.workers), which a deadline of 0 (the re-probe: one look, no wait) compares against.
 check_workers() {
     local settle="${1:-${WORKER_SETTLE_SECONDS:-30}}" deadline="${2:-${WORKER_HEALTH_DEADLINE_SECONDS:-300}}"
-    local rec="${HEALTH_RESULT_FILE}.workers" svc st want failed="" left t0=$SECONDS next a b
+    local rec="${HEALTH_RESULT_FILE}.workers" svc st want failed="" left t0=$SECONDS next look a b
     if [ "$deadline" = 0 ]; then
         for svc in $WORKER_SERVICES; do
             st=$(worker_state "$svc"); want=$(grep -s "^${svc}|" "$rec" | cut -d'|' -f2-) || true
@@ -1839,7 +1839,7 @@ check_workers() {
     : > "${rec}.tmp"
     left="$WORKER_SERVICES"
     while :; do
-        next=""
+        next="" look=$SECONDS
         for svc in $left; do
             st=$(worker_state "$svc")
             [ -n "${first[$svc]+x}" ] || first[$svc]=$st
@@ -1857,7 +1857,8 @@ check_workers() {
             fi
         done
         left="${next# }"
-        [ -n "$left" ] && [ $(( SECONDS - t0 )) -lt "$deadline" ] || break
+        # By when the look began: the last one sees every worker after the deadline, also when it began just before it.
+        [ -n "$left" ] && [ $(( look - t0 )) -lt "$deadline" ] || break
         sleep "${WORKER_POLL_SECONDS:-5}"
     done
     mv -f "${rec}.tmp" "$rec"
