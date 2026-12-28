@@ -98,7 +98,7 @@ describe('text and schedule', () => {
     expect(reminderPush(7)).toEqual({
       title: 'Daily check-in',
       body: 'Your 7-day streak continues if you check in today.',
-      url: '/progress',
+      url: '/progress?tab=today',
       tag: 'streak-reminder',
     });
   });
@@ -126,7 +126,7 @@ describe('insertAll', () => {
       preview: reminderPreview(3),
       previewKey: 'streak-continues',
       previewParams: { days: 3 },
-      link: '/progress',
+      link: '/progress?tab=today',
       read: false,
     });
   });

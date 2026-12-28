@@ -8,9 +8,10 @@ import { WHEEL_SEGMENTS, wheelDateKey } from '@/lib/wheel/wheel';
 export const route = apiRoute('/api/wheel', {
   GET: implement(C.getWheelApi, { auth: 'optional' }, async ({ session }) => {
     const segments = WHEEL_SEGMENTS.map((s) => s.reward);
+    const weights = WHEEL_SEGMENTS.map((s) => s.weight);
 
     if (!session) {
-      return Response.json({ segments, signedIn: false, canSpin: false, today: null });
+      return Response.json({ segments, weights, signedIn: false, canSpin: false, today: null });
     }
 
     const today = await prisma.dailyWheelSpin.findUnique({
@@ -20,6 +21,7 @@ export const route = apiRoute('/api/wheel', {
 
     return Response.json({
       segments,
+      weights,
       signedIn: true,
       canSpin: !today,
       today: today ? { reward: today.reward, segment: today.segment } : null,

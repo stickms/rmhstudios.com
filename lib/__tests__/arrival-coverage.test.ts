@@ -73,7 +73,7 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
   'components/wager/WagerCard.tsx':
     'WagerCardSkeleton, a wager row placeholder; components/compete/WagersSection.tsx and app/routes/_site/wager.$id.tsx swap it',
   'components/wallet/WalletPanelPending.tsx':
-    "the wallet tabs' loading views; each panel (components/wallet/*Panel.tsx, DailyWheel, StakingCard) swaps its own with useArrival",
+    "the wallet tabs' loading views; each panel (components/wallet/*Panel.tsx, components/today/WheelPanel.tsx, StakingCard) swaps its own with useArrival",
   'components/wallet/StatementFigures.tsx':
     'the statement frame with skeleton numbers; components/wallet/StatementPanel.tsx swaps them (useArrival, passed in as `arrival`)',
   'components/wallet/DailyShopPending.tsx':

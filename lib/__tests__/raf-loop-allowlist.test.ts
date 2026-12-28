@@ -498,6 +498,14 @@ const ALLOW = new Set<string>([
   // hidden and when the reader pauses. Up to 600 triangles a frame at a DPR clamped by gameSurfaceDpr(), allocating
   // nothing. Cleanup cancels the pending frame and terminates the worker. Under Still nothing runs until Run.
   'components/rmhtech/lab/Evolve.tsx',
+  // Check-in pad on /progress, Today: the sheet's corner lifting under a pointer, following a hand, and the tear (0.36s
+  // pull, 0.72s flight). Runs only while the sheet moves: it stops the frame the spring settles or the sheet lands, and
+  // the canvas (the pad and the pile, DPR at most 2) is cleared. Cancelled on dispose. Under Still no frame is requested.
+  'components/today/tear.ts',
+  // The coin wheel: two images and the pointer on one canvas (DPR at most 2), from the press until the wheel is at rest on
+  // its prize (about 5s) or a hand lets it go. No layout. Cancelled on dispose. Under Still it goes straight to
+  // the prize.
+  'components/today/wheel-spin.ts',
 ]);
 
 function collect(dir: string, out: string[] = []): string[] {

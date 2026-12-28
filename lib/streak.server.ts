@@ -15,22 +15,17 @@ import { grantAchievement } from '@/lib/achievements/engine.server';
 import { awardXp } from '@/lib/xp/engine.server';
 import { progressQuests } from '@/lib/quests/engine.server';
 import { dayKey, daysBetween, streakKey } from '@/lib/streaks/kinds';
+import { checkInReward, FREEZE_COST, MAX_FREEZE_TOKENS } from '@/lib/streaks/reward';
+import type { StreakDay, StreakHistoryView } from '@/lib/streak.contract';
+
+export { FREEZE_COST, MAX_FREEZE_TOKENS };
 
 /** This module's row in the one `Streak` model. */
 const DAILY = 'daily' as const;
 const key = (userId: string) => streakKey(userId, DAILY);
 
-/** Coins to buy one streak freeze, and the most a user can hold at once. */
-export const FREEZE_COST = 150;
-export const MAX_FREEZE_TOKENS = 3;
-
 export function todayKey(d = new Date()): string {
   return dayKey(d); // YYYY-MM-DD (UTC)
-}
-
-/** Coins for today's check-in: base 5, +2 per week of streak, capped at 25. */
-function rewardFor(streak: number): number {
-  return Math.min(25, 5 + Math.floor((streak - 1) / 7) * 2);
 }
 
 export interface StreakState {
@@ -65,6 +60,36 @@ export async function getStreak(userId: string): Promise<StreakState> {
   };
 }
 
+/** How far back the check-in history reaches: a year, and a little so a pile that began just before it is whole. */
+const HISTORY_DAYS = 400;
+
+/**
+ * The days a member checked in, oldest first, with what each paid. A check-in keeps no row of its own; its coin
+ * reward does, so the ledger is the history.
+ */
+async function getCheckInDays(userId: string): Promise<StreakDay[]> {
+  // bounded: one check-in a day at most, over HISTORY_DAYS
+  const rows = await prisma.coinTransaction.findMany({
+    where: {
+      recipientId: userId,
+      type: 'REWARD',
+      entityType: 'streak',
+      createdAt: { gte: new Date(Date.now() - HISTORY_DAYS * 86_400_000) },
+    },
+    orderBy: { createdAt: 'asc' },
+    select: { amount: true, createdAt: true },
+  });
+  const days = new Map<string, number>();
+  for (const row of rows) days.set(dayKey(row.createdAt), Number(row.amount));
+  return [...days].map(([day, coins]) => ({ day, coins }));
+}
+
+/** The streak, the days behind it and what the next check-in pays. */
+export async function getStreakHistory(userId: string): Promise<StreakHistoryView> {
+  const [streak, days] = await Promise.all([getStreak(userId), getCheckInDays(userId)]);
+  return { ...streak, days, nextReward: checkInReward(streak.current + 1) };
+}
+
 /** Record a check-in for today. Idempotent within a day. */
 export async function checkIn(userId: string): Promise<StreakState> {
   const today = todayKey();
@@ -96,7 +121,7 @@ export async function checkIn(userId: string): Promise<StreakState> {
     }
   }
   const longest = Math.max(existing?.longest ?? 0, current);
-  const reward = rewardFor(current);
+  const reward = checkInReward(current);
 
   const claimed = await prisma.$transaction(async (tx) => {
     // Ensure a row exists WITHOUT recording today's check-in (neutral lastDay),

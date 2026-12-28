@@ -23,6 +23,7 @@ export interface UserTextRenderer {
 }
 
 export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
+  { file: 'components/today/LastDay.tsx', kind: 'inline' },
   { file: 'components/feed/RMHarkContent.tsx', kind: 'block' },
   { file: 'components/lights-out/FewestMovesToday.tsx', kind: 'inline' },
   { file: 'components/profile/plus/settings/IdentitySettings.tsx', kind: 'input' },
@@ -327,6 +328,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
  * under that folder. Entries come out as renderers join the list; they do not go in to silence the test.
  */
 export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
+  'components/today/DayList.tsx': 'puzzle names and the quest catalogue (lib/quests), which are ours',
   // Text reaches the screen through a listed renderer.
   'components/feed/RMHarkCard.tsx': 'post body is rendered by RMHarkContent (listed)',
   'components/feed/post-detail/PostArticle.tsx': 'post body is rendered by RMHarkContent (listed)',

@@ -16,8 +16,21 @@ export interface StreakStateView {
   freezeUsed: number;
 }
 
+/** One day the member checked in ("YYYY-MM-DD", UTC) and the coins it paid. */
+export interface StreakDay {
+  day: string;
+  coins: number;
+}
+
+export interface StreakHistoryView extends StreakStateView {
+  /** The last year of check-ins, oldest first. */
+  days: StreakDay[];
+  /** Coins the next check-in pays: today's, or tomorrow's once today is done. */
+  nextReward: number;
+}
+
 export const getStreakApi = endpoint<{
-  res: StreakStateView;
+  res: StreakHistoryView;
 }>()({
   method: 'GET',
   path: '/api/streak',
