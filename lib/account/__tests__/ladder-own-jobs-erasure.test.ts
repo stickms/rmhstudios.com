@@ -13,21 +13,21 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   return new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 
 async function transactionOps(userId: string): Promise<Op[]> {
-  (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+  (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
   await anonymizeAccount(userId);
-  return (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+  return (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
 }
 
 describe('anonymizeAccount (own jobs)', () => {
@@ -77,7 +77,7 @@ describe('exportLadderOwnJobs', () => {
         applications: [{ status: 'interviewing', appliedDate: new Date('2026-12-22T00:00:00Z') }],
       },
     ]);
-    (prismaMock as Record<string, unknown>).ladderJob = { findMany };
+    (dbMock as Record<string, unknown>).ladderJob = { findMany };
     const { exportLadderOwnJobs } = await import('@/lib/rmhladder/own-jobs.server');
     const rows = await exportLadderOwnJobs('user-1');
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { ownerId: 'user-1' } }));

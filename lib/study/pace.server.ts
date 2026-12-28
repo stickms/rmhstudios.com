@@ -2,8 +2,8 @@
  * A deck's study pace: the daily new-card count from the review log, the owner's pace and test date, "Learn more"
  * and the seven-day forecast. Opt-in: a deck whose `newPerDay` is null is never counted here.
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { REVIEWABLE_WHERE } from '@/lib/study/card-query.server';
 import { forecast as bucketForecast } from '@/lib/study/stats';
 import {
@@ -33,11 +33,11 @@ export async function newIntroducedToday(
   dayStart: Date,
 ): Promise<Map<string, number>> {
   if (deckIds.length === 0) return new Map();
-  const rows = await prisma.$queryRaw<{ deckId: string; n: number }[]>`
+  const rows = await db.$queryRaw<{ deckId: string; n: number }[]>`
     SELECT l."deckId" AS "deckId", count(DISTINCT l."cardId")::int AS "n"
     FROM flashcard_review_log l
     WHERE l."userId" = ${userId}
-      AND l."deckId" IN (${Prisma.join([...deckIds])})
+      AND l."deckId" IN (${Db.join([...deckIds])})
       AND l."reviewedAt" >= ${dayStart}
       AND NOT EXISTS (
         SELECT 1 FROM flashcard_review_log p
@@ -58,16 +58,16 @@ export async function getDeckPace(
   tzRaw: string | undefined,
   now: Date = new Date(),
 ): Promise<DeckPaceView | null> {
-  const deck = await prisma.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: paceSelect });
+  const deck = await db.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: paceSelect });
   if (!deck) return null;
   const tz = zoneOrUtc(tzRaw);
   const today = todayKey(now, tz);
   const end = dayStartUtc(addDays(today, PACE_FORECAST_DAYS), tz);
 
   const [newRemaining, dueRows, introduced] = await Promise.all([
-    prisma.flashcard.count({ where: { deckId, ...REVIEWABLE_WHERE, reviews: { none: { userId } } } }),
+    db.flashcard.count({ where: { deckId, ...REVIEWABLE_WHERE, reviews: { none: { userId } } } }),
     // Scheduled cards per local day; a suspended card is in none of them.
-    prisma.$queryRaw<{ day: string; n: number }[]>`
+    db.$queryRaw<{ day: string; n: number }[]>`
       SELECT to_char(((r."dueAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}::text)::date, 'YYYY-MM-DD') AS day,
              count(*)::int AS n
       FROM flashcard_review r
@@ -108,12 +108,12 @@ export async function setDeckPace(
   const today = todayKey(now, tz);
   if (typeof input.testDate === 'string' && !isValidTestDate(input.testDate, today))
     return { ok: false, status: 400, error: 'Invalid test date' };
-  const data: Prisma.FlashcardDeckUpdateManyMutationInput = {};
+  const data: Db.UpdateRow<'flashcardDeck'> = {};
   if (input.newPerDay !== undefined) data.newPerDay = input.newPerDay;
   if (input.testDate !== undefined) data.testDate = input.testDate;
-  const res = await prisma.flashcardDeck.updateMany({ where: { id: deckId, userId }, data });
+  const res = await db.flashcardDeck.updateMany({ where: { id: deckId, userId }, data });
   if (res.count === 0) return { ok: false, status: 404, error: 'Not found' };
-  const deck = await prisma.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: paceSelect });
+  const deck = await db.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: paceSelect });
   return {
     ok: true,
     newPerDay: deck?.newPerDay ?? null,
@@ -135,18 +135,18 @@ export async function learnMore(
 ): Promise<PaceResult<{ newPerDay: number | null; testDate: string | null; extraToday: number }>> {
   const today = todayKey(now, zoneOrUtc(tzRaw));
   const base = { id: deckId, userId, newPerDay: { not: null } } as const;
-  const same = await prisma.flashcardDeck.updateMany({
+  const same = await db.flashcardDeck.updateMany({
     where: { ...base, extraNewDay: today },
     data: { extraNew: { increment: LEARN_MORE_STEP } },
   });
   if (same.count === 0) {
-    const fresh = await prisma.flashcardDeck.updateMany({
+    const fresh = await db.flashcardDeck.updateMany({
       where: { ...base, OR: [{ extraNewDay: null }, { extraNewDay: { not: today } }] },
       data: { extraNewDay: today, extraNew: LEARN_MORE_STEP },
     });
     if (fresh.count === 0) return { ok: false, status: 404, error: 'Not found' };
   }
-  const deck = await prisma.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: paceSelect });
+  const deck = await db.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: paceSelect });
   return {
     ok: true,
     newPerDay: deck?.newPerDay ?? null,
@@ -157,7 +157,7 @@ export async function learnMore(
 
 /** The account export's `deckPace` section: each deck of the member's with a pace or a test date. */
 export async function exportDeckPace(userId: string) {
-  const rows = await prisma.flashcardDeck.findMany({
+  const rows = await db.flashcardDeck.findMany({
     where: { userId, OR: [{ newPerDay: { not: null } }, { testDate: { not: null } }] },
     orderBy: { createdAt: 'asc' },
     take: EXPORT_CAP,

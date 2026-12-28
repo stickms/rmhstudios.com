@@ -14,8 +14,8 @@ const h = vi.hoisted(() => ({
   emitRsvp: vi.fn(async () => {}),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, key: string) => (h.fake!.db as unknown as Record<string, unknown>)[key] }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, key: string) => (h.fake!.db as unknown as Record<string, unknown>)[key] }),
 }));
 vi.mock('@/lib/communities/sanction-read.server', () => ({
   activeSanction: async (communityId: string, userId: string) => {

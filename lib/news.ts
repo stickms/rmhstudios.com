@@ -1,7 +1,9 @@
-import { prisma, prismaRead } from "@/lib/prisma.server";
-import type { NewsArticle as PrismaNewsArticle, Prisma } from "@prisma/client";
+import { db, dbRead } from "@/lib/db.server";
+import type { Db } from '@/lib/db';
 
-export type NewsArticle = PrismaNewsArticle;
+type DbNewsArticle = Db.Row<'newsArticle'>;
+
+export type NewsArticle = DbNewsArticle;
 
 /**
  * What the RSS feed reads: everything but `content` (an editorial article's full markdown body) and the bookkeeping
@@ -26,7 +28,7 @@ export const NEWS_LIST_SELECT = {
     publishedAt: true,
 } as const;
 
-export type NewsListItem = Pick<PrismaNewsArticle, keyof typeof NEWS_LIST_SELECT>;
+export type NewsListItem = Pick<DbNewsArticle, keyof typeof NEWS_LIST_SELECT>;
 
 /**
  * The RMH News front page's read: exactly what a story row and the lead story draw (components/news/NewsStoryRow,
@@ -43,7 +45,7 @@ export const NEWS_FRONT_SELECT = {
     publishedAt: true,
 } as const;
 
-export type NewsFrontItem = Pick<PrismaNewsArticle, keyof typeof NEWS_FRONT_SELECT>;
+export type NewsFrontItem = Pick<DbNewsArticle, keyof typeof NEWS_FRONT_SELECT>;
 
 /** Headlines per front page. The first page opens with a lead story and four beside it. */
 export const NEWS_PAGE_SIZE = 30;
@@ -54,7 +56,7 @@ export interface NewsFrontQuery {
     page?: number | undefined;
 }
 
-function frontWhere({ category, q }: NewsFrontQuery): Prisma.NewsArticleWhereInput {
+function frontWhere({ category, q }: NewsFrontQuery): Db.Where<'newsArticle'> {
     const terms = (q ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 6);
     return {
         status: "PUBLISHED",
@@ -82,21 +84,21 @@ export async function getNewsFront(query: NewsFrontQuery): Promise<{ items: News
     const where = frontWhere(query);
     const page = Math.max(1, Math.floor(query.page ?? 1));
     const [items, total] = await Promise.all([
-        prismaRead.newsArticle.findMany({
+        dbRead.newsArticle.findMany({
             where,
             orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
             skip: (page - 1) * NEWS_PAGE_SIZE,
             take: NEWS_PAGE_SIZE,
             select: NEWS_FRONT_SELECT,
         }),
-        prismaRead.newsArticle.count({ where }),
+        dbRead.newsArticle.count({ where }),
     ]);
     return { items, total };
 }
 
 /** "More in this category" under an article: the newest others, with pictures first only by recency. */
 export async function getRelatedNews(category: string, exceptSlug: string, take = 5): Promise<NewsFrontItem[]> {
-    return prismaRead.newsArticle.findMany({
+    return dbRead.newsArticle.findMany({
         where: { status: "PUBLISHED", category, slug: { not: exceptSlug } },
         orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
         take,
@@ -105,12 +107,12 @@ export async function getRelatedNews(category: string, exceptSlug: string, take 
 }
 
 export async function getNewsArticleBySlug(slug: string): Promise<NewsArticle | null> {
-    return prisma.newsArticle.findUnique({ where: { slug } });
+    return db.newsArticle.findUnique({ where: { slug } });
 }
 
 /** The newest published articles for the RSS feed (at most `take`). */
 export async function getAllNewsArticles(take = 60): Promise<NewsListItem[]> {
-    return prismaRead.newsArticle.findMany({
+    return dbRead.newsArticle.findMany({
         where: { status: "PUBLISHED" },
         orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
         take,

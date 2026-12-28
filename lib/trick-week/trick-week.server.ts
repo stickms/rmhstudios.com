@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -48,7 +48,7 @@ export async function getTrickOfTheWeek(): Promise<TrickView | null> {
     async () => {
       // A hidden member does not win the public hub card; the next trick does.
       const hidden = await leaderboardHiddenUserIds();
-      const row = await prisma.nightrailTrick.findFirst({
+      const row = await db.nightrailTrick.findFirst({
         where: { week, votes: { gt: 0 }, ...(hidden.size > 0 ? { authorId: { notIn: [...hidden] } } : {}) },
         orderBy: [{ votes: 'desc' }, { score: 'desc' }],
         include: authorInclude,

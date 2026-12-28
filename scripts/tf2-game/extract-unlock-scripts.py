@@ -221,9 +221,9 @@ export const VM_ACTIVITY_TABLES: Readonly<Record<WeaponRole, Readonly<Record<str
     try:
         import subprocess
 
-        subprocess.run(["pnpm", "exec", "prettier", "--write", path], cwd=repo, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["pnpm", "exec", "oxfmt", path], cwd=repo, check=True, stdout=subprocess.DEVNULL)
     except Exception as e:  # formatting is cosmetic
-        print(f"prettier did not run ({e})")
+        print(f"oxfmt did not run ({e})")
     return 0
 
 

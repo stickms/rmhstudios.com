@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful Prisma fake is untyped by nature. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful database fake is untyped by nature. */
 /**
- * Tournament check-in (s04-03), against an in-memory Prisma fake that runs the
+ * Tournament check-in (s04-03), against an in-memory database fake that runs the
  * real escrow helpers and the real bracket: the start drops and refunds exactly
  * the entrants who did not check in (once), refuses below `minPlayers` without
  * moving a coin, check-in is refused outside the window, nobody can check you in
@@ -10,7 +10,7 @@ import { noticeFallbackText } from '@/lib/notifications/notice-keys';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const createNotification = vi.hoisted(() => vi.fn(async (_input: unknown) => {}));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification }));
 
 const { startTournament, registerForTournament, withdrawFromTournament, refundEntrant, TournamentError } =

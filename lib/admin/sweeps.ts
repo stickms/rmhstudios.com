@@ -1,6 +1,6 @@
 /**
  * Spam sweeps (sprint 08 18) — the pure half: limits, window checks and the rules both the server and the
- * page read. Client-safe: no Prisma, no zod. The server half is `sweeps.server.ts`.
+ * page read. Client-safe: no database, no zod. The server half is `sweeps.server.ts`.
  *
  * A sweep removes a member's posts and replies in a time window in one audited, durable, undoable run. The
  * numbers here are the contract the specification fixes; change one and the tests that name it should fail.

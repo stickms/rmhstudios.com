@@ -12,8 +12,8 @@
  */
 
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { Prisma } from '@prisma/client';
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db, dbRead } from '@/lib/db.server';
 import { DISCOVERABLE_POST_SQL } from '@/lib/communities/discovery';
 import { communityVisibleWhere } from '@/lib/feed/audience.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -63,48 +63,48 @@ export async function searchPostsScored(
   const hidden = opts.hiddenAuthorIds ?? [];
   const hasText = terms.q.length > 0;
 
-  const filters: Prisma.Sql[] = [
-    Prisma.sql`"deletedAt" IS NULL`,
-    Prisma.sql`audience = 'PUBLIC'`,
-    Prisma.sql`"unlockPrice" IS NULL`,
+  const filters: Db.Sql[] = [
+    Db.sql`"deletedAt" IS NULL`,
+    Db.sql`audience = 'PUBLIC'`,
+    Db.sql`"unlockPrice" IS NULL`,
   ];
   if (hasText) {
     // FTS handles multi-word intent; the trigram column catches partial words
     // and typos that `websearch_to_tsquery` can't express.
     filters.push(
-      Prisma.sql`(content_tsv @@ websearch_to_tsquery('simple', ${terms.q})
-        OR ${fuzzyColumn(Prisma.sql`"content"`, terms)})`,
+      Db.sql`(content_tsv @@ websearch_to_tsquery('simple', ${terms.q})
+        OR ${fuzzyColumn(Db.sql`"content"`, terms)})`,
     );
   }
-  if (opts.authorId) filters.push(Prisma.sql`"userId" = ${opts.authorId}`);
-  if (opts.communityId) filters.push(Prisma.sql`"communityId" = ${opts.communityId}`);
+  if (opts.authorId) filters.push(Db.sql`"userId" = ${opts.authorId}`);
+  if (opts.communityId) filters.push(Db.sql`"communityId" = ${opts.communityId}`);
   // A private community's posts are members-only. Searching INSIDE a community is the
   // caller's access check; a search across the site must never return them.
   else {
     filters.push(
-      Prisma.sql`("communityId" IS NULL OR "communityId" NOT IN (SELECT id FROM community WHERE "isPrivate"))`,
+      Db.sql`("communityId" IS NULL OR "communityId" NOT IN (SELECT id FROM community WHERE "isPrivate"))`,
       // Out of discovery (s10-17): a delisted community's posts are not found by a site-wide search.
-      Prisma.raw(DISCOVERABLE_POST_SQL),
+      Db.raw(DISCOVERABLE_POST_SQL),
     );
   }
-  if (opts.before) filters.push(Prisma.sql`"createdAt" < ${new Date(opts.before)}`);
-  if (opts.after) filters.push(Prisma.sql`"createdAt" >= ${new Date(opts.after)}`);
-  if (opts.hasMedia) filters.push(Prisma.sql`array_length("imageUrls", 1) > 0`);
-  if (hidden.length) filters.push(Prisma.sql`"userId" NOT IN (${Prisma.join(hidden)})`);
+  if (opts.before) filters.push(Db.sql`"createdAt" < ${new Date(opts.before)}`);
+  if (opts.after) filters.push(Db.sql`"createdAt" >= ${new Date(opts.after)}`);
+  if (opts.hasMedia) filters.push(Db.sql`array_length("imageUrls", 1) > 0`);
+  if (hidden.length) filters.push(Db.sql`"userId" NOT IN (${Db.join(hidden)})`);
 
   // Rank the candidate pool by FTS relevance where there is text to rank by,
   // and by engagement otherwise. The real ordering happens in JS below.
   const order = hasText
-    ? Prisma.sql`GREATEST(
+    ? Db.sql`GREATEST(
         ts_rank(content_tsv, websearch_to_tsquery('simple', ${terms.q})),
-        COALESCE(word_similarity(${terms.q}, ${norm(Prisma.sql`"content"`)}), 0)
+        COALESCE(word_similarity(${terms.q}, ${norm(Db.sql`"content"`)}), 0)
       ) DESC, "likeCount" DESC`
-    : Prisma.sql`"createdAt" DESC`;
+    : Db.sql`"createdAt" DESC`;
 
-  const matches = await prismaRead.$queryRaw<{ id: string }[]>(Prisma.sql`
+  const matches = await dbRead.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT id
     FROM rmheet
-    WHERE ${Prisma.join(filters, ' AND ')}
+    WHERE ${Db.join(filters, ' AND ')}
     ORDER BY ${order}, "createdAt" DESC
     LIMIT ${hasText ? CANDIDATE_POOL : limit}
   `);
@@ -134,12 +134,12 @@ export async function searchPostsScored(
 
   const ids = fused.slice(0, CANDIDATE_POOL).map((h) => h.id);
   // Hydrate on the PRIMARY and re-apply the visibility rule. The candidate scan
-  // above is lag-tolerant (prismaRead), but the ids can also come from the
+  // above is lag-tolerant (dbRead), but the ids can also come from the
   // semantic retriever, which never saw any of the SQL filters, and "deleted /
   // not public / in a private community / by a hidden author" are facts that must
   // be fresh: a post hidden a moment ago must not be listed because a replica is
   // behind. It is a primary-key lookup of <= CANDIDATE_POOL ids.
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: {
       id: { in: ids },
       deletedAt: null,
@@ -233,7 +233,7 @@ export async function searchPostsScored(
 
 /** Resolve `in:<slug>` to a community id. Returns `undefined` when unknown. */
 export async function resolveCommunityId(slug: string): Promise<string | undefined> {
-  const row = await prismaRead.community.findFirst({
+  const row = await dbRead.community.findFirst({
     where: { slug, isPrivate: false },
     select: { id: true },
   });

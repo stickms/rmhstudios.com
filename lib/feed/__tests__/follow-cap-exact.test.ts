@@ -66,13 +66,11 @@ vi.mock('@/lib/feed/timeline', () => ({
   getMutedWords: async () => [],
   applyMutedWords: (items: unknown[]) => items,
 }));
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
-    $queryRaw: async (q: { text?: string; sql?: string; values: unknown[] }) => {
-      h.sql.push({
-        text: q.text ?? q.sql ?? '',
-        values: q.values,
-      });
+vi.mock('@/lib/db.server', () => {
+  const db = {
+    $queryRaw: async (query: Db.Sql) => {
+      const { sql, values } = renderSql(query);
+      h.sql.push({ text: sql, values });
       return [];
     },
     follow: {
@@ -86,13 +84,15 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 
 import { listTagFeed } from '@/lib/tags.server';
 import { listExplore } from '@/lib/explore.server';
 import { invalidateFollowingIds } from '@/lib/social/follow-graph.server';
+import type { Db } from '@/lib/db';
+import { renderSql } from '@/lib/db/render-sql';
 
 beforeEach(() => {
   h.sql.length = 0;
@@ -106,7 +106,7 @@ describe('tag feed follower check is exact', () => {
       viewerId: 'viewer',
     });
     const q = h.sql[0];
-    expect(q.text).toMatch(/FROM follow f WHERE f\."followerId" = \$\d+ AND f\."followingId" = r\."userId"/);
+    expect(q.text).toMatch(/FROM follow f WHERE f\."followerId" = \? AND f\."followingId" = r\."userId"/);
     expect(q.text).not.toMatch(/ANY\(/);
     expect(q.values.some((v) => Array.isArray(v) && v.length > 100)).toBe(false);
   });

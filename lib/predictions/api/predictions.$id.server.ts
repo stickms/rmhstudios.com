@@ -1,13 +1,13 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { serializeMarket } from '@/lib/predictions/predictions.server';
 
 /** GET /api/predictions/$id — single market detail (with viewer position). */
 export const route = apiRoute('/api/predictions/$id', {
   GET: defineHandler({ auth: 'optional' }, async ({ params, session }) => {
     const viewerId = session?.user?.id;
-    const market = await prisma.prediction.findUnique({
+    const market = await db.prediction.findUnique({
       where: { id: params.id },
       include: {
         creator: { select: { id: true, name: true, handle: true, image: true } },

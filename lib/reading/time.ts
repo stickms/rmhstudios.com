@@ -1,6 +1,6 @@
 /**
  * Reading time (sprint 07 18) — the pure half: the activity accumulator and the
- * caps. Client-safe: no Prisma, no zod, no timers.
+ * caps. Client-safe: no database, no zod, no timers.
  *
  * How time is measured without a timer: the reader tools note the timestamp of
  * each reading activity (scroll, key, pointer, a page turn, the document becoming

@@ -24,8 +24,8 @@ const mocks = vi.hoisted(() => ({
   spin: vi.fn(),
 }));
 
-vi.mock('../../../../server/socket-server/prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../../../../server/socket-server/db-client', () => ({
+  getDb: () => ({
     $transaction: async (fn: (tx: unknown) => unknown) => fn({}),
   }),
 }));

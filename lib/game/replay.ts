@@ -93,7 +93,7 @@ export interface ReplayableGame {
    * object, because it needs a database.
    *
    * This file is imported by the replay player and therefore by the client
-   * bundle, so it cannot reach Prisma. A game in that position declares the
+   * bundle, so it cannot reach the database. A game in that position declares the
    * marker here and `lib/replays.server.ts` holds the function. The marker
    * exists so `replayScoreIsTrusted` stays answerable on the client — without
    * it, a genuinely verified game would look untrusted to every leaderboard

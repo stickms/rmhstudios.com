@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const launchCreate = vi.fn();
 const launchFind = vi.fn();
 const pageFind = vi.fn();
-vi.mock('../../lib/prisma.server', () => ({
-  prisma: {
+vi.mock('../../lib/db.server', () => ({
+  db: {
     discordVibeLaunch: {
       create: (...a: unknown[]) => launchCreate(...a),
       findFirst: (...a: unknown[]) => launchFind(...a),
@@ -451,7 +451,7 @@ describe('/vibe safeguards', () => {
       deps([], {
         generate: vi.fn(async function* () {
           yield* [];
-          throw new Error('PrismaClientKnownRequestError: secret column');
+          throw new Error('DbError: secret column');
         }) as unknown as VibeDeps['generate'],
       }),
     );

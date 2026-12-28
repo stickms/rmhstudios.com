@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { previewTextFor } from '@/lib/feed/content-warning';
 import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { feedEventBus } from '@/lib/feed-sse';
 import { createNotification, removeNotification } from '@/lib/notifications.server';
@@ -16,7 +16,7 @@ export const route = apiRoute('/api/rmharks/$id/repost', {
     if (!(await canReadPostThread(id, viewerId))) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
-    const reposts = await prisma.rMHarkRepost.findMany({
+    const reposts = await db.rMHarkRepost.findMany({
       where: { rmheetId: id },
       orderBy: { createdAt: 'desc' },
       take: 50,
@@ -31,14 +31,14 @@ export const route = apiRoute('/api/rmharks/$id/repost', {
       const { id } = params;
       const userId = session.user.id;
 
-      const existingRepost = await prisma.rMHarkRepost.findUnique({
+      const existingRepost = await db.rMHarkRepost.findUnique({
         where: { rmheetId_userId: { rmheetId: id, userId } },
       });
 
       if (existingRepost) {
-        const [, updated] = await prisma.$transaction([
-          prisma.rMHarkRepost.delete({ where: { id: existingRepost.id } }),
-          prisma.rMHark.update({
+        const [, updated] = await db.$transaction([
+          db.rMHarkRepost.delete({ where: { id: existingRepost.id } }),
+          db.rMHark.update({
             where: { id },
             data: { repostCount: { decrement: 1 } },
             select: { repostCount: true },
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/rmharks/$id/repost', {
         });
 
         // Retract the (unread) notification when the repost is undone.
-        const owner = await prisma.rMHark.findUnique({
+        const owner = await db.rMHark.findUnique({
           where: { id },
           select: { userId: true },
         });
@@ -73,15 +73,15 @@ export const route = apiRoute('/api/rmharks/$id/repost', {
         // reposter must be able to see it: not deleted, audience, blocks. A
         // post they cannot see answers 404, the same as one that does not exist
         // (un-reposting above stays allowed so an old repost can always be undone).
-        const visible = await prisma.rMHark.findFirst({
+        const visible = await db.rMHark.findFirst({
           where: { id, ...(await viewerVisiblePostWhere(userId)) },
           select: { id: true },
         });
         if (!visible) return Response.json({ error: 'Not found' }, { status: 404 });
 
-        const [, updated] = await prisma.$transaction([
-          prisma.rMHarkRepost.create({ data: { rmheetId: id, userId } }),
-          prisma.rMHark.update({
+        const [, updated] = await db.$transaction([
+          db.rMHarkRepost.create({ data: { rmheetId: id, userId } }),
+          db.rMHark.update({
             where: { id },
             data: { repostCount: { increment: 1 } },
             select: { repostCount: true },
@@ -96,7 +96,7 @@ export const route = apiRoute('/api/rmharks/$id/repost', {
         });
 
         // Tell the author (dedupes repeated toggle spam; skips self-reposts).
-        const reposted = await prisma.rMHark.findUnique({
+        const reposted = await db.rMHark.findUnique({
           where: { id },
           select: { id: true, userId: true, threadRootId: true, content: true, contentWarning: true },
         });

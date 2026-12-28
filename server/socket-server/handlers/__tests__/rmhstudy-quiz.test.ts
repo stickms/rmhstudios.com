@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const loader = vi.hoisted(() => ({ loadQuizCards: vi.fn() }));
 
-vi.mock('../../prisma-client', () => ({ getPrismaClient: vi.fn() }));
+vi.mock('../../db-client', () => ({ getDb: vi.fn() }));
 vi.mock('../../economy', () => ({ awardAppProgress: vi.fn() }));
 vi.mock('../../../../lib/rmhstudy/quiz-cards.server', () => loader);
 

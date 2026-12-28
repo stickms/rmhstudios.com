@@ -1,7 +1,7 @@
 import { pageSize } from '@/lib/pagination';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { resolveUserDisplay } from '@/lib/user-display';
@@ -21,7 +21,7 @@ export const route = apiRoute('/api/games/synapse-storm/leaderboard', {
       const limit = pageSize(limitParam, 20, 50);
 
       const hidden = await leaderboardHiddenUserIds();
-      const entries = await prisma.synapseStormPlayer.findMany({
+      const entries = await db.synapseStormPlayer.findMany({
         orderBy: { highScore: 'desc' },
         take: limit,
         where: { highScore: { gt: 0 }, ...userNotHiddenWhere(hidden) },

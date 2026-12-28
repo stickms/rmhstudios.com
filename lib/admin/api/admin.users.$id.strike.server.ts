@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import { issueStrike } from '@/lib/moderation/strikes.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
@@ -31,7 +31,7 @@ export const route = apiRoute('/api/admin/users/$id/strike', {
       allowEmptyBody: true,
     },
     async ({ params, session, body }) => {
-      const target = await prisma.user.findUnique({
+      const target = await db.user.findUnique({
         where: { id: params.id },
         select: { id: true, banReason: true },
       });

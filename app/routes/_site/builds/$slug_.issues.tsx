@@ -11,7 +11,7 @@ import { stringParam } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { BuildIssues } from '@/components/user-builds/BuildIssues';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const fetchIssueBuild = createServerFn({ method: 'GET' })
   .validator(stringParam)
@@ -34,8 +34,6 @@ export const Route = createFileRoute('/_site/builds/$slug_/issues')({
           title: `Issues | ${loaderData.title}`,
           description: `Bugs reported on ${loaderData.title}, and whether the creator has fixed them.`,
           path: `/builds/${params.slug}/issues`,
-          // The build's own card: the issue list is about this one build.
-          image: ogCardPath('build', loaderData.id),
           imageAlt: `${loaderData.title} on RMH Studios`,
         }),
         // An unlisted build is reachable only by its link; its issues are not indexed.

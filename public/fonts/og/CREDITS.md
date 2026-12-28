@@ -1,4 +1,4 @@
-# Fonts for the Open Graph card renderers (satori reads TTF, OTF and WOFF, not WOFF2)
+# Fonts for the Open Graph card renderers (static TTF files)
 
 Built by `scripts/gen-og-fonts.py`. Which family each face serves is in `lib/og/fonts.server.ts`.
 

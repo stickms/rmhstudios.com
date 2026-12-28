@@ -5,7 +5,7 @@
  * (`adjustNotifUnread`) moves by the number of UNREAD rows that actually changed, never by the number requested, so
  * re-marking or a race cannot drift it.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { adjustNotifUnread } from '@/lib/notifications.server';
 import { typesFor, type NotificationFilter } from '@/lib/notifications/filters';
 
@@ -23,7 +23,7 @@ export async function setRead(userId: string, ids: string[], read: boolean): Pro
       found: 0,
       changed: 0,
     };
-  const res = await prisma.notification.updateMany({
+  const res = await db.notification.updateMany({
     where: {
       userId,
       id: {
@@ -38,7 +38,7 @@ export async function setRead(userId: string, ids: string[], read: boolean): Pro
   const found =
     res.count === ids.length
       ? res.count
-      : await prisma.notification.count({
+      : await db.notification.count({
           where: {
             userId,
             id: {
@@ -60,7 +60,7 @@ export async function dismiss(userId: string, ids: string[]): Promise<InboxChang
       found: 0,
       changed: 0,
     };
-  const unread = await prisma.notification.deleteMany({
+  const unread = await db.notification.deleteMany({
     where: {
       userId,
       id: {
@@ -69,7 +69,7 @@ export async function dismiss(userId: string, ids: string[]): Promise<InboxChang
       read: false,
     },
   });
-  const rest = await prisma.notification.deleteMany({
+  const rest = await db.notification.deleteMany({
     where: {
       userId,
       id: {
@@ -91,7 +91,7 @@ export async function dismiss(userId: string, ids: string[]): Promise<InboxChang
  */
 export async function markAllRead(userId: string, filter?: NotificationFilter, before?: Date): Promise<number> {
   const types = typesFor(filter);
-  const res = await prisma.notification.updateMany({
+  const res = await db.notification.updateMany({
     where: {
       userId,
       read: false,

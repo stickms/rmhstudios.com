@@ -64,7 +64,6 @@ yarn-error.log*
 !.claude/hooks/
 .claude/settings.local.json
 
-/lib/generated/prisma
 db/**/*
 redis-state-data/
 dist-server/
@@ -109,7 +108,6 @@ MODULE.bazel.lock
 .deploy/
 # deploy.sh <-> root disk-cleanup request/answer files (rmh-disk-cleanup-urgent.path)
 .deploy-run/
-.prisma-engines/
 
 # Sphinx / Read the Docs local builds
 /docs/_build/

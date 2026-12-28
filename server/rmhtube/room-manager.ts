@@ -12,7 +12,7 @@ import type { Server, Socket } from 'socket.io';
 import { nanoid } from '@/lib/toolbox/ids';
 import { config } from './config';
 import { logger } from './logger';
-import { getPrismaClient } from './prisma-client';
+import { getDb } from './db-client';
 import { statsRecorder } from './stats-recorder';
 import { forgetPasswordRoom, tryRoomPassword } from './room-password';
 import { validated } from './schemas';
@@ -44,7 +44,7 @@ import type { SubtitleLabel } from '../../lib/rmhtube/subtitles';
 
 /**
  * The database row `hydrateRoom` reads. Spelled out rather than inferred from
- * Prisma's generics so the shape a restore depends on is visible here.
+ * The query layer's generics so the shape a restore depends on is visible here.
  */
 interface DbRoomRow {
   id: string;
@@ -252,12 +252,12 @@ export class RoomManager {
 
   /**
    * s14-10: whether this host had a room with this name removed by a moderator in the last 30 days (trimmed, any case).
-   * Read through the hub's own Prisma client. A failed read throws and `handleCreateRoom` refuses the create
+   * Read through the hub's own database client. A failed read throws and `handleCreateRoom` refuses the create
    * (fail closed): the rule is a moderation control, and a create that cannot be checked is retried by the member.
    */
   private async hasRemovedName(hostId: string, name: string): Promise<boolean> {
     try {
-      const rows = await getPrismaClient().rmhTubeRoom.findMany({
+      const rows = await getDb().rmhTubeRoom.findMany({
         where: {
           hostId,
           moderatedAt: {
@@ -1325,7 +1325,7 @@ export class RoomManager {
     const scheduled = rooms.filter((r) => r.scheduledFor !== null);
     if (scheduled.length === 0) return;
     try {
-      const rows = await getPrismaClient().rmhTubeRoom.findMany({
+      const rows = await getDb().rmhTubeRoom.findMany({
         where: {
           id: {
             in: scheduled.map((r) => r.id),
@@ -1800,9 +1800,9 @@ export class RoomManager {
    * Members start as disconnected — they reconnect via socket.
    */
   async restoreRoomsFromDb(): Promise<void> {
-    const prisma = getPrismaClient();
+    const db = getDb();
 
-    const dbRooms = await prisma.rmhTubeRoom.findMany({
+    const dbRooms = await db.rmhTubeRoom.findMany({
       where: {
         closedAt: null,
         // s14-10: a room a moderator removed never comes back.
@@ -1837,8 +1837,8 @@ export class RoomManager {
     const cached = this.rooms.get(roomId);
     if (cached) return cached;
 
-    const prisma = getPrismaClient();
-    const dbRoom = await prisma.rmhTubeRoom.findUnique({
+    const db = getDb();
+    const dbRoom = await db.rmhTubeRoom.findUnique({
       where: {
         id: roomId,
         closedAt: null,
@@ -1859,8 +1859,8 @@ export class RoomManager {
   // ─── Database Persistence ────────────────────────────────────
 
   private async persistRoomCreate(room: RmhTubeRoom): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeRoom.create({
+    const db = getDb();
+    await db.rmhTubeRoom.create({
       data: {
         id: room.id,
         name: room.name,
@@ -1886,8 +1886,8 @@ export class RoomManager {
   }
 
   private async persistMemberJoin(roomId: string, userId: string): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeRoomMember.upsert({
+    const db = getDb();
+    await db.rmhTubeRoomMember.upsert({
       where: {
         roomId_userId: {
           roomId,
@@ -1905,8 +1905,8 @@ export class RoomManager {
   }
 
   private async persistMemberLeave(roomId: string, userId: string): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeRoomMember.updateMany({
+    const db = getDb();
+    await db.rmhTubeRoomMember.updateMany({
       where: {
         roomId,
         userId,
@@ -1919,8 +1919,8 @@ export class RoomManager {
   }
 
   private async persistHostTransfer(roomId: string, newHostId: string): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeRoom.update({
+    const db = getDb();
+    await db.rmhTubeRoom.update({
       where: {
         id: roomId,
       },
@@ -1931,8 +1931,8 @@ export class RoomManager {
   }
 
   private async persistSettingsUpdate(roomId: string, settings: RoomSettings): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeRoom.update({
+    const db = getDb();
+    await db.rmhTubeRoom.update({
       where: {
         id: roomId,
       },
@@ -1953,8 +1953,8 @@ export class RoomManager {
   }
 
   private async persistRoomClose(roomId: string): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeRoom.update({
+    const db = getDb();
+    await db.rmhTubeRoom.update({
       where: {
         id: roomId,
       },

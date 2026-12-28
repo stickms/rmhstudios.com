@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SourceHaltedError, type PoliteClient } from '../http';
-import { NEEDLES, assertNoLeak, createFakeHost, createFakePrisma } from '../test-support';
+import { NEEDLES, assertNoLeak, createFakeHost, createFakeDb } from '../test-support';
 import { readFixture } from '../adapters/sdn/test-fixtures';
 import type { Logger, MedSdnThreadRow } from '../types';
 import type { BudgetGate } from './budget';
@@ -84,7 +84,7 @@ function setup(opts: {
   schoolId?: string;
   threadId?: number;
 }) {
-  const { prisma, writes, tables } = createFakePrisma();
+  const { db, writes, tables } = createFakeDb();
   const routesExtra = new Map<string, string>();
   const base = opts.routes;
   const { host, requested } = createFakeHost((p) =>
@@ -116,7 +116,7 @@ function setup(opts: {
     llmCalls: 0,
   };
   const deps: ThreadDeps = {
-    prisma,
+    db,
     client,
     ai,
     budget,
@@ -133,7 +133,7 @@ function setup(opts: {
   };
   const threadId = opts.threadId ?? TID;
   const seed = async (over: Partial<MedSdnThreadRow> = {}): Promise<MedSdnThreadRow> =>
-    prisma.medSdnThread.upsert({
+    db.medSdnThread.upsert({
       where: {
         threadId,
       },
@@ -155,7 +155,7 @@ function setup(opts: {
       update: {},
     });
   const fresh = async (): Promise<MedSdnThreadRow> => {
-    const rows = await prisma.medSdnThread.findMany({
+    const rows = await db.medSdnThread.findMany({
       where: {
         threadId,
       },
@@ -164,7 +164,7 @@ function setup(opts: {
   };
   return {
     routesExtra,
-    prisma,
+    db,
     writes,
     tables,
     deps,
@@ -232,7 +232,7 @@ describe('processThread: one member, one report', () => {
       },
       answer: typedAnswer('INTERVIEW'),
     });
-    const r = await processThread({ ...again.deps, prisma: s.prisma }, await s.fresh());
+    const r = await processThread({ ...again.deps, db: s.db }, await s.fresh());
     expect(r.eventsCreated).toBe(0);
     const rows = eventRows(s.tables);
     expect(rows).toHaveLength(2);
@@ -485,7 +485,7 @@ describe('processThread', () => {
       }),
     );
     // seed() upserts with update {}, so reset the cursor explicitly
-    await s.prisma.medSdnThread.update({
+    await s.db.medSdnThread.update({
       where: {
         threadId: TID,
       },
@@ -520,7 +520,7 @@ describe('processThread', () => {
       ['cycleYear', 'dedupeHash', 'id', 'schoolId', 'source', 'text', 'votes'].sort(),
     );
     // a second thread for another school, in the same database
-    const other = await a.prisma.medSdnThread.upsert({
+    const other = await a.db.medSdnThread.upsert({
       where: {
         threadId: 78,
       },
@@ -568,12 +568,12 @@ describe('processThread', () => {
     });
     const seeded = await s.seed();
     // fail the cursor update, the last statement of the transaction
-    const real = s.prisma.medSdnThread.update.bind(s.prisma.medSdnThread);
-    s.prisma.medSdnThread.update = async () => {
+    const real = s.db.medSdnThread.update.bind(s.db.medSdnThread);
+    s.db.medSdnThread.update = async () => {
       throw new Error('boom');
     };
     const r = await processThread(s.deps, seeded);
-    s.prisma.medSdnThread.update = real;
+    s.db.medSdnThread.update = real;
     expect(r.outcome).toBe('failed');
     expect(eventRows(s.tables)).toHaveLength(0);
     expect(questionRows(s.tables)).toHaveLength(0);
@@ -933,7 +933,7 @@ describe('processThread: the secondary-prompt sink', () => {
     const sink = createPromptSink({
       ai: { configured: () => true, run: sinkRun },
       budget: { allow: async () => true },
-      prisma: s.prisma,
+      db: s.db,
       now: () => over.sinkNow ?? new Date('2026-11-21T12:00:00Z'),
     });
     const deps: ThreadDeps = { ...s.deps, prompts: sink };

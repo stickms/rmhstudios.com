@@ -23,8 +23,8 @@ const h = vi.hoisted(() => ({
   posts: {} as Record<string, PostRow>,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHarkComment: {
       findUnique: async ({ where }: { where: { id: string } }) => h.comments[where.id] ?? null,
     },
@@ -52,7 +52,7 @@ vi.mock('@/lib/rmhark-ai/image.server', () => ({
   generatePostImage: vi.fn(),
 }));
 
-import { prismaBotRepo } from '@/lib/rmhark-ai/bot-worker.server';
+import { dbBotRepo } from '@/lib/rmhark-ai/bot-worker.server';
 
 const node = (over: Partial<CommentNode>): CommentNode => ({
   content: '',
@@ -74,7 +74,7 @@ describe('bot reply context never carries a deleted reply', () => {
     h.comments.mid = node({ content: 'regretted words', parentId: 'root', deletedAt: new Date() });
     h.comments.leaf = node({ content: 'live reply', parentId: 'mid' });
 
-    const rc = await prismaBotRepo.buildReplyContext('leaf', 4);
+    const rc = await dbBotRepo.buildReplyContext('leaf', 4);
     expect(rc?.thread).toEqual([
       '[This reply was removed by site moderation]',
       '[This reply was deleted by the user]',
@@ -85,20 +85,20 @@ describe('bot reply context never carries a deleted reply', () => {
 
   it('gives no context for a deleted target', async () => {
     h.comments.gone = node({ content: 'removed', deletedAt: new Date(), deletedByAdmin: true });
-    expect(await prismaBotRepo.buildReplyContext('gone', 4)).toBeNull();
+    expect(await dbBotRepo.buildReplyContext('gone', 4)).toBeNull();
   });
 
   it('gives no context on a deleted post, and drops a deleted quoted original', async () => {
     h.comments.c = node({ content: 'hi' });
     h.posts.p1 = { content: 'the post', deletedAt: new Date(), original: null };
-    expect(await prismaBotRepo.buildReplyContext('c', 4)).toBeNull();
+    expect(await dbBotRepo.buildReplyContext('c', 4)).toBeNull();
 
     h.posts.p1 = {
       content: 'the post',
       deletedAt: null,
       original: { content: 'deleted quote', deletedAt: new Date() },
     };
-    const rc = await prismaBotRepo.buildReplyContext('c', 4);
+    const rc = await dbBotRepo.buildReplyContext('c', 4);
     expect(rc?.quotedPostContent).toBe('');
     expect(rc?.postContent).toBe('the post');
   });

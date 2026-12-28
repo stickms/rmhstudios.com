@@ -51,7 +51,7 @@ vi.mock('@/lib/notifications.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const userOk = (
     userId: string,
     where:
@@ -287,7 +287,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: db,
+    db,
   };
 });
 
@@ -491,7 +491,7 @@ describe('the winner', () => {
 });
 
 async function dbOf() {
-  return (await import('@/lib/prisma.server')).prisma;
+  return (await import('@/lib/db.server')).db;
 }
 
 describe('resolveDueThemes', () => {

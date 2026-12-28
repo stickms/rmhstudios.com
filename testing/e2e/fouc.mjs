@@ -279,7 +279,7 @@ const DEFAULT_CPU_THROTTLE = 4;
  * audit, because it is indistinguishable from success.
  *
  * It provisions through the site's own HTTP API rather than the database, so the
- * audit needs no Prisma client, no schema knowledge and no credentials beyond the
+ * audit needs no database client, no schema knowledge and no credentials beyond the
  * ones it creates. The account is a throwaway with an `.invalid` address (reserved
  * by RFC 2606, so it can never collide with or mail a real one).
  *

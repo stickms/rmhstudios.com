@@ -1,5 +1,5 @@
 /**
- * Secure a member's account, through the real endpoint wrapper with Prisma stood in for: non-admins,
+ * Secure a member's account, through the real endpoint wrapper with the database stood in for: non-admins,
  * admin targets and self are refused; each chosen group is revoked and unchosen ones are not touched;
  * webhook secrets are replaced; the audit entry, note and security event share one transaction; the
  * member's notice omits the reason; a second run reports zeros.
@@ -194,8 +194,8 @@ const tx = {
   },
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: vi.fn(
         async ({

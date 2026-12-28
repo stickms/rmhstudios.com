@@ -33,8 +33,10 @@ const repo: Record<string, string> = {
   'features/x/feature.ts': 'export const id = "x";',
   'lib/features.ts': 'export const load = (id: string) => import(`../features/${id}/feature.ts`);',
   'lib/computed.ts': 'export const load = (name: string) => import(name);',
-  'lib/proc.ts': "import { readFileSync } from 'node:fs';\nexport const rss = () => readFileSync('/proc/self/status', 'utf8');",
-  'lib/repo-reader.ts': "import { readFileSync } from 'node:fs';\nexport const read = (f: string) => readFileSync(`${process.cwd()}/${f}`, 'utf8');",
+  'lib/proc.ts':
+    "import { readFileSync } from 'node:fs';\nexport const rss = () => readFileSync('/proc/self/status', 'utf8');",
+  'lib/repo-reader.ts':
+    "import { readFileSync } from 'node:fs';\nexport const read = (f: string) => readFileSync(`${process.cwd()}/${f}`, 'utf8');",
   'lib/mocked.ts': 'export const real = true;',
   'lib/prose.ts': '/** Call import (name) to load; then `git mv` it. */\nexport const prose = 1;',
   // A `/*` inside a string or a line comment is not a comment's start, and a comment inside braces is still blanked.
@@ -52,18 +54,23 @@ const repo: Record<string, string> = {
   'lib/prepaint/theme.ts': 'export const theme = 1;',
   'lib/prepaint/entry.ts': "import { theme } from './theme';\nexport default theme;",
   'lib/prepaint/body-entry.ts': 'export default 2;',
-  'lib/__tests__/prepaint-harness.ts': "import { PREPAINT_CODE } from '../prepaint/generated';\nexport const run = () => PREPAINT_CODE;",
+  'lib/__tests__/prepaint-harness.ts':
+    "import { PREPAINT_CODE } from '../prepaint/generated';\nexport const run = () => PREPAINT_CODE;",
   'lib/feature-loader.ts': 'export const load = (id: string) => import(`@features/${id}/feature`);',
   'lib/pages/fixtures/golden.txt': 'golden',
   'lib/pages/__tests__/golden.test.ts': "it('golden', () => {});",
   'lib/__tests__/math.test.ts': "import { add } from '../math';\nit('adds', () => expect(add(1, 2)).toBe(3));",
   'lib/__tests__/money.test.ts': "import { total } from '../esm';\nit('totals', () => expect(total([1])).toBe(1));",
-  'lib/__tests__/alias.test.ts': "import { twice } from '@/lib/alias-user';\nit('twice', () => expect(twice(2)).toBe(4));",
+  'lib/__tests__/alias.test.ts':
+    "import { twice } from '@/lib/alias-user';\nit('twice', () => expect(twice(2)).toBe(4));",
   'lib/__tests__/pages.test.ts': "import { pages } from '../pages';\nit('pages', () => expect(pages).toBeTruthy());",
-  'lib/__tests__/features.test.ts': "import { load } from '../features';\nit('loads', () => expect(load).toBeTruthy());",
-  'lib/__tests__/computed.test.ts': "import { load } from '../computed';\nit('loads', () => expect(load).toBeTruthy());",
+  'lib/__tests__/features.test.ts':
+    "import { load } from '../features';\nit('loads', () => expect(load).toBeTruthy());",
+  'lib/__tests__/computed.test.ts':
+    "import { load } from '../computed';\nit('loads', () => expect(load).toBeTruthy());",
   'lib/__tests__/proc.test.ts': "import { rss } from '../proc';\nit('rss', () => expect(rss).toBeTruthy());",
-  'lib/__tests__/uses-reader.test.ts': "import { read } from '../repo-reader';\nit('reads', () => expect(read).toBeTruthy());",
+  'lib/__tests__/uses-reader.test.ts':
+    "import { read } from '../repo-reader';\nit('reads', () => expect(read).toBeTruthy());",
   // A reader names its data by a path from its own directory, by repository path, or by base name beside it.
   'lib/__tests__/reads-data.test.ts': [
     "import { readFileSync } from 'node:fs';",
@@ -77,19 +84,25 @@ const repo: Record<string, string> = {
   'lib/pages/fixtures/far.json': '{}',
   'lib/pages/fixtures/up.json': '{}',
   // Not a reader: a library loads the fixture by the name the test gives it.
-  'lib/__tests__/loads-golden.test.ts': "import { fixture } from './helpers/load';\nit('loads', () => expect(fixture('lib/pages/fixtures/golden.txt')).toBeTruthy());",
+  'lib/__tests__/loads-golden.test.ts':
+    "import { fixture } from './helpers/load';\nit('loads', () => expect(fixture('lib/pages/fixtures/golden.txt')).toBeTruthy());",
   'lib/__tests__/helpers/load.ts': 'export const fixture = (name: string) => name;',
   'lib/__tests__/mock.test.ts': "vi.mock('../mocked', () => ({ real: false }));\nit('mocks', () => {});",
   'lib/__tests__/gone.test.ts': "import { gone } from '../gone';\nit('gone', () => expect(gone).toBe(1));",
   'lib/__tests__/prose.test.ts': "import { prose } from '../prose';\nit('prose', () => expect(prose).toBe(1));",
   'lib/__tests__/globby.test.ts': "import { all } from '../globby';\nit('globs', () => expect(all).toHaveLength(3));",
-  'lib/__tests__/prepaint.test.ts': "import { run } from './prepaint-harness';\nit('runs', () => expect(run()).toBeTruthy());",
-  'lib/__tests__/feature-loader.test.ts': "import { load } from '../feature-loader';\nit('loads', () => expect(load).toBeTruthy());",
+  'lib/__tests__/prepaint.test.ts':
+    "import { run } from './prepaint-harness';\nit('runs', () => expect(run()).toBeTruthy());",
+  'lib/__tests__/feature-loader.test.ts':
+    "import { load } from '../feature-loader';\nit('loads', () => expect(load).toBeTruthy());",
   'lib/__tests__/__snapshots__/math.test.ts.snap': 'exports[`adds 1`] = `3`;',
   // A reader that names a file of the same base name elsewhere: it does not observe lib/pages/fixtures/golden.txt.
-  'lib/__tests__/helpers/fixture.ts': "import { readdirSync } from 'node:fs';\nexport const list = () => readdirSync('lib');\nexport const other = 'golden.txt';",
-  'lib/__tests__/uses-helper.test.ts': "import { list } from './helpers/fixture';\nit('lists', () => expect(list()).toBeTruthy());",
-  'lib/other-suite/__tests__/engine.test.ts': "import { add } from '../../math';\nit('adds', () => expect(add(1, 1)).toBe(2));",
+  'lib/__tests__/helpers/fixture.ts':
+    "import { readdirSync } from 'node:fs';\nexport const list = () => readdirSync('lib');\nexport const other = 'golden.txt';",
+  'lib/__tests__/uses-helper.test.ts':
+    "import { list } from './helpers/fixture';\nit('lists', () => expect(list()).toBeTruthy());",
+  'lib/other-suite/__tests__/engine.test.ts':
+    "import { add } from '../../math';\nit('adds', () => expect(add(1, 1)).toBe(2));",
   // JSX text is not code: a `/*` or a lone backtick in it must not hide the imports after it.
   'components/upload.tsx': [
     "import { lazy } from 'react';",
@@ -107,14 +120,16 @@ const repo: Record<string, string> = {
     '/* end */',
   ].join('\n'),
   'components/C.tsx': 'export default () => null;',
-  'components/__tests__/upload.test.tsx': "import { Open } from '../upload';\nit('opens', () => expect(Open).toBeTruthy());",
+  'components/__tests__/upload.test.tsx':
+    "import { Open } from '../upload';\nit('opens', () => expect(Open).toBeTruthy());",
   'components/__tests__/keys.test.tsx': "import { C } from '../keys';\nit('loads', () => expect(C).toBeTruthy());",
   'scripts/vitest-global-gen.ts': "import { gen } from './gen-routes';\nexport default () => gen();",
   'scripts/gen-routes.ts': 'export const gen = () => {};',
   'docs/x.md': '# data',
   // Outside the unit tests' own workflow, .github/ is selected like any other file.
   '.github/scripts/hook.mjs': 'export const hook = () => 1;',
-  'lib/__tests__/hook.test.ts': "import { hook } from '../../.github/scripts/hook.mjs';\nit('hooks', () => expect(hook()).toBe(1));",
+  'lib/__tests__/hook.test.ts':
+    "import { hook } from '../../.github/scripts/hook.mjs';\nit('hooks', () => expect(hook()).toBe(1));",
   '.github/workflows/senior-review.yml': 'on: pull_request',
   '.github/actions/candidate-test/action.yml': 'runs: { using: composite }',
 };
@@ -154,7 +169,9 @@ describe('what a change selects', () => {
   it('matches a deleted file against the globs that matched it, a template one by its stem and through an alias', () => {
     expect(select(['lib/pages/deleted.ts']).tests).toEqual(withAlways('lib/__tests__/pages.test.ts'));
     expect(select(['features/gone/feature.tsx']).tests).toEqual(withAlways('lib/__tests__/feature-loader.test.ts'));
-    expect(select(['features/gone/feature/index.ts']).tests).toEqual(withAlways('lib/__tests__/feature-loader.test.ts'));
+    expect(select(['features/gone/feature/index.ts']).tests).toEqual(
+      withAlways('lib/__tests__/feature-loader.test.ts'),
+    );
     expect(select(['features/gone/other.ts']).tests).toEqual(withAlways());
   });
 
@@ -176,7 +193,9 @@ describe('what a change selects', () => {
 
   it('selects the test a snapshot belongs to, and the tests near a data file nothing imports', () => {
     // Only the owner: the tests beside a snapshot do not read it.
-    expect(select(['lib/__tests__/__snapshots__/math.test.ts.snap']).tests).toEqual(withAlways('lib/__tests__/math.test.ts'));
+    expect(select(['lib/__tests__/__snapshots__/math.test.ts.snap']).tests).toEqual(
+      withAlways('lib/__tests__/math.test.ts'),
+    );
     // The tests near it, and a test that names it without reading it. A reader elsewhere that names another
     // golden.txt (helpers/fixture.ts) does not stop the widening.
     expect(select(['lib/pages/fixtures/golden.txt']).tests).toEqual(
@@ -191,8 +210,13 @@ describe('what a change selects', () => {
       expect(select([data]).tests).toEqual(withAlways());
     // A reader no test reaches observes nothing: the widening stays.
     const unreached = new Map([...sources].filter(([file]) => file !== 'lib/__tests__/reads-data.test.ts'));
-    unreached.set('scripts/reads-far.ts', "import { readFileSync } from 'node:fs';\nconst root = process.cwd();\nexport const far = readFileSync('lib/pages/fixtures/far.json');");
-    expect(select(['lib/pages/fixtures/far.json'], { sources: unreached }).tests).toContain('lib/pages/__tests__/golden.test.ts');
+    unreached.set(
+      'scripts/reads-far.ts',
+      "import { readFileSync } from 'node:fs';\nconst root = process.cwd();\nexport const far = readFileSync('lib/pages/fixtures/far.json');",
+    );
+    expect(select(['lib/pages/fixtures/far.json'], { sources: unreached }).tests).toContain(
+      'lib/pages/__tests__/golden.test.ts',
+    );
   });
 
   it('reads the imports a `/*` or a lone backtick in JSX text would blank, without taking comment prose for code', () => {
@@ -229,10 +253,17 @@ describe('what a change selects', () => {
   });
 
   it('selects a .github/ script by its importers, and a workflow the unit tests do not run under by its readers', () => {
-    expect(select(['.github/scripts/hook.mjs'])).toMatchObject({ mode: 'some', tests: withAlways('lib/__tests__/hook.test.ts') });
+    expect(select(['.github/scripts/hook.mjs'])).toMatchObject({
+      mode: 'some',
+      tests: withAlways('lib/__tests__/hook.test.ts'),
+    });
     expect(select(['.github/workflows/senior-review.yml'])).toMatchObject({ mode: 'some', tests: withAlways() });
     expect(select(['.github/actions/candidate-test/action.yml'])).toMatchObject({ mode: 'some', tests: withAlways() });
-    for (const changed of ['.github/workflows/ci-checks.yml', '.github/workflows/web-ci.yml', '.github/actions/setup-deps/action.yml'])
+    for (const changed of [
+      '.github/workflows/ci-checks.yml',
+      '.github/workflows/web-ci.yml',
+      '.github/actions/setup-deps/action.yml',
+    ])
       expect(select([changed]).mode, changed).toBe('all');
   });
 
@@ -243,7 +274,10 @@ describe('what a change selects', () => {
 
   it('answers none when no test can observe the change', () => {
     const quiet = new Map([...sources].filter(([file]) => !ALWAYS.includes(file)));
-    expect(selectTests({ changed: ['docs/x.md'], sources: quiet, files, aliases, root })).toMatchObject({ mode: 'none', tests: [] });
+    expect(selectTests({ changed: ['docs/x.md'], sources: quiet, files, aliases, root })).toMatchObject({
+      mode: 'none',
+      tests: [],
+    });
   });
 });
 
@@ -261,7 +295,6 @@ describe('the pieces', () => {
     '.github/workflows/web-ci.yml',
     '.github/actions/setup-deps/action.yml',
     '.npmrc',
-    'prisma/schema/user.prisma',
     'testing/router-register.ts',
   ])('%s is global', (file) => expect(isGlobalChange(file)).toBe(true));
 
@@ -274,9 +307,7 @@ describe('the pieces', () => {
     '.github/workflows/deploy.yml',
     '.github/scripts/release-webhook.mjs',
     '.github/actions/candidate-test/action.yml',
-  ])('%s is not global', (file) =>
-    expect(isGlobalChange(file)).toBe(false),
-  );
+  ])('%s is not global', (file) => expect(isGlobalChange(file)).toBe(false));
 
   it('reads every kind of reference', () => {
     const refs = extractReferences(`
@@ -322,7 +353,7 @@ describe('the pieces', () => {
     });
     // Not comments: inside strings, templates (with nested substitutions) and regular expressions.
     for (const code of [
-      "const g = '/two-factor/*'; const h = \"**/*.ts\";",
+      'const g = \'/two-factor/*\'; const h = "**/*.ts";',
       'const t = `a/*${`b${c}//`}*/`;',
       "const r = /\\/*'/g; const s = x.split(/[/*]/);",
       'if (a) { return /\\/\\//.test(b); }',
@@ -343,7 +374,10 @@ describe('the pieces', () => {
 describe('in the workflows', () => {
   const ci = YAML.parse(readFileSync(resolve(root, '.github/workflows/ci-checks.yml'), 'utf8')) as {
     on: { workflow_call: { inputs: Record<string, { default?: unknown }> } };
-    jobs: Record<string, { steps: Array<{ id?: string; name?: string; if?: string; run?: string; env?: Record<string, string> }> }>;
+    jobs: Record<
+      string,
+      { steps: Array<{ id?: string; name?: string; if?: string; run?: string; env?: Record<string, string> }> }
+    >;
   };
 
   it('defaults to the whole suite, and only web-ci on a pull request asks for less', () => {

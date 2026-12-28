@@ -28,8 +28,8 @@ vi.mock('@/lib/game/assist-run.server', () => ({
 vi.mock('@/lib/game/registry', () => ({ validateScore: () => ({ ok: true }) }));
 vi.mock('@/lib/achievements/engine.server', () => ({ grantAchievement: h.grant }));
 vi.mock('@/lib/quests/engine.server', () => ({ recordGamePlay: h.recordGamePlay }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     vegaPlayer: {
       findUnique: async () => h.player,
       update: async ({ data }: { data: Record<string, unknown> }) => {

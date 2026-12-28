@@ -18,7 +18,7 @@ const h = vi.hoisted(() => {
   return {
     rows,
     sql,
-    prisma: {
+    db: {
       $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
         sql.push(strings.join('?'));
         const [, userId, songId, mode, score] = values as [string, string, string, string, number];
@@ -51,8 +51,8 @@ const h = vi.hoisted(() => {
     },
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 
 const SONG = 'mary-had-a-little-lamb';

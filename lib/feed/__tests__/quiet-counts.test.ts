@@ -8,7 +8,7 @@
  *    count without being named (or exempted, with the reason).
  *  - The OG card input carries no counts for a hidden author; the setting endpoint changes only the caller.
  *
- * Prisma is a small stub; nothing here touches a database.
+ * the database is a small stub; nothing here touches a database.
  */
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -134,10 +134,10 @@ vi.mock('@/lib/feed/signals.server', () => ({
 }));
 vi.mock('@/lib/user-display.server', () => ({ invalidateUserDisplay: () => undefined }));
 vi.mock('@/lib/og/post-image.server', () => ({ renderPostOgImage: h.render }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const rows = () => (h.findMany ? h.findMany : () => [postRow(h.hides)]);
   return {
-    prisma: {
+    db: {
       user: { findUnique: async () => ({ id: 'author' }) },
       follow: { findUnique: async () => null, findMany: async () => [] },
       closeFriend: { findMany: async () => [] },
@@ -660,7 +660,7 @@ describe('path ratchet', () => {
       .filter(Boolean)
       .filter((f) => !/__tests__|\.test\.|\.product\.test\./.test(f) && !NOT_POSTS.test(f));
     const known = new Set<string>([...QUIET_COUNT_READ_PATHS, ...Object.keys(EXEMPT)]);
-    const unknown = files.filter((f) => !known.has(f) && !/^lib\/feed\/quiet-counts/.test(f));
+    const unknown = files.filter((f) => !known.has(f) && !/^lib\/(feed\/quiet-counts|db\/schema\/)/.test(f));
     expect(
       unknown,
       'a new reader of post counts must be added to QUIET_COUNT_READ_PATHS (redacting) or EXEMPT (with the reason)',

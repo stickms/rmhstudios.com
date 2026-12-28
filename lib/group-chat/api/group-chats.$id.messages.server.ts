@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { pollGroupMessagesApi, sendGroupMessageApi } from '@/lib/group-chat/group-chat.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findGroupMembership } from '@/lib/chat/chat.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { z } from 'zod';
@@ -45,7 +45,7 @@ export const route = apiRoute('/api/group-chats/$id/messages', {
     if (!membership) return Response.json({ error: 'Not found' }, { status: 404 });
 
     const after = new URL(request.url).searchParams.get('after');
-    const messages = await prisma.chatMessage.findMany({
+    const messages = await db.chatMessage.findMany({
       where: {
         chatId: params.id,
         threadParentId: null,
@@ -57,7 +57,7 @@ export const route = apiRoute('/api/group-chats/$id/messages', {
       select: groupMessageSelect,
     });
 
-    await prisma.chatMember.update({
+    await db.chatMember.update({
       where: { chatId_userId: { chatId: params.id, userId } },
       data: { lastReadAt: new Date() },
     });

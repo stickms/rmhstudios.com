@@ -6,7 +6,7 @@
  * opened settings (a sign-in from a new device, a breach notice, a site
  * announcement) is on; anything promotional is opt-in. A user with no
  * `notification_preference` row reads exactly these values, and the column
- * defaults in `prisma/schema/profile.prisma` match them.
+ * defaults in `lib/db/schema` match them.
  */
 
 export const EMAIL_CATEGORIES = ['security', 'announcements', 'product', 'digest'] as const;

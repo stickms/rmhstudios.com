@@ -3,7 +3,7 @@
  * outside the key's allowlist, with the masked address of the latest one.
  * Never stores a full address.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { maskAddress } from '@/lib/api/ip-allowlist';
 
 export interface KeyRefusalSummary {
@@ -26,7 +26,7 @@ function dayOf(now: Date): string {
  */
 export function recordKeyRefusal(keyId: string, clientIp: string, now: Date = new Date()): void {
   const lastPrefix = maskAddress(clientIp);
-  prisma.apiKeyRefusalDaily
+  db.apiKeyRefusalDaily
     .upsert({
       where: {
         keyId_day: {
@@ -65,7 +65,7 @@ export async function getKeyRefusalSummaries(
   const out = new Map<string, KeyRefusalSummary>();
   if (keyIds.length === 0) return out;
   const since = dayOf(new Date(now.getTime() - (REFUSAL_WINDOW_DAYS - 1) * 86_400_000));
-  const rows = await prisma.apiKeyRefusalDaily.findMany({
+  const rows = await db.apiKeyRefusalDaily.findMany({
     where: {
       keyId: {
         in: [...keyIds],

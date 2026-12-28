@@ -10,7 +10,7 @@ import type { Server, Socket } from 'socket.io';
 import { nanoid } from '@/lib/toolbox/ids';
 import { config } from './config';
 import { logger } from './logger';
-import { getPrismaClient } from './prisma-client';
+import { getDb } from './db-client';
 import { validated } from './schemas';
 import { C2S, S2C } from '../../lib/rmhtube/events';
 import {
@@ -272,10 +272,10 @@ export class MediaQueue {
 
     const notFound = () => socket.emit(S2C.ERROR, { code: 'PLAYLIST_NOT_FOUND', message: 'Playlist not found.' });
 
-    const prisma = getPrismaClient();
+    const db = getDb();
     let playlist;
     try {
-      playlist = await prisma.playlist.findFirst({
+      playlist = await db.playlist.findFirst({
         where: {
           id: payload.playlistId,
           kind: 'video',
@@ -295,7 +295,7 @@ export class MediaQueue {
       // A collaborator's view of an owner who has since blocked them (or the
       // reverse) is a playlist that does not exist, same as a stranger's.
       if (playlist && playlist.userId !== userId) {
-        const block = await prisma.userBlock.findFirst({
+        const block = await db.userBlock.findFirst({
           where: {
             OR: [
               { blockerId: playlist.userId, blockedId: userId },
@@ -850,8 +850,8 @@ export class MediaQueue {
   // ─── Database Persistence ────────────────────────────────────
 
   private async persistQueueItem(roomId: string, item: QueueItem): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeQueueItem.create({
+    const db = getDb();
+    await db.rmhTubeQueueItem.create({
       data: {
         id: item.id,
         roomId,
@@ -869,7 +869,7 @@ export class MediaQueue {
 
   /** The whole batch in one statement; position order is the array order. */
   private async persistQueueItems(roomId: string, items: QueueItem[]): Promise<void> {
-    await getPrismaClient().rmhTubeQueueItem.createMany({
+    await getDb().rmhTubeQueueItem.createMany({
       data: items.map((item) => ({
         id: item.id,
         roomId,
@@ -886,8 +886,8 @@ export class MediaQueue {
   }
 
   private async persistQueueMeta(item: QueueItem): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeQueueItem
+    const db = getDb();
+    await db.rmhTubeQueueItem
       .update({
         where: {
           id: item.id,
@@ -903,8 +903,8 @@ export class MediaQueue {
   }
 
   private async persistQueueRemove(itemId: string): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeQueueItem
+    const db = getDb();
+    await db.rmhTubeQueueItem
       .delete({
         where: {
           id: itemId,
@@ -916,8 +916,8 @@ export class MediaQueue {
   }
 
   private async persistQueuePlayed(itemId: string): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.rmhTubeQueueItem
+    const db = getDb();
+    await db.rmhTubeQueueItem
       .update({
         where: {
           id: itemId,
@@ -933,12 +933,12 @@ export class MediaQueue {
 
   private async persistQueuePositions(queue: QueueItem[]): Promise<void> {
     if (queue.length === 0) return;
-    const prisma = getPrismaClient();
+    const db = getDb();
     // perf: one UPDATE ... FROM unnest statement instead of a transaction of N
     // single-row updates. `IS DISTINCT FROM` leaves already-correct rows
     // untouched (no write, no new row version). Still awaited by callers, so
     // order is durable as soon as the promise resolves.
-    await prisma.$executeRaw`UPDATE "rmhtube_queue_item" AS q SET "position" = v.pos
+    await db.$executeRaw`UPDATE "rmhtube_queue_item" AS q SET "position" = v.pos
       FROM unnest(${queue.map((q) => q.id)}::text[], ${queue.map((q) => q.position)}::int[]) AS v(id, pos)
       WHERE q."id" = v.id AND q."position" IS DISTINCT FROM v.pos`;
   }

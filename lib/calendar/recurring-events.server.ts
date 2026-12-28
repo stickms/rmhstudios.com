@@ -12,7 +12,7 @@
  * (status `no` sits one out).
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { getRole } from '@/lib/communities/access.server';
 import { isValidTimeZone } from './tz';
@@ -57,14 +57,14 @@ export function seriesFromRow(row: SeriesRow): RecurringSeries | null {
   return seriesOf(row);
 }
 
-/** Prisma `where` for the standing "every time" answers of some events. */
+/** The database `where` for the standing "every time" answers of some events. */
 const standingWhere = (eventId: string | { in: string[] }) => ({
   eventId,
   occurrenceAt: WHOLE_EVENT,
   everyTime: true,
 });
 
-/** Prisma `where` fragment: a repeating event that has not ended. */
+/** The database `where` fragment: a repeating event that has not ended. */
 export function activeSeriesWhere(now: Date) {
   return {
     recurrence: { not: null },
@@ -108,7 +108,7 @@ export async function checkRecurrence(
       if (roles.some((r) => !r))
         return { ok: false, error: 'Every rotating host must be a community member' };
     } else {
-      const found = await prisma.user.count({ where: { id: { in: rotation } } });
+      const found = await db.user.count({ where: { id: { in: rotation } } });
       if (found !== rotation.length)
         return { ok: false, error: 'Unknown member in the host rotation' };
     }
@@ -217,12 +217,12 @@ export async function decorateRecurring(
   const ids = planned.map((p) => p.row.id);
   const [standing, occurrenceRows] = ids.length
     ? await Promise.all([
-        prisma.rsvp.findMany({
+        db.rsvp.findMany({
           where: standingWhere({ in: ids }),
           select: { eventId: true, userId: true, status: true },
           take: 4000,
         }),
-        prisma.rsvp.findMany({
+        db.rsvp.findMany({
           where: {
             eventId: { in: ids },
             occurrenceAt: { in: planned.map((p) => p.at) },
@@ -314,7 +314,7 @@ function durationOf(row: SeriesRow): number {
 
 /** Event ids the member has a one-off RSVP for in the future (the "mine" list needs them). */
 export async function upcomingOccurrenceEventIds(userId: string, now: Date): Promise<string[]> {
-  const rows = await prisma.rsvp.findMany({
+  const rows = await db.rsvp.findMany({
     where: { userId, occurrenceAt: { gte: now }, status: { not: 'no' } },
     select: { eventId: true },
     distinct: ['eventId'],
@@ -367,12 +367,12 @@ export async function summarizeOccurrence(
   userId: string,
 ): Promise<RsvpResult & { occurrenceAt: string; viewerEveryTime: boolean }> {
   const [standing, occurrence] = await Promise.all([
-    prisma.rsvp.findMany({
+    db.rsvp.findMany({
       where: standingWhere(eventId),
       select: { userId: true, status: true },
       take: 4000,
     }),
-    prisma.rsvp.findMany({
+    db.rsvp.findMany({
       where: { eventId, occurrenceAt: at },
       select: { userId: true, status: true },
       take: 4000,
@@ -405,7 +405,7 @@ export async function rsvpRecurring(
   const now = new Date();
   const { at, effectiveAt } = await resolveOccurrence(row, opts.occurrenceAt, now);
 
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     // Serialise per event so the capacity check cannot be raced.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'event-rsvp:' + row.id}))`;
     // A skip that committed between the read above and this lock refuses the answer too (s06-10).
@@ -469,25 +469,25 @@ export async function unrsvpRecurring(
   const now = new Date();
   const { at, effectiveAt } = await resolveOccurrence(row, occurrenceAt, now, { allowSkipped: true });
   if (scope === 'all') {
-    await prisma.$transaction([
-      prisma.rsvp.deleteMany({ where: { eventId: row.id, userId, occurrenceAt: WHOLE_EVENT } }),
-      prisma.rsvp.deleteMany({
+    await db.$transaction([
+      db.rsvp.deleteMany({ where: { eventId: row.id, userId, occurrenceAt: WHOLE_EVENT } }),
+      db.rsvp.deleteMany({
         where: { eventId: row.id, userId, occurrenceAt: { gte: now } },
       }),
     ]);
   } else {
-    const standing = await prisma.rsvp.findFirst({
+    const standing = await db.rsvp.findFirst({
       where: { ...standingWhere(row.id), userId },
       select: { id: true },
     });
     if (standing) {
-      await prisma.rsvp.upsert({
+      await db.rsvp.upsert({
         where: { eventId_userId_occurrenceAt: { eventId: row.id, userId, occurrenceAt: at } },
         create: { eventId: row.id, userId, occurrenceAt: at, status: 'no' },
         update: { status: 'no' },
       });
     } else {
-      await prisma.rsvp.deleteMany({
+      await db.rsvp.deleteMany({
         where: { eventId: row.id, userId, occurrenceAt: at },
       });
     }

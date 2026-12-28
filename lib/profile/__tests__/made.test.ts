@@ -37,8 +37,8 @@ function table(name: string) {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: vi.fn(
         async (args: { where: { id: string } }) => db.tables.user?.find((u) => u.id === args.where.id) ?? null,

@@ -12,8 +12,8 @@
  * search page can never disagree about who matches.
  */
 
-import { Prisma } from '@prisma/client';
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db, dbRead } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect, type ResolvedUser } from '@/lib/user-display';
 import { fuzzyAny, fuzzyTerms, norm, sqlRank, type FuzzyTerms } from './db.server';
 import { confidenceOf, scoreRecord, withPopularity, MATCH_FLOOR } from './score';
@@ -77,15 +77,15 @@ export async function searchPeopleScored(
   const floor = opts.floor ?? MATCH_FLOOR;
 
   const nameCols = [
-    Prisma.sql`u."name"`,
-    Prisma.sql`u."username"`,
-    Prisma.sql`u."handle"`,
-    Prisma.sql`p."displayName"`,
+    Db.sql`u."name"`,
+    Db.sql`u."username"`,
+    Db.sql`u."handle"`,
+    Db.sql`p."displayName"`,
   ];
   const rank = sqlRank(nameCols, terms);
   const excludeClause = opts.excludeUserId
-    ? Prisma.sql`AND u.id <> ${opts.excludeUserId}`
-    : Prisma.empty;
+    ? Db.sql`AND u.id <> ${opts.excludeUserId}`
+    : Db.empty;
 
   // The recall predicate (bio joins the net but not the ranking expression - a
   // bio mention shouldn't pull someone to the top of the candidate pool ahead
@@ -96,13 +96,13 @@ export async function searchPeopleScored(
   // The row set is exactly the same either way; only the plan differs.
   const userRecall = (a: string) =>
     fuzzyAny(
-      ['name', 'username', 'handle'].map((c) => Prisma.raw(`${a}."${c}"`)),
+      ['name', 'username', 'handle'].map((c) => Db.raw(`${a}."${c}"`)),
       terms,
       { perToken: true },
     );
   const profileRecall = (a: string) =>
     fuzzyAny(
-      ['displayName', 'bio'].map((c) => Prisma.raw(`${a}."${c}"`)),
+      ['displayName', 'bio'].map((c) => Db.raw(`${a}."${c}"`)),
       terms,
       { perToken: true },
     );
@@ -119,15 +119,15 @@ export async function searchPeopleScored(
       ? terms.tokens.filter((t) => t.t.length >= 3).map((t) => t.contains)
       : []),
   ];
-  const likeAny = Prisma.join(
+  const likeAny = Db.join(
     patterns.flatMap((pat) =>
       ['username', 'handle', 'name'].map(
-        (c) => Prisma.sql`${norm(Prisma.raw(`x."${c}"`))} LIKE ${pat}`,
+        (c) => Db.sql`${norm(Db.raw(`x."${c}"`))} LIKE ${pat}`,
       ),
     ),
     ' OR ',
   );
-  const probeRows = await prismaRead.$queryRaw<{ n: number }[]>(Prisma.sql`
+  const probeRows = await dbRead.$queryRaw<{ n: number }[]>(Db.sql`
     SELECT count(*)::int AS n FROM (
       SELECT 1 FROM "user" x
       WHERE ${likeAny}
@@ -141,18 +141,18 @@ export async function searchPeopleScored(
       // inline, the planner re-evaluates rmh_search_norm (an unaccent dictionary
       // lookup) in every predicate and again in the rank - ~25 times a row.
       // OFFSET 0 keeps the planner from inlining the fold back into them.
-      await prismaRead.$queryRaw<CandidateRow[]>(Prisma.sql`
+      await dbRead.$queryRaw<CandidateRow[]>(Db.sql`
         SELECT s.id, s."name", s."username", s."handle",
                s.display_name, s.bio, s.follower_count
         FROM (
           SELECT u.id, u."name", u."username", u."handle",
                  p."displayName" AS display_name, p."bio" AS bio,
                  u."followerCount" AS follower_count,
-                 ${norm(Prisma.sql`u."name"`)} AS n_name,
-                 ${norm(Prisma.sql`u."username"`)} AS n_username,
-                 ${norm(Prisma.sql`u."handle"`)} AS n_handle,
-                 ${norm(Prisma.sql`p."displayName"`)} AS n_display,
-                 ${norm(Prisma.sql`p."bio"`)} AS n_bio
+                 ${norm(Db.sql`u."name"`)} AS n_name,
+                 ${norm(Db.sql`u."username"`)} AS n_username,
+                 ${norm(Db.sql`u."handle"`)} AS n_handle,
+                 ${norm(Db.sql`p."displayName"`)} AS n_display,
+                 ${norm(Db.sql`p."bio"`)} AS n_bio
           FROM "user" u
           LEFT JOIN "user_profile" p ON p."userId" = u.id
           WHERE true ${excludeClause}
@@ -160,19 +160,19 @@ export async function searchPeopleScored(
         ) s
         WHERE ${fuzzyAny(
           ['n_name', 'n_username', 'n_handle', 'n_display', 'n_bio'].map((c) =>
-            Prisma.raw(`s.${c}`),
+            Db.raw(`s.${c}`),
           ),
           terms,
           { perToken: true, normalized: true },
         )}
         ORDER BY ${sqlRank(
-          ['n_name', 'n_username', 'n_handle', 'n_display'].map((c) => Prisma.raw(`s.${c}`)),
+          ['n_name', 'n_username', 'n_handle', 'n_display'].map((c) => Db.raw(`s.${c}`)),
           terms,
           { normalized: true },
         )} DESC, s.follower_count DESC
         LIMIT ${CANDIDATE_POOL}
       `)
-    : await prismaRead.$queryRaw<CandidateRow[]>(Prisma.sql`
+    : await dbRead.$queryRaw<CandidateRow[]>(Db.sql`
         SELECT u.id,
                u."name",
                u."username",
@@ -211,12 +211,12 @@ export async function searchPeopleScored(
 
   if (scored.length === 0) return [];
 
-  // Hydrate through Prisma so results carry the same shape (profile overrides,
+  // Hydrate through the database so results carry the same shape (profile overrides,
   // equipped cosmetics) as every other surface that renders a user. Read from the
   // PRIMARY: the candidate scan is lag-tolerant, but a user deleted a moment ago
   // must not be listed from a lagging replica, and a user missing here is dropped.
   const ids = scored.map((s) => s.row.id);
-  const hydrated = await prisma.user.findMany({
+  const hydrated = await db.user.findMany({
     // An account in its deletion grace period is hidden at once, so it is not listed.
     where: { id: { in: ids }, deletionScheduledAt: null },
     select: userDisplaySelect,

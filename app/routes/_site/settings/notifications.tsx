@@ -18,7 +18,7 @@ import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/notifications')({
   head: () => ({
-    meta: [{ title: 'Notifications | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Notifications | RMH Studios' }, { name: 'description', content: 'Choose what RMH Studios tells you about, in your inbox or by push, and set keyword alerts.' }, { name: 'robots', content: 'noindex' }],
   }),
   loader: async ({ context }) => {
     await Promise.all([

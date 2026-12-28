@@ -3,7 +3,7 @@
  * that link each other are "mutual". Private communities never appear in a
  * rail (their existence is not secret, their relationships are).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { discoverableCommunityWhere } from '@/lib/communities/discovery';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
@@ -26,7 +26,7 @@ export async function getSisters(communityId: string): Promise<SisterDTO[]> {
     key(communityId),
     TTL_MS,
     async () => {
-      const links = await prisma.communitySister.findMany({
+      const links = await db.communitySister.findMany({
         where: { communityId, related: discoverableCommunityWhere({ isPrivate: false }) },
         orderBy: { position: 'asc' },
         take: SISTERS_MAX,
@@ -45,7 +45,7 @@ export async function getSisters(communityId: string): Promise<SisterDTO[]> {
       });
       const ids = links.map((l) => l.related.id);
       const back = ids.length
-        ? await prisma.communitySister.findMany({
+        ? await db.communitySister.findMany({
             where: { communityId: { in: ids }, relatedCommunityId: communityId },
             select: { communityId: true },
           })
@@ -76,7 +76,7 @@ export async function setSisters(
     throw new SisterError(`Link at most ${SISTERS_MAX} communities`, 400);
   }
   const targets = unique.length
-    ? await prisma.community.findMany({
+    ? await db.community.findMany({
         where: { slug: { in: unique } },
         select: { id: true, slug: true, isPrivate: true },
       })
@@ -89,7 +89,7 @@ export async function setSisters(
     throw new SisterError("Private communities can't be linked", 400);
   }
   const bySlug = new Map(targets.map((t) => [t.slug, t.id]));
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await tx.communitySister.deleteMany({ where: { communityId } });
     await tx.communitySister.createMany({
       data: unique.map((slug, i) => ({

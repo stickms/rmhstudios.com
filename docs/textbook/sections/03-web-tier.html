@@ -381,7 +381,7 @@ plugins: [
   nitro({
     // externalize from Nitro's Rolldown server bundle, then trace into
     // .output/node_modules for runtime resolution
-    traceDeps: [&quot;@prisma/client&quot;, &quot;.prisma&quot;, &quot;@resvg/resvg-js&quot;, &quot;satori&quot;, &quot;esbuild&quot;],
+    traceDeps: [&quot;@prisma/client&quot;, &quot;.prisma&quot;, &quot;takumi-js&quot;, &quot;esbuild&quot;],
     rollupConfig: { external: heavyExternals.map(/* three, monaco, pixi, ... */) },
   }),
 ],</code></pre>

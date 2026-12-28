@@ -11,7 +11,7 @@
  * database and storage half.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listObjects } from '@/lib/storage/s3.server';
 import {
   looksBroken,
@@ -74,9 +74,9 @@ export async function recordNoteStats(input: {
 
   const chartId = input.chartId;
   const chartHash = input.chartHash;
-  await prisma.$transaction(
+  await db.$transaction(
     [...byMs.entries()].map(([noteMs, counts]) =>
-      prisma.sliceNoteStat.upsert({
+      db.sliceNoteStat.upsert({
         where: { chartId_chartHash_noteMs: { chartId, chartHash, noteMs } },
         create: { chartId, chartHash, noteMs, attempts: counts.attempts, misses: counts.misses },
         update: {
@@ -96,7 +96,7 @@ export async function chartHeatmap(
   durationSec: number,
   buckets = 64,
 ): Promise<HeatmapBucket[]> {
-  const rows = await prisma.sliceNoteStat.findMany({
+  const rows = await db.sliceNoteStat.findMany({
     where: { chartId, chartHash },
     orderBy: { noteMs: 'asc' },
     select: { noteMs: true, attempts: true, misses: true },
@@ -125,7 +125,7 @@ export async function chartMisses(
   durationSec: number,
   buckets = 64,
 ): Promise<ChartMisses> {
-  const rows = await prisma.sliceNoteStat.findMany({
+  const rows = await db.sliceNoteStat.findMany({
     where: { chartId, chartHash },
     orderBy: { noteMs: 'asc' },
     select: { noteMs: true, attempts: true, misses: true },
@@ -162,7 +162,7 @@ export interface ChartAudit extends BrokenVerdict {
  * two-hump shape this is looking for.
  */
 export async function auditChart(chartId: string): Promise<ChartAudit | null> {
-  const chart = await prisma.chart.findUnique({
+  const chart = await db.chart.findUnique({
     where: { id: chartId },
     select: {
       id: true,
@@ -174,7 +174,7 @@ export async function auditChart(chartId: string): Promise<ChartAudit | null> {
   if (!chart) return null;
 
   const [runs, stats] = await Promise.all([
-    prisma.sliceRun.findMany({
+    db.sliceRun.findMany({
       where: { chartId },
       // Bounded. A popular chart has tens of thousands of runs and the
       // distribution's shape is settled long before that; the most recent
@@ -183,7 +183,7 @@ export async function auditChart(chartId: string): Promise<ChartAudit | null> {
       take: 500,
       select: { accuracy: true, cleared: true },
     }),
-    prisma.sliceNoteStat.findMany({
+    db.sliceNoteStat.findMany({
       where: { chartId, chartHash: chart.chartHash },
       select: { noteMs: true, attempts: true, misses: true },
     }),
@@ -210,7 +210,7 @@ export async function auditChart(chartId: string): Promise<ChartAudit | null> {
  * onto its results.
  */
 export async function auditLibrary(limit = 40): Promise<ChartAudit[]> {
-  const charts = await prisma.chart.findMany({
+  const charts = await db.chart.findMany({
     where: { status: { in: ['public', 'ranked'] } },
     orderBy: { updatedAt: 'desc' },
     take: limit,
@@ -250,20 +250,20 @@ export async function contentDashboard(days = 30): Promise<ContentDashboard> {
 
   const [sizeAgg, unmeasured, byUploader, staleCharts, songs, charts, runs, recent] =
     await Promise.all([
-      prisma.song.aggregate({ _sum: { fileSizeBytes: true } }),
-      prisma.song.count({ where: { fileSizeBytes: null } }),
-      prisma.song.groupBy({
+      db.song.aggregate({ _sum: { fileSizeBytes: true } }),
+      db.song.count({ where: { fileSizeBytes: null } }),
+      db.song.groupBy({
         by: ['uploadedBy'],
         _count: { _all: true },
         _sum: { fileSizeBytes: true },
         orderBy: { _sum: { fileSizeBytes: 'desc' } },
         take: 20,
       }),
-      prisma.chart.count({ where: { generatorVersion: { lt: BEATMAP_VERSION } } }),
-      prisma.song.count(),
-      prisma.chart.count(),
-      prisma.sliceRun.count(),
-      prisma.song.findMany({
+      db.chart.count({ where: { generatorVersion: { lt: BEATMAP_VERSION } } }),
+      db.song.count(),
+      db.chart.count(),
+      db.sliceRun.count(),
+      db.song.findMany({
         where: { createdAt: { gte: since } },
         select: { createdAt: true },
       }),
@@ -322,7 +322,7 @@ export async function contentDashboard(days = 30): Promise<ContentDashboard> {
 export async function orphanedObjects(): Promise<string[]> {
   const [keys, rows] = await Promise.all([
     listObjects(SONG_AUDIO_PREFIX),
-    prisma.song.findMany({ select: { audioUrl: true } }),
+    db.song.findMany({ select: { audioUrl: true } }),
   ]);
   const known = new Set(rows.map((row) => row.audioUrl));
   return keys.filter((key) => !known.has(key));

@@ -4,7 +4,7 @@
  *  - Random tokens must not turn into an unbounded stream of invalid calls to Discord (an IP ban for the VPS).
  *  - POST /api/discord/embed needs a verified token for every action, race results included, and the bot posts
  *    only into the channel of the Activity instance the caller is in, with player text rendered inert.
- * Drives the real handlers with Discord and Prisma stubbed.
+ * Drives the real handlers with Discord and the database stubbed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
@@ -20,7 +20,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => null) } } }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const model = {
     findFirst: h.findFirst,
     findUnique: h.findUnique,
@@ -31,7 +31,7 @@ vi.mock('@/lib/prisma.server', () => {
     create: h.create,
   };
   return {
-    prisma: {
+    db: {
       account: model,
       dailyPuzzleScore: model,
       discordDailyProgress: model,
@@ -68,7 +68,10 @@ function discord(url: string, init?: RequestInit): Response {
     return Response.json({ id: '555555555555555555', username: 'sam' });
   }
   if (url.includes('/activity-instances/inst-real')) {
-    return Response.json({ users: ['555555555555555555'], location: { channel_id: '111111111111111111', guild_id: '222222222222222222' } });
+    return Response.json({
+      users: ['555555555555555555'],
+      location: { channel_id: '111111111111111111', guild_id: '222222222222222222' },
+    });
   }
   if (url.includes('/activity-instances/')) return Response.json({ message: 'Unknown' }, { status: 404 });
   if (url.includes('/channels/')) return Response.json({ id: 'm-1' });

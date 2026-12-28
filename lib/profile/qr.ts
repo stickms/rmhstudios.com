@@ -53,7 +53,7 @@ export function qrSvg(text: string, margin = 0): string {
   );
 }
 
-/** `data:` URI form of {@link qrSvg}, for an `<img>` in a satori tree. */
+/** `data:` URI form of {@link qrSvg}, for an `<img>` in a Takumi tree. */
 export function qrSvgDataUri(text: string, margin = 0): string {
   return `data:image/svg+xml;base64,${Buffer.from(qrSvg(text, margin)).toString('base64')}`;
 }

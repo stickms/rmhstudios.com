@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { unreadCountApi } from '@/lib/messages/messages-sidebar.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dmsOf } from '@/lib/chat/chat.server';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
 import { redisEnabled, redisGetJSON, redisSetJSON } from '@/lib/redis.server';
@@ -14,7 +14,7 @@ const DM_UNREAD_TTL_MS = 60_000;
  * instead of fetching every conversation id and shipping it back in an IN(...)
  * list. */
 function countUnreadFromDb(userId: string): Promise<number> {
-  return prisma.chatMessage.count({
+  return db.chatMessage.count({
     where: {
       senderId: { not: userId },
       read: false,

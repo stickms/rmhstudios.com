@@ -21,7 +21,7 @@ const h = vi.hoisted(() => ({
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const messageRow = () => ({
     id: 'm1',
     senderId: 'u1',
@@ -91,7 +91,7 @@ vi.mock('@/lib/prisma.server', async () => {
       }
     },
   };
-  return { prisma: (await import('@/lib/db/query-shape')).shapeChecked(client) };
+  return { db: (await import('@/lib/db/query-shape')).shapeChecked(client) };
 });
 vi.mock('@/lib/chat/chat.server', () => ({
   findDmFor: vi.fn(async () => ({ id: 'chat1', participantOneId: 'u1', participantTwoId: 'u2', request: null })),

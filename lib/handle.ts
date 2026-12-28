@@ -64,7 +64,7 @@ export const RESERVED_HANDLES: ReadonlySet<string> = new Set([
 /**
  * Common Latin-1 accents folded to ASCII so "José" derives `jose` rather than
  * `jos_`. Kept deliberately small — the SQL backfill in
- * `prisma/migrations/*_backfill_user_handles` mirrors this same table.
+ * `drizzle/*_backfill_user_handles` mirrors this same table.
  */
 const ACCENTS = 'àáâãäåèéêëìíîïòóôõöùúûüýÿñçß';
 const ASCII_FOLD = 'aaaaaaeeeeiiiiooooouuuuyyncs';

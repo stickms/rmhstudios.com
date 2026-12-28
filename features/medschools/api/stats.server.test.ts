@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../scrape/test-support';
+import { createFakeDb } from '../scrape/test-support';
 import { putStatsBody } from './stats-schemas';
 
-const fake = vi.hoisted(() => ({ current: null as null | { prisma: unknown } }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return fake.current?.prisma;
+const fake = vi.hoisted(() => ({ current: null as null | { db: unknown } }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return fake.current?.db;
   },
 }));
 
 import { clearStats, getStats, putStats, skipOnboarding, statsForBuilder } from './stats.server';
 
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 beforeEach(() => {
-  f = createFakePrisma();
+  f = createFakeDb();
   fake.current = f;
 });
 

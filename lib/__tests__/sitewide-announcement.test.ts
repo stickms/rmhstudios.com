@@ -11,8 +11,8 @@ const db = vi.hoisted(() => ({
   userFind: vi.fn(),
   cached: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     blogPost: {
       findUnique: db.blogFind,
       updateMany: db.blogMany,
@@ -40,11 +40,6 @@ vi.mock('@/lib/feed-sse', () => ({
 vi.mock('@/lib/cached.server', () => ({
   cached: db.cached,
   invalidateCached: vi.fn(),
-}));
-vi.mock('@prisma/client', () => ({
-  Prisma: {
-    PrismaClientKnownRequestError: class extends Error {},
-  },
 }));
 
 import { applyAnnouncementFields, getCurrentAnnouncement } from '../sitewide-announcement.server';

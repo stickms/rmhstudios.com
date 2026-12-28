@@ -1,7 +1,7 @@
 /**
  * Quiet counts (sprint 04 #14) on the timeline: both surfaces return `null` counts for another viewer's post whose
  * author hides them, the author still gets their own numbers, and the For-You ranking still sees the real ones
- * (redaction is the last step). The Prisma double evaluates the `where` fragments the timeline builds, as in
+ * (redaction is the last step). The database double evaluates the `where` fragments the timeline builds, as in
  * timeline-audience.test.ts.
  */
 
@@ -49,11 +49,11 @@ function fakeFindMany(rows: () => Row[]) {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
-vi.mock('../../prisma.server', () => ({
-  prisma: db,
+vi.mock('../../db.server', () => ({
+  db,
 }));
 vi.mock('../../social/follow-graph.server', () => ({
   getFollowingIds: vi.fn(async () => store.following),

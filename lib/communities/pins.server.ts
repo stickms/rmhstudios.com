@@ -11,8 +11,8 @@
  * `lib/communities/__tests__/pins-feed.test.ts` holds that a pinned row goes through that mapper and nowhere else.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { PIN_LIMIT, PIN_LIMIT_MESSAGE, type PinErrorCode } from '@/lib/communities/pins';
@@ -45,7 +45,7 @@ interface PinRow {
 
 /** The community's pin rows, in the moderators' order. One indexed query on `(communityId, position)`. */
 export async function readPinRows(communityId: string): Promise<PinRow[]> {
-  const rows = await prisma.communityPinnedPost.findMany({
+  const rows = await db.communityPinnedPost.findMany({
     where: { communityId, ...LIVE },
     orderBy: { position: 'asc' },
     select: { postId: true, position: true },
@@ -66,7 +66,7 @@ export async function loadPinnedItems(args: {
   rows: readonly PinRow[];
 }): Promise<FeedItem[]> {
   if (args.rows.length === 0) return [];
-  const posts = await prisma.rMHark.findMany({
+  const posts = await db.rMHark.findMany({
     where: {
       id: { in: args.rows.map((r) => r.postId) },
       communityId: args.communityId,
@@ -117,7 +117,7 @@ export async function getCommunityPins(args: {
 /** Which of these posts are pinned, for the developer API's `pinned` field. One indexed query on the page's ids. */
 export async function pinnedAmong(communityId: string, postIds: readonly string[]): Promise<Set<string>> {
   if (postIds.length === 0) return new Set();
-  const rows = await prisma.communityPinnedPost.findMany({
+  const rows = await db.communityPinnedPost.findMany({
     where: { communityId, postId: { in: [...postIds] }, ...LIVE },
     select: { postId: true },
   });
@@ -125,7 +125,7 @@ export async function pinnedAmong(communityId: string, postIds: readonly string[
 }
 
 /** Close the gaps after a removal so positions stay 0..n-1. Runs inside the caller's transaction (and its lock). */
-async function repack(tx: Prisma.TransactionClient, communityId: string): Promise<string[]> {
+async function repack(tx: Db.Tx, communityId: string): Promise<string[]> {
   const rows = await tx.communityPinnedPost.findMany({
     where: { communityId, ...LIVE },
     orderBy: { position: 'asc' },
@@ -157,7 +157,7 @@ export async function pinPost(args: {
   postId: string;
   actorId: string;
 }): Promise<PinResult> {
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     await lockKey(tx, `community-pins:${args.communityId}`);
     // A comment is not an RMHark, a thread follow-up has a `threadRootId`, a held or removed post has `deletedAt`,
     // and a post whose own audience is narrower than the community would show a different thing to each reader.
@@ -217,7 +217,7 @@ async function notifyAuthor(args: {
   communitySlug: string;
 }): Promise<void> {
   try {
-    const before = await prisma.notification.findFirst({
+    const before = await db.notification.findFirst({
       where: { userId: args.authorId, type: 'SYSTEM', entityType: PIN_NOTICE_ENTITY, entityId: args.postId },
       select: { id: true },
     });
@@ -237,7 +237,7 @@ async function notifyAuthor(args: {
 
 /** Unpin. Silent for the author. Not pinned is a no-op. Later pins move up a place. */
 export async function unpinPost(args: { communityId: string; postId: string; actorId: string }): Promise<PinResult> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `community-pins:${args.communityId}`);
     const row = await tx.communityPinnedPost.findUnique({
       where: { communityId_postId: { communityId: args.communityId, postId: args.postId } },
@@ -273,7 +273,7 @@ export async function reorderPins(args: {
   postIds: readonly string[];
   actorId: string;
 }): Promise<PinResult> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `community-pins:${args.communityId}`);
     const rows = await tx.communityPinnedPost.findMany({
       where: { communityId: args.communityId, ...LIVE },

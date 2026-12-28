@@ -7,7 +7,7 @@
  * that must grant several items atomically at a price the catalog does not list.
  */
 import { createHash } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { debitCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import { getShopItem } from '@/lib/shop/catalog';
 import {
@@ -47,11 +47,11 @@ export async function getDailyShop(
   let coins = 0;
   if (userId) {
     const [inv, profile] = await Promise.all([
-      prisma.userInventory.findMany({
+      db.userInventory.findMany({
         where: { userId, itemId: { in: ids } },
         select: { itemId: true },
       }),
-      prisma.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
+      db.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
     ]);
     owned = new Set(inv.map((i) => i.itemId));
     coins = Number(profile?.coins ?? 0);
@@ -118,7 +118,7 @@ export async function purchaseBundle(
   if (!check.ok) throw new BundleError('INVALID_BUNDLE');
 
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const have = await tx.userInventory.count({ where: { userId, itemId: { in: itemIds } } });
       if (have > 0) throw new BundleError('ALREADY_OWNED');
 
@@ -147,7 +147,7 @@ export async function purchaseBundle(
     throw err;
   }
 
-  const profile = await prisma.userProfile.findUnique({
+  const profile = await db.userProfile.findUnique({
     where: { userId },
     select: { coins: true },
   });

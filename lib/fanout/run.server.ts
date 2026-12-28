@@ -12,7 +12,7 @@
  * `reclaimStalledFanouts` runs every minute (`./queue.server`): it re-queues runs whose lease expired and stops a run
  * that keeps dying after {@link MAX_RECLAIMS} reclaims. Logs carry the kind and the subject id, never a member.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { NO_WORKER_ERROR, failedForNoWorker, reclaimDecision } from '@/lib/jobs/lease';
 import { MAX_RECLAIMS, leaseCutoff, toldIds, withoutTold, type FanoutKind } from '@/lib/fanout/run';
 
@@ -66,7 +66,7 @@ const RUN_SELECT = {
 /** Create the run (this runner holds its lease) or take over a RUNNING one whose lease expired. Null when it is held or finished. */
 async function acquire(spec: FanoutSpec, now: Date) {
   const beat = new Date();
-  const created = await prisma.fanoutRun.createMany({
+  const created = await db.fanoutRun.createMany({
     data: [
       {
         kind: spec.kind,
@@ -81,7 +81,7 @@ async function acquire(spec: FanoutSpec, now: Date) {
   });
   let resumed = false;
   if (created.count !== 1) {
-    const claimed = await prisma.fanoutRun.updateMany({
+    const claimed = await db.fanoutRun.updateMany({
       where: {
         kind: spec.kind,
         subjectId: spec.subjectId,
@@ -98,7 +98,7 @@ async function acquire(spec: FanoutSpec, now: Date) {
     if (claimed.count !== 1) return null;
     resumed = true;
   }
-  const run = await prisma.fanoutRun.findUnique({
+  const run = await db.fanoutRun.findUnique({
     where: {
       kind_subjectId: {
         kind: spec.kind,
@@ -119,7 +119,7 @@ async function acquire(spec: FanoutSpec, now: Date) {
 /** Members of `ids` who already have a notification of this delivery created since the run began. */
 async function alreadyTold(spec: FanoutSpec, ids: string[], since: Date): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const rows = await prisma.notification.findMany({
+  const rows = await db.notification.findMany({
     where: {
       userId: {
         in: ids,
@@ -177,7 +177,7 @@ export async function runFanout(spec: FanoutSpec, now: Date = new Date()): Promi
 
       const beat = new Date();
       const nextCursor = batch.lastId ?? cursor;
-      const progress = await prisma.fanoutRun.updateMany({
+      const progress = await db.fanoutRun.updateMany({
         where: {
           id: got.run.id,
           status: 'RUNNING',
@@ -206,7 +206,7 @@ export async function runFanout(spec: FanoutSpec, now: Date = new Date()): Promi
       totals.collapsed += collapse.length;
       if (batch.done) break;
     }
-    await prisma.fanoutRun.updateMany({
+    await db.fanoutRun.updateMany({
       where: {
         id: got.run.id,
         status: 'RUNNING',
@@ -224,7 +224,7 @@ export async function runFanout(spec: FanoutSpec, now: Date = new Date()): Promi
       error instanceof Error ? error.message : 'unknown error',
     );
     // Give the lease back (compare-and-set) so the job's retry resumes at once rather than after two minutes.
-    await prisma.fanoutRun
+    await db.fanoutRun
       .updateMany({
         where: {
           id: got.run.id,
@@ -257,7 +257,7 @@ export async function reclaimStalledFanouts(now: Date = new Date(), take = 50): 
       lt: leaseCutoff(now),
     },
   };
-  const rows = await prisma.fanoutRun.findMany({
+  const rows = await db.fanoutRun.findMany({
     where: expired,
     orderBy: {
       startedAt: 'asc',
@@ -294,7 +294,7 @@ export async function reclaimStalledFanouts(now: Date = new Date(), take = 50): 
     }
     const seen = { id: r.id, reclaims: r.reclaims, claimedAt: r.claimedAt, reclaimedAt: r.reclaimedAt, ...expired };
     if (verdict === 'fail') {
-      const failed = await prisma.fanoutRun.updateMany({
+      const failed = await db.fanoutRun.updateMany({
         where: seen,
         data: {
           status: 'FAILED',
@@ -307,7 +307,7 @@ export async function reclaimStalledFanouts(now: Date = new Date(), take = 50): 
         );
       continue;
     }
-    const bumped = await prisma.fanoutRun.updateMany({
+    const bumped = await db.fanoutRun.updateMany({
       where: seen,
       data: {
         reclaims: {

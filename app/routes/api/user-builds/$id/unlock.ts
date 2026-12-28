@@ -4,7 +4,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { refuseIfBanned } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { transferCoins } from '@/lib/economy/ledger.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -67,9 +67,9 @@ export const Route = createFileRoute('/api/user-builds/$id/unlock')({
           const userId = session.user.id;
           const isAdmin = Boolean((session.user as { isAdmin?: boolean }).isAdmin);
           const build =
-            (await prisma.userBuild.findUnique({ where: { id: params.id }, select: buildSelect })) ??
+            (await db.userBuild.findUnique({ where: { id: params.id }, select: buildSelect })) ??
             // Allow slug lookups too.
-            (await prisma.userBuild.findUnique({ where: { slug: params.id }, select: buildSelect }));
+            (await db.userBuild.findUnique({ where: { slug: params.id }, select: buildSelect }));
           // A private build looks like a missing one to everyone but its owner (and an admin).
           if (!build || (build.visibility === 'PRIVATE' && build.userId !== userId && !isAdmin)) {
             return Response.json({ ...refusalBody('BUILD_NOT_FOUND') }, { status: 404 });
@@ -105,13 +105,13 @@ async function doUnlock(
     return Response.json({ success: true, ...reveal, alreadyUnlocked: true });
   }
 
-  const already = await prisma.buildUnlock.findUnique({
+  const already = await db.buildUnlock.findUnique({
     where: { userId_buildId: { userId, buildId: build.id } },
     select: { id: true },
   });
   if (already) return Response.json({ success: true, ...reveal, alreadyUnlocked: true });
 
-  const { price, sellerId } = await prisma.$transaction(async (tx) => {
+  const { price, sellerId } = await db.$transaction(async (tx) => {
     // The price and seller are read again under a row lock, so a PATCH racing this
     // unlock waits for it, and the charge is the price the buyer was shown or nothing.
     const [row] = await tx.$queryRaw<{ price: number | null; userId: string }[]>`

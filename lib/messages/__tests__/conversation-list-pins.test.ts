@@ -74,8 +74,8 @@ const h = vi.hoisted(() => {
   return { state, chatFindMany, chatFindUnique, prefFindMany };
 });
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     chat: { findMany: h.chatFindMany, findUnique: h.chatFindUnique },
     chatMessage: { groupBy: vi.fn(async () => []) },
     conversationPref: { findMany: h.prefFindMany },

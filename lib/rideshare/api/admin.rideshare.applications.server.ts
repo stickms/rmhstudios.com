@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { adminApplicationsQuery, adminDecisionBody } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export const route = apiRoute('/api/admin/rideshare/applications', {
   GET: implement(
@@ -14,7 +14,7 @@ export const route = apiRoute('/api/admin/rideshare/applications', {
         ? (statusParam as 'PENDING' | 'APPROVED' | 'REJECTED')
         : 'PENDING';
 
-      const drivers = await prisma.rideshareDriver.findMany({
+      const drivers = await db.rideshareDriver.findMany({
         where: { status },
         orderBy: { createdAt: status === 'PENDING' ? 'asc' : 'desc' },
         take: 100,
@@ -57,7 +57,7 @@ export const route = apiRoute('/api/admin/rideshare/applications', {
 
       const { id, action, rejectionReason } = body;
 
-      const driver = await prisma.rideshareDriver.findUnique({ where: { id } });
+      const driver = await db.rideshareDriver.findUnique({ where: { id } });
       if (!driver) {
         return Response.json({ error: 'Application not found' }, { status: 404 });
       }
@@ -67,7 +67,7 @@ export const route = apiRoute('/api/admin/rideshare/applications', {
 
       // CAS on PENDING: two admins deciding at once cannot both write (an
       // approve overwriting a reject, or vice versa).
-      const claimed = await prisma.rideshareDriver.updateMany({
+      const claimed = await db.rideshareDriver.updateMany({
         where: { id, status: 'PENDING' },
         data: {
           status: action === 'approve' ? 'APPROVED' : 'REJECTED',
@@ -82,7 +82,7 @@ export const route = apiRoute('/api/admin/rideshare/applications', {
       }
       const updated = { status: action === 'approve' ? 'APPROVED' : 'REJECTED' };
 
-      await prisma.adminAuditLog
+      await db.adminAuditLog
         .create({
           data: {
             adminId,

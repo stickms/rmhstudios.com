@@ -7,7 +7,7 @@
  * revoke it, as only the admin may remove or sanction a mod. The admin role is
  * reserved to the creator and can't be reassigned through the UI.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export type CommunityRole = 'MEMBER' | 'MOD' | 'ADMIN';
 
@@ -19,7 +19,7 @@ export type CommunityCtx = {
 
 /** Resolve a community by slug to the fields needed for permission checks. */
 export async function getCommunityBySlug(slug: string): Promise<CommunityCtx | null> {
-  return prisma.community.findUnique({
+  return db.community.findUnique({
     where: { slug },
     select: { id: true, createdById: true, isPrivate: true },
   });
@@ -28,7 +28,7 @@ export async function getCommunityBySlug(slug: string): Promise<CommunityCtx | n
 /** The viewer's role in a community, or null if not a member / not signed in. */
 export async function getRole(communityId: string, userId: string | null): Promise<CommunityRole | null> {
   if (!userId) return null;
-  const mem = await prisma.communityMember.findUnique({
+  const mem = await db.communityMember.findUnique({
     where: { communityId_userId: { communityId, userId } },
     select: { role: true },
   });

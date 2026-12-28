@@ -3,7 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/communities/communities.contract';
 import { joinCommunityBody } from '@/lib/communities/communities-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { acceptInvite } from '@/lib/communities/invites.server';
 import { agreementRequired } from '@/lib/communities/rules.server';
 import { activeSanction } from '@/lib/communities/bans.server';
@@ -27,14 +27,14 @@ export const route = apiRoute('/api/communities/$slug/join', {
       allowEmptyBody: true,
     },
     async ({ params, session, body }) => {
-      const community = await prisma.community.findUnique({
+      const community = await db.community.findUnique({
         where: { slug: params.slug },
         select: { id: true, createdById: true, isPrivate: true },
       });
       if (!community) return Response.json({ error: 'Not found' }, { status: 404 });
 
       const userId = session.user.id;
-      const existing = await prisma.communityMember.findUnique({
+      const existing = await db.communityMember.findUnique({
         where: { communityId_userId: { communityId: community.id, userId } },
         select: { id: true },
       });
@@ -78,18 +78,18 @@ export const route = apiRoute('/api/communities/$slug/join', {
             { status: 400 },
           );
         }
-        await prisma.$transaction([
-          prisma.communityMember.delete({ where: { id: existing.id } }),
-          prisma.community.update({
+        await db.$transaction([
+          db.communityMember.delete({ where: { id: existing.id } }),
+          db.community.update({
             where: { id: community.id },
             data: { memberCount: { decrement: 1 } },
           }),
-          recordMemberEvent(prisma, community.id, userId, 'leave'),
+          recordMemberEvent(db, community.id, userId, 'leave'),
           // So does co-hosting the community's events (canManageEvent re-checks membership too).
-          prisma.eventCohost.deleteMany({ where: { userId, event: { communityId: community.id } } }),
+          db.eventCohost.deleteMany({ where: { userId, event: { communityId: community.id } } }),
           // A private community's watch was granted for membership: it goes with it.
           ...(community.isPrivate
-            ? [prisma.watch.deleteMany({ where: { userId, kind: 'community', targetId: community.id } })]
+            ? [db.watch.deleteMany({ where: { userId, kind: 'community', targetId: community.id } })]
             : []),
         ]);
         return Response.json({ success: true, joined: false });
@@ -104,19 +104,19 @@ export const route = apiRoute('/api/communities/$slug/join', {
         );
       }
 
-      await prisma.$transaction([
-        prisma.communityMember.create({
+      await db.$transaction([
+        db.communityMember.create({
           data: {
             communityId: community.id,
             userId,
             ...(body?.acceptRules ? { rulesAcceptedAt: new Date() } : {}),
           },
         }),
-        prisma.community.update({
+        db.community.update({
           where: { id: community.id },
           data: { memberCount: { increment: 1 } },
         }),
-        recordMemberEvent(prisma, community.id, userId, 'join'),
+        recordMemberEvent(db, community.id, userId, 'join'),
       ]);
       return Response.json({ success: true, joined: true });
     },

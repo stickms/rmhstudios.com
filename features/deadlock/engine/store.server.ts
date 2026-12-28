@@ -1,8 +1,8 @@
 /**
  * The tracker's tables: reading stored match lines, and writing what the worker brings back. Server-only.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { isValidZone } from '@/lib/toolbox/timezones';
 import { cleanWeights, type ModeWeights } from './impact';
 import type { HeroAggregate } from './stats';
@@ -36,9 +36,9 @@ export const LINE_SELECT = {
   rankBadge: true,
   rankDelta: true,
   details: true,
-} satisfies Prisma.DeadlockPlayerMatchSelect;
+} satisfies Db.Select<'deadlockPlayerMatch'>;
 
-type LineRow = Prisma.DeadlockPlayerMatchGetPayload<{ select: typeof LINE_SELECT }>;
+type LineRow = Db.Payload<'deadlockPlayerMatch', { select: typeof LINE_SELECT }>;
 
 export function rowToLine(r: LineRow): MatchLine & { accountId: number } {
   return {
@@ -72,7 +72,7 @@ export async function loadLines(
 ): Promise<(MatchLine & { accountId: number })[]> {
   if (!accountIds.length) return [];
   // bounded: stored games exist only for stack members (a handful), a few thousand each at most; every figure needs them all
-  const rows = await prisma.deadlockPlayerMatch.findMany({
+  const rows = await db.deadlockPlayerMatch.findMany({
     where: {
       accountId: { in: [...accountIds] },
       ...(sinceSec ? { startedAt: { gte: new Date(sinceSec * 1000) } } : {}),
@@ -87,13 +87,13 @@ export async function loadLines(
 export async function storeNewLines(accountId: number, lines: readonly MatchLine[]): Promise<number> {
   const have = new Set(
     // bounded: one stack member's stored games (a few thousand ids at most)
-    (await prisma.deadlockPlayerMatch.findMany({ where: { accountId }, select: { matchId: true } })).map((r) =>
+    (await db.deadlockPlayerMatch.findMany({ where: { accountId }, select: { matchId: true } })).map((r) =>
       Number(r.matchId),
     ),
   );
   const fresh = lines.filter((m) => !have.has(m.matchId) && m.startedAt > 0);
   for (let i = 0; i < fresh.length; i += 1000) {
-    await prisma.deadlockPlayerMatch.createMany({
+    await db.deadlockPlayerMatch.createMany({
       data: fresh.slice(i, i + 1000).map((m) => ({
         accountId,
         matchId: BigInt(m.matchId),
@@ -137,13 +137,13 @@ export function readMates(json: unknown): StoredMates | null {
 
 export async function stackAccountIds(): Promise<number[]> {
   // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
-  const rows = await prisma.deadlockStackMember.findMany({ select: { accountId: true } });
+  const rows = await db.deadlockStackMember.findMany({ select: { accountId: true } });
   return rows.map((r) => r.accountId);
 }
 
 /** How much each kind of game counts toward impact: the settings row an admin saves, or the defaults. */
 export async function readImpactWeights(): Promise<ModeWeights> {
-  const row = await prisma.deadlockSettings.findUnique({
+  const row = await db.deadlockSettings.findUnique({
     where: { id: 1 },
     select: { rankedWeight: true, unrankedWeight: true, brawlWeight: true },
   });

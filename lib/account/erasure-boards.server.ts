@@ -1,10 +1,10 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Sprint 09 16: the member's ratings, puzzle results, reputation, contributor score, pick'em picks and achievements
  * go with the account. Account deletion anonymises the `User` row in place, so none of the `onDelete: Cascade`
  * relations fire; each table is deleted here by the member's own id (every one has a single `userId` column, and
- * none is two-sided). Prisma operations only, one `deleteMany` per table.
+ * none is two-sided). Database operations only, one `deleteMany` per table.
  *
  * Other players are not touched:
  * - `EloRating` and `RankedSeasonRating` are one row per member and game (and season); opponents' ratings are not
@@ -25,15 +25,15 @@ import { prisma } from '@/lib/prisma.server';
 export function boardsErasureOps(userId: string) {
   return [
     // Ratings.
-    prisma.eloRating.deleteMany({ where: { userId } }),
-    prisma.rankedSeasonRating.deleteMany({ where: { userId } }),
+    db.eloRating.deleteMany({ where: { userId } }),
+    db.rankedSeasonRating.deleteMany({ where: { userId } }),
     // Doctrine: reputation (its ledger cascades), per-puzzle results, private replays.
-    prisma.doctrineReputation.deleteMany({ where: { userId } }),
-    prisma.doctrinePuzzleSubmission.deleteMany({ where: { userId } }),
-    prisma.doctrinePuzzleReplay.deleteMany({ where: { userId } }),
+    db.doctrineReputation.deleteMany({ where: { userId } }),
+    db.doctrinePuzzleSubmission.deleteMany({ where: { userId } }),
+    db.doctrinePuzzleReplay.deleteMany({ where: { userId } }),
     // Contributor lists, pick'em, achievements.
-    prisma.communityContributorScore.deleteMany({ where: { userId } }),
-    prisma.bracketPick.deleteMany({ where: { userId } }),
-    prisma.userAchievement.deleteMany({ where: { userId } }),
+    db.communityContributorScore.deleteMany({ where: { userId } }),
+    db.bracketPick.deleteMany({ where: { userId } }),
+    db.userAchievement.deleteMany({ where: { userId } }),
   ];
 }

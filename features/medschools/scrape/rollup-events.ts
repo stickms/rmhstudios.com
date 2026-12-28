@@ -6,7 +6,7 @@
  */
 import { diffCounts, type CountRow } from '../engine/diff';
 import type { MedProgram, MedSource } from '../engine/types';
-import type { MedPrisma } from './types';
+import type { MedDb } from './types';
 
 export interface TouchedCell {
   schoolId: string;
@@ -32,20 +32,20 @@ const chains = new Map<MedSource, Promise<unknown>>();
  * (an event that moved to another day) is deleted, so a moved event is never counted on both days.
  */
 export function rollupEventCounts(
-  prisma: MedPrisma,
+  db: MedDb,
   args: {
     source: MedSource;
     touched: TouchedCell[];
   },
 ): Promise<number> {
   const prev = chains.get(args.source) ?? Promise.resolve();
-  const next = prev.catch(() => undefined).then(() => rollupUnlocked(prisma, args));
+  const next = prev.catch(() => undefined).then(() => rollupUnlocked(db, args));
   chains.set(args.source, next);
   return next;
 }
 
 async function rollupUnlocked(
-  prisma: MedPrisma,
+  db: MedDb,
   args: {
     source: MedSource;
     touched: TouchedCell[];
@@ -61,7 +61,7 @@ async function rollupUnlocked(
   const from = new Date(`${days[0]}T00:00:00.000Z`);
   const to = new Date(new Date(`${days[days.length - 1]}T00:00:00.000Z`).getTime() + DAY_MS);
 
-  const events = await prisma.medCycleEvent.findMany({
+  const events = await db.medCycleEvent.findMany({
     where: {
       schoolId: {
         in: schoolIds,
@@ -107,7 +107,7 @@ async function rollupUnlocked(
       });
   }
 
-  const existing = await prisma.medCycleCount.findMany({
+  const existing = await db.medCycleCount.findMany({
     where: {
       schoolId: {
         in: schoolIds,
@@ -145,7 +145,7 @@ async function rollupUnlocked(
       }));
     const { toCreate, toUpdate, toDelete } = diffCounts(prior, [...(incoming.get(schoolId)?.values() ?? [])]);
     if (toCreate.length > 0) {
-      await prisma.medCycleCount.createMany({
+      await db.medCycleCount.createMany({
         data: toCreate.map((r) => ({
           schoolId,
           program: r.program,
@@ -161,11 +161,11 @@ async function rollupUnlocked(
       written += toCreate.length;
     }
     if (toDelete.length > 0) {
-      const res = await prisma.medCycleCount.deleteMany({ where: { id: { in: toDelete } } });
+      const res = await db.medCycleCount.deleteMany({ where: { id: { in: toDelete } } });
       written += res.count;
     }
     for (const r of toUpdate) {
-      await prisma.medCycleCount.update({
+      await db.medCycleCount.update({
         where: {
           id: r.id,
         },

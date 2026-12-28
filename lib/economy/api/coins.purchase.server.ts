@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { debitCoins, getBalance } from '@/lib/economy/ledger.server';
 import { purchaseSchema } from '@/lib/coins-schema';
 
@@ -19,7 +19,7 @@ export const route = apiRoute('/api/coins/purchase', {
         const { item } = body;
         const price = PRICES[item];
 
-        const result = await prisma.$transaction(async (tx) => {
+        const result = await db.$transaction(async (tx) => {
           await tx.userProfile.upsert({
             where: { userId },
             create: { userId, coins: 10 },

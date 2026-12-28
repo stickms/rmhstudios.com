@@ -1,7 +1,7 @@
 /**
  * Poll lifecycle (s04-08): only the author ends or extends, a poll past 30 days is refused, a vote after the end is
  * 409 `POLL_CLOSED` (also when the end lands between the vote's first check and its write), and the notice job
- * tells the author and the voters once. Prisma is mocked; nothing here touches a database.
+ * tells the author and the voters once. The database is mocked; nothing here touches a database.
  */
 import { noticeFallbackText } from '@/lib/notifications/notice-keys';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -34,7 +34,7 @@ const h = vi.hoisted(() => ({
   getSession: vi.fn(),
 }));
 
-const prisma = vi.hoisted(() => ({
+const db = vi.hoisted(() => ({
   rMHarkPollOption: {
     findUnique: vi.fn(),
     findMany: vi.fn(),
@@ -53,8 +53,8 @@ const prisma = vi.hoisted(() => ({
   },
   $transaction: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: h.lockKey,
@@ -150,7 +150,7 @@ const tx = {
   },
 };
 // The interactive-transaction form only: the functions under test never pass an array.
-const db = {
+const conn = {
   $transaction: vi.fn(async (fn: (t: unknown) => unknown) => fn(tx)),
 } as unknown as NonNullable<Parameters<typeof endPoll>[1]>;
 
@@ -199,7 +199,7 @@ describe('ending a poll', () => {
         postId: 'post1',
         userId: 'author',
       },
-      db,
+      conn,
       NOW,
     );
     expect(view).toMatchObject({
@@ -222,7 +222,7 @@ describe('ending a poll', () => {
             postId: 'post1',
             userId: 'author',
           },
-          db,
+          conn,
           NOW,
         )
       ).ended,
@@ -236,7 +236,7 @@ describe('ending a poll', () => {
           postId: 'post1',
           userId: 'someone-else',
         },
-        db,
+        conn,
         NOW,
       ),
     );
@@ -256,7 +256,7 @@ describe('ending a poll', () => {
             postId: 'post1',
             userId: 'author',
           },
-          db,
+          conn,
           NOW,
         ),
       ),
@@ -276,7 +276,7 @@ describe('ending a poll', () => {
             postId: 'plain',
             userId: 'author',
           },
-          db,
+          conn,
           NOW,
         ),
       ),
@@ -293,7 +293,7 @@ describe('ending a poll', () => {
             postId: 'post1',
             userId: 'author',
           },
-          db,
+          conn,
           NOW,
         ),
       ),
@@ -312,7 +312,7 @@ describe('extending a poll', () => {
         userId: 'author',
         days: 3,
       },
-      db,
+      conn,
       NOW,
     );
     expect(poll('poll1').closesAt).toEqual(new Date(NOW.getTime() + 4 * DAY));
@@ -331,7 +331,7 @@ describe('extending a poll', () => {
           userId: 'someone-else',
           days: 1,
         },
-        db,
+        conn,
         NOW,
       ),
     );
@@ -352,7 +352,7 @@ describe('extending a poll', () => {
             userId: 'author',
             days: 7,
           },
-          db,
+          conn,
           NOW,
         ),
       ),
@@ -368,7 +368,7 @@ describe('extending a poll', () => {
             userId: 'author',
             days: 3,
           },
-          db,
+          conn,
           NOW,
         )
       ).ended,
@@ -387,7 +387,7 @@ describe('extending a poll', () => {
             userId: 'author',
             days: 1,
           },
-          db,
+          conn,
           NOW,
         ),
       ),
@@ -405,7 +405,7 @@ describe('extending a poll', () => {
             userId: 'author',
             days: 1,
           },
-          db,
+          conn,
           NOW,
         ),
       ),
@@ -492,25 +492,25 @@ describe('voting after the end', () => {
         id: 'voter',
       },
     });
-    prisma.rMHarkPollVote.findUnique.mockResolvedValue(null);
-    prisma.rMHarkPollOption.findMany.mockResolvedValue([
+    db.rMHarkPollVote.findUnique.mockResolvedValue(null);
+    db.rMHarkPollOption.findMany.mockResolvedValue([
       {
         id: 'opt1',
         voteCount: 0,
       },
     ]);
-    prisma.rMHarkPollVote.findMany.mockResolvedValue([]);
-    prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
+    db.rMHarkPollVote.findMany.mockResolvedValue([]);
+    db.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
       fn({
-        rMHarkPoll: prisma.rMHarkPoll,
-        rMHarkPollOption: prisma.rMHarkPollOption,
-        rMHarkPollVote: prisma.rMHarkPollVote,
+        rMHarkPoll: db.rMHarkPoll,
+        rMHarkPollOption: db.rMHarkPollOption,
+        rMHarkPollVote: db.rMHarkPollVote,
       }),
     );
   });
 
   it('is 409 POLL_CLOSED when the author ended the poll', async () => {
-    prisma.rMHarkPollOption.findUnique.mockResolvedValue(
+    db.rMHarkPollOption.findUnique.mockResolvedValue(
       optionRow({
         closedAt: new Date(Date.now() - 1000),
       }),
@@ -520,11 +520,11 @@ describe('voting after the end', () => {
     expect(await res.json()).toMatchObject({
       code: 'POLL_CLOSED',
     });
-    expect(prisma.rMHarkPollVote.create).not.toHaveBeenCalled();
+    expect(db.rMHarkPollVote.create).not.toHaveBeenCalled();
   });
 
   it('is 409 POLL_CLOSED when the time ran out', async () => {
-    prisma.rMHarkPollOption.findUnique.mockResolvedValue(
+    db.rMHarkPollOption.findUnique.mockResolvedValue(
       optionRow({
         closesAt: new Date(Date.now() - 1000),
       }),
@@ -533,33 +533,33 @@ describe('voting after the end', () => {
   });
 
   it('is 409 and writes nothing when the end lands after the first check, under the lock', async () => {
-    prisma.rMHarkPollOption.findUnique.mockResolvedValue(
+    db.rMHarkPollOption.findUnique.mockResolvedValue(
       optionRow({
         closesAt: new Date(Date.now() + DAY),
       }),
     );
-    prisma.rMHarkPoll.findUnique.mockResolvedValue({
+    db.rMHarkPoll.findUnique.mockResolvedValue({
       closesAt: new Date(Date.now() + DAY),
       closedAt: new Date(Date.now() - 1),
     });
     const res = await vote();
     expect(res.status).toBe(409);
     expect(h.lockKey).toHaveBeenCalledWith(expect.anything(), 'poll:poll1');
-    expect(prisma.rMHarkPollVote.create).not.toHaveBeenCalled();
-    expect(prisma.rMHarkPollOption.update).not.toHaveBeenCalled();
+    expect(db.rMHarkPollVote.create).not.toHaveBeenCalled();
+    expect(db.rMHarkPollOption.update).not.toHaveBeenCalled();
   });
 
   it('still counts a vote on an open poll', async () => {
-    prisma.rMHarkPollOption.findUnique.mockResolvedValue(
+    db.rMHarkPollOption.findUnique.mockResolvedValue(
       optionRow({
         closesAt: new Date(Date.now() + DAY),
       }),
     );
-    prisma.rMHarkPoll.findUnique.mockResolvedValue({
+    db.rMHarkPoll.findUnique.mockResolvedValue({
       closesAt: new Date(Date.now() + DAY),
       closedAt: null,
     });
-    prisma.rMHarkPollOption.findMany.mockResolvedValue([
+    db.rMHarkPollOption.findMany.mockResolvedValue([
       {
         id: 'opt1',
         voteCount: 1,
@@ -567,7 +567,7 @@ describe('voting after the end', () => {
     ]);
     const res = await vote();
     expect(res.status).toBe(200);
-    expect(prisma.rMHarkPollVote.create).toHaveBeenCalledWith({
+    expect(db.rMHarkPollVote.create).toHaveBeenCalledWith({
       data: {
         optionId: 'opt1',
         userId: 'voter',

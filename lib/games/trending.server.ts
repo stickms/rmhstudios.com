@@ -4,7 +4,7 @@
  * never reveal a follower-only or private player.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const WINDOW_MS = 14 * 86_400_000;
 
@@ -12,7 +12,7 @@ export type Trend = { gameId: string; players: number; seconds: number };
 
 export async function trendingTitles(now: Date = new Date()): Promise<Trend[]> {
   // One row per player and title (not per day), so "players" is a distinct count.
-  const rows = await prisma.gamePlaytimeDay.groupBy({
+  const rows = await db.gamePlaytimeDay.groupBy({
     by: ['gameId', 'userId'],
     where: { day: { gte: new Date(now.getTime() - WINDOW_MS) }, user: { playtimePrivacy: 'public' } },
     _sum: { seconds: true },

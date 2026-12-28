@@ -6,7 +6,7 @@
  * sixth pins queue behind the lock and the second sees five. A pin whose chat the member left, or can no longer see,
  * is skipped on read and cleared by the next pin write, so a `GET` never writes.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { dmKeyOf, dmsOf, inboxVisibleTo } from '@/lib/chat/chat.server';
 import { toView, type ConversationPrefView } from '@/lib/notify/conversation-prefs.server';
@@ -17,7 +17,7 @@ const PIN_READ_CAP = 50;
 
 /** The chat ids the member pinned (direct conversations only). Includes stale ones; the list query filters them. */
 export async function pinnedChatIds(userId: string): Promise<string[]> {
-  const rows = await prisma.conversationPref.findMany({
+  const rows = await db.conversationPref.findMany({
     where: { userId, pinned: true, scopeKey: { startsWith: 'dm:' } },
     select: { scopeKey: true },
     take: PIN_READ_CAP,
@@ -43,15 +43,15 @@ function pinnableChat(userId: string): { AND: object[]; NOT: { dmKey: string } }
 export async function setPinned(userId: string, chatId: string, pinned: boolean): Promise<SetPinnedResult> {
   const scopeKey = dmScopeKey(chatId);
   if (!pinned) {
-    await prisma.conversationPref.updateMany({ where: { userId, scopeKey }, data: { pinned: false } });
-    const row = await prisma.conversationPref.findUnique({
+    await db.conversationPref.updateMany({ where: { userId, scopeKey }, data: { pinned: false } });
+    const row = await db.conversationPref.findUnique({
       where: { userId_scopeKey: { userId, scopeKey } },
       select: { muteUntil: true, mentionsOnly: true, pinned: true },
     });
     return { ok: true, pref: toView(scopeKey, row) };
   }
 
-  return prisma.$transaction(async (tx): Promise<SetPinnedResult> => {
+  return db.$transaction(async (tx): Promise<SetPinnedResult> => {
     await lockKey(tx, `conversation-pins:${userId}`);
 
     const chat = await tx.chat.findFirst({ where: { id: chatId, ...pinnableChat(userId) }, select: { id: true } });

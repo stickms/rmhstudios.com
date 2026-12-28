@@ -122,7 +122,6 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
     how: 'exempt',
     reason: 'the crawler list; /predictions is a public page that answers the notice',
   },
-  { file: 'lib/og/static-card-index.ts', how: 'exempt', reason: NOT_A_LINK },
   { file: 'lib/og/static-cards.ts', how: 'exempt', reason: NOT_A_LINK },
   { file: 'features/casino/feature.ts', how: 'exempt', reason: 'the feature manifest names where the tables live' },
 ];

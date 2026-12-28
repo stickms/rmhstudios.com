@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 /** A profile reset by account deletion (zero games played) must never be listed on the RMHBox board. */
 
 const findMany = vi.hoisted(() => vi.fn(async () => []));
-vi.mock('../prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../db-client', () => ({
+  getDb: () => ({
     rMHboxProfile: {
       findMany,
     },

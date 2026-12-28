@@ -16,7 +16,7 @@ Reads, without extracting the archives:
   SDK: ETFWeaponType, ETFDmgCustom, DMG_* bits, g_szProjectileNames, g_aWeaponDamageTypes
 
 Writes classes.ts, items.ts, weapons.ts, buildings.ts, damage.ts, sounds.ts and index.ts,
-then formats them with the repo's prettier. classes/weapons/buildings/damage end with a
+then formats them with the repo's formatter. classes/weapons/buildings/damage end with a
 HAND-MAINTAINED block (behaviour constants transcribed from the SDK's .cpp files) that a
 re-run preserves verbatim. A few per-C++-class facts the scripts lack (reloads one at a time,
 random-crit mode, per-class entity translation) are tables in this script, each citing
@@ -1931,10 +1931,10 @@ def main() -> int:
     try:
         import subprocess
 
-        subprocess.run(["pnpm", "exec", "prettier", "--write", *written], cwd=repo, check=True,
+        subprocess.run(["pnpm", "exec", "oxfmt", *written], cwd=repo, check=True,
                        stdout=subprocess.DEVNULL)
     except Exception as e:  # formatting is cosmetic; the data is already written
-        print(f"prettier did not run ({e}); run: pnpm exec prettier --write lib/tf2-game/data")
+        print(f"oxfmt did not run ({e}); run: pnpm exec oxfmt lib/tf2-game/data")
     return 0
 
 

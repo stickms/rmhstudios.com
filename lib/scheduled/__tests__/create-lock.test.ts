@@ -20,7 +20,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
     h.order.push(`lock:${key}`);
   }),
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     scheduledPost: {
       count: vi.fn(async () => {
@@ -35,7 +35,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       scheduledPost: {
         findUnique: vi.fn(async () => h.row.current),

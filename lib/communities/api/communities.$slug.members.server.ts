@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/communities/communities.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getCommunityBySlug, getRole } from '@/lib/communities/access.server';
 
 /** GET /api/communities/$slug/members — list members with roles (admins/mods first). */
@@ -17,7 +17,7 @@ export const route = apiRoute('/api/communities/$slug/members', {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
 
-    const members = await prisma.communityMember.findMany({
+    const members = await db.communityMember.findMany({
       where: { communityId: community.id },
       orderBy: [{ role: 'desc' }, { joinedAt: 'asc' }],
       take: 500,

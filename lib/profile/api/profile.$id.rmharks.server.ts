@@ -1,7 +1,7 @@
 import { pageSize } from '@/lib/pagination';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { FeedItem, FeedPoll } from '@/lib/feed-types';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import {
@@ -105,11 +105,11 @@ export async function readProfilePosts(args: {
 }): Promise<ProfilePostsPage> {
   const { idOrHandle, viewerId, cursor, limit } = args;
   const resolvedUser =
-    (await prisma.user.findUnique({
+    (await db.user.findUnique({
       where: { handle: idOrHandle },
       select: { id: true, deletionScheduledAt: true },
     })) ??
-    (await prisma.user.findUnique({
+    (await db.user.findUnique({
       where: { id: idOrHandle },
       select: { id: true, deletionScheduledAt: true },
     }));
@@ -136,7 +136,7 @@ export async function readProfilePosts(args: {
   // Audience: owner sees all; a follower also sees FOLLOWERS posts; others PUBLIC.
   let viewerFollowsOwner = false;
   if (viewerId && viewerId !== userId) {
-    viewerFollowsOwner = !!(await prisma.follow.findUnique({
+    viewerFollowsOwner = !!(await db.follow.findUnique({
       where: { followerId_followingId: { followerId: viewerId, followingId: userId } },
       select: { id: true },
     }));
@@ -156,7 +156,7 @@ export async function readProfilePosts(args: {
   // perf: the pinned posts (first page only) ride in the same parallel batch
   // instead of a serial query after the merge.
   const [rmharksRaw, repostsRaw, pinned] = await Promise.all([
-    prisma.rMHark.findMany({
+    db.rMHark.findMany({
       where: {
         userId,
         deletedAt: null,
@@ -169,7 +169,7 @@ export async function readProfilePosts(args: {
       take: limit,
       include: rmharkInclude(viewerId),
     }),
-    prisma.rMHarkRepost.findMany({
+    db.rMHarkRepost.findMany({
       where: {
         userId,
         rmhark: repostedVisible,
@@ -187,7 +187,7 @@ export async function readProfilePosts(args: {
     // Up to three, in the member's order, under the same visibility as every other post on this page.
     cursorDate
       ? Promise.resolve([])
-      : prisma.rMHark.findMany({
+      : db.rMHark.findMany({
           where: {
             userId,
             deletedAt: null,

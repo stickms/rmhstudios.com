@@ -1,6 +1,6 @@
 /**
  * Moderation queue triage (s03-20): the pure half. Filters, ordering, reporter reliability and how grouped rows are
- * shaped. Client-safe: no Prisma, no server imports.
+ * shaped. Client-safe: no database, no server imports.
  */
 
 import {

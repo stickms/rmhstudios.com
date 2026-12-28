@@ -11,7 +11,7 @@ import {
   type SchoolResultsKind,
 } from './run-admit-school-results';
 import { ADMIT_GRAPHQL_PATH } from './sources';
-import { assertNoLeak, createFakeHost, createFakePrisma, gqlKey, NEEDLES } from './test-support';
+import { assertNoLeak, createFakeHost, createFakeDb, gqlKey, NEEDLES } from './test-support';
 
 const SECRET = 'test-secret-0123456789abcdef';
 const NOW = new Date('2026-11-23T05:50:00.000Z');
@@ -46,7 +46,7 @@ const page = (rows: unknown[], totals: Partial<Record<string, number | null>> = 
 const NO_PAGE = JSON.stringify({ data: { getCycleResultsBySchool: null } });
 
 function setup(routes: Record<string, string | null>, now = NOW, fail = 3) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push({ id: 's1', slug: 'nyu', active: true }, { id: 's2', slug: 'yale', active: true });
   fake.tables.medSchoolAlias!.push(
     { id: 'a1', schoolId: 's1', source: 'ADMIT', sourceKey: 'new-york-university-grossman-school-of-medicine' },
@@ -61,7 +61,7 @@ function setup(routes: Record<string, string | null>, now = NOW, fail = 3) {
   };
   const run = (kind: SchoolResultsKind = 'current', over: Partial<AdmitSchoolResultsDeps> = {}) =>
     runAdmitSchoolResults(
-      { prisma: fake.prisma, host: host.host, secret: SECRET, shouldStop: () => false, log, now: () => now, ...over },
+      { db: fake.db, host: host.host, secret: SECRET, shouldStop: () => false, log, now: () => now, ...over },
       { kind, trigger: 'MANUAL' },
     );
   const events = () => fake.tables.medCycleEvent! as Array<Record<string, unknown>>;
@@ -174,7 +174,7 @@ describe('runAdmitSchoolResults', () => {
       [key(YALE, 2025)]: NO_PAGE,
       [key(YALE, 2024)]: NO_PAGE,
     });
-    expect(await schoolResultsPastOwed(t.prisma)).toBe(true);
+    expect(await schoolResultsPastOwed(t.db)).toBe(true);
     const s = await t.run('past');
     expect(s).toMatchObject({
       status: 'OK',
@@ -200,7 +200,7 @@ describe('runAdmitSchoolResults', () => {
         .map((e) => e.cycleYear)
         .sort(),
     ).toEqual([2025, 2026]);
-    expect(await schoolResultsPastOwed(t.prisma)).toBe(false);
+    expect(await schoolResultsPastOwed(t.db)).toBe(false);
     expect((t.tables.medSourceRun as Array<{ job: string }>).some((r) => r.job === schoolResultsJob('past'))).toBe(
       true,
     );
@@ -212,7 +212,7 @@ describe('runAdmitSchoolResults', () => {
     const s = await t.run('past', { shouldStop: () => ++calls > 1 });
     expect(s.status).toBe('PARTIAL');
     expect(s.remaining).toBeGreaterThan(0);
-    expect(await schoolResultsPastOwed(t.prisma)).toBe(true);
+    expect(await schoolResultsPastOwed(t.db)).toBe(true);
   });
 
   it('through the summer the daily run reads the previous cycle too', async () => {

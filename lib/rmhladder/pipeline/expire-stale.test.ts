@@ -4,7 +4,7 @@ import {
   resolveJobMaxAgeMs,
   DEFAULT_JOB_MAX_AGE_MS,
   expireStaleJobs,
-  type ExpireStalePrisma,
+  type ExpireStaleDb,
 } from './expire-stale';
 
 const now = new Date('2026-07-15T12:00:00.000Z');
@@ -92,7 +92,7 @@ describe('expireStaleJobs', () => {
         discoveredAt: new Date(0),
       },
     ];
-    const prisma: ExpireStalePrisma = {
+    const db: ExpireStaleDb = {
       ladderJob: {
         findMany: async () => stale,
         updateMany: async ({ where, data }) => {
@@ -114,7 +114,7 @@ describe('expireStaleJobs', () => {
         },
       },
     };
-    const result = await expireStaleJobs(prisma, {
+    const result = await expireStaleJobs(db, {
       now,
       maxAgeMs: DEFAULT_JOB_MAX_AGE_MS,
     });
@@ -143,7 +143,7 @@ describe('expireStaleJobs', () => {
     });
     const updates: string[][] = [];
     const verifications: Array<Record<string, unknown>> = [];
-    const prisma: ExpireStalePrisma = {
+    const db: ExpireStaleDb = {
       ladderJob: {
         findMany: async () => stale,
         updateMany: async ({ where }) => {
@@ -162,7 +162,7 @@ describe('expireStaleJobs', () => {
         },
       },
     };
-    const result = await expireStaleJobs(prisma, {
+    const result = await expireStaleJobs(db, {
       now,
       maxAgeMs: DEFAULT_JOB_MAX_AGE_MS,
     });

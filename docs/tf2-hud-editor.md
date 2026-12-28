@@ -23,7 +23,7 @@ lib/tf2-hud/
   project/   overlay model over the base, base loader, diff, paths
   zip/       import (hostile-input safe), export, shared builder
   store.ts   Zustand editor state: overlay, history, selection, view
-  *.server.ts   persistence (Prisma + object storage)
+  *.server.ts   persistence (database + object storage)
 ```
 
 **The project is an overlay on the TF2 Default base.** A file the author never touched is not stored; it is read from

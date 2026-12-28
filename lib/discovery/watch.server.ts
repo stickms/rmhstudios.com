@@ -7,7 +7,7 @@
 import { previewTextFor } from '@/lib/feed/content-warning';
 import { activeWhere } from '@/lib/communities/sanction-read.server';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice, noticeFallbackText, type NoticePreview } from '@/lib/notifications/notice-keys';
 import { getShopItem } from '@/lib/shop/catalog';
@@ -21,7 +21,7 @@ export async function getWatchLevel(
   kind: WatchKind,
   targetId: string,
 ): Promise<WatchLevel> {
-  const row = await prisma.watch.findUnique({
+  const row = await db.watch.findUnique({
     where: { userId_kind_targetId: { userId, kind, targetId } },
     select: { level: true },
   });
@@ -35,24 +35,24 @@ export async function setWatchLevel(
   level: WatchLevel,
 ) {
   if (level === 'nothing') {
-    await prisma.watch.deleteMany({ where: { userId, kind, targetId } });
+    await db.watch.deleteMany({ where: { userId, kind, targetId } });
     return { ok: true as const };
   }
   if (kind === 'community') {
-    const c = await prisma.community.findUnique({
+    const c = await db.community.findUnique({
       where: { id: targetId },
       select: { isPrivate: true },
     });
     if (!c) return { ok: false as const, status: 404, error: 'Not found' };
     if (c.isPrivate) {
-      const m = await prisma.communityMember.findFirst({
+      const m = await db.communityMember.findFirst({
         where: { communityId: targetId, userId },
         select: { id: true },
       });
       if (!m) return { ok: false as const, status: 404, error: 'Not found' };
     }
   } else if (kind === 'build') {
-    const b = await prisma.userBuild.findFirst({
+    const b = await db.userBuild.findFirst({
       where: { id: targetId, visibility: 'PUBLIC' },
       select: { id: true },
     });
@@ -60,7 +60,7 @@ export async function setWatchLevel(
   } else if (!getShopItem(targetId)) {
     return { ok: false as const, status: 404, error: 'Not found' };
   }
-  await prisma.watch.upsert({
+  await db.watch.upsert({
     where: { userId_kind_targetId: { userId, kind, targetId } },
     create: { userId, kind, targetId, level },
     update: { level },
@@ -91,7 +91,7 @@ export interface WatchEvent {
 
 /** Notify everyone watching the target at a matching level, minus blocks/mutes. */
 export async function notifyWatchers(ev: WatchEvent): Promise<number> {
-  const watchers = await prisma.watch.findMany({
+  const watchers = await db.watch.findMany({
     where: {
       kind: ev.kind,
       targetId: ev.targetId,
@@ -114,7 +114,7 @@ export async function notifyWatchers(ev: WatchEvent): Promise<number> {
   if (!ids.length) return 0;
   if (ev.actorId) {
     const [blocks, mutes] = await Promise.all([
-      prisma.userBlock.findMany({
+      db.userBlock.findMany({
         where: {
           OR: [
             { blockerId: { in: ids }, blockedId: ev.actorId },
@@ -123,7 +123,7 @@ export async function notifyWatchers(ev: WatchEvent): Promise<number> {
         },
         select: { blockerId: true, blockedId: true },
       }),
-      prisma.userMute.findMany({
+      db.userMute.findMany({
         where: { muterId: { in: ids }, mutedId: ev.actorId, ...activeMuteWhere(new Date()) },
         select: { muterId: true },
       }),
@@ -159,7 +159,7 @@ export async function watchBuildComment(
   actorId: string,
   text: string,
 ): Promise<void> {
-  const build = await prisma.userBuild.findUnique({
+  const build = await db.userBuild.findUnique({
     where: { id: buildId },
     select: { userId: true, slug: true, title: true },
   });
@@ -185,7 +185,7 @@ export async function watchBuildRelease(
   actorId: string,
   preview: string | NoticePreview,
 ): Promise<number> {
-  const build = await prisma.userBuild.findUnique({
+  const build = await db.userBuild.findUnique({
     where: { id: buildId },
     select: { slug: true, visibility: true },
   });
@@ -201,7 +201,7 @@ export async function watchBuildRelease(
     entityType: RELEASE_ENTITY,
     dedupe: false,
     alsoNotify: async () => {
-      const unlocks = await prisma.buildUnlock.findMany({
+      const unlocks = await db.buildUnlock.findMany({
         where: { buildId },
         take: MAX_WATCHERS_PER_EVENT,
         select: { userId: true },
@@ -209,7 +209,7 @@ export async function watchBuildRelease(
       return unlocks.map((u) => u.userId);
     },
     skip: async (userIds) => {
-      const held = await prisma.notification.findMany({
+      const held = await db.notification.findMany({
         where: {
           userId: { in: userIds },
           type: 'SYSTEM',
@@ -253,9 +253,9 @@ export async function watchMarketListing(listing: {
  */
 async function communityWatchersToSkip(communityId: string, userIds: string[]): Promise<string[]> {
   const [community, bans] = await Promise.all([
-    prisma.community.findUnique({ where: { id: communityId }, select: { isPrivate: true } }),
+    db.community.findUnique({ where: { id: communityId }, select: { isPrivate: true } }),
     // bounded: active bans of the watchers in userIds, one or two rows per watcher at most
-    prisma.communityBan.findMany({
+    db.communityBan.findMany({
       where: { communityId, userId: { in: userIds }, kind: 'ban', ...activeWhere(new Date()) },
       select: { userId: true },
     }),
@@ -264,7 +264,7 @@ async function communityWatchersToSkip(communityId: string, userIds: string[]): 
   if (!community || community.isPrivate) {
     // bounded: at most one membership row per watcher in userIds
     const members = community
-      ? await prisma.communityMember.findMany({
+      ? await db.communityMember.findMany({
           where: { communityId, userId: { in: userIds } },
           select: { userId: true },
         })
@@ -293,7 +293,7 @@ export async function watchCommunityPost(post: {
     targetId: post.communityId,
     actorId: post.userId,
     important: async () => {
-      const m = await prisma.communityMember.findFirst({
+      const m = await db.communityMember.findFirst({
         where: {
           communityId: post.communityId,
           userId: post.userId,

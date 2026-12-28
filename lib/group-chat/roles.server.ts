@@ -9,7 +9,7 @@
  */
 
 import { refusalBody, refusalBeside } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { announce, displayName, lockedGroup, refuseUnlessManager } from '@/lib/group-chat/manage.server';
 import { revokeInvitesOf } from '@/lib/group-chat/invites-revoke.server';
 import { adminSeatLeft, MAX_GROUP_ADMINS } from '@/lib/group-chat/roles';
@@ -35,7 +35,7 @@ export async function setAdmin(
   targetId: string,
   admin: boolean,
 ): Promise<SetAdminResult> {
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     const group = await lockedGroup(tx, chatId);
     if (!group)
       return {

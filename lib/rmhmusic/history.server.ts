@@ -5,7 +5,7 @@
  * The maths is the pure `history.ts`.
  */
 import { songTitles } from '@/lib/rmhmusic/songbook/songbook.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { addDays, dayOf } from '@/lib/calendar/tz';
 import {
   ENTRIES_PAGE_SIZE,
@@ -48,7 +48,7 @@ export async function recordPractice(userId: string, input: PracticeInput): Prom
     const refId = input.refId.slice(0, 80);
     const mode = input.mode?.slice(0, 8) ?? null;
     if (input.once) {
-      const seen = await prisma.musicPracticeEntry.findFirst({
+      const seen = await db.musicPracticeEntry.findFirst({
         where: {
           userId,
           kind: input.kind,
@@ -61,7 +61,7 @@ export async function recordPractice(userId: string, input: PracticeInput): Prom
       });
       if (seen) return;
     }
-    await prisma.musicPracticeEntry.create({
+    await db.musicPracticeEntry.create({
       data: {
         userId,
         kind: input.kind,
@@ -104,19 +104,19 @@ export async function getPracticeSummary(
   // Generous in UTC terms; rows before the window start in the member's zone are dropped below.
   const since = new Date(now - (HISTORY_WINDOW_DAYS + 1) * 86_400_000);
   const [rows, total, profile] = await Promise.all([
-    prisma.$queryRaw<DayRow[]>`
+    db.$queryRaw<DayRow[]>`
       SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}::text, 'YYYY-MM-DD') AS date,
              count(*)::int AS count,
              COALESCE(sum("durationMs"), 0)::float8 AS ms
       FROM music_practice_entry
       WHERE "userId" = ${userId} AND "createdAt" >= ${since}
       GROUP BY 1`,
-    prisma.musicPracticeEntry.count({
+    db.musicPracticeEntry.count({
       where: {
         userId,
       },
     }),
-    prisma.musicLearnProfile.findUnique({
+    db.musicLearnProfile.findUnique({
       where: {
         userId,
       },
@@ -209,7 +209,7 @@ export async function listPractice(
     cursor?: string | undefined;
   } = {},
 ): Promise<PracticePage> {
-  const rows = await prisma.musicPracticeEntry.findMany({
+  const rows = await db.musicPracticeEntry.findMany({
     where: {
       userId,
       ...(options.kind
@@ -246,7 +246,7 @@ export async function listPractice(
 export async function getSongProgress(userId: string, songId: string, mode?: string): Promise<SongProgress | null> {
   const title = (await songTitles(userId, [songId])).get(songId)?.title;
   if (!title) return null;
-  const rows = await prisma.musicPracticeEntry.findMany({
+  const rows = await db.musicPracticeEntry.findMany({
     where: {
       userId,
       kind: 'song',
@@ -271,7 +271,7 @@ export async function getSongProgress(userId: string, songId: string, mode?: str
 
 /** Clear history: delete every one of the member's entries. Returns how many went. */
 export async function clearPractice(userId: string): Promise<number> {
-  const { count } = await prisma.musicPracticeEntry.deleteMany({
+  const { count } = await db.musicPracticeEntry.deleteMany({
     where: {
       userId,
     },

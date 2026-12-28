@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '@/lib/auth';
 import { refuseIfBanned } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { debitCoins } from '@/lib/economy/ledger.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { z } from 'zod';
@@ -43,7 +43,7 @@ export const Route = createFileRoute('/api/shop/purchase')({
             }
           }
 
-          await prisma.$transaction(async (tx) => {
+          await db.$transaction(async (tx) => {
             const existing = await tx.userInventory.findUnique({
               where: { userId_itemId: { userId, itemId: item.id } },
               select: { id: true },
@@ -66,7 +66,7 @@ export const Route = createFileRoute('/api/shop/purchase')({
 
           await grantAchievement(userId, 'economy.first_purchase');
 
-          const profile = await prisma.userProfile.findUnique({ where: { userId }, select: { coins: true } });
+          const profile = await db.userProfile.findUnique({ where: { userId }, select: { coins: true } });
           return Response.json({ success: true, newBalance: profile?.coins ?? 0 });
         } catch (error) {
           if (error instanceof Error) {

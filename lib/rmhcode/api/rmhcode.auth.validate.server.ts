@@ -6,7 +6,7 @@ import { defineHandler } from '@/lib/api/handler.server';
  * Called by the CLI to verify authentication.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { hashRmhCodeToken } from '@/lib/rmhcode-auth';
 import { z } from 'zod';
 
@@ -29,7 +29,7 @@ export const route = apiRoute('/api/rmhcode/auth/validate', {
       const { token } = body;
 
       // Find token by its hash (only hashes are stored).
-      const tokenRecord = await prisma.rmhCodeToken.findUnique({
+      const tokenRecord = await db.rmhCodeToken.findUnique({
         where: { token: hashRmhCodeToken(token) },
         include: {
           user: {
@@ -59,7 +59,7 @@ export const route = apiRoute('/api/rmhcode/auth/validate', {
       }
 
       // Update last used timestamp
-      await prisma.rmhCodeToken.update({
+      await db.rmhCodeToken.update({
         where: { id: tokenRecord.id },
         data: { lastUsedAt: new Date() },
       });

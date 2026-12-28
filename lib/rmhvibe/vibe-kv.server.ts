@@ -8,9 +8,9 @@
  */
 
 import { createHash } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { uuidV7 as uuidv7 } from '@/lib/toolbox/ids';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { AppError } from '@/lib/errors/codes';
 import { KEY_RE, MAX_VALUE_CHARS } from '@/lib/rmhvibe/bridge';
 import { hasUnstorableText } from '@/lib/rmhvibe/vibe-kv-schema';
@@ -23,7 +23,7 @@ export const MAX_LIST = 100;
 const RESERVED = '__';
 const KEY_MAX = 64;
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 const maxKeys = (scope: KvScope) => (scope === 'page' ? MAX_PAGE_KEYS : MAX_USER_KEYS);
 const invalid = (reason: string) =>
@@ -74,7 +74,7 @@ async function assertRoom(tx: Tx, pageId: string, scope: KvScope, ownerKey: stri
     },
   });
   if (existing) return;
-  // Raw `starts_with`: Prisma's `startsWith` leaves `_` as a LIKE wildcard, so `__` would
+  // Raw `starts_with`: the query layer's `startsWith` leaves `_` as a LIKE wildcard, so `__` would
   // match nearly every key.
   const [{ n }] = await tx.$queryRaw<
     Array<{
@@ -93,7 +93,7 @@ async function assertRoom(tx: Tx, pageId: string, scope: KvScope, ownerKey: stri
 
 export async function kvGet(pageId: string, scope: KvScope, ownerKey: string, key: string): Promise<unknown | null> {
   assertKey(key);
-  const row = await prisma.vibeKv.findUnique({
+  const row = await db.vibeKv.findUnique({
     where: {
       pageId_scope_ownerKey_key: {
         pageId,
@@ -118,8 +118,8 @@ export async function kvSet(
 ): Promise<void> {
   assertKey(key);
   assertValue(value);
-  const stored = value === null ? Prisma.JsonNull : (value as Prisma.InputJsonValue);
-  await prisma.$transaction(async (tx) => {
+  const stored = value === null ? Db.JsonNull : (value as Db.InputJsonValue);
+  await db.$transaction(async (tx) => {
     await lock(tx, pageId, scope, ownerKey);
     await assertRoom(tx, pageId, scope, ownerKey, key);
     await tx.vibeKv.upsert({
@@ -146,7 +146,7 @@ export async function kvSet(
 }
 
 /**
- * One atomic upsert-and-add. The raw path writes what Prisma writes for this model: a
+ * One atomic upsert-and-add. The raw path writes what the query layer writes for this model: a
  * time-sortable UUIDv7 id (`@default(uuid(7))`; minted here because the Postgres version on
  * the VPS is not pinned in the repo, so `uuidv7()` cannot be assumed) and UTC wall-clock
  * timestamps (the columns are `TIMESTAMP(3)` without a zone, so a bare `now()` would be
@@ -196,7 +196,7 @@ export async function kvIncr(
 }> {
   assertKey(key);
   if (!Number.isInteger(by) || by < -1000 || by > 1000) throw invalid('by');
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lock(tx, pageId, scope, ownerKey);
     const once = opts.oncePerUser;
     if (once) {
@@ -275,11 +275,11 @@ export async function kvList(
   // a LIKE pattern). value-desc puts numbers first, largest first, then the rest by key.
   const orderBy =
     order === 'key'
-      ? Prisma.sql`"key" ASC`
-      : Prisma.sql`(jsonb_typeof("value") = 'number') DESC,
+      ? Db.sql`"key" ASC`
+      : Db.sql`(jsonb_typeof("value") = 'number') DESC,
              CASE WHEN jsonb_typeof("value") = 'number' THEN ("value" #>> '{}')::numeric END DESC,
              "key" ASC`;
-  return prisma.$queryRaw<
+  return db.$queryRaw<
     Array<{
       key: string;
       value: unknown;

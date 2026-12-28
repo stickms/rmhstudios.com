@@ -10,7 +10,7 @@ import { handlersOf } from '@/lib/__tests__/api-handlers-of';
 
 const h = vi.hoisted(() => ({ awardXp: vi.fn(async () => 1) }));
 
-const prisma = vi.hoisted(() => ({
+const db = vi.hoisted(() => ({
   rMHarkPollOption: { findUnique: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
   rMHarkPollVote: {
     findUnique: vi.fn(),
@@ -25,7 +25,7 @@ const prisma = vi.hoisted(() => ({
   $transaction: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({ prisma }));
+vi.mock('@/lib/db.server', () => ({ db }));
 vi.mock('@/lib/redis.server', () => ({ redisRateLimit: async () => null }));
 vi.mock('@/lib/xp/engine.server', () => ({ awardXp: h.awardXp }));
 vi.mock('@/lib/achievements/engine.server', () => ({ grantAchievement: vi.fn(async () => undefined) }));
@@ -108,7 +108,7 @@ describe('a single-select poll vote flipped A, B, A', () => {
     },
   });
   const vote = async (optionId: string) => {
-    prisma.rMHarkPollOption.findUnique.mockResolvedValue(optionRow(optionId));
+    db.rMHarkPollOption.findUnique.mockResolvedValue(optionRow(optionId));
     const { route } = await import('@/lib/feed/api/rmharks.$id.vote.server');
     return handlersOf(route).POST!({
       params: { id: 'post1' },
@@ -126,19 +126,19 @@ describe('a single-select poll vote flipped A, B, A', () => {
 
   beforeEach(() => {
     // The voter's vote is always on the other option, so each request is a cast, never a toggle off.
-    prisma.rMHarkPollVote.findUnique.mockResolvedValue(null);
-    prisma.rMHarkPollVote.findFirst.mockResolvedValue(null);
-    prisma.rMHarkPollVote.findMany.mockResolvedValue([]);
-    prisma.rMHarkPollOption.findMany.mockResolvedValue([
+    db.rMHarkPollVote.findUnique.mockResolvedValue(null);
+    db.rMHarkPollVote.findFirst.mockResolvedValue(null);
+    db.rMHarkPollVote.findMany.mockResolvedValue([]);
+    db.rMHarkPollOption.findMany.mockResolvedValue([
       { id: 'a', voteCount: 1 },
       { id: 'b', voteCount: 0 },
     ]);
-    prisma.rMHarkPoll.findUnique.mockResolvedValue({ closesAt: null, closedAt: null });
-    prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
+    db.rMHarkPoll.findUnique.mockResolvedValue({ closesAt: null, closedAt: null });
+    db.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
       fn({
-        rMHarkPoll: prisma.rMHarkPoll,
-        rMHarkPollOption: prisma.rMHarkPollOption,
-        rMHarkPollVote: prisma.rMHarkPollVote,
+        rMHarkPoll: db.rMHarkPoll,
+        rMHarkPollOption: db.rMHarkPollOption,
+        rMHarkPollVote: db.rMHarkPollVote,
       }),
     );
   });

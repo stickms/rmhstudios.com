@@ -11,7 +11,7 @@
  * list also leaves out members who hide themselves from boards (`leaderboardHiddenUserIds`), except the viewer.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -110,7 +110,7 @@ export async function createBoard(
   if (!check.ok) return { ok: false, status: 400, code: 'LIGHTS_OUT_BOARD_UNPLAYABLE' };
 
   const now = new Date();
-  return prisma.$transaction(async (tx): Promise<CreateBoardResult> => {
+  return db.$transaction(async (tx): Promise<CreateBoardResult> => {
     await lockKey(tx, `lights-out-boards:${userId}`);
     const me = await tx.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
     if (!me || (me.bannedUntil && me.bannedUntil > now)) return { ok: false, status: 403, code: 'FORBIDDEN' };
@@ -161,7 +161,7 @@ export async function listBoards(viewerId: string | null, tab: BoardTab, cursor?
     tab === 'played'
       ? [{ playCount: 'desc' as const }, { createdAt: 'desc' as const }, { id: 'desc' as const }]
       : [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
-  const rows = await prisma.lightsOutBoard.findMany({
+  const rows = await db.lightsOutBoard.findMany({
     where,
     orderBy,
     take: PAGE_SIZE + 1,
@@ -183,7 +183,7 @@ async function visibleBoard(
   id: string,
   viewerId: string | null,
 ): Promise<(BoardRow & { shapeValue: ReturnType<typeof isAllowedShape> }) | null> {
-  const row = await prisma.lightsOutBoard.findUnique({
+  const row = await db.lightsOutBoard.findUnique({
     where: { id },
     select: { ...boardSelect, hidden: true, author: { select: { ...userDisplaySelect, bannedUntil: true } } },
   });
@@ -208,7 +208,7 @@ export async function fewestMoves(boardId: string, viewerId: string | null): Pro
   const hidden = new Set(await leaderboardHiddenUserIds());
   if (viewerId) hidden.delete(viewerId);
   for (const id of await getBlockedAuthorIds(viewerId)) hidden.add(id);
-  const rows = await prisma.lightsOutBoardPlay.findMany({
+  const rows = await db.lightsOutBoardPlay.findMany({
     where: { boardId, bestMoves: { not: null }, ...userNotHiddenWhere(hidden) },
     orderBy: [{ bestMoves: 'asc' }, { solvedAt: 'asc' }, { id: 'asc' }],
     take: FEWEST_LIST_SIZE,
@@ -234,7 +234,7 @@ export async function getBoard(id: string, viewerId: string | null): Promise<Boa
   if (!board) return null;
   const [mine, fewest] = await Promise.all([
     viewerId
-      ? prisma.lightsOutBoardPlay.findUnique({
+      ? db.lightsOutBoardPlay.findUnique({
           where: { boardId_userId: { boardId: id, userId: viewerId } },
           select: { bestMoves: true, solvedAt: true },
         })
@@ -254,16 +254,16 @@ export async function getBoard(id: string, viewerId: string | null): Promise<Boa
 
 /** Make sure the member has a play row on the board; the first one counts as a play. Returns true when it was new. */
 async function ensurePlay(boardId: string, userId: string): Promise<boolean> {
-  const made = await prisma.lightsOutBoardPlay.createMany({ data: [{ boardId, userId }], skipDuplicates: true });
+  const made = await db.lightsOutBoardPlay.createMany({ data: [{ boardId, userId }], skipDuplicates: true });
   if (made.count === 1) {
-    await prisma.lightsOutBoard.update({ where: { id: boardId }, data: { playCount: { increment: 1 } } });
+    await db.lightsOutBoard.update({ where: { id: boardId }, data: { playCount: { increment: 1 } } });
     return true;
   }
   return false;
 }
 
 async function memberMayPlay(userId: string): Promise<boolean> {
-  const me = await prisma.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
+  const me = await db.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
   return !!me && !(me.bannedUntil && me.bannedUntil > new Date());
 }
 
@@ -298,21 +298,21 @@ export async function recordSolve(userId: string, boardId: string, presses: read
 
   await ensurePlay(boardId, userId);
   const now = new Date();
-  const first = await prisma.lightsOutBoardPlay.updateMany({
+  const first = await db.lightsOutBoardPlay.updateMany({
     where: { boardId, userId, bestMoves: null },
     data: { bestMoves: replay.moves, solvedAt: now },
   });
   let improved = first.count === 1;
   if (first.count === 1) {
-    await prisma.lightsOutBoard.update({ where: { id: boardId }, data: { solveCount: { increment: 1 } } });
+    await db.lightsOutBoard.update({ where: { id: boardId }, data: { solveCount: { increment: 1 } } });
   } else {
-    const better = await prisma.lightsOutBoardPlay.updateMany({
+    const better = await db.lightsOutBoardPlay.updateMany({
       where: { boardId, userId, bestMoves: { gt: replay.moves } },
       data: { bestMoves: replay.moves, solvedAt: now },
     });
     improved = better.count === 1;
   }
-  const row = await prisma.lightsOutBoardPlay.findUnique({
+  const row = await db.lightsOutBoardPlay.findUnique({
     where: { boardId_userId: { boardId, userId } },
     select: { bestMoves: true },
   });
@@ -329,25 +329,25 @@ export async function recordSolve(userId: string, boardId: string, presses: read
 
 /** The author deletes their own board (its plays go with it). False when it is not theirs or does not exist. */
 export async function deleteBoard(userId: string, boardId: string): Promise<boolean> {
-  const gone = await prisma.lightsOutBoard.deleteMany({ where: { id: boardId, authorId: userId } });
+  const gone = await db.lightsOutBoard.deleteMany({ where: { id: boardId, authorId: userId } });
   return gone.count === 1;
 }
 
 /** A moderator's takedown of a reported board: it leaves every list and its link (idempotent). */
 export async function hideLightsOutBoard(boardId: string): Promise<void> {
-  await prisma.lightsOutBoard.updateMany({ where: { id: boardId }, data: { hidden: true } });
+  await db.lightsOutBoard.updateMany({ where: { id: boardId }, data: { hidden: true } });
 }
 
 /** The author of a board, for the report route (a report is about the member who made it). */
 export async function lightsOutBoardAuthor(boardId: string): Promise<string | null> {
-  const row = await prisma.lightsOutBoard.findUnique({ where: { id: boardId }, select: { authorId: true } });
+  const row = await db.lightsOutBoard.findUnique({ where: { id: boardId }, select: { authorId: true } });
   return row?.authorId ?? null;
 }
 
 /** A board's title, for an admin reading a report (whatever its state). */
 export async function lightsOutBoardTitles(ids: readonly string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
-  const rows = await prisma.lightsOutBoard.findMany({
+  const rows = await db.lightsOutBoard.findMany({
     where: { id: { in: [...ids] } },
     select: { id: true, title: true },
   });
@@ -359,12 +359,12 @@ export async function lightsOutBoardTitles(ids: readonly string[]): Promise<Map<
 /** The member's own boards and plays, for the account export. */
 export async function exportLightsOutBoards(userId: string) {
   const [boards, plays] = await Promise.all([
-    prisma.lightsOutBoard.findMany({
+    db.lightsOutBoard.findMany({
       where: { authorId: userId },
       orderBy: { createdAt: 'asc' },
       select: { id: true, title: true, shape: true, cells: true, createdAt: true },
     }),
-    prisma.lightsOutBoardPlay.findMany({
+    db.lightsOutBoardPlay.findMany({
       where: { userId },
       orderBy: { updatedAt: 'asc' },
       select: { boardId: true, bestMoves: true, solvedAt: true },

@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findMemberForViewAs, viewAsMember } from '@/lib/safety/view-as.server';
 
 /**
@@ -18,7 +18,7 @@ export const route = apiRoute('/api/admin/view-as', {
       const target = await findMemberForViewAs(query.user);
       if (!target) return Response.json({ error: 'No such member' }, { status: 404 });
       // Written directly (not via the swallow-errors helper): no audit row, no data.
-      await prisma.adminAuditLog.create({
+      await db.adminAuditLog.create({
         data: {
           adminId: userId,
           action: 'user.view_as',

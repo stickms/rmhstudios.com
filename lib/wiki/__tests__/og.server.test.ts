@@ -21,8 +21,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import { route } from '@/lib/og/api/og.wiki.server';

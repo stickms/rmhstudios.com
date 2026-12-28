@@ -77,6 +77,9 @@ It costs no waiting. The router calls `head` after the loader and awaits it, and
 chunk; on hydration it loads that chunk first anyway. A `head` that is an exported binding, or a method (`head() {}`),
 stays in the entry. Tests read `Route.options.head` from source, where it is still the plain function.
 
+The plugin also re-parsed a split call as plain JavaScript, which turns `definePage<Data>({ … })` into two comparisons and
+the page into a server error; the patch parses it as TypeScript, as the rest of the file is.
+
 `lib/__tests__/route-head-split.test.ts` compiles a route through the installed plugin, and the bundle budget
 (`scripts/check-bundle-budget.ts`) holds the result. Drop the patch if upstream makes `head` splittable: then set
 `codeSplittingOptions.defaultBehavior` instead.

@@ -2,7 +2,7 @@ import { processSource } from './process-source';
 import { catalogJobWhere } from '../own-jobs';
 import { recheckSource } from './recheck';
 import { expireStaleJobs, resolveJobMaxAgeMs } from './expire-stale';
-import type { ExpireStalePrisma } from './expire-stale';
+import type { ExpireStaleDb } from './expire-stale';
 import { checkRobots, politeFetch } from '../adapters/index';
 import {
   discoverWorkdaySourceUrls,
@@ -14,13 +14,13 @@ import {
 // ── Public types ─────────────────────────────────────────────────────────────
 
 /**
- * Combined Prisma interface used by runPipeline. Structurally satisfies both
- * PrismaLike (process-source) and RecheckPrismaLike (recheck), plus the
+ * Combined the database interface used by runPipeline. Structurally satisfies both
+ * DbLike (process-source) and RecheckDbLike (recheck), plus the
  * run-level models (LadderScrapeRun, LadderSourceError) and findMany queries.
  *
- * Tests inject an in-memory fake — real usage passes the generated Prisma client.
+ * Tests inject an in-memory fake — real usage passes the generated database client.
  */
-export interface RunPrisma {
+export interface RunDb {
   ladderJob: {
     findUnique(args: {
       where: {
@@ -190,7 +190,7 @@ export function resolveWorkdayDiscoveryCap(
 
 export async function runPipeline(
   deps: {
-    prisma: RunPrisma;
+    db: RunDb;
     fetchImpl?: typeof fetch;
     /** Injected for determinism in tests; passed through to processSource/recheckSource. */
     now?: Date;
@@ -206,7 +206,7 @@ export async function runPipeline(
   const startMs = Date.now();
 
   // Step 1: Create the scrape run row.
-  const runRow = await deps.prisma.ladderScrapeRun.create({
+  const runRow = await deps.db.ladderScrapeRun.create({
     data: {
       trigger: opts.trigger,
     },
@@ -214,7 +214,7 @@ export async function runPipeline(
   const runId = runRow.id;
 
   // Step 2: Load all active sources, filter, sort, slice.
-  let allSources = await deps.prisma.ladderSource.findMany({
+  let allSources = await deps.db.ladderSource.findMany({
     where: {
       company: {
         enabled: true,
@@ -285,7 +285,7 @@ export async function runPipeline(
     try {
       const stats = await processSource(
         {
-          prisma: deps.prisma,
+          db: deps.db,
           fetchImpl: deps.fetchImpl,
           now: deps.now,
         },
@@ -293,7 +293,7 @@ export async function runPipeline(
       );
 
       if (stats.errored) {
-        await deps.prisma.ladderSourceError.create({
+        await deps.db.ladderSourceError.create({
           data: {
             runId,
             sourceId: source.id,
@@ -304,7 +304,7 @@ export async function runPipeline(
         totals.errors++;
       }
       for (const recordError of stats.recordErrors) {
-        await deps.prisma.ladderSourceError.create({
+        await deps.db.ladderSourceError.create({
           data: {
             runId,
             sourceId: source.id,
@@ -333,7 +333,7 @@ export async function runPipeline(
       // processSource has its own try/catch, but guard defensively against unexpected throws.
       const message = err instanceof Error ? err.message : String(err);
       try {
-        await deps.prisma.ladderSourceError.create({
+        await deps.db.ladderSourceError.create({
           data: {
             runId,
             sourceId: source.id,
@@ -358,7 +358,7 @@ export async function runPipeline(
 
   for (const source of apiSources) {
     try {
-      const activeJobs = await deps.prisma.ladderJob.findMany({
+      const activeJobs = await deps.db.ladderJob.findMany({
         where: {
           ...catalogJobWhere(),
           sourceId: source.id,
@@ -369,7 +369,7 @@ export async function runPipeline(
 
       const recheckStats = await recheckSource(
         {
-          prisma: deps.prisma,
+          db: deps.db,
           fetchImpl: deps.fetchImpl,
           now: deps.now,
         },
@@ -384,7 +384,7 @@ export async function runPipeline(
       if (recheckStats.tripped) {
         totals.errors++;
         // Item 7: write a sourceError row when the circuit breaker trips.
-        await deps.prisma.ladderSourceError.create({
+        await deps.db.ladderSourceError.create({
           data: {
             runId,
             sourceId: source.id,
@@ -403,7 +403,7 @@ export async function runPipeline(
   // Step 4.5: Age backstop — expire jobs unseen for the max-age window,
   // independent of per-source recheck. Bounded, long horizon (default 30d).
   try {
-    const ageResult = await expireStaleJobs(deps.prisma as unknown as ExpireStalePrisma, {
+    const ageResult = await expireStaleJobs(deps.db as unknown as ExpireStaleDb, {
       now: deps.now ?? new Date(),
       maxAgeMs: resolveJobMaxAgeMs(),
     });
@@ -426,7 +426,7 @@ export async function runPipeline(
 
       if (!allowed) {
         // Robots-disallowed → block source + review task (deduplicated).
-        await deps.prisma.ladderSource.update({
+        await deps.db.ladderSource.update({
           where: {
             id: source.id,
           },
@@ -434,7 +434,7 @@ export async function runPipeline(
             status: 'blocked',
           },
         });
-        const existingTask = await deps.prisma.ladderReviewTask.findFirst({
+        const existingTask = await deps.db.ladderReviewTask.findFirst({
           where: {
             sourceId: source.id,
             reason: 'blocked',
@@ -442,7 +442,7 @@ export async function runPipeline(
           },
         });
         if (!existingTask) {
-          await deps.prisma.ladderReviewTask.create({
+          await deps.db.ladderReviewTask.create({
             data: {
               jobId: null,
               sourceId: source.id,
@@ -459,7 +459,7 @@ export async function runPipeline(
 
         if (!res.ok) {
           // Fetch failed → error source + review task broken_link (deduplicated) + sourceError row.
-          await deps.prisma.ladderSource.update({
+          await deps.db.ladderSource.update({
             where: {
               id: source.id,
             },
@@ -472,7 +472,7 @@ export async function runPipeline(
               },
             },
           });
-          const existingTask = await deps.prisma.ladderReviewTask.findFirst({
+          const existingTask = await deps.db.ladderReviewTask.findFirst({
             where: {
               sourceId: source.id,
               reason: 'broken_link',
@@ -480,7 +480,7 @@ export async function runPipeline(
             },
           });
           if (!existingTask) {
-            await deps.prisma.ladderReviewTask.create({
+            await deps.db.ladderReviewTask.create({
               data: {
                 jobId: null,
                 sourceId: source.id,
@@ -490,7 +490,7 @@ export async function runPipeline(
             });
             totals.reviewTasks++;
           }
-          await deps.prisma.ladderSourceError.create({
+          await deps.db.ladderSourceError.create({
             data: {
               runId,
               sourceId: source.id,
@@ -501,7 +501,7 @@ export async function runPipeline(
           totals.errors++;
         } else {
           // Success → stamp lastSuccessAt.
-          await deps.prisma.ladderSource.update({
+          await deps.db.ladderSource.update({
             where: {
               id: source.id,
             },
@@ -525,7 +525,7 @@ export async function runPipeline(
             if (!config) continue;
             const probed = await probeWorkdaySourceUrl(workdayUrl, deps.fetchImpl);
             if (!probed.live) continue;
-            await deps.prisma.ladderSource.upsert({
+            await deps.db.ladderSource.upsert({
               where: {
                 companyId_platform_slug: {
                   companyId: source.company.id,
@@ -568,7 +568,7 @@ export async function runPipeline(
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       try {
-        await deps.prisma.ladderSourceError.create({
+        await deps.db.ladderSourceError.create({
           data: {
             runId,
             sourceId: source.id,
@@ -586,7 +586,7 @@ export async function runPipeline(
   // Step 6: Finalize run row with aggregated counts.
   const durationMs = Date.now() - startMs;
 
-  await deps.prisma.ladderScrapeRun.update({
+  await deps.db.ladderScrapeRun.update({
     where: {
       id: runId,
     },

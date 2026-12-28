@@ -4,14 +4,14 @@
  * not: `findJobs` cannot filter by state, so the per-state lists, the newest failure per queue and
  * the delete guard are `$queryRaw` against `pgboss.job`, whose columns are pg-boss's snake_case ones
  * (`created_on`, `started_on`, `completed_on`, `retry_count`, `retry_limit`, `output`, `state`, `name`,
- * `id`). They are not Prisma models. The schema name is the boss configuration, never input.
+ * `id`). They are not database models. The schema name is the boss configuration, never input.
  *
  * Job data can hold member ids and e-mail subjects: it goes to admins only, is redacted and capped,
  * and nothing here logs it.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBoss, PGBOSS_SCHEMA } from '@/lib/jobs/boss.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { waitingForWorker } from '@/lib/jobs/lease';
@@ -39,8 +39,8 @@ export class JobsUnavailableError extends Error {
 
 if (!/^[a-z_][a-z0-9_]*$/i.test(PGBOSS_SCHEMA)) throw new Error('PGBOSS_SCHEMA is not a plain identifier');
 /** `pgboss.job` as raw SQL; built from the configured schema, which is checked above. */
-const JOB_TABLE = Prisma.raw(`"${PGBOSS_SCHEMA}"."job"`);
-const JOB_STATE_TYPE = Prisma.raw(`"${PGBOSS_SCHEMA}"."job_state"`);
+const JOB_TABLE = Db.raw(`"${PGBOSS_SCHEMA}"."job"`);
+const JOB_STATE_TYPE = Db.raw(`"${PGBOSS_SCHEMA}"."job_state"`);
 
 async function requireBoss(): Promise<PgBoss> {
   // The send-only instance: it never starts a worker, which is all a read and a retry need.
@@ -80,12 +80,12 @@ function nextRun(
 /** The newest failure time per queue, for the queues that have failures. */
 export async function newestFailures(names: string[]): Promise<Map<string, string>> {
   if (names.length === 0) return new Map();
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       name: string;
       newest: Date | null;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT name, max(completed_on) AS newest
     FROM ${JOB_TABLE}
     WHERE name = ANY(${names}::text[]) AND state = 'failed'::${JOB_STATE_TYPE}
@@ -152,8 +152,8 @@ export async function listJobs(
   nextCursor: string | null;
 }> {
   const [afterKey, afterId] = after ? [after.slice(0, 27), after.slice(28)] : [null, null];
-  const keyset = after ? Prisma.sql`AND (created_on, id) < (${afterKey}::timestamptz, ${afterId}::uuid)` : Prisma.empty;
-  const rows = await prisma.$queryRaw<RawJobRow[]>(Prisma.sql`
+  const keyset = after ? Db.sql`AND (created_on, id) < (${afterKey}::timestamptz, ${afterId}::uuid)` : Db.empty;
+  const rows = await db.$queryRaw<RawJobRow[]>(Db.sql`
     SELECT id, created_on, started_on, completed_on, retry_count, retry_limit,
       left(COALESCE(output->>'message', output #>> '{}'), 1000) AS error,
       to_char(created_on AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || id::text AS cursor_key
@@ -202,8 +202,8 @@ export async function getJob(queue: string, id: string): Promise<JobDetail | nul
   };
 }
 
-/** pg-boss's `db` option over a Prisma transaction, so its statement runs on the transaction's connection. */
-function txDb(tx: Prisma.TransactionClient) {
+/** pg-boss's `db` option over a database transaction, so its statement runs on the transaction's connection. */
+function txDb(tx: Db.Tx) {
   return {
     async executeSql(text: string, values: unknown[] = []) {
       const rows = await tx.$queryRawUnsafe<unknown[]>(text, ...values);
@@ -217,8 +217,8 @@ function txDb(tx: Prisma.TransactionClient) {
  * job. `FOR UPDATE` holds the rows until the transaction ends, so a job cannot change state between
  * this check and the delete.
  */
-async function lockDeletableIds(tx: Prisma.TransactionClient, queue: string, ids: string[]): Promise<string[]> {
-  const rows = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+async function lockDeletableIds(tx: Db.Tx, queue: string, ids: string[]): Promise<string[]> {
+  const rows = await tx.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT id FROM ${JOB_TABLE}
     WHERE name = ${queue} AND id = ANY(${ids}::uuid[])
       AND state IN ('failed'::${JOB_STATE_TYPE}, 'cancelled'::${JOB_STATE_TYPE})
@@ -243,14 +243,14 @@ export async function runJobAction(
   affected: number;
 }> {
   const boss = await requireBoss();
-  const affected = await prisma.$transaction(async (tx) => {
-    const db = txDb(tx);
+  const affected = await db.$transaction(async (tx) => {
+    const client = txDb(tx);
     let n: number;
-    if (action === 'retry') n = (await boss.retry(queue, ids, { db })).affected;
-    else if (action === 'cancel') n = (await boss.cancel(queue, ids, { db })).affected;
+    if (action === 'retry') n = (await boss.retry(queue, ids, { db: client })).affected;
+    else if (action === 'cancel') n = (await boss.cancel(queue, ids, { db: client })).affected;
     else {
       const allowed = await lockDeletableIds(tx, queue, ids);
-      n = allowed.length > 0 ? (await boss.deleteJob(queue, allowed, { db })).affected : 0;
+      n = allowed.length > 0 ? (await boss.deleteJob(queue, allowed, { db: client })).affected : 0;
     }
     await recordAdminActionIn(tx, adminId, `jobs.${action}`, {
       targetType: 'pgboss_job',
@@ -288,12 +288,12 @@ export async function leasedSummary(now: Date = new Date()): Promise<LeasedKindS
   const select = { claimedAt: true, reclaimedAt: true, heartbeatAt: true } as const;
   const running = { where: { status: 'RUNNING' }, select, take: LEASED_SCAN } as const;
   const [bulk, bulkFailed, fanout, fanoutFailed, sweep, sweepFailed] = await Promise.all([
-    prisma.bulkOperation.findMany(running),
-    prisma.bulkOperation.count({ where: { status: 'FAILED', finishedAt: { gte: since } } }),
-    prisma.fanoutRun.findMany(running),
-    prisma.fanoutRun.count({ where: { status: 'FAILED', finishedAt: { gte: since } } }),
-    prisma.moderationSweep.findMany(running),
-    prisma.moderationSweep.count({ where: { status: 'FAILED', finishedAt: { gte: since } } }),
+    db.bulkOperation.findMany(running),
+    db.bulkOperation.count({ where: { status: 'FAILED', finishedAt: { gte: since } } }),
+    db.fanoutRun.findMany(running),
+    db.fanoutRun.count({ where: { status: 'FAILED', finishedAt: { gte: since } } }),
+    db.moderationSweep.findMany(running),
+    db.moderationSweep.count({ where: { status: 'FAILED', finishedAt: { gte: since } } }),
   ]);
   return [
     { kind: 'bulk', ...splitLeased(bulk), failedLast7Days: bulkFailed },

@@ -2,7 +2,7 @@
  * RmhTube — Server-Side Types
  *
  * In-memory representations used by the server process.
- * DB models (Prisma) are the source of truth for persisted data;
+ * DB models (the database) are the source of truth for persisted data;
  * these types extend them with ephemeral runtime state.
  */
 

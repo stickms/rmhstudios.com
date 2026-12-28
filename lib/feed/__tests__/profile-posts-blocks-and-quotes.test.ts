@@ -45,7 +45,7 @@ vi.mock('@/lib/feed/map-feed-item.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/feed/map-feed-item.server')>()),
   loadBoundedReactionSummaries: async () => new Map(),
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const user = {
     id: 'author',
     name: 'A',
@@ -76,7 +76,7 @@ vi.mock('@/lib/prisma.server', () => {
     original: h.original,
   });
   return {
-    prisma: {
+    db: {
       user: {
         findUnique: async () => {
           h.userFindCalls += 1;

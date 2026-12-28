@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { apiOptions, withDeveloperApi } from '@/lib/api/with-developer-api.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SLICE_CACHE, songMetaSelect, toSongV1 } from '@/lib/api/v1/slice-it.server';
 import { SONG_GENRES } from '@features/slice-it/engine/taxonomy';
 
@@ -56,14 +56,14 @@ export const Route = createFileRoute('/api/v1/slice-it/charts')({
             };
 
             const [rows, total] = await Promise.all([
-              prisma.song.findMany({
+              db.song.findMany({
                 where,
                 orderBy: [{ plays: 'desc' }, { id: 'asc' }],
                 take: limit,
                 skip: offset,
                 select: songMetaSelect,
               }),
-              prisma.song.count({ where }),
+              db.song.count({ where }),
             ]);
 
             return json(

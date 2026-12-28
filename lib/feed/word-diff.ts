@@ -7,7 +7,7 @@
  * screenshotted. This module is the missing half: given two versions, say
  * exactly what changed.
  *
- * Deliberately pure and client-safe (no Prisma, no `node:*`) so the diff runs
+ * Deliberately pure and client-safe (no database, no `node:*`) so the diff runs
  * in the reader's browser off a plain version list, and so it is unit-testable
  * without a database.
  *

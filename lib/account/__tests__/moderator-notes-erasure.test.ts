@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
   touched: new Set<string>(),
 }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -39,8 +39,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -48,7 +48,7 @@ import { anonymizeAccount } from '@/lib/account/deletion.server';
 describe('anonymizeAccount (moderator notes)', () => {
   it('deletes the notes about the member and de-identifies the ones they wrote or deleted', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const notes = tx.filter((o) => o.model === 'moderatorNote');
 
     expect(notes.find((o) => o.method === 'deleteMany')!.args).toEqual({
@@ -95,14 +95,14 @@ describe('moderator notes never reach a member', () => {
           ),
       },
     );
-    vi.doMock('@/lib/prisma.server', () => ({
-      prisma: spy,
+    vi.doMock('@/lib/db.server', () => ({
+      db: spy,
     }));
     const { getAccountStanding } = await import('@/lib/moderation/standing.server');
     await getAccountStanding('member-1').catch(() => undefined);
     expect(h.touched.size).toBeGreaterThan(0);
     expect(h.touched.has('moderatorNote')).toBe(false);
-    vi.doUnmock('@/lib/prisma.server');
+    vi.doUnmock('@/lib/db.server');
   });
 
   it('only the admin notes code, the reports queue counts and the erasure touch the table', () => {
@@ -127,7 +127,7 @@ describe('moderator notes never reach a member', () => {
         if (statSync(path).isDirectory()) walk(path);
         else if (
           /\.(ts|tsx)$/.test(name) &&
-          /prisma\.moderatorNote|moderation\/notes|ModeratorNote/.test(readFileSync(path, 'utf8'))
+          /db\.moderatorNote|moderation\/notes|ModeratorNote/.test(readFileSync(path, 'utf8'))
         ) {
           found.push(relative(root, path));
         }

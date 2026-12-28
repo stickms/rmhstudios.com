@@ -9,8 +9,8 @@
  * hid by hand has no `autoHiddenAt` and stays hidden. Only the owner sees a hidden song (`canSee`), so a hidden song's
  * owner can still open, fix and make it private.
  */
-import type { ReportReason } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { ReportReason } from '@/lib/db/schema/tables';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
@@ -24,7 +24,12 @@ export type FileSongReportResult =
   { ok: true; duplicate: boolean; hidden: boolean } | { ok: false; reason: 'not-found' | 'own-song' };
 
 /** Tell the owner; a failed notification must never undo or fail the moderation step. */
-async function tellOwner(ownerId: string, songId: string, key: 'music-song-hidden' | 'music-song-restored', title: string) {
+async function tellOwner(
+  ownerId: string,
+  songId: string,
+  key: 'music-song-hidden' | 'music-song-restored',
+  title: string,
+) {
   try {
     await createNotification({
       userId: ownerId,
@@ -49,7 +54,7 @@ export async function fileSongReport(input: {
   const { reporterId, songId, reason, details } = input;
   const now = input.now ?? new Date();
   let hid: { ownerId: string; title: string } | null = null;
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     await lockKey(tx, `music-song-report:${songId}`);
     const song = await tx.musicSong.findFirst({
       where: { id: songId, visibility: 'public', hidden: false },
@@ -95,7 +100,7 @@ export async function fileSongReport(input: {
  */
 export async function restoreReportedSong(songId: string): Promise<boolean> {
   let back: { ownerId: string; title: string } | null = null;
-  const restored = await prisma.$transaction(async (tx) => {
+  const restored = await db.$transaction(async (tx) => {
     await lockKey(tx, `music-song-report:${songId}`);
     const stillOpen = await tx.contentReport.count({
       where: { entityType: SONG_REPORT_TYPE, entityId: songId, status: { in: [...OPEN] } },

@@ -7,7 +7,7 @@
 import { assertAiBudget } from '@/lib/ai/budget.server';
 import { getUserTier } from '@/lib/entitlements';
 import { AppError } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   QA_ADMIN_LOCK_PROMPT_ID,
   QA_ADMIN_MAX_IN_FLIGHT,
@@ -38,7 +38,7 @@ const paused = (reason: 'budget' | 'unavailable') => new AppError('MEDSCHOOLS_QA
  * before any model call. A failing provider cannot be hammered for free, and a lost metering write cannot lose a count.
  */
 export async function questionsToday(userId: string, now: Date = new Date()): Promise<number> {
-  return prisma.aiUsage.count({
+  return db.aiUsage.count({
     where: {
       userId,
       task: QA_TASK,
@@ -67,7 +67,7 @@ export async function resolveQaTier(userId: string, caller: QaCaller = {}): Prom
     // fall through to the lower tiers
   }
   try {
-    const grant = await prisma.medQaLimitRequest.findFirst({
+    const grant = await db.medQaLimitRequest.findFirst({
       where: { userId, status: 'APPROVED' },
       select: { id: true },
     });
@@ -139,7 +139,7 @@ const ledgerRow = (userId: string, promptId: string) => ({
 async function reserveAdmin(userId: string, now: Date, tier: QaTier): Promise<Reservation> {
   let leaseId: bigint | null;
   try {
-    leaseId = await prisma.$transaction(async (tx) => {
+    leaseId = await db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`med-qa-admin:${userId}`}, 0))`;
       const inFlight = await tx.aiUsage.count({
         where: {
@@ -160,7 +160,7 @@ async function reserveAdmin(userId: string, now: Date, tier: QaTier): Promise<Re
   const id = leaseId;
   const release = async () => {
     try {
-      await prisma.aiUsage.deleteMany({ where: { id } });
+      await db.aiUsage.deleteMany({ where: { id } });
     } catch {
       console.error('[medschools-qa] could not end the admin lease; it expires by itself');
     }
@@ -189,7 +189,7 @@ export async function reserveQuestion(
   type Outcome = { kind: 'busy' } | { kind: 'cap' } | { kind: 'ok'; used: number; leaseId: bigint; askId: bigint };
   let out: Outcome;
   try {
-    out = await prisma.$transaction(async (tx): Promise<Outcome> => {
+    out = await db.$transaction(async (tx): Promise<Outcome> => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`med-qa:${userId}`}, 0))`;
       const leased = await tx.aiUsage.count({
         where: {
@@ -220,14 +220,14 @@ export async function reserveQuestion(
     dailyCap,
     async release() {
       try {
-        await prisma.aiUsage.deleteMany({ where: { id: leaseId } });
+        await db.aiUsage.deleteMany({ where: { id: leaseId } });
       } catch {
         console.error('[medschools-qa] could not end the in-flight lease; it expires by itself');
       }
     },
     async refund() {
       try {
-        await prisma.aiUsage.deleteMany({ where: { id: { in: [askId, leaseId] } } });
+        await db.aiUsage.deleteMany({ where: { id: { in: [askId, leaseId] } } });
       } catch {
         console.error('[medschools-qa] could not refund the question; the lease expires by itself');
       }
@@ -247,11 +247,11 @@ export async function assertSharedBudget(now: Date = new Date()): Promise<void> 
   let allSpent: number;
   try {
     const [qa, both] = await Promise.all([
-      prisma.aiUsage.aggregate({
+      db.aiUsage.aggregate({
         where: { task: { in: [QA_TASK, IMPORT_TASK] }, createdAt: since },
         _sum: { costMicros: true },
       }),
-      prisma.aiUsage.aggregate({
+      db.aiUsage.aggregate({
         where: { task: { in: [QA_TASK, IMPORT_TASK, EXTRACT_TASK] }, createdAt: since },
         _sum: { costMicros: true },
       }),

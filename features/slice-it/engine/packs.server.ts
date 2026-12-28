@@ -9,8 +9,8 @@
  * Server-only.
  */
 
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { resolveUserDisplay } from '@/lib/user-display';
 import { artistKeyOf } from './artist';
 import {
@@ -101,7 +101,7 @@ export function toPackSummary(row: PackRow, viewerId: string | null): PackSummar
  * draft, and a draft with a guessable id being world-readable is the same bug
  * as an unlisted document being world-readable.
  */
-export function packVisibilityWhere(viewerId: string | null): Prisma.ChartPackWhereInput {
+export function packVisibilityWhere(viewerId: string | null): Db.Where<'chartPack'> {
   return viewerId ? { OR: [{ isPublic: true }, { curatorId: viewerId }] } : { isPublic: true };
 }
 
@@ -109,7 +109,7 @@ export async function listPacks(
   query: PackListQuery,
   viewerId: string | null,
 ): Promise<{ packs: PackSummary[]; nextCursor: string | null }> {
-  const where: Prisma.ChartPackWhereInput =
+  const where: Db.Where<'chartPack'> =
     query.scope === 'mine'
       ? { curatorId: viewerId ?? '__nobody__' }
       : { ...packVisibilityWhere(viewerId) };
@@ -117,7 +117,7 @@ export async function listPacks(
   if (query.artist) where.artistKey = query.artist;
 
   const skip = query.cursor ? Number(query.cursor) || 0 : 0;
-  const rows = await prisma.chartPack.findMany({
+  const rows = await db.chartPack.findMany({
     where,
     // `mine` is the builder's own list and wants most-recently-edited first;
     // the public browse wants newest-published. The two indexes on ChartPack
@@ -141,7 +141,7 @@ export async function listPacks(
 
 /** One pack, or null when it does not exist or the viewer may not see it. */
 export async function readPack(id: string, viewerId: string | null) {
-  const row = await prisma.chartPack.findFirst({
+  const row = await db.chartPack.findFirst({
     where: { id, ...packVisibilityWhere(viewerId) },
     select: packSelect,
   });
@@ -150,7 +150,7 @@ export async function readPack(id: string, viewerId: string | null) {
 
 /** The member song ids of a pack, in pack order. */
 export async function packSongIds(packId: string): Promise<string[]> {
-  const items = await prisma.chartPackItem.findMany({
+  const items = await db.chartPackItem.findMany({
     where: { packId },
     orderBy: [{ position: 'asc' }, { songId: 'asc' }],
     take: PACK_ITEM_MAX,
@@ -168,7 +168,7 @@ export async function packSongIds(packId: string): Promise<string[]> {
  * telling them something.
  */
 export async function ownedPack(id: string, userId: string) {
-  return prisma.chartPack.findFirst({
+  return db.chartPack.findFirst({
     where: { id, curatorId: userId },
     select: { id: true, kind: true, title: true },
   });
@@ -187,7 +187,7 @@ export async function ownedPack(id: string, userId: string) {
  * "all 3 were already there" without a second read.
  */
 export async function addSongsToPack(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   packId: string,
   songIds: readonly string[],
 ): Promise<number> {
@@ -249,7 +249,7 @@ export async function addSongsToPack(
  * refreshed would be a much worse answer than putting it last.
  */
 export async function reorderPack(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   packId: string,
   order: readonly string[],
 ): Promise<void> {
@@ -296,7 +296,7 @@ export interface AlbumPackInput {
  * Create the album pack for a multi-track upload, **inside the caller's
  * transaction**.
  *
- * The signature takes a `TransactionClient` and not `prisma` for one reason,
+ * The signature takes a `TransactionClient` and not `db` for one reason,
  * and it is the whole point of the function: a pack created by a follow-up call
  * after the songs are written is a pack that does not exist when the upload
  * fails half way through. An album upload that dies on track 4 must leave
@@ -306,7 +306,7 @@ export interface AlbumPackInput {
  * `songIds` must already be created in the same transaction.
  */
 export async function createAlbumPack(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   meta: AlbumPackInput,
   songIds: readonly string[],
   curatorId: string,

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/api/v1/blog/$slug')({
         withDeveloperApi(
           request,
           async ({ json, error }) => {
-            const post = await prisma.blogPost.findFirst({
+            const post = await db.blogPost.findFirst({
               where: { slug: params.slug, ...publishedLogWhere(new Date()) },
               select: { slug: true, title: true, description: true, date: true, tags: true, image: true, content: true, createdAt: true, updatedAt: true },
             });

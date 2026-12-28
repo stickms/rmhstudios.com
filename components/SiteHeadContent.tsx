@@ -18,11 +18,13 @@
  * Built on the router's own public `useTags` + `Asset`, so the server render and
  * the hydration render produce the same tags (no mismatch), and a router
  * upgrade that changes the tag set flows through untouched. The only thing that
- * differs from `HeadContent` is {@link deprioritizeModulePreloads}.
+ * differs from `HeadContent` is {@link deprioritizeModulePreloads}, and the link preview of a page whose `head()` gave none
+ * (./seo/page-preview.ts).
  */
-import { Asset, type RouterManagedTag, useRouter, useTags } from '@tanstack/react-router';
+import { Asset, type RouterManagedTag, useRouter, useRouterState, useTags } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { withAlternates } from '@/components/i18n/localized-head';
+import { withPagePreview } from '@/components/seo/page-preview';
 import { useIsStaticDocument } from '@/lib/static-document';
 
 /** hreflang links for an unprefixed page: in the served document only, which is what a crawler reads. */
@@ -82,7 +84,8 @@ export function gateStylesheets(tags: readonly RouterManagedTag[]): RouterManage
 export function SiteHeadContent() {
   const staticDocument = useIsStaticDocument();
   const router = useRouter();
-  const routeTags = useTags();
+  const path = useRouterState({ select: (s) => s.matches.at(-1)?.pathname ?? '/' });
+  const routeTags = withPagePreview(useTags(), path);
   // A document at `/es/…` localizes the whole head (components/i18n/localized-head.ts).
   const { localeDocument } = router.options.context;
   const localized = localeDocument

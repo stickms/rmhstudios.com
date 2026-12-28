@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SITE_URL } from '@/lib/seo';
 import { eventToICS } from '@/lib/events-ics';
 import { canViewEvent } from '@/lib/events.server';
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/api/events/$id/ics')({
   server: {
     handlers: {
       GET: async ({ params, request }) => {
-        const event = await prisma.event.findUnique({
+        const event = await db.event.findUnique({
           where: { id: params.id },
           select: {
             id: true,

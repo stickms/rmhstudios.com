@@ -1,5 +1,5 @@
 #![allow(dead_code)]
-//! Test harness: a fresh Postgres database per test with the committed Prisma migrations applied, and an
+//! Test harness: a fresh Postgres database per test with the committed migrations applied, and an
 //! in-process server. Needs `RMX_TEST_DATABASE_URL` (an admin URL, e.g.
 //! `postgres://rmx@127.0.0.1:55432/postgres`); without it the database tests print a skip note and pass.
 
@@ -42,7 +42,7 @@ pub async fn fresh_db() -> Option<String> {
         None => panic!("admin url needs a database path"),
     };
     let mut db = PgConnection::connect(&url).await.unwrap();
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../prisma/migrations");
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../drizzle");
     for m in [
         "20270112090000_exchange",
         "20270113090000_exchange_firms",

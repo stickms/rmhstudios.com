@@ -1,7 +1,7 @@
 /**
  * The "Deleted user" account that owns every vibe whose creator deleted their account.
  *
- * Client-safe on purpose (no prisma): the id is a well-known constant, not a secret. The row
+ * Client-safe on purpose (no db): the id is a well-known constant, not a secret. The row
  * itself is created by the `deleted_user_owner` migration and is marked exactly like any other
  * deletion tombstone (`banReason` = `DELETED_ACCOUNT_BAN_REASON`, locked until the end of time),
  * so every place that hides or labels tombstones treats it the same. It has no email, password,

@@ -8,7 +8,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { adjustNotifUnread, createNotification } from '@/lib/notifications.server';
 import {
   MAX_PENDING_REMINDERS,
@@ -60,10 +60,10 @@ export async function setReminder(
   }
 
   const key = { userId_kind_targetId: { userId, kind: input.kind, targetId: input.targetId } };
-  const existing = await prisma.reminder.findUnique({ where: key, select: { firedAt: true } });
+  const existing = await db.reminder.findUnique({ where: key, select: { firedAt: true } });
   // Moving a pending reminder doesn't change the count; only a new one can hit the cap.
   if (!existing || existing.firedAt) {
-    const pending = await prisma.reminder.count({ where: { userId, firedAt: null } });
+    const pending = await db.reminder.count({ where: { userId, firedAt: null } });
     if (pending >= MAX_PENDING_REMINDERS) {
       return { ok: false, status: 429, error: 'Too many pending reminders' };
     }
@@ -76,7 +76,7 @@ export async function setReminder(
     remindAt,
     firedAt: null,
   };
-  const row = await prisma.reminder.upsert({
+  const row = await db.reminder.upsert({
     where: key,
     create: { userId, kind: input.kind, targetId: input.targetId, ...data },
     update: data,
@@ -85,7 +85,7 @@ export async function setReminder(
 
   // Snoozing a notification takes it out of the unread pile until it comes back.
   if (input.kind === 'notification') {
-    const res = await prisma.notification.updateMany({
+    const res = await db.notification.updateMany({
       where: { id: input.targetId, userId, read: false },
       data: { read: true },
     });
@@ -96,7 +96,7 @@ export async function setReminder(
 }
 
 export async function listPendingReminders(userId: string): Promise<ReminderView[]> {
-  const rows = await prisma.reminder.findMany({
+  const rows = await db.reminder.findMany({
     where: { userId, firedAt: null },
     orderBy: { remindAt: 'asc' },
     take: MAX_PENDING_REMINDERS,
@@ -106,7 +106,7 @@ export async function listPendingReminders(userId: string): Promise<ReminderView
 }
 
 export async function deleteReminder(userId: string, id: string): Promise<boolean> {
-  const res = await prisma.reminder.deleteMany({ where: { id, userId } });
+  const res = await db.reminder.deleteMany({ where: { id, userId } });
   return res.count > 0;
 }
 
@@ -121,7 +121,7 @@ const FIRE_BATCH = 500;
  * pg-boss's at-least-once delivery — or two workers — can never fire one twice.
  */
 export async function fireDueReminders(now = new Date()): Promise<number> {
-  const due = await prisma.reminder.findMany({
+  const due = await db.reminder.findMany({
     where: { firedAt: null, remindAt: { lte: now } },
     orderBy: { remindAt: 'asc' },
     take: FIRE_BATCH,
@@ -129,7 +129,7 @@ export async function fireDueReminders(now = new Date()): Promise<number> {
   });
   let fired = 0;
   for (const r of due) {
-    const claim = await prisma.reminder.updateMany({
+    const claim = await db.reminder.updateMany({
       where: { id: r.id, firedAt: null },
       data: { firedAt: now },
     });
@@ -145,7 +145,7 @@ export async function fireDueReminders(now = new Date()): Promise<number> {
     fired += 1;
   }
 
-  await prisma.reminder
+  await db.reminder
     .deleteMany({ where: { firedAt: { lt: new Date(now.getTime() - FIRED_RETENTION_MS) } } })
     .catch(() => {});
   return fired;

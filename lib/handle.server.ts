@@ -2,14 +2,14 @@
  * Handle allocation — the database-backed half of `lib/handle.ts`.
  *
  * Picking a handle needs to know which ones are already taken, so everything
- * here touches Prisma and must stay out of the client bundle (see
+ * here touches the database and must stay out of the client bundle (see
  * `lib/CLAUDE.md` §"The .server.ts rule"). The *rules* (charset, length,
  * reserved words) live in `lib/handle.ts` and are the single source of truth
  * for both halves.
  */
 
 import { randomBytes } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateProfileLookup } from '@/lib/profile.server';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
 import { HANDLE_MAX_LENGTH, deriveHandleBase, suffixHandle } from '@/lib/handle';
@@ -19,7 +19,7 @@ import { isValidHandle } from '@/lib/handle-schema';
 const SUFFIX_ATTEMPTS = 10;
 
 async function handleTaken(handle: string): Promise<boolean> {
-  const existing = await prisma.user.findUnique({ where: { handle }, select: { id: true } });
+  const existing = await db.user.findUnique({ where: { handle }, select: { id: true } });
   return existing !== null;
 }
 
@@ -92,7 +92,7 @@ export interface BackfillHandlesResult {
  * Idempotent and interruption-safe: it only ever fills nulls, so a second run
  * over a healthy database touches zero rows. Production gets this once via the
  * `backfill_user_handles` migration; this is the re-runnable path for
- * development databases (which use `prisma db push`, not migrations) and for
+ * development databases (which use `db db push`, not migrations) and for
  * stragglers.
  */
 export async function backfillMissingHandles(
@@ -121,7 +121,7 @@ export async function backfillMissingHandles(
   let offset = 0;
 
   for (;;) {
-    const batch = await prisma.user.findMany({
+    const batch = await db.user.findMany({
       where: {
         handle: null,
         // Spelled out rather than `{ not: … }`: `banReason` is nullable and
@@ -151,7 +151,7 @@ export async function backfillMissingHandles(
       }
 
       try {
-        await prisma.user.update({ where: { id: user.id }, data: { handle } });
+        await db.user.update({ where: { id: user.id }, data: { handle } });
         // A handle that has just started resolving must not keep 404ing for the
         // rest of the profile negative-cache window (OPT-47).
         invalidateProfileLookup(handle);

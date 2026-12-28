@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { extractHashtags, normalizeTag } from '@/lib/tags-extract.server';
 import { isAITextConfigured, suggestHashtags } from '@/lib/ai/text.server';
@@ -26,7 +26,7 @@ const TRENDING_TTL_MS = 5 * 60_000;
 
 async function trendingTags(): Promise<string[]> {
   return cached(TRENDING_CACHE_KEY, TRENDING_TTL_MS, async () => {
-    const rows = await prisma.hashtag.findMany({
+    const rows = await db.hashtag.findMany({
       orderBy: { postCount: 'desc' },
       take: 40,
       select: { tag: true },

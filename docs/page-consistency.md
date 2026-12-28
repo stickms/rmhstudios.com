@@ -190,9 +190,11 @@ Work through this for every new or edited page.
 - [ ] `head()` returns at minimum `meta: [{ title: "X | RMH Studios" }]`.
 - [ ] Public pages use `buildMeta()` and `buildCanonical()` from `@/lib/seo`; content pages add JSON-LD via
       `jsonLdScript(...)` from `@/lib/schema`.
-- [ ] A public page has its own link preview (`design.md` §7, `docs/open-graph.md` §0): a page about one thing passes
-      `image: ogCardPath(kind, id)`, any other page has a section card in `lib/og/static-cards.ts` added in the same
-      change, and no `og:*` tag is written by hand. `lib/__tests__/og-page-coverage.test.ts` enforces it.
+- [ ] The page has a title, a description (30 to 200 characters) and a share picture that no other page has (`design.md`
+      §7, `docs/open-graph.md` §0). `buildMeta` with no `image` draws the picture from the page. Never point `image` at
+      another page's card, and never write an `og:*` tag by hand. A page kept out of the index passes its description to
+      `noindexHead(title, description)`. `lib/__tests__/og-page-coverage.test.ts` and, on the built site,
+      `testing/integration/page-previews.test.ts` enforce it.
 
 ### i18n
 

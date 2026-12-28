@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { AppError } from '@/lib/errors/codes';
 import { vibeKvReadApi, vibeKvWriteApi } from '@/lib/rmhvibe/vibe-kv.contract';
 import { vibeKvReadQuerySchema, vibeKvWriteBodySchema } from '@/lib/rmhvibe/vibe-kv-schema';
@@ -11,7 +11,7 @@ import { kvGet, kvIncr, kvList, kvSet, type KvScope } from '@/lib/rmhvibe/vibe-k
 
 /** The page's id, only while it is ready: a building or failed page has no store. */
 async function readyPageId(slug: string): Promise<string> {
-  const page = await prisma.vibePage.findUnique({
+  const page = await db.vibePage.findUnique({
     where: {
       slug,
     },

@@ -9,7 +9,7 @@
  * something and read by all of them; the learning happens where it happens.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   expiryFor,
   isValidKey,
@@ -44,7 +44,7 @@ export async function recall(
   opts: { namespace?: MemoryNamespace; now?: Date } = {},
 ): Promise<Memory[]> {
   const now = opts.now ?? new Date();
-  const rows = await prisma.memberMemory.findMany({
+  const rows = await db.memberMemory.findMany({
     where: {
       userId,
       OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
@@ -105,13 +105,13 @@ export async function remember(
   const trimmed = value.trim().slice(0, 400);
   if (!trimmed) return false;
 
-  const existing = await prisma.memberMemory.findUnique({
+  const existing = await db.memberMemory.findUnique({
     where: { userId_key: { userId, key } },
     select: { source: true },
   });
   if (existing && !mayOverwrite(existing.source as MemorySource, source)) return false;
 
-  await prisma.memberMemory.upsert({
+  await db.memberMemory.upsert({
     where: { userId_key: { userId, key } },
     create: {
       userId,
@@ -135,13 +135,13 @@ export async function remember(
 
 /** Strike one out. The member's half of the contract. */
 export async function forget(userId: string, key: string): Promise<boolean> {
-  const { count } = await prisma.memberMemory.deleteMany({ where: { userId, key } });
+  const { count } = await db.memberMemory.deleteMany({ where: { userId, key } });
   return count > 0;
 }
 
 /** Strike them all out. */
 export async function forgetAll(userId: string): Promise<number> {
-  const { count } = await prisma.memberMemory.deleteMany({ where: { userId } });
+  const { count } = await db.memberMemory.deleteMany({ where: { userId } });
   return count;
 }
 

@@ -3,13 +3,13 @@ import { createFakeDb, opRow, type FakeState } from './fake-bulk-db';
 
 /**
  * Durable bulk runs: the lease, the persisted cursor, the reclaim sweep and its ceiling, and the queue fallback.
- * Prisma is replaced by an in-memory fake that implements the `where` language the runner uses and rolls an
+ * The database is replaced by an in-memory fake that implements the `where` language the runner uses and rolls an
  * interactive transaction back when it throws, so a chunk really is all or nothing here.
  */
 
 const fake = vi.hoisted(() => ({ current: null as unknown }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, key) => (fake.current as Record<string | symbol, unknown>)[key] }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, key) => (fake.current as Record<string | symbol, unknown>)[key] }),
 }));
 vi.mock('@/lib/trash/trash.server', () => ({
   softDeletePostAsAuthor: vi.fn(async () => 'deleted'),

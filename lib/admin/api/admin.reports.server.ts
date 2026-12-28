@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { noteCountsFor } from '@/lib/moderation/notes.server';
 
@@ -33,7 +33,7 @@ export const route = apiRoute('/api/admin/reports', {
       const cursor = url.searchParams.get('cursor');
       const limit = pageSize(url.searchParams.get('limit'), 25, 50);
 
-      const rows = await prisma.contentReport.findMany({
+      const rows = await db.contentReport.findMany({
         where: { status },
         orderBy: { createdAt: 'desc' },
         take: limit + 1,
@@ -49,7 +49,7 @@ export const route = apiRoute('/api/admin/reports', {
         ...new Set(pageRows.map((r) => r.targetUserId).filter(Boolean) as string[]),
       ];
       const targets = targetIds.length
-        ? await prisma.user.findMany({
+        ? await db.user.findMany({
             where: { id: { in: targetIds } },
             select: userDisplaySelect,
           })
@@ -79,7 +79,7 @@ export const route = apiRoute('/api/admin/reports', {
         ...(dmViews ? { dm: r.entityType === 'dm' ? (dmViews.get(r.entityId) ?? null) : null } : {}),
       }));
 
-      const counts = await prisma.contentReport.groupBy({
+      const counts = await db.contentReport.groupBy({
         by: ['status'],
         _count: { _all: true },
       });

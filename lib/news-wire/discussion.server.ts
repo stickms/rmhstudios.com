@@ -9,7 +9,7 @@
  * A discussion post the moderators deleted is not remade; the article's discussion reads as closed.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SITE_URL } from '@/lib/seo';
 import {
   EMPTY_DISCUSSION,
@@ -35,12 +35,12 @@ let newsUser: Promise<NewsUser> | null = null;
 export function ensureNewsUser(): Promise<NewsUser> {
   newsUser ??= (async () => {
     const select = { id: true, handle: true } as const;
-    const existing = await prisma.user.findUnique({ where: { id: NEWS_USER_ID }, select });
+    const existing = await db.user.findUnique({ where: { id: NEWS_USER_ID }, select });
     if (existing) return existing;
     // A person who already holds the handle keeps it; the account is then reached by its id (/u/rmh-news).
-    const taken = await prisma.user.findUnique({ where: { handle: NEWS_USER_HANDLE }, select: { id: true } });
+    const taken = await db.user.findUnique({ where: { handle: NEWS_USER_HANDLE }, select: { id: true } });
     try {
-      return await prisma.user.create({
+      return await db.user.create({
         data: {
           id: NEWS_USER_ID,
           name: 'RMH News',
@@ -54,7 +54,7 @@ export function ensureNewsUser(): Promise<NewsUser> {
       });
     } catch (err) {
       // Another process made it first.
-      const again = await prisma.user.findUnique({ where: { id: NEWS_USER_ID }, select });
+      const again = await db.user.findUnique({ where: { id: NEWS_USER_ID }, select });
       if (again) return again;
       throw err;
     }
@@ -67,7 +67,7 @@ export function ensureNewsUser(): Promise<NewsUser> {
 
 /** The article's discussion as a reader sees it, or null when there is no published article with that slug. */
 export async function getDiscussionState(slug: string, viewerId: string | null): Promise<NewsDiscussionState | null> {
-  const row = await prisma.newsArticle.findUnique({ where: { slug }, select: { status: true, postId: true } });
+  const row = await db.newsArticle.findUnique({ where: { slug }, select: { status: true, postId: true } });
   if (!row || row.status !== 'PUBLISHED') return null;
   if (!row.postId) return EMPTY_DISCUSSION;
   return discussionStateForPost(row.postId, viewerId);
@@ -75,7 +75,7 @@ export async function getDiscussionState(slug: string, viewerId: string | null):
 
 async function discussionStateForPost(postId: string, viewerId: string | null): Promise<NewsDiscussionState> {
   const [post, repost] = await Promise.all([
-    prisma.rMHark.findUnique({
+    db.rMHark.findUnique({
       where: { id: postId },
       select: {
         id: true,
@@ -87,7 +87,7 @@ async function discussionStateForPost(postId: string, viewerId: string | null): 
       },
     }),
     viewerId
-      ? prisma.rMHarkRepost.findUnique({
+      ? db.rMHarkRepost.findUnique({
           where: { rmheetId_userId: { rmheetId: postId, userId: viewerId } },
           select: { id: true },
         })
@@ -110,7 +110,7 @@ async function discussionStateForPost(postId: string, viewerId: string | null): 
  * A closed discussion (its post deleted) comes back `closed` and is not remade.
  */
 export async function ensureDiscussionPost(slug: string, viewerId: string | null): Promise<NewsDiscussionState | null> {
-  const row = await prisma.newsArticle.findUnique({
+  const row = await db.newsArticle.findUnique({
     where: { slug },
     select: { id: true, slug: true, title: true, status: true, postId: true },
   });
@@ -118,7 +118,7 @@ export async function ensureDiscussionPost(slug: string, viewerId: string | null
   if (row.postId) return discussionStateForPost(row.postId, viewerId);
 
   const user = await ensureNewsUser();
-  const post = await prisma.rMHark.create({
+  const post = await db.rMHark.create({
     data: {
       userId: user.id,
       content: discussionContent(row.title, `${SITE_URL}/news/${row.slug}`),
@@ -127,14 +127,14 @@ export async function ensureDiscussionPost(slug: string, viewerId: string | null
     },
     select: { id: true },
   });
-  const claimed = await prisma.newsArticle.updateMany({
+  const claimed = await db.newsArticle.updateMany({
     where: { id: row.id, postId: null },
     data: { postId: post.id },
   });
   if (claimed.count === 0) {
     // Another request linked its post first: drop ours and read theirs.
-    await prisma.rMHark.delete({ where: { id: post.id } }).catch(() => undefined);
-    const winner = await prisma.newsArticle.findUnique({ where: { id: row.id }, select: { postId: true } });
+    await db.rMHark.delete({ where: { id: post.id } }).catch(() => undefined);
+    const winner = await db.newsArticle.findUnique({ where: { id: row.id }, select: { postId: true } });
     return winner?.postId ? discussionStateForPost(winner.postId, viewerId) : EMPTY_DISCUSSION;
   }
   return discussionStateForPost(post.id, viewerId);

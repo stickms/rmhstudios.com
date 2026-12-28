@@ -9,7 +9,7 @@
  * is how they find out, and the link goes straight to the page that undoes it.
  * Never throws: a failed notice must not fail the change it reports.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dispatch } from '@/lib/notify/dispatch.server';
 import { sendOnce } from '@/lib/email/deliveries.server';
 import { canEmail } from '@/lib/email/preferences.server';
@@ -130,7 +130,7 @@ export async function notifySignInChange(userId: string, change: SignInChange): 
       urgency: 'critical',
     });
 
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: {
         id: userId,
       },

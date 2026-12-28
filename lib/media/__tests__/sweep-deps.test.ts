@@ -1,22 +1,22 @@
-import { Prisma } from '@prisma/client';
+import { modelNames } from '@/lib/db/query/meta';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
- * The real sweep dependencies name real Prisma delegates. A cast once hid `prisma.rmhark` (the client's delegate is
+ * The real sweep dependencies name real database delegates. A cast once hid `db.rmhark` (the client's delegate is
  * `rMHark`), so every sweep, preview and "Run now" threw on its first reference check. This builds a client double
  * with exactly the generated delegate names and checks each one the sweeps reach.
  */
 const h = vi.hoisted(() => ({ client: {} as Record<string, unknown> }));
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.client }));
+vi.mock('@/lib/db.server', () => ({ db: h.client }));
 vi.mock('@/lib/admin-audit.server', () => ({ recordAdminActionIn: vi.fn() }));
 vi.mock('@/lib/flags/flags.server', () => ({ isFeatureEnabled: vi.fn(async () => false) }));
 vi.mock('@/lib/media/ingest.server', () => ({ variantKeysFor: vi.fn(() => []) }));
 vi.mock('@/lib/storage/cdn.server', () => ({ purgeFromCdn: vi.fn() }));
 vi.mock('@/lib/storage/s3.server', () => ({ deleteObject: vi.fn(), listObjectEntries: vi.fn() }));
 
-for (const m of Prisma.dmmf.datamodel.models) {
-  h.client[m.name.charAt(0).toLowerCase() + m.name.slice(1)] = {
+for (const name of modelNames()) {
+  h.client[name] = {
     findMany: vi.fn(async () => []),
     deleteMany: vi.fn(async () => ({ count: 0 })),
   };
@@ -39,7 +39,7 @@ import { sweepMedia } from '@/lib/media/sweep.server';
 
 describe('the real sweep dependencies', () => {
   it('reach a generated delegate for every table the media sweep reads', () => {
-    const delegates = mediaSweepDeps().prisma as unknown as Record<string, { findMany?: unknown } | undefined>;
+    const delegates = mediaSweepDeps().db as unknown as Record<string, { findMany?: unknown } | undefined>;
     const names = Object.keys(delegates);
     expect(names).toContain('rMHark');
     for (const name of names) expect(typeof delegates[name]?.findMany, name).toBe('function');
@@ -53,7 +53,7 @@ describe('the real sweep dependencies', () => {
   });
 
   it('and for the clip sweep', () => {
-    const delegates = clipSweepDeps().prisma as unknown as Record<string, { findMany?: unknown } | undefined>;
+    const delegates = clipSweepDeps().db as unknown as Record<string, { findMany?: unknown } | undefined>;
     for (const name of Object.keys(delegates)) expect(typeof delegates[name]?.findMany, name).toBe('function');
   });
 });

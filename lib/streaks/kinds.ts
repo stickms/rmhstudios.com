@@ -37,7 +37,7 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((db - da) / 86_400_000);
 }
 
-/** The prisma `where` for one streak row. */
+/** The db `where` for one streak row. */
 export const streakKey = (userId: string, kind: StreakKind) => ({
   userId_kind: { userId, kind },
 });

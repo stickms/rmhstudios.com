@@ -3,7 +3,7 @@ import { SITEMAP_CHUNK_SIZE } from '@/lib/sitemap';
 import { invalidateCachedPrefix } from '@/lib/cached.server';
 
 /**
- * The section machinery, with Prisma stood in for.
+ * The section machinery, with the database stood in for.
  *
  * The behaviour worth pinning down here is what happens when the database is
  * *not* fine. `/sitemap.xml` is fetched by crawlers, not by users, so nobody
@@ -12,7 +12,7 @@ import { invalidateCachedPrefix } from '@/lib/cached.server';
  * to degrade to "absent" rather than take the index down with it.
  */
 
-const prismaMock = {
+const dbMock = {
   blogPost: { count: vi.fn(), findMany: vi.fn() },
   newsArticle: { count: vi.fn(), findMany: vi.fn() },
   libraryDocument: { count: vi.fn(), findMany: vi.fn() },
@@ -32,7 +32,7 @@ const prismaMock = {
   medSchool: { count: vi.fn(), findMany: vi.fn() },
 };
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 vi.mock('@/lib/redis.server', () => ({ redisEnabled: () => false }));
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({ options: config }),
@@ -41,7 +41,7 @@ vi.mock('@tanstack/react-router', () => ({
 /** Every model answers 0 / [] unless a test says otherwise. */
 function resetToEmpty() {
   void invalidateCachedPrefix('sitemap:count:');
-  for (const model of Object.values(prismaMock)) {
+  for (const model of Object.values(dbMock)) {
     model.count.mockReset().mockResolvedValue(0);
     model.findMany.mockReset().mockResolvedValue([]);
   }
@@ -59,7 +59,7 @@ describe('the sitemap index survives a broken database', () => {
     const [first, second] = await Promise.all([listSitemapChunks(), listSitemapChunks()]);
     expect(await listSitemapChunks()).toEqual(first);
     expect(second).toEqual(first);
-    for (const model of Object.values(prismaMock)) {
+    for (const model of Object.values(dbMock)) {
       expect(model.count).toHaveBeenCalledTimes(1);
     }
   });
@@ -68,10 +68,10 @@ describe('the sitemap index survives a broken database', () => {
     const { getSitemapIndex } = await import('@/lib/sitemap.server');
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    prismaMock.user.count.mockResolvedValue(SITEMAP_CHUNK_SIZE + 1);
+    dbMock.user.count.mockResolvedValue(SITEMAP_CHUNK_SIZE + 1);
     const original = await getSitemapIndex();
     let rejectCount!: (error: Error) => void;
-    prismaMock.user.count.mockImplementationOnce(
+    dbMock.user.count.mockImplementationOnce(
       () =>
         new Promise((_, reject) => {
           rejectCount = reject;
@@ -86,7 +86,7 @@ describe('the sitemap index survives a broken database', () => {
     expect(original.complete).toBe(true);
 
     // A successful background retry publishes the new count for the next check.
-    prismaMock.user.count.mockResolvedValue(0);
+    dbMock.user.count.mockResolvedValue(0);
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     await getSitemapIndex();
     await vi.advanceTimersByTimeAsync(0);
@@ -100,7 +100,7 @@ describe('the sitemap index survives a broken database', () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     let resolveCount!: (total: number) => void;
-    prismaMock.user.count.mockReturnValueOnce(
+    dbMock.user.count.mockReturnValueOnce(
       new Promise<number>((resolve) => {
         resolveCount = resolve;
       }),
@@ -118,7 +118,7 @@ describe('the sitemap index survives a broken database', () => {
     const recovered = await retry;
     expect(recovered.complete).toBe(true);
     expect(recovered.paths).toContain('/sitemaps/users-2.xml');
-    expect(prismaMock.user.count).toHaveBeenCalledTimes(1);
+    expect(dbMock.user.count).toHaveBeenCalledTimes(1);
   });
 
   it('stops serving old counts after the bounded stale window', async () => {
@@ -126,7 +126,7 @@ describe('the sitemap index survives a broken database', () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await getSitemapIndex();
-    prismaMock.user.count.mockRejectedValue(new Error('db down'));
+    dbMock.user.count.mockRejectedValue(new Error('db down'));
     await vi.advanceTimersByTimeAsync(70 * 60_000);
     const expired = await getSitemapIndex();
     expect(expired.complete).toBe(false);
@@ -135,7 +135,7 @@ describe('the sitemap index survives a broken database', () => {
 
   it.each([false, true])('uses a short HTTP cache only when partial=%s', async (partial) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    if (partial) prismaMock.user.count.mockRejectedValue(new Error('db down'));
+    if (partial) dbMock.user.count.mockRejectedValue(new Error('db down'));
     const { Route } = await import('@/app/routes/sitemap[.]xml');
     const GET = (
       Route as unknown as {
@@ -156,7 +156,7 @@ describe('the sitemap index survives a broken database', () => {
 
   it('omits a section whose count throws, and keeps the rest', async () => {
     const { listSitemapChunks } = await import('@/lib/sitemap.server');
-    prismaMock.user.count.mockRejectedValue(new Error('connection refused'));
+    dbMock.user.count.mockRejectedValue(new Error('connection refused'));
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const chunks = await listSitemapChunks();
@@ -181,7 +181,7 @@ describe('the sitemap index survives a broken database', () => {
     // The index is cached for an hour; the fan-out is concurrent, so without
     // the sort the order would vary per request and defeat the cache.
     const { listSitemapChunks } = await import('@/lib/sitemap.server');
-    prismaMock.user.count.mockResolvedValue(5);
+    dbMock.user.count.mockResolvedValue(5);
     expect(await listSitemapChunks()).toEqual(await listSitemapChunks());
   });
 });
@@ -190,13 +190,13 @@ describe('batched sections', () => {
   it('reads posts in small queries that together cover the chunk', async () => {
     const { renderSectionBatches } = await import('@/lib/sitemap.server');
     const row = (i: number) => ({ id: `p${i}`, updatedAt: new Date(0), user: { handle: 'h' } });
-    prismaMock.rMHark.findMany.mockImplementation(async ({ skip, take }) =>
+    dbMock.rMHark.findMany.mockImplementation(async ({ skip, take }) =>
       Array.from({ length: take }, (_, i) => row(skip + i)),
     );
     const sizes: number[] = [];
     const skips: number[] = [];
     for await (const slice of renderSectionBatches('posts', 2)!) sizes.push(slice.length);
-    for (const c of prismaMock.rMHark.findMany.mock.calls) skips.push(c[0].skip);
+    for (const c of dbMock.rMHark.findMany.mock.calls) skips.push(c[0].skip);
 
     expect(sizes.reduce((a, b) => a + b, 0)).toBe(SITEMAP_CHUNK_SIZE);
     expect(Math.max(...sizes)).toBeLessThanOrEqual(5_000);
@@ -213,13 +213,13 @@ describe('batched sections', () => {
       followerCount: 100 - Math.floor(i / 1000),
     });
     let n = 0;
-    prismaMock.user.findMany.mockImplementation(async ({ take }) =>
+    dbMock.user.findMany.mockImplementation(async ({ take }) =>
       Array.from({ length: take }, () => row(n++)),
     );
     const sizes: number[] = [];
     for await (const slice of renderSectionBatches('users', 1)!) sizes.push(slice.length);
     expect(sizes.reduce((a, b) => a + b, 0)).toBe(SITEMAP_CHUNK_SIZE);
-    const calls = prismaMock.user.findMany.mock.calls.map((c) => c[0]);
+    const calls = dbMock.user.findMany.mock.calls.map((c) => c[0]);
     expect(calls[0].skip).toBe(0);
     expect(calls[0].orderBy).toEqual([{ followerCount: 'desc' }, { id: 'asc' }]);
     for (const c of calls.slice(1)) {
@@ -235,7 +235,7 @@ describe('batched sections', () => {
 
   it('stops at the first short page', async () => {
     const { renderSectionBatches } = await import('@/lib/sitemap.server');
-    prismaMock.rMHark.findMany.mockResolvedValueOnce(
+    dbMock.rMHark.findMany.mockResolvedValueOnce(
       Array.from({ length: 3 }, (_, i) => ({
         id: `p${i}`,
         updatedAt: new Date(0),
@@ -245,14 +245,14 @@ describe('batched sections', () => {
     const out: number[] = [];
     for await (const s of renderSectionBatches('posts', 1)!) out.push(s.length);
     expect(out).toEqual([3]);
-    expect(prismaMock.rMHark.findMany).toHaveBeenCalledTimes(1);
+    expect(dbMock.rMHark.findMany).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('chunking', () => {
   it('splits a section into as many chunks as it needs', async () => {
     const { listSitemapChunks } = await import('@/lib/sitemap.server');
-    prismaMock.user.count.mockResolvedValue(SITEMAP_CHUNK_SIZE * 2 + 1);
+    dbMock.user.count.mockResolvedValue(SITEMAP_CHUNK_SIZE * 2 + 1);
     const chunks = await listSitemapChunks();
     expect(chunks).toContain('/sitemaps/users.xml');
     expect(chunks).toContain('/sitemaps/users-2.xml');
@@ -263,7 +263,7 @@ describe('chunking', () => {
   it('warns rather than silently truncating when a section exceeds its cap', async () => {
     const { listSitemapChunks } = await import('@/lib/sitemap.server');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    prismaMock.user.count.mockResolvedValue(10_000_000);
+    dbMock.user.count.mockResolvedValue(10_000_000);
 
     await listSitemapChunks();
 
@@ -288,7 +288,7 @@ describe('visibility predicates', () => {
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
     await SITEMAP_SECTIONS.users.page(0, 10);
 
-    const where = prismaMock.user.findMany.mock.calls[0][0].where;
+    const where = dbMock.user.findMany.mock.calls[0][0].where;
     expect(where.handle).toEqual({ not: null });
     expect(where.postCount).toEqual({ gt: 0 });
     expect(where.isBot).toBe(false);
@@ -306,8 +306,8 @@ describe('visibility predicates', () => {
     await SITEMAP_SECTIONS.users.page(0, 10);
     vi.useRealTimers();
 
-    const first = prismaMock.user.findMany.mock.calls[0][0].where.OR[1].bannedUntil.lt;
-    const second = prismaMock.user.findMany.mock.calls[1][0].where.OR[1].bannedUntil.lt;
+    const first = dbMock.user.findMany.mock.calls[0][0].where.OR[1].bannedUntil.lt;
+    const second = dbMock.user.findMany.mock.calls[1][0].where.OR[1].bannedUntil.lt;
     expect(second.getTime()).toBeGreaterThan(first.getTime());
   });
 
@@ -316,7 +316,7 @@ describe('visibility predicates', () => {
     const { PUBLIC_POST_WHERE } = await import('@/lib/feed/rss.server');
     await SITEMAP_SECTIONS.posts.page(0, 10);
 
-    const where = prismaMock.rMHark.findMany.mock.calls[0][0].where;
+    const where = dbMock.rMHark.findMany.mock.calls[0][0].where;
     // The RSS feeds and the sitemap must agree on what "public" means; this is
     // the one place that rule is written down.
     for (const [key, value] of Object.entries(PUBLIC_POST_WHERE)) {
@@ -331,20 +331,20 @@ describe('visibility predicates', () => {
     await SITEMAP_SECTIONS.posts.count();
     await SITEMAP_SECTIONS.posts.page(0, 10);
     for (const call of [
-      prismaMock.rMHark.count.mock.calls[0][0],
-      prismaMock.rMHark.findMany.mock.calls[0][0],
+      dbMock.rMHark.count.mock.calls[0][0],
+      dbMock.rMHark.findMany.mock.calls[0][0],
     ]) {
       expect(call.where.communityId).toBeNull();
       expect(call.where.audience).toBe('PUBLIC');
     }
 
     await SITEMAP_SECTIONS.community.count();
-    expect(prismaMock.community.count.mock.calls[0][0]).toEqual({ where: { isPrivate: false, delistedAt: null } });
+    expect(dbMock.community.count.mock.calls[0][0]).toEqual({ where: { isPrivate: false, delistedAt: null } });
   });
 
   it('builds post URLs from the author handle, not the post author id', async () => {
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
-    prismaMock.rMHark.findMany.mockResolvedValue([
+    dbMock.rMHark.findMany.mockResolvedValue([
       { id: 'abc', updatedAt: new Date(0), user: { handle: 'someone' } },
     ]);
     const entries = await SITEMAP_SECTIONS.posts.page(0, 10);
@@ -356,10 +356,10 @@ describe('visibility predicates', () => {
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
     await SITEMAP_SECTIONS.community.page(0, 10);
 
-    expect(prismaMock.community.findMany.mock.calls[0][0].where).toEqual({ isPrivate: false, delistedAt: null });
-    expect(prismaMock.aiPersona.findMany.mock.calls[0][0].where).toEqual({ isPublic: true });
-    expect(prismaMock.flashcardDeck.findMany.mock.calls[0][0].where).toEqual({ isPublic: true });
-    expect(prismaMock.tournament.findMany.mock.calls[0][0].where).toEqual({
+    expect(dbMock.community.findMany.mock.calls[0][0].where).toEqual({ isPrivate: false, delistedAt: null });
+    expect(dbMock.aiPersona.findMany.mock.calls[0][0].where).toEqual({ isPublic: true });
+    expect(dbMock.flashcardDeck.findMany.mock.calls[0][0].where).toEqual({ isPublic: true });
+    expect(dbMock.tournament.findMany.mock.calls[0][0].where).toEqual({
       visibility: 'public',
     });
   });
@@ -368,19 +368,19 @@ describe('visibility predicates', () => {
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
     // The section skips the build query entirely when the count is 0, so give
     // it something to page through.
-    prismaMock.userBuild.count.mockResolvedValue(3);
+    dbMock.userBuild.count.mockResolvedValue(3);
     await SITEMAP_SECTIONS.builds.page(0, 10);
 
-    expect(prismaMock.userBuild.findMany.mock.calls[0][0].where).toEqual({ visibility: 'PUBLIC' });
+    expect(dbMock.userBuild.findMany.mock.calls[0][0].where).toEqual({ visibility: 'PUBLIC' });
     // A page still generating has no screenshot and no final copy — the route
     // marks those `noindex`, so listing them would contradict the page.
-    expect(prismaMock.vibePage.findMany.mock.calls[0][0].where).toEqual({ status: 'ready' });
+    expect(dbMock.vibePage.findMany.mock.calls[0][0].where).toEqual({ status: 'ready' });
   });
 
   it('pages builds and vibe pages as one continuous run', async () => {
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
-    prismaMock.userBuild.count.mockResolvedValue(20);
-    prismaMock.userBuild.findMany.mockResolvedValue([
+    dbMock.userBuild.count.mockResolvedValue(20);
+    dbMock.userBuild.findMany.mockResolvedValue([
       { slug: 'a', updatedAt: new Date(0) },
       { slug: 'b', updatedAt: new Date(0) },
     ]);
@@ -389,15 +389,15 @@ describe('visibility predicates', () => {
     // vibe pages up from their own offset 0, not from the chunk's offset.
     await SITEMAP_SECTIONS.builds.page(18, 10);
 
-    expect(prismaMock.userBuild.findMany.mock.calls[0][0]).toMatchObject({ skip: 18, take: 10 });
-    expect(prismaMock.vibePage.findMany.mock.calls[0][0]).toMatchObject({ skip: 0, take: 8 });
+    expect(dbMock.userBuild.findMany.mock.calls[0][0]).toMatchObject({ skip: 18, take: 10 });
+    expect(dbMock.vibePage.findMany.mock.calls[0][0]).toMatchObject({ skip: 0, take: 8 });
   });
 
   it('drops a job whose latest verification does not say it is live', async () => {
     // Google Jobs penalises a JobPosting whose listing has expired, so an
     // unverified row must not reach the sitemap even though it is `active`.
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
-    prismaMock.ladderJob.findMany.mockResolvedValue([
+    dbMock.ladderJob.findMany.mockResolvedValue([
       {
         id: 'live',
         lastVerifiedAt: new Date(0),
@@ -428,13 +428,13 @@ describe('visibility predicates', () => {
   it('lists only active home listings', async () => {
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
     await SITEMAP_SECTIONS.homes.page(0, 10);
-    expect(prismaMock.homeListing.findMany.mock.calls[0][0].where).toEqual({ status: 'ACTIVE' });
+    expect(dbMock.homeListing.findMany.mock.calls[0][0].where).toEqual({ status: 'ACTIVE' });
   });
 
   it('lists only active med schools', async () => {
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
     await SITEMAP_SECTIONS.medschools.page(0, 10);
-    expect(prismaMock.medSchool.findMany.mock.calls[0][0].where).toEqual({ active: true });
+    expect(dbMock.medSchool.findMany.mock.calls[0][0].where).toEqual({ active: true });
   });
 
   it('never queries a table without a visibility filter', async () => {
@@ -443,7 +443,7 @@ describe('visibility predicates', () => {
 
     // `blogPost` and `album` are wholly public, so they are the only two
     // allowed to enumerate unfiltered.
-    const unfiltered = Object.entries(prismaMock)
+    const unfiltered = Object.entries(dbMock)
       .filter(([name]) => !['blogPost', 'album'].includes(name))
       .filter(([, model]) =>
         model.findMany.mock.calls.some((call) => !call[0] || call[0].where === undefined),

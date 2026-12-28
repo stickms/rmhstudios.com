@@ -32,7 +32,7 @@ const w = await vi.hoisted(async () => {
     userId: string;
     preview: string;
   }[] = [];
-  const prisma: Record<string, unknown> = {
+  const db: Record<string, unknown> = {
     scheduledGift: {
       ...gifts.api,
       // The sender/recipient joins are irrelevant to the money paths.
@@ -41,7 +41,7 @@ const w = await vi.hoisted(async () => {
     user: users.api,
     userBlock: blocks.api,
   };
-  prisma.$transaction = makeTransaction([gifts, inventory], ledger, () => prisma);
+  db.$transaction = makeTransaction([gifts, inventory], ledger, () => db);
   return {
     gifts,
     inventory,
@@ -49,13 +49,13 @@ const w = await vi.hoisted(async () => {
     blocks,
     ledger,
     // Every query is checked against the schema before the in-memory tables see it.
-    prisma: checkedDb(prisma),
+    db: checkedDb(db),
     notified,
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: w.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: w.db,
 }));
 vi.mock('@/lib/economy/ledger.server', async () => {
   const { FakeInsufficientFundsError } = await import('../../economy/__tests__/fake-db');

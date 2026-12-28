@@ -14,9 +14,9 @@ import type { FirstRow } from './adapters/cycletrack';
 import { planAliasMapping } from '../engine/alias-rules';
 import { summaryKey } from '../engine/sdn-title';
 import type { MedSource } from '../engine/types';
-import type { MedPrisma } from './types';
+import type { MedDb } from './types';
 
-type SeedPrisma = Pick<MedPrisma, 'medSchool' | 'medSchoolAlias' | 'medSchoolAliasMiss' | 'medCycle'>;
+type SeedDb = Pick<MedDb, 'medSchool' | 'medSchoolAlias' | 'medSchoolAliasMiss' | 'medCycle'>;
 
 export interface RegistrySchool {
   slug: string;
@@ -208,7 +208,7 @@ const aliasId = (source: string, key: string) => `${source}\u0000${key}`;
  * two such schools share the shortName (never guessed).
  */
 async function registryKeyResolver(
-  prisma: SeedPrisma,
+  db: SeedDb,
   existing: Array<{ schoolId: string; source: MedSource; sourceKey: string }>,
 ): Promise<(key: string) => string | undefined> {
   const byCycletrack = new Map(
@@ -216,7 +216,7 @@ async function registryKeyResolver(
   );
   const withCycletrack = new Set(byCycletrack.values());
   const byShortName = new Map<string, string | null>();
-  for (const row of await prisma.medSchool.findMany({ select: { id: true, shortName: true } })) {
+  for (const row of await db.medSchool.findMany({ select: { id: true, shortName: true } })) {
     if (withCycletrack.has(row.id) || !row.shortName) continue;
     byShortName.set(row.shortName, byShortName.has(row.shortName) ? null : row.id);
   }
@@ -232,14 +232,14 @@ async function registryKeyResolver(
  * the school recreated. Returns the number of rows actually created.
  */
 export async function seedRegistryIfEmpty(
-  prisma: SeedPrisma,
+  db: SeedDb,
   file: RegistryFile,
 ): Promise<{
   schools: number;
   aliases: number;
 }> {
-  const idBySlug = new Map((await prisma.medSchool.findMany()).map((r) => [r.slug, r.id]));
-  const existing = await prisma.medSchoolAlias.findMany();
+  const idBySlug = new Map((await db.medSchool.findMany()).map((r) => [r.slug, r.id]));
+  const existing = await db.medSchoolAlias.findMany();
   const ownerOf = new Map(existing.map((a) => [aliasId(a.source, a.sourceKey), a.schoolId]));
   const aliasesOf = new Map<
     string,
@@ -263,7 +263,7 @@ export async function seedRegistryIfEmpty(
     let id =
       (stableKey === undefined ? undefined : ownerOf.get(aliasId('CYCLETRACK', stableKey))) ?? idBySlug.get(s.slug);
     if (id === undefined) {
-      const row = await prisma.medSchool.upsert({
+      const row = await db.medSchool.upsert({
         where: {
           slug: s.slug,
         },
@@ -299,7 +299,7 @@ export async function seedRegistryIfEmpty(
               },
       });
       if (!plan.ok || owner !== undefined) continue;
-      await prisma.medSchoolAlias.upsert({
+      await db.medSchoolAlias.upsert({
         where: {
           source_sourceKey: {
             source: a.source,
@@ -349,7 +349,7 @@ export interface AdmitAliasFile {
  * touched, so a second call creates nothing.
  */
 export async function seedAdmitAliases(
-  prisma: SeedPrisma,
+  db: SeedDb,
   file: AdmitAliasFile,
 ): Promise<{
   created: number;
@@ -359,7 +359,7 @@ export async function seedAdmitAliases(
     admitSlug: string;
   }>;
 }> {
-  const existing = await prisma.medSchoolAlias.findMany();
+  const existing = await db.medSchoolAlias.findMany();
   const ownerOf = new Map(existing.map((a) => [aliasId(a.source, a.sourceKey), a.schoolId]));
   const aliasesOf = new Map<
     string,
@@ -376,7 +376,7 @@ export async function seedAdmitAliases(
     });
     aliasesOf.set(a.schoolId, list);
   }
-  const schoolOf = await registryKeyResolver(prisma, existing);
+  const schoolOf = await registryKeyResolver(db, existing);
   let created = 0;
   const unmatched: string[] = [];
   const skipped: Array<{
@@ -411,7 +411,7 @@ export async function seedAdmitAliases(
       continue;
     }
     if (owner !== undefined) continue;
-    await prisma.medSchoolAlias.upsert({
+    await db.medSchoolAlias.upsert({
       where: {
         source_sourceKey: {
           source: 'ADMIT',
@@ -447,17 +447,17 @@ export async function seedAdmitAliases(
  * queue on day one. A miss row that already exists is never touched (an admin's resolution or ignore stays).
  * Returns the number of rows created.
  */
-export async function seedAdmitIgnoredMisses(prisma: SeedPrisma, file: AdmitAliasFile): Promise<number> {
+export async function seedAdmitIgnoredMisses(db: SeedDb, file: AdmitAliasFile): Promise<number> {
   let created = 0;
   for (const sourceKey of file.ignoredSlugs ?? []) {
-    const existing = await prisma.medSchoolAliasMiss.findFirst({
+    const existing = await db.medSchoolAliasMiss.findFirst({
       where: {
         source: 'ADMIT',
         sourceKey,
       },
     });
     if (existing) continue;
-    await prisma.medSchoolAliasMiss.upsert({
+    await db.medSchoolAliasMiss.upsert({
       where: { source_sourceKey: { source: 'ADMIT', sourceKey } },
       create: { source: 'ADMIT', sourceKey, seenCount: 0, ignored: true },
       update: {},
@@ -485,14 +485,14 @@ export interface SdnAliasFile {
  * the keys whose registry key has no school here.
  */
 export async function seedSdnAliases(
-  prisma: SeedPrisma,
+  db: SeedDb,
   file: SdnAliasFile,
 ): Promise<{
   created: number;
   unmatched: string[];
   skipped: Array<{ cycletrackKey: string; key: string }>;
 }> {
-  const existing = await prisma.medSchoolAlias.findMany();
+  const existing = await db.medSchoolAlias.findMany();
   const ownerOf = new Map(existing.map((a) => [aliasId(a.source, a.sourceKey), a.schoolId]));
   const aliasesOf = new Map<string, Array<{ source: MedSource; sourceKey: string }>>();
   for (const a of existing) {
@@ -500,7 +500,7 @@ export async function seedSdnAliases(
     list.push({ source: a.source, sourceKey: a.sourceKey });
     aliasesOf.set(a.schoolId, list);
   }
-  const schoolOf = await registryKeyResolver(prisma, existing);
+  const schoolOf = await registryKeyResolver(db, existing);
   let created = 0;
   const unmatched: string[] = [];
   const skipped: Array<{ cycletrackKey: string; key: string }> = [];
@@ -526,7 +526,7 @@ export async function seedSdnAliases(
         continue;
       }
       if (owner !== undefined) continue;
-      await prisma.medSchoolAlias.upsert({
+      await db.medSchoolAlias.upsert({
         where: { source_sourceKey: { source: 'SDN', sourceKey: key } },
         create: { schoolId, source: 'SDN', sourceKey: key },
         update: {},
@@ -543,14 +543,14 @@ export async function seedSdnAliases(
  * Pre-ignores the SDN stems the reviewed data deliberately leaves unmapped, so they do not land in the admin
  * queue on day one. A miss row that already exists is never touched. Returns the number of rows created.
  */
-export async function seedSdnIgnoredMisses(prisma: SeedPrisma, file: SdnAliasFile): Promise<number> {
+export async function seedSdnIgnoredMisses(db: SeedDb, file: SdnAliasFile): Promise<number> {
   let created = 0;
   for (const sourceKey of file.ignoredStems ?? []) {
-    const existing = await prisma.medSchoolAliasMiss.findFirst({
+    const existing = await db.medSchoolAliasMiss.findFirst({
       where: { source: 'SDN', sourceKey },
     });
     if (existing) continue;
-    await prisma.medSchoolAliasMiss.upsert({
+    await db.medSchoolAliasMiss.upsert({
       where: { source_sourceKey: { source: 'SDN', sourceKey } },
       create: { source: 'SDN', sourceKey, seenCount: 0, ignored: true },
       update: {},
@@ -562,7 +562,7 @@ export async function seedSdnIgnoredMisses(prisma: SeedPrisma, file: SdnAliasFil
 
 const dateOnly = (d: string | null): Date | null => (d === null ? null : new Date(`${d}T00:00:00.000Z`));
 
-export async function seedCycles(prisma: SeedPrisma, cycles: CycleSeed[]): Promise<number> {
+export async function seedCycles(db: SeedDb, cycles: CycleSeed[]): Promise<number> {
   for (const c of cycles) {
     const data = {
       amcasOpensOn: dateOnly(c.amcasOpensOn),
@@ -571,7 +571,7 @@ export async function seedCycles(prisma: SeedPrisma, cycles: CycleSeed[]): Promi
       dayZeroOn: dateOnly(c.dayZeroOn),
       dateEstimated: c.dateEstimated,
     };
-    await prisma.medCycle.upsert({
+    await db.medCycle.upsert({
       where: {
         cycleYear: c.cycleYear,
       },

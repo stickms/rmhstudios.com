@@ -6,8 +6,8 @@
  * the policy lives in `spend-budget.ts`. This module is the read-modify-write
  * around them, plus the settle of a matured pending change.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import {
   applySpendBudgetChange,
@@ -50,7 +50,7 @@ function toView(budget: SpendBudget, spent: number, now: Date): SpendBudgetView 
  * `getPlayLimits`). Enforcement does not wait for this write.
  */
 export async function getSpendBudget(userId: string, now: Date = new Date()): Promise<SpendBudgetView> {
-  let budget = (await readSpendBudget(prisma, userId)) ?? NO_BUDGET;
+  let budget = (await readSpendBudget(db, userId)) ?? NO_BUDGET;
   if (hasMaturedSpendPending(budget, now)) {
     budget = {
       ...budget,
@@ -58,7 +58,7 @@ export async function getSpendBudget(userId: string, now: Date = new Date()): Pr
       pendingSpendCap: null,
       pendingSpendCapAt: null,
     };
-    await prisma.userPlayLimits.update({
+    await db.userPlayLimits.update({
       where: { userId },
       data: {
         monthlySpendCap: budget.monthlySpendCap,
@@ -67,7 +67,7 @@ export async function getSpendBudget(userId: string, now: Date = new Date()): Pr
       },
     });
   }
-  const spent = budget.monthlySpendCap === null ? 0 : await spentThisMonthOn(prisma, userId, now);
+  const spent = budget.monthlySpendCap === null ? 0 : await spentThisMonthOn(db, userId, now);
   return toView(budget, spent, now);
 }
 
@@ -78,7 +78,7 @@ export async function getSpendBudget(userId: string, now: Date = new Date()): Pr
  * the budget never waits behind, or blocks, a purchase.
  */
 export async function applySpendBudgetChangeOn(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   userId: string,
   change: SpendBudgetChange,
   now: Date,
@@ -105,6 +105,6 @@ export async function updateSpendBudget(
   change: SpendBudgetChange,
   now: Date = new Date(),
 ): Promise<SpendBudgetView> {
-  const next = await prisma.$transaction((tx) => applySpendBudgetChangeOn(tx, userId, change, now));
-  return toView(next, await spentThisMonthOn(prisma, userId, now), now);
+  const next = await db.$transaction((tx) => applySpendBudgetChangeOn(tx, userId, change, now));
+  return toView(next, await spentThisMonthOn(db, userId, now), now);
 }

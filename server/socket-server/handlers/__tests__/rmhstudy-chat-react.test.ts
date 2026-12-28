@@ -6,10 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * without bound. The status change that re-sends the room state is metered too.
  */
 
-vi.mock('../../prisma-client', async () => {
+vi.mock('../../db-client', async () => {
   const { shapeChecked } = await import('../../../../lib/db/query-shape');
   return {
-    getPrismaClient: () =>
+    getDb: () =>
       shapeChecked({
         featureRestriction: { findMany: async () => [] },
       }),

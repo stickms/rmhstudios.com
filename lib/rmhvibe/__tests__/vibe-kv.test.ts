@@ -1,6 +1,6 @@
 /**
  * The vibe key-value store is user data behind untrusted page code: every limit is
- * enforced on the server. Prisma is mocked; the handlers are driven directly.
+ * enforced on the server. The database is mocked; the handlers are driven directly.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -42,8 +42,8 @@ vi.mock('@/lib/rate-limit.server', async (orig) => ({
     allowed: true,
   })),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({

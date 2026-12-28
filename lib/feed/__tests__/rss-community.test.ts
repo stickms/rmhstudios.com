@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     community: { findUnique: vi.fn() },
     rMHark: { findMany: vi.fn() },
   },
 }));
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { renderRssFeed } from '@/lib/rss';
 import {
   COMMUNITY_FEED_LIMIT,
@@ -16,8 +16,8 @@ import {
   communityFeedWhere,
 } from '@/lib/feed/rss-community.server';
 
-const findCommunity = vi.mocked(prisma.community.findUnique);
-const findPosts = vi.mocked(prisma.rMHark.findMany);
+const findCommunity = vi.mocked(db.community.findUnique);
+const findPosts = vi.mocked(db.rMHark.findMany);
 
 const NOW = new Date('2026-11-22T12:00:00Z');
 const FUTURE = new Date('2027-01-01T00:00:00Z');

@@ -11,10 +11,10 @@
  * A deck that is private or taken down by a moderator is not rateable, and a member blocked either way with its owner,
  * banned, or with a deletion pending is refused like the deck were missing or not theirs to rate.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { refusalBody, type ErrorCode } from '@/lib/errors/codes';
 import { lockKey } from '@/lib/db/advisory-lock.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   MIN_REVIEWS_TO_RATE,
   PRIOR_MEAN,
@@ -50,7 +50,7 @@ export interface DeckRatingState {
 export type RateResult = { ok: true; stars: number | null; summary: RatingDisplay } | RatingRefusal;
 
 const blockedEitherWay = async (a: string, b: string): Promise<boolean> =>
-  !!(await prisma.userBlock.findFirst({
+  !!(await db.userBlock.findFirst({
     where: {
       OR: [
         { blockerId: a, blockedId: b },
@@ -62,7 +62,7 @@ const blockedEitherWay = async (a: string, b: string): Promise<boolean> =>
 
 /** Everything the rule reads about a member and a deck; null when the deck is not one they may meet as a member. */
 async function readFacts(userId: string, deckId: string, now: Date) {
-  const deck = await prisma.flashcardDeck.findUnique({
+  const deck = await db.flashcardDeck.findUnique({
     where: { id: deckId },
     select: {
       id: true,
@@ -75,7 +75,7 @@ async function readFacts(userId: string, deckId: string, now: Date) {
     },
   });
   if (!deck || !deck.isPublic || deck.moderatedAt) return null;
-  const member = await prisma.user.findUnique({
+  const member = await db.user.findUnique({
     where: { id: userId },
     select: { bannedUntil: true, deletionScheduledAt: true },
   });
@@ -86,11 +86,11 @@ async function readFacts(userId: string, deckId: string, now: Date) {
   const [editor, copy, mine] = await Promise.all([
     isOwner
       ? null
-      : prisma.deckEditor.findUnique({ where: { deckId_userId: { deckId, userId } }, select: { status: true } }),
-    isOwner ? null : prisma.flashcardDeck.findFirst({ where: { userId, clonedFromId: deckId }, select: { id: true } }),
-    prisma.deckRating.findUnique({ where: { deckId_userId: { deckId, userId } }, select: { stars: true } }),
+      : db.deckEditor.findUnique({ where: { deckId_userId: { deckId, userId } }, select: { status: true } }),
+    isOwner ? null : db.flashcardDeck.findFirst({ where: { userId, clonedFromId: deckId }, select: { id: true } }),
+    db.deckRating.findUnique({ where: { deckId_userId: { deckId, userId } }, select: { stars: true } }),
   ]);
-  const reviews = copy ? await prisma.flashcardReviewLog.count({ where: { userId, deckId: copy.id } }) : 0;
+  const reviews = copy ? await db.flashcardReviewLog.count({ where: { userId, deckId: copy.id } }) : 0;
   const eligibility = rateEligibility({
     isOwner,
     isEditor: editor?.status === 'accepted',
@@ -131,7 +131,7 @@ export async function rateDeck(
   if (facts.eligibility === 'own' || facts.eligibility === 'editor') return refuse('FORBIDDEN', 403);
   if (facts.eligibility !== 'ok') return refuse('DECK_RATING_NOT_STUDIED', 403);
 
-  const out = await prisma.$transaction(async (tx) => {
+  const out = await db.$transaction(async (tx) => {
     await lockKey(tx, deckRatingLockKey(deckId));
     // The deck is read again under the lock: a moderator or the owner may have taken it out of the marketplace.
     const live = await tx.flashcardDeck.findUnique({
@@ -167,7 +167,7 @@ export async function rateDeck(
  * this lock), so from then on the ratings are erasure's alone and a removal here could be subtracted twice.
  */
 export async function removeRating(userId: string, deckId: string): Promise<RateResult> {
-  const out = await prisma.$transaction(async (tx) => {
+  const out = await db.$transaction(async (tx) => {
     await lockKey(tx, deckRatingLockKey(deckId));
     const member = await tx.user.findUnique({ where: { id: userId }, select: { deletionScheduledAt: true } });
     const before = member?.deletionScheduledAt
@@ -191,15 +191,15 @@ export async function removeRating(userId: string, deckId: string): Promise<Rate
 
 /**
  * The ids of the public decks that match `where`, best first by the Bayesian score (the SQL form of `bayesianScore`),
- * then by size and recency. Raw SQL because Prisma cannot order by an expression; the table is `flashcard_deck` and the
+ * then by size and recency. Raw SQL because the query layer cannot order by an expression; the table is `flashcard_deck` and the
  * columns are quoted camelCase. `like` is an already-escaped `ILIKE` pattern (or null for no search). Every number is cast:
  * an untyped parameter next to an integer column is inferred as an integer, and the prior's 17.5 is not one.
  */
-export function ratedOrderQuery(like: string | null, limit: number): Prisma.Sql {
+export function ratedOrderQuery(like: string | null, limit: number): Db.Sql {
   const search = like
-    ? Prisma.sql`AND ("title" ILIKE ${like} ESCAPE '\\' OR "description" ILIKE ${like} ESCAPE '\\')`
-    : Prisma.empty;
-  return Prisma.sql`SELECT "id" FROM "flashcard_deck" WHERE "isPublic" = true AND "moderatedAt" IS NULL AND "cardCount" > 0 ${search} ORDER BY (${PRIOR_WEIGHT * PRIOR_MEAN}::float8 + "ratingSum") / (${PRIOR_WEIGHT}::float8 + "ratingCount") DESC, "cardCount" DESC, "updatedAt" DESC, "id" ASC LIMIT ${limit}::int`;
+    ? Db.sql`AND ("title" ILIKE ${like} ESCAPE '\\' OR "description" ILIKE ${like} ESCAPE '\\')`
+    : Db.empty;
+  return Db.sql`SELECT "id" FROM "flashcard_deck" WHERE "isPublic" = true AND "moderatedAt" IS NULL AND "cardCount" > 0 ${search} ORDER BY (${PRIOR_WEIGHT * PRIOR_MEAN}::float8 + "ratingSum") / (${PRIOR_WEIGHT}::float8 + "ratingCount") DESC, "cardCount" DESC, "updatedAt" DESC, "id" ASC LIMIT ${limit}::int`;
 }
 
 /**
@@ -210,22 +210,22 @@ export function ratedOrderQuery(like: string | null, limit: number): Prisma.Sql 
  * nothing. Guarded for test proxies, which answer a read with an operation object instead of rows.
  */
 export async function deckRatingErasureOps(userId: string) {
-  const rows = await prisma.deckRating.findMany({ where: { userId }, select: { deckId: true, stars: true } });
+  const rows = await db.deckRating.findMany({ where: { userId }, select: { deckId: true, stars: true } });
   const ratings = Array.isArray(rows) ? rows : [];
   return [
     ...ratings.map((r) =>
-      prisma.flashcardDeck.updateMany({
+      db.flashcardDeck.updateMany({
         where: { id: r.deckId, ratingCount: { gt: 0 } },
         data: { ratingSum: { decrement: r.stars }, ratingCount: { decrement: 1 } },
       }),
     ),
-    prisma.deckRating.deleteMany({ where: { userId } }),
+    db.deckRating.deleteMany({ where: { userId } }),
   ];
 }
 
 /** The member's ratings for the account export: the deck's title, the stars and the dates (never anyone else's). */
 export async function exportDeckRatings(userId: string) {
-  const rows = await prisma.deckRating.findMany({
+  const rows = await db.deckRating.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     select: { stars: true, createdAt: true, updatedAt: true, deck: { select: { title: true } } },
@@ -244,11 +244,7 @@ export async function exportDeckRatings(userId: string) {
  * member's). `deleteDeck`, which the site route and the developer API share, calls it before its `deleteMany` in both of
  * its branches, then `uncountCopy` once a row was deleted.
  */
-export async function lockSourceOfCopy(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  deckId: string,
-): Promise<string | null> {
+export async function lockSourceOfCopy(tx: Db.Tx, userId: string, deckId: string): Promise<string | null> {
   const own = await tx.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: { clonedFromId: true } });
   const sourceId = own?.clonedFromId ?? null;
   if (sourceId) await lockKey(tx, deckRatingLockKey(sourceId));
@@ -256,7 +252,7 @@ export async function lockSourceOfCopy(
 }
 
 /** A copy is gone: its source's `copyCount` falls by one (floored at zero, a no-op when the source is gone too). */
-export async function uncountCopy(tx: Prisma.TransactionClient, sourceId: string | null): Promise<void> {
+export async function uncountCopy(tx: Db.Tx, sourceId: string | null): Promise<void> {
   if (!sourceId) return;
   await tx.flashcardDeck.updateMany({
     where: { id: sourceId, copyCount: { gt: 0 } },

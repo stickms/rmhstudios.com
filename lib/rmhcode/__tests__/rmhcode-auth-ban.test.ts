@@ -9,8 +9,8 @@ const row = vi.hoisted(() => ({
 }));
 const update = vi.hoisted(() => vi.fn(async () => ({})));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rmhCodeToken: {
       findUnique: async () => ({
         id: 't1',

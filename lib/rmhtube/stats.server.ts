@@ -4,7 +4,7 @@
  * The hub (server/rmhtube/stats-recorder.ts) is the only writer of the counters; everything here is about the
  * viewer's own row, so every function takes the session's `userId` and nothing else identifies a member.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { chartStartDay, zeroFill30, type WatchCounters, type WatchStats } from '@/lib/rmhtube/stats';
 
 const COUNTER_SELECT = {
@@ -28,7 +28,7 @@ const ZERO_COUNTERS: WatchCounters = {
 /** The caller's counters, pause flag and the last 30 UTC days of minutes (zero-filled). One indexed read each. */
 export async function getMyStats(userId: string, nowMs: number = Date.now()): Promise<WatchStats> {
   const [row, days] = await Promise.all([
-    prisma.rmhTubeUserStats.findUnique({
+    db.rmhTubeUserStats.findUnique({
       where: {
         userId,
       },
@@ -37,7 +37,7 @@ export async function getMyStats(userId: string, nowMs: number = Date.now()): Pr
         paused: true,
       },
     }),
-    prisma.rmhTubeWatchDay.findMany({
+    db.rmhTubeWatchDay.findMany({
       where: {
         userId,
         day: {
@@ -69,7 +69,7 @@ export async function setPaused(
   paused: boolean;
 }> {
   const pausedAt = paused ? new Date() : null;
-  await prisma.rmhTubeUserStats.upsert({
+  await db.rmhTubeUserStats.upsert({
     where: {
       userId,
     },
@@ -97,8 +97,8 @@ export async function setPaused(
  */
 export async function clearStats(userId: string): Promise<void> {
   const clearedAt = new Date();
-  await prisma.$transaction([
-    prisma.rmhTubeUserStats.upsert({
+  await db.$transaction([
+    db.rmhTubeUserStats.upsert({
       where: {
         userId,
       },
@@ -114,7 +114,7 @@ export async function clearStats(userId: string): Promise<void> {
         userId: true,
       },
     }),
-    prisma.rmhTubeWatchDay.deleteMany({
+    db.rmhTubeWatchDay.deleteMany({
       where: {
         userId,
       },
@@ -134,7 +134,7 @@ export async function exportRmhTubeStats(userId: string): Promise<{
   }[];
 }> {
   const [row, days] = await Promise.all([
-    prisma.rmhTubeUserStats.findUnique({
+    db.rmhTubeUserStats.findUnique({
       where: {
         userId,
       },
@@ -145,7 +145,7 @@ export async function exportRmhTubeStats(userId: string): Promise<{
         clearedAt: true,
       },
     }),
-    prisma.rmhTubeWatchDay.findMany({
+    db.rmhTubeWatchDay.findMany({
       where: {
         userId,
       },
@@ -176,12 +176,12 @@ export async function exportRmhTubeStats(userId: string): Promise<{
 /** Operations for `anonymizeAccount`'s transaction: both tables hold only the member's own figures. */
 export function rmhTubeStatsErasureOps(userId: string) {
   return [
-    prisma.rmhTubeWatchDay.deleteMany({
+    db.rmhTubeWatchDay.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.rmhTubeUserStats.deleteMany({
+    db.rmhTubeUserStats.deleteMany({
       where: {
         userId,
       },

@@ -1,9 +1,9 @@
-/** In-memory MedPrisma fake and helpers for the med schools pipeline tests. */
+/** In-memory MedDb fake and helpers for the med schools pipeline tests. */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SourceHaltedError, type PoliteClient, type PoliteHost } from './http';
-import type { MedPrisma } from './types';
+import type { MedDb } from './types';
 
 type Row = Record<string, unknown>;
 
@@ -93,7 +93,7 @@ function flatten(where: Row): Row {
   return out;
 }
 
-/** Apply a Prisma-style update payload, including `{ increment: n }`. */
+/** Apply a database-style update payload, including `{ increment: n }`. */
 function applyUpdate(row: Row, data: Row): void {
   for (const [k, v] of Object.entries(data)) {
     row[k] =
@@ -145,13 +145,13 @@ function matches(row: Row, where: Row | undefined): boolean {
   });
 }
 
-export interface FakePrismaOptions {
+export interface FakeDbOptions {
   /** Awaited at the start of every delegate call, so concurrent transactions interleave (seeded by the test). */
   jitter?: () => Promise<void>;
 }
 
-export function createFakePrisma(options: FakePrismaOptions = {}): {
-  prisma: MedPrisma;
+export function createFakeDb(options: FakeDbOptions = {}): {
+  db: MedDb;
   writes: unknown[];
   tables: Record<string, unknown[]>;
   /** One entry per transaction, in start order: the advisory-lock keys it acquired, in acquisition order. */
@@ -378,7 +378,7 @@ export function createFakePrisma(options: FakePrismaOptions = {}): {
     'user',
     'aiUsage',
   ];
-  const prisma = Object.fromEntries(names.map((n) => [n, delegate(n)])) as unknown as MedPrisma;
+  const db = Object.fromEntries(names.map((n) => [n, delegate(n)])) as unknown as MedDb;
   // A transaction runs against the same fake (READ COMMITTED: no snapshot isolation). `$executeRaw` is the advisory
   // lock the real code takes (`pg_advisory_xact_lock(hashtextextended(key, 0))`): a recorded mutex, one owner per key,
   // reentrant within a transaction, released when it ends. Outside a transaction it throws, as a lock would be useless.
@@ -401,14 +401,14 @@ export function createFakePrisma(options: FakePrismaOptions = {}): {
       next?.();
     }
   };
-  (prisma as unknown as Record<string, unknown>).$executeRaw = async () => {
+  (db as unknown as Record<string, unknown>).$executeRaw = async () => {
     throw new Error('advisory lock taken outside a transaction');
   };
-  (prisma as unknown as Record<string, unknown>).$transaction = async (fn: (tx: MedPrisma) => Promise<unknown>) => {
+  (db as unknown as Record<string, unknown>).$transaction = async (fn: (tx: MedDb) => Promise<unknown>) => {
     const me = Symbol('tx');
     const log: string[] = [];
     lockLog.push(log);
-    const tx = Object.create(prisma) as Record<string, unknown>;
+    const tx = Object.create(db) as Record<string, unknown>;
     tx.$executeRaw = async (_strings: TemplateStringsArray, key: unknown) => {
       if (options.jitter) await options.jitter();
       await acquire(String(key), me, log);
@@ -418,7 +418,7 @@ export function createFakePrisma(options: FakePrismaOptions = {}): {
     const writeCount = writes.length;
     active += 1;
     try {
-      return await fn(tx as unknown as MedPrisma);
+      return await fn(tx as unknown as MedDb);
     } catch (err) {
       if (active === 1) {
         for (const k of Object.keys(tables)) delete tables[k];
@@ -435,7 +435,7 @@ export function createFakePrisma(options: FakePrismaOptions = {}): {
     get: (target, p: string) => target[p] ?? (target[p] = []),
   });
   return {
-    prisma,
+    db,
     writes,
     tables: view as unknown as Record<string, unknown[]>,
     lockLog,

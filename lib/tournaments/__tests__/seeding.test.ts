@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful Prisma fake is untyped by nature. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful database fake is untyped by nature. */
 /**
  * Tournament seeding (s05-18) through the real start and the real seeding
- * module, against an in-memory Prisma fake: only the host (or an admin) changes
+ * module, against an in-memory database fake: only the host (or an admin) changes
  * the method or the hand order, and only while registration is open; an unknown
  * entrant in the order is a 400 that writes nothing; a start writes seeds 1..n
  * by the stored method for single elimination, double elimination and Swiss (and
@@ -11,7 +11,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn(async () => {}) }));
 
 const { startTournament, createTournament, TournamentError } = await import('@/lib/tournaments/tournament.server');

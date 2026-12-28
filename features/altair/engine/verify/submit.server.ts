@@ -1,5 +1,5 @@
 /**
- * Submission side of the Altair verify queue. Imported by the socket hub, so it stays free of Prisma
+ * Submission side of the Altair verify queue. Imported by the socket hub, so it stays free of the database
  * and of the engine. See queue.server.ts for the worker and the bounds on what a submission can cost.
  */
 import { getBoss } from '../../../../lib/jobs/boss.server';
@@ -27,7 +27,7 @@ export function __resetHostSubmissions(): void {
 export type QueueSubmitOutcome = 'queued' | 'rate_limited' | 'backlog_full' | 'no_queue' | 'failed';
 
 /**
- * Put a finished match on the verify queue. Lightweight on purpose (no Prisma, no engine): the socket
+ * Put a finished match on the verify queue. Lightweight on purpose (no database, no engine): the socket
  * hub calls this, and the hub must never run a replay itself.
  */
 export async function submitToVerifyQueue(job: CoopRunJob): Promise<QueueSubmitOutcome> {

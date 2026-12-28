@@ -231,12 +231,12 @@ describe('the call sites mark their phases', () => {
     await expect(cached(`timing-test:${Math.random()}`, 1_000, async () => 'v')).resolves.toBe('v');
   });
 
-  it('the Prisma query hook marks `db`, including when the query fails', async () => {
+  it('the database query hook marks `db`, including when the query fails', async () => {
     process.env.DATABASE_URL ||= 'postgresql://timing:timing@127.0.0.1:1/timing';
-    const { prisma } = await import('@/lib/prisma.server');
+    const { db } = await import('@/lib/db.server');
     await withTrace(async () => {
       // Port 1 refuses immediately; the failed query is still a measured one.
-      await prisma.user
+      await db.user
         .findFirst({
           select: {
             id: true,
@@ -264,13 +264,13 @@ describe('the call sites mark their phases', () => {
     });
   });
 
-  it('a second copy of prisma.server shares the query budget store', async () => {
+  it('a second copy of db.server shares the query budget store', async () => {
     const { vi } = await import('vitest');
     process.env.DATABASE_URL ||= 'postgresql://timing:timing@127.0.0.1:1/timing';
     vi.resetModules();
-    const a = await import('@/lib/prisma.server');
+    const a = await import('@/lib/db.server');
     vi.resetModules();
-    const b = await import('@/lib/prisma.server');
+    const b = await import('@/lib/db.server');
     a.withQueryBudget('x', () => {
       b.recordQuery('User', 'findFirst');
       expect(a.currentQueryBudget()?.count).toBe(1);

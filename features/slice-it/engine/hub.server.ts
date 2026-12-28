@@ -12,7 +12,7 @@
  */
 
 import { cached, invalidateCached } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { userDisplaySelect, resolveUser, type ResolvedUser } from '@/lib/user-display';
@@ -74,8 +74,8 @@ export async function sliceItHub(): Promise<HubPayload> {
         fetchTopCharts(12),
         fetchRecentRecords(10),
         fetchFeaturedCharters(6),
-        prisma.song.count({ where: { isPublic: true } }),
-        prisma.songLeaderboard.count(),
+        db.song.count({ where: { isPublic: true } }),
+        db.songLeaderboard.count(),
       ]);
 
       const payload: HubPayload = {
@@ -91,7 +91,7 @@ export async function sliceItHub(): Promise<HubPayload> {
 }
 
 async function fetchTopCharts(take: number): Promise<HubChart[]> {
-  const rows = await prisma.song.findMany({
+  const rows = await db.song.findMany({
     where: { isPublic: true },
     orderBy: [{ plays: 'desc' }, { createdAt: 'desc' }],
     take,
@@ -119,7 +119,7 @@ async function fetchTopCharts(take: number): Promise<HubChart[]> {
 async function fetchRecentRecords(take: number): Promise<HubRecord[]> {
   // A member who left the leaderboards (switch off, or banned now) has no public record here either.
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prisma.songLeaderboard.findMany({
+  const rows = await db.songLeaderboard.findMany({
     // Public songs only. A personal best on a private upload is not a public
     // record, and surfacing one here would leak both the song and the fact
     // somebody played it.
@@ -156,7 +156,7 @@ async function fetchRecentRecords(take: number): Promise<HubRecord[]> {
  * advert for spam.
  */
 async function fetchFeaturedCharters(take: number): Promise<HubCharter[]> {
-  const grouped = await prisma.song.groupBy({
+  const grouped = await db.song.groupBy({
     by: ['uploadedBy'],
     where: { isPublic: true },
     _count: { _all: true },
@@ -166,7 +166,7 @@ async function fetchFeaturedCharters(take: number): Promise<HubCharter[]> {
   });
   if (grouped.length === 0) return [];
 
-  const users = await prisma.user.findMany({
+  const users = await db.user.findMany({
     where: { id: { in: grouped.map((row) => row.uploadedBy) } },
     select: userDisplaySelect,
   });

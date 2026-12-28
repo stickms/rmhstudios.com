@@ -13,9 +13,9 @@ const { findMany, findUnique, count } = vi.hoisted(() => ({
   count: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = { newsArticle: { findMany, findUnique, count } };
-  return { prisma: client, prismaRead: client };
+  return { db: client, dbRead: client };
 });
 
 import {

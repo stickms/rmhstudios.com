@@ -1,7 +1,7 @@
 /** Opens election markets and settles them. Server-only. See `markets.ts` for the rules. */
 
-import type { PrismaClient } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { currentCycle, parseCycle } from './calendar';
 import { isFeedWindow } from './feed';
 import { CHAMBER_RESOLVER, RACE_RESOLVER, electionMarketSpecs, marketTimes } from './markets';
@@ -12,7 +12,7 @@ import { getElectionSnapshot } from './source.server';
  * market), best-effort, and a no-op once trading would already be closed or before the lead window.
  */
 export async function seedElectionMarkets(
-  db: PrismaClient = prisma,
+  tx: Db.Database = db,
   now: Date = new Date(),
 ): Promise<number> {
   try {
@@ -25,12 +25,12 @@ export async function seedElectionMarkets(
 
     let created = 0;
     for (const spec of electionMarketSpecs(cycle, snapshot)) {
-      const exists = await db.prediction.findFirst({
+      const exists = await tx.prediction.findFirst({
         where: { resolverKey: spec.resolverKey, subjectUrl: spec.subjectUrl },
         select: { id: true },
       });
       if (exists) continue;
-      await db.prediction.create({
+      await tx.prediction.create({
         data: {
           title: spec.title,
           description: spec.description,

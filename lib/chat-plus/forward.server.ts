@@ -8,7 +8,7 @@
 
 import { refusalBody } from '@/lib/errors/codes';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getActiveBan } from '@/lib/admin-audit.server';
 import { getChatAccess } from '@/lib/chat-plus/access.server';
 import { canDirectMessage } from '@/lib/chat-plus/dm-privacy.server';
@@ -55,13 +55,13 @@ export async function forwardMessage(userId: string, input: ForwardInput): Promi
   const live = liveMessages();
   // `source` is a chat the viewer belongs to (getChatAccess), and the message
   // is looked up inside it.
-  const msg = await prisma.chatMessage.findFirst({
+  const msg = await db.chatMessage.findFirst({
     where: { id: input.messageId, chatId: source.id, AND: [live] },
     select,
   });
   if (!msg || msg.deletedAt) return { ok: false, status: 404, ...refusalBody('MESSAGE_NOT_FOUND') };
   if (source.kind === 'dm') {
-    const hidden = await prisma.directMessageHide.findUnique({
+    const hidden = await db.directMessageHide.findUnique({
       where: { messageId_userId: { messageId: msg.id, userId } },
       select: { messageId: true },
     });

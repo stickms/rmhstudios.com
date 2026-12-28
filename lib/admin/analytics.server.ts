@@ -1,5 +1,5 @@
 /** GET /api/admin/analytics, shared with the admin page's route loader (redesign audit B4). */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Headline counts for the admin analytics page; the caller has already checked `isAdmin`. */
 export async function getAdminAnalytics() {
@@ -20,22 +20,22 @@ export async function getAdminAnalytics() {
     coinsAgg,
     postSeries,
   ] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { createdAt: { gte: d7 } } }),
-    prisma.user.count({ where: { createdAt: { gte: d30 } } }),
-    prisma.rMHark.count({ where: { deletedAt: null } }),
-    prisma.rMHark.count({ where: { deletedAt: null, createdAt: { gte: d7 } } }),
-    prisma.rMHarkComment.count({ where: { deletedAt: null } }),
-    prisma.userBuild.count(),
-    prisma.rMHark.findMany({
+    db.user.count(),
+    db.user.count({ where: { createdAt: { gte: d7 } } }),
+    db.user.count({ where: { createdAt: { gte: d30 } } }),
+    db.rMHark.count({ where: { deletedAt: null } }),
+    db.rMHark.count({ where: { deletedAt: null, createdAt: { gte: d7 } } }),
+    db.rMHarkComment.count({ where: { deletedAt: null } }),
+    db.userBuild.count(),
+    db.rMHark.findMany({
       where: { createdAt: { gte: d7 } },
       select: { userId: true },
       distinct: ['userId'],
     }),
-    prisma.contentReport.count({ where: { status: { in: ['PENDING', 'REVIEWING'] } } }),
-    prisma.userProfile.aggregate({ _sum: { coins: true } }),
+    db.contentReport.count({ where: { status: { in: ['PENDING', 'REVIEWING'] } } }),
+    db.userProfile.aggregate({ _sum: { coins: true } }),
     // Posts per day for the last 14 days.
-    prisma.$queryRaw<{ day: Date; count: bigint }[]>`
+    db.$queryRaw<{ day: Date; count: bigint }[]>`
       SELECT date_trunc('day', "createdAt") AS day, count(*) AS count
       FROM "rmheet"
       WHERE "createdAt" >= ${new Date(now - 14 * 24 * 60 * 60 * 1000)} AND "deletedAt" IS NULL

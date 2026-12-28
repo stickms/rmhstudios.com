@@ -30,7 +30,7 @@
  * cached under --cache):
  *
  *   # a throwaway Postgres with the schema (accounts are real: multiplayer needs sign-in)
- *   DATABASE_URL=postgresql://…/scratch pnpm exec prisma migrate deploy
+ *   DATABASE_URL=postgresql://…/scratch node scripts/db/migrate.mjs
  *   # the games hub (signaling + relay; TF2_MATCH_HOST=echo: no dedicated matches needed).
  *   # On a busy machine, software-rendered pages can stall past socket.io's 45 s ping
  *   # window; SOCKET_PING_TIMEOUT=120000 keeps the hub from dropping them.

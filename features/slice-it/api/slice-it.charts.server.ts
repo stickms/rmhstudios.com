@@ -11,7 +11,7 @@
 
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ChartListQueryZ, ChartSeedZ } from '@features/slice-it/engine/editor/api-schemas';
 import { ensureCharts, toChartDto } from '@features/slice-it/engine/editor/seed.server';
 import { rateAndStoreChart } from '@features/slice-it/engine/rating.server';
@@ -27,7 +27,7 @@ import { rateAndStoreChart } from '@features/slice-it/engine/rating.server';
  * consequences (L9) and is deliberately not made here.
  */
 async function mayAuthor(songId: string, userId: string, isAdmin: boolean) {
-  const song = await prisma.song.findUnique({
+  const song = await db.song.findUnique({
     where: { id: songId },
     select: { id: true, uploadedBy: true, isPublic: true },
   });
@@ -40,7 +40,7 @@ export const route = apiRoute('/api/slice-it/charts', {
   GET: defineHandler(
     { auth: 'optional', rateLimit: 'read', query: ChartListQueryZ },
     async ({ userId, query }) => {
-      const rows = await prisma.chart.findMany({
+      const rows = await db.chart.findMany({
         where: {
           songId: query.songId,
           OR: [{ status: { in: ['public', 'ranked'] } }, ...(userId ? [{ authorId: userId }] : [])],

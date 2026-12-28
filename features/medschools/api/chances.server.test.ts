@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../scrape/test-support';
+import { createFakeDb } from '../scrape/test-support';
 import { getChances } from './chances.server';
 
-const fake = vi.hoisted(() => ({ current: null as null | { prisma: unknown } }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return fake.current?.prisma;
+const fake = vi.hoisted(() => ({ current: null as null | { db: unknown } }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return fake.current?.db;
   },
 }));
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 
 const ms = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const school = (id: string, over: Record<string, unknown> = {}) => ({
@@ -72,7 +72,7 @@ const curveRow = (schoolId: string, over: Record<string, unknown> = {}) =>
 
 beforeEach(() => {
   process.env.MEDSCHOOLS_DEDUPE_SECRET = 'unit-test-secret-0123456789';
-  f = createFakePrisma();
+  f = createFakeDb();
   fake.current = f;
   f.tables.medSchool.push(school('x'), school('y'), school('off', { active: false }));
 });
@@ -222,10 +222,10 @@ describe('privacy', () => {
     curveRow('x');
     curveRow('y');
     const seen: { model: string; where: unknown }[] = [];
-    const prisma = f.prisma as unknown as Record<string, Record<string, (...a: unknown[]) => unknown>>;
+    const db = f.db as unknown as Record<string, Record<string, (...a: unknown[]) => unknown>>;
     for (const model of ['medTrackerMilestone', 'medTrackerApplication', 'medTrackerCycle', 'medWaitCurve']) {
-      const orig = prisma[model]!.findMany!.bind(prisma[model]);
-      prisma[model]!.findMany = (...a: unknown[]) => {
+      const orig = db[model]!.findMany!.bind(db[model]);
+      db[model]!.findMany = (...a: unknown[]) => {
         seen.push({ model, where: (a[0] as { where?: unknown } | undefined)?.where });
         return orig(...a);
       };

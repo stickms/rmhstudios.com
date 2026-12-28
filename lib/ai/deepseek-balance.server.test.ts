@@ -14,8 +14,8 @@ vi.mock('@/lib/auth', () => ({
 const upsert = vi.fn();
 const findMany = vi.fn();
 const deleteMany = vi.fn();
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     deepseekBalanceSnapshot: {
       upsert: (...a: unknown[]) => upsert(...a),
       findMany: (...a: unknown[]) => findMany(...a),

@@ -17,8 +17,8 @@ vi.mock('@/lib/rmhmusic/learn/social/share.server', () => ({
     return h.view;
   }),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('@/lib/og/page-card.server', () => ({
   renderPageCard: h.render,

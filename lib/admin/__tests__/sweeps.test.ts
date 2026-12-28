@@ -6,7 +6,7 @@ import { createSweepDb } from './sweeps-fake-db';
  * Spam sweeps (sprint 08 18): preview changes nothing; confirm is capped, locked and rate limited; a run removes
  * only undeleted items in the window and ends with one notice and one audit row; undo restores only what is still
  * in the state this sweep left it, voids the strike and tells the member once; a lost lease stops a run; the
- * reclaim sweep re-queues a stalled one. Prisma is an in-memory fake; `moderateContent` is replaced by one that
+ * reclaim sweep re-queues a stalled one. The database is an in-memory fake; `moderateContent` is replaced by one that
  * writes the same fields the real one does.
  */
 
@@ -22,8 +22,8 @@ const h = vi.hoisted(() => ({
   afterRemove: null as null | ((n: number) => void),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, key) => (h.db as Record<string | symbol, unknown>)[key] }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, key) => (h.db as Record<string | symbol, unknown>)[key] }),
 }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: vi.fn(async (_tx: unknown, key: string) => {

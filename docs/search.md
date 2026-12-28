@@ -2,7 +2,7 @@
 
 > Reference doc. Code is in [`lib/search/`](../lib/search/), the route is
 > [`lib/search/api/search.server.ts`](../lib/search/api/search.server.ts), and the index DDL is
-> `prisma/migrations/20260801150000_search_fuzzy_v2/migration.sql`.
+> `drizzle/20260801150000_search_fuzzy_v2/migration.sql`.
 
 Search covers **nine corpora** on one relevance scale: people, posts, user builds, blog posts, news articles, library
 documents, games, apps, and the site's destination pages. `/explore` (the search page — `/search` redirects to it), the

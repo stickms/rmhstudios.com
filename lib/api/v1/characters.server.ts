@@ -11,7 +11,7 @@
  * - a party: members' names, each member's character as a summary, the turn order; never another player's sheet or
  *   `notes` (the party module returns neither) and never the invite code, which is a credential for joining.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { loadDnd5e, loadPf2e } from '@features/rmhcharacters/engine/data';
 import { normalizeCharacter } from '@features/rmhcharacters/engine/factory';
 import { partySummary, type PartySummary } from '@features/rmhcharacters/engine/party-summary';
@@ -114,7 +114,7 @@ export async function listCharactersForKey(
 ): Promise<Page<ApiCharacter> | 'invalid_cursor'> {
   const cur = q.cursor ? decodeCharacterCursor(q.cursor) : null;
   if (q.cursor && !cur) return 'invalid_cursor';
-  const rows = await prisma.rmhCharacter.findMany({
+  const rows = await db.rmhCharacter.findMany({
     where: {
       userId,
       ...(cur
@@ -143,7 +143,7 @@ export async function listCharactersForKey(
 
 /** One of the key owner's characters with its sheet; `null` for anyone else's or one that does not exist. */
 export async function getCharacterForKey(userId: string, id: string): Promise<ApiCharacterDetail | null> {
-  const row = await prisma.rmhCharacter.findFirst({ where: { id, userId }, select: rowSelect });
+  const row = await db.rmhCharacter.findFirst({ where: { id, userId }, select: rowSelect });
   if (!row) return null;
   const s = await shape(row);
   if (!s) return null;

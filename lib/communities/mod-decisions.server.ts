@@ -6,7 +6,7 @@
  * before they call; nothing here takes a moderator id from a request body.
  */
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { AutomodError, resolveModItem } from '@/lib/communities/automod.server';
 import { getRule, recordCitation } from '@/lib/communities/rules.server';
@@ -52,7 +52,7 @@ export async function decideModItem(input: DecideModItemInput): Promise<DecideMo
     });
     // A held post that a moderator approves becomes visible now: its alerts go out on approval, not on creation.
     if (!removing) {
-      const approved = await prisma.communityModItem.findUnique({
+      const approved = await db.communityModItem.findUnique({
         where: { id: itemId },
         select: { action: true, entityType: true, entityId: true },
       });
@@ -61,7 +61,7 @@ export async function decideModItem(input: DecideModItemInput): Promise<DecideMo
       }
     }
     if (removing && (input.message || rule)) {
-      const item = await prisma.communityModItem.findUnique({
+      const item = await db.communityModItem.findUnique({
         where: { id: itemId },
         select: { authorId: true },
       });

@@ -3,7 +3,7 @@
  * roster for names) -- never anything the host's browser claimed. Idempotent on `runId`: a second
  * submission of the same run hits the unique index and changes nothing.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { grantAchievement, progressAchievement } from '@/lib/achievements/engine.server';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import type { CoopRunJob } from './job';
@@ -22,7 +22,7 @@ export async function persistVerifiedCoopRun(job: CoopRunJob, run: VerifiedCoopR
   // Only real accounts get profiles/match rows (the roster comes from the hub, but be strict).
   const realUserIds = new Set(
     (
-      await prisma.user.findMany({
+      await db.user.findMany({
         where: { id: { in: run.players.map((p) => p.userId) } },
         select: { id: true },
       })
@@ -33,7 +33,7 @@ export async function persistVerifiedCoopRun(job: CoopRunJob, run: VerifiedCoopR
 
   let matchId: string;
   try {
-    matchId = await prisma.$transaction(async (tx) => {
+    matchId = await db.$transaction(async (tx) => {
       const match = await tx.altairMatch.create({
         data: {
           runId: job.runId,

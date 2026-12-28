@@ -259,25 +259,31 @@ Say the specific thing in short sentences. Every string goes through `t()` with 
 
 ## 7. Link previews
 
-Every public page unfurls as itself. A link pasted into Discord, iMessage or X is the first thing most people see of a
-page, so its Open Graph data is part of the page's design, not metadata to fill in later.
+Every page unfurls as itself, with **a title, a description and a picture that no other page has**. A link pasted into
+Discord, iMessage or X is the first thing most people see of a page, so its preview is part of the page's design, not
+metadata to fill in later. There is no list of exceptions.
 
-- **Personal.** The title and description name this page, in the page's own words, not the site's tagline. A page about
-  one thing (a post, a profile, a game, a book, a deck) shows that thing: its card comes from `ogCardPath(kind, id)` or
-  `definePage`'s `ogCard`, and draws the thing's own picture where it has one.
-- **Relevant.** Any other page resolves to a section card in `lib/og/static-cards.ts`: a line saying what kind of page
-  it is, a title and subtitle in the copy rules of §6, and the section's own picture where it has one. No public page
-  except the home page falls back to the site-wide default card.
+- **Title.** The page's name, then the site or the app it belongs to: `Fares | RMH Cars`. Two pages about one thing say
+  which page each is ("Altair updates and patch notes").
+- **Description.** What this page holds, in one or two literal sentences of 30 to 200 characters, in the words of §6.
+  Never the site's tagline, which is the home page's alone, and never another page's sentence: a game's page, its store
+  page and its patch notes each say what is on them.
+- **Picture.** Leave `image` out and the page gets a card drawn from its own title, description and first large picture
+  (`/api/og/page/…`), in its app's own look where the app has a card design. A page about one thing with figures or
+  content worth showing (a post, a profile, a school) names a card made for it, `ogCardPath(kind, id)`. A section's
+  front page may have a card written for it in `lib/og/static-cards.ts`. Never point a page at a card another page uses.
 - **One path.** `head()` goes through `buildMeta` (directly or through `definePage`, `gameRouteHead`, `appRouteHead`,
   `appHubHead`), which owns the whole `og:*` and `twitter:*` block. Never hand-roll those tags.
-- **Private pages are exempt.** Routes the sitemap excludes (admin, settings, composers, capability links) are not
-  shared publicly; they set `noindex` instead.
+- **Private pages too.** A page outside the sitemap that opens without signing in (settings, drafts, the sign-in page)
+  passes its description to `noindexHead(title, description)`; the rest is filled in from that.
 - **One frame.** The renderers share one frame (`lib/og/chrome.server.tsx`), drawn in the Day tokens: the page ground,
   the favicon as the mark, rules between the brand row, body and footer, DM Sans, a picture in a bordered box. A card
   type does not improvise its own; a redesign of the cards changes the shared frame.
 
-`lib/__tests__/og-page-coverage.test.ts` holds this for every route the sitemap lists as public, with a backlog that
-only shrinks. The card system itself is documented in [`docs/open-graph.md`](docs/open-graph.md).
+Two tests hold this. `testing/integration/page-previews.test.ts` opens every page of the built site in CI and fails on a
+title, description or picture that two pages share, one that is missing, or a card that does not draw.
+`lib/__tests__/og-page-coverage.test.ts` fails sooner, on a route that writes its own tags or borrows another page's card.
+The card system itself is documented in [`docs/open-graph.md`](docs/open-graph.md).
 
 ## 8. Sources
 
@@ -321,5 +327,5 @@ the site shell. Not all of this file binds them:
 | 2. Tokens, 4. The shared kit   | No. The app uses its own theme (`components/shared/app-theme.css` or its own variable group)   |
 | 3. Type                        | The rules do (three families, three widths, self-hosted, credited, readable); the faces do not |
 | 6. Words                       | Yes                                                                                            |
-| 7. Link previews               | Yes, for every public route                                                                    |
+| 7. Link previews               | Yes, for every page                                                                           |
 | 8. Sources and `REFERENCES.md` | Yes                                                                                            |

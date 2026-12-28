@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { tipsLeaderboardApi } from '@/lib/discovery/explore.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 
@@ -13,7 +13,7 @@ export const route = apiRoute('/api/tips/leaderboard', {
       const since = range === 'week' ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) : undefined;
 
       const hidden = await leaderboardHiddenUserIds();
-      const grouped = await prisma.coinTransaction.groupBy({
+      const grouped = await db.coinTransaction.groupBy({
         by: ['recipientId'],
         where: {
           type: 'TIP',
@@ -32,7 +32,7 @@ export const route = apiRoute('/api/tips/leaderboard', {
 
       const ids = grouped.map((g) => g.recipientId).filter((id): id is string => id !== null);
       const users = ids.length
-        ? await prisma.user.findMany({ where: { id: { in: ids } }, select: userDisplaySelect })
+        ? await db.user.findMany({ where: { id: { in: ids } }, select: userDisplaySelect })
         : [];
       const byId = new Map(users.map((u) => [u.id, u]));
 

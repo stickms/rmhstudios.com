@@ -12,7 +12,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -33,8 +33,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -42,7 +42,7 @@ import { anonymizeAccount } from '@/lib/account/deletion.server';
 describe('anonymizeAccount (match results)', () => {
   it('nulls the claimant and the disputer (and the dispute note) without deleting match rows', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const ops = tx.filter((o) => o.model === 'tournamentMatch');
     expect(ops.some((o) => o.method === 'deleteMany' || o.method === 'delete')).toBe(false);
     expect(

@@ -2,8 +2,8 @@
  * When a member's week or year happened, counted by the database. Each source is one grouped read over an index the
  * recap's own counts already use; a year is at most 366 rows of each kind.
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 
 export async function markRows(
   userId: string,
@@ -14,8 +14,8 @@ export async function markRows(
   slotSeconds: number,
 ): Promise<Array<{ kind: string; slot: number; n: number }>> {
   const slot = (column: string) =>
-    Prisma.sql`floor((extract(epoch from ${Prisma.raw(column)}) - ${zero.getTime() / 1000}::float8) / ${slotSeconds}::float8)::int AS "slot", count(*)::int AS "n"`;
-  return prisma.$queryRaw`
+    Db.sql`floor((extract(epoch from ${Db.raw(column)}) - ${zero.getTime() / 1000}::float8) / ${slotSeconds}::float8)::int AS "slot", count(*)::int AS "n"`;
+  return db.$queryRaw`
     SELECT 'checkIns' AS "kind", ${slot('"createdAt"')} FROM "coin_transaction"
       WHERE "recipientId" = ${userId} AND "createdAt" >= ${from} AND "createdAt" < ${to} AND "entityType" = 'streak'
       GROUP BY 2

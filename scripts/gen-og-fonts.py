@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Builds the static Geist / Geist Mono TTFs that the satori image generators load
+Builds the static Geist / Geist Mono TTFs that the card renderer (lib/og/card.server.ts) load
 (lib/og/shared.server.ts, lib/discord-activity-image.tsx, scripts/gen-pwa-icons.tsx),
 and DM Sans 400/500/600 for the RMH Med Schools cards (lib/og/med-card.server.tsx),
 which keep that app's own face.
 
-satori reads TTF / OTF / WOFF only, and @fontsource-variable ships WOFF2 variable
+@fontsource-variable ships WOFF2 variable
 files, so this decodes the installed package's latin subset and pins one static
 instance per weight. The output is committed to public/fonts/og/ so OG rendering
 has no network dependency and no build-time step.

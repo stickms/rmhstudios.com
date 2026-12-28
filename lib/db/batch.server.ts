@@ -48,7 +48,7 @@ export interface BatcherOptions {
    * split into sequential chunks.
    *
    * Postgres will happily accept a 10,000-element `IN (…)`, then plan it badly
-   * and blow past the statement's memory budget. Prisma's `in` compiles to
+   * and blow past the statement's memory budget. The query layer's `in` compiles to
    * exactly that list, so an unbounded batch turns "one query" into "one very
    * slow query" — which is a worse failure than the N+1, because it fails under
    * load rather than in review.
@@ -64,7 +64,7 @@ const DEFAULT_MAX_BATCH_SIZE = 500;
  *
  * ```ts
  * const loadProfile = createBatcher<string, JobProfileRow>(async (jobIds) => {
- *   const rows = await prisma.ladderJobProfile.findMany({ where: { jobId: { in: jobIds } } });
+ *   const rows = await db.ladderJobProfile.findMany({ where: { jobId: { in: jobIds } } });
  *   return new Map(rows.map((r) => [r.jobId, r]));
  * });
  *
@@ -107,7 +107,7 @@ export function createBatcher<K, V>(
 }
 
 /**
- * `createBatcher` for the shape almost every Prisma call has: a `findMany` that
+ * `createBatcher` for the shape almost every database call has: a `findMany` that
  * returns rows, plus the field that identifies each one.
  *
  * Saves the `new Map(rows.map(…))` line at every call site, which is the line

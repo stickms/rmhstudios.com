@@ -14,8 +14,8 @@ const store = vi.hoisted(() => ({
   sessions: [] as unknown[],
 }));
 
-vi.mock('../../prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../../db-client', () => ({
+  getDb: () => ({
     rmhStudyProfile: {
       findUnique: async ({
         where,

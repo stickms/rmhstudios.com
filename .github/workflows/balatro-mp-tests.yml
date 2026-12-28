@@ -269,7 +269,7 @@ jobs:
             vite-deps-v1-${{ runner.os }}-
 
       - name: Migrate database
-        run: pnpm exec prisma migrate deploy
+        run: node scripts/db/migrate.mjs
 
       - name: Matches (${{ matrix.shard }})
         env:

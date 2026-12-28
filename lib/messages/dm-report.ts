@@ -1,5 +1,5 @@
 /**
- * Reporting a message (s13-17): the client-safe half. No Prisma, no `.server` imports.
+ * Reporting a message (s13-17): the client-safe half. No database, no `.server` imports.
  */
 import { isLineKind } from '@/lib/chat-plus/types';
 

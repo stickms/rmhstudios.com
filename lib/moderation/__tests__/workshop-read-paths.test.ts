@@ -26,6 +26,8 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     if (name === 'node_modules' || name === '__tests__' || name === '.git') continue;
     const full = path.join(dir, name);
+    // The tables and relations themselves: a definition is not a read.
+    if (full.endsWith(path.join('lib', 'db', 'schema'))) continue;
     if (statSync(full).isDirectory()) walk(full, out);
     else if (/\.(ts|tsx)$/.test(name) && !/\.(test|d)\.(ts|tsx)$/.test(name) && name !== 'routeTree.gen.ts') {
       out.push(path.relative(ROOT, full).split(path.sep).join('/'));
@@ -41,7 +43,7 @@ function code(file: string): string {
     .replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 }
 
-// Any client name (`prisma`, `tx`, `db`, …), so a reader cannot dodge the scan by renaming the transaction client.
+// Any client name (`db`, `tx`, `db`, …), so a reader cannot dodge the scan by renaming the transaction client.
 const READ_CALL =
   /\b[A-Za-z_$][\w$]*\.(?:tf2Hud|tf2Loadout|versecraftSeedListing|deadlockBuild)\.(?:findMany|findFirst|findUnique|findFirstOrThrow|findUniqueOrThrow|count|aggregate|groupBy)\(/g;
 
@@ -145,13 +147,13 @@ describe('the read-path registry', () => {
   });
 
   it('the scan catches a reader that forgets the filter', () => {
-    const bad = 'const rows = await prisma.tf2Hud.findMany({ where: { visibility: "PUBLIC" } });';
+    const bad = 'const rows = await db.tf2Hud.findMany({ where: { visibility: "PUBLIC" } });';
     expect(readCalls(bad)).toHaveLength(1);
     expect(readCalls(bad)[0]).not.toContain('moderatedAt');
     expect(readCalls('await db.tf2Loadout.findFirst({ where: { id } })')).toHaveLength(1);
-    expect(INDIRECT_READ.test('prisma.user.findUnique({ where: { id }, include: { tf2Huds: true } })')).toBe(true);
-    expect(INDIRECT_READ.test('prisma.$queryRaw`SELECT * FROM "versecraft_seed_listing"`')).toBe(true);
-    const good = 'prisma.versecraftSeedListing.findMany({ where: { moderatedAt: null }, take: 40 });';
+    expect(INDIRECT_READ.test('db.user.findUnique({ where: { id }, include: { tf2Huds: true } })')).toBe(true);
+    expect(INDIRECT_READ.test('db.$queryRaw`SELECT * FROM "versecraft_seed_listing"`')).toBe(true);
+    const good = 'db.versecraftSeedListing.findMany({ where: { moderatedAt: null }, take: 40 });';
     expect(readCalls(good)[0]).toContain('moderatedAt');
   });
 
@@ -202,10 +204,10 @@ const table = (rows: () => Row[]) => ({
   },
 });
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       tf2Hud: table(() => h.huds),
       tf2Loadout: table(() => h.loadouts),
       versecraftSeedListing: table(() => h.seeds),

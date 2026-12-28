@@ -18,7 +18,7 @@ import { createFileRoute } from '@tanstack/react-router';
  * Reference: docs/rmhbox/implementation/phase-4.md §3.1
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { auth } from '@/lib/auth';
 import { resolveUserDisplay } from '@/lib/user-display';
@@ -58,13 +58,13 @@ async function handlePeriodLeaderboard(
           : new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
       const [aggregated, winCounts] = await Promise.all([
-        prisma.rMHboxMatchPlayer.groupBy({
+        db.rMHboxMatchPlayer.groupBy({
           by: ['userId', 'userName'],
           where: { createdAt: { gte: startDate } },
           _sum: { score: true },
           _count: { id: true },
         }),
-        prisma.rMHboxMatchPlayer.groupBy({
+        db.rMHboxMatchPlayer.groupBy({
           by: ['userId'],
           where: { createdAt: { gte: startDate }, wasWinner: true },
           _count: { id: true },
@@ -141,13 +141,13 @@ async function handleMinigameLeaderboard(
     60_000,
     async () => {
       const [aggregated, winCounts] = await Promise.all([
-        prisma.rMHboxMatchPlayer.groupBy({
+        db.rMHboxMatchPlayer.groupBy({
           by: ['userId', 'userName'],
           where: { match: { minigameId: minigame } },
           _sum: { score: true },
           _count: { id: true },
         }),
-        prisma.rMHboxMatchPlayer.groupBy({
+        db.rMHboxMatchPlayer.groupBy({
           by: ['userId'],
           where: { match: { minigameId: minigame }, wasWinner: true },
           _count: { id: true },
@@ -183,14 +183,14 @@ async function computeUserRank(
   metric: string,
   hidden: ReadonlySet<string>,
 ): Promise<number | null> {
-  const profile = await prisma.rMHboxProfile.findUnique({ where: { userId } });
+  const profile = await db.rMHboxProfile.findUnique({ where: { userId } });
   if (!profile) return null;
 
   const field =
     metric === 'wins' ? 'totalWins' : metric === 'games' ? 'totalGamesPlayed' : 'totalScore';
   const value = profile[field as keyof typeof profile] as number;
 
-  const higherCount = await prisma.rMHboxProfile.count({
+  const higherCount = await db.rMHboxProfile.count({
     where: { [field]: { gt: value }, ...userNotHiddenWhere(hidden) },
   });
 
@@ -257,7 +257,7 @@ export const Route = createFileRoute('/api/rmhbox/leaderboard')({
           const hidden = await leaderboardHiddenUserIds();
           const listed = { totalGamesPlayed: { gt: 0 }, ...userNotHiddenWhere(hidden) };
           const [profiles, total] = await Promise.all([
-            prisma.rMHboxProfile.findMany({
+            db.rMHboxProfile.findMany({
               // A profile reset by account deletion (zero games) is never listed.
               where: listed,
               orderBy,
@@ -273,7 +273,7 @@ export const Route = createFileRoute('/api/rmhbox/leaderboard')({
                 },
               },
             }),
-            prisma.rMHboxProfile.count({ where: listed }),
+            db.rMHboxProfile.count({ where: listed }),
           ]);
 
           const entries = profiles.map((p, idx) => {

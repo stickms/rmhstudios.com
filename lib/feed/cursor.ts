@@ -56,7 +56,7 @@ export function decodeCursor(raw: string | null | undefined): FeedCursor | null 
 }
 
 /**
- * Prisma `where` fragment selecting rows strictly older than the cursor under
+ * the database `where` fragment selecting rows strictly older than the cursor under
  * a `(createdAt desc, id desc)` ordering:
  *   createdAt < c.createdAt OR (createdAt = c.createdAt AND id < c.id)
  */

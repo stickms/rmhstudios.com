@@ -41,7 +41,7 @@ export function parseAuditFilters(params: URLSearchParams): AuditFilters {
   };
 }
 
-/** Prisma `where` for the filters (shape matches `AdminAuditLog`). */
+/** The database `where` for the filters (shape matches `AdminAuditLog`). */
 export function buildAuditWhere(f: AuditFilters) {
   return {
     ...(f.action

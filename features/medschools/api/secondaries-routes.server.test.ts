@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('./secondaries.server', () => ({ getSchoolSecondaries: mocks.getSchoolSecondaries }));
 vi.mock('./secondaries-overlap.server', () => ({ getOverlap: mocks.getOverlap }));

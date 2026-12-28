@@ -1,14 +1,14 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { loadSignalForgeRunApi } from '@features/signal-forge/engine/signal-forge.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export const route = apiRoute('/api/signal-forge/load', {
   GET: implement(
     loadSignalForgeRunApi,
     { rateLimit: { limit: 20, windowMs: 60_000, prefix: 'signal-forge-load' } },
     async ({ session }) => {
-      const profile = await prisma.signalForgePlayer.findUnique({
+      const profile = await db.signalForgePlayer.findUnique({
         where: { userId: session.user.id },
         select: { savedRunState: true },
       });

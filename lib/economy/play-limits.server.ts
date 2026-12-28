@@ -7,7 +7,7 @@
  * update, which is the only place a limit row is written.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   NO_LIMITS,
   applyChange,
@@ -75,15 +75,15 @@ function toView(
  * or the stored value is the real one. Settling collapses that to one case.
  */
 export async function getPlayLimits(userId: string, now: Date = new Date()): Promise<PlayLimitsView> {
-  const limits = await readPlayLimits(prisma, userId);
+  const limits = await readPlayLimits(db, userId);
 
   if (hasMaturedPending(limits, now)) {
     const settled = effectiveCap(limits, now);
-    await prisma.userPlayLimits.update({
+    await db.userPlayLimits.update({
       where: { userId },
       data: { dailyCoinCap: settled, pendingCap: null, pendingCapAt: null },
     });
-    const staked = await stakedToday(prisma, userId, now);
+    const staked = await stakedToday(db, userId, now);
     return toView(
       { ...limits, dailyCoinCap: settled, pendingCap: null, pendingCapAt: null },
       staked,
@@ -92,7 +92,7 @@ export async function getPlayLimits(userId: string, now: Date = new Date()): Pro
     );
   }
 
-  const staked = await stakedToday(prisma, userId, now);
+  const staked = await stakedToday(db, userId, now);
   return toView(limits, staked, await getSpendBudget(userId, now), now);
 }
 
@@ -109,7 +109,7 @@ export async function updatePlayLimits(
   change: LimitChange & SpendBudgetChange,
   now: Date = new Date(),
 ): Promise<PlayLimitsView> {
-  const view = await prisma.$transaction(async (tx) => {
+  const view = await db.$transaction(async (tx) => {
     const current = (await readPlayLimits(tx, userId)) ?? NO_LIMITS;
     const { next } = applyChange(current, change, now);
 
@@ -124,7 +124,7 @@ export async function updatePlayLimits(
 
   return toView(
     view,
-    await stakedToday(prisma, userId, now),
+    await stakedToday(db, userId, now),
     await getSpendBudget(userId, now),
     now,
   );
@@ -138,7 +138,7 @@ export async function updatePlayLimits(
  * aggregate on every render.
  */
 export async function isSelfExcluded(userId: string, now: Date = new Date()): Promise<boolean> {
-  const row = await prisma.userPlayLimits.findUnique({
+  const row = await db.userPlayLimits.findUnique({
     where: { userId },
     select: { selfExcludedUntil: true },
   });

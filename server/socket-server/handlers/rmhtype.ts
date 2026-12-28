@@ -8,7 +8,7 @@
 import type { Server, Socket } from 'socket.io';
 import { generateRoomCode, sanitizeString } from '../utils';
 import { checkRateLimit } from '../rate-limit';
-import { getPrismaClient } from '../prisma-client';
+import { getDb } from '../db-client';
 import { logger } from '../logger';
 import { awardAppProgress } from '../economy';
 import { PresenceGrace } from '../../shared/presence-grace';
@@ -361,7 +361,7 @@ function settleLeftChallenge(room: TypeRoom): void {
   const challenge = room.challenge;
   if (!challenge || challenge.done) return;
   challenge.done = true;
-  settleAndNotify(getPrismaClient() as unknown as ChallengeDb, challenge.id, null).catch((err) => {
+  settleAndNotify(getDb() as unknown as ChallengeDb, challenge.id, null).catch((err) => {
     logger.error({ event: 'rmhtype_challenge_settle_error', roomId: room.roomId, error: String(err) });
   });
 }
@@ -616,8 +616,8 @@ function endRound(io: Server, room: TypeRoom): void {
     persistMatchResults(room, finalResults)
       .then(async () => {
         try {
-          const prisma = getPrismaClient();
-          const leaderboard = await fetchLeaderboard(prisma, room.settings.difficulty, 20);
+          const db = getDb();
+          const leaderboard = await fetchLeaderboard(db, room.settings.difficulty, 20);
           io.to(`rmhtype:${room.roomId}`).emit('rmhtype:leaderboard:data', {
             leaderboard,
             difficulty: room.settings.difficulty,
@@ -735,7 +735,7 @@ function startRound(io: Server, room: TypeRoom): void {
 
 async function persistMatchResults(room: TypeRoom, finalResults: any): Promise<void> {
   try {
-    const prisma = getPrismaClient();
+    const db = getDb();
 
     const winnerUserId = finalResults.winnerUserId;
     const players = Array.from(room.players.values());
@@ -743,7 +743,7 @@ async function persistMatchResults(room: TypeRoom, finalResults: any): Promise<v
     const durationMs = room.roundStartTime ? Date.now() - room.roundStartTime : 0;
 
     // Create the match record
-    const match = await (prisma as any).rmhTypeMatch.create({
+    const match = await (db as any).rmhTypeMatch.create({
       data: {
         roomId: room.roomId,
         difficulty: room.settings.difficulty,
@@ -769,7 +769,7 @@ async function persistMatchResults(room: TypeRoom, finalResults: any): Promise<v
       // Upsert profile (per-difficulty)
       const difficulty = room.settings.difficulty;
       const qualifies = standing.avgAccuracy >= MIN_LEADERBOARD_ACCURACY && standing.avgWpm <= MAX_WPM;
-      const profile = await (prisma as any).rmhTypeProfile.upsert({
+      const profile = await (db as any).rmhTypeProfile.upsert({
         where: {
           userId_difficulty: {
             userId: standing.userId,
@@ -833,7 +833,7 @@ async function persistMatchResults(room: TypeRoom, finalResults: any): Promise<v
       }
 
       if (Object.keys(updates).length > 0) {
-        await (prisma as any).rmhTypeProfile.update({
+        await (db as any).rmhTypeProfile.update({
           where: {
             id: profile.id,
           },
@@ -842,7 +842,7 @@ async function persistMatchResults(room: TypeRoom, finalResults: any): Promise<v
       }
 
       // Create match player record
-      await (prisma as any).rmhTypeMatchPlayer.create({
+      await (db as any).rmhTypeMatchPlayer.create({
         data: {
           matchId: match.id,
           profileId: profile.id,
@@ -903,11 +903,11 @@ async function persistSoloResult(
   charsTyped: number,
 ): Promise<boolean> {
   try {
-    const prisma = getPrismaClient();
+    const db = getDb();
     const qualifies = soloQualifies(wpm, accuracy);
 
     // Create solo match record
-    const match = await (prisma as any).rmhTypeMatch.create({
+    const match = await (db as any).rmhTypeMatch.create({
       data: {
         roomId: `solo-${userId}-${Date.now()}`,
         difficulty,
@@ -944,7 +944,7 @@ async function persistSoloResult(
       bestStreak: 1,
     };
 
-    const profile = await (prisma as any).rmhTypeProfile.upsert({
+    const profile = await (db as any).rmhTypeProfile.upsert({
       where: {
         userId_difficulty: {
           userId,
@@ -979,7 +979,7 @@ async function persistSoloResult(
     updates.avgAccuracy = (profile.avgAccuracy * (n - 1) + accuracy) / n;
 
     if (Object.keys(updates).length > 0) {
-      await (prisma as any).rmhTypeProfile.update({
+      await (db as any).rmhTypeProfile.update({
         where: {
           id: profile.id,
         },
@@ -988,7 +988,7 @@ async function persistSoloResult(
     }
 
     // Create match player record
-    await (prisma as any).rmhTypeMatchPlayer.create({
+    await (db as any).rmhTypeMatchPlayer.create({
       data: {
         matchId: match.id,
         profileId: profile.id,
@@ -1030,9 +1030,9 @@ async function persistSoloResult(
 
 // ─── Leaderboard Query ───────────────────────────────────────
 
-async function fetchLeaderboard(prisma: any, difficulty: string, limit: number) {
+async function fetchLeaderboard(db: any, difficulty: string, limit: number) {
   // Fetch extra to account for reordering by formula
-  const profiles: any[] = await prisma.rmhTypeProfile.findMany({
+  const profiles: any[] = await db.rmhTypeProfile.findMany({
     where: {
       difficulty,
       bestWpm: {
@@ -1729,7 +1729,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
       if (payload?.challengeId !== undefined) {
         const challengeId = typeof payload.challengeId === 'string' ? payload.challengeId.slice(0, 40) : '';
         try {
-          race = await claimChallengeRace(getPrismaClient() as unknown as ChallengeDb, userId, challengeId);
+          race = await claimChallengeRace(getDb() as unknown as ChallengeDb, userId, challengeId);
         } catch (err) {
           logger.error({ event: 'rmhtype_challenge_claim_error', userId, error: String(err) });
           socket.emit('rmhtype:error', { message: 'Could not start the challenge' });
@@ -1741,7 +1741,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
         }
         if (!socket.connected) {
           // Gone while the claim ran: the race was claimed, so it is the one attempt, left.
-          settleAndNotify(getPrismaClient() as unknown as ChallengeDb, race.race.id, null).catch(() => undefined);
+          settleAndNotify(getDb() as unknown as ChallengeDb, race.race.id, null).catch(() => undefined);
           return;
         }
       }
@@ -1799,7 +1799,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
         aiPassage = true;
       } else if (source === 'lore') {
         try {
-          const rows = await getPrismaClient().newsArticle.findMany({
+          const rows = await getDb().newsArticle.findMany({
             where: {
               status: 'PUBLISHED',
             },
@@ -1813,7 +1813,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
           });
           const pick = rows[Math.floor(Math.random() * rows.length)];
           const row = pick
-            ? await getPrismaClient().newsArticle.findUnique({
+            ? await getDb().newsArticle.findUnique({
                 where: {
                   id: pick.id,
                 },
@@ -2088,7 +2088,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
     // solo run is. `done` first, so the room's removal below does not also settle it as left.
     if (room.challenge && !room.challenge.done) {
       room.challenge.done = true;
-      settleAndNotify(getPrismaClient() as unknown as ChallengeDb, room.challenge.id, figures, userId)
+      settleAndNotify(getDb() as unknown as ChallengeDb, room.challenge.id, figures, userId)
         .then((settled) => {
           if (settled) socket.emit(S2C.SOLO_CHALLENGE_RESULT, challengeResultPayload(settled));
         })
@@ -2100,7 +2100,7 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
     // Keep the run's progress curve as the member's ghost on a new passage best.
     // Only this socket's own run reaches here; an implausible or missing curve is
     // dropped without touching the score (see lib/rmhtype/ghost.server.ts).
-    saveGhostIfBest(getPrismaClient() as unknown as GhostDb, {
+    saveGhostIfBest(getDb() as unknown as GhostDb, {
       userId,
       passageId: room.passageId,
       // A run that failed the check keeps no ghost.
@@ -2125,13 +2125,13 @@ export function registerRmhTypeHandlers(io: Server, socket: Socket): void {
 
   socket.on('rmhtype:leaderboard:fetch', async (payload?: { limit?: number; difficulty?: string }) => {
     try {
-      const prisma = getPrismaClient();
+      const db = getDb();
       const limit = Math.min(100, Math.max(1, typeof payload?.limit === 'number' ? payload.limit : 50));
       const difficulty = ['easy', 'medium', 'hard'].includes(payload?.difficulty ?? '')
         ? payload!.difficulty!
         : 'medium';
 
-      const leaderboard = await fetchLeaderboard(prisma, difficulty, limit);
+      const leaderboard = await fetchLeaderboard(db, difficulty, limit);
       socket.emit('rmhtype:leaderboard:data', {
         leaderboard,
         difficulty,

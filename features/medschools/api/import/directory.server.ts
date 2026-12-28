@@ -3,7 +3,7 @@
  * and every alias row, keyed by the folded spelling. A name is matched here, never taken from the model's slug.
  */
 import { cached, invalidateCached } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { foldForMatch } from '../../engine/import';
 import { normalizeSchoolKey } from '../../engine/names';
 import type { AliasIndex, ImportSchool } from './validate';
@@ -28,13 +28,13 @@ export async function importDirectory(
     KEY,
     TTL_MS,
     async () => {
-      const schools = await prisma.medSchool.findMany({
+      const schools = await db.medSchool.findMany({
         where: { active: true },
         orderBy: { name: 'asc' },
         select: { slug: true, name: true, shortName: true, state: true, degree: true },
       });
       const active = new Set(schools.map((s) => s.slug));
-      const rows = await prisma.medSchoolAlias.findMany({
+      const rows = await db.medSchoolAlias.findMany({
         select: { sourceKey: true, school: { select: { slug: true } } },
       });
       const byKey = new Map<string, Set<string>>();

@@ -47,8 +47,8 @@ You need Node 26 (see `.nvmrc`), pnpm (pinned in `package.json`) and PostgreSQL.
 git clone https://github.com/stickms/rmhstudios.com.git
 cd rmhstudios.com
 cp .env.example .env   # set DATABASE_URL and BETTER_AUTH_SECRET at least
-pnpm install           # also generates the Prisma client
-pnpm db:push           # create the schema in a local, disposable database
+pnpm install
+pnpm db:migrate        # create the schema in a local, disposable database
 pnpm dev               # http://localhost:7005
 ```
 
@@ -75,7 +75,7 @@ pnpm dev               # http://localhost:7005
 
 ### How it is built
 
-TanStack Start and React render the site on a Node (Nitro) server, with Prisma on PostgreSQL. Node also runs the
+TanStack Start and React render the site on a Node (Nitro) server, with Drizzle on PostgreSQL. Node also runs the
 Socket.IO hubs and the pg-boss workers. Go runs the status dashboard and the asset streamer, and Rust runs the
 RMexcHange matching engine. Production is Docker Compose on a VPS behind Apache and Cloudflare. A push to `main` builds
 the images and deploys with a blue/green swap of the web container. Details are in
@@ -89,7 +89,7 @@ lib/           Shared logic and domains (*.server.ts is server-only)
 server/        Node hubs and workers
 go-services/   Go status and assets services
 exchange/      Rust exchange engine
-prisma/        Database schema and migrations
+drizzle/       Database migrations (the schema is lib/db/schema)
 packages/sdk/  Generated developer SDK
 docs/          Reference docs, runbooks and design docs
 deploy/        Apache, blue/green swap, Postgres, backups

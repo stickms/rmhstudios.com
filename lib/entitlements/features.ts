@@ -18,7 +18,7 @@
  * appears on the pricing page in the same commit that gates it, or it doesn't
  * ship.
  *
- * Client-safe: no Prisma, no `.server` imports. The API routes and the
+ * Client-safe: no database, no `.server` imports. The API routes and the
  * upsell UI import the same table.
  */
 

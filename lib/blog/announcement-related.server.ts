@@ -11,7 +11,7 @@
  * the viewer may see, and no author the viewer blocked, was blocked by or muted.
  */
 import type { FeedItem } from '@/lib/feed-types';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { audienceWhereExact, communityVisibleWhere } from '@/lib/feed/audience.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
@@ -31,14 +31,14 @@ export function linksToLog(content: string, slug: string): boolean {
  * them (owner, 2026-12-05): older announcements keep their discussion but show no related posts.
  */
 export async function listAnnouncementRelatedPosts(slug: string, viewerId: string | null): Promise<FeedItem[] | null> {
-  const post = await prisma.blogPost.findFirst({
+  const post = await db.blogPost.findFirst({
     where: { announcement: true, announcedAt: { not: null }, ...publishedLogWhere(new Date()) },
     orderBy: [{ announcedAt: 'desc' }, { id: 'desc' }],
     select: { id: true, slug: true, announcedAt: true, createdAt: true, announcementPostId: true },
   });
   if (!post || post.slug !== slug) return null;
 
-  const reactions = await prisma.botReaction.findMany({
+  const reactions = await db.botReaction.findMany({
     where: { kind: 'announcement', refKey: post.id, postId: { not: null } },
     orderBy: { createdAt: 'desc' },
     take: 100,
@@ -51,7 +51,7 @@ export async function listAnnouncementRelatedPosts(slug: string, viewerId: strin
   const since = new Date((post.announcedAt ?? post.createdAt).getTime() - DAY_MS);
 
   const hidden = await getHiddenAuthorIds(viewerId);
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: {
       deletedAt: null,
       ...communityVisibleWhere(viewerId),

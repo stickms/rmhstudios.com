@@ -1,6 +1,6 @@
 /**
  * The HTTP layer of /api/rmhbox/presets: sign-in, zod validation (400), another member's
- * preset (404), duplicate name (409) and the per-game cap (422). Prisma is a small fake.
+ * preset (404), duplicate name (409) and the per-game cap (422). The database is a small fake.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -16,12 +16,13 @@ interface Row {
   updatedAt: Date;
 }
 
-const db = vi.hoisted(() => ({ viewer: 'alice' as string | null, rows: [] as Row[], seq: 0 }));
+const client = vi.hoisted(() => ({ viewer: 'alice' as string | null, rows: [] as Row[], seq: 0 }));
 
 vi.mock('@/lib/auth', () => ({
   auth: {
     api: {
-      getSession: async () => (db.viewer ? { user: { id: db.viewer, isAdmin: false }, session: { id: 's' } } : null),
+      getSession: async () =>
+        client.viewer ? { user: { id: client.viewer, isAdmin: false }, session: { id: 's' } } : null,
     },
   },
 }));
@@ -47,36 +48,36 @@ const match = (r: Row, w: Where = {}) =>
       r.minigameId === w.userId_minigameId_name.minigameId &&
       r.name === w.userId_minigameId_name.name));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const model = {
-    count: async ({ where }: { where: Where }) => db.rows.filter((r) => match(r, where)).length,
-    findUnique: async ({ where }: { where: Where }) => db.rows.find((r) => match(r, where)) ?? null,
-    findFirst: async ({ where }: { where: Where }) => db.rows.find((r) => match(r, where)) ?? null,
-    findMany: async ({ where }: { where: Where }) => db.rows.filter((r) => match(r, where)),
+    count: async ({ where }: { where: Where }) => client.rows.filter((r) => match(r, where)).length,
+    findUnique: async ({ where }: { where: Where }) => client.rows.find((r) => match(r, where)) ?? null,
+    findFirst: async ({ where }: { where: Where }) => client.rows.find((r) => match(r, where)) ?? null,
+    findMany: async ({ where }: { where: Where }) => client.rows.filter((r) => match(r, where)),
     create: async ({ data }: { data: Omit<Row, 'id' | 'createdAt' | 'updatedAt'> }) => {
-      const row: Row = { ...data, id: `p${++db.seq}`, createdAt: new Date(0), updatedAt: new Date(0) };
-      db.rows.push(row);
+      const row: Row = { ...data, id: `p${++client.seq}`, createdAt: new Date(0), updatedAt: new Date(0) };
+      client.rows.push(row);
       return row;
     },
     update: async ({ where, data }: { where: { id: string }; data: Partial<Row> }) =>
       Object.assign(
-        db.rows.find((r) => r.id === where.id)!,
+        client.rows.find((r) => r.id === where.id)!,
         data,
       ),
     updateMany: async ({ where, data }: { where: Where; data: Partial<Row> }) => {
-      const hit = db.rows.filter((r) => match(r, where));
+      const hit = client.rows.filter((r) => match(r, where));
       hit.forEach((r) => Object.assign(r, data));
       return { count: hit.length };
     },
     deleteMany: async ({ where }: { where: Where }) => {
-      const hit = db.rows.filter((r) => match(r, where));
-      db.rows = db.rows.filter((r) => !hit.includes(r));
+      const hit = client.rows.filter((r) => match(r, where));
+      client.rows = client.rows.filter((r) => !hit.includes(r));
       return { count: hit.length };
     },
   };
-  const prisma: Record<string, unknown> = { rmhboxSettingsPreset: model };
-  prisma.$transaction = async (fn: (tx: unknown) => unknown) => fn(prisma);
-  return { prisma };
+  const db: Record<string, unknown> = { rmhboxSettingsPreset: model };
+  db.$transaction = async (fn: (tx: unknown) => unknown) => fn(db);
+  return { db };
 });
 
 const { route: collection } = await import('@/lib/rmhbox/api/rmhbox.presets.server');
@@ -87,7 +88,10 @@ const one = handlersOf(item);
 const json = (method: string, body?: unknown) =>
   new Request('http://t/api/rmhbox/presets', {
     method,
-    headers: { 'content-type': 'application/json', ...(db.viewer ? { cookie: 'better-auth.session_token=t' } : {}) },
+    headers: {
+      'content-type': 'application/json',
+      ...(client.viewer ? { cookie: 'better-auth.session_token=t' } : {}),
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 const post = (body: unknown) => list.POST!({ request: json('POST', body), params: {} });
@@ -97,16 +101,16 @@ const del = (id: string) => one.DELETE!({ request: json('DELETE'), params: { id 
 const valid = { minigameId: 'rhyme-time', name: 'Quick round', values: { totalRounds: 2 } };
 
 beforeEach(() => {
-  db.viewer = 'alice';
-  db.rows = [];
-  db.seq = 0;
+  client.viewer = 'alice';
+  client.rows = [];
+  client.seq = 0;
 });
 
 describe('POST /api/rmhbox/presets', () => {
   it('refuses a signed-out caller', async () => {
-    db.viewer = null;
+    client.viewer = null;
     expect((await post(valid)).status).toBe(401);
-    expect(db.rows).toHaveLength(0);
+    expect(client.rows).toHaveLength(0);
   });
 
   it('creates a preset and answers 201 with values fitted to the schema', async () => {
@@ -115,7 +119,7 @@ describe('POST /api/rmhbox/presets', () => {
     const { preset } = (await res.json()) as { preset: { name: string; values: Record<string, unknown> } };
     expect(preset.name).toBe('Quick round');
     expect(preset.values.totalRounds).toBe(2);
-    expect(db.rows[0]!.userId).toBe('alice');
+    expect(client.rows[0]!.userId).toBe('alice');
   });
 
   it.each([
@@ -129,7 +133,7 @@ describe('POST /api/rmhbox/presets', () => {
     ['a missing minigame', { name: 'x', values: {} }],
   ])('answers 400 for %s', async (_label, body) => {
     expect((await post(body)).status).toBe(400);
-    expect(db.rows).toHaveLength(0);
+    expect(client.rows).toHaveLength(0);
   });
 
   it('answers 400 for a minigame that does not exist', async () => {
@@ -150,19 +154,19 @@ describe('POST /api/rmhbox/presets', () => {
     const res = await post({ ...valid, name: 'eleventh' });
     expect(res.status).toBe(422);
     expect(((await res.json()) as { code: string }).code).toBe('game-limit');
-    expect(db.rows).toHaveLength(10);
+    expect(client.rows).toHaveLength(10);
   });
 });
 
 describe('PATCH and DELETE /api/rmhbox/presets/:id', () => {
   it('answers 404 to another member and leaves the preset alone', async () => {
     await post(valid);
-    const id = db.rows[0]!.id;
-    db.viewer = 'bob';
+    const id = client.rows[0]!.id;
+    client.viewer = 'bob';
     expect((await patch(id, { name: 'Mine' })).status).toBe(404);
     expect((await del(id)).status).toBe(404);
-    expect(db.rows).toHaveLength(1);
-    expect(db.rows[0]!.name).toBe('Quick round');
+    expect(client.rows).toHaveLength(1);
+    expect(client.rows[0]!.name).toBe('Quick round');
   });
 
   it('answers 404 for an id that does not exist', async () => {
@@ -173,7 +177,7 @@ describe('PATCH and DELETE /api/rmhbox/presets/:id', () => {
   it('answers 400 to an empty patch and 409 to a rename onto an existing name', async () => {
     await post(valid);
     await post({ ...valid, name: 'Other' });
-    const id = db.rows[0]!.id;
+    const id = client.rows[0]!.id;
     expect((await patch(id, {})).status).toBe(400);
     expect((await patch(id, { name: 'Other' })).status).toBe(409);
   });
@@ -181,11 +185,11 @@ describe('PATCH and DELETE /api/rmhbox/presets/:id', () => {
   it('lets the owner mark one default per minigame and delete it', async () => {
     await post(valid);
     await post({ ...valid, name: 'Other' });
-    const [a, b] = db.rows;
+    const [a, b] = client.rows;
     expect((await patch(a!.id, { isDefault: true })).status).toBe(200);
     expect((await patch(b!.id, { isDefault: true })).status).toBe(200);
-    expect(db.rows.filter((r) => r.isDefault).map((r) => r.id)).toEqual([b!.id]);
+    expect(client.rows.filter((r) => r.isDefault).map((r) => r.id)).toEqual([b!.id]);
     expect((await del(b!.id)).status).toBe(200);
-    expect(db.rows).toHaveLength(1);
+    expect(client.rows).toHaveLength(1);
   });
 });

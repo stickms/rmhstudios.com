@@ -7,7 +7,7 @@ import {
   listGameNightsApi,
   patchGameNightApi,
 } from '@/lib/competitive/game-night.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { GAME_IDS, gameNightWhere, listGameNights } from '@/lib/competitive/game-night.server';
 import { gameNightEventData, gameNightMeta } from '@/lib/calendar/event-model';
 import { sanitizeLobbyCode } from '@/lib/lobby-link';
@@ -45,7 +45,7 @@ export const route = apiRoute('/api/game-night', {
     createGameNightApi,
     { auth: 'admin', rateLimit: 'write', body: createSchema },
     async ({ body }) => {
-      const night = await prisma.event.create({
+      const night = await db.event.create({
         data: { owner: 'PLATFORM', kind: 'game-night', title: body.title, ...gameNightEventData(body) },
         select: { id: true },
       });
@@ -56,7 +56,7 @@ export const route = apiRoute('/api/game-night', {
     patchGameNightApi,
     { auth: 'admin', rateLimit: 'write', body: patchSchema },
     async ({ body }) => {
-      const night = await prisma.event.findFirst({
+      const night = await db.event.findFirst({
         where: { id: body.id, ...gameNightWhere },
         select: { id: true, meta: true },
       });
@@ -77,7 +77,7 @@ export const route = apiRoute('/api/game-night', {
         else delete codes[body.lobby.gameId];
         data.meta = { ...meta, lobbyCodes: codes };
       }
-      await prisma.event.update({ where: { id: night.id }, data });
+      await db.event.update({ where: { id: night.id }, data });
       return Response.json({ ok: true });
     },
   ),

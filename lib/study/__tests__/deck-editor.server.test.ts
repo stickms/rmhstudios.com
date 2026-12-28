@@ -32,9 +32,9 @@ const db = vi.hoisted(() => ({
   nextId: 1,
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  return { prisma: makeStudyPrisma(db as import('./fake-study-db').FakeDb) };
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  return { db: makeStudyDb(db as import('./fake-study-db').FakeDb) };
 });
 
 const { updateDeck, updateCard, deleteCard, importCards, reorderCards } =

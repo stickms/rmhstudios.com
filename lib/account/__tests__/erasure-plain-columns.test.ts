@@ -1,11 +1,11 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
  * Coverage of account deletion over the models that hold a member's id in a plain column (sprint 14 18). The relation
- * registry's coverage test (`erasure-coverage.test.ts`) only sees models with a relation to `User`; this one parses
- * the same schema for the others. The schema is parsed with the schema-aware fakes' parser (`lib/db/query-shape.ts`).
+ * registry's coverage test (`erasure-coverage.test.ts`) only sees models with a relation to `User`; this one scans
+ * the same schema for the others.
  */
 
 interface Op {
@@ -14,14 +14,14 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   return new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 // The med schools pre-step runs its own transaction; this file records the erasure batch (see erasure-coverage.test.ts).
 vi.mock('@features/medschools/api/share-sync.server', () => ({
@@ -30,20 +30,24 @@ vi.mock('@features/medschools/api/share-sync.server', () => ({
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 import { ERASURE_REGISTRY, MEMBER_COLUMN_PATTERN, PLAIN_MEMBER_COLUMNS } from '@/lib/account/erasure-registry';
-import { parseSchemaSource } from '@/lib/db/query-shape';
+import { type FieldInfo, modelAccessor, schemaModels } from '@/lib/db/query-shape';
+import { relationsOf, tableOf } from '@/lib/db/schema-facts';
 
 // ── The scan ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-type RawModel = ReturnType<typeof parseSchemaSource>['models'][number];
+type ScannedField = Pick<FieldInfo, 'name' | 'type' | 'list'>;
+interface ScannedModel {
+  name: string;
+  fields: ScannedField[];
+}
 
 /** A model's `String` columns that mean "a member's id", for a model with no field typed `User`. */
-function plainMemberColumns(models: readonly RawModel[]): Map<string, string[]> {
-  const names = new Set(models.map((m) => m.name));
+function plainMemberColumns(models: readonly ScannedModel[]): Map<string, string[]> {
   const found = new Map<string, string[]>();
   for (const m of models) {
     if (m.name === 'User' || m.fields.some((f) => f.type === 'User')) continue;
     const cols = m.fields
-      .filter((f) => f.type === 'String' && !f.list && !names.has(f.type) && MEMBER_COLUMN_PATTERN.test(f.name))
+      .filter((f) => f.type === 'String' && !f.list && MEMBER_COLUMN_PATTERN.test(f.name))
       .map((f) => f.name);
     if (cols.length > 0) found.set(m.name, cols);
   }
@@ -68,25 +72,14 @@ function coverageProblems(
   return problems;
 }
 
-function schemaFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return schemaFiles(path);
-    return name.endsWith('.prisma') ? [path] : [];
-  });
-}
-
-const allModels = schemaFiles(join(process.cwd(), 'prisma/schema')).flatMap(
-  (f) => parseSchemaSource(readFileSync(f, 'utf8')).models,
-);
+const allModels: ScannedModel[] = [...schemaModels().values()].map((m) => ({
+  name: m.name,
+  fields: [...m.fields.values()],
+}));
 const byName = new Map(allModels.map((m) => [m.name, m]));
 const scan = plainMemberColumns(allModels);
 
-/** The model's `@@map` table name. */
-const tableOf = (m: RawModel) =>
-  m.blockAttributes.map((a) => /^@@map\(\s*"([^"]+)"/.exec(a)?.[1]).find((x): x is string => !!x);
-
-/** The 37 models of the specification's two tables: the scan's floor, so a broken parser fails loudly. */
+/** The 37 models of the specification's two tables: the scan's floor, so an empty scan fails loudly. */
 const SPECIFIED = [
   'SecurityReport',
   'CommunityMemberEvent',
@@ -130,19 +123,18 @@ const SPECIFIED = [
 // ── The recorded run ─────────────────────────────────────────────────────────────────────────────────────────────
 
 async function recordAnonymize(): Promise<Op[]> {
-  const fn = prismaMock.$transaction as ReturnType<typeof vi.fn>;
+  const fn = dbMock.$transaction as ReturnType<typeof vi.fn>;
   fn.mockClear();
   await anonymizeAccount('user-1');
   return fn.mock.calls[0]![0] as Op[];
 }
-const accessor = (model: string) => model.charAt(0).toLowerCase() + model.slice(1);
 const methodsOn = (ops: Op[], model: string) =>
-  new Set(ops.filter((o) => o.model === accessor(model)).map((o) => o.method));
+  new Set(ops.filter((o) => o.model === modelAccessor(model)).map((o) => o.method));
 const ERASING = ['deleteMany', 'delete'];
 const UPDATING = ['updateMany', 'update'];
 
 describe('the plain-column scan', () => {
-  it('finds every model of the specification (a parse that found few would make every check vacuous)', () => {
+  it('finds every model of the specification (a scan that found few would make every check vacuous)', () => {
     expect(scan.size).toBeGreaterThanOrEqual(SPECIFIED.length);
     expect([...scan.keys()]).toEqual(expect.arrayContaining(SPECIFIED));
   });
@@ -178,26 +170,13 @@ describe('the plain-column scan', () => {
   });
 
   it('fails a fixture model with a plain authorId column and no entry, naming the model', () => {
-    const fixture = parseSchemaSource(`
-model Poem {
-  id       String @id
-  authorId String
-  title    String
-  @@map("poem")
-}
-model Haiku {
-  id          String @id
-  createdById String?
-}
-model Sonnet {
-  id       String @id
-  authorId String
-  author   User   @relation(fields: [authorId], references: [id])
-}
-model Limerick {
-  id       String @id
-  chatId   String
-}`).models;
+    const text = (name: string): ScannedField => ({ name, type: 'String', list: false });
+    const fixture: ScannedModel[] = [
+      { name: 'Poem', fields: [text('id'), text('authorId'), text('title')] },
+      { name: 'Haiku', fields: [text('id'), text('createdById')] },
+      { name: 'Sonnet', fields: [text('id'), text('authorId'), { name: 'author', type: 'User', list: false }] },
+      { name: 'Limerick', fields: [text('id'), text('chatId')] },
+    ];
     const found = plainMemberColumns(fixture);
     expect([...found.keys()]).toEqual(['Poem', 'Haiku']);
     const problems = coverageProblems(found, PLAIN_MEMBER_COLUMNS);
@@ -280,7 +259,7 @@ describe('PLAIN_MEMBER_COLUMNS', () => {
     }
   });
 
-  it('records an update on every `deidentify` model in anonymizeAccount (a Prisma operation, or the raw SQL it names)', async () => {
+  it('records an update on every `deidentify` model in anonymizeAccount (a client operation, or the raw SQL it names)', async () => {
     const ops = await recordAnonymize();
     for (const [name, e] of Object.entries(PLAIN_MEMBER_COLUMNS)) {
       if (e.decision !== 'deidentify') continue;
@@ -292,7 +271,7 @@ describe('PLAIN_MEMBER_COLUMNS', () => {
         continue;
       }
       // Raw SQL cannot be recorded (the stub has no `$executeRaw`): hold the statement in its source, on the real table.
-      expect(tableOf(byName.get(name)!), `${name}: raw.table is not the model's @@map`).toBe(e.raw.table);
+      expect(tableOf(modelAccessor(name)), `${name}: raw.table is not the model's table`).toBe(e.raw.table);
       const source = readFileSync(join(process.cwd(), e.raw.file), 'utf8');
       for (const c of e.columns) {
         expect(
@@ -318,17 +297,13 @@ describe('PLAIN_MEMBER_COLUMNS', () => {
       expect(ERASURE_REGISTRY[e.parent!]?.decision, `${name}'s parent ${e.parent} must be an erase entry`).toBe(
         'erase',
       );
-      const model = byName.get(name)!;
-      const link = model.fields.find((f) => f.type === e.parent);
+      const link = relationsOf(modelAccessor(name)).find((r) => r.target === modelAccessor(e.parent!));
       expect(link, `${name} has no relation to ${e.parent}`).toBeDefined();
-      expect(
-        /onDelete:\s*Cascade/.test(model.fieldAttributes.get(link!.name) ?? ''),
-        `${name}'s relation to ${e.parent} must be onDelete: Cascade`,
-      ).toBe(true);
+      expect(link!.onDelete, `${name}'s relation to ${e.parent} must cascade on delete`).toBe('cascade');
     }
   });
 
-  it('writes no raw SQL inside the transaction that this registry decides (Prisma operations only)', async () => {
+  it('writes no raw SQL inside the transaction that this registry decides (client operations only)', async () => {
     const ops = await recordAnonymize();
     for (const o of ops) {
       expect(typeof o.method, JSON.stringify(o)).toBe('string');

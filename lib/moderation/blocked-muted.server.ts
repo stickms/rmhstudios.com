@@ -6,8 +6,8 @@
  *
  * `.server.ts`: never import from a component.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
 import { decodeCursor, encodeCursor } from '@/lib/feed/cursor';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
@@ -62,7 +62,7 @@ function toRow(user: Parameters<typeof resolveUser>[0], since: Date, expiresAt: 
 }
 
 /** Prefix, case-insensitive, on the account name, the display name and the handle (a leading `@` is ignored). */
-function personFilter(q: string | undefined): Prisma.UserWhereInput | undefined {
+function personFilter(q: string | undefined): Db.Where<'user'> | undefined {
   const text = (q ?? '').trim().replace(/^@/, '');
   if (!text) return undefined;
   const starts = { startsWith: text, mode: 'insensitive' as const };
@@ -82,8 +82,8 @@ function keyset(after: string | undefined): Keyset | undefined {
 
 async function counts(userId: string): Promise<BlockedMutedPage['counts']> {
   const [blocked, muted] = await Promise.all([
-    prisma.userBlock.count({ where: { blockerId: userId } }),
-    prisma.userMute.count({ where: { muterId: userId, ...activeMuteWhere(new Date()) } }),
+    db.userBlock.count({ where: { blockerId: userId } }),
+    db.userMute.count({ where: { muterId: userId, ...activeMuteWhere(new Date()) } }),
   ]);
   return { blocked, muted };
 }
@@ -103,7 +103,7 @@ export interface ListOptions {
 /** The accounts `userId` blocked, newest first. */
 export async function listBlocked(userId: string, opts: ListOptions = {}): Promise<BlockedMutedPage> {
   const person = personFilter(opts.q);
-  const rows = await prisma.userBlock.findMany({
+  const rows = await db.userBlock.findMany({
     where: { blockerId: userId, ...keyset(opts.after), ...(person ? { blocked: person } : {}) },
     select: { id: true, createdAt: true, blocked: { select: userDisplaySelect } },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -121,7 +121,7 @@ export async function listBlocked(userId: string, opts: ListOptions = {}): Promi
 /** The accounts `userId` muted, newest first. */
 export async function listMuted(userId: string, opts: ListOptions = {}): Promise<BlockedMutedPage> {
   const person = personFilter(opts.q);
-  const rows = await prisma.userMute.findMany({
+  const rows = await db.userMute.findMany({
     where: {
       muterId: userId,
       ...keyset(opts.after),
@@ -152,12 +152,12 @@ export function listBlockedMuted(
 
 /**
  * Erasure: the member's OWN block and mute lists. Rows where someone else blocked or muted the member are those
- * members' safety decisions and stay. Prisma operations only, for `anonymizeAccount`'s transaction.
+ * members' safety decisions and stay. Database operations only, for `anonymizeAccount`'s transaction.
  */
 export function blockMuteErasureOps(userId: string) {
   return [
-    prisma.userBlock.deleteMany({ where: { blockerId: userId } }),
-    prisma.userMute.deleteMany({ where: { muterId: userId } }),
+    db.userBlock.deleteMany({ where: { blockerId: userId } }),
+    db.userMute.deleteMany({ where: { muterId: userId } }),
   ];
 }
 
@@ -169,12 +169,12 @@ export interface BlocksMutesExport {
 /** The member's own block and mute lists for the account export: who, and since when. */
 export async function exportBlocksMutes(userId: string): Promise<BlocksMutesExport> {
   const [blocks, mutes] = await Promise.all([
-    prisma.userBlock.findMany({
+    db.userBlock.findMany({
       where: { blockerId: userId },
       select: { blockedId: true, createdAt: true, blocked: { select: { handle: true } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     }),
-    prisma.userMute.findMany({
+    db.userMute.findMany({
       where: { muterId: userId },
       select: { mutedId: true, createdAt: true, expiresAt: true, muted: { select: { handle: true } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

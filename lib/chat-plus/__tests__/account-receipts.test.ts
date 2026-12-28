@@ -1,6 +1,6 @@
 /**
  * Sprint 06 #17: the account-wide receipt and typing switches fold into the pair rule, so every existing
- * caller honours them. Prisma is a small in-memory fake.
+ * caller honours them. The database is a small in-memory fake.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -88,8 +88,8 @@ vi.mock('@/lib/chat/chat.server', () => ({
 vi.mock('@/lib/chat-plus/expiry.server', () => ({
   liveMessages: () => ({}),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     conversationPref: {
       findMany: async ({
         where,

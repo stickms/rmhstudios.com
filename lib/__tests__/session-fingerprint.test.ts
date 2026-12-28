@@ -18,7 +18,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  *    sign-in path.
  */
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   session: {
     findFirst: vi.fn(),
     updateMany: vi.fn(),
@@ -35,8 +35,8 @@ const emailMock = vi.hoisted(() => ({
   sendEmail: vi.fn().mockResolvedValue(true),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 vi.mock('@/lib/notify/dispatch.server', () => ({
   dispatch: dispatchMock.dispatch,
@@ -246,17 +246,17 @@ const OLD_ACCOUNT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  prismaMock.session.updateMany.mockResolvedValue({
+  dbMock.session.updateMany.mockResolvedValue({
     count: 1,
   });
-  prismaMock.session.count.mockResolvedValue(3);
-  prismaMock.user.findUnique.mockResolvedValue(OLD_ACCOUNT);
+  dbMock.session.count.mockResolvedValue(3);
+  dbMock.user.findUnique.mockResolvedValue(OLD_ACCOUNT);
   prefsMock.canEmail.mockResolvedValue(true);
 });
 
 describe('onSessionCreated', () => {
   it('sends the email through the delivery log, once per session, as security mail', async () => {
-    prismaMock.session.findFirst.mockResolvedValue(null);
+    dbMock.session.findFirst.mockResolvedValue(null);
     await onSessionCreated(
       {
         id: 's1',
@@ -274,7 +274,7 @@ describe('onSessionCreated', () => {
   });
 
   it('still notifies in-app but skips the email when security email is turned off', async () => {
-    prismaMock.session.findFirst.mockResolvedValue(null);
+    dbMock.session.findFirst.mockResolvedValue(null);
     prefsMock.canEmail.mockResolvedValue(false);
     const res = await onSessionCreated(
       {
@@ -290,7 +290,7 @@ describe('onSessionCreated', () => {
   });
 
   it('alerts on an unfamiliar device, bypassing quiet hours', async () => {
-    prismaMock.session.findFirst.mockResolvedValue(null);
+    dbMock.session.findFirst.mockResolvedValue(null);
 
     const res = await onSessionCreated(
       {
@@ -316,7 +316,7 @@ describe('onSessionCreated', () => {
   });
 
   it('stamps deviceFp + a HASHED ip, never the raw address', async () => {
-    prismaMock.session.findFirst.mockResolvedValue(null);
+    dbMock.session.findFirst.mockResolvedValue(null);
     await onSessionCreated(
       {
         id: 's1',
@@ -325,7 +325,7 @@ describe('onSessionCreated', () => {
       signInRequest(),
     );
 
-    const stamp = prismaMock.session.updateMany.mock.calls.at(-1)?.[0];
+    const stamp = dbMock.session.updateMany.mock.calls.at(-1)?.[0];
     expect(stamp.data.deviceFp).toBe('Chrome on macOS');
     expect(stamp.data.ipHash).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(stamp)).not.toContain('203.0.113.7');
@@ -334,7 +334,7 @@ describe('onSessionCreated', () => {
   });
 
   it('stays silent for a device the account has used before', async () => {
-    prismaMock.session.findFirst.mockResolvedValue({
+    dbMock.session.findFirst.mockResolvedValue({
       id: 'older-session',
     });
 
@@ -353,11 +353,11 @@ describe('onSessionCreated', () => {
     expect(dispatchMock.dispatch).not.toHaveBeenCalled();
     expect(emailMock.sendEmail).not.toHaveBeenCalled();
     // Still recorded, so the session list can name the device.
-    expect(prismaMock.session.updateMany.mock.calls[0][0].data.alertedAt).toBeUndefined();
+    expect(dbMock.session.updateMany.mock.calls[0][0].data.alertedAt).toBeUndefined();
   });
 
   it('excludes the session being created from the "seen before" lookup', async () => {
-    prismaMock.session.findFirst.mockResolvedValue(null);
+    dbMock.session.findFirst.mockResolvedValue(null);
     await onSessionCreated(
       {
         id: 's1',
@@ -366,15 +366,15 @@ describe('onSessionCreated', () => {
       signInRequest(),
     );
     // Without this, every session matches itself and no alert ever fires.
-    expect(prismaMock.session.findFirst.mock.calls[0][0].where.id).toEqual({
+    expect(dbMock.session.findFirst.mock.calls[0][0].where.id).toEqual({
       not: 's1',
     });
   });
 
   it('does not alert on the sign-up itself', async () => {
-    prismaMock.session.findFirst.mockResolvedValue(null);
-    prismaMock.session.count.mockResolvedValue(0);
-    prismaMock.user.findUnique.mockResolvedValue({
+    dbMock.session.findFirst.mockResolvedValue(null);
+    dbMock.session.count.mockResolvedValue(0);
+    dbMock.user.findUnique.mockResolvedValue({
       email: 'new@example.com',
       createdAt: new Date(),
     });
@@ -392,7 +392,7 @@ describe('onSessionCreated', () => {
   });
 
   it('never rejects — a broken alert must not break sign-in', async () => {
-    prismaMock.session.findFirst.mockRejectedValue(new Error('db down'));
+    dbMock.session.findFirst.mockRejectedValue(new Error('db down'));
     await expect(
       onSessionCreated(
         {

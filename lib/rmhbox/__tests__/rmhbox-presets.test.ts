@@ -1,6 +1,6 @@
 /**
  * RMHBox host presets: ownership, schema validation on save and on read, the caps under the
- * per-member lock, and one default per minigame. Prisma is an in-memory fake.
+ * per-member lock, and one default per minigame. The database is an in-memory fake.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -62,13 +62,13 @@ const model = {
   },
 };
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   rmhboxSettingsPreset: undefined as unknown,
   $transaction: undefined as unknown,
 }));
-prismaMock.rmhboxSettingsPreset = model;
-prismaMock.$transaction = async (fn: (tx: unknown) => unknown) => fn(prismaMock);
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+dbMock.rmhboxSettingsPreset = model;
+dbMock.$transaction = async (fn: (tx: unknown) => unknown) => fn(dbMock);
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: vi.fn(async (_tx: unknown, key: string) => {
     state.events.push(`lock:${key}`);

@@ -24,7 +24,7 @@ vi.mock('@/lib/communities/access.server', () => ({
 vi.mock('@/lib/communities/modlog.server', () => ({ logModAction: h.log }));
 vi.mock('@/lib/communities/join-requests.server', () => ({ markRemoved: vi.fn() }));
 vi.mock('@/lib/communities/member-events.server', () => ({ recordMemberEvent: vi.fn() }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     communityMember: { update: h.update, delete: async () => ({}) },
     community: { update: async () => ({}) },
@@ -32,7 +32,7 @@ vi.mock('@/lib/prisma.server', () => {
     eventCohost: { deleteMany: h.cohostDelete },
   };
   return {
-    prisma: {
+    db: {
       communityMember: { findUnique: async () => h.target },
       $transaction: async (fn: (t: unknown) => unknown) => fn(tx),
     },

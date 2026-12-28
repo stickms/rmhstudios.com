@@ -1,5 +1,5 @@
 /**
- * s07-16 communities that require image descriptions. Prisma and the settings cache are stood in for; the pure rule
+ * s07-16 communities that require image descriptions. The database and the settings cache are stood in for; the pure rule
  * (`communityAltMissing`) is the member rule's own `missingAltIndexes`, so NBSP-only and blank descriptions count as
  * missing here too.
  */
@@ -52,8 +52,8 @@ vi.mock('@/lib/communities/settings.server', async (orig) => {
     }),
   };
 });
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     communityMember: {
       findUnique: async () => h.member,
     },
@@ -101,10 +101,10 @@ vi.mock('@/lib/prisma.server', () => {
     $executeRaw: async () => 0,
     // s09-11: the publisher takes the row lock before it runs the gate.
     $queryRaw: async () => [{ id: 'sp1' }],
-    $transaction: async (cb: (tx: unknown) => unknown) => cb(prisma),
+    $transaction: async (cb: (tx: unknown) => unknown) => cb(db),
   };
   return {
-    prisma,
+    db,
   };
 });
 vi.mock('@/lib/communities/bans.server', () => ({
@@ -408,9 +408,9 @@ describe('the setting', () => {
     requireImageAlt: false,
   };
   it('is logged in the mod log as a settings change', async () => {
-    const mod = await import('@/lib/prisma.server');
+    const mod = await import('@/lib/db.server');
     (
-      mod.prisma.community as unknown as {
+      mod.db.community as unknown as {
         findUnique: unknown;
       }
     ).findUnique = async () => row;

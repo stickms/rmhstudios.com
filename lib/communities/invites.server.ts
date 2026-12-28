@@ -14,7 +14,7 @@
 import { activeSanction } from '@/lib/communities/bans.server';
 import type { SanctionKind } from '@/lib/communities/bans';
 import { randomBytes } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { recordMemberEvent } from '@/lib/communities/member-events.server';
 
@@ -97,7 +97,7 @@ export async function createInvite(
   opts: { maxUses?: number | null; expiresInDays?: number | null },
 ): Promise<CreateInviteResult> {
   const now = new Date();
-  const active = await prisma.communityInvite.count({
+  const active = await db.communityInvite.count({
     where: {
       communityId,
       revokedAt: null,
@@ -106,7 +106,7 @@ export async function createInvite(
   });
   if (active >= INVITE_LIMITS.activePerCommunity) return { ok: false, reason: 'limit' };
 
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     const created = await tx.communityInvite.create({
       data: {
         communityId,
@@ -135,7 +135,7 @@ export async function createInvite(
 /** Non-revoked links, newest first (bounded). Moderators only — codes are secrets. */
 export async function listInvites(communityId: string): Promise<InviteDTO[]> {
   const now = new Date();
-  const rows = await prisma.communityInvite.findMany({
+  const rows = await db.communityInvite.findMany({
     where: { communityId, revokedAt: null },
     orderBy: { id: 'desc' },
     take: 100,
@@ -150,7 +150,7 @@ export async function revokeInvite(
   id: bigint,
   actorId: string,
 ): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const res = await tx.communityInvite.updateMany({
       where: { id, communityId, revokedAt: null },
       data: { revokedAt: new Date() },
@@ -185,7 +185,7 @@ export async function acceptInvite(
   userId: string,
   code: string,
 ): Promise<AcceptInviteResult> {
-  const existing = await prisma.communityMember.findUnique({
+  const existing = await db.communityMember.findUnique({
     where: { communityId_userId: { communityId, userId } },
     select: { id: true },
   });
@@ -198,14 +198,14 @@ export async function acceptInvite(
   // A member a moderator removed does not walk back in on a live link (a
   // multi-use code can outlive the removal by months); they ask again instead.
   // Same generic result as any other unusable code.
-  const removed = await prisma.communityJoinRequest.findFirst({
+  const removed = await db.communityJoinRequest.findFirst({
     where: { communityId, userId, status: 'REMOVED' },
     select: { id: true },
   });
   if (removed) return { ok: false, reason: 'invalid' };
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       // Validate AND consume in one statement; the row lock this takes is what
       // serialises concurrent accepts of the same code.
       const consumed = await tx.$executeRaw`
@@ -247,9 +247,9 @@ export async function acceptInvite(
 
 /** Whether `code` names a currently usable link for this community (for the invite page; consumes nothing). */
 export async function isInviteUsable(communityId: string, code: string): Promise<boolean> {
-  // A non-string `code` would be a Prisma filter (`{ not: '' }` matches every live invite), not a value.
+  // A non-string `code` would be a database filter (`{ not: '' }` matches every live invite), not a value.
   if (typeof communityId !== 'string' || typeof code !== 'string') return false;
-  const row = await prisma.communityInvite.findFirst({
+  const row = await db.communityInvite.findFirst({
     where: {
       code,
       communityId,

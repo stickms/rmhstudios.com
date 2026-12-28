@@ -29,8 +29,8 @@ vi.mock('@/lib/moderation.server', () => ({
 vi.mock('@/lib/social/follow-graph.server', () => ({
   getFollowingIds: async () => [],
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     closeFriend: {
       findUnique: async () => null,
       findMany: async () => [],

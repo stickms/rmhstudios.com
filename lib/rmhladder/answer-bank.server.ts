@@ -16,7 +16,7 @@
  * fires — the delete flow has to call `deleteAnswerBank` explicitly.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   answerBankSchema,
   coerceEssays,
@@ -56,7 +56,7 @@ export function toAnswerBank(row: AnswerBankRow | null): AnswerBank {
 
 /** The user's answer bank, or an empty one when they have never saved. */
 export async function getAnswerBank(userId: string): Promise<AnswerBank> {
-  const row = await prisma.ladderAnswerBank.findUnique({ where: { userId } });
+  const row = await db.ladderAnswerBank.findUnique({ where: { userId } });
   return toAnswerBank(row);
 }
 
@@ -71,7 +71,7 @@ export async function getAnswerBank(userId: string): Promise<AnswerBank> {
  */
 export async function saveAnswerBank(userId: string, input: AnswerBank): Promise<AnswerBank> {
   const data = answerBankSchema.parse(input);
-  const row = await prisma.ladderAnswerBank.upsert({
+  const row = await db.ladderAnswerBank.upsert({
     where: { userId },
     create: { userId, ...data },
     update: data,
@@ -85,7 +85,7 @@ export async function saveAnswerBank(userId: string, input: AnswerBank): Promise
  * than shipping a block of nulls that looks like data loss.
  */
 export async function exportAnswerBank(userId: string): Promise<AnswerBank | null> {
-  const row = await prisma.ladderAnswerBank.findUnique({ where: { userId } });
+  const row = await db.ladderAnswerBank.findUnique({ where: { userId } });
   return row ? toAnswerBank(row) : null;
 }
 
@@ -95,5 +95,5 @@ export async function exportAnswerBank(userId: string): Promise<AnswerBank | nul
  * runs this inside a transaction with a dozen siblings.
  */
 export function deleteAnswerBank(userId: string) {
-  return prisma.ladderAnswerBank.deleteMany({ where: { userId } });
+  return db.ladderAnswerBank.deleteMany({ where: { userId } });
 }

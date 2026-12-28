@@ -8,7 +8,7 @@ const m = vi.hoisted(() => ({
   admitQuestion: vi.fn(),
 }));
 vi.mock('../qa/budget.server', () => ({ admitQuestion: m.admitQuestion }));
-// The real runner imports the provider (and Prisma); the tests pass their own.
+// The real runner imports the provider (and the database); the tests pass their own.
 vi.mock('./runner.server', () => ({ aiImportRunner: {} }));
 const DIR = [
   {

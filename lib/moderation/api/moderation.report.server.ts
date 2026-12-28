@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { notifyAdminsOfReview } from '@/lib/admin-review.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import { musicReportOwner } from '@/lib/rmhmusic/learn/moderation.server';
@@ -22,21 +22,21 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
   try {
     switch (entityType) {
       case 'rmhark': {
-        const r = await prisma.rMHark.findUnique({
+        const r = await db.rMHark.findUnique({
           where: { id: entityId },
           select: { userId: true },
         });
         return r?.userId ?? null;
       }
       case 'comment': {
-        const c = await prisma.rMHarkComment.findUnique({
+        const c = await db.rMHarkComment.findUnique({
           where: { id: entityId },
           select: { userId: true },
         });
         return c?.userId ?? null;
       }
       case 'build': {
-        const b = await prisma.userBuild.findUnique({
+        const b = await db.userBuild.findUnique({
           where: { id: entityId },
           select: { userId: true },
         });
@@ -45,28 +45,28 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
       case 'song': {
         // L9 — Slice It uploads. The uploader is the person a claim is about,
         // so triage needs them on the row like every other entity type.
-        const song = await prisma.song.findUnique({
+        const song = await db.song.findUnique({
           where: { id: entityId },
           select: { uploadedBy: true },
         });
         return song?.uploadedBy ?? null;
       }
       case 'stamp': {
-        const stamp = await prisma.stamp.findUnique({
+        const stamp = await db.stamp.findUnique({
           where: { id: entityId },
           select: { creatorId: true },
         });
         return stamp?.creatorId ?? null;
       }
       case 'webring': {
-        const ring = await prisma.webring.findUnique({
+        const ring = await db.webring.findUnique({
           where: { id: entityId },
           select: { ownerId: true },
         });
         return ring?.ownerId ?? null;
       }
       case 'ladder-interview': {
-        const rep = await prisma.ladderInterviewReport.findUnique({
+        const rep = await db.ladderInterviewReport.findUnique({
           where: { id: entityId },
           select: { userId: true },
         });
@@ -74,7 +74,7 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
       }
       case 'jam-feedback': {
         // s06-07: the member who wrote the feedback is who a report is about.
-        const fb = await prisma.gameJamFeedback.findUnique({
+        const fb = await db.gameJamFeedback.findUnique({
           where: { id: entityId },
           select: { authorId: true },
         });
@@ -82,7 +82,7 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
       }
       case 'build-comment': {
         // s06-14: the member who wrote the comment is who a report is about.
-        const bc = await prisma.buildComment.findUnique({
+        const bc = await db.buildComment.findUnique({
           where: { id: entityId },
           select: { userId: true },
         });
@@ -90,7 +90,7 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
       }
       case 'build-issue': {
         // s10-09: the member who reported the issue is who a report is about.
-        const bi = await prisma.buildIssue.findUnique({
+        const bi = await db.buildIssue.findUnique({
           where: { id: entityId },
           select: { reporterId: true },
         });
@@ -104,7 +104,7 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
       // s11-07 studio-share
       case 'studio-share': {
         // The entity id is the share's token; the member who made the share is who a report is about.
-        const share = await prisma.studioProjectShare.findUnique({ where: { token: entityId }, select: { userId: true } });
+        const share = await db.studioProjectShare.findUnique({ where: { token: entityId }, select: { userId: true } });
         return share?.userId ?? null;
       }
       // s12-16 member-reports
@@ -226,7 +226,7 @@ export const route = apiRoute('/api/moderation/report', {
       // s06-07: feedback is private to the entry's team, so only they (or an admin) may report a piece. This also
       // keeps the report flow from confirming that a feedback id exists, or leaking an anonymous author to anyone.
       if (entityType === 'jam-feedback') {
-        const fb = await prisma.gameJamFeedback.findUnique({
+        const fb = await db.gameJamFeedback.findUnique({
           where: { id: entityId },
           select: {
             removedAt: true,
@@ -244,7 +244,7 @@ export const route = apiRoute('/api/moderation/report', {
       // s06-14: only a comment the reporter could read can be reported (not a deleted one, not one on a private build
       // they may not see), so the report flow never confirms that a hidden comment exists.
       if (entityType === 'build-comment') {
-        const bc = await prisma.buildComment.findUnique({
+        const bc = await db.buildComment.findUnique({
           where: { id: entityId },
           select: { deletedAt: true, build: { select: { visibility: true, userId: true } } },
         });
@@ -259,7 +259,7 @@ export const route = apiRoute('/api/moderation/report', {
       // s10-09: only an issue the reporter could read can be reported (not a private build's, not one the creator hid
       // from them), so the report flow never confirms that a hidden issue exists.
       if (entityType === 'build-issue') {
-        const bi = await prisma.buildIssue.findUnique({
+        const bi = await db.buildIssue.findUnique({
           where: { id: entityId },
           select: { reporterId: true, hiddenAt: true, build: { select: { visibility: true, userId: true } } },
         });
@@ -438,7 +438,7 @@ export const route = apiRoute('/api/moderation/report', {
       }
 
       // One open report per (reporter, entity) — silently succeed if it exists.
-      const existing = await prisma.contentReport.findFirst({
+      const existing = await db.contentReport.findFirst({
         where: {
           reporterId: session.user.id,
           entityType,
@@ -455,11 +455,11 @@ export const route = apiRoute('/api/moderation/report', {
       // s06-07: a report of jam feedback keeps the reported words (the author may edit them afterwards).
       let storedDetails = details?.trim() || null;
       if (entityType === 'jam-feedback') {
-        const fb = await prisma.gameJamFeedback.findUnique({ where: { id: entityId }, select: { body: true } });
+        const fb = await db.gameJamFeedback.findUnique({ where: { id: entityId }, select: { body: true } });
         if (fb) storedDetails = reportDetailsWithSnapshot(details, fb.body);
       }
 
-      await prisma.contentReport.create({
+      await db.contentReport.create({
         data: {
           reporterId: session.user.id,
           entityType,

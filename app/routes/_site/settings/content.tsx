@@ -17,7 +17,7 @@ import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/content')({
   head: () => ({
-    meta: [{ title: 'Content preferences | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Content preferences | RMH Studios' }, { name: 'description', content: 'Choose what your feed shows, and set old posts to move to your recycle bin.' }, { name: 'robots', content: 'noindex' }],
   }),
   loader: async ({ context }) => {
     await Promise.all([

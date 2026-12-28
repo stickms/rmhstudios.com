@@ -364,7 +364,7 @@ the facts query for it.
 - **Programs (O5):** `ProgramFilter` is `ALL | REG | PHD`; "All" sums REG + PHD **within one source** per day. A school
   shows only its own degree's options (an MD school never offers DO). Null-program events are in no series, total or
   chart: a muted line counts them, the live feed labels them "Program not reported".
-- **Explicit `select` on every Prisma read.** `inState`, `dedupeHash`, `ingestedAt` and `MedSdnThread.cursorPostHash`
+- **Explicit `select` on every database read.** `inState`, `dedupeHash`, `ingestedAt` and `MedSdnThread.cursorPostHash`
   are never selected; attribution links point at a school page or a thread, never a post. A live row is
   `{ id, eventType, program, school, occurredAt (minute), source }`; the key set is pinned by the black-box test.
 - **Dates are UTC calendar days** (`@db.Date`); format with `formatUtcDay`, never the viewer's zone.
@@ -588,7 +588,7 @@ applications, 155 with an interview date), so we still hold fewer than Admit's p
 Model and privacy first, then the UI. The plan's decision numbers (D1-D12) and rulings (R1-R12) are in
 `docs/superpowers/plans/2026-11-23-rmh-medschool-phase5-forecast.md`.
 
-- **One floor.** `engine/floor.ts` (`floorWhere`, `publicSum`; pure, no Prisma) is the only definition of what is
+- **One floor.** `engine/floor.ts` (`floorWhere`, `publicSum`; pure, no database) is the only definition of what is
   public; the readers and the forecast job both import it, and `run-forecast.ts` is pinned to read counts only through
   it. A band fitted on a looser floor would publish an unpublished or sub-k RMH figure.
 - **The model (D3, D4; `engine/stats/`, pure, server-side only; `stats-boundary.test.ts` keeps it out of the client

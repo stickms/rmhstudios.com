@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { HANDLE_RECLAIM_BLOCK_MS } from '@/lib/handles/history';
 import { feedImageFilename, feedImageKey, ownsFeedImageUrl } from '@/lib/storage/keys';
 import { variantKeysFor } from '@/lib/media/ingest.server';
@@ -44,7 +44,7 @@ import { mediaSweepDeps } from '@/lib/media/sweep-jobs.server';
  * for test proxies, which answer a read with an operation object instead of rows.
  */
 export async function readListingImageUrls(userId: string): Promise<string[]> {
-  const rows = await prisma.homeListing.findMany({ where: { authorId: userId }, select: { images: true } });
+  const rows = await db.homeListing.findMany({ where: { authorId: userId }, select: { images: true } });
   if (!Array.isArray(rows)) return [];
   return [...new Set(rows.flatMap((r) => (Array.isArray(r.images) ? r.images : [])))];
 }
@@ -95,7 +95,7 @@ export async function deleteMemberListingImageObjects(
     }
   }
   if (gone.length > 0) {
-    await Promise.resolve(prisma.media.deleteMany({ where: { userId, url: { in: gone } } })).catch(() => {});
+    await Promise.resolve(db.media.deleteMany({ where: { userId, url: { in: gone } } })).catch(() => {});
   }
 }
 
@@ -104,10 +104,10 @@ export async function deleteMemberListingImageObjects(
  * object, so they are skipped there; the real client always has the function.
  */
 export function counterOps(userId: string) {
-  if (typeof prisma.$executeRaw !== 'function') return [];
+  if (typeof db.$executeRaw !== 'function') return [];
   return [
-    prisma.$executeRaw`UPDATE "custom_feed" SET "subscriberCount" = "subscriberCount" - 1 WHERE "id" IN (SELECT "feedId" FROM "custom_feed_subscription" WHERE "userId" = ${userId}) AND "subscriberCount" > 0`,
-    prisma.$executeRaw`UPDATE "post_series" SET "followCount" = "followCount" - 1 WHERE "id" IN (SELECT "seriesId" FROM "post_series_follow" WHERE "userId" = ${userId}) AND "followCount" > 0`,
+    db.$executeRaw`UPDATE "custom_feed" SET "subscriberCount" = "subscriberCount" - 1 WHERE "id" IN (SELECT "feedId" FROM "custom_feed_subscription" WHERE "userId" = ${userId}) AND "subscriberCount" > 0`,
+    db.$executeRaw`UPDATE "post_series" SET "followCount" = "followCount" - 1 WHERE "id" IN (SELECT "seriesId" FROM "post_series_follow" WHERE "userId" = ${userId}) AND "followCount" > 0`,
   ];
 }
 
@@ -118,29 +118,29 @@ export function followsErasureOps(userId: string, now: Date = new Date()) {
     // member who unsubscribed after the deletion began is not counted twice, and a retry (no rows left) changes
     // nothing. Floored at zero. These run before the subscription rows go.
     ...counterOps(userId),
-    prisma.customFeedSubscription.deleteMany({ where: { userId } }),
-    prisma.postSeriesFollow.deleteMany({ where: { userId } }),
-    prisma.watch.deleteMany({ where: { userId } }),
+    db.customFeedSubscription.deleteMany({ where: { userId } }),
+    db.postSeriesFollow.deleteMany({ where: { userId } }),
+    db.watch.deleteMany({ where: { userId } }),
     // Activity and attendance.
-    prisma.activity.deleteMany({ where: { userId } }),
-    prisma.rsvp.deleteMany({ where: { userId } }),
+    db.activity.deleteMany({ where: { userId } }),
+    db.rsvp.deleteMany({ where: { userId } }),
     // Handles released more than the reclaim window ago; newer rows stay for the daily job.
-    prisma.handleChange.deleteMany({ where: { userId, createdAt: { lt: reclaimCutoff } } }),
+    db.handleChange.deleteMany({ where: { userId, createdAt: { lt: reclaimCutoff } } }),
     // Housing: listings (favourites and inquiries cascade), roommate profile.
-    prisma.homeListing.deleteMany({ where: { authorId: userId } }),
-    prisma.homeRoommateProfile.deleteMany({ where: { userId } }),
+    db.homeListing.deleteMany({ where: { authorId: userId } }),
+    db.homeRoommateProfile.deleteMany({ where: { userId } }),
     // Driver application; rides reference the user, not this row. Applications the member reviewed are unlinked.
-    prisma.rideshareDriver.deleteMany({ where: { userId } }),
-    prisma.rideshareDriver.updateMany({ where: { reviewedById: userId }, data: { reviewedById: null } }),
+    db.rideshareDriver.deleteMany({ where: { userId } }),
+    db.rideshareDriver.updateMany({ where: { reviewedById: userId }, data: { reviewedById: null } }),
     // Library: an official collection is the site's; the member's own collections go with their items.
-    prisma.libraryCollection.updateMany({
+    db.libraryCollection.updateMany({
       where: { ownerUserId: userId, official: true },
       data: { ownerUserId: null },
     }),
-    prisma.libraryCollection.deleteMany({ where: { ownerUserId: userId, official: false } }),
-    prisma.libraryQuotaRequest.deleteMany({ where: { userId } }),
-    prisma.libraryQuotaRequest.updateMany({ where: { decidedByUserId: userId }, data: { decidedByUserId: null } }),
+    db.libraryCollection.deleteMany({ where: { ownerUserId: userId, official: false } }),
+    db.libraryQuotaRequest.deleteMany({ where: { userId } }),
+    db.libraryQuotaRequest.updateMany({ where: { decidedByUserId: userId }, data: { decidedByUserId: null } }),
     // Quest progress only; rewards already paid stay in the coin ledger.
-    prisma.userQuest.deleteMany({ where: { userId } }),
+    db.userQuest.deleteMany({ where: { userId } }),
   ];
 }

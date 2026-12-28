@@ -3,7 +3,7 @@
  * load, the `?after=` poll, and the send response all return the same shape —
  * including rich media and poll tallies (with the viewer's own vote).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import type { GroupMessagePayload } from '@/lib/group-events';
 import type { ReactionRow } from '@/lib/social/reactions';
@@ -59,7 +59,7 @@ export async function serializeGroupMessages(
   const tallies = new Map<string, number[]>();
   const myVotes = new Map<string, number>();
   if (pollIds.length) {
-    const grouped = await prisma.chatPollVote.groupBy({
+    const grouped = await db.chatPollVote.groupBy({
       by: ['messageId', 'optionIdx'],
       where: { messageId: { in: pollIds } },
       _count: { _all: true },
@@ -70,7 +70,7 @@ export async function serializeGroupMessages(
       tallies.set(g.messageId, arr);
     }
     if (viewerId) {
-      const mine = await prisma.chatPollVote.findMany({
+      const mine = await db.chatPollVote.findMany({
         where: { messageId: { in: pollIds }, userId: viewerId },
         select: { messageId: true, optionIdx: true },
       });

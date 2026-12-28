@@ -52,7 +52,7 @@ const h = vi.hoisted(() => {
     shares,
     songs,
     invalidate: vi.fn(async () => {}),
-    prisma: {
+    db: {
       musicSprintDaily: table(rows),
       musicShare: table(shares),
       musicSong: {
@@ -70,8 +70,8 @@ const h = vi.hoisted(() => {
     },
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 vi.mock('@/lib/cached.server', () => ({
   invalidateCached: h.invalidate,

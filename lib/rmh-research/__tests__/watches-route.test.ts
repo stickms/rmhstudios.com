@@ -23,7 +23,7 @@ interface Row {
 const m = vi.hoisted(() => ({ rows: [] as Row[], session: vi.fn(), oaFree: vi.fn() }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: m.session } } }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   let seq = 0;
   const mine = (w: { userId?: string; id?: string }) => (r: Row) => (!w.userId || r.userId === w.userId) && (!w.id || r.id === w.id);
   const researchWatch = {
@@ -54,7 +54,7 @@ vi.mock('@/lib/prisma.server', () => {
       return { count: before - m.rows.length };
     }),
   };
-  return { prisma: { researchWatch }, prismaRead: {} };
+  return { db: { researchWatch }, dbRead: {} };
 });
 vi.mock('@/lib/rmh-research/cosci/openalex.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rmh-research/cosci/openalex.server')>()),

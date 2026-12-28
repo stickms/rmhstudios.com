@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
 
 export type ShopListItem = (typeof SHOP_ITEMS)[number] & { owned: boolean; equipped: boolean };
@@ -20,8 +20,8 @@ export async function getShopData(userId: string | null): Promise<ShopData> {
   let owned = new Map<string, boolean>();
   if (userId) {
     const [profile, inv] = await Promise.all([
-      prisma.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
-      prisma.userInventory.findMany({ where: { userId }, select: { itemId: true, equipped: true } }),
+      db.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
+      db.userInventory.findMany({ where: { userId }, select: { itemId: true, equipped: true } }),
     ]);
     coins = Number(profile?.coins ?? 0);
     owned = new Map(inv.map((i) => [i.itemId, i.equipped]));

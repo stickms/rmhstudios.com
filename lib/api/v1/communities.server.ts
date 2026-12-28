@@ -6,7 +6,7 @@
  * Posting goes through `prepareCommunityPost`, the call the site's create path makes. Every function acts as the key
  * owner and takes no other member's id; member lists are never returned.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getCommunity, getCommunityFeed } from '@/lib/communities/detail.server';
 import { listRules } from '@/lib/communities/rules.server';
 import { listFlairs } from '@/lib/communities/flairs.server';
@@ -170,7 +170,7 @@ export async function listMembershipsForKey(
     limit: number;
   },
 ) {
-  const rows = await prisma.communityMember.findMany({
+  const rows = await db.communityMember.findMany({
     where: {
       userId,
     },
@@ -296,7 +296,7 @@ export async function createCommunityPostForKey(args: {
 
   let created;
   try {
-    created = await prisma.$transaction(async (tx) => {
+    created = await db.$transaction(async (tx) => {
       const post = await tx.rMHark.create({
         data: {
           content,
@@ -321,7 +321,7 @@ export async function createCommunityPostForKey(args: {
       if (args.mediaIds.length > 0) {
         const attached = await resolveMediaForPost(
           {
-            prisma: tx,
+            db: tx,
           },
           {
             userId,

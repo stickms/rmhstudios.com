@@ -23,8 +23,8 @@ vi.mock('@/lib/feed/timeline', () => ({
 }));
 vi.mock('@/lib/auth-session.server', () => ({ getRequestSession: async () => null }));
 vi.mock('@/lib/social/follow-graph.server', () => ({ getFollowingIds: async () => [] }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     $queryRaw: async () => [],
     hashtag: { findMany: async () => [] },
     community: { findMany: async () => [] },
@@ -50,7 +50,7 @@ beforeEach(() => {
 });
 
 type Row = { id: string; banReason: string | null };
-/** Just enough of Prisma's where semantics for the fragment: `notIn`, `AND`, `OR`, equality and `not`. */
+/** Just enough of the query layer's where semantics for the fragment: `notIn`, `AND`, `OR`, equality and `not`. */
 function matches(row: Row, where: Record<string, unknown>): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'AND') return (cond as Record<string, unknown>[]).every((w) => matches(row, w));

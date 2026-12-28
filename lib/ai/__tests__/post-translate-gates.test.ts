@@ -27,8 +27,8 @@ const h = vi.hoisted(() => ({
   translate: vi.fn(async (text: string, to: string) => `[${to}] ${text}`),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { rMHark: { findUnique: async () => h.post } },
+vi.mock('@/lib/db.server', () => ({
+  db: { rMHark: { findUnique: async () => h.post } },
 }));
 vi.mock('@/lib/moderation.server', () => ({
   getBlockedAuthorIds: async () => h.blocked,

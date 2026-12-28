@@ -5,7 +5,7 @@
  * re-deal after a disconnect and the end of a round and of the match.
  *
  * The game has no database access (the match write is the coordinator's), so
- * there is no Prisma fake here; every body a test reads goes through
+ * there is no database fake here; every body a test reads goes through
  * assertJsonSafe.
  */
 

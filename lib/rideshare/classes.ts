@@ -2,7 +2,7 @@
  * RMH Rideshare — ride class catalogue.
  *
  * Shared between client and server (no server-only imports). The enum values
- * mirror the Prisma `RideClass` enum.
+ * mirror the database `RideClass` enum.
  */
 
 export type RideClassId = 'RMH_X' | 'RMH_XL' | 'RMH_COMFORT' | 'RMH_GREEN' | 'RMH_BLACK' | 'RMH_BIKE' | 'RMH_HELI';

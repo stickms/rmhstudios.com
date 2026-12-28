@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { setUserTier } from '@features/doctrine/engine/tiers';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import type { TierId } from '@features/doctrine/engine/types';
@@ -13,7 +13,7 @@ export const route = apiRoute('/api/doctrine/admin/tiers', {
     async ({ request, session }) => {
       try {
         // Check admin
-        const admin = await prisma.user.findUnique({
+        const admin = await db.user.findUnique({
           where: { id: session.user.id },
           select: { isAdmin: true },
         });

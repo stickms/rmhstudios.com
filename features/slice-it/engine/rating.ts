@@ -33,7 +33,7 @@
  *
  * ## Browser-safe — deliberately
  *
- * No Node imports, no `prisma`, no `fs`. The chart editor rates live as you
+ * No Node imports, no `db`, no `fs`. The chart editor rates live as you
  * type: every keystroke that moves a note re-runs {@link rateChart} on the
  * client, and the server runs the identical function on save so that the number
  * shown in the editor and the number stored on the row are the same number.

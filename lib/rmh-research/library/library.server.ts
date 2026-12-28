@@ -3,10 +3,10 @@
  * by `(userId, workId)`: that where clause is the ownership check, so a member can never reach another member's row.
  * The pure parts (tags, snapshot, cursor, view) are in `model.ts`; the handlers are `../api/research.library*.server.ts`.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
 import type { Endpoint, ResOf } from '@/lib/contract/endpoint';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { CiteRecord } from '../cite-record';
 import {
   LIBRARY_LIMITS,
@@ -65,8 +65,8 @@ const DEFAULT_SORT: LibrarySort = 'updated';
 function filterWhere(
   userId: string,
   f: { q?: string | undefined; tag?: string | undefined; status?: ReadStatus | undefined; field?: number | undefined },
-): Prisma.ResearchSavedWorkWhereInput {
-  const where: Prisma.ResearchSavedWorkWhereInput = { userId };
+): Db.Where<'researchSavedWork'> {
+  const where: Db.Where<'researchSavedWork'> = { userId };
   if (f.status) where.status = f.status;
   if (f.field) where.fieldId = f.field;
   if (f.tag) where.tags = { has: f.tag };
@@ -79,7 +79,7 @@ function filterWhere(
 
 /** The most used tags in the member's whole library, most used first, then A to Z. */
 export async function topTags(userId: string): Promise<LibraryTagCount[]> {
-  const rows = await prisma.$queryRaw<{ tag: string; count: number }[]>`
+  const rows = await db.$queryRaw<{ tag: string; count: number }[]>`
     SELECT t AS tag, COUNT(*)::int AS count
     FROM "research_saved_work", unnest("tags") AS t
     WHERE "userId" = ${userId}
@@ -98,14 +98,14 @@ export async function listLibrary(userId: string, query: z.infer<typeof libraryL
   if (query.cursor && !cursor) return { ok: false, reason: 'bad-cursor' };
   const where = filterWhere(userId, query);
   const [rows, total, tags] = await Promise.all([
-    prisma.researchSavedWork.findMany({
+    db.researchSavedWork.findMany({
       where: cursor ? { AND: [where, keysetWhere(cursor)] } : where,
       orderBy: orderFor(sort),
       include: WITH_HIGHLIGHT_COUNT,
       // One row past the page says whether there is another page without a second count.
       take: limit + 1,
     }),
-    prisma.researchSavedWork.count({ where }),
+    db.researchSavedWork.count({ where }),
     topTags(userId),
   ]);
   const page = rows.slice(0, limit);
@@ -122,7 +122,7 @@ export async function listLibrary(userId: string, query: z.infer<typeof libraryL
 }
 
 export async function getSaved(userId: string, workId: string): Promise<SavedWorkView | null> {
-  const row = await prisma.researchSavedWork.findUnique({
+  const row = await db.researchSavedWork.findUnique({
     where: { userId_workId: { userId, workId } },
     include: WITH_HIGHLIGHT_COUNT,
   });
@@ -141,16 +141,16 @@ export type SaveOutcome = { ok: true; item: SavedWorkView } | { ok: false; reaso
 export async function saveWork(userId: string, work: Work): Promise<SaveOutcome> {
   const workId = work.id;
   const key = { userId_workId: { userId, workId } };
-  const existing = await prisma.researchSavedWork.findUnique({ where: key, select: { id: true } });
+  const existing = await db.researchSavedWork.findUnique({ where: key, select: { id: true } });
   if (!existing) {
-    const count = await prisma.researchSavedWork.count({ where: { userId } });
+    const count = await db.researchSavedWork.count({ where: { userId } });
     if (count >= LIBRARY_LIMITS.papers) return { ok: false, reason: 'full' };
   }
   const snap = snapshotOf(work);
   // A `CiteRecord` is plain JSON (strings, numbers, nulls, arrays of strings); the interface only lacks the index
-  // signature Prisma's JSON input type asks for.
-  const data = { ...snap, citation: snap.citation as unknown as Prisma.InputJsonValue };
-  const row = await prisma.researchSavedWork.upsert({
+  // signature the query layer's JSON input type asks for.
+  const data = { ...snap, citation: snap.citation as unknown as Db.InputJsonValue };
+  const row = await db.researchSavedWork.upsert({
     where: key,
     create: { userId, workId, ...data },
     update: data,
@@ -166,7 +166,7 @@ export async function saveWork(userId: string, work: Work): Promise<SaveOutcome>
 async function libraryCasing(userId: string, workId: string, tags: readonly string[]): Promise<Map<string, string>> {
   if (!tags.length) return new Map();
   const keys = [...new Set(tags.map(tagKey))];
-  const rows = await prisma.$queryRaw<{ tag: string }[]>`
+  const rows = await db.$queryRaw<{ tag: string }[]>`
     SELECT t AS tag, COUNT(*)::int AS uses
     FROM "research_saved_work", unnest("tags") AS t
     WHERE "userId" = ${userId} AND "workId" <> ${workId} AND lower(t) = ANY(${keys}::text[])
@@ -185,7 +185,7 @@ export type LibraryPatch = Omit<z.infer<typeof libraryUpdateBody>, 'id'>;
  * `updateMany` on (userId, workId) is the ownership check: another member's row, or no row, matches nothing.
  */
 export async function updateSaved(userId: string, workId: string, patch: LibraryPatch): Promise<SavedWorkView | null> {
-  const data: Prisma.ResearchSavedWorkUpdateManyMutationInput = {};
+  const data: Db.UpdateRow<'researchSavedWork'> = {};
   if (patch.tags !== undefined) {
     data.tags = adoptLibraryCasing(patch.tags, await libraryCasing(userId, workId, patch.tags));
   }
@@ -193,12 +193,12 @@ export async function updateSaved(userId: string, workId: string, patch: Library
   if (patch.status !== undefined) data.status = patch.status;
   if (patch.lastPage !== undefined) data.lastPage = patch.lastPage;
   if (!Object.keys(data).length) return getSaved(userId, workId);
-  const { count } = await prisma.researchSavedWork.updateMany({ where: { userId, workId }, data });
+  const { count } = await db.researchSavedWork.updateMany({ where: { userId, workId }, data });
   return count ? getSaved(userId, workId) : null;
 }
 
 export async function removeSaved(userId: string, workId: string): Promise<boolean> {
-  const { count } = await prisma.researchSavedWork.deleteMany({ where: { userId, workId } });
+  const { count } = await db.researchSavedWork.deleteMany({ where: { userId, workId } });
   return count > 0;
 }
 
@@ -212,7 +212,7 @@ export interface ExportFilter {
 export async function exportRecords(userId: string, filter: ExportFilter): Promise<CiteRecord[]> {
   const where = filterWhere(userId, filter);
   if (filter.ids) where.workId = { in: [...filter.ids] };
-  const rows = await prisma.researchSavedWork.findMany({
+  const rows = await db.researchSavedWork.findMany({
     where,
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     take: LIBRARY_LIMITS.papers,
@@ -243,7 +243,7 @@ export interface LibraryExportRow {
  * the same columns). Unpaged: a library holds about `LIBRARY_LIMITS.papers` papers at most.
  */
 export async function exportLibraryForAccount(userId: string): Promise<LibraryExportRow[]> {
-  const rows = await prisma.researchSavedWork.findMany({
+  const rows = await db.researchSavedWork.findMany({
     where: { userId },
     // The library's own quota bounds it; the cap only makes that explicit.
     take: LIBRARY_LIMITS.papers,

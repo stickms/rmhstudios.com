@@ -1,5 +1,5 @@
 /**
- * s06-01 community bans and timeouts. Prisma is faked; the fake evaluates the one `where` shape
+ * s06-01 community bans and timeouts. The database is faked; the fake evaluates the one `where` shape
  * `activeSanction` sends (not lifted, `endsAt` null or in the future), so "expired no longer applies" is the real query
  * semantics. Time is the application clock (`endsAt > now`), as bans.server.ts states; no raw SQL is written here.
  */
@@ -41,7 +41,7 @@ const h = vi.hoisted(() => ({
   seq: 0,
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const matches = (r: Row, where: Record<string, unknown>) => {
     if (where.communityId && r.communityId !== where.communityId) return false;
     if (where.userId && r.userId !== where.userId) return false;
@@ -60,7 +60,7 @@ vi.mock('@/lib/prisma.server', () => {
     }
     return true;
   };
-  const prisma = {
+  const db = {
     communityMember: {
       findUnique: async () => h.member,
       delete: async () => {
@@ -130,10 +130,10 @@ vi.mock('@/lib/prisma.server', () => {
         };
       },
     },
-    $transaction: async (cb: (tx: unknown) => unknown) => cb(prisma),
+    $transaction: async (cb: (tx: unknown) => unknown) => cb(db),
   };
   return {
-    prisma,
+    db,
   };
 });
 vi.mock('@/lib/db/advisory-lock.server', () => ({

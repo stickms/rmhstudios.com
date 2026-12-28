@@ -10,8 +10,8 @@
  * read-along with a reason instead of leaving a draft. The thread is posted as `createdById`, the moderator who started
  * it (or who last resumed it), behind the content warning "Spoilers: <part label>".
  */
-import type { Prisma, ReadAlong, ReadAlongPart } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { refusalBody, type ErrorCode } from '@/lib/errors/codes';
 import { dayOf, parseDay } from '@/lib/calendar/tz';
@@ -47,6 +47,9 @@ import {
   type Schedule,
 } from '@/lib/communities/read-along';
 import type { StartReadAlongBody } from '@/lib/communities/read-along-schema';
+
+type ReadAlong = Db.Row<'readAlong'>;
+type ReadAlongPart = Db.Row<'readAlongPart'>;
 
 /** The part of a library book a read-along needs. */
 export interface BookInfo {
@@ -133,7 +136,7 @@ const SUMMARY_INCLUDE = {
 
 /** The community's read-alongs that are running, paused or finished. Pause reasons are for moderators. */
 export async function listReadAlongs(communityId: string, isMod: boolean): Promise<ReadAlongSummaryDTO[]> {
-  const rows = await prisma.readAlong.findMany({
+  const rows = await db.readAlong.findMany({
     where: { communityId, status: { in: ['active', 'paused', 'done'] } },
     orderBy: { createdAt: 'desc' },
     take: LIST_MAX,
@@ -161,7 +164,7 @@ export async function getReadAlongPage(args: {
   if (!resolved) return null;
   const { community, access } = resolved;
 
-  const row = await prisma.readAlong.findFirst({
+  const row = await db.readAlong.findFirst({
     where: { id, communityId: community.id },
     include: {
       parts: { orderBy: { position: 'asc' } },
@@ -178,7 +181,7 @@ export async function getReadAlongPage(args: {
 
   const readerRows =
     isMember && viewerId
-      ? await prisma.readAlongReader.findMany({
+      ? await db.readAlongReader.findMany({
           where: {
             readAlongId: row.id,
             // Members who blocked the viewer, or whom the viewer blocked, are not listed to them.
@@ -251,7 +254,7 @@ const toParts = (parts: readonly PartDraft[], opens: readonly number[]) =>
     opensAt: new Date(opens[i] ?? 0),
   }));
 
-async function assertRoom(tx: Prisma.TransactionClient, communityId: string, exceptId?: string): Promise<void> {
+async function assertRoom(tx: Db.Tx, communityId: string, exceptId?: string): Promise<void> {
   const active = await tx.readAlong.count({
     where: { communityId, status: 'active', ...(exceptId ? { id: { not: exceptId } } : {}) },
   });
@@ -280,7 +283,7 @@ export async function startReadAlong(args: {
   // The first part must open in the future: a start in the past would post at the next sweep.
   if ((opens[0] ?? 0) <= now) throw new ReadAlongError('INVALID_INPUT');
 
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     await lockKey(tx, communityLock(communityId));
     await assertRoom(tx, communityId);
     const created = await tx.readAlong.create({
@@ -319,13 +322,13 @@ export async function replaceParts(args: {
   pagesOf: (docSlug: string) => Promise<number | undefined>;
 }): Promise<ReadAlongSummaryDTO> {
   const { communityId, id, parts } = args;
-  const found = await prisma.readAlong.findFirst({ where: { id, communityId }, select: { docSlug: true } });
+  const found = await db.readAlong.findFirst({ where: { id, communityId }, select: { docSlug: true } });
   if (!found) throw new ReadAlongError('NOT_FOUND');
   // A book that has left the library can no longer bound the page ranges; the order and size checks still apply.
   const pages = (await args.pagesOf(found.docSlug)) ?? 100_000;
   if (partsProblem(parts, pages) !== null) throw new ReadAlongError('INVALID_INPUT');
 
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     await lockKey(tx, communityLock(communityId));
     const current = await tx.readAlong.findFirst({
       where: { id, communityId },
@@ -359,7 +362,7 @@ export async function cancelReadAlong(args: {
   actorId: string;
 }): Promise<ReadAlongSummaryDTO> {
   const { communityId, id, actorId } = args;
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     await lockKey(tx, communityLock(communityId));
     const current = await tx.readAlong.findFirst({ where: { id, communityId }, select: { status: true } });
     if (!current) throw new ReadAlongError('NOT_FOUND');
@@ -396,7 +399,7 @@ export async function resumeReadAlong(args: {
 }): Promise<ReadAlongSummaryDTO> {
   const { communityId, id, actorId } = args;
   const now = (args.now ?? new Date()).getTime();
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     await lockKey(tx, communityLock(communityId));
     const current = await tx.readAlong.findFirst({
       where: { id, communityId },
@@ -423,7 +426,7 @@ export async function resumeReadAlong(args: {
  * resumes (or a late sweep catches up) one part at a time, a week apart.
  */
 export async function reflowUnposted(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   row: Pick<ReadAlong, 'id' | 'weekday' | 'minuteOfDay' | 'timeZone'> & { parts?: ReadAlongPart[] },
   now: number,
 ): Promise<void> {
@@ -444,7 +447,7 @@ export async function reflowUnposted(
 // ─── Readers ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 async function loadForReader(communityId: string, id: string) {
-  const row = await prisma.readAlong.findFirst({
+  const row = await db.readAlong.findFirst({
     where: { id, communityId },
     select: { id: true, status: true },
   });
@@ -471,11 +474,11 @@ export async function joinReadAlong(args: {
   if (status === 'cancelled' || status === 'done') throw new ReadAlongError('READ_ALONG_ENDED');
 
   const [member, account, sanction] = await Promise.all([
-    prisma.communityMember.findUnique({
+    db.communityMember.findUnique({
       where: { communityId_userId: { communityId, userId } },
       select: { id: true },
     }),
-    prisma.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } }),
+    db.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } }),
     activeSanction(communityId, userId, now),
   ]);
   // A member the community banned reads like a non-member; a timed-out one reads and cannot join.
@@ -483,7 +486,7 @@ export async function joinReadAlong(args: {
   if (!member) throw new ReadAlongError('FORBIDDEN');
   if (account?.bannedUntil && account.bannedUntil.getTime() > now.getTime()) throw new ReadAlongError('FORBIDDEN');
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, readersLock(id));
     const existing = await tx.readAlongReader.findUnique({
       where: { readAlongId_userId: { readAlongId: id, userId } },
@@ -510,7 +513,7 @@ export async function joinReadAlong(args: {
 /** Leave a read-along. Leaving one that was never joined is not an error. */
 export async function leaveReadAlong(args: { communityId: string; id: string; userId: string }): Promise<void> {
   const row = await loadForReader(args.communityId, args.id);
-  await prisma.readAlongReader.deleteMany({ where: { readAlongId: row.id, userId: args.userId } });
+  await db.readAlongReader.deleteMany({ where: { readAlongId: row.id, userId: args.userId } });
 }
 
 /**
@@ -524,9 +527,9 @@ export async function markPart(args: {
   part: number;
 }): Promise<{ lastPartDone: number }> {
   const row = await loadForReader(args.communityId, args.id);
-  const opened = await prisma.readAlongPart.count({ where: { readAlongId: row.id, postedAt: { not: null } } });
+  const opened = await db.readAlongPart.count({ where: { readAlongId: row.id, postedAt: { not: null } } });
   if (args.part > opened) throw new ReadAlongError('INVALID_INPUT');
-  const { count } = await prisma.readAlongReader.updateMany({
+  const { count } = await db.readAlongReader.updateMany({
     where: { readAlongId: row.id, userId: args.userId },
     data: { lastPartDone: args.part },
   });
@@ -547,19 +550,19 @@ export async function postDuePart(
   part: Pick<ReadAlongPart, 'label' | 'startPage' | 'endPage'>,
   now: Date,
 ): Promise<PartResult> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: { id: row.communityId },
     select: { id: true, slug: true },
   });
   if (!community) return { ok: false, reason: 'community_gone' };
 
   const [member, author] = await Promise.all([
-    prisma.communityMember.findUnique({
+    db.communityMember.findUnique({
       where: { communityId_userId: { communityId: row.communityId, userId: row.createdById } },
       select: { role: true },
     }),
     // Not a display shape: only the account-wide ban matters here.
-    prisma.user.findUnique({ where: { id: row.createdById }, select: { bannedUntil: true } }),
+    db.user.findUnique({ where: { id: row.createdById }, select: { bannedUntil: true } }),
   ]);
   if (!member || !canModerate(member.role as CommunityRole) || !author) {
     return { ok: false, reason: 'author_not_moderator' };
@@ -580,7 +583,7 @@ export async function postDuePart(
   if (!gate.ok) return { ok: false, reason: 'gate_refused' };
   if (gate.held || gate.flagRule) return { ok: false, reason: 'held_by_automod' };
 
-  const draft = await prisma.scheduledPost.create({
+  const draft = await db.scheduledPost.create({
     data: {
       userId: row.createdById,
       content,
@@ -595,7 +598,7 @@ export async function postDuePart(
   } finally {
     if (!postId) {
       // A sanction landed in between (or publishing failed): never leave the row in the moderator's drafts.
-      await prisma.scheduledPost
+      await db.scheduledPost
         .deleteMany({ where: { id: draft.id, publishedId: null } })
         .catch((e: unknown) => console.error('[read-along] draft cleanup error:', e));
     }
@@ -608,7 +611,7 @@ export async function postDuePart(
  * Pause a read-along that cannot post. A compare-and-set on `status`, so a retry or a second runner pauses it once.
  */
 export async function pauseReadAlong(id: string, reason: PauseReason): Promise<boolean> {
-  const { count } = await prisma.readAlong.updateMany({
+  const { count } = await db.readAlong.updateMany({
     where: { id, status: 'active' },
     data: { status: 'paused', pausedReason: reason },
   });
@@ -622,14 +625,14 @@ export async function pauseReadAlong(id: string, reason: PauseReason): Promise<b
  * owns each. Anything that comes back as something else than a list is read as "none".
  */
 export async function readAlongHandoverTargets(userId: string): Promise<{ id: string; createdById: string }[]> {
-  const mine = await prisma.readAlong.findMany({
+  const mine = await db.readAlong.findMany({
     where: { createdById: userId },
     select: { communityId: true },
     distinct: ['communityId'],
   });
   const communityIds = Array.isArray(mine) ? mine.map((m) => m.communityId) : [];
   if (communityIds.length === 0) return [];
-  const communities = await prisma.community.findMany({
+  const communities = await db.community.findMany({
     where: { id: { in: communityIds } },
     select: { id: true, createdById: true },
   });
@@ -639,29 +642,29 @@ export async function readAlongHandoverTargets(userId: string): Promise<{ id: st
 /**
  * Account deletion: the member's reader rows are erased. A read-along they started passes to the community's owner,
  * paused, so the community keeps its schedule; when they owned the community, or it has none, the read-along is
- * cancelled and its unposted parts deleted. Prisma operations only, in foreign-key order, for the one transaction.
+ * cancelled and its unposted parts deleted. Database operations only, in foreign-key order, for the one transaction.
  */
 export function readAlongErasureOps(userId: string, communities: readonly { id: string; createdById: string }[]) {
   const reassign = (Array.isArray(communities) ? communities : []).filter((c) => c.createdById !== userId);
   return [
-    prisma.readAlongReader.deleteMany({ where: { userId } }),
+    db.readAlongReader.deleteMany({ where: { userId } }),
     ...reassign.flatMap((c) => [
       // Still running: handed over and paused, so nothing posts until a moderator resumes it.
-      prisma.readAlong.updateMany({
+      db.readAlong.updateMany({
         where: { createdById: userId, communityId: c.id, status: { in: ['active', 'paused'] } },
         data: { createdById: c.createdById, status: 'paused', pausedReason: 'author_not_moderator' },
       }),
       // Over already: only the reference changes.
-      prisma.readAlong.updateMany({
+      db.readAlong.updateMany({
         where: { createdById: userId, communityId: c.id },
         data: { createdById: c.createdById },
       }),
     ]),
     // What is left (the member owned the community, or it has no owner): nothing more is posted.
-    prisma.readAlongPart.deleteMany({
+    db.readAlongPart.deleteMany({
       where: { postedAt: null, readAlong: { createdById: userId, status: { in: ['active', 'paused'] } } },
     }),
-    prisma.readAlong.updateMany({
+    db.readAlong.updateMany({
       where: { createdById: userId, status: { in: ['active', 'paused'] } },
       data: { status: 'cancelled', pausedReason: null },
     }),
@@ -671,13 +674,13 @@ export function readAlongErasureOps(userId: string, communities: readonly { id: 
 /** The account export: the read-alongs the member started (with their parts) and the member's own reader rows. */
 export async function exportReadAlongs(userId: string) {
   const [started, readers] = await Promise.all([
-    prisma.readAlong.findMany({
+    db.readAlong.findMany({
       where: { createdById: userId },
       orderBy: { createdAt: 'asc' },
       take: 200,
       include: { parts: { orderBy: { position: 'asc' } } },
     }),
-    prisma.readAlongReader.findMany({
+    db.readAlongReader.findMany({
       where: { userId },
       orderBy: { joinedAt: 'asc' },
       take: 1000,

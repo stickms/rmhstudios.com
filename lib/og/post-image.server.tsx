@@ -1,5 +1,5 @@
 /**
- * Open Graph card for a post (#26) — 1200×630, rendered satori → resvg → PNG.
+ * Open Graph card for a post (#26) — 1200×630, drawn as a PNG (`./card.server`).
  *
  * The card is the post, laid out the way every reader already knows a post is
  * laid out: the author with their handle and the date, what they wrote, **the
@@ -35,8 +35,8 @@
 
 import React from 'react';
 import { formatDateShort, plural } from '@/lib/core/format';
-import satori from '@/lib/og/satori.server';
-import { dedupeOgRender, svgToPng } from './render.server';
+import { renderCard } from '@/lib/og/card.server';
+import { dedupeOgRender } from './render.server';
 import {
   DIM,
   HAIRLINE_W,
@@ -45,7 +45,7 @@ import {
   SCALE,
   fetchAvatarDataUri,
   loadFonts,
-  satoriFonts,
+  cardFonts,
   cardText,
   truncate,
 } from '@/lib/og/shared.server';
@@ -77,7 +77,7 @@ const PNG_TTL = 10 * 60 * 1000;
 const PNG_MAX = 100;
 
 /* The pane's own geometry, named because every band's height is derived from
-   it — see the arithmetic in `renderPostOgImage`. satori does not clip, so an
+   it — see the arithmetic in `renderPostOgImage`. Takumi does not clip, so an
    overlong body paints straight over the rows around it. */
 const PANE_PAD = 22 * SCALE;
 /* The author is the first thing a reader looks for in an unfurl shown at ~500px, so
@@ -313,7 +313,7 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
   const pollOptions = (data.pollOptions ?? []).filter(Boolean).slice(0, 4);
 
   // The pane's own content box. The rim is subtracted as well as the padding —
-  // satori lays out border-box, so the 2px hairline is 4px this card does not
+  // Takumi lays out border-box, so the 2px hairline is 4px this card does not
   // have, and unlike the fitter's estimate the columns below are drawn at
   // exactly these widths: four pixels of overflow is a shrunk column or a tile
   // hanging off the pane, not a slightly optimistic type size.
@@ -497,7 +497,7 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
       >
         <span
           style={{
-            // satori clamps only a block box: lineClamp draws the ellipsis on the last line.
+            // Takumi clamps only a block box: lineClamp draws the ellipsis on the last line.
             display: 'block',
             lineClamp: bodyLines,
             width: textWidth,
@@ -613,11 +613,10 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
     ),
   });
 
-  const svg = await satori(element, {
+  const png = await renderCard(element, {
     ...LANDSCAPE,
-    fonts: satoriFonts(),
+    fonts: cardFonts(),
   });
-  const png = await svgToPng(svg, LANDSCAPE.width);
 
   if (pngCache.size >= PNG_MAX) {
     const oldest = pngCache.keys().next().value;

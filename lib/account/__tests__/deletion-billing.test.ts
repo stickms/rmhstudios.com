@@ -1,5 +1,5 @@
 /**
- * s12-18: a deletion request ends the membership too. Stripe is a fake client behind the module getter, Prisma is
+ * s12-18: a deletion request ends the membership too. Stripe is a fake client behind the module getter, the database is
  * the in-memory fake the deletion-hold tests share, and the queue is a recorder: the worker is simulated by calling
  * `syncBilling` the way the job does.
  */
@@ -40,8 +40,8 @@ const h = vi.hoisted(() => ({
   onLock: null as null | ((n: number) => Promise<void>),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
+vi.mock('@/lib/db.server', () => ({
+  get db() {
     return h.fake.db;
   },
 }));

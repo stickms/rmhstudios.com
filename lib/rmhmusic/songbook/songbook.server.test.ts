@@ -42,7 +42,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/entitlements', () => ({ getUserTier: async () => h.tier }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const has = (hay: string, needle: string) => hay.toLowerCase().includes(needle.toLowerCase());
   const matches = (s: SongRow, w: Where): boolean => {
     if (w.ownerId && s.ownerId !== w.ownerId) return false;
@@ -63,7 +63,7 @@ vi.mock('@/lib/prisma.server', () => {
     return true;
   };
   return {
-    prisma: {
+    db: {
       musicSong: {
         count: async ({ where }: { where: Where }) => [...h.songs.values()].filter((s) => matches(s, where)).length,
         create: async ({ data }: { data: Partial<SongRow> }) => {

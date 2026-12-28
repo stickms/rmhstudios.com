@@ -5,7 +5,7 @@
  */
 import { recordTombstone } from '@/lib/sync/tombstones.server';
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadPostThread, viewerVisiblePostWhere } from '@/lib/feed/audience.server';
 import { isLocked } from '@/lib/feed/map-feed-item.server';
 import {
@@ -25,13 +25,13 @@ export async function addSave(
   }
   // If a folder is named, it must belong to the caller.
   if (input.folderId) {
-    const owned = await prisma.saveFolder.findFirst({
+    const owned = await db.saveFolder.findFirst({
       where: { id: input.folderId, userId },
       select: { id: true },
     });
     if (!owned) throw new Error('folder-not-found');
   }
-  await prisma.savedItem.upsert({
+  await db.savedItem.upsert({
     where: {
       userId_entityType_entityId: {
         userId,
@@ -55,7 +55,7 @@ export async function removeSave(
   entityType: SaveEntityType,
   entityId: string,
 ): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const { count } = await tx.savedItem.deleteMany({ where: { userId, entityType, entityId } });
     // Only post bookmarks are API objects; other saves are not synced.
     if (count > 0 && entityType === 'rmhark') await recordTombstone(tx, userId, 'bookmark', entityId);
@@ -63,7 +63,7 @@ export async function removeSave(
 }
 
 export async function listFolders(userId: string): Promise<SaveFolderView[]> {
-  const folders = await prisma.saveFolder.findMany({
+  const folders = await db.saveFolder.findMany({
     where: { userId },
     orderBy: { sortOrder: 'asc' },
     select: { id: true, name: true, sortOrder: true, _count: { select: { items: true } } },
@@ -77,9 +77,9 @@ export async function listFolders(userId: string): Promise<SaveFolderView[]> {
 }
 
 export async function createFolder(userId: string, name: string): Promise<SaveFolderView> {
-  const count = await prisma.saveFolder.count({ where: { userId } });
+  const count = await db.saveFolder.count({ where: { userId } });
   if (count >= MAX_FOLDERS) throw new Error('folder-limit');
-  const folder = await prisma.saveFolder.create({
+  const folder = await db.saveFolder.create({
     data: { userId, name, sortOrder: count },
     select: { id: true, name: true, sortOrder: true },
   });
@@ -91,19 +91,19 @@ export async function updateFolder(
   folderId: string,
   data: { name?: string; sortOrder?: number },
 ): Promise<void> {
-  const res = await prisma.saveFolder.updateMany({ where: { id: folderId, userId }, data });
+  const res = await db.saveFolder.updateMany({ where: { id: folderId, userId }, data });
   if (res.count === 0) throw new Error('folder-not-found');
 }
 
 /** Delete a folder; its items are re-homed to the default (folderId = null). */
 export async function deleteFolder(userId: string, folderId: string): Promise<void> {
-  const owned = await prisma.saveFolder.findFirst({
+  const owned = await db.saveFolder.findFirst({
     where: { id: folderId, userId },
     select: { id: true },
   });
   if (!owned) throw new Error('folder-not-found');
-  await prisma.savedItem.updateMany({ where: { userId, folderId }, data: { folderId: null } });
-  await prisma.saveFolder.delete({ where: { id: folderId } });
+  await db.savedItem.updateMany({ where: { userId, folderId }, data: { folderId: null } });
+  await db.saveFolder.delete({ where: { id: folderId } });
 }
 
 export interface ListSavesResult {
@@ -135,7 +135,7 @@ export async function listSaves(
   const q = opts.q?.trim().slice(0, 100);
   if (q) where.note = { contains: q, mode: 'insensitive' };
 
-  const rows = await prisma.savedItem.findMany({
+  const rows = await db.savedItem.findMany({
     where,
     orderBy: { createdAt: 'desc' },
     take: PAGE + 1,
@@ -186,7 +186,7 @@ export async function hydrateSaves(
     { content: string; locked: boolean; audience: string; userId: string; handle: string | null }
   >();
   if (byType.has('rmhark')) {
-    const posts = await prisma.rMHark.findMany({
+    const posts = await db.rMHark.findMany({
       // Visibility in the query (deleted, audience, hidden author, private community):
       // a post the viewer can no longer read comes back as a tombstone.
       where: { id: { in: byType.get('rmhark')! }, ...(await viewerVisiblePostWhere(viewerId)) },
@@ -221,7 +221,7 @@ export async function hydrateSaves(
     { slug: string; title: string; thumbnailUrl: string | null; visibility: string; userId: string }
   >();
   if (byType.has('build')) {
-    const builds = await prisma.userBuild.findMany({
+    const builds = await db.userBuild.findMany({
       where: { id: { in: byType.get('build')! } },
       select: { id: true, slug: true, title: true, thumbnailUrl: true, visibility: true, userId: true },
     });
@@ -291,7 +291,7 @@ export async function setSaveNote(
   note: string | null,
 ): Promise<boolean> {
   const clean = note?.trim() ? note.trim().slice(0, 500) : null;
-  const res = await prisma.savedItem.updateMany({
+  const res = await db.savedItem.updateMany({
     where: { userId, entityType, entityId },
     data: { note: clean },
   });

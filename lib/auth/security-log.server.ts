@@ -7,8 +7,8 @@
  * ("Chrome on macOS") and the existing salted IP hash. No raw IP, no full user agent, no token.
  */
 
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { hashIp } from '@/lib/hash-ip.server';
 import { getClientIp } from '@/lib/rate-limit';
 import {
@@ -54,14 +54,14 @@ export async function recordSecurityEvent(input: RecordSecurityEventInput): Prom
       }
       ipHash = hashIp(getClientIp(input.request));
     }
-    await prisma.securityEvent.create({
+    await db.securityEvent.create({
       data: {
         userId: input.userId,
         kind: input.kind,
         device: device ? device.slice(0, 80) : null,
         ipHash,
         sessionId: input.sessionId ? input.sessionId.slice(0, 64) : null,
-        detail: (sanitizeDetail(input.detail) as Prisma.InputJsonObject | null) ?? undefined,
+        detail: (sanitizeDetail(input.detail) as Db.InputJsonObject | null) ?? undefined,
       },
     });
   } catch (err) {
@@ -86,7 +86,7 @@ export async function listSecurityEvents(
   options: ListSecurityEventsOptions = {},
 ): Promise<SecurityActivityPage> {
   const { filter = 'all', cursor, currentSessionId = null } = options;
-  const rows = await prisma.securityEvent.findMany({
+  const rows = await db.securityEvent.findMany({
     where: {
       userId,
       kind: { in: [...FILTER_KINDS[filter]] },
@@ -99,7 +99,7 @@ export async function listSecurityEvents(
 
   let currentIpHash: string | null = null;
   if (currentSessionId) {
-    const current = await prisma.session.findFirst({
+    const current = await db.session.findFirst({
       where: { id: currentSessionId, userId },
       select: { ipHash: true },
     });
@@ -135,7 +135,7 @@ const EXPORT_LIMIT = 20_000;
  * (`/api/account/export`). The IP hash and session id stay on the server.
  */
 export async function exportSecurityEvents(userId: string): Promise<CsvEventRow[]> {
-  const rows = await prisma.securityEvent.findMany({
+  const rows = await db.securityEvent.findMany({
     where: { userId },
     orderBy: { id: 'desc' },
     take: EXPORT_LIMIT,
@@ -150,14 +150,14 @@ const PRUNE_BATCH = 5_000;
 export async function pruneSecurityEvents(before: Date): Promise<number> {
   let total = 0;
   for (;;) {
-    const batch = await prisma.securityEvent.findMany({
+    const batch = await db.securityEvent.findMany({
       where: { createdAt: { lt: before } },
       select: { id: true },
       orderBy: { id: 'asc' },
       take: PRUNE_BATCH,
     });
     if (batch.length === 0) break;
-    const { count } = await prisma.securityEvent.deleteMany({
+    const { count } = await db.securityEvent.deleteMany({
       where: { id: { in: batch.map((r) => r.id) } },
     });
     total += count;

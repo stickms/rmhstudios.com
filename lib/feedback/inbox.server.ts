@@ -1,6 +1,6 @@
 import { notice } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -41,7 +41,7 @@ export function contextToStore(input: Pick<FeedbackInput, 'category' | 'context'
 
 export async function createFeedback(userId: string, input: FeedbackInput) {
   const context = contextToStore(input);
-  return prisma.feedback.create({
+  return db.feedback.create({
     data: {
       category: input.category,
       message: input.message,
@@ -49,7 +49,7 @@ export async function createFeedback(userId: string, input: FeedbackInput) {
       assistiveTech: input.category === 'accessibility' ? (input.assistiveTech ?? null) : null,
       ...(context
         ? {
-            context: context as Prisma.InputJsonValue,
+            context: context as Db.InputJsonValue,
           }
         : {}),
     },
@@ -80,16 +80,16 @@ export interface AdminListFilter {
  * The ids a text search matches: ILIKE over the newest SEARCH_WINDOW rows only (the table grows without bound), the
  * other filters and the keyset applied to that window. Raw SQL over the `feedback` table's quoted camelCase columns.
  */
-export function searchSql(f: AdminListFilter, take: number): Prisma.Sql {
+export function searchSql(f: AdminListFilter, take: number): Db.Sql {
   const cursor = f.after ? decodeCursor(f.after) : null;
-  const where: Prisma.Sql[] = [Prisma.sql`"message" ILIKE ${likePattern(f.q ?? '')} ESCAPE '\\'`];
-  if (f.status) where.push(Prisma.sql`"status" = ${f.status}`);
-  if (f.category) where.push(Prisma.sql`"category" = ${f.category}`);
-  if (cursor) where.push(Prisma.sql`("createdAt", "id") < (${cursor.createdAt}, ${cursor.id})`);
-  return Prisma.sql`SELECT "id" FROM (
+  const where: Db.Sql[] = [Db.sql`"message" ILIKE ${likePattern(f.q ?? '')} ESCAPE '\\'`];
+  if (f.status) where.push(Db.sql`"status" = ${f.status}`);
+  if (f.category) where.push(Db.sql`"category" = ${f.category}`);
+  if (cursor) where.push(Db.sql`("createdAt", "id") < (${cursor.createdAt}, ${cursor.id})`);
+  return Db.sql`SELECT "id" FROM (
     SELECT "id", "message", "status", "category", "createdAt" FROM "feedback"
     ORDER BY "createdAt" DESC, "id" DESC LIMIT ${SEARCH_WINDOW}
-  ) AS "recent" WHERE ${Prisma.join(where, ' AND ')}
+  ) AS "recent" WHERE ${Db.join(where, ' AND ')}
   ORDER BY "createdAt" DESC, "id" DESC LIMIT ${take}`;
 }
 
@@ -103,7 +103,7 @@ const rowSelect = {
   user: {
     select: userChipSelect,
   },
-} satisfies Prisma.FeedbackSelect;
+} satisfies Db.Select<'feedback'>;
 
 export async function listForAdmin(f: AdminListFilter): Promise<{
   rows: AdminFeedbackRow[];
@@ -117,20 +117,23 @@ export async function listForAdmin(f: AdminListFilter): Promise<{
   const limit = f.limit ?? INBOX_PAGE_SIZE;
   const take = limit + 1;
   let found: Array<
-    Prisma.FeedbackGetPayload<{
-      select: typeof rowSelect;
-    }>
+    Db.Payload<
+      'feedback',
+      {
+        select: typeof rowSelect;
+      }
+    >
   >;
   if (f.q) {
     const ids = (
-      await prisma.$queryRaw<
+      await db.$queryRaw<
         Array<{
           id: string;
         }>
       >(searchSql(f, take))
     ).map((r) => r.id);
     found = ids.length
-      ? await prisma.feedback.findMany({
+      ? await db.feedback.findMany({
           where: {
             id: {
               in: ids,
@@ -149,7 +152,7 @@ export async function listForAdmin(f: AdminListFilter): Promise<{
       : [];
   } else {
     const cursor = f.after ? decodeCursor(f.after) : null;
-    found = await prisma.feedback.findMany({
+    found = await db.feedback.findMany({
       where: {
         ...(f.status
           ? {
@@ -201,17 +204,17 @@ export async function listForAdmin(f: AdminListFilter): Promise<{
   } | null = null;
   if (!f.after) {
     const [n, p, c] = await Promise.all([
-      prisma.feedback.count({
+      db.feedback.count({
         where: {
           status: 'new',
         },
       }),
-      prisma.feedback.count({
+      db.feedback.count({
         where: {
           status: 'in_progress',
         },
       }),
-      prisma.feedback.count({
+      db.feedback.count({
         where: {
           status: 'closed',
         },
@@ -257,12 +260,15 @@ const detailSelect = {
   user: {
     select: userChipSelect,
   },
-} satisfies Prisma.FeedbackSelect;
+} satisfies Db.Select<'feedback'>;
 
 function toDetail(
-  r: Prisma.FeedbackGetPayload<{
-    select: typeof detailSelect;
-  }>,
+  r: Db.Payload<
+    'feedback',
+    {
+      select: typeof detailSelect;
+    }
+  >,
 ): AdminFeedbackDetail {
   return {
     id: r.id,
@@ -286,7 +292,7 @@ function toDetail(
 }
 
 export async function getForAdmin(id: string): Promise<AdminFeedbackDetail | null> {
-  const r = await prisma.feedback.findUnique({
+  const r = await db.feedback.findUnique({
     where: {
       id,
     },
@@ -315,7 +321,7 @@ export async function updateFeedback(
   feedback: AdminFeedbackDetail;
   notified: boolean;
 } | null> {
-  const before = await prisma.feedback.findUnique({
+  const before = await db.feedback.findUnique({
     where: {
       id,
     },
@@ -327,7 +333,7 @@ export async function updateFeedback(
   const replyChanged = edit.reply !== undefined && edit.reply !== before.reply;
   const now = new Date();
 
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await tx.feedback.update({
       where: {
         id,
@@ -392,7 +398,7 @@ export async function updateFeedback(
  * saves racing send one notification; if sending fails the claim is released so a retry can send it.
  */
 export async function notifyReply(id: string): Promise<boolean> {
-  const claim = await prisma.feedback.updateMany({
+  const claim = await db.feedback.updateMany({
     where: {
       id,
       replyNotifiedAt: null,
@@ -405,7 +411,7 @@ export async function notifyReply(id: string): Promise<boolean> {
     },
   });
   if (claim.count === 0) return false;
-  const row = await prisma.feedback.findUnique({
+  const row = await db.feedback.findUnique({
     where: {
       id,
     },
@@ -424,7 +430,7 @@ export async function notifyReply(id: string): Promise<boolean> {
       link: '/settings/feedback',
     });
   } catch (e) {
-    await prisma.feedback.updateMany({
+    await db.feedback.updateMany({
       where: {
         id,
       },
@@ -439,7 +445,7 @@ export async function notifyReply(id: string): Promise<boolean> {
 
 /** The member's own feedback, newest first. Scoped by userId; the internal note is never selected. */
 export async function listMine(userId: string): Promise<MyFeedbackRow[]> {
-  const rows = await prisma.feedback.findMany({
+  const rows = await db.feedback.findMany({
     where: {
       userId,
     },
@@ -480,12 +486,12 @@ export async function listMine(userId: string): Promise<MyFeedbackRow[]> {
  * were the admin who handled a row the reference is cleared. */
 export function feedbackErasureOps(userId: string) {
   return [
-    prisma.feedback.deleteMany({
+    db.feedback.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.feedback.updateMany({
+    db.feedback.updateMany({
       where: {
         handledById: userId,
       },
@@ -499,7 +505,7 @@ export function feedbackErasureOps(userId: string) {
 /** The data export: what the member sent and what they were told. Never the internal note or who handled it. */
 export async function exportFeedback(userId: string) {
   // bounded: the data export returns one member's own rows, whole by design
-  const rows = await prisma.feedback.findMany({
+  const rows = await db.feedback.findMany({
     where: {
       userId,
     },

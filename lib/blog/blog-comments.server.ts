@@ -2,8 +2,8 @@
  * Announcement discussion — server logic. Server-only.
  * Contract: ./blog-comments.contract.ts
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { getActiveBan } from '@/lib/admin-audit.server';
@@ -26,7 +26,7 @@ export interface CommentViewer {
 export async function findAnnouncementPost(slug: string): Promise<{
   id: string;
 } | null> {
-  return prisma.blogPost.findFirst({
+  return db.blogPost.findFirst({
     where: {
       slug,
       announcement: true,
@@ -48,7 +48,7 @@ export function visibleCommentsWhere(
   postId: string,
   hiddenAuthorIds: readonly string[],
   now: Date = new Date(),
-): Prisma.BlogCommentWhereInput {
+): Db.Where<'blogComment'> {
   return {
     postId,
     deletedAt: null,

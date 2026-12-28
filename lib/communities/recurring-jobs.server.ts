@@ -9,7 +9,7 @@
  * recovery (the next occurrence is computed from now, not from the missed one).
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { nextThreadAt } from '@/lib/communities/recurring';
 import { notPostedRecently, pauseRecurring, postOccurrence, specOf } from '@/lib/communities/recurring.server';
 
@@ -21,7 +21,7 @@ const BATCH = 50;
 
 /** Post every due template once; returns how many were posted. */
 export async function runDueRecurringThreads(now: Date = new Date()): Promise<number> {
-  const due = await prisma.communityRecurringThread.findMany({
+  const due = await db.communityRecurringThread.findMany({
     where: {
       active: true,
       nextAt: {
@@ -43,7 +43,7 @@ export async function runDueRecurringThreads(now: Date = new Date()): Promise<nu
   let posted = 0;
   for (const row of due) {
     // Claim: move nextAt before acting. Losing this race means another runner has the occurrence.
-    const { count } = await prisma.communityRecurringThread.updateMany({
+    const { count } = await db.communityRecurringThread.updateMany({
       where: {
         id: row.id,
         active: true,
@@ -58,7 +58,7 @@ export async function runDueRecurringThreads(now: Date = new Date()): Promise<nu
     if (count !== 1) continue;
     // The stamp is a claim, not a post: anything that ends without a post gives the old value back.
     const unclaim = () =>
-      prisma.communityRecurringThread
+      db.communityRecurringThread
         .updateMany({
           where: {
             id: row.id,
@@ -88,7 +88,7 @@ export async function runDueRecurringThreads(now: Date = new Date()): Promise<nu
       if (row.failures + 1 >= MAX_ERRORS) {
         await pauseRecurring(row, 'publish_failed').catch(() => undefined);
       } else {
-        await prisma.communityRecurringThread
+        await db.communityRecurringThread
           .updateMany({
             where: {
               id: row.id,

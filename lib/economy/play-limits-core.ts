@@ -1,5 +1,5 @@
 /**
- * Responsible play (W8) — the enforcement, bound to a caller-supplied Prisma
+ * Responsible play (W8) — the enforcement, bound to a caller-supplied the database
  * client.
  *
  * Same split, and the same reason, as `ledger-core.ts`: the casino tables live
@@ -33,7 +33,7 @@
 
 import { AppError } from '../errors/codes';
 import { NO_LIMITS, blockedBy, dayWindowStart, effectiveCap, type PlayLimits } from './play-limits';
-import type { Db } from './ledger-core';
+import type { DbHandle } from './ledger-core';
 
 /**
  * Read a member's limits, with the absent row meaning "no limits".
@@ -43,7 +43,7 @@ import type { Db } from './ledger-core';
  * pending state (the settings panel) and callers that want to ENFORCE the
  * current one (the ledger) read the same row and interpret it differently.
  */
-export async function readPlayLimits(db: Db, userId: string): Promise<PlayLimits> {
+export async function readPlayLimits(db: DbHandle, userId: string): Promise<PlayLimits> {
   const row = await db.userPlayLimits.findUnique({
     where: {
       userId,
@@ -60,7 +60,7 @@ export async function readPlayLimits(db: Db, userId: string): Promise<PlayLimits
 }
 
 /** Coins this member has already staked since midnight UTC. */
-export async function stakedToday(db: Db, userId: string, now: Date = new Date()): Promise<number> {
+export async function stakedToday(db: DbHandle, userId: string, now: Date = new Date()): Promise<number> {
   const agg = await db.coinTransaction.aggregate({
     where: {
       senderId: userId,
@@ -91,7 +91,7 @@ export async function stakedToday(db: Db, userId: string, now: Date = new Date()
  * your 5,000 today"), never a database message.
  */
 export async function assertPlayAllowedOn(
-  db: Db,
+  db: DbHandle,
   userId: string,
   amount: number,
   now: Date = new Date(),

@@ -1,5 +1,5 @@
 /** Z6 — photo of the day: one upload-nomination and one vote per member per UTC day. */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { addDays, utcDay } from '@/lib/delight/schema';
 
@@ -32,12 +32,12 @@ const view = (r: Row, viewerId: string | null) => ({
 
 export async function nominate(userId: string, imageUrl: string, caption: string) {
   const dayKey = utcDay();
-  const exists = await prisma.photoNomination.findUnique({
+  const exists = await db.photoNomination.findUnique({
     where: { userId_dayKey: { userId, dayKey } },
     select: { id: true },
   });
   if (exists) return null;
-  return prisma.photoNomination
+  return db.photoNomination
     .create({ data: { userId, dayKey, imageUrl, caption }, select: { id: true } })
     .catch(() => null); // lost a race with the unique index: same answer
 }
@@ -45,19 +45,19 @@ export async function nominate(userId: string, imageUrl: string, caption: string
 export async function photoPage(viewerId: string | null) {
   const today = utcDay();
   const [nominations, mine, recent] = await Promise.all([
-    prisma.photoNomination.findMany({
+    db.photoNomination.findMany({
       where: { dayKey: today },
       orderBy: [{ votes: 'desc' }, { createdAt: 'asc' }],
       take: 60,
       select,
     }),
     viewerId
-      ? prisma.photoVote.findUnique({
+      ? db.photoVote.findUnique({
           where: { userId_dayKey: { userId: viewerId, dayKey: today } },
           select: { nominationId: true },
         })
       : null,
-    prisma.photoNomination.findMany({
+    db.photoNomination.findMany({
       where: { dayKey: { gte: addDays(today, -7), lt: today }, votes: { gt: 0 } },
       orderBy: [{ dayKey: 'desc' }, { votes: 'desc' }, { createdAt: 'asc' }],
       take: 200,
@@ -79,16 +79,16 @@ export type VoteResult = 'ok' | 'not-found' | 'own' | 'already';
 
 export async function castVote(userId: string, nominationId: string): Promise<VoteResult> {
   const today = utcDay();
-  const n = await prisma.photoNomination.findUnique({
+  const n = await db.photoNomination.findUnique({
     where: { id: nominationId },
     select: { userId: true, dayKey: true },
   });
   if (!n || n.dayKey !== today) return 'not-found';
   if (n.userId === userId) return 'own';
   try {
-    await prisma.$transaction([
-      prisma.photoVote.create({ data: { nominationId, userId, dayKey: today } }),
-      prisma.photoNomination.update({
+    await db.$transaction([
+      db.photoVote.create({ data: { nominationId, userId, dayKey: today } }),
+      db.photoNomination.update({
         where: { id: nominationId },
         data: { votes: { increment: 1 } },
       }),
@@ -105,7 +105,7 @@ export async function removeNomination(
   userId: string,
   isAdmin: boolean,
 ): Promise<boolean> {
-  const res = await prisma.photoNomination.deleteMany({
+  const res = await db.photoNomination.deleteMany({
     where: isAdmin ? { id } : { id, userId },
   });
   return res.count > 0;

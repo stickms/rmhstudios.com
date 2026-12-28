@@ -11,7 +11,7 @@ import { pageSize } from '@/lib/pagination';
  *
  * A member's star on their own post does not count.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
@@ -32,7 +32,7 @@ export async function recordStarToggle(args: {
 }): Promise<void> {
   if (args.reactorId === args.authorId) return;
   const delta = args.reacted ? 1 : -1;
-  const rows = await prisma.$queryRaw<{ starCount: number }[]>`
+  const rows = await db.$queryRaw<{ starCount: number }[]>`
     INSERT INTO community_star_post ("postId", "communityId", "starCount", "updatedAt")
     VALUES (
       ${args.postId},
@@ -54,7 +54,7 @@ export async function recordStarToggle(args: {
   // Tell the author once, at the moment the post crosses the threshold.
   const settings = await getCommunitySettings(args.communityId);
   if (settings && starCount === settings.starThreshold) {
-    const post = await prisma.rMHark.findUnique({
+    const post = await db.rMHark.findUnique({
       where: { id: args.postId },
       select: {
         user: { select: { handle: true } },
@@ -91,7 +91,7 @@ export async function getHallOfFame(
   const threshold = settings?.starThreshold ?? 5;
   const visible = await viewerVisiblePostWhere(viewerId, { hideMuted: true });
 
-  const rows = await prisma.communityStarPost.findMany({
+  const rows = await db.communityStarPost.findMany({
     where: {
       communityId,
       starCount: { gte: threshold },

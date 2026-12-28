@@ -3,8 +3,8 @@
  * has no `userId`, so the member's `DoctrineReputation.id` is read first (unique on `userId`) and every ledger read
  * is by `reputationId`, which `[reputationId, createdAt desc]` indexes. `reason` and `metadata` are never selected.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import {
   EXPORT_ROW_LIMIT,
   HEATMAP_WEEKS,
@@ -32,7 +32,7 @@ export class LedgerCursorError extends Error {
 }
 
 async function reputationIdOf(userId: string): Promise<string | null> {
-  const rep = await prisma.doctrineReputation.findUnique({ where: { userId }, select: { id: true } });
+  const rep = await db.doctrineReputation.findUnique({ where: { userId }, select: { id: true } });
   return rep && typeof rep.id === 'string' ? rep.id : null;
 }
 
@@ -42,7 +42,7 @@ const EMPTY_SUMMARY: LedgerSummary = { gained: 0, lost: 0, byAction: [] };
 export async function ledgerSummary(userId: string, now: Date = new Date()): Promise<LedgerSummary> {
   const reputationId = await reputationIdOf(userId);
   if (!reputationId) return EMPTY_SUMMARY;
-  const rows = await prisma.doctrineReputationLedger.findMany({
+  const rows = await db.doctrineReputationLedger.findMany({
     where: { reputationId, createdAt: { gte: new Date(now.getTime() - SUMMARY_DAYS * DAY_MS) } },
     orderBy: { createdAt: 'desc' },
     select: { action: true, xpDelta: true },
@@ -63,8 +63,8 @@ export async function listLedger(userId: string, token?: string, now: Date = new
   const where = {
     reputationId,
     ...(cursor ? { OR: [{ createdAt: { lt: cursor.at } }, { createdAt: cursor.at, id: { lt: cursor.id } }] } : {}),
-  } satisfies Prisma.DoctrineReputationLedgerWhereInput;
-  const found = await prisma.doctrineReputationLedger.findMany({
+  } satisfies Db.Where<'doctrineReputationLedger'>;
+  const found = await db.doctrineReputationLedger.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: LEDGER_PAGE_SIZE + 1,
@@ -86,7 +86,7 @@ export async function activityDays(userId: string, now: Date, tz: string | undef
   if (!reputationId) return { days: {} };
   // One day of slack each side, so a zone ahead of or behind UTC still sees its first day.
   const since = new Date(now.getTime() - (HEATMAP_WEEKS * 7 + 1) * DAY_MS);
-  const rows = await prisma.doctrineReputationLedger.findMany({
+  const rows = await db.doctrineReputationLedger.findMany({
     where: { reputationId, xpDelta: { gt: 0 }, createdAt: { gte: since } },
     orderBy: { createdAt: 'desc' },
     select: { xpDelta: true, createdAt: true },
@@ -107,7 +107,7 @@ export interface DoctrineReputationExport {
 
 /** The member's reputation and ledger (action, change and date; at most 5,000 rows) for the data export. */
 export async function exportDoctrineReputation(userId: string): Promise<DoctrineReputationExport> {
-  const rep = await prisma.doctrineReputation.findUnique({
+  const rep = await db.doctrineReputation.findUnique({
     where: { userId },
     select: {
       id: true,
@@ -130,7 +130,7 @@ export async function exportDoctrineReputation(userId: string): Promise<Doctrine
       ledger: [],
     };
   }
-  const rows = await prisma.doctrineReputationLedger.findMany({
+  const rows = await db.doctrineReputationLedger.findMany({
     where: { reputationId: rep.id },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: EXPORT_ROW_LIMIT,

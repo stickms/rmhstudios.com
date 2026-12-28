@@ -12,9 +12,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({ session: vi.fn(), findMany: vi.fn(), count: vi.fn(), batch: vi.fn(), single: vi.fn() }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: m.session } } }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { researchSavedWork: { findMany: m.findMany, count: m.count } },
-  prismaRead: {},
+vi.mock('@/lib/db.server', () => ({
+  db: { researchSavedWork: { findMany: m.findMany, count: m.count } },
+  dbRead: {},
 }));
 vi.mock('@/lib/rmh-research/scholar/clients/crossref.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rmh-research/scholar/clients/crossref.server')>()),

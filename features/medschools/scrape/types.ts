@@ -1,10 +1,10 @@
 /**
  * Shared contracts for the med schools pipelines.
  *
- * `MedPrisma` is structural, like the ladder worker's prisma narrowing: it
+ * `MedDb` is structural, like the ladder worker's db narrowing: it
  * narrows the generated client to the calls the pipelines make so tests drive
  * them with an in-memory fake. The real client is assigned with
- * `prisma as unknown as MedPrisma`.
+ * `db as unknown as MedDb`.
  */
 import type { MedEventType, MedProgram, MedSource } from '../engine/types';
 
@@ -279,7 +279,7 @@ export interface MedSecondaryTurnaroundRow {
   p75Days: number;
 }
 
-export interface MedPrisma {
+export interface MedDb {
   medSchool: {
     count(args?: { where?: Where }): Promise<number>;
     findMany(args?: { where?: Where; select?: Record<string, boolean>; orderBy?: unknown }): Promise<MedSchoolRow[]>;
@@ -502,7 +502,7 @@ export interface MedPrisma {
   };
   /** Runs `fn` against a transaction client; the fake rolls its tables back if `fn` throws. */
   $transaction<T>(
-    fn: (tx: MedPrisma) => Promise<T>,
+    fn: (tx: MedDb) => Promise<T>,
     options?: {
       isolationLevel?: 'Serializable';
       timeout?: number;

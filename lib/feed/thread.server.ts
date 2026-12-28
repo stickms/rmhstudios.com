@@ -3,20 +3,20 @@
  * Accepts either the root id or any segment id (resolves to the real root).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
 import type { FeedItem } from '@/lib/feed-types';
 
 export async function getThread(id: string, viewerId: string | null): Promise<FeedItem[] | null> {
-  const anchor = await prisma.rMHark.findUnique({
+  const anchor = await db.rMHark.findUnique({
     where: { id },
     select: { id: true, threadRootId: true },
   });
   if (!anchor) return null;
   const rootId = anchor.threadRootId ?? anchor.id;
 
-  const posts = await prisma.rMHark.findMany({
+  const posts = await db.rMHark.findMany({
     where: {
       OR: [{ id: rootId }, { threadRootId: rootId }],
       // Deleted, audience, hidden author, private community: a thread was readable by id

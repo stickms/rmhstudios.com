@@ -3,13 +3,13 @@
  * across profiles and posts. DB-backed; the pure mapping lives in `equipped.ts`.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveEquippedCosmetics, type EquippedCosmetics } from '@/lib/shop/equipped';
 
 export type { EquippedCosmetics };
 
 export async function getEquippedCosmetics(userId: string): Promise<EquippedCosmetics> {
-  const rows = await prisma.userInventory.findMany({
+  const rows = await db.userInventory.findMany({
     where: { userId, equipped: true },
     select: { itemId: true },
   });

@@ -8,15 +8,15 @@
  * (`tournament.server.ts`); this module only records who is here.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma, PrismaClient } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { CHECK_IN_MINUTES, checkInOpensAt, isCheckInMinutes, isCheckInOpen } from '@/lib/tournaments/checkin';
 import { TournamentError } from '@/lib/tournaments/tournament.server';
 
-type Db = PrismaClient;
-type Tx = Prisma.TransactionClient;
+type DbHandle = Db.Database;
+type Tx = Db.Tx;
 type Actor = { byUserId: string; isAdmin?: boolean };
 
 /** Most tournaments one notice run claims; the next minute's run takes the rest. */
@@ -47,10 +47,10 @@ function assertHost(t: { createdById: string }, actor: Actor): void {
 /** The signed-in entrant checks themselves in. Only their own row; repeating it is a no-op. */
 export async function checkIn(
   opts: { tournamentId: string; userId: string },
-  db: Db = prisma,
+  client: DbHandle = db,
   now: Date = new Date(),
 ): Promise<void> {
-  await db.$transaction(async (tx) => {
+  await client.$transaction(async (tx) => {
     const t = await claimRegistration(tx, opts.tournamentId);
     if (t.checkInMinutes == null) {
       throw new TournamentError('This tournament has no check-in', 'NO_CHECKIN', 409);
@@ -74,10 +74,10 @@ export async function checkIn(
 async function setHostCheckIn(
   opts: Actor & { tournamentId: string; userId: string },
   checkedIn: boolean,
-  db: Db,
+  client: DbHandle,
   now: Date,
 ): Promise<void> {
-  await db.$transaction(async (tx) => {
+  await client.$transaction(async (tx) => {
     const t = await claimRegistration(tx, opts.tournamentId);
     assertHost(t, opts);
     if (t.checkInMinutes == null) {
@@ -94,18 +94,18 @@ async function setHostCheckIn(
 /** The host (or an admin) checks an entrant in by hand. */
 export function hostCheckIn(
   opts: Actor & { tournamentId: string; userId: string },
-  db: Db = prisma,
+  client: DbHandle = db,
   now: Date = new Date(),
 ): Promise<void> {
-  return setHostCheckIn(opts, true, db, now);
+  return setHostCheckIn(opts, true, client, now);
 }
 
 /** The host (or an admin) takes a manual check-in back, before the start. */
 export function undoHostCheckIn(
   opts: Actor & { tournamentId: string; userId: string },
-  db: Db = prisma,
+  client: DbHandle = db,
 ): Promise<void> {
-  return setHostCheckIn(opts, false, db, new Date());
+  return setHostCheckIn(opts, false, client, new Date());
 }
 
 /**
@@ -116,13 +116,13 @@ export function undoHostCheckIn(
  */
 export async function updateCheckInSettings(
   opts: Actor & { tournamentId: string; checkInMinutes: number | null },
-  db: Db = prisma,
+  client: DbHandle = db,
   now: Date = new Date(),
 ): Promise<void> {
   if (opts.checkInMinutes != null && !isCheckInMinutes(opts.checkInMinutes)) {
     throw new TournamentError(`Check-in is one of ${CHECK_IN_MINUTES.join(', ')} minutes`, 'BAD_WINDOW', 400);
   }
-  await db.$transaction(async (tx) => {
+  await client.$transaction(async (tx) => {
     const t = await claimRegistration(tx, opts.tournamentId);
     assertHost(t, opts);
     if (opts.checkInMinutes != null && !t.startsAt) {
@@ -156,7 +156,7 @@ export async function updateCheckInSettings(
  * tournaments per run; answers how many this run claimed.
  */
 export async function runCheckInNotices(
-  db: Db = prisma,
+  client: DbHandle = db,
   now: Date = new Date(),
   limit: number = NOTICE_BATCH,
 ): Promise<number> {
@@ -164,7 +164,7 @@ export async function runCheckInNotices(
   for (const minutes of CHECK_IN_MINUTES) {
     const room = limit - claimedTotal;
     if (room <= 0) break;
-    const due = await db.tournament.findMany({
+    const due = await client.tournament.findMany({
       where: {
         status: 'REGISTRATION',
         checkInMinutes: minutes,
@@ -176,7 +176,7 @@ export async function runCheckInNotices(
       select: { id: true, name: true },
     });
     for (const t of due) {
-      const claimed = await db.tournament.updateMany({
+      const claimed = await client.tournament.updateMany({
         where: {
           id: t.id,
           status: 'REGISTRATION',
@@ -187,7 +187,7 @@ export async function runCheckInNotices(
       });
       if (claimed.count === 0) continue;
       claimedTotal += 1;
-      const entrants = await db.tournamentEntrant.findMany({
+      const entrants = await client.tournamentEntrant.findMany({
         where: { tournamentId: t.id },
         select: { userId: true },
       });

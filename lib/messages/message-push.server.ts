@@ -9,7 +9,7 @@
  * Called by `sendDirectMessage` after the message is written, so a scheduled message pushes too. Held message requests,
  * Saved Messages and the away auto-reply (which is written by `postChatMessage`, not by a person) never reach it.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dispatch } from '@/lib/notify/dispatch.server';
 import { redisIncrBy } from '@/lib/redis.server';
 import { notice } from '@/lib/notifications/notice-keys';
@@ -64,7 +64,7 @@ export async function afterDirectMessagePush(input: DirectMessagePushInput): Pro
     const scopeKey = scopeKeyFor('dm', conversationId);
     if (!shouldDeliver(await getConversationPref(recipientId, scopeKey), true)) return;
     if (!(await claimWindow(recipientId, conversationId, Date.now()))) return;
-    const sender = await prisma.user.findUnique({ where: { id: senderId }, select: userDisplaySelect });
+    const sender = await db.user.findUnique({ where: { id: senderId }, select: userDisplaySelect });
     const name = (sender ? resolveUserDisplay(sender).name : null)?.trim() || FALLBACK_NAME;
     await dispatch({
       userId: recipientId,

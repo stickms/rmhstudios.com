@@ -8,7 +8,7 @@
  * (held posts carry the AutoMod marker) and files the mod-queue entry, because only it knows how it stores content.
  */
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { gateCommunityContent, logRemoved } from '@/lib/communities/gate.server';
 import { activeSanction } from '@/lib/communities/bans.server';
 import { denyCode, denyText } from '@/lib/communities/bans';
@@ -61,7 +61,7 @@ export async function prepareCommunityPost(args: PrepareCommunityPostInput): Pro
   const { communityId, userId, content, imageUrls, imageAlts, gifUrl, gifAlt, flairId, challengeId } = args;
 
   // Posting into a community requires membership.
-  const member = await prisma.communityMember.findUnique({
+  const member = await db.communityMember.findUnique({
     where: {
       communityId_userId: {
         communityId,

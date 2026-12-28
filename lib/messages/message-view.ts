@@ -20,7 +20,7 @@
  * That split is why nothing else in the codebase may build a message payload by
  * hand: the redaction lives here, once, on the read path.
  *
- * Client-safe (no Prisma types, no `.server`), so the same shape can be asserted
+ * Client-safe (no database types, no `.server`), so the same shape can be asserted
  * in tests and reused by the client for optimistic updates.
  */
 
@@ -28,7 +28,7 @@ import { DELETED_BY_SENDER } from '@/lib/messages/edit-policy';
 import type { PollView } from '@/lib/chat-plus/types';
 import { normalizeImageAlts } from '@/lib/messages/image-alts';
 
-/** The columns this module reads. Structural, so a Prisma row satisfies it. */
+/** The columns this module reads. Structural, so a database row satisfies it. */
 export interface StoredMessage {
   id: string;
   senderId: string;

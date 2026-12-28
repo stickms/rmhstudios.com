@@ -4,7 +4,7 @@
  * removal and switching sharing off end access on the next request; blocks either way and bans refuse a join; the caps
  * run under the lock; the turn order changes only by compare-and-set; a rotated code refuses the old one.
  *
- * Prisma is replaced by a small in-memory store that understands exactly the `where` shapes the module uses.
+ * the database is replaced by a small in-memory store that understands exactly the `where` shapes the module uses.
  */
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -190,19 +190,19 @@ const db = {
     return 1;
   },
 };
-const prismaMock = vi.hoisted(() => ({ current: null as unknown }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy(
+const dbMock = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy(
     {},
     {
       get: (_t, key: string) =>
         key === '$transaction'
-          ? async (fn: (tx: unknown) => unknown) => fn(prismaMock.current)
-          : (prismaMock.current as Record<string, unknown>)[key],
+          ? async (fn: (tx: unknown) => unknown) => fn(dbMock.current)
+          : (dbMock.current as Record<string, unknown>)[key],
     },
   ),
 }));
-prismaMock.current = db;
+dbMock.current = db;
 
 const getSession = vi.fn();
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: (...a: unknown[]) => getSession(...a) } } }));

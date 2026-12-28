@@ -6,6 +6,7 @@ import { getElectionSnapshot } from '@/lib/elections/source.server';
 import { buildFacts, headline } from '@/lib/elections/summary';
 import { compactKeys, decodeAnyPicks, project } from '@/lib/elections/predict';
 import { renderElectionsCard } from '@/lib/og/elections-card.server';
+import { SECTION_CARD_WORD, SECTION_HEAD, isElectionSection } from '@/lib/elections/site';
 import { cardStats, type CardStat } from '@/lib/elections/card-stats';
 import { OFFICE_NAME, PARTY_SHORT } from '@/lib/elections/types';
 import { fmtMargin, signedMargin } from '@/lib/elections/swing';
@@ -16,6 +17,8 @@ const query = z.object({
   p: z.string().max(400).optional(),
   /** One race (a feed id). Looked up in the snapshot — only the race's own fields are ever drawn. */
   race: z.string().max(80).optional(),
+  /** One of the microsite's pages. Only a known one is read, and only our own words for it are drawn. */
+  section: z.string().max(20).optional(),
   /** Cache-buster the page puts on the URL so crawlers re-fetch as the night moves. */
   v: z.string().max(12).optional(),
 });
@@ -111,10 +114,14 @@ export const route = apiRoute('/api/og/elections', {
                 ? 'Today'
                 : 'Soon';
         stats = cardStats(snap);
+        if (isElectionSection(q.section)) {
+          line2 = SECTION_CARD_WORD[q.section];
+          sub = SECTION_HEAD[q.section].description;
+        }
       }
 
       const png = await renderElectionsCard({
-        cacheKey: `${focus ? 'race:' + focus.id : isMap ? 'map' : 'board'}:${cycle.date}:${sticker}:${line1}:${line2}:${stats.map((s) => `${s.value}${s.label}`).join(',')}`,
+        cacheKey: `${focus ? 'race:' + focus.id : isMap ? 'map' : 'board'}:${sub}:${cycle.date}:${sticker}:${line1}:${line2}:${stats.map((s) => `${s.value}${s.label}`).join(',')}`,
         date: cycle.date,
         line1,
         line2,

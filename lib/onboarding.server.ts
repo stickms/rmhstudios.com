@@ -5,8 +5,8 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import type { ShopItemKind } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { ShopItemKind } from '@/lib/db/schema/tables';
+import { db } from '@/lib/db.server';
 import { streakKey } from '@/lib/streaks/kinds';
 import { DM_KIND } from '@/lib/chat/chat.server';
 import { awardCoins } from '@/lib/coins.server';
@@ -35,11 +35,11 @@ export interface OnboardingStatus {
 
 export async function getOnboardingStatus(userId: string): Promise<OnboardingStatus | null> {
   const [user, profile, postCount, followCount, streak] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
-    prisma.userProfile.findUnique({ where: { userId }, select: { onboardingRewardedAt: true } }),
-    prisma.rMHark.count({ where: { userId, deletedAt: null } }),
-    prisma.follow.count({ where: { followerId: userId } }),
-    prisma.streak.findUnique({ where: streakKey(userId, 'daily'), select: { totalDays: true } }),
+    db.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
+    db.userProfile.findUnique({ where: { userId }, select: { onboardingRewardedAt: true } }),
+    db.rMHark.count({ where: { userId, deletedAt: null } }),
+    db.follow.count({ where: { followerId: userId } }),
+    db.streak.findUnique({ where: streakKey(userId, 'daily'), select: { totalDays: true } }),
   ]);
   if (!user) return null;
   return {
@@ -64,14 +64,14 @@ export async function claimOnboardingReward(userId: string): Promise<OnboardingC
   if (!posted || follows < followTarget || !checkedIn) return 'incomplete';
 
   // Atomic guard: only one concurrent claim can flip the timestamp.
-  const { count } = await prisma.userProfile.updateMany({
+  const { count } = await db.userProfile.updateMany({
     where: { userId, onboardingRewardedAt: null },
     data: { onboardingRewardedAt: new Date() },
   });
   if (count === 0) {
     // Either already claimed, or the profile row doesn't exist yet — create it
     // claimed-and-rewarded in one step for brand-new accounts.
-    const created = await prisma.userProfile
+    const created = await db.userProfile
       .createMany({
         data: [{ userId, onboardingRewardedAt: new Date() }],
         skipDuplicates: true,
@@ -154,7 +154,7 @@ async function grantDueStepCoins(userId: string, doneStepIds: Set<string>): Prom
   if (doneStepIds.size === 0) return;
   try {
     const questIds = [...doneStepIds].map(firstWeekQuestId);
-    const existing = await prisma.userQuest.findMany({
+    const existing = await db.userQuest.findMany({
       where: { userId, periodKey: FIRST_WEEK_PERIOD_KEY, questId: { in: questIds } },
       select: { questId: true },
     });
@@ -164,7 +164,7 @@ async function grantDueStepCoins(userId: string, doneStepIds: Set<string>): Prom
       if (!doneStepIds.has(step.id)) continue;
       const questId = firstWeekQuestId(step.id);
       if (already.has(questId)) continue;
-      const created = await prisma.userQuest.createMany({
+      const created = await db.userQuest.createMany({
         data: [
           {
             userId,
@@ -200,8 +200,8 @@ async function grantDueStepCoins(userId: string, doneStepIds: Set<string>): Prom
 export async function getFirstWeekStatus(userId: string): Promise<FirstWeekStatus | null> {
   const [user, profile, gamePlayed, wheelSpins, communities, puzzles, dms, streak] =
     await Promise.all([
-      prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
-      prisma.userProfile.findUnique({
+      db.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
+      db.userProfile.findUnique({
         where: { userId },
         select: {
           firstWeekRewardedAt: true,
@@ -212,15 +212,15 @@ export async function getFirstWeekStatus(userId: string): Promise<FirstWeekStatu
         },
       }),
       GAME_PLAY_QUEST_IDS.length
-        ? prisma.userQuest.count({
+        ? db.userQuest.count({
             where: { userId, questId: { in: GAME_PLAY_QUEST_IDS }, progress: { gt: 0 } },
           })
         : Promise.resolve(0),
-      prisma.dailyWheelSpin.count({ where: { userId } }),
-      prisma.communityMember.count({ where: { userId } }),
-      prisma.dailyPuzzleScore.count({ where: { userId } }),
-      prisma.chatMessage.count({ where: { senderId: userId, chat: { kind: DM_KIND } } }),
-      prisma.streak.findUnique({ where: streakKey(userId, 'daily'), select: { totalDays: true } }),
+      db.dailyWheelSpin.count({ where: { userId } }),
+      db.communityMember.count({ where: { userId } }),
+      db.dailyPuzzleScore.count({ where: { userId } }),
+      db.chatMessage.count({ where: { senderId: userId, chat: { kind: DM_KIND } } }),
+      db.streak.findUnique({ where: streakKey(userId, 'daily'), select: { totalDays: true } }),
     ]);
   if (!user) return null;
 
@@ -292,20 +292,20 @@ export async function claimFirstWeekGraduation(userId: string): Promise<FirstWee
   if (!status.allDone) return 'incomplete';
 
   // Atomic guard: only one concurrent claim can flip the timestamp.
-  const { count } = await prisma.userProfile.updateMany({
+  const { count } = await db.userProfile.updateMany({
     where: { userId, firstWeekRewardedAt: null },
     data: { firstWeekRewardedAt: new Date() },
   });
   if (count === 0) {
     // No row flipped — either already graduated, or no profile row yet.
-    const created = await prisma.userProfile
+    const created = await db.userProfile
       .createMany({ data: [{ userId, firstWeekRewardedAt: new Date() }], skipDuplicates: true })
       .catch(() => ({ count: 0 }));
     if (created.count === 0) return 'already-graduated';
   }
 
   // Grant the starter cosmetic pack — idempotent via unique (userId, itemId).
-  await prisma.userInventory
+  await db.userInventory
     .createMany({
       data: FIRST_WEEK_STARTER_PACK.map((item) => ({
         userId,

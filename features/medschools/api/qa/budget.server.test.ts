@@ -11,12 +11,17 @@ const m = vi.hoisted(() => {
       (w.userId === undefined || r.userId === w.userId) &&
       (w.task === undefined || r.task === w.task) &&
       (w.promptId === undefined || r.promptId === w.promptId) &&
-      (w.id === undefined || r.id === w.id || (typeof w.id === 'object' && (w.id as { in: bigint[] }).in.includes(r.id))) &&
+      (w.id === undefined ||
+        r.id === w.id ||
+        (typeof w.id === 'object' && (w.id as { in: bigint[] }).in.includes(r.id))) &&
       (!at || r.createdAt >= at.gte)
     );
   };
   const aiUsage = {
-    count: vi.fn(async (a: { where: Record<string, unknown> }): Promise<number> => ledger.filter((r) => matches(r, a.where)).length),
+    count: vi.fn(
+      async (a: { where: Record<string, unknown> }): Promise<number> =>
+        ledger.filter((r) => matches(r, a.where)).length,
+    ),
     create: vi.fn(async (a: { data: Omit<Row, 'id' | 'createdAt'> }) => {
       const row: Row = { ...a.data, id: ++seq, createdAt: new Date(m.clock.now) };
       ledger.push(row);
@@ -33,12 +38,10 @@ const m = vi.hoisted(() => {
   // One lock holder at a time, like pg_advisory_xact_lock on the same key.
   let chain: Promise<unknown> = Promise.resolve();
   const tx = { aiUsage, $executeRaw: vi.fn(async () => 1) };
-  const prismaMock = {
+  const dbMock = {
     aiUsage,
     medQaLimitRequest: {
-      findFirst: vi.fn(async (a: { where: { userId: string } }) =>
-        m.grants.has(a.where.userId) ? { id: 'g' } : null,
-      ),
+      findFirst: vi.fn(async (a: { where: { userId: string } }) => (m.grants.has(a.where.userId) ? { id: 'g' } : null)),
     },
     $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => {
       const run = chain.then(() => fn(tx));
@@ -50,7 +53,7 @@ const m = vi.hoisted(() => {
     ledger,
     aiUsage,
     tx,
-    prisma: prismaMock,
+    db: dbMock,
     clock: { now: Date.parse('2026-11-23T15:30:00Z') },
     assertAiBudget: vi.fn(async (..._a: unknown[]): Promise<void> => undefined),
     order: [] as string[],
@@ -58,7 +61,7 @@ const m = vi.hoisted(() => {
     grants: new Set<string>(),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: m.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: m.db }));
 vi.mock('@/lib/entitlements', () => ({ getUserTier: m.getUserTier }));
 vi.mock('@/lib/ai/budget.server', () => ({ assertAiBudget: m.assertAiBudget }));
 
@@ -73,7 +76,13 @@ import {
 } from './budget.server';
 
 const NOW = new Date('2026-11-23T15:30:00Z');
-const ENV = ['MEDSCHOOLS_QA_DAILY_CAP', 'MEDSCHOOLS_QA_DAILY_CAP_APPROVED', 'MEDSCHOOLS_QA_DAILY_CAP_MEMBER', 'MEDSCHOOLS_AI_MONTHLY_USD', 'MEDSCHOOLS_QA_AI_SHARE'] as const;
+const ENV = [
+  'MEDSCHOOLS_QA_DAILY_CAP',
+  'MEDSCHOOLS_QA_DAILY_CAP_APPROVED',
+  'MEDSCHOOLS_QA_DAILY_CAP_MEMBER',
+  'MEDSCHOOLS_AI_MONTHLY_USD',
+  'MEDSCHOOLS_QA_AI_SHARE',
+] as const;
 
 /** Month-to-date spend in micro-dollars: Q&A (with the import), and that plus extraction. */
 function spend(qa: number | null, both: number | null = qa) {
@@ -94,8 +103,8 @@ beforeEach(() => {
   m.order.length = 0;
   m.ledger.length = 0;
   m.grants.clear();
-  m.prisma.$transaction.mockClear();
-  m.prisma.medQaLimitRequest.findFirst.mockClear();
+  m.db.$transaction.mockClear();
+  m.db.medQaLimitRequest.findFirst.mockClear();
   m.getUserTier.mockReset().mockResolvedValue('free');
   m.clock.now = NOW.getTime();
   m.aiUsage.count.mockClear();
@@ -131,7 +140,7 @@ describe('the daily cap and the in-flight lease (reserveQuestion)', () => {
     expect(await code(reserveQuestion('u1', NOW))).toBe('MEDSCHOOLS_QA_DAILY_CAP');
     expect((await dailyStatus('u1', NOW)).remainingToday).toBe(0);
   });
-  it('refund gives the day\'s question back and frees the lease; release alone keeps the question', async () => {
+  it("refund gives the day's question back and frees the lease; release alone keeps the question", async () => {
     const kept = await reserveQuestion('u1', NOW);
     await kept.release();
     expect(await questionsToday('u1', NOW)).toBe(1);
@@ -188,7 +197,7 @@ describe('the daily cap and the in-flight lease (reserveQuestion)', () => {
     expect(await code(reserveQuestion('u2', NOW))).toBe('MEDSCHOOLS_QA_DAILY_CAP');
   });
   it('fails closed, as paused, when the ledger cannot be read or written', async () => {
-    m.prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
+    m.db.$transaction.mockRejectedValueOnce(new Error('db down'));
     const e = (await reserveQuestion('u1', NOW).catch((x: unknown) => x)) as AppError;
     expect(e.code).toBe('MEDSCHOOLS_QA_PAUSED');
     expect(e.detail).toEqual({ reason: 'unavailable' });
@@ -290,7 +299,7 @@ describe('limit tiers and the admin bypass (R19)', () => {
     m.getUserTier.mockRejectedValue(new Error('db'));
     m.grants.add('u1');
     expect(await resolveQaTier('u1')).toBe('approved');
-    m.prisma.medQaLimitRequest.findFirst.mockRejectedValueOnce(new Error('db'));
+    m.db.medQaLimitRequest.findFirst.mockRejectedValueOnce(new Error('db'));
     expect(await resolveQaTier('u1')).toBe('free');
   });
   it('gives each tier its own cap: free 25, approved 40, member 100', async () => {
@@ -331,7 +340,9 @@ describe('limit tiers and the admin bypass (R19)', () => {
   it('caps an admin at three questions in flight, even asked in parallel, and frees a place on release', async () => {
     const admin = { isAdmin: true };
     const results = await Promise.allSettled(Array.from({ length: 6 }, () => reserveQuestion('a1', NOW, admin)));
-    const ok = results.filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof reserveQuestion>>> => r.status === 'fulfilled');
+    const ok = results.filter(
+      (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof reserveQuestion>>> => r.status === 'fulfilled',
+    );
     expect(ok).toHaveLength(3);
     for (const r of results.filter((x) => x.status === 'rejected')) {
       expect((r as PromiseRejectedResult).reason.code).toBe('MEDSCHOOLS_QA_BUSY');
@@ -342,7 +353,9 @@ describe('limit tiers and the admin bypass (R19)', () => {
     await expect(reserveQuestion('a1', NOW, admin)).resolves.toBeDefined();
     expect(await code(reserveQuestion('a1', NOW, admin))).toBe('MEDSCHOOLS_QA_BUSY');
     // A lease older than QA_LEASE_MS no longer counts (a crashed process frees its place).
-    expect(await code(reserveQuestion('a1', new Date(NOW.getTime() + QA_LEASE_MS + 1_000), admin))).not.toBe('MEDSCHOOLS_QA_BUSY');
+    expect(await code(reserveQuestion('a1', new Date(NOW.getTime() + QA_LEASE_MS + 1_000), admin))).not.toBe(
+      'MEDSCHOOLS_QA_BUSY',
+    );
   });
   it('still stops an admin at the shared monthly pause', async () => {
     spend(5_000_000);

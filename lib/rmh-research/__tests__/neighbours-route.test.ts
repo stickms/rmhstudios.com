@@ -16,9 +16,9 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: m.session } } }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { researchSavedWork: { findMany: m.findMany } },
-  prismaRead: {},
+vi.mock('@/lib/db.server', () => ({
+  db: { researchSavedWork: { findMany: m.findMany } },
+  dbRead: {},
 }));
 vi.mock('@/lib/rmh-research/cosci/openalex.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rmh-research/cosci/openalex.server')>()),

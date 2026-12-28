@@ -1,5 +1,5 @@
 /**
- * An in-memory stand-in for the slice of Prisma the event RSVP paths use. Test-support only (no `.test.ts`
+ * An in-memory stand-in for the slice of the database the event RSVP paths use. Test-support only (no `.test.ts`
  * suffix, so it is not collected as a suite).
  *
  * It models the one thing the seat properties depend on: the advisory lock. `$executeRaw` (the

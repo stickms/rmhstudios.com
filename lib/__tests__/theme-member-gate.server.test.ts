@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * §14.2 member gate: authoring (create/update/publish) requires an active
  * membership — the same `getUserTier` entitlement the rest of the economy reads;
  * any paid tier passes, `free` is rejected server-side. Buying stays open (not
- * covered here — no gate on the buy path). Prisma + entitlements are mocked so
+ * covered here — no gate on the buy path). The database + entitlements are mocked so
  * the module loads without a DATABASE_URL or a real Stripe subscription.
  */
 
@@ -13,7 +13,7 @@ vi.mock('@/lib/entitlements', () => ({
   getUserTier,
 }));
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   userTheme: {
     count: vi.fn(),
     create: vi.fn(),
@@ -21,8 +21,8 @@ const prismaMock = vi.hoisted(() => ({
     update: vi.fn(),
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { requireMember, createTheme, publishTheme, ThemeError } from '@/lib/themes/themes.server';
@@ -30,10 +30,10 @@ import { DEFAULT_THEME_TOKENS } from '@/lib/themes/tokens';
 
 beforeEach(() => {
   getUserTier.mockReset();
-  prismaMock.userTheme.count.mockReset();
-  prismaMock.userTheme.create.mockReset();
-  prismaMock.userTheme.findUnique.mockReset();
-  prismaMock.userTheme.update.mockReset();
+  dbMock.userTheme.count.mockReset();
+  dbMock.userTheme.create.mockReset();
+  dbMock.userTheme.findUnique.mockReset();
+  dbMock.userTheme.update.mockReset();
 });
 
 describe('requireMember', () => {
@@ -66,18 +66,18 @@ describe('createTheme is gated before any write', () => {
     await expect(createTheme('u', 'My theme', DEFAULT_THEME_TOKENS)).rejects.toMatchObject({
       message: 'MEMBERS_ONLY',
     });
-    expect(prismaMock.userTheme.create).not.toHaveBeenCalled();
-    expect(prismaMock.userTheme.count).not.toHaveBeenCalled();
+    expect(dbMock.userTheme.create).not.toHaveBeenCalled();
+    expect(dbMock.userTheme.count).not.toHaveBeenCalled();
   });
 
   it('lets a member create a draft', async () => {
     getUserTier.mockResolvedValue('pro');
-    prismaMock.userTheme.count.mockResolvedValue(0);
-    prismaMock.userTheme.create.mockResolvedValue({
+    dbMock.userTheme.count.mockResolvedValue(0);
+    dbMock.userTheme.create.mockResolvedValue({
       id: 'theme_1',
     });
     await expect(createTheme('u', 'My theme', DEFAULT_THEME_TOKENS)).resolves.toBe('theme_1');
-    expect(prismaMock.userTheme.create).toHaveBeenCalledTimes(1);
+    expect(dbMock.userTheme.create).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -87,6 +87,6 @@ describe('publishTheme is gated', () => {
     await expect(publishTheme('u', 'theme_1', 500)).rejects.toMatchObject({
       message: 'MEMBERS_ONLY',
     });
-    expect(prismaMock.userTheme.findUnique).not.toHaveBeenCalled();
+    expect(dbMock.userTheme.findUnique).not.toHaveBeenCalled();
   });
 });

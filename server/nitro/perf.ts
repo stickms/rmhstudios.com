@@ -15,18 +15,18 @@
 // database is not configured the collector still runs and the page falls back to
 // the live snapshot of the worker serving the request. Imports are RELATIVE, not
 // `@/` aliased — Nitro plugin modules don't reliably resolve the tsconfig path
-// aliases (same reason as warmup.ts / otel.ts), and lib/prisma.server is loaded
+// aliases (same reason as warmup.ts / otel.ts), and lib/db.server is loaded
 // lazily because it throws at import when DATABASE_URL is unset.
 
 import { startProcessMetrics } from '../../lib/perf/process-metrics';
-import { registerPrismaPoolGauges, startPerfPublisher } from '../../lib/perf/publish.server';
+import { registerPoolGauges, startPerfPublisher } from '../../lib/perf/publish.server';
 
 export default function perfPlugin(): void {
   try {
     startProcessMetrics({
       service: 'web',
     });
-    registerPrismaPoolGauges();
+    registerPoolGauges();
     startPerfPublisher('web');
   } catch {
     // Telemetry must never stop a worker from booting.

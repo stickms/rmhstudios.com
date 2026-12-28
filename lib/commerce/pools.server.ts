@@ -49,8 +49,8 @@
  * `lib/economy/escrow.server.ts`); this module supplies the pool's claims and
  * its ledger keys.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { InsufficientFundsError } from '@/lib/economy/ledger.server';
 import {
   holdEscrow,
@@ -130,7 +130,7 @@ export async function refundExpiredPools(
     failed: 0,
   };
 
-  const due = await prisma.pool.findMany({
+  const due = await db.pool.findMany({
     where: { expiresAt: { lte: now }, settledAt: null, refundedAt: null },
     select: { id: true },
     orderBy: { expiresAt: 'asc' },
@@ -167,12 +167,12 @@ interface SinglePoolRefund {
  * "cancel my pool" path and for tests; the sweep is the normal driver.
  */
 export async function refundPool(poolId: string, now: Date = new Date()): Promise<SinglePoolRefund> {
-  const r = await refundEscrow(prisma, ledgerEscrow, {
+  const r = await refundEscrow(db, ledgerEscrow, {
     batchSize: REFUND_BATCH,
     // Page through unrefunded contributions. The filter is the resume point: a
     // contribution already paid is invisible to the next pass.
     outstanding: (take) =>
-      prisma.poolContribution.findMany({
+      db.poolContribution.findMany({
         where: { poolId, refundedAt: null },
         select: { id: true, userId: true, coins: true },
         orderBy: { id: 'asc' },
@@ -198,12 +198,12 @@ export async function refundPool(poolId: string, now: Date = new Date()): Promis
       // resurrected row or a re-run against a restored backup cannot double-pay.
       idempotencyKey: poolRefundRefId(c.id),
     }),
-    remaining: () => prisma.poolContribution.count({ where: { poolId, refundedAt: null } }),
+    remaining: () => db.poolContribution.count({ where: { poolId, refundedAt: null } }),
     // Only with nothing left owing is it safe to call the pool refunded.
     // Conditional so a concurrent sweep marking the same pool is a no-op rather
     // than an overwrite of someone else's timestamp.
     markRefunded: async () => {
-      const marked = await prisma.pool.updateMany({
+      const marked = await db.pool.updateMany({
         where: { id: poolId, settledAt: null, refundedAt: null },
         data: { refundedAt: now, raised: 0 },
       });
@@ -235,7 +235,7 @@ async function resolveBeneficiary(
 ): Promise<string> {
   if (!targetId) throw new PoolError('INVALID_TARGET');
   if (targetId === creatorId && purpose !== 'tournament-prize') throw new PoolError('SELF_TARGET');
-  const user = await prisma.user.findUnique({ where: { id: targetId }, select: { id: true } });
+  const user = await db.user.findUnique({ where: { id: targetId }, select: { id: true } });
   if (!user) throw new PoolError('INVALID_TARGET');
   return user.id;
 }
@@ -247,12 +247,12 @@ export async function createPool(creatorId: string, input: CreatePoolInput): Pro
 
   const beneficiary = await resolveBeneficiary(purpose, targetId, creatorId);
 
-  const open = await prisma.pool.count({
+  const open = await db.pool.count({
     where: { creatorId, settledAt: null, refundedAt: null, expiresAt: { gt: new Date() } },
   });
   if (open >= POOL_MAX_OPEN_PER_USER) throw new PoolError('TOO_MANY_OPEN');
 
-  const pool = await prisma.pool.create({
+  const pool = await db.pool.create({
     data: {
       creatorId,
       purpose,
@@ -285,7 +285,7 @@ export async function contribute(
   if (!Number.isInteger(coins) || coins <= 0) throw new PoolError('INVALID_INPUT');
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       const pool = await tx.pool.findUnique({
         where: { id: poolId },
         select: {
@@ -379,7 +379,7 @@ export async function contribute(
  * contributor's settle, or by the sweep — and we must not pay.
  */
 async function settlePool(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   pool: { id: string; purpose: PoolPurpose; targetId: string | null; raised: number },
 ): Promise<boolean> {
   if (!pool.targetId) return false;
@@ -413,7 +413,7 @@ async function settlePool(
 // ── reads ────────────────────────────────────────────────────────────────────
 
 export async function getPool(poolId: string, viewerId: string | null): Promise<PoolView | null> {
-  const pool = await prisma.pool.findUnique({
+  const pool = await db.pool.findUnique({
     where: { id: poolId },
     select: {
       id: true,
@@ -470,7 +470,7 @@ export async function getPool(poolId: string, viewerId: string | null): Promise<
 
 /** Open pools, newest deadline first — the browse surface. */
 export async function listOpenPools(limit = 30): Promise<PoolView[]> {
-  const rows = await prisma.pool.findMany({
+  const rows = await db.pool.findMany({
     where: { settledAt: null, refundedAt: null, expiresAt: { gt: new Date() } },
     select: { id: true },
     orderBy: { expiresAt: 'asc' },

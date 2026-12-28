@@ -6,7 +6,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-datacenter/facilities';
 const TITLE = 'Facilities — RMH Datacenter';
 const DESC =
-  'Six owned campuses — Ashburn, Dublin, Singapore, Frankfurt, Hillsboro and São Paulo — with hall counts, contracted power, design standard, trailing PUE, cooling, attestations and committed capacity for each.';
+  'Six owned campuses in Ashburn, Dublin, Singapore, Frankfurt, Hillsboro and São Paulo, with the power, cooling, PUE and attestations of each.';
 
 export const Route = createFileRoute('/rmh-datacenter/facilities/')({
   head: () => ({

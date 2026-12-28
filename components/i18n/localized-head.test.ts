@@ -13,7 +13,7 @@ import { breadcrumbSchema, jsonLdScript, organizationSchema, videoGameSchema, we
 import { buildCanonical, buildMeta, SITE_URL } from '@/lib/seo';
 
 // The route modules import their loaders, and those the database client. No loader runs here.
-vi.mock('@/lib/prisma.server', () => ({ prisma: {}, prismaReplica: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {}, dbReplica: {} }));
 
 /** A route's head as the router hands it over: one tag each. */
 function tagsOf(head: {
@@ -87,7 +87,16 @@ describe('a page in its own language', () => {
   it('says its language to cards and to structured data', () => {
     const tags = localizeHead(page('/games'), 'pt', copy);
     expect(attr(tags, 'og:locale')).toEqual(['pt_BR']);
-    expect(attr(tags, 'og:locale:alternate')).toEqual(['en_US', 'es_ES', 'fr_FR']);
+    expect(attr(tags, 'og:locale:alternate')).toEqual([
+      'en_US',
+      'zh_CN',
+      'ar_AR',
+      'hi_IN',
+      'es_ES',
+      'fr_FR',
+      'ru_RU',
+      'ja_JP',
+    ]);
     expect(jsonLd(tags).find((n) => n['@type'] === 'WebPage')).toMatchObject({
       url: `${SITE_URL}/pt/games`,
       inLanguage: 'pt',
@@ -168,7 +177,8 @@ describe('the English copy is the pages’ own', () => {
     );
   });
 
-  it.each(Object.keys(ROUTES))('%s', async (path) => {
+  // The time goes to importing the route: 1.5 s for the home page alone, and past the default 5 s on a busy machine.
+  it.each(Object.keys(ROUTES))('%s', { timeout: 30_000 }, async (path) => {
     const route = (await ROUTES[path]()).Route as {
       options: { head: (ctx: object) => { meta: { title?: string }[] } };
     };

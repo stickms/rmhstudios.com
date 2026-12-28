@@ -14,8 +14,8 @@ vi.mock('@/lib/ai/provider.server', async (orig) => ({
 }));
 vi.mock('@/lib/ai/budget.server', () => ({ assertAiBudget: h.budget }));
 vi.mock('@/lib/entitlements', () => ({ getUserTier: async () => h.tier }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: { findUnique: async () => ({ isAdmin: h.admin }) },
     $queryRaw: async () => [{ n: BigInt(h.used) }],
   },

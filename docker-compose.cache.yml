@@ -24,7 +24,7 @@ services:
       cache_from:
         - type=registry,ref=${BUILDKIT_CACHE_WEB}
       cache_to:
-        # mode=max caches every intermediate stage (deps/prisma/server/vite), not
+        # mode=max caches every intermediate stage (deps/server/vite), not
         # just the final image layers — so the cold stages that dominate build
         # wall-clock are what gets restored. zstd keeps the exported cache compact
         # in transfer; image-manifest+oci-mediatypes make it a portable OCI artifact

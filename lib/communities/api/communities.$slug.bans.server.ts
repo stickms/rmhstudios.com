@@ -5,7 +5,7 @@ import { requireMod } from '@/lib/communities/guard.server';
 import { createSanctionApi, listSanctionsApi } from '@/lib/communities/bans.contract';
 import { createSanctionBody, listSanctionsQuery } from '@/lib/communities/bans-schema';
 import { listSanctions, sanction } from '@/lib/communities/bans.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * GET  /api/communities/$slug/bans?status=active|past — the Bans tab (moderators only).
@@ -36,7 +36,7 @@ export const route = apiRoute('/api/communities/$slug/bans', {
     async ({ params, userId, body }) => {
       const guard = await requireMod(params.slug, userId);
       if (!guard.ok) return guard.response;
-      const community = await prisma.community.findUnique({
+      const community = await db.community.findUnique({
         where: {
           id: guard.value.id,
         },

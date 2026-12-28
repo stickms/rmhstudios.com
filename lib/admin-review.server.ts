@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import type { NoticePreview } from '@/lib/notifications/notice-keys';
 import { countPendingPacks } from '@/lib/emoji/packs.server';
@@ -26,9 +26,9 @@ export interface AdminReviewCounts {
  */
 export async function getAdminReviewCounts(): Promise<AdminReviewCounts> {
   const [reports, redemptions, appeals, emojiPacks, market] = await Promise.all([
-    prisma.contentReport.count({ where: { status: 'PENDING' } }),
-    prisma.redemptionRequest.count({ where: { status: 'PENDING' } }),
-    prisma.userStrike.count({ where: { appealStatus: 'PENDING' } }),
+    db.contentReport.count({ where: { status: 'PENDING' } }),
+    db.redemptionRequest.count({ where: { status: 'PENDING' } }),
+    db.userStrike.count({ where: { appealStatus: 'PENDING' } }),
     countPendingPacks(),
     countHeldCosmetics(),
   ]);
@@ -57,7 +57,7 @@ export async function notifyAdminsOfReview(opts: {
   link?: string;
 }): Promise<void> {
   try {
-    const admins = await prisma.user.findMany({ where: { isAdmin: true }, select: { id: true } });
+    const admins = await db.user.findMany({ where: { isAdmin: true }, select: { id: true } });
     await Promise.all(
       admins.map((a) =>
         createNotification({

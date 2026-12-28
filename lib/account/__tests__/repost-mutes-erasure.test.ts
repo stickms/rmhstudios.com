@@ -11,7 +11,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -32,16 +32,16 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 
 describe('anonymizeAccount (repost mutes)', () => {
-  it('deletes the rows where the account is either side, as a Prisma operation in the transaction', async () => {
+  it('deletes the rows where the account is either side, as a database operation in the transaction', async () => {
     await anonymizeAccount('user-1');
-    const calls = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls;
+    const calls = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls;
     const tx = calls[calls.length - 1]![0] as Op[];
     const op = tx.find((o) => o.model === 'repostMute' && o.method === 'deleteMany');
     expect(op).toBeDefined();

@@ -3,7 +3,7 @@ import { implement } from '@/lib/api/implement.server';
 import { adjustCoinsApi, getCoinAdjustmentsApi } from '@/lib/economy/adjustments.contract';
 import { adjustBody, idParam } from '@/lib/economy/adjustments-schema';
 import { adjustCoins, listAdjustments } from '@/lib/economy/adjustments.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
 
 /**
@@ -21,7 +21,7 @@ export const route = apiRoute('/api/admin/users/$id/coins', {
     if (!id.success || id.data === DELETED_USER_ID) {
       return Response.json({ error: 'User not found' }, { status: 404 });
     }
-    const exists = await prisma.user.findUnique({ where: { id: id.data }, select: { id: true } });
+    const exists = await db.user.findUnique({ where: { id: id.data }, select: { id: true } });
     if (!exists) return Response.json({ error: 'User not found' }, { status: 404 });
     return listAdjustments(id.data);
   }),

@@ -3,7 +3,7 @@ import { notice } from '@/lib/notifications/notice-keys';
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '@/lib/auth';
 import { refuseIfBanned } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transferCoins } from '@/lib/economy/ledger.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { canReadThread } from '@/lib/feed/audience.server';
@@ -31,7 +31,7 @@ export const Route = createFileRoute('/api/rmharks/$id/unlock')({
           const { id } = params;
           const userId = session.user.id;
 
-          const post = await prisma.rMHark.findUnique({
+          const post = await db.rMHark.findUnique({
             where: { id },
             select: {
               id: true,
@@ -55,7 +55,7 @@ export const Route = createFileRoute('/api/rmharks/$id/unlock')({
             return Response.json({ success: true, content: post.content, alreadyUnlocked: true });
           }
 
-          const already = await prisma.postUnlock.findUnique({
+          const already = await db.postUnlock.findUnique({
             where: { userId_rmheetId: { userId, rmheetId: id } },
             select: { id: true },
           });
@@ -64,7 +64,7 @@ export const Route = createFileRoute('/api/rmharks/$id/unlock')({
           }
 
           const price = post.unlockPrice;
-          await prisma.$transaction(async (tx) => {
+          await db.$transaction(async (tx) => {
             // Was read-then-decrement: two concurrent unlocks could both read
             // the same balance, both pass the check and both decrement. The
             // guard now lives inside the UPDATE. A post unlocks once per user,

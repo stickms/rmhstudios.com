@@ -11,7 +11,7 @@
  * The one instant→key conversion the page needs (what is "today" in the tracking
  * zone) happens on the server and arrives as `todayKey`.
  *
- * Client-safe: no Prisma, no `node:*`.
+ * Client-safe: no database, no `node:*`.
  */
 
 const MS_PER_DAY = 86_400_000;

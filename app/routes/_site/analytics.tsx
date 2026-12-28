@@ -11,7 +11,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/_site/analytics')({
-  head: () => ({ meta: [{ title: 'Creator Analytics | RMH Studios' }] }),
+  head: () => ({ meta: [{ title: 'Creator Analytics | RMH Studios' }, { name: 'description', content: 'How your posts are doing on RMH Studios, with impressions, interactions and your top posts.' }] }),
   loader: ({ context }) => prefetchRouteQuery(context.queryClient, creatorAnalyticsQuery()),
   component: AnalyticsPage,
 });

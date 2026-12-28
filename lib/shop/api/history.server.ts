@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { HISTORY_ENTITY_TYPES, type HistoryEntityType } from '@/lib/history/constants';
 import { listHistory, clearHistory } from '@/lib/history/history.server';
 import { listHistoryApi } from '@/lib/shop/shop.contract';
@@ -27,7 +27,7 @@ export const route = apiRoute('/api/history', {
 
     const [result, profile] = await Promise.all([
       listHistory(session.user.id, { type, cursor }),
-      prisma.userProfile.findUnique({
+      db.userProfile.findUnique({
         where: { userId: session.user.id },
         select: { historyPaused: true },
       }),
@@ -47,7 +47,7 @@ export const route = apiRoute('/api/history', {
       body: pauseSchema,
     },
     async ({ session, body }) => {
-      await prisma.userProfile.upsert({
+      await db.userProfile.upsert({
         where: { userId: session.user.id },
         create: { userId: session.user.id, historyPaused: body.paused },
         update: { historyPaused: body.paused },

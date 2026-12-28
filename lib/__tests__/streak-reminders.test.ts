@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { renderSql } from '@/lib/db/render-sql';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('@/lib/push/send.server', () => ({
   sendPushToUser: vi.fn(),
@@ -82,7 +83,7 @@ describe('at-risk predicate', () => {
     expect([MIN_STREAK, LOWER_HOURS, UPPER_HOURS, DEDUPE_HOURS, BATCH_LIMIT]).toEqual([3, 20, 44, 20, 500]);
   });
   it('binds them in the query, with the opt-in and dedupe clauses', () => {
-    const q = findAtRiskQuery();
+    const q = renderSql(findAtRiskQuery());
     expect(q.values).toEqual([3, 20, 44, 'streak_reminder', 20, 500]);
     expect(q.sql).toContain('np.system IS NULL OR np.system = true');
     expect(q.sql).toContain(`"lastCheckIn" < now() - make_interval(hours => ?::int)`);

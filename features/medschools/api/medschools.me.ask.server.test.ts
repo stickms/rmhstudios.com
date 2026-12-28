@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   order: [] as string[],
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { user: { findUnique: mocks.findUser } } }));
+vi.mock('@/lib/db.server', () => ({ db: { user: { findUnique: mocks.findUser } } }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: mocks.rateLimit }));
 vi.mock('@/lib/ai/provider.server', () => ({ isAiConfigured: mocks.isAiConfigured }));
 vi.mock('./qa/answer.server', () => ({ answerQuestion: mocks.answerQuestion }));
@@ -213,7 +213,13 @@ describe('me/ask: admin bypass (R19)', () => {
 describe('me/ask: GET status', () => {
   it('returns whether Q&A is on and the questions left, and calls no model', async () => {
     const res = await call('GET');
-    expect(await res.json()).toEqual({ configured: true, thinkingAvailable: true, tier: 'free', remainingToday: 7, dailyCap: 15 });
+    expect(await res.json()).toEqual({
+      configured: true,
+      thinkingAvailable: true,
+      tier: 'free',
+      remainingToday: 7,
+      dailyCap: 15,
+    });
     expect(mocks.dailyStatus).toHaveBeenCalledWith('u1', expect.any(Date), { isAdmin: false });
     expect(mocks.answerQuestion).not.toHaveBeenCalled();
     mocks.isAiConfigured.mockReturnValue(false);

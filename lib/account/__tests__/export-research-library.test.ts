@@ -30,8 +30,8 @@ const emptyModel = new Proxy(
   },
 );
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, model: string) => (model === 'researchSavedWork' ? { findMany } : emptyModel) }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, model: string) => (model === 'researchSavedWork' ? { findMany } : emptyModel) }),
 }));
 vi.mock('@/lib/auth', () => ({
   auth: { api: { getSession: vi.fn(async () => ({ user: { id: 'u1' }, session: { id: 's1', userId: 'u1' } })) } },

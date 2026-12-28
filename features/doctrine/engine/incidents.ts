@@ -4,7 +4,7 @@
  * Crisis management as entertainment. Failures are content.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCachedPrefix } from '@/lib/cached.server';
 import { generateCodename } from './constants';
 import type { IncidentSeverity, IncidentStatus } from './types';
@@ -20,7 +20,7 @@ export async function createIncident(data: {
 }) {
   const codename = generateCodename();
 
-  const incident = await prisma.doctrineIncident.create({
+  const incident = await db.doctrineIncident.create({
     data: {
       codename,
       severity: data.severity,
@@ -47,7 +47,7 @@ export async function createIncident(data: {
  * Add a timeline event to an existing incident.
  */
 export async function addIncidentEvent(incidentId: string, type: string, message: string) {
-  const event = await prisma.doctrineIncidentEvent.create({
+  const event = await db.doctrineIncidentEvent.create({
     data: {
       incidentId,
       type,
@@ -65,7 +65,7 @@ export async function addIncidentEvent(incidentId: string, type: string, message
 export async function transitionIncidentStatus(incidentId: string, newStatus: IncidentStatus) {
   const resolvedAt = newStatus === 'RESOLVED' || newStatus === 'LEGENDARY' ? new Date() : undefined;
 
-  const incident = await prisma.doctrineIncident.update({
+  const incident = await db.doctrineIncident.update({
     where: {
       id: incidentId,
     },
@@ -101,7 +101,7 @@ export async function getRecentIncidents(limit = 10) {
 }
 
 async function fetchIncidents(limit: number) {
-  return prisma.doctrineIncident.findMany({
+  return db.doctrineIncident.findMany({
     take: limit,
     orderBy: {
       createdAt: 'desc',
@@ -126,7 +126,7 @@ async function fetchIncidents(limit: number) {
  * Get a single incident by ID.
  */
 export async function getIncident(id: string) {
-  return prisma.doctrineIncident.findUnique({
+  return db.doctrineIncident.findUnique({
     where: {
       id,
     },
@@ -166,7 +166,7 @@ export async function getIncident(id: string) {
  * Submit a user report for an incident.
  */
 export async function reportIncident(incidentId: string, userId: string, message: string) {
-  return prisma.doctrineIncidentReport.create({
+  return db.doctrineIncidentReport.create({
     data: {
       incidentId,
       userId,

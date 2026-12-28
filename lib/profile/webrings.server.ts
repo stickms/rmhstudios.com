@@ -13,7 +13,7 @@
  * There is no "private profile" setting on this site (every profile is public),
  * so there is nothing to filter on for that part of the spec.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect, userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
 import { hops, randomHop, ringOrder, type RingMember } from '@/lib/profile/webring';
@@ -33,7 +33,7 @@ import {
 
 export type RingResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
-/** Accounts that may appear in a ring at all, as a Prisma `where` fragment. */
+/** Accounts that may appear in a ring at all, as a database `where` fragment. */
 function liveAccount(now: Date) {
   return {
     deletionScheduledAt: null,
@@ -45,7 +45,7 @@ function liveAccount(now: Date) {
 /** Ids the viewer has blocked or been blocked by. */
 async function blockedEitherWay(viewerId: string | null): Promise<Set<string>> {
   if (!viewerId) return new Set();
-  const rows = await prisma.userBlock.findMany({
+  const rows = await db.userBlock.findMany({
     where: { OR: [{ blockerId: viewerId }, { blockedId: viewerId }] },
     select: { blockerId: true, blockedId: true },
     take: 2000,
@@ -75,14 +75,14 @@ export async function listRings(
   viewerId: string | null,
 ): Promise<{ popular: RingSummary[]; mine: RingSummary[] }> {
   const [popular, mine] = await Promise.all([
-    prisma.webring.findMany({
+    db.webring.findMany({
       where: { removedAt: null, memberCount: { gt: 0 } },
       orderBy: [{ memberCount: 'desc' }, { createdAt: 'desc' }],
       take: 30,
       select: { slug: true, name: true, description: true, memberCount: true },
     }),
     viewerId
-      ? prisma.webringMember.findMany({
+      ? db.webringMember.findMany({
           where: { userId: viewerId, ring: { removedAt: null } },
           orderBy: { joinedAt: 'asc' },
           take: RING_MAX_JOINED,
@@ -100,7 +100,7 @@ export async function getRingDetail(
   viewerId: string | null,
   now: Date = new Date(),
 ): Promise<RingDetail | null> {
-  const ring = await prisma.webring.findUnique({
+  const ring = await db.webring.findUnique({
     where: { slug },
     select: {
       id: true,
@@ -115,7 +115,7 @@ export async function getRingDetail(
   if (!ring || ring.removedAt) return null;
 
   const [memberRows, blocked] = await Promise.all([
-    prisma.webringMember.findMany({
+    db.webringMember.findMany({
       where: { ringId: ring.id },
       orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }],
       take: RING_MAX_MEMBERS,
@@ -125,7 +125,7 @@ export async function getRingDetail(
   ]);
   const candidateIds = memberRows.map((m) => m.userId).filter((id) => !blocked.has(id));
   const users = candidateIds.length
-    ? await prisma.user.findMany({
+    ? await db.user.findMany({
         where: { id: { in: candidateIds }, ...liveAccount(now) },
         select: userDisplaySelect,
       })
@@ -158,7 +158,7 @@ async function uniqueSlug(name: string): Promise<string> {
   const base = ringSlugBase(name);
   for (let attempt = 0; attempt < 5; attempt++) {
     const slug = attempt === 0 ? base : `${base}-${Math.random().toString(36).slice(2, 6)}`;
-    const taken = await prisma.webring.findUnique({ where: { slug }, select: { id: true } });
+    const taken = await db.webring.findUnique({ where: { slug }, select: { id: true } });
     if (!taken) return slug;
   }
   return `${base}-${Date.now().toString(36)}`;
@@ -169,8 +169,8 @@ export async function createRing(
   input: CreateRingInput,
 ): Promise<RingResult<RingSummary>> {
   const [owned, joined] = await Promise.all([
-    prisma.webring.count({ where: { ownerId: userId, removedAt: null } }),
-    prisma.webringMember.count({ where: { userId } }),
+    db.webring.count({ where: { ownerId: userId, removedAt: null } }),
+    db.webringMember.count({ where: { userId } }),
   ]);
   if (owned >= RING_MAX_OWNED) {
     return { ok: false, status: 409, error: `You can run up to ${RING_MAX_OWNED} webrings.` };
@@ -179,7 +179,7 @@ export async function createRing(
     return { ok: false, status: 409, error: `You can be in up to ${RING_MAX_JOINED} webrings.` };
   }
   const slug = await uniqueSlug(input.name);
-  const ring = await prisma.webring.create({
+  const ring = await db.webring.create({
     data: {
       slug,
       name: input.name,
@@ -195,13 +195,13 @@ export async function createRing(
 }
 
 export async function joinRing(userId: string, slug: string): Promise<RingResult<true>> {
-  const ring = await prisma.webring.findUnique({
+  const ring = await db.webring.findUnique({
     where: { slug },
     select: { id: true, removedAt: true, memberCount: true },
   });
   if (!ring || ring.removedAt) return { ok: false, status: 404, error: 'Ring not found.' };
 
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     const already = await tx.webringMember.findUnique({
       where: { ringId_userId: { ringId: ring.id, userId } },
       select: { userId: true },
@@ -226,32 +226,32 @@ export async function joinRing(userId: string, slug: string): Promise<RingResult
 }
 
 export async function leaveRing(userId: string, slug: string): Promise<void> {
-  const ring = await prisma.webring.findUnique({ where: { slug }, select: { id: true } });
+  const ring = await db.webring.findUnique({ where: { slug }, select: { id: true } });
   if (!ring) return;
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const res = await tx.webringMember.deleteMany({ where: { ringId: ring.id, userId } });
     if (res.count > 0) {
       await tx.webring.update({ where: { id: ring.id }, data: { memberCount: { decrement: 1 } } });
     }
   });
-  const left = await prisma.webringMember.count({ where: { userId, ring: { removedAt: null } } });
+  const left = await db.webringMember.count({ where: { userId, ring: { removedAt: null } } });
   if (left === 0) await setProfileModules(userId, { webrings: false });
 }
 
 /** The owner closes their ring; members' strips disappear with it. */
 export async function deleteOwnRing(userId: string, slug: string): Promise<boolean> {
-  const ring = await prisma.webring.findUnique({
+  const ring = await db.webring.findUnique({
     where: { slug },
     select: { id: true, ownerId: true },
   });
   if (!ring || ring.ownerId !== userId) return false;
-  await prisma.webring.delete({ where: { id: ring.id } });
+  await db.webring.delete({ where: { id: ring.id } });
   return true;
 }
 
 /** Moderation takedown (report resolved with "remove content"). Keeps the row for audit. */
 export async function takedownRing(ringId: string, now: Date = new Date()): Promise<void> {
-  await prisma.webring.updateMany({
+  await db.webring.updateMany({
     where: { id: ringId, removedAt: null },
     data: { removedAt: now },
   });
@@ -281,11 +281,11 @@ async function loadContexts(
 ): Promise<Map<string, RingContext>> {
   if (ringIds.length === 0) return new Map();
   const [rings, memberRows, blocked] = await Promise.all([
-    prisma.webring.findMany({
+    db.webring.findMany({
       where: { id: { in: ringIds }, removedAt: null },
       select: { id: true, slug: true, name: true, description: true, memberCount: true },
     }),
-    prisma.webringMember.findMany({
+    db.webringMember.findMany({
       where: { ringId: { in: ringIds } },
       orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }],
       take: RING_MAX_MEMBERS * ringIds.length,
@@ -295,7 +295,7 @@ async function loadContexts(
   ]);
   const unique = [...new Set(memberRows.map((m) => m.userId))].filter((id) => !blocked.has(id));
   const users = unique.length
-    ? await prisma.user.findMany({
+    ? await db.user.findMany({
         where: { id: { in: unique }, ...liveAccount(now) },
         select: { ...userChipSelect },
       })
@@ -326,7 +326,7 @@ export async function ringStripsFor(
   viewerId: string | null,
   now: Date = new Date(),
 ): Promise<RingStrip[]> {
-  const memberships = await prisma.webringMember.findMany({
+  const memberships = await db.webringMember.findMany({
     where: { userId: profileUserId, ring: { removedAt: null } },
     orderBy: { joinedAt: 'asc' },
     take: RING_STRIP_MAX,
@@ -365,7 +365,7 @@ export async function randomRingHop(
   rand: () => number = Math.random,
   now: Date = new Date(),
 ): Promise<RingNeighbour | null> {
-  const ring = await prisma.webring.findUnique({
+  const ring = await db.webring.findUnique({
     where: { slug },
     select: { id: true, removedAt: true },
   });

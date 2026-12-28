@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { gamePatchNote: { findMany: vi.fn() } },
+vi.mock('@/lib/db.server', () => ({
+  db: { gamePatchNote: { findMany: vi.fn() } },
 }));
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { games } from '@/lib/catalog';
 import { isOffSite } from '@/lib/games/library';
 import { renderRssFeed } from '@/lib/rss';
 import { GAME_ID_PATTERN, UPDATES_FEED_LIMIT, updatesFeed } from '@/lib/arcade/updates-rss.server';
 
-const findNotes = vi.mocked(prisma.gamePatchNote.findMany);
+const findNotes = vi.mocked(db.gamePatchNote.findMany);
 const game = games.find((g) => !isOffSite(g.href))!;
 
 beforeEach(() => {

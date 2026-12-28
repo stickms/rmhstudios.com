@@ -22,7 +22,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/game/leaderboard-privacy.server', () => ({
   leaderboardHiddenUserIds: async () => new Set<string>(),
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = {
     follow: {
       findMany: h.followFindMany,
@@ -48,8 +48,8 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: client,
-    prismaRead: client,
+    db: client,
+    dbRead: client,
   };
 });
 vi.mock('@/lib/cached.server', () => ({
@@ -80,6 +80,7 @@ vi.mock('@/lib/feed/audience.server', () => ({
 import { getLeaderboard } from '@/lib/leaderboard.server';
 import { listTagFeed } from '@/lib/tags.server';
 import { listExplore } from '@/lib/explore.server';
+import { renderSql } from '@/lib/db/render-sql';
 
 beforeEach(() => {
   for (const fn of Object.values(h)) fn.mockReset();
@@ -104,12 +105,7 @@ describe('tag feed', () => {
   // WS8: the tag feed picks the page's ids with a raw keyset scan (audience filter
   // included) and then hydrates them. The follower check is a correlated EXISTS in
   // that query, so no follow ids are bound at all.
-  const boundValues = () =>
-    (
-      h.queryRaw.mock.calls[0][0] as {
-        values: unknown[];
-      }
-    ).values.flat(Infinity as 1);
+  const boundValues = () => renderSql(h.queryRaw.mock.calls[0][0]).values.flat(Infinity as 1);
 
   it('checks follows exactly inside the one raw query, not via the capped list', async () => {
     h.queryRaw.mockResolvedValue([]);
@@ -123,12 +119,8 @@ describe('tag feed', () => {
   });
 
   const sqlText = () =>
-    (
-      h.queryRaw.mock.calls[0][0] as {
-        sql: string;
-      }
-    ).sql
-      .replace(/\s+/g, ' ')
+    renderSql(h.queryRaw.mock.calls[0][0])
+      .sql.replace(/\s+/g, ' ')
       .replace(/::"RMHarkAudience"/g, '')
       .replace(/\( /g, '(')
       .replace(/ \)/g, ')');

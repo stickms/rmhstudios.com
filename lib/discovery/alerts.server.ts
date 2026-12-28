@@ -8,7 +8,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { getMutedWords } from '@/lib/feed/timeline';
@@ -18,7 +18,7 @@ const MAX_CANDIDATES = 5000;
 const MAX_RECIPIENTS = 200;
 
 export async function listAlerts(userId: string) {
-  const rows = await prisma.customFeed.findMany({
+  const rows = await db.customFeed.findMany({
     where: { ownerId: userId, kind: 'alert' },
     orderBy: { createdAt: 'asc' },
     take: MAX_ALERTS,
@@ -34,15 +34,15 @@ export async function addAlert(userId: string, query: string) {
     return { ok: false as const, status: 400, error: 'Add at least one word to look for' };
   }
   // Adding the same terms twice is a no-op that returns the existing alert.
-  const existing = await prisma.customFeed.findFirst({
+  const existing = await db.customFeed.findFirst({
     where: { ownerId: userId, kind: 'alert', query: compiled.source },
     select: { id: true },
   });
   if (existing) return { ok: true as const, alert: { id: existing.id, query: compiled.source } };
-  if ((await prisma.customFeed.count({ where: { ownerId: userId, kind: 'alert' } })) >= MAX_ALERTS) {
+  if ((await db.customFeed.count({ where: { ownerId: userId, kind: 'alert' } })) >= MAX_ALERTS) {
     return { ok: false as const, status: 409, error: `You can have at most ${MAX_ALERTS} alerts` };
   }
-  const row = await prisma.customFeed.create({
+  const row = await db.customFeed.create({
     data: {
       ownerId: userId,
       kind: 'alert',
@@ -59,7 +59,7 @@ export async function addAlert(userId: string, query: string) {
 }
 
 export async function removeAlert(userId: string, id: string) {
-  await prisma.customFeed.deleteMany({ where: { id, ownerId: userId, kind: 'alert' } });
+  await db.customFeed.deleteMany({ where: { id, ownerId: userId, kind: 'alert' } });
 }
 
 /** The worker half: match one new post against indexed candidate alerts and notify. */
@@ -80,7 +80,7 @@ export async function fanOutKeywordAlerts(post: {
   if ((post.unlockPrice ?? 0) > 0) return 0;
   const tokens = [...new Set(fold(post.content).match(/[\p{L}\p{N}]+/gu) ?? [])].slice(0, 400);
   if (!tokens.length) return 0;
-  const candidates = await prisma.customFeed.findMany({
+  const candidates = await db.customFeed.findMany({
     where: { notify: true, anchor: { in: tokens }, ownerId: { not: post.userId } },
     take: MAX_CANDIDATES,
     select: { ownerId: true, query: true },
@@ -104,7 +104,7 @@ export async function fanOutKeywordAlerts(post: {
   if (!allowed.length) return 0;
 
   // The ledger is the dedupe: only rows actually created get a notification.
-  const created = await prisma.keywordAlertHit.createManyAndReturn({
+  const created = await db.keywordAlertHit.createManyAndReturn({
     data: allowed.map((userId) => ({ userId, rmheetId: post.id })),
     skipDuplicates: true,
     select: { userId: true },

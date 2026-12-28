@@ -36,7 +36,7 @@ import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/privacy')({
   head: () => ({
-    meta: [{ title: 'Privacy & data | RMH Studios' }],
+    meta: [{ title: 'Privacy & data | RMH Studios' }, { name: 'description', content: 'Choose who sees your posts and profile, and pick your close friends.' }],
   }),
   loader: async ({ context }) => {
     await Promise.all([

@@ -17,12 +17,12 @@ vi.hoisted(() => {
   process.env.RMHTUBE_END_GRACE_S = '1';
 });
 
-vi.mock('../prisma-client', async () => {
-  const { prismaStub } = await import('./harness');
-  const stub = prismaStub();
+vi.mock('../db-client', async () => {
+  const { dbStub } = await import('./harness');
+  const stub = dbStub();
   return {
-    getPrismaClient: () => stub,
-    disconnectPrisma: () => Promise.resolve(),
+    getDb: () => stub,
+    disconnectDb: () => Promise.resolve(),
   };
 });
 

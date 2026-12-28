@@ -19,14 +19,14 @@ const h = vi.hoisted(() => ({
 const hits = (b: Block, where: { OR?: Block[] }) =>
   (where.OR ?? []).some((w) => w.blockerId === b.blockerId && w.blockedId === b.blockedId);
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const memberRow = (m: (typeof h.members)[number]) => ({
     ...m,
     joinedAt: new Date('2026-12-01T00:00:00Z'),
     user: { id: m.userId, name: `Name ${m.userId}`, handle: m.userId },
   });
   return {
-    prisma: {
+    db: {
       user: {
         findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
           where.id in h.bans ? { bannedUntil: h.bans[where.id] } : null,

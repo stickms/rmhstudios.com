@@ -4,7 +4,7 @@
  * read (removed as an editor, the deck went private) is not found, as is an authored cloze or occlusion card,
  * which is never reviewed (its generated cards are).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isReviewable } from '@/lib/study/card-types';
 import { canReadDeck } from '@/lib/study/deck-access.server';
 import { cardState, emptyHistory, FRESH_SCHEDULE, HISTORY_LIMIT } from '@/lib/study/card-history';
@@ -12,7 +12,7 @@ import type { CardHistoryRes } from '@/lib/study/card-history.contract';
 
 /** The card when the member may study it, else null. */
 async function readableCard(userId: string, cardId: string): Promise<boolean> {
-  const card = await prisma.flashcard.findUnique({
+  const card = await db.flashcard.findUnique({
     where: { id: cardId },
     select: { id: true, deckId: true, kind: true, sourceId: true, deck: { select: { isPublic: true, userId: true } } },
   });
@@ -26,7 +26,7 @@ export async function cardHistory(userId: string, cardId: string): Promise<CardH
   if (!(await readableCard(userId, cardId))) return null;
 
   const [review, total, rows] = await Promise.all([
-    prisma.flashcardReview.findUnique({
+    db.flashcardReview.findUnique({
       where: { userId_cardId: { userId, cardId } },
       select: {
         easeFactor: true,
@@ -39,9 +39,9 @@ export async function cardHistory(userId: string, cardId: string): Promise<CardH
         resetAt: true,
       },
     }),
-    prisma.flashcardReviewLog.count({ where: { userId, cardId } }),
+    db.flashcardReviewLog.count({ where: { userId, cardId } }),
     // The one indexed read: (userId, cardId, reviewedAt), newest first.
-    prisma.flashcardReviewLog.findMany({
+    db.flashcardReviewLog.findMany({
       where: { userId, cardId },
       orderBy: [{ reviewedAt: 'desc' }, { id: 'desc' }],
       take: HISTORY_LIMIT,
@@ -82,7 +82,7 @@ export async function cardHistory(userId: string, cardId: string): Promise<CardH
 export async function startCardOver(userId: string, cardId: string, now: Date = new Date()): Promise<boolean> {
   if (!(await readableCard(userId, cardId))) return false;
   const fresh = { ...FRESH_SCHEDULE, dueAt: now, suspendedAt: null, suspendReason: null, resetAt: now };
-  await prisma.flashcardReview.upsert({
+  await db.flashcardReview.upsert({
     where: { userId_cardId: { userId, cardId } },
     create: { userId, cardId, ...fresh },
     update: fresh,

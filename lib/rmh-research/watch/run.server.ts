@@ -14,7 +14,7 @@
  * day, oldest-served first. Nothing about a member reaches OpenAlex: only checked topic ids and keyword slugs do.
  */
 import { cached } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sendOnce } from '@/lib/email/deliveries.server';
 import { signUnsubToken } from '@/lib/email/unsubscribe';
 import { SITE_URL } from '@/lib/seo';
@@ -96,7 +96,7 @@ function listSet(picks: string, today: string, spend: () => void): Promise<Watch
 
 export async function runWatches(now: Date = new Date()): Promise<WatchRunResult> {
   const result: WatchRunResult = { members: 0, due: 0, sent: 0, empty: 0, failed: 0, sets: 0, stopped: null };
-  const rows: WatchRow[] = await prisma.researchWatch.findMany({
+  const rows: WatchRow[] = await db.researchWatch.findMany({
     where: {
       email: true,
       // A suspended or banned member gets no email.
@@ -175,7 +175,7 @@ export async function runWatches(now: Date = new Date()): Promise<WatchRunResult
 
     try {
       if (sections.length === 0) {
-        await prisma.researchWatch.updateMany({ where: { id: { in: watches.map((w) => w.id) } }, data: { lastRunAt: now } });
+        await db.researchWatch.updateMany({ where: { id: { in: watches.map((w) => w.id) } }, data: { lastRunAt: now } });
         result.empty++;
         continue;
       }
@@ -193,9 +193,9 @@ export async function runWatches(now: Date = new Date()): Promise<WatchRunResult
       });
       // 'duplicate' is today's email, already sent by an earlier attempt: record it as this one would have been.
       if (outcome === 'sent' || outcome === 'duplicate') {
-        await prisma.$transaction(
+        await db.$transaction(
           fresh.map((f) =>
-            prisma.researchWatch.update({
+            db.researchWatch.update({
               where: { id: f.watch.id },
               data: { lastRunAt: now, sentIds: nextSent(f.watch.sentIds, f.papers.map((p) => p.id)) },
             }),

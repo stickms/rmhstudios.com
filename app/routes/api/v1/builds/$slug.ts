@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { RELEASES_PAGE } from '@/lib/builds/releases';
 import { apiAuthorSelect, serializeAuthor } from '@/lib/api/serializers.server';
@@ -18,7 +18,7 @@ export const Route = createFileRoute('/api/v1/builds/$slug')({
         withDeveloperApi(
           request,
           async ({ json, error, userId }) => {
-            const build = await prisma.userBuild.findUnique({
+            const build = await db.userBuild.findUnique({
               where: { slug: params.slug },
               select: {
                 id: true, userId: true, slug: true, title: true, description: true, readme: true, repoUrl: true, demoUrl: true, thumbnailUrl: true, thumbnailAlt: true,
@@ -36,7 +36,7 @@ export const Route = createFileRoute('/api/v1/builds/$slug')({
             // what an unlock buys, so they are null unless the key's owner made the build or unlocked it.
             let locked = (build.price ?? 0) > 0 && build.userId !== userId;
             if (locked) {
-              const unlock = await prisma.buildUnlock.findUnique({
+              const unlock = await db.buildUnlock.findUnique({
                 where: { userId_buildId: { userId, buildId: build.id } },
                 select: { id: true },
               });

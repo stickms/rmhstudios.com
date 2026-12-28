@@ -6,8 +6,8 @@
  * never listed (`AUTHORED_WHERE`) and are never addressable. Reviews are the exception (s12-12): `reviewQueueFor` and
  * `gradeFor` go through the site's own queue and `reviewCard`, never return a card sound, and grade for no reward.
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { RATE_LIMIT_POLICIES, rateLimit } from '@/lib/rate-limit';
 import type { ApiContext } from '@/lib/api/with-developer-api.server';
 import type { z } from 'zod';
@@ -244,14 +244,14 @@ export async function dueCounts(
     });
   if (deckIds.length === 0) return out;
   const soon = new Date(now.getTime() + DAY_MS);
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       deckId: string;
       dueNow: number;
       dueNext24h: number;
       suspended: number;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT c."deckId" AS "deckId",
            COUNT(*) FILTER (WHERE r."id" IS NULL OR (r."suspendedAt" IS NULL AND r."dueAt" <= ${now}))::int AS "dueNow",
            COUNT(*) FILTER (WHERE r."suspendedAt" IS NULL AND r."dueAt" > ${now} AND r."dueAt" <= ${soon})::int AS "dueNext24h",
@@ -279,11 +279,14 @@ const deckSelect = {
   isPublic: true,
   cardCount: true,
   updatedAt: true,
-} satisfies Prisma.FlashcardDeckSelect;
+} satisfies Db.Select<'flashcardDeck'>;
 
-type DeckRow = Prisma.FlashcardDeckGetPayload<{
-  select: typeof deckSelect;
-}>;
+type DeckRow = Db.Payload<
+  'flashcardDeck',
+  {
+    select: typeof deckSelect;
+  }
+>;
 
 function toDeck(row: DeckRow, dueNow: number, suspended: number): ApiDeck {
   return {
@@ -314,7 +317,7 @@ export async function listMyDecks(
 ): Promise<Page<ApiDeck> | 'invalid_cursor'> {
   const at = cursor === undefined ? null : decodeDeckCursor(cursor);
   if (cursor !== undefined && !at) return 'invalid_cursor';
-  const rows = await prisma.flashcardDeck.findMany({
+  const rows = await db.flashcardDeck.findMany({
     where: {
       userId,
       ...(at
@@ -361,7 +364,7 @@ export async function listMyDecks(
 
 /** One of the key owner's decks, or null. */
 export async function getMyDeck(userId: string, deckId: string): Promise<ApiDeck | null> {
-  const row = await prisma.flashcardDeck.findFirst({
+  const row = await db.flashcardDeck.findFirst({
     where: {
       id: deckId,
       userId,
@@ -440,7 +443,7 @@ const cardSelect = {
   occlusion: true,
   ...CARD_IMAGE_SELECT,
   ...CARD_SOUND_SELECT,
-} satisfies Prisma.FlashcardSelect;
+} satisfies Db.Select<'flashcard'>;
 
 /** A deck's authored cards in deck order, keyset on (`position`, `id`); null when the deck is not the owner's. */
 export async function listMyCards(
@@ -452,7 +455,7 @@ export async function listMyCards(
 ): Promise<Page<ApiCard> | 'invalid_cursor' | null> {
   const at = cursor === undefined ? null : decodeCardCursor(cursor);
   if (cursor !== undefined && !at) return 'invalid_cursor';
-  const deck = await prisma.flashcardDeck.findFirst({
+  const deck = await db.flashcardDeck.findFirst({
     where: {
       id: deckId,
       userId,
@@ -462,7 +465,7 @@ export async function listMyCards(
     },
   });
   if (!deck) return null;
-  const rows = await prisma.flashcard.findMany({
+  const rows = await db.flashcard.findMany({
     where: {
       deckId,
       ...AUTHORED_WHERE,
@@ -508,7 +511,7 @@ export async function listMyCards(
 
 /** The authored card in this deck of this owner, or null (generated siblings are never found). */
 async function ownedCard(userId: string, deckId: string, cardId: string) {
-  return prisma.flashcard.findFirst({
+  return db.flashcard.findFirst({
     where: {
       id: cardId,
       deckId,
@@ -531,7 +534,7 @@ export async function createMyCards(userId: string, deckId: string, drafts: read
     max: API_BATCH_MAX,
   });
   if (!result.ok) return result;
-  const rows = await prisma.flashcard.findMany({
+  const rows = await db.flashcard.findMany({
     where: {
       id: {
         in: result.cards.map((c) => c.id),
@@ -599,7 +602,7 @@ export async function upsertMyCard(
 
 /** Counts due now and in the next 24 hours for one deck, or null when it is not the owner's. No card content. */
 export async function dueFor(userId: string, deckId: string, now = new Date()) {
-  const deck = await prisma.flashcardDeck.findFirst({
+  const deck = await db.flashcardDeck.findFirst({
     where: {
       id: deckId,
       userId,
@@ -656,7 +659,7 @@ export async function reviewQueueFor(
   limit: number,
   now = new Date(),
 ): Promise<ApiReviewCard[] | null> {
-  const deck = await prisma.flashcardDeck.findUnique({
+  const deck = await db.flashcardDeck.findUnique({
     where: {
       id: deckId,
     },
@@ -673,7 +676,7 @@ export async function reviewQueueFor(
   const cardIds = cards.map((c) => c.id);
   const authoredIds = cards.map((c) => c.sourceId ?? c.id);
   const [authored, reviews] = await Promise.all([
-    prisma.flashcard.findMany({
+    db.flashcard.findMany({
       where: {
         id: {
           in: authoredIds,
@@ -684,7 +687,7 @@ export async function reviewQueueFor(
         externalId: true,
       },
     }),
-    prisma.flashcardReview.findMany({
+    db.flashcardReview.findMany({
       where: {
         userId,
         cardId: {
@@ -733,7 +736,7 @@ export async function reviewQueueFor(
  * may not read is `not_found`; a card the owner suspended is `conflict` (unsuspend it on the site first).
  */
 export async function gradeFor(userId: string, deckId: string, cardId: string, grade: GradeName) {
-  const card = await prisma.flashcard.findFirst({
+  const card = await db.flashcard.findFirst({
     where: {
       id: cardId,
       deckId,

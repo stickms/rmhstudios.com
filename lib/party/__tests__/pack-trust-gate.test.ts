@@ -37,7 +37,7 @@ const matches = (row: Row, where: Row): boolean =>
     return row[k] === v;
   });
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const client = {
     $executeRaw: vi.fn(async () => {
@@ -80,7 +80,7 @@ vi.mock('@/lib/prisma.server', async () => {
   };
   const checked = shapeChecked(client);
   return {
-    prisma: Object.assign(Object.create(checked), {
+    db: Object.assign(Object.create(checked), {
       $transaction: async (fn: (tx: unknown) => unknown) => fn(checked),
     }),
   };

@@ -2,13 +2,15 @@
  * Highlights' pure parts (user data): a stored row maps to the view the reader shows, the schemas hold every field to
  * its limit, and the quote bank a member downloads keeps their words exactly, in order, with each paper's citation.
  */
-import type { ResearchHighlight } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { describe, expect, it } from 'vitest';
 import { formatCitation } from '../cite';
 import type { CiteRecord } from '../cite-record';
 import { HIGHLIGHT_LIMITS } from '../highlights.contract';
 import { csvField, escapeMarkdown, quoteBank, toHighlightView, type QuotePaper } from '../highlights/model';
 import { highlightCreateBody, highlightExportQuery, highlightUpdateBody } from '../highlights/schemas';
+
+type ResearchHighlight = Db.Row<'researchHighlight'>;
 
 const REC: CiteRecord = {
   id: 'W2045435533',

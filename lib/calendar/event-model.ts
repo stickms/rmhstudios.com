@@ -1,7 +1,7 @@
 /**
  * The one Event model ("a time, and who's coming"), its pure half. Client-safe.
  *
- * An `Event` row (prisma/schema/events.prisma) is a community or profile
+ * An `Event` row (lib/db/schema) is a community or profile
  * event, a platform slot on the programming grid, a weekly game night, a booked
  * office-hours slot or the event a locked-in poll produced. An `Rsvp` row is one
  * person's answer to it. This file holds the mappings every reader shares, so
@@ -126,7 +126,7 @@ export function slotUntilFromRecurUntil(recurUntil: Date | null): Date | null {
 
 // ── Game nights (was GameNight) ─────────────────────────────────────────────
 
-// A type alias, not an interface, so it is assignable to Prisma's JSON input.
+// A type alias, not an interface, so it is assignable to the query layer's JSON input.
 export type GameNightMeta = {
   games: string[];
   minutesPerGame: number;

@@ -7,7 +7,7 @@ const h = vi.hoisted(() => ({
   put: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/entitlements', () => ({ getUserTier: async () => 'free' }));
 vi.mock('@/lib/storage/s3.server', () => ({ getObject: vi.fn(), putObject: h.put }));
 vi.mock('@/lib/message-events', () => ({ notifyUser: vi.fn() }));

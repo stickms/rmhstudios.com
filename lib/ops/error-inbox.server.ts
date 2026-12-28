@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { normalizeMessage, topFrameOf } from './schema';
 
 const MAX_GROUPS = 2_000;
@@ -64,11 +64,11 @@ export async function flushClientErrors(): Promise<void> {
   try {
     // perf: this was a findUnique + upsert/update per fingerprint, serially
     // (up to 100 round trips per flush). Now one statement for the whole batch.
-    const total = await prisma.clientErrorGroup.count();
+    const total = await db.clientErrorGroup.count();
     if (total >= MAX_GROUPS) {
       // Group table is full: existing fingerprints still accumulate, new ones
       // are dropped (the same cap the per-row path applied).
-      await prisma.$executeRaw`
+      await db.$executeRaw`
         UPDATE "client_error_group" g SET
           "count" = g."count" + t."cnt",
           "lastSeenAt" = ${nowIso}::timestamp,
@@ -79,7 +79,7 @@ export async function flushClientErrors(): Promise<void> {
         WHERE g."fingerprint" = t."fp"`;
       return;
     }
-    await prisma.$executeRaw`
+    await db.$executeRaw`
       INSERT INTO "client_error_group"
         ("id", "fingerprint", "message", "topFrame", "source", "sampleUrl", "count",
          "firstSeenAt", "lastSeenAt", "firstRelease", "lastRelease")
@@ -108,7 +108,7 @@ export async function flushClientErrors(): Promise<void> {
 }
 
 export async function listErrorGroups() {
-  const rows = await prisma.clientErrorGroup.findMany({
+  const rows = await db.clientErrorGroup.findMany({
     orderBy: { lastSeenAt: 'desc' },
     take: 100,
   });
@@ -130,7 +130,7 @@ export async function listErrorGroups() {
 
 /** Resolve (or reopen) a group; a resolved group that reappears is flagged regressed. */
 export async function setErrorResolved(id: string, resolved: boolean): Promise<boolean> {
-  const res = await prisma.clientErrorGroup.updateMany({
+  const res = await db.clientErrorGroup.updateMany({
     where: { id },
     data: resolved ? { resolvedAt: new Date(), regressedAt: null } : { resolvedAt: null },
   });

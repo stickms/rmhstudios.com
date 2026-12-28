@@ -23,7 +23,7 @@ const db = vi.hoisted(() => ({
   }[],
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const m: Record<string, unknown> = {
     gameReview: {
       findUnique: async ({
@@ -78,7 +78,7 @@ vi.mock('@/lib/prisma.server', () => {
     }
   };
   return {
-    prisma: m,
+    db: m,
   };
 });
 vi.mock('@/lib/economy/ledger.server', async () => {

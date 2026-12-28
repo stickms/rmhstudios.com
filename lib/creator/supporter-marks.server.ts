@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getSupporterBadgeMap } from '@/lib/creator/tiers.server';
 
 /**
@@ -18,7 +18,7 @@ export async function supporterMarksFor(
 ): Promise<Set<string> | null> {
   if (!viewerId || viewerId !== post.userId) return null;
 
-  const profile = await prisma.userProfile.findUnique({
+  const profile = await db.userProfile.findUnique({
     where: { userId: viewerId },
     select: { showSupporterMarks: true },
   });

@@ -6,9 +6,9 @@
  * with pictures) and straight after it where the deletion is a single statement (deck without pictures, shelf entry,
  * a bookmark removed through the saves API): the deletion's own row count decides, so a second delete writes nothing.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   TOMBSTONE_PRUNE_BATCH,
   decodeTombstoneCursor,
@@ -18,7 +18,7 @@ import {
 } from '@/lib/sync/tombstones';
 
 /** Either the client or an open transaction. */
-type Db = Pick<Prisma.TransactionClient, 'syncTombstone'>;
+type DbHandle = Pick<Db.Tx, 'syncTombstone'>;
 
 export const TOMBSTONE_PRUNE_QUEUE = 'sync.tombstones.prune';
 /** Daily at 03:41 UTC. */
@@ -26,25 +26,25 @@ export const TOMBSTONE_PRUNE_CRON = '41 3 * * *';
 
 /** Record that `entityId` of `kind` was deleted for `userId`. Call only when the deletion removed a row. */
 export async function recordTombstone(
-  db: Db,
+  tx: DbHandle,
   userId: string,
   kind: TombstoneKind,
   entityId: string,
   deletedAt: Date = new Date(),
 ): Promise<void> {
-  await db.syncTombstone.create({ data: { userId, kind, entityId, deletedAt } });
+  await tx.syncTombstone.create({ data: { userId, kind, entityId, deletedAt } });
 }
 
 /** Several at once (a bulk bookmark clear). */
 export async function recordTombstones(
-  db: Db,
+  tx: DbHandle,
   userId: string,
   kind: TombstoneKind,
   entityIds: readonly string[],
   deletedAt: Date = new Date(),
 ): Promise<void> {
   if (entityIds.length === 0) return;
-  await db.syncTombstone.createMany({ data: entityIds.map((entityId) => ({ userId, kind, entityId, deletedAt })) });
+  await tx.syncTombstone.createMany({ data: entityIds.map((entityId) => ({ userId, kind, entityId, deletedAt })) });
 }
 
 export interface ApiTombstone {
@@ -64,9 +64,9 @@ export async function listTombstones(
   if (opts.cursor !== undefined && !at) return 'invalid_cursor';
   // Rows past the window may not be pruned yet; they are never served, so a client sees one window.
   const from = opts.since && opts.since > tombstoneWindowStart(now) ? opts.since : tombstoneWindowStart(now);
-  const and: Prisma.SyncTombstoneWhereInput[] = [{ deletedAt: { gt: from } }];
+  const and: Db.Where<'syncTombstone'>[] = [{ deletedAt: { gt: from } }];
   if (at) and.push({ OR: [{ deletedAt: { gt: at.deletedAt } }, { deletedAt: at.deletedAt, id: { gt: at.id } }] });
-  const rows = await prisma.syncTombstone.findMany({
+  const rows = await db.syncTombstone.findMany({
     where: { userId, kind, AND: and },
     orderBy: [{ deletedAt: 'asc' }, { id: 'asc' }],
     take: opts.limit + 1,
@@ -85,14 +85,14 @@ export async function pruneTombstones(now: Date = new Date(), batch: number = TO
   const cutoff = tombstoneWindowStart(now);
   let total = 0;
   for (;;) {
-    const rows = await prisma.syncTombstone.findMany({
+    const rows = await db.syncTombstone.findMany({
       where: { deletedAt: { lt: cutoff } },
       select: { id: true },
       orderBy: { id: 'asc' },
       take: batch,
     });
     if (rows.length === 0) break;
-    const { count } = await prisma.syncTombstone.deleteMany({
+    const { count } = await db.syncTombstone.deleteMany({
       where: { id: { in: rows.map((r) => r.id) }, deletedAt: { lt: cutoff } },
     });
     total += count;

@@ -1,5 +1,5 @@
 /**
- * s03-04 moderator notes, through the real endpoint wrapper with Prisma stood in for: non-admins are
+ * s03-04 moderator notes, through the real endpoint wrapper with the database stood in for: non-admins are
  * refused everywhere, only the author edits and only inside 24 hours, an edit keeps the previous
  * text, at most three notes are pinned, deleted notes lose their text, and every change is audited.
  */
@@ -97,8 +97,8 @@ const withAuthor = (n: Note) => ({
     : null,
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: vi.fn(
         async ({

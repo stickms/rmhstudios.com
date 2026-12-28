@@ -7,7 +7,7 @@ import { __liveCallCount, registerCallHandlers } from '../call';
 const mocks = vi.hoisted(() => {
   return {
     requestAutoReply: vi.fn(),
-    prisma: {
+    db: {
       userBlock: {
         findFirst: vi.fn(),
       },
@@ -32,8 +32,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('../../prisma-client', () => ({
-  getPrismaClient: () => mocks.prisma,
+vi.mock('../../db-client', () => ({
+  getDb: () => mocks.db,
 }));
 
 vi.mock('../../call-auto-reply', () => ({
@@ -54,36 +54,36 @@ describe('1:1 call busy claims', () => {
   beforeEach(() => {
     releaseBusy('caller', 'group-call');
     releaseBusy('callee', 'group-call');
-    mocks.prisma.userBlock.findFirst.mockReset();
-    mocks.prisma.notificationPreference.findUnique.mockReset();
-    mocks.prisma.follow.findFirst.mockReset();
-    mocks.prisma.callMute.findFirst.mockReset().mockResolvedValue(null);
+    mocks.db.userBlock.findFirst.mockReset();
+    mocks.db.notificationPreference.findUnique.mockReset();
+    mocks.db.follow.findFirst.mockReset();
+    mocks.db.callMute.findFirst.mockReset().mockResolvedValue(null);
     mocks.requestAutoReply.mockReset();
-    mocks.prisma.call.create.mockReset();
-    mocks.prisma.call.update.mockReset();
-    mocks.prisma.user.findUnique.mockReset();
+    mocks.db.call.create.mockReset();
+    mocks.db.call.update.mockReset();
+    mocks.db.user.findUnique.mockReset();
   });
 
   it('cancels and rejects when the callee is claimed by a group call while the call row is created', async () => {
     // The callee busy check runs after the permission lookup (so a barred caller
     // cannot probe it); the window left for a race is the row insert.
-    mocks.prisma.userBlock.findFirst.mockResolvedValue(null);
-    mocks.prisma.notificationPreference.findUnique.mockResolvedValue({
+    mocks.db.userBlock.findFirst.mockResolvedValue(null);
+    mocks.db.notificationPreference.findUnique.mockResolvedValue({
       callPrivacy: 'everyone',
     });
-    mocks.prisma.follow.findFirst.mockResolvedValue(null);
+    mocks.db.follow.findFirst.mockResolvedValue(null);
     let createStarted!: () => void;
     const started = new Promise<void>((resolve) => {
       createStarted = resolve;
     });
     let resolveCreate!: (value: { id: string }) => void;
-    mocks.prisma.call.create.mockImplementation(() => {
+    mocks.db.call.create.mockImplementation(() => {
       createStarted();
       return new Promise<{ id: string }>((resolve) => {
         resolveCreate = resolve;
       });
     });
-    mocks.prisma.call.update.mockResolvedValue({});
+    mocks.db.call.update.mockResolvedValue({});
 
     const handlers = new Map<string, (payload: unknown) => Promise<void> | void>();
     const emitted: Array<{
@@ -136,7 +136,7 @@ describe('1:1 call busy claims', () => {
         reason: 'busy',
       },
     });
-    expect(mocks.prisma.call.update).toHaveBeenCalledWith(
+    expect(mocks.db.call.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           status: 'CANCELLED',
@@ -154,20 +154,20 @@ describe('1:1 call busy claims', () => {
 
   it('does not ring the callee when the caller disconnected during the invite awaits', async () => {
     let resolvePermission!: (value: null) => void;
-    mocks.prisma.userBlock.findFirst.mockImplementation(
+    mocks.db.userBlock.findFirst.mockImplementation(
       () =>
         new Promise<null>((resolve) => {
           resolvePermission = resolve;
         }),
     );
-    mocks.prisma.notificationPreference.findUnique.mockResolvedValue({
+    mocks.db.notificationPreference.findUnique.mockResolvedValue({
       callPrivacy: 'everyone',
     });
-    mocks.prisma.follow.findFirst.mockResolvedValue(null);
-    mocks.prisma.call.create.mockResolvedValue({
+    mocks.db.follow.findFirst.mockResolvedValue(null);
+    mocks.db.call.create.mockResolvedValue({
       id: 'dead-call',
     });
-    mocks.prisma.call.update.mockResolvedValue({});
+    mocks.db.call.update.mockResolvedValue({});
 
     const handlers = new Map<string, (payload: unknown) => Promise<void> | void>();
     const roomEmits: string[] = [];
@@ -212,7 +212,7 @@ describe('1:1 call busy claims', () => {
     expect(__liveCallCount()).toBe(0);
     expect(getBusy('caller')).toBeNull();
     expect(getBusy('callee')).toBeNull();
-    expect(mocks.prisma.call.update).toHaveBeenCalledWith(
+    expect(mocks.db.call.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           status: 'CANCELLED',
@@ -222,15 +222,15 @@ describe('1:1 call busy claims', () => {
   });
 
   it('refuses a caller the callee has muted, as a privacy refusal, before anything rings', async () => {
-    mocks.prisma.userBlock.findFirst.mockResolvedValue(null);
+    mocks.db.userBlock.findFirst.mockResolvedValue(null);
     // `everyone` and a mutual follow: only the mute can be what stops this call.
-    mocks.prisma.notificationPreference.findUnique.mockResolvedValue({
+    mocks.db.notificationPreference.findUnique.mockResolvedValue({
       callPrivacy: 'everyone',
     });
-    mocks.prisma.follow.findFirst.mockResolvedValue({
+    mocks.db.follow.findFirst.mockResolvedValue({
       followerId: 'x',
     });
-    mocks.prisma.callMute.findFirst.mockResolvedValue({
+    mocks.db.callMute.findFirst.mockResolvedValue({
       id: 'mute-1',
     });
 
@@ -279,9 +279,9 @@ describe('1:1 call busy claims', () => {
         },
       },
     ]);
-    expect(mocks.prisma.call.create).not.toHaveBeenCalled();
+    expect(mocks.db.call.create).not.toHaveBeenCalled();
     // The lookup is scoped to THIS callee muting THIS caller, and to unexpired rows.
-    expect(mocks.prisma.callMute.findFirst).toHaveBeenCalledWith(
+    expect(mocks.db.callMute.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           userId: 'callee',
@@ -299,10 +299,10 @@ describe('automatic replies from the hub', () => {
   // Own resets: a mock left resolved by an earlier describe (the mute test leaves
   // `callMute` returning a row) would make every caller here look muted.
   beforeEach(() => {
-    for (const group of Object.values(mocks.prisma)) {
+    for (const group of Object.values(mocks.db)) {
       for (const fn of Object.values(group)) (fn as ReturnType<typeof vi.fn>).mockReset();
     }
-    mocks.prisma.callMute.findFirst.mockResolvedValue(null);
+    mocks.db.callMute.findFirst.mockResolvedValue(null);
     mocks.requestAutoReply.mockReset();
     releaseBusy('caller', 'group-call');
     releaseBusy('callee', 'group-call');
@@ -353,12 +353,12 @@ describe('automatic replies from the hub', () => {
   }
 
   function permit(prefs: Record<string, unknown> = {}) {
-    mocks.prisma.userBlock.findFirst.mockResolvedValue(null);
-    mocks.prisma.notificationPreference.findUnique.mockResolvedValue({
+    mocks.db.userBlock.findFirst.mockResolvedValue(null);
+    mocks.db.notificationPreference.findUnique.mockResolvedValue({
       callPrivacy: 'everyone',
       ...prefs,
     });
-    mocks.prisma.follow.findFirst.mockResolvedValue(null);
+    mocks.db.follow.findFirst.mockResolvedValue(null);
   }
 
   it('asks for a "busy" reply when the callee is on another call', async () => {
@@ -384,30 +384,27 @@ describe('automatic replies from the hub', () => {
   });
 
   it.each([
-    ['blocked', () => mocks.prisma.userBlock.findFirst.mockResolvedValue({ blockerId: 'callee' })],
-    ['privacy', () => mocks.prisma.notificationPreference.findUnique.mockResolvedValue({ callPrivacy: 'nobody' })],
-  ] as const)(
-    'never tells a %s caller whether the callee is in a call',
-    async (reason, bar) => {
-      permit();
-      bar();
-      expect(claimBusy('callee', 'gcall', 'group-call')).toBe(true);
-      const { invite, emitted } = harness();
-      await invite({
-        calleeId: 'callee',
-      });
-      expect(emitted).toEqual([
-        {
-          event: CALL_S2C.REJECTED,
-          payload: {
-            reason,
-          },
+    ['blocked', () => mocks.db.userBlock.findFirst.mockResolvedValue({ blockerId: 'callee' })],
+    ['privacy', () => mocks.db.notificationPreference.findUnique.mockResolvedValue({ callPrivacy: 'nobody' })],
+  ] as const)('never tells a %s caller whether the callee is in a call', async (reason, bar) => {
+    permit();
+    bar();
+    expect(claimBusy('callee', 'gcall', 'group-call')).toBe(true);
+    const { invite, emitted } = harness();
+    await invite({
+      calleeId: 'callee',
+    });
+    expect(emitted).toEqual([
+      {
+        event: CALL_S2C.REJECTED,
+        payload: {
+          reason,
         },
-      ]);
-      expect(mocks.requestAutoReply).not.toHaveBeenCalled();
-      releaseBusy('callee', 'group-call');
-    },
-  );
+      },
+    ]);
+    expect(mocks.requestAutoReply).not.toHaveBeenCalled();
+    releaseBusy('callee', 'group-call');
+  });
 
   it('asks for nothing when it is the CALLER who is busy', async () => {
     expect(claimBusy('caller', 'gcall', 'group-call')).toBe(true);
@@ -441,7 +438,7 @@ describe('automatic replies from the hub', () => {
         },
       },
     ]);
-    expect(mocks.prisma.call.create).not.toHaveBeenCalled();
+    expect(mocks.db.call.create).not.toHaveBeenCalled();
     expect(mocks.requestAutoReply).toHaveBeenCalledWith({
       callerId: 'caller',
       calleeId: 'callee',
@@ -454,7 +451,7 @@ describe('automatic replies from the hub', () => {
     permit({
       callAnswerMode: 'reply_only',
     });
-    mocks.prisma.userBlock.findFirst.mockResolvedValue({
+    mocks.db.userBlock.findFirst.mockResolvedValue({
       blockerId: 'callee',
     });
     const { invite, emitted } = harness();
@@ -497,11 +494,11 @@ describe('automatic replies from the hub', () => {
       permit({
         callAnswerMode: 'ring_reply',
       });
-      mocks.prisma.call.create.mockResolvedValue({
+      mocks.db.call.create.mockResolvedValue({
         id: 'ringing-call',
       });
-      mocks.prisma.call.update.mockResolvedValue({});
-      mocks.prisma.user.findUnique.mockResolvedValue({
+      mocks.db.call.update.mockResolvedValue({});
+      mocks.db.user.findUnique.mockResolvedValue({
         id: 'caller',
         name: 'Caller',
         image: null,

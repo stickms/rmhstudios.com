@@ -13,8 +13,8 @@ const h = vi.hoisted(() => ({
   results: [] as number[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
       h.calls.push({ sql: strings.join('?'), values });
       return h.results.shift() ?? 0;

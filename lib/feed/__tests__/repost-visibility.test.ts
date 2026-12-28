@@ -44,8 +44,8 @@ vi.mock('@/lib/moderation.server', () => ({
   getHiddenAuthorIds: async () => h.hidden,
   getBlockedAuthorIds: async () => h.hidden,
 }));
-vi.mock('@/lib/prisma.server', () => {
-  const prisma: Record<string, unknown> = {
+vi.mock('@/lib/db.server', () => {
+  const db: Record<string, unknown> = {
     closeFriend: {
       findMany: async () => [],
     },
@@ -81,7 +81,7 @@ vi.mock('@/lib/prisma.server', () => {
     ],
   };
   return {
-    prisma,
+    db,
   };
 });
 

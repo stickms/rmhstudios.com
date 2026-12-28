@@ -59,7 +59,7 @@
 
 import { randomBytes } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
-import { getPrismaClient } from '../prisma-client';
+import { getDb } from '../db-client';
 import { logger } from '../logger';
 import { checkRateLimit } from '../rate-limit';
 import { claimBusy, getBusy, releaseBusy } from '../busy-registry';
@@ -152,7 +152,7 @@ interface LiveParticipant {
  * One live room. Ephemeral by design, exactly like `LiveCall` in `call.ts` — a
  * hub restart drops the rooms and the peers find out through ICE rather than
  * through us. The DB rows left behind are swept by the janitor query the
- * `[status, createdAt]` index in `prisma/schema/` exists for.
+ * `[status, createdAt]` index in `lib/db/schema` exists for.
  */
 interface LiveGroupCall {
   id: string;
@@ -286,9 +286,9 @@ function noteRang(from: string, to: string, now = Date.now()): void {
  * in the meantime is live, not orphaned.
  */
 export async function reconcileOrphanedGroupCalls(before: Date): Promise<void> {
-  const prisma = getPrismaClient();
+  const db = getDb();
   const now = new Date();
-  const orphaned = await prisma.groupCall.findMany({
+  const orphaned = await db.groupCall.findMany({
     where: {
       endedAt: null,
       status: {
@@ -332,7 +332,7 @@ export async function reconcileOrphanedGroupCalls(before: Date): Promise<void> {
   });
   if (orphaned.length === 0) return;
 
-  await prisma.$transaction(
+  await db.$transaction(
     async (tx) => {
       for (const call of orphaned) {
         for (const participant of call.participants) {
@@ -403,7 +403,7 @@ export async function reconcileOrphanedGroupCalls(before: Date): Promise<void> {
         });
       }
       // One update per joined participant (each has its own duration), so a
-      // large backlog needs more than Prisma's 5 s interactive default.
+      // large backlog needs more than the query layer's 5 s interactive default.
     },
     {
       timeout: 30_000,
@@ -614,12 +614,12 @@ function pushActive(io: Server, call: LiveGroupCall, live: boolean): void {
 /* Persistence — fire-and-forget, never awaited in a signalling path           */
 /* -------------------------------------------------------------------------- */
 
-type HubPrisma = ReturnType<typeof getPrismaClient>;
+type HubDb = ReturnType<typeof getDb>;
 
-function persist(call: LiveGroupCall, op: string, run: (prisma: HubPrisma) => Promise<unknown>): void {
+function persist(call: LiveGroupCall, op: string, run: (db: HubDb) => Promise<unknown>): void {
   call.persistChain = call.persistChain.then(
     () =>
-      run(getPrismaClient()).then(
+      run(getDb()).then(
         () => undefined,
         (err: unknown) => {
           logger.warn({
@@ -641,8 +641,8 @@ function persist(call: LiveGroupCall, op: string, run: (prisma: HubPrisma) => Pr
  * HTTP) can never reopen it.
  */
 function persistAdoptedPeak(call: LiveGroupCall, op: string): void {
-  persist(call, op, (prisma) =>
-    prisma.groupCall.updateMany({
+  persist(call, op, (db) =>
+    db.groupCall.updateMany({
       where: {
         id: call.id,
         peakParticipants: {
@@ -658,8 +658,8 @@ function persistAdoptedPeak(call: LiveGroupCall, op: string): void {
 
 function persistRoomCreated(call: LiveGroupCall): void {
   if (call.adopted) return persistAdoptedPeak(call, 'create');
-  persist(call, 'create', (prisma) =>
-    prisma.groupCall.create({
+  persist(call, 'create', (db) =>
+    db.groupCall.create({
       data: {
         id: call.id,
         hostId: call.hostId,
@@ -680,8 +680,8 @@ function persistRoomCreated(call: LiveGroupCall): void {
 
 function persistRoomProgress(call: LiveGroupCall): void {
   if (call.adopted) return persistAdoptedPeak(call, 'progress');
-  persist(call, 'progress', (prisma) =>
-    prisma.groupCall.update({
+  persist(call, 'progress', (db) =>
+    db.groupCall.update({
       where: {
         id: call.id,
       },
@@ -697,8 +697,8 @@ function persistRoomEnded(call: LiveGroupCall, reason: GroupCallEndReason, at: n
   // The room (a Space) carries on with its text when its voice ends; only its
   // host ends it (`space:end`, which also closes this voice room).
   if (call.adopted) return persistAdoptedPeak(call, 'end');
-  persist(call, 'end', (prisma) =>
-    prisma.groupCall.update({
+  persist(call, 'end', (db) =>
+    db.groupCall.update({
       where: {
         id: call.id,
       },
@@ -755,8 +755,8 @@ function persistParticipant(
     leftAt: args.left ? new Date(args.at) : null,
     durationSec,
   };
-  persist(call, 'participant', (prisma) =>
-    prisma.groupCallParticipant.upsert({
+  persist(call, 'participant', (db) =>
+    db.groupCallParticipant.upsert({
       where: {
         callId_userId: {
           callId: call.id,
@@ -784,8 +784,8 @@ function persistParticipant(
  * {@link MAX_GROUP_CALL_PARTICIPANTS} still applies to the voice.
  */
 async function isProfileRoomGuest(roomId: string, userId: string): Promise<boolean> {
-  const prisma = getPrismaClient();
-  const room = await prisma.groupCall
+  const db = getDb();
+  const room = await db.groupCall
     .findFirst({
       where: {
         id: roomId,
@@ -803,7 +803,7 @@ async function isProfileRoomGuest(roomId: string, userId: string): Promise<boole
     .catch(() => null);
   if (!room) return false;
   if (room.hostId === userId) return true;
-  const block = await prisma.userBlock
+  const block = await db.userBlock
     .findFirst({
       where: {
         OR: [
@@ -834,7 +834,7 @@ async function isProfileRoomGuest(roomId: string, userId: string): Promise<boole
 async function adoptableRoom(origin: OpenRoomOrigin, originId: string): Promise<string | null> {
   if (origin === 'profile') return originId;
   if (origin !== 'community') return null;
-  const room = await getPrismaClient()
+  const room = await getDb()
     .groupCall.findFirst({
       where: {
         communityId: originId,
@@ -876,7 +876,7 @@ export function closeAdoptedRoom(io: Server, roomId: string): void {
  * does not happen because a `SELECT` failed.
  */
 async function loadPeer(userId: string, fallbackName: string, fallbackImage: string | null): Promise<CallPeer> {
-  const row = await getPrismaClient()
+  const row = await getDb()
     .user.findUnique({
       where: {
         id: userId,
@@ -905,7 +905,7 @@ async function loadPeer(userId: string, fallbackName: string, fallbackImage: str
  */
 async function hasBlockWithAny(userId: string, others: readonly string[]): Promise<boolean> {
   if (others.length === 0) return false;
-  const row = await getPrismaClient()
+  const row = await getDb()
     .userBlock.findFirst({
       where: {
         OR: [
@@ -975,7 +975,7 @@ async function screenInvitees(
       refusals,
     };
 
-  const prisma = getPrismaClient();
+  const db = getDb();
   let blocks: Array<{
     blockerId: string;
     blockedId: string;
@@ -1014,7 +1014,7 @@ async function screenInvitees(
       isAdmin: boolean;
     } | null;
     [blocks, pairBlocks, prefs, follows, followedBy, users, inviter, mutes] = await Promise.all([
-      prisma.userBlock.findMany({
+      db.userBlock.findMany({
         // Either direction bars the ring.
         where: {
           OR: [
@@ -1037,7 +1037,7 @@ async function screenInvitees(
           blockedId: true,
         },
       }),
-      prisma.userBlock.findMany({
+      db.userBlock.findMany({
         where: {
           OR: [
             {
@@ -1063,7 +1063,7 @@ async function screenInvitees(
           blockedId: true,
         },
       }),
-      prisma.notificationPreference.findMany({
+      db.notificationPreference.findMany({
         where: {
           userId: {
             in: inviteeIds,
@@ -1075,7 +1075,7 @@ async function screenInvitees(
           callAnswerMode: true,
         },
       }),
-      prisma.follow.findMany({
+      db.follow.findMany({
         where: {
           followerId: {
             in: inviteeIds,
@@ -1087,7 +1087,7 @@ async function screenInvitees(
         },
       }),
       // The reverse half, for `mutuals`: which invitees does the inviter follow?
-      prisma.follow.findMany({
+      db.follow.findMany({
         where: {
           followerId: inviterId,
           followingId: {
@@ -1098,7 +1098,7 @@ async function screenInvitees(
           followingId: true,
         },
       }),
-      prisma.user.findMany({
+      db.user.findMany({
         where: {
           id: {
             in: inviteeIds,
@@ -1106,7 +1106,7 @@ async function screenInvitees(
         },
         select: userChipSelect,
       }),
-      prisma.user.findUnique({
+      db.user.findUnique({
         where: {
           id: inviterId,
         },
@@ -1115,7 +1115,7 @@ async function screenInvitees(
         },
       }),
       // Invitees who have muted the inviter, and not yet let it lapse.
-      prisma.callMute.findMany({
+      db.callMute.findMany({
         where: {
           userId: {
             in: inviteeIds,
@@ -1277,7 +1277,7 @@ function strongestReason(reasons: readonly GroupCallRejectReason[]): GroupCallRe
 async function isOriginMember(origin: OpenRoomOrigin, originId: string, userId: string): Promise<boolean> {
   if (origin === 'party') return isPartyMember(originId, userId);
   if (origin === 'profile') return isProfileRoomGuest(originId, userId);
-  const row = await getPrismaClient()
+  const row = await getDb()
     .communityMember.findUnique({
       where: {
         communityId_userId: {
@@ -1869,7 +1869,7 @@ export function registerGroupCallHandlers(io: Server, socket: Socket): void {
       // The DM thread the call is attached to is echoed on every invitee's card
       // and stored on the room, so it has to be one the host is actually in.
       const thread = conversationId
-        ? await getPrismaClient()
+        ? await getDb()
             .chat.findFirst({
               where: {
                 id: conversationId,
@@ -2475,7 +2475,7 @@ const COMMUNITY_PRESENCE_PREFIX = 'gcall:origin:community:';
 async function communityMembersAmong(communityId: string, userIds: readonly string[]): Promise<Set<string> | null> {
   if (userIds.length === 0) return new Set();
   try {
-    const rows = await getPrismaClient().communityMember.findMany({
+    const rows = await getDb().communityMember.findMany({
       where: {
         communityId,
         userId: {

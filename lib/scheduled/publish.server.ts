@@ -12,8 +12,8 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import type { ScheduledPost } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { awardXp } from '@/lib/xp/engine.server';
 import { progressQuests } from '@/lib/quests/engine.server';
 import { grantAchievement, progressAchievement } from '@/lib/achievements/engine.server';
@@ -24,6 +24,8 @@ import { evaluateScheduledGate, type ScheduledGateOutcome } from '@/lib/schedule
 import { enqueuePostAlert } from '@/lib/communities/post-alerts.server';
 import { normalizeGifAlt } from '@/lib/feed/gif-alt';
 import { normalizeExplanation, quizAnswerOptionId } from '@/lib/feed/quiz-poll';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 interface PollPayload {
   question: string;
@@ -47,7 +49,7 @@ async function notifyOnce(
   entityType: 'scheduled-alt-required' | 'scheduled-refused',
   tail: string,
 ): Promise<void> {
-  const already = await prisma.notification.findFirst({
+  const already = await db.notification.findFirst({
     where: {
       userId: sp.userId,
       type: 'SYSTEM',
@@ -59,7 +61,7 @@ async function notifyOnce(
   });
   if (already) return;
   const community = sp.communityId
-    ? await prisma.community.findUnique({
+    ? await db.community.findUnique({
         where: { id: sp.communityId },
         select: { name: true, slug: true },
       })
@@ -89,7 +91,7 @@ async function notifyRefusal(sp: ScheduledPost, gate: Extract<ScheduledGateOutco
 /** A held scheduled post counts as published: the author hears once, and it is never attempted again. */
 async function notifyHeld(sp: ScheduledPost): Promise<void> {
   const community = sp.communityId
-    ? await prisma.community.findUnique({ where: { id: sp.communityId }, select: { name: true, slug: true } })
+    ? await db.community.findUnique({ where: { id: sp.communityId }, select: { name: true, slug: true } })
     : null;
   await createNotification({
     userId: sp.userId,
@@ -112,7 +114,7 @@ export const DUE_REFUSAL_BACKOFF_MS = 15 * 60_000;
 export async function withoutRecentlyRefused(rows: ScheduledPost[], now: Date = new Date()): Promise<ScheduledPost[]> {
   const candidates = rows.filter((r) => r.communityId);
   if (candidates.length === 0) return rows;
-  const notices = await prisma.notification.findMany({
+  const notices = await db.notification.findMany({
     where: {
       type: 'SYSTEM',
       entityType: { in: ['scheduled-refused', 'scheduled-alt-required'] },
@@ -136,7 +138,7 @@ export async function publishScheduledPost(sp: ScheduledPost): Promise<string | 
 
   // s09-14: while the author's deletion is scheduled the draft is held, not published (the account is paused; a
   // sign-in that cancels the deletion leaves it a draft for the member to look at).
-  const author = await prisma.user.findUnique({ where: { id: sp.userId }, select: { deletionScheduledAt: true } });
+  const author = await db.user.findUnique({ where: { id: sp.userId }, select: { deletionScheduledAt: true } });
   if (author?.deletionScheduledAt) return null;
 
   // s14-17: a moderator's timeout on posting holds for what the member queued before it. The draft stays a draft and
@@ -145,7 +147,7 @@ export async function publishScheduledPost(sp: ScheduledPost): Promise<string | 
 
   const poll = (sp.poll as PollPayload | null) ?? null;
 
-  const created = await prisma.$transaction(async (tx) => {
+  const created = await db.$transaction(async (tx) => {
     // Claim the row. The lazy path and the publish job can pick up the same due
     // post at the same moment; whoever takes the lock first publishes, the other
     // sees `publishedId` set once the lock releases and does nothing.
@@ -261,7 +263,7 @@ export async function publishScheduledPost(sp: ScheduledPost): Promise<string | 
 
   if (!created) {
     // Lost the race; the winner's id is on the row.
-    const row = await prisma.scheduledPost.findUnique({
+    const row = await db.scheduledPost.findUnique({
       where: { id: sp.id },
       select: { publishedId: true },
     });
@@ -293,7 +295,7 @@ export async function publishScheduledPost(sp: ScheduledPost): Promise<string | 
   // Z7: tell the author their time capsule has opened (best-effort).
   if (sp.isCapsule) {
     try {
-      const author = await prisma.user.findUnique({
+      const author = await db.user.findUnique({
         where: { id: sp.userId },
         select: { handle: true },
       });
@@ -312,7 +314,7 @@ export async function publishScheduledPost(sp: ScheduledPost): Promise<string | 
 
   // Mirror the compose-path progression/achievements (best-effort).
   try {
-    const count = await prisma.rMHark.count({ where: { userId: sp.userId, deletedAt: null } });
+    const count = await db.rMHark.count({ where: { userId: sp.userId, deletedAt: null } });
     await progressAchievement(sp.userId, 'social.first_post', { setProgress: count });
     await progressAchievement(sp.userId, 'social.posts_10', { setProgress: count });
     await progressAchievement(sp.userId, 'social.posts_100', { setProgress: count });
@@ -334,7 +336,7 @@ export async function publishScheduledPost(sp: ScheduledPost): Promise<string | 
  */
 export async function publishDueForUser(userId: string): Promise<number> {
   try {
-    const due = await prisma.scheduledPost.findMany({
+    const due = await db.scheduledPost.findMany({
       where: {
         userId,
         publishedId: null,

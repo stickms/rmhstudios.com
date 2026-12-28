@@ -15,8 +15,8 @@ const h = vi.hoisted(() => ({
   publish: vi.fn((_channel: string, _data: unknown) => true),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rmhTubeChatMessage: {
       findUnique: vi.fn(
         async ({ where }: { where: { id: string } }) => h.messages.find((m) => m.id === where.id) ?? null,

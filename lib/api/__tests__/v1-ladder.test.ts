@@ -56,7 +56,7 @@ const shapeApp = (a: Row) => {
   return { ...a, job: { ...job, company: { name: job?.companyName } } };
 };
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $executeRaw: vi.fn(async () => 1),
     ladderJob: {
@@ -100,7 +100,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx),
       ladderJob: {
         findUnique: async ({ where }: { where: { id: string } }) => {

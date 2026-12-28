@@ -15,7 +15,7 @@
  *     cookie + `Authorization` + `Accept-Language` attached, while the request's
  *     headers are instrumented. The session must never be read and the only
  *     headers the route may touch are the ones that identify the client for rate
- *     limiting or negotiate transport. (Prisma is stubbed, so a handler may 500
+ *     limiting or negotiate transport. (the database is stubbed, so a handler may 500
  *     partway; the claim is about what it READS, and the static pass covers the
  *     rest of the body.)
  *
@@ -27,7 +27,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const { getSession, stub } = vi.hoisted(() => ({
   getSession: vi.fn(),
-  // `rows` is what every stubbed Prisma call resolves to; the dynamic test runs each
+  // `rows` is what every stubbed database call resolves to; the dynamic test runs each
   // route once with [] and once with a populated row so a body that varies by caller
   // is compared when it has something in it (an empty `[]` is trivially equal).
   stub: {
@@ -43,9 +43,9 @@ vi.mock('@/lib/auth', () => ({
   },
 }));
 
-// A Prisma that answers every call with an empty result. Deep, callable, and
-// thenable-safe: `prisma.a.b.c(...)` -> `[]`, `$transaction(fn)` runs `fn`.
-vi.mock('@/lib/prisma.server', () => {
+// A database that answers every call with an empty result. Deep, callable, and
+// thenable-safe: `db.a.b.c(...)` -> `[]`, `$transaction(fn)` runs `fn`.
+vi.mock('@/lib/db.server', () => {
   const make = (): unknown =>
     new Proxy(function () {}, {
       get: (_t, prop) => {
@@ -56,18 +56,10 @@ vi.mock('@/lib/prisma.server', () => {
       apply: async () => stub.rows,
     });
   return {
-    prisma: make(),
-    prismaRead: make(),
+    db: make(),
+    dbRead: make(),
   };
 });
-vi.mock('@/lib/prisma', () => ({
-  prisma: new Proxy(
-    {},
-    {
-      get: () => () => [],
-    },
-  ),
-}));
 
 import { clearResponseCache } from '@/lib/api/response-cache.server';
 import { triage, type Row } from '../../scripts/api-cache-triage';
@@ -131,13 +123,14 @@ const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
   '/api/handles/history': 'impersonation signal that changes at a rename; low traffic',
   '/api/deadlock/stack':
     "held in the server cache for 60 s under the `deadlock` tag, which an admin's add or remove clears; an HTTP cache would keep a removed member on the page",
-  '/api/deadlock/lookup': 'a search box answer, rate limited per client; nearly every query differs, so a cache would not hit',
+  '/api/deadlock/lookup':
+    'a search box answer, rate limited per client; nearly every query differs, so a cache would not hit',
   '/api/deadlock/players/$accountId':
     "a stack member's report moves with each sync and admin change; another account's is held server-side for 10 minutes, and a second layer would make the two disagree",
   '/api/deadlock/players/$accountId/matches':
     'the same source as the player report (stored for stack members, a 10-minute server-side read for anyone else)',
   '/api/deadlock/matches/$matchId':
-    "a match read live is held server-side for 10 minutes; its stack marks change when an admin adds or removes a member",
+    'a match read live is held server-side for 10 minutes; its stack marks change when an admin adds or removes a member',
 };
 
 describe('public cache declarations are anonymous-invariant (static)', () => {

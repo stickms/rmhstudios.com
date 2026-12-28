@@ -2,7 +2,7 @@ import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import type { RateLimitSpec } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { envCap, takeGlobalAiUnit, type GlobalAiCaps } from '@/lib/ai/global-cap.server';
 import { summarizeThread, isSummarizerConfigured } from '@/lib/ai/summarize.server';
@@ -46,7 +46,7 @@ type SummaryOutcome =
 
 /** Read the thread and ask the model, inside the site-wide allowance. Only a written summary is cached. */
 async function writeSummary(id: string, post: { content: string; user: AuthorShape | null }): Promise<SummaryOutcome> {
-  const comments = await prisma.rMHarkComment.findMany({
+  const comments = await db.rMHarkComment.findMany({
     where: { rmheetId: id, deletedAt: null },
     orderBy: { createdAt: 'asc' },
     take: 80,
@@ -76,7 +76,7 @@ export const route = apiRoute('/api/rmharks/$id/summary', {
     // Authorize the viewer BEFORE reading (or serving cached) content — the
     // summary revealed the substance of PRIVATE/paywalled posts otherwise.
     const viewerId = userId;
-    const post = await prisma.rMHark.findUnique({
+    const post = await db.rMHark.findUnique({
       where: { id },
       select: {
         content: true,

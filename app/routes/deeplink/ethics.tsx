@@ -3,7 +3,7 @@ import { EthicsPage } from '@/components/deeplink/pages/EthicsPage';
 import ethicsCss from '@/components/deeplink/styles/ethics.css?url';
 import refsCss from '@/components/deeplink/styles/refs.css?url';
 import { PAGE_HEADS, deeplinkTitle } from '@/lib/deeplink/site';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/deeplink/ethics';
 
@@ -14,7 +14,6 @@ export const Route = createFileRoute('/deeplink/ethics')({
       title: deeplinkTitle(PAGE_HEADS.ethics.title),
       description: PAGE_HEADS.ethics.description,
       path: PATH,
-      image: ogCardPath('section', 'deeplink'),
     }),
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: refsCss }, { rel: 'stylesheet', href: ethicsCss }],
   }),

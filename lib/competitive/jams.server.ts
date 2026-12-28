@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { ERROR_CODES, type ErrorCode } from '@/lib/errors/codes';
@@ -59,7 +59,7 @@ export async function createJam(
     return { ok: false as const, error: 'Dates must run: start, submissions close, rating close', code: 'JAM_DATES_ORDER' as const };
   }
   if (!themeVoting) {
-    const jam = await prisma.gameJam.create({
+    const jam = await db.gameJam.create({
       data: { ...core, slug: slugify(core.title), createdById: userId },
       select: { slug: true },
     });
@@ -71,7 +71,7 @@ export async function createJam(
   if (!opensAt) {
     return { ok: false as const, error: 'Voting must open before the jam starts', code: 'JAM_VOTE_OPENS_LATE' as const };
   }
-  const jam = await prisma.gameJam.create({
+  const jam = await db.gameJam.create({
     data: {
       ...core,
       // `theme` stays required: the first candidate stands in until the vote resolves at the start.
@@ -101,11 +101,11 @@ export type JamUpdateOutcome =
  * `GameJam` has no `updatedAt`: the phase is computed from the dates read inside the transaction.
  */
 export async function updateJam(adminId: string, slug: string, patch: JamPatch): Promise<JamUpdateOutcome> {
-  const found = await prisma.gameJam.findUnique({ where: { slug }, select: { id: true } });
+  const found = await db.gameJam.findUnique({ where: { slug }, select: { id: true } });
   if (!found) return { ok: false, code: 'NOT_FOUND', status: 404 };
   // Set inside the transaction when the save moved a deadline of a jam that had started (s15-07).
   const moved: { move: JamDeadlineMove | null } = { move: null };
-  const outcome = await prisma.$transaction(async (tx): Promise<JamUpdateOutcome> => {
+  const outcome = await db.$transaction(async (tx): Promise<JamUpdateOutcome> => {
     await lockKey(tx, jamLockKey(found.id));
     // The vote-opening time races with members' marks, which hold the shortlist lock.
     await lockKey(tx, candidatesLockKey(found.id));
@@ -159,9 +159,9 @@ export type JamDeleteOutcome = { ok: true } | { ok: false; code: ErrorCode; stat
  * to `GameJam` is `onDelete: Cascade`). The audit row names the slug and title and is written in the same transaction.
  */
 export async function deleteJam(adminId: string, slug: string, now: Date = new Date()): Promise<JamDeleteOutcome> {
-  const found = await prisma.gameJam.findUnique({ where: { slug }, select: { id: true } });
+  const found = await db.gameJam.findUnique({ where: { slug }, select: { id: true } });
   if (!found) return { ok: false, code: 'NOT_FOUND', status: 404 };
-  return prisma.$transaction(async (tx): Promise<JamDeleteOutcome> => {
+  return db.$transaction(async (tx): Promise<JamDeleteOutcome> => {
     await lockKey(tx, jamLockKey(found.id));
     await lockKey(tx, candidatesLockKey(found.id));
     const jam = await tx.gameJam.findUnique({ where: { id: found.id }, select: { id: true, slug: true, title: true } });
@@ -209,7 +209,7 @@ function summary(j: {
 }
 
 export async function listJams() {
-  const rows = await prisma.gameJam.findMany({
+  const rows = await db.gameJam.findMany({
     orderBy: { startsAt: 'desc' },
     take: 30,
   });
@@ -218,7 +218,7 @@ export async function listJams() {
 }
 
 export async function getJam(slug: string, viewerId: string | null) {
-  const jam = await prisma.gameJam.findUnique({ where: { slug } });
+  const jam = await db.gameJam.findUnique({ where: { slug } });
   if (!jam) return null;
   const phase = jamPhase(jam);
   const base = summary(jam, (await effectiveThemes([jam])).get(jam.id));
@@ -238,7 +238,7 @@ export async function getJam(slug: string, viewerId: string | null) {
   // The entries and the team rows both key on `jam.id`, so they are read together. Accepted teammates are credited on
   // every entry; the viewer also reads their own pending invitation.
   const [entries, teamRows] = await Promise.all([
-    prisma.gameJamEntry.findMany({
+    db.gameJamEntry.findMany({
       where: { jamId: jam.id },
       orderBy: { createdAt: 'asc' },
       take: ENTRY_CAP,
@@ -249,7 +249,7 @@ export async function getJam(slug: string, viewerId: string | null) {
         user: { select: userDisplaySelect },
       },
     }),
-    prisma.gameJamTeamMember.findMany({
+    db.gameJamTeamMember.findMany({
       where: {
         jamId: jam.id,
         OR: [{ status: 'accepted' }, ...(viewerId ? [{ userId: viewerId }] : [])],
@@ -272,7 +272,7 @@ export async function getJam(slug: string, viewerId: string | null) {
   const results = phase === 'done';
   const avgByEntry = new Map<string, { avg: Averages; count: number }>();
   if (results) {
-    const grouped = await prisma.gameJamRating.groupBy({
+    const grouped = await db.gameJamRating.groupBy({
       by: ['entryId'],
       where: { entry: { jamId: jam.id } },
       _sum: { fun: true, creativity: true, theme: true, polish: true },
@@ -282,7 +282,7 @@ export async function getJam(slug: string, viewerId: string | null) {
     const teamPairs = new Set<string>(entries.map((e) => `${e.id}:${e.userId}`));
     for (const r of teamRows) if (r.status === 'accepted') teamPairs.add(`${r.entryId}:${r.userId}`);
     const raterIds = [...new Set([...entries.map((e) => e.userId), ...teamRows.map((r) => r.userId)])];
-    const own = await prisma.gameJamRating.findMany({
+    const own = await db.gameJamRating.findMany({
       where: { entry: { jamId: jam.id }, raterId: { in: raterIds } },
       select: { entryId: true, raterId: true, fun: true, creativity: true, theme: true, polish: true },
     });
@@ -304,7 +304,7 @@ export async function getJam(slug: string, viewerId: string | null) {
   }
 
   const mine = viewerId
-    ? await prisma.gameJamRating.findMany({
+    ? await db.gameJamRating.findMany({
         where: { raterId: viewerId, entry: { jamId: jam.id } },
         select: { entryId: true, fun: true, creativity: true, theme: true, polish: true },
       })
@@ -324,7 +324,7 @@ export async function getJam(slug: string, viewerId: string | null) {
 
   const myBuilds =
     viewerId && canSubmit(phase)
-      ? await prisma.userBuild.findMany({
+      ? await db.userBuild.findMany({
           where: { userId: viewerId, visibility: 'PUBLIC', createdAt: { gte: jam.startsAt } },
           orderBy: { createdAt: 'desc' },
           take: 50,
@@ -374,12 +374,12 @@ export async function getJam(slug: string, viewerId: string | null) {
 const JAM_GONE = Symbol('jam-gone');
 
 export async function submitEntry(slug: string, userId: string, buildId: string) {
-  const jam = await prisma.gameJam.findUnique({ where: { slug } });
+  const jam = await db.gameJam.findUnique({ where: { slug } });
   if (!jam) return { ok: false as const, error: 'Jam not found', status: 404 };
   if (!canSubmit(jamPhase(jam))) {
     return { ok: false as const, error: 'Submissions are not open', status: 409 };
   }
-  const build = await prisma.userBuild.findUnique({
+  const build = await db.userBuild.findUnique({
     where: { id: buildId },
     select: { userId: true, visibility: true, createdAt: true },
   });
@@ -393,7 +393,7 @@ export async function submitEntry(slug: string, userId: string, buildId: string)
     return { ok: false as const, error: 'The build must be made during the jam', status: 400 };
   }
   try {
-    const placed = await prisma.$transaction(async (tx) => {
+    const placed = await db.$transaction(async (tx) => {
       // The jam's lock first (an admin's delete takes it too), then the member's; the jam must still exist.
       await lockKey(tx, jamLockKey(jam.id));
       if (!(await tx.gameJam.findUnique({ where: { id: jam.id }, select: { id: true } }))) return JAM_GONE;
@@ -436,7 +436,7 @@ export async function rateEntry(
   scores: Record<JamCategory, number>,
   extras: { feedback?: string | null | undefined; anonymous?: boolean | undefined } = {},
 ) {
-  const entry = await prisma.gameJamEntry.findUnique({
+  const entry = await db.gameJamEntry.findUnique({
     where: { id: entryId },
     select: {
       userId: true,
@@ -462,7 +462,7 @@ export async function rateEntry(
   >;
   // The same lock an accept takes, so a teammate cannot rate between "not on the team" and "on the team".
   let feedbackOutcome = 'unchanged' as FeedbackSaveOutcome;
-  const teammate = await prisma.$transaction(async (tx) => {
+  const teammate = await db.$transaction(async (tx) => {
     await lockKey(tx, memberLockName(entry.jamId, raterId));
     const row = await tx.gameJamTeamMember.findUnique({
       where: { entryId_userId: { entryId, userId: raterId } },

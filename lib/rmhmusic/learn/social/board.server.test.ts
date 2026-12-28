@@ -106,7 +106,7 @@ const h = vi.hoisted(() => {
     cache,
     blocked,
     findMany: vi.fn(),
-    prisma: {
+    db: {
       musicSprintDaily: {
         findMany: vi.fn(
           async ({
@@ -251,8 +251,8 @@ const h = vi.hoisted(() => {
     ),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 vi.mock('@/lib/cached.server', () => ({
   cached: h.cached,
@@ -341,7 +341,7 @@ beforeEach(() => {
   h.cache.clear();
   h.blocked.fail = false;
   h.blocked.pairs = [];
-  h.prisma.musicSprintDaily.findMany.mockClear();
+  h.db.musicSprintDaily.findMany.mockClear();
   n = 0;
 });
 
@@ -470,7 +470,7 @@ describe('the Everyone board', () => {
     });
     await loadBoard('a', DATE, 'everyone', NOW);
     await loadBoard('a', DATE, 'everyone', NOW);
-    expect(h.prisma.musicSprintDaily.findMany).toHaveBeenCalledTimes(1);
+    expect(h.db.musicSprintDaily.findMany).toHaveBeenCalledTimes(1);
     await setMusicSocial(
       'me',
       {

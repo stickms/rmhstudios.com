@@ -24,7 +24,7 @@ const h = vi.hoisted(() => {
       calls.push([label, args]);
       return result ? result(args) : null;
     });
-  const prismaMock = {
+  const dbMock = {
     song: {
       findUnique: stub('song.findUnique', () => ({
         id: 'song-1',
@@ -55,11 +55,11 @@ const h = vi.hoisted(() => {
       return Promise.all(operations);
     }),
   };
-  return { calls, state, prismaMock, getSession: vi.fn() };
+  return { calls, state, dbMock, getSession: vi.fn() };
 });
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: (...a: unknown[]) => h.getSession(...a) } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: h.dbMock }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('@/lib/quests/engine.server', () => ({ recordGamePlay: async () => {} }));
 vi.mock('@/lib/game/results.server', () => ({ reportGameResult: async () => {} }));

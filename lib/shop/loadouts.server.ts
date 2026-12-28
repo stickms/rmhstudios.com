@@ -10,7 +10,7 @@
  * market sale and re-purchase of the same item, and a preset whose item is no
  * longer owned degrades to "apply the rest" instead of failing.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getShopItem } from '@/lib/shop/catalog';
 import { invalidateUserDisplay } from '@/lib/user-display.server';
 import { LOADOUT_MAX_PRESETS, type LoadoutView } from '@/lib/shop/loadouts';
@@ -24,12 +24,12 @@ export class LoadoutError extends Error {
 
 export async function listLoadouts(userId: string): Promise<LoadoutView[]> {
   const [presets, inventory] = await Promise.all([
-    prisma.loadoutPreset.findMany({
+    db.loadoutPreset.findMany({
       where: { userId },
       orderBy: { createdAt: 'asc' },
       take: LOADOUT_MAX_PRESETS,
     }),
-    prisma.userInventory.findMany({
+    db.userInventory.findMany({
       where: { userId },
       select: { itemId: true, equipped: true },
     }),
@@ -59,7 +59,7 @@ export async function listLoadouts(userId: string): Promise<LoadoutView[]> {
 
 /** Save what the member is wearing right now under `name` (replacing a same-named preset). */
 export async function saveCurrentLoadout(userId: string, name: string): Promise<string> {
-  const equipped = await prisma.userInventory.findMany({
+  const equipped = await db.userInventory.findMany({
     where: { userId, equipped: true },
     select: { itemId: true },
     take: 16,
@@ -67,18 +67,18 @@ export async function saveCurrentLoadout(userId: string, name: string): Promise<
   if (equipped.length === 0) throw new LoadoutError('NOTHING_EQUIPPED');
   const itemIds = equipped.map((e) => e.itemId);
 
-  const existing = await prisma.loadoutPreset.findUnique({
+  const existing = await db.loadoutPreset.findUnique({
     where: { userId_name: { userId, name } },
     select: { id: true },
   });
   if (existing) {
-    await prisma.loadoutPreset.update({ where: { id: existing.id }, data: { itemIds } });
+    await db.loadoutPreset.update({ where: { id: existing.id }, data: { itemIds } });
     return existing.id;
   }
-  const count = await prisma.loadoutPreset.count({ where: { userId } });
+  const count = await db.loadoutPreset.count({ where: { userId } });
   if (count >= LOADOUT_MAX_PRESETS) throw new LoadoutError('TOO_MANY');
   try {
-    const row = await prisma.loadoutPreset.create({
+    const row = await db.loadoutPreset.create({
       data: { userId, name, itemIds },
       select: { id: true },
     });
@@ -86,7 +86,7 @@ export async function saveCurrentLoadout(userId: string, name: string): Promise<
   } catch (err) {
     // Two taps on Save: the second loses the unique race — treat it as an update.
     if ((err as { code?: string })?.code === 'P2002') {
-      const row = await prisma.loadoutPreset.update({
+      const row = await db.loadoutPreset.update({
         where: { userId_name: { userId, name } },
         data: { itemIds },
         select: { id: true },
@@ -98,7 +98,7 @@ export async function saveCurrentLoadout(userId: string, name: string): Promise<
 }
 
 export async function deleteLoadout(userId: string, id: string): Promise<void> {
-  const res = await prisma.loadoutPreset.deleteMany({ where: { id, userId } });
+  const res = await db.loadoutPreset.deleteMany({ where: { id, userId } });
   if (res.count === 0) throw new LoadoutError('NOT_FOUND');
 }
 
@@ -107,13 +107,13 @@ export async function applyLoadout(
   userId: string,
   id: string,
 ): Promise<{ equipped: number; skipped: number }> {
-  const preset = await prisma.loadoutPreset.findFirst({
+  const preset = await db.loadoutPreset.findFirst({
     where: { id, userId },
     select: { itemIds: true },
   });
   if (!preset) throw new LoadoutError('NOT_FOUND');
 
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     const owned = await tx.userInventory.findMany({
       where: { userId, itemId: { in: preset.itemIds } },
       select: { itemId: true },

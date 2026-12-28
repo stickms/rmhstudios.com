@@ -21,10 +21,10 @@ export interface SourceRunStats {
 }
 
 /**
- * Structural type covering only the Prisma model methods used by processSource.
- * Tests inject an in-memory fake rather than mocking the prisma package.
+ * Structural type covering only the database model methods used by processSource.
+ * Tests inject an in-memory fake rather than mocking the db package.
  */
-export interface PrismaLike {
+export interface DbLike {
   ladderJob: {
     findUnique(args: {
       where: {
@@ -112,7 +112,7 @@ const ZERO_STATS: SourceRunStats = {
 
 export async function processSource(
   deps: {
-    prisma: PrismaLike;
+    db: DbLike;
     fetchImpl?: typeof fetch;
     /** Injected for determinism in tests; defaults to new Date(). */
     now?: Date;
@@ -172,7 +172,7 @@ export async function processSource(
     // failure (increment). Conflating them wrongly flagged healthy firms silent.
     if (stats.discovered === 0) {
       if (fetchSucceeded) {
-        await deps.prisma.ladderSource.update({
+        await deps.db.ladderSource.update({
           where: {
             id: source.id,
           },
@@ -188,7 +188,7 @@ export async function processSource(
           ...stats,
         };
       }
-      await deps.prisma.ladderSource.update({
+      await deps.db.ladderSource.update({
         where: {
           id: source.id,
         },
@@ -234,7 +234,7 @@ export async function processSource(
         if (!f.externalId) {
           throw new Error(`Adapter ${source.platform} returned a job without an external ID`);
         }
-        const existing = await deps.prisma.ladderJob.findUnique({
+        const existing = await deps.db.ladderJob.findUnique({
           where: {
             sourceId_externalId: {
               sourceId: source.id,
@@ -244,7 +244,7 @@ export async function processSource(
         });
         const isNew = existing === null;
         const possibleDuplicate = isNew
-          ? await deps.prisma.ladderJob.findFirst({
+          ? await deps.db.ladderJob.findFirst({
               where: {
                 ...catalogJobWhere(),
                 dedupeHash: assessment.dedupeHash,
@@ -267,7 +267,7 @@ export async function processSource(
         }
 
         // 4d. Upsert the job row.
-        const upserted = await deps.prisma.ladderJob.upsert({
+        const upserted = await deps.db.ladderJob.upsert({
           where: {
             sourceId_externalId: {
               sourceId: source.id,
@@ -368,7 +368,7 @@ export async function processSource(
           },
         });
 
-        // Detect created vs updated from the pre-read result (real-Prisma-safe; avoids discoveredAt===now heuristic).
+        // Detect created vs updated from the pre-read result (real-database-safe; avoids discoveredAt===now heuristic).
         if (isNew) {
           stats.created++;
         } else {
@@ -377,7 +377,7 @@ export async function processSource(
         if (isVerified) stats.verified++;
 
         if (possibleDuplicate) {
-          const existingTask = await deps.prisma.ladderReviewTask.findFirst({
+          const existingTask = await deps.db.ladderReviewTask.findFirst({
             where: {
               jobId: upserted.id,
               reason: 'possible_duplicate',
@@ -385,7 +385,7 @@ export async function processSource(
             },
           });
           if (!existingTask) {
-            await deps.prisma.ladderReviewTask.create({
+            await deps.db.ladderReviewTask.create({
               data: {
                 jobId: upserted.id,
                 sourceId: source.id,
@@ -398,7 +398,7 @@ export async function processSource(
         }
 
         // 4e. Record verification row.
-        await deps.prisma.ladderVerification.create({
+        await deps.db.ladderVerification.create({
           data: {
             jobId: upserted.id,
             status: f.verificationStatus,
@@ -409,7 +409,7 @@ export async function processSource(
 
         // 4f. Create review tasks — one open task per reason, no duplicates.
         for (const reason of assessment.reviewReasons) {
-          const existingTask = await deps.prisma.ladderReviewTask.findFirst({
+          const existingTask = await deps.db.ladderReviewTask.findFirst({
             where: {
               jobId: upserted.id,
               reason,
@@ -417,7 +417,7 @@ export async function processSource(
             },
           });
           if (!existingTask) {
-            await deps.prisma.ladderReviewTask.create({
+            await deps.db.ladderReviewTask.create({
               data: {
                 jobId: upserted.id,
                 sourceId: source.id,
@@ -438,7 +438,7 @@ export async function processSource(
 
     if (stats.created + stats.updated === 0 && stats.recordErrors.length > 0) {
       const message = `all ${stats.discovered} discovered records failed processing`;
-      await deps.prisma.ladderSource.update({
+      await deps.db.ladderSource.update({
         where: {
           id: source.id,
         },
@@ -459,7 +459,7 @@ export async function processSource(
     }
 
     // 5. Mark the source as successfully processed.
-    await deps.prisma.ladderSource.update({
+    await deps.db.ladderSource.update({
       where: {
         id: source.id,
       },
@@ -476,7 +476,7 @@ export async function processSource(
   } catch (err) {
     // Per-source try/catch: any throw returns partial stats + errored flag. Never rethrows.
     try {
-      await deps.prisma.ladderSource.update({
+      await deps.db.ladderSource.update({
         where: {
           id: source.id,
         },

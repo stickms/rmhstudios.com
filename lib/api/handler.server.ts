@@ -659,7 +659,7 @@ export const DEFAULT_MAX_BODY_BYTES = DEFAULT_JSON_LIMIT;
  * SHA-256 of the raw request body, for idempotency conflict detection.
  *
  * Kept here rather than imported from `idempotency.server` so the wrapper's
- * module graph does not pull in Prisma for every route — the idempotency store
+ * module graph does not pull in the database for every route — the idempotency store
  * itself is imported lazily, only on routes that opt in.
  */
 function hashRequestBody(raw: string): string {
@@ -796,7 +796,7 @@ export function defineHandler<
       }
       // The same for a caller `alternateAuth` identified (an rmhcode CLI token, a Discord Activity token): there is
       // no session user to read `bannedUntil` from, so the row is read. Imported lazily for the reason given at the
-      // membership gate below (no Prisma in this module's import graph).
+      // membership gate below (no database in this module's import graph).
       if (!user && userId && !options.allowBanned && !READ_METHODS.has(request.method.toUpperCase())) {
         const { getActiveBan } = await import('@/lib/admin-audit.server');
         if (await getActiveBan(userId)) {
@@ -808,7 +808,7 @@ export function defineHandler<
       if (options.feature) {
         if (!userId) return unauthorized();
         // Imported lazily on purpose. `lib/entitlements` reaches for
-        // `lib/prisma.server` at module scope, and a static import here would
+        // `lib/db.server` at module scope, and a static import here would
         // put a live database connection in the import graph of *every* module
         // that pulls in `defineHandler` — which broke this file's own test suite
         // the moment the gate was added. Only routes that actually gate pay for
@@ -1034,7 +1034,7 @@ export function defineHandler<
     } catch (error) {
       // A named failure carries its own status and code; everything else is an
       // unnamed exception and becomes a bare 500. The message is never echoed
-      // to the caller: a Prisma error can carry column names, connection
+      // to the caller: a database error can carry column names, connection
       // strings and row contents.
       if (isAppError(error)) {
         return Response.json(error.toBody(), { status: error.status });

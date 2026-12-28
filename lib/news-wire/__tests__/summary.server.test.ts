@@ -13,8 +13,8 @@ const db = vi.hoisted(() => ({
 const ai = vi.hoisted(() => ({ configured: true, runTaskJson: vi.fn() }));
 const page = vi.hoisted(() => ({ fetchArticlePage: vi.fn() }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { newsArticle: { findUnique: db.findUnique, count: db.count, updateMany: db.updateMany } },
+vi.mock('@/lib/db.server', () => ({
+  db: { newsArticle: { findUnique: db.findUnique, count: db.count, updateMany: db.updateMany } },
 }));
 vi.mock('@/lib/ai/provider.server', () => ({
   isAiConfigured: () => ai.configured,

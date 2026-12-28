@@ -4,7 +4,7 @@
  * and sends each member at most one notification a day.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { utcDay } from './schema';
 
@@ -12,14 +12,14 @@ const BATCH = 500;
 const YEARS_BACK = 8;
 
 export async function getMemoriesOptIn(userId: string): Promise<boolean> {
-  return !!(await prisma.memoriesOptIn.findUnique({ where: { userId }, select: { userId: true } }));
+  return !!(await db.memoriesOptIn.findUnique({ where: { userId }, select: { userId: true } }));
 }
 
 export async function setMemoriesOptIn(userId: string, enabled: boolean): Promise<void> {
   if (enabled) {
-    await prisma.memoriesOptIn.upsert({ where: { userId }, create: { userId }, update: {} });
+    await db.memoriesOptIn.upsert({ where: { userId }, create: { userId }, update: {} });
   } else {
-    await prisma.memoriesOptIn.deleteMany({ where: { userId } });
+    await db.memoriesOptIn.deleteMany({ where: { userId } });
   }
 }
 
@@ -31,7 +31,7 @@ export async function runMemories(now = new Date()): Promise<number> {
   let sent = 0;
   let after = '';
   for (;;) {
-    const batch = await prisma.memoriesOptIn.findMany({
+    const batch = await db.memoriesOptIn.findMany({
       where: { userId: { gt: after }, OR: [{ lastDay: null }, { lastDay: { not: today } }] },
       orderBy: { userId: 'asc' },
       take: BATCH,
@@ -49,7 +49,7 @@ export async function runMemories(now = new Date()): Promise<number> {
       if (start.getUTCMonth() !== m) continue; // Feb 29 in a non-leap year
       const end = new Date(start.getTime() + 86_400_000);
       // One row per member (their most-liked post that day); index: (userId, createdAt).
-      const rows = await prisma.$queryRaw<
+      const rows = await db.$queryRaw<
         { id: string; userId: string; content: string; handle: string | null }[]
       >`
         SELECT DISTINCT ON (r."userId") r.id, r."userId", r.content, u.handle
@@ -65,7 +65,7 @@ export async function runMemories(now = new Date()): Promise<number> {
       }
     }
     // Claim the day first so a retry after a crash cannot notify twice.
-    await prisma.memoriesOptIn.updateMany({
+    await db.memoriesOptIn.updateMany({
       where: { userId: { in: ids } },
       data: { lastDay: today },
     });

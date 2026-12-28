@@ -1,5 +1,5 @@
 /** Z3 — site museum: admin-edited eras, public read. */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import type { z } from 'zod';
 import type { eraSchema } from '@/lib/delight/schema';
@@ -20,7 +20,7 @@ export async function listEras() {
 }
 
 async function load() {
-  const rows = await prisma.siteEra.findMany({ orderBy: { eraDate: 'desc' }, take: 200, select });
+  const rows = await db.siteEra.findMany({ orderBy: { eraDate: 'desc' }, take: 200, select });
   return rows.map((r) => ({ ...r, eraDate: r.eraDate.toISOString().slice(0, 10) }));
 }
 
@@ -33,18 +33,18 @@ const data = (i: EraInput) => ({
 });
 
 export async function createEra(i: EraInput) {
-  const row = await prisma.siteEra.create({ data: data(i), select: { id: true } });
+  const row = await db.siteEra.create({ data: data(i), select: { id: true } });
   void invalidateCached(KEY);
   return row;
 }
 
 export async function updateEra(id: string, i: EraInput): Promise<boolean> {
-  const res = await prisma.siteEra.updateMany({ where: { id }, data: data(i) });
+  const res = await db.siteEra.updateMany({ where: { id }, data: data(i) });
   void invalidateCached(KEY);
   return res.count > 0;
 }
 
 export async function deleteEra(id: string): Promise<void> {
-  await prisma.siteEra.deleteMany({ where: { id } });
+  await db.siteEra.deleteMany({ where: { id } });
   void invalidateCached(KEY);
 }

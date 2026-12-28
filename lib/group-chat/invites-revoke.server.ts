@@ -3,10 +3,10 @@
  * manage helpers) so the two modules do not import each other. Server-only.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 /** Revoke every live link `userId` made for a group (ownership or admin standing moved on); how many were live. Runs inside the caller's transaction. */
-export async function revokeInvitesOf(tx: Prisma.TransactionClient, chatId: string, userId: string): Promise<number> {
+export async function revokeInvitesOf(tx: Db.Tx, chatId: string, userId: string): Promise<number> {
   const done = await tx.chatInvite.updateMany({
     where: { chatId, createdById: userId, revokedAt: null },
     data: { revokedAt: new Date() },

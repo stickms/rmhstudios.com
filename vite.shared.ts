@@ -113,7 +113,6 @@ export function quietLogger() {
   logger.warn = (msg, options) => {
     if (msg.includes('has been externalized for browser compatibility')) return;
     if (msg.includes('Error when using sourcemap for reporting an error')) return;
-    if (msg.includes('.prisma/client/default')) return;
     originalWarn(msg, options);
   };
   return logger;

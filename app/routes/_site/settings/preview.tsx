@@ -11,7 +11,7 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/settings/preview')({
-  head: () => noindexHead('Profile preview'),
+  head: () => noindexHead('Profile preview', 'See your profile as a stranger, a follower or someone signed out sees it.'),
   component: ProfilePreviewPage,
 });
 

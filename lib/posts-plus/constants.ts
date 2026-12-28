@@ -1,6 +1,6 @@
 /**
  * posts-plus (X4 X5 X8 X9 X11 Z7) — client-safe constants and helpers.
- * Nothing here touches Prisma, so components and route modules may import it.
+ * Nothing here touches the database, so components and route modules may import it.
  *
  * Deliberately zod-free: this module is on the home feed's import graph
  * (`lib/feed/timeline.ts`). The API input schemas live in `./schema`.

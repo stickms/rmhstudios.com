@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { translateCommentApi } from '@/lib/ai/ai.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isAITextConfigured } from '@/lib/ai/text.server';
 import { TRANSLATE_LANGS, TRANSLATE_RATE_LIMIT, translateShared } from '@/lib/ai/translate.server';
 import { canReadThread } from '@/lib/feed/audience.server';
@@ -27,7 +27,7 @@ export const route = apiRoute('/api/comments/$commentId/translate', {
 
     // Fresh on every request: the comment must exist, be undeleted, and sit on a
     // post this viewer may see. (Previously only checked on a memo miss.)
-    const comment = await prisma.rMHarkComment.findUnique({
+    const comment = await db.rMHarkComment.findUnique({
       where: { id: params.commentId },
       select: {
         content: true,

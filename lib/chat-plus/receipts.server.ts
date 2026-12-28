@@ -13,7 +13,7 @@
  * viewer's own messages, so the signal cannot leak through the API either.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { scopeKeyOf } from '@/lib/chat-plus/types';
 
 export interface PairPrivacy {
@@ -31,12 +31,12 @@ export async function getPairPrivacy(
   // Saved Messages (a chat with yourself) has no other reader: never hidden.
   if (ids.length < 2) return { receiptsHidden: false, typingHidden: false };
   const [rows, profiles] = await Promise.all([
-    prisma.conversationPref.findMany({
+    db.conversationPref.findMany({
       where: { scopeKey: scopeKeyOf('dm', conversationId), userId: { in: ids } },
       select: { hideReceipts: true, hideTyping: true },
     }),
     // Sprint 06 #17: the account-wide switches, in the same round.
-    prisma.userProfile.findMany({
+    db.userProfile.findMany({
       where: { userId: { in: ids } },
       select: { readReceipts: true, typingIndicators: true },
     }),
@@ -60,11 +60,11 @@ export async function receiptsHiddenFor(
   }
   const keys = pairs.map((c) => scopeKeyOf('dm', c.id));
   const [rows, off] = await Promise.all([
-    prisma.conversationPref.findMany({
+    db.conversationPref.findMany({
       where: { userId: { in: [...userIds] }, scopeKey: { in: keys }, hideReceipts: true },
       select: { scopeKey: true },
     }),
-    prisma.userProfile.findMany({
+    db.userProfile.findMany({
       where: { userId: { in: [...userIds] }, readReceipts: false },
       select: { userId: true },
     }),
@@ -81,7 +81,7 @@ export async function receiptsHiddenFor(
 export async function getAccountReceiptPrefs(
   userId: string,
 ): Promise<{ readReceipts: boolean; typingIndicators: boolean }> {
-  const row = await prisma.userProfile.findUnique({
+  const row = await db.userProfile.findUnique({
     where: { userId },
     select: { readReceipts: true, typingIndicators: true },
   });

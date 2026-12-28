@@ -9,7 +9,7 @@
  * Every function here answers `null` / `'not_found'` for a stranger and for a missing guide alike, so a probe cannot
  * tell them apart.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { GameMetaError, updateGuide } from '@/lib/games/meta.server';
 import { GAME_CONTENT_REMOVED } from '@/lib/games/moderation';
 import type { GuideRevisionRow } from '@/lib/games/guide-history.contract';
@@ -31,7 +31,7 @@ export const GUIDE_HISTORY_READ_PATHS = [
 
 async function readableGuide(viewer: HistoryViewer, guideId: string) {
   if (!viewer.userId) return null;
-  const guide = await prisma.gameGuide.findUnique({
+  const guide = await db.gameGuide.findUnique({
     where: { id: guideId },
     select: { id: true, authorId: true, gameId: true, title: true, published: true, createdAt: true },
   });
@@ -52,12 +52,12 @@ export async function listGuideRevisions(viewer: HistoryViewer, guideId: string)
   const guide = await readableGuide(viewer, guideId);
   if (!guide) return null;
   const [rows, current] = await Promise.all([
-    prisma.$queryRaw<RevisionLengthRow[]>`
+    db.$queryRaw<RevisionLengthRow[]>`
       SELECT "id", "note", "createdAt", char_length("body")::int AS "length"
       FROM "game_guide_revision"
       WHERE "guideId" = ${guideId}
       ORDER BY "createdAt" DESC, "id" DESC`,
-    prisma.$queryRaw<{ length: number }[]>`
+    db.$queryRaw<{ length: number }[]>`
       SELECT char_length("body")::int AS "length" FROM "game_guide" WHERE "id" = ${guideId}`,
   ]);
   const currentLength = Number(current[0]?.length ?? 0);
@@ -81,7 +81,7 @@ export async function listGuideRevisions(viewer: HistoryViewer, guideId: string)
 export async function getGuideRevision(viewer: HistoryViewer, guideId: string, revisionId: string) {
   const guide = await readableGuide(viewer, guideId);
   if (!guide) return null;
-  const rev = await prisma.gameGuideRevision.findFirst({
+  const rev = await db.gameGuideRevision.findFirst({
     where: { id: revisionId, guideId },
     select: { id: true, note: true, createdAt: true, body: true },
   });
@@ -93,7 +93,7 @@ export async function getGuideRevision(viewer: HistoryViewer, guideId: string, r
 export async function getGuideForHistory(viewer: HistoryViewer, gameId: string, guideId: string) {
   const guide = await readableGuide(viewer, guideId);
   if (!guide || guide.gameId !== gameId) return null;
-  const current = await prisma.gameGuide.findUnique({ where: { id: guideId }, select: { body: true } });
+  const current = await db.gameGuide.findUnique({ where: { id: guideId }, select: { body: true } });
   if (!current) return null;
   return {
     id: guide.id,
@@ -123,13 +123,13 @@ export async function restoreGuideRevision(
   const guide = await readableGuide(viewer, guideId);
   if (!guide) return 'not_found';
   if (guide.authorId !== viewer.userId) return 'forbidden';
-  const rev = await prisma.gameGuideRevision.findFirst({
+  const rev = await db.gameGuideRevision.findFirst({
     where: { id: revisionId, guideId },
     select: { body: true, createdAt: true },
   });
   if (!rev) return 'not_found';
   // The version became current when the edit before the one that replaced it was made (or when the guide began).
-  const older = await prisma.gameGuideRevision.findFirst({
+  const older = await db.gameGuideRevision.findFirst({
     where: { guideId, createdAt: { lt: rev.createdAt } },
     orderBy: { createdAt: 'desc' },
     select: { createdAt: true },
@@ -168,7 +168,7 @@ export interface GuideRevisionExport {
 
 /** The member's own guides, for the account export (guides were not in it before). */
 export async function exportGuides(userId: string): Promise<GuideExport[]> {
-  const rows = await prisma.gameGuide.findMany({
+  const rows = await db.gameGuide.findMany({
     where: { authorId: userId },
     orderBy: { createdAt: 'asc' },
     take: EXPORT_MAX_GUIDES,
@@ -187,7 +187,7 @@ export async function exportGuides(userId: string): Promise<GuideExport[]> {
 
 /** Revisions of the member's own guides. Guides are single-author, so every body here is the member's own text. */
 export async function exportGuideRevisions(userId: string): Promise<GuideRevisionExport[]> {
-  const rows = await prisma.gameGuideRevision.findMany({
+  const rows = await db.gameGuideRevision.findMany({
     where: { guide: { authorId: userId } },
     orderBy: { createdAt: 'asc' },
     take: EXPORT_MAX_GUIDES * 50,

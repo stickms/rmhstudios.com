@@ -14,7 +14,7 @@
  *     tip, and the alt can sell the cards on the market (`lib/recovery/hold.server.ts`).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listCuratedBuilds } from '@/lib/builds/curated';
 import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
 import { isTrackableTitle } from '@/lib/games/route-match';
@@ -55,18 +55,18 @@ const stackKey = (userId: string, i: { gameId: string; cardIndex: number; foil: 
   userId_gameId_cardIndex_foil: { userId, gameId: i.gameId, cardIndex: i.cardIndex, foil: i.foil },
 });
 
-type Db = Pick<typeof prisma, 'userCard'>;
+type DbHandle = Pick<typeof db, 'userCard'>;
 
-async function holds(db: Db, userId: string, items: readonly OfferItem[]): Promise<boolean> {
+async function holds(client: DbHandle, userId: string, items: readonly OfferItem[]): Promise<boolean> {
   for (const i of items) {
-    const s = await db.userCard.findUnique({ where: stackKey(userId, i), select: { count: true } });
+    const s = await client.userCard.findUnique({ where: stackKey(userId, i), select: { count: true } });
     if ((s?.count ?? 0) < i.qty) return false;
   }
   return true;
 }
 
 export async function areFriends(a: string, b: string): Promise<boolean> {
-  const f = await prisma.follow.findFirst({
+  const f = await db.follow.findFirst({
     where: {
       OR: [
         { followerId: a, followingId: b },
@@ -92,22 +92,22 @@ export async function proposeTrade(input: {
   }
 
   // Throws AppError('RECOVERY_HOLD') (403, with `until`) inside the hold; nothing is created.
-  if (give.length > 0) await assertNoRecoveryHoldOn(prisma, fromId);
+  if (give.length > 0) await assertNoRecoveryHoldOn(db, fromId);
 
-  const people = await prisma.user.findMany({ where: { id: { in: [fromId, toId] } }, select: { id: true } });
+  const people = await db.user.findMany({ where: { id: { in: [fromId, toId] } }, select: { id: true } });
   if (people.length !== 2) throw new TradeError('NOT_FOUND', 'That member does not exist', 404);
   if (!(await areFriends(fromId, toId))) {
     throw new TradeError('NOT_FRIENDS', 'You can only trade with someone you follow or who follows you', 403);
   }
-  if ((await prisma.cardTrade.count({ where: { fromId, status: 'PENDING' } })) >= MAX_PENDING_PER_PROPOSER) {
+  if ((await db.cardTrade.count({ where: { fromId, status: 'PENDING' } })) >= MAX_PENDING_PER_PROPOSER) {
     throw new TradeError('TOO_MANY_PENDING', 'You have too many pending offers');
   }
   // Not binding (nothing is escrowed): it only stops offers of cards you do not hold.
-  if (!(await holds(prisma, fromId, give))) {
+  if (!(await holds(db, fromId, give))) {
     throw new TradeError('MISSING_CARDS', 'You do not hold those cards');
   }
 
-  const trade = await prisma.cardTrade.create({
+  const trade = await db.cardTrade.create({
     data: {
       fromId,
       toId,
@@ -125,7 +125,7 @@ export async function proposeTrade(input: {
 }
 
 async function move(
-  tx: Pick<typeof prisma, 'userCard'>,
+  tx: Pick<typeof db, 'userCard'>,
   from: string,
   to: string,
   i: OfferItem,
@@ -142,7 +142,7 @@ async function move(
 }
 
 export async function acceptTrade({ userId, tradeId }: { userId: string; tradeId: string }): Promise<void> {
-  const proposerId = await prisma.$transaction(async (tx) => {
+  const proposerId = await db.$transaction(async (tx) => {
     const trade = await tx.cardTrade.findUnique({ where: { id: tradeId }, include: { items: true } });
     if (!trade) throw new TradeError('NOT_FOUND', 'Offer not found', 404);
     if (trade.toId !== userId) throw new TradeError('FORBIDDEN', 'This offer is not yours to accept', 403);
@@ -183,7 +183,7 @@ async function resolve(
   who: { tradeId: string; userId: string; as: 'to' | 'from' },
   status: 'DECLINED' | 'CANCELED',
 ): Promise<void> {
-  const res = await prisma.cardTrade.updateMany({
+  const res = await db.cardTrade.updateMany({
     where: {
       id: who.tradeId,
       status: 'PENDING',
@@ -193,7 +193,7 @@ async function resolve(
   });
   if (res.count === 0) throw new TradeError('NOT_AVAILABLE', 'That offer can no longer be changed', 409);
   if (status === 'DECLINED') {
-    const t = await prisma.cardTrade.findUnique({ where: { id: who.tradeId }, select: { fromId: true } });
+    const t = await db.cardTrade.findUnique({ where: { id: who.tradeId }, select: { fromId: true } });
     if (t) {
       await notifyTradeResolved({ actorId: who.userId, userId: t.fromId, tradeId: who.tradeId, outcome: 'declined' });
     }
@@ -208,7 +208,7 @@ export const cancelTrade = ({ userId, tradeId }: { userId: string; tradeId: stri
 
 /** Offers waiting on this user: pending and not yet expired (for the Community tab's count). */
 export async function countPendingTrades(userId: string): Promise<number> {
-  return prisma.cardTrade.count({
+  return db.cardTrade.count({
     where: { toId: userId, status: 'PENDING', expiresAt: { gt: new Date() } },
   });
 }
@@ -216,7 +216,7 @@ export async function countPendingTrades(userId: string): Promise<number> {
 /** The viewer's incoming and outgoing offers and their recent history. */
 export async function listTrades(userId: string): Promise<TradeData> {
   const titles = new Map(listCuratedBuilds().map((b) => [b.id, b]));
-  const rows = await prisma.cardTrade.findMany({
+  const rows = await db.cardTrade.findMany({
     where: { OR: [{ fromId: userId }, { toId: userId }] },
     orderBy: { createdAt: 'desc' },
     take: 60,
@@ -272,7 +272,7 @@ export async function getTradeInventories(viewerId: string, partnerId: string) {
   }
   const titles = new Map(listCuratedBuilds().map((b) => [b.id, b]));
   const read = async (id: string): Promise<TradeCard[]> => {
-    const rows = await prisma.userCard.findMany({
+    const rows = await db.userCard.findMany({
       where: { userId: id },
       orderBy: [{ gameId: 'asc' }, { cardIndex: 'asc' }],
       select: { gameId: true, cardIndex: true, foil: true, count: true },

@@ -3,7 +3,7 @@
  *
  * Decided in the route's loader (`exclusion-page.functions.ts`), so the notice is in the HTML with scripting off.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { ExclusionNotice } from '@/lib/economy/risk-surfaces';
 
 /**
@@ -12,7 +12,7 @@ import type { ExclusionNotice } from '@/lib/economy/risk-surfaces';
  */
 export async function readExclusionNotice(userId: string | null, now: Date = new Date()): Promise<ExclusionNotice> {
   if (!userId) return { excluded: false };
-  const row = await prisma.userPlayLimits.findUnique({
+  const row = await db.userPlayLimits.findUnique({
     where: { userId },
     select: { selfExcludedUntil: true },
   });

@@ -1,7 +1,7 @@
 import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadPostThread } from '@/lib/feed/audience.server';
 import { awardXp } from '@/lib/xp/engine.server';
 import { claimSocialXp } from '@/lib/xp/social-xp.server';
@@ -34,7 +34,7 @@ async function castRankedBallot(postId: string, userId: string, body: unknown): 
   if (!parsed.success) {
     return Response.json({ error: 'Invalid ranking', code: 'BAD_BALLOT' }, { status: 400 });
   }
-  const poll = await prisma.rMHarkPoll.findUnique({
+  const poll = await db.rMHarkPoll.findUnique({
     where: { rmheetId: postId },
     select: { id: true, ranked: true, closesAt: true, closedAt: true },
   });
@@ -79,7 +79,7 @@ export const route = apiRoute('/api/rmharks/$id/vote', {
       }
 
       // Verify the option belongs to a poll on this rmhark
-      const option = await prisma.rMHarkPollOption.findUnique({
+      const option = await db.rMHarkPollOption.findUnique({
         where: { id: optionId },
         include: {
           poll: {
@@ -116,20 +116,20 @@ export const route = apiRoute('/api/rmharks/$id/vote', {
       const isMultiSelect = option.poll.multiSelect;
 
       // Check if user already voted on this option
-      const existingVote = await prisma.rMHarkPollVote.findUnique({
+      const existingVote = await db.rMHarkPollVote.findUnique({
         where: { optionId_userId: { optionId, userId } },
       });
 
       const isQuiz = !!option.poll.correctOptionId;
       // A quiz vote is final: a voter who already answered (this option or another) is refused before any write.
       if (isQuiz) {
-        const already = await prisma.rMHarkPollVote.findFirst({
+        const already = await db.rMHarkPollVote.findFirst({
           where: { userId, option: { pollId } },
           select: { id: true },
         });
         if (already) return alreadyAnsweredResponse();
         // The author wrote the answer, so their vote would only pad the count (the UI hides the buttons from them).
-        const post = await prisma.rMHark.findUnique({ where: { id }, select: { userId: true } });
+        const post = await db.rMHark.findUnique({ where: { id }, select: { userId: true } });
         if (post?.userId === userId) {
           return Response.json(
             { error: 'You cannot answer your own quiz', code: 'OWN_QUIZ' },
@@ -147,7 +147,7 @@ export const route = apiRoute('/api/rmharks/$id/vote', {
         // Every write below runs under the poll's lock, after re-reading its end, so a vote in flight when the
         // author ends the poll is either in the final tally or refused. Tallies move in the same transaction as
         // the votes (guarded so a decrement never goes below zero).
-        await prisma.$transaction(async (tx) => {
+        await db.$transaction(async (tx) => {
           await lockOpenPoll(tx, pollId);
           if (isQuiz) {
             // Re-checked under the poll's lock, so two racing answers from one member cannot both land.
@@ -208,12 +208,12 @@ export const route = apiRoute('/api/rmharks/$id/vote', {
       const unreadable = !!existingVote && !(await canReadPostThread(id, userId));
 
       // Fetch the user's current votes for this poll
-      const allOptions = await prisma.rMHarkPollOption.findMany({
+      const allOptions = await db.rMHarkPollOption.findMany({
         where: { pollId },
         select: { id: true },
       });
       const optionIds = allOptions.map((o) => o.id);
-      const myVotes = await prisma.rMHarkPollVote.findMany({
+      const myVotes = await db.rMHarkPollVote.findMany({
         where: { optionId: { in: optionIds }, userId },
         select: { optionId: true },
       });
@@ -224,7 +224,7 @@ export const route = apiRoute('/api/rmharks/$id/vote', {
 
       // Read the updated tallies straight from the denormalized column — no
       // per-option `_count.votes` aggregate.
-      const updatedOptions = await prisma.rMHarkPollOption.findMany({
+      const updatedOptions = await db.rMHarkPollOption.findMany({
         where: { pollId },
         orderBy: { position: 'asc' },
         select: { id: true, voteCount: true },

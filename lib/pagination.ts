@@ -11,7 +11,7 @@ export function boundedInteger(
   return Math.min(max, Math.max(min, integer));
 }
 
-/** Page sizes must stay positive: negative Prisma `take` reverses pagination. */
+/** Page sizes must stay positive: negative the database `take` reverses pagination. */
 export function pageSize(value: string | number | null | undefined, fallback = 20, max = 50): number {
   return boundedInteger(value, fallback, 1, max);
 }

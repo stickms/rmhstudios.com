@@ -13,7 +13,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * guarantees, and these tests fail against a naive read-check-write debit.
  */
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   user: {
     findUnique: vi.fn(),
   },
@@ -22,8 +22,8 @@ const prismaMock = vi.hoisted(() => ({
   },
   $transaction: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 vi.mock('@/lib/notifications.server', () => ({
   createNotification: vi.fn().mockResolvedValue(undefined),
@@ -121,9 +121,9 @@ function makeWallet(balance: number, primary = 'u') {
 }
 
 beforeEach(() => {
-  prismaMock.user.findUnique.mockReset();
-  prismaMock.coinTransaction.count.mockReset();
-  prismaMock.$transaction.mockReset();
+  dbMock.user.findUnique.mockReset();
+  dbMock.coinTransaction.count.mockReset();
+  dbMock.$transaction.mockReset();
 });
 
 describe('debitCoins — atomic overdraft guard', () => {
@@ -195,7 +195,7 @@ describe('creditCoins', () => {
 
 describe('sendCoinGift', () => {
   function stubRecipient(receiveGifts: boolean | null = true) {
-    prismaMock.user.findUnique.mockResolvedValue({
+    dbMock.user.findUnique.mockResolvedValue({
       id: 'r',
       profile:
         receiveGifts === null
@@ -204,7 +204,7 @@ describe('sendCoinGift', () => {
               receiveGifts,
             },
     });
-    prismaMock.coinTransaction.count.mockResolvedValue(0);
+    dbMock.coinTransaction.count.mockResolvedValue(0);
   }
 
   it('rejects a self-gift (no balance movement)', async () => {
@@ -217,7 +217,7 @@ describe('sendCoinGift', () => {
     ).rejects.toMatchObject({
       code: 'SELF',
     });
-    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    expect(dbMock.$transaction).not.toHaveBeenCalled();
   });
 
   it('rejects an out-of-range amount', async () => {
@@ -246,13 +246,13 @@ describe('sendCoinGift', () => {
   });
 
   it('enforces the daily send cap', async () => {
-    prismaMock.user.findUnique.mockResolvedValue({
+    dbMock.user.findUnique.mockResolvedValue({
       id: 'r',
       profile: {
         receiveGifts: true,
       },
     });
-    prismaMock.coinTransaction.count.mockResolvedValue(GIFT_DAILY_CAP);
+    dbMock.coinTransaction.count.mockResolvedValue(GIFT_DAILY_CAP);
     await expect(
       sendCoinGift({
         gifterId: 'a',
@@ -267,7 +267,7 @@ describe('sendCoinGift', () => {
   it('surfaces an overdraft as INSUFFICIENT_COINS', async () => {
     stubRecipient(true);
     const wallet = makeWallet(50, 'a'); // less than the 100 gift
-    prismaMock.$transaction.mockImplementation(async (cb: (tx: Tx) => Promise<unknown>) => cb(wallet.tx));
+    dbMock.$transaction.mockImplementation(async (cb: (tx: Tx) => Promise<unknown>) => cb(wallet.tx));
     await expect(
       sendCoinGift({
         gifterId: 'a',
@@ -283,7 +283,7 @@ describe('sendCoinGift', () => {
   it('settles a valid gift: debits the sender and writes one GIFT ledger row', async () => {
     stubRecipient(true);
     const wallet = makeWallet(500, 'a');
-    prismaMock.$transaction.mockImplementation(async (cb: (tx: Tx) => Promise<unknown>) => cb(wallet.tx));
+    dbMock.$transaction.mockImplementation(async (cb: (tx: Tx) => Promise<unknown>) => cb(wallet.tx));
     await expect(
       sendCoinGift({
         gifterId: 'a',

@@ -10,8 +10,9 @@
 
 import { moderatorDeleteComment } from '@/lib/builds/comments.server';
 import { moderatorRemoveIssue } from '@/lib/builds/issues.server';
-import type { Prisma, ReportStatus } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import type { ReportStatus } from '@/lib/db/schema/tables';
+import { db } from '@/lib/db.server';
 import { clearPinnedForComment } from '@/lib/feed/conversation-controls.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { takedownStamp } from '@/lib/profile/stamps.server';
@@ -75,8 +76,8 @@ const ALLOWED_FROM: Record<(typeof STATUS_BY_ACTION)[ReportAction], readonly Rep
 export async function takedownReportedContent(entityType: string, entityId: string): Promise<void> {
   const now = new Date();
   if (entityType === 'rmhark') {
-    await prisma.$transaction([
-      prisma.rMHark.updateMany({
+    await db.$transaction([
+      db.rMHark.updateMany({
         where: {
           id: entityId,
           deletedAt: null,
@@ -86,7 +87,7 @@ export async function takedownReportedContent(entityType: string, entityId: stri
           pinnedAt: null,
         },
       }),
-      prisma.rMHark.updateMany({
+      db.rMHark.updateMany({
         where: {
           id: entityId,
         },
@@ -97,8 +98,8 @@ export async function takedownReportedContent(entityType: string, entityId: stri
       }),
     ]);
   } else if (entityType === 'comment') {
-    await prisma.$transaction([
-      prisma.rMHarkComment.updateMany({
+    await db.$transaction([
+      db.rMHarkComment.updateMany({
         where: {
           id: entityId,
           deletedAt: null,
@@ -107,7 +108,7 @@ export async function takedownReportedContent(entityType: string, entityId: stri
           deletedAt: now,
         },
       }),
-      prisma.rMHarkComment.updateMany({
+      db.rMHarkComment.updateMany({
         where: {
           id: entityId,
         },
@@ -123,7 +124,7 @@ export async function takedownReportedContent(entityType: string, entityId: stri
   } else if (entityType === 'webring') {
     await takedownRing(entityId);
   } else if (entityType === 'ladder-interview') {
-    await prisma.ladderInterviewReport.updateMany({
+    await db.ladderInterviewReport.updateMany({
       where: {
         id: entityId,
       },
@@ -137,7 +138,7 @@ export async function takedownReportedContent(entityType: string, entityId: stri
     await hideMusicContent(entityType, entityId, now);
   } else if (entityType === 'jam-feedback') {
     // s06-07: the piece disappears from the team's list and the author's own form (soft delete).
-    await prisma.gameJamFeedback.updateMany({
+    await db.gameJamFeedback.updateMany({
       where: {
         id: entityId,
         removedAt: null,
@@ -324,7 +325,7 @@ export async function decideReports(ids: readonly string[], decision: Decision):
     takedownFailed: [],
   };
 
-  const rows = await prisma.contentReport.findMany({
+  const rows = await db.contentReport.findMany({
     where: {
       id: {
         in: [...ids],
@@ -372,9 +373,9 @@ export async function decideReports(ids: readonly string[], decision: Decision):
   if (eligible.length === 0) return result;
 
   const now = new Date();
-  const counts = await prisma.$transaction(
+  const counts = await db.$transaction(
     eligible.map((r) =>
-      prisma.contentReport.updateMany({
+      db.contentReport.updateMany({
         where: {
           id: r.id,
           status: {
@@ -502,7 +503,7 @@ export type DecideTarget = {
  * refuses instead of deciding a part of a group.
  */
 export async function openReportIds(targets: readonly DecideTarget[]): Promise<string[] | null> {
-  const rows = await prisma.contentReport.findMany({
+  const rows = await db.contentReport.findMany({
     where: {
       status: {
         in: ['PENDING', 'REVIEWING'],
@@ -522,11 +523,8 @@ export async function openReportIds(targets: readonly DecideTarget[]): Promise<s
 
 /* -------------------------------- the queue -------------------------------- */
 
-/** Only aggregates and the `by` fields: Prisma's groupBy typing rejects any other orderBy key. */
-type GroupOrder = Pick<
-  Prisma.ContentReportOrderByWithAggregationInput,
-  '_count' | '_min' | '_max' | 'entityType' | 'entityId'
->;
+/** Only aggregates and the `by` fields: the query layer's groupBy typing rejects any other orderBy key. */
+type GroupOrder = Pick<Db.GroupOrder<'contentReport'>, '_count' | '_min' | '_max' | 'entityType' | 'entityId'>;
 
 const orderFor = (sort: TriageFilters['sort']): GroupOrder[] => {
   const tail: GroupOrder[] = [
@@ -581,7 +579,7 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
   const buildIssueIds = idsOf('build-issue');
   const [posts, comments, feedback, buildComments, buildIssues] = await Promise.all([
     postIds.length
-      ? prisma.rMHark.findMany({
+      ? db.rMHark.findMany({
           where: {
             id: {
               in: postIds,
@@ -594,7 +592,7 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
         })
       : [],
     commentIds.length
-      ? prisma.rMHarkComment.findMany({
+      ? db.rMHarkComment.findMany({
           where: {
             id: {
               in: commentIds,
@@ -608,7 +606,7 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
       : [],
     // s06-07: an admin reading a jam-feedback report sees the reported text (moderation read path).
     feedbackIds.length
-      ? prisma.gameJamFeedback.findMany({
+      ? db.gameJamFeedback.findMany({
           where: {
             id: {
               in: feedbackIds,
@@ -622,7 +620,7 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
       : [],
     // s06-14: an admin reading a build-comment report sees the reported text and its build (whatever its state).
     buildCommentIds.length
-      ? prisma.buildComment.findMany({
+      ? db.buildComment.findMany({
           where: {
             id: {
               in: buildCommentIds,
@@ -641,7 +639,7 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
       : [],
     // s10-09: an admin reading a build-issue report sees the reported title and text and its build (whatever its state).
     buildIssueIds.length
-      ? prisma.buildIssue.findMany({
+      ? db.buildIssue.findMany({
           where: {
             id: {
               in: buildIssueIds,
@@ -678,7 +676,7 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
     // s11-07: an admin reading a studio-share report sees the shared project's name (member text, whatever its state).
     // The entity id is the share's token; the name is added to `out` here, so no new slot joins the destructuring.
     idsOf('studio-share').length
-      ? prisma.studioProjectShare
+      ? db.studioProjectShare
           .findMany({ where: { token: { in: idsOf('studio-share') } }, select: { token: true, name: true } })
           .then((rows) => {
             for (const r of rows) out.set(groupKey('studio-share', r.token), snippet(r.name, 160));
@@ -837,7 +835,7 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
 }
 
 export async function listReportGroups(filters: TriageFilters): Promise<ReportGroupsPage> {
-  const where: Prisma.ContentReportWhereInput = {
+  const where: Db.Where<'contentReport'> = {
     status: filters.status,
     ...(filters.entityType
       ? {
@@ -853,7 +851,7 @@ export async function listReportGroups(filters: TriageFilters): Promise<ReportGr
       : {}),
   };
   const by = ['entityType', 'entityId'] as const;
-  const having: Prisma.ContentReportScalarWhereWithAggregatesInput | undefined =
+  const having: Db.Having<'contentReport'> | undefined =
     filters.min > 1
       ? {
           id: {
@@ -866,7 +864,7 @@ export async function listReportGroups(filters: TriageFilters): Promise<ReportGr
 
   const [allGroups, rawGroups, statusCounts] = await Promise.all([
     // The total is capped: counting every group of a huge queue must not read it all.
-    prisma.contentReport.groupBy({
+    db.contentReport.groupBy({
       by: [...by],
       where,
       ...(having
@@ -884,7 +882,7 @@ export async function listReportGroups(filters: TriageFilters): Promise<ReportGr
       ],
       take: MAX_COUNTED_GROUPS,
     }),
-    prisma.contentReport.groupBy({
+    db.contentReport.groupBy({
       by: [...by],
       where,
       ...(having
@@ -905,7 +903,7 @@ export async function listReportGroups(filters: TriageFilters): Promise<ReportGr
       skip: filters.offset,
       take: GROUPS_PAGE_SIZE + 1,
     }),
-    prisma.contentReport.groupBy({
+    db.contentReport.groupBy({
       by: ['status'],
       _count: {
         _all: true,
@@ -933,7 +931,7 @@ export async function listReportGroups(filters: TriageFilters): Promise<ReportGr
     entityId: g.entityId,
   }));
   const [reasonRows, reportLists, previews] = await Promise.all([
-    prisma.contentReport.groupBy({
+    db.contentReport.groupBy({
       by: ['entityType', 'entityId', 'reason'],
       where: {
         ...where,
@@ -945,7 +943,7 @@ export async function listReportGroups(filters: TriageFilters): Promise<ReportGr
     }),
     Promise.all(
       targets.map((t) =>
-        prisma.contentReport.findMany({
+        db.contentReport.findMany({
           where: {
             ...where,
             entityType: t.entityType,
@@ -981,7 +979,7 @@ export async function listReportGroups(filters: TriageFilters): Promise<ReportGr
   ];
   const [reporterCounts, targetUsers] = await Promise.all([
     reporterIds.length
-      ? prisma.contentReport.groupBy({
+      ? db.contentReport.groupBy({
           by: ['reporterId', 'status'],
           where: {
             reporterId: {
@@ -1002,7 +1000,7 @@ export async function listReportGroups(filters: TriageFilters): Promise<ReportGr
         })
       : [],
     targetUserIds.length
-      ? prisma.user.findMany({
+      ? db.user.findMany({
           where: {
             id: {
               in: targetUserIds,

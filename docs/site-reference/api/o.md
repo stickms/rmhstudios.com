@@ -40,6 +40,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/og/med-school/:slug` | `GET` | `lib/og/api/og.med-school.$slug.server.ts` |
 | `/api/og/moment/:id` | `GET` | `lib/og/api/og.moment.$id.server.ts` |
 | `/api/og/music/:token` | `GET` | `lib/og/api/og.music.$token.server.ts` |
+| `/api/og/page/:path` | `GET` | `lib/og/api/og.page.$path.server.ts` |
 | `/api/og/post/:id` | `GET` | `lib/og/api/og.post.$id.server.ts` |
 | `/api/og/post/:id/story` | `GET` | `lib/og/api/og.post.$id.story.server.ts` |
 | `/api/og/profile/:id` | `GET` | `lib/og/api/og.profile.$id.server.ts` |

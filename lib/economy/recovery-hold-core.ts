@@ -1,5 +1,5 @@
 /**
- * The post-recovery economy hold, bound to a caller's Prisma client.
+ * The post-recovery economy hold, bound to a caller's database client.
  *
  * For 72 hours after a password reset the account cannot move coins to another
  * member (`lib/recovery/hold.server.ts` has the why). The tip, gift and redeem
@@ -20,7 +20,7 @@
  * its imports are relative.
  */
 import { AppError } from '../errors/codes';
-import type { Db } from './ledger-core';
+import type { DbHandle } from './ledger-core';
 
 /** How long the economy stays paused after a recovery. */
 export const RECOVERY_HOLD_MS = 72 * 60 * 60 * 1000;
@@ -29,7 +29,7 @@ export const RECOVERY_HOLD_MS = 72 * 60 * 60 * 1000;
 export const RECOVERY_COMPLETED_ACTION = 'account.recovery.completed';
 
 /** When the most recent recovery inside the window completed, or null when there is none. */
-export async function recoveredAtOn(db: Db, userId: string, now: Date = new Date()): Promise<Date | null> {
+export async function recoveredAtOn(db: DbHandle, userId: string, now: Date = new Date()): Promise<Date | null> {
   const row = await db.adminAuditLog.findFirst({
     where: {
       action: RECOVERY_COMPLETED_ACTION,
@@ -47,7 +47,7 @@ export async function recoveredAtOn(db: Db, userId: string, now: Date = new Date
  * Throw `RECOVERY_HOLD` (403) when `userId` is inside the hold. The detail
  * carries `until`, when it lifts. No coins have moved when it throws.
  */
-export async function assertNoRecoveryHoldOn(db: Db, userId: string, now: Date = new Date()): Promise<void> {
+export async function assertNoRecoveryHoldOn(db: DbHandle, userId: string, now: Date = new Date()): Promise<void> {
   const recoveredAt = await recoveredAtOn(db, userId, now);
   if (!recoveredAt) return;
   throw new AppError('RECOVERY_HOLD', {

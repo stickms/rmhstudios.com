@@ -11,7 +11,7 @@
  * queue each member once. Logs carry the count only.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
 import { enqueueBillingSync } from '@/lib/account/deletion-billing-queue.server';
 
@@ -23,7 +23,7 @@ export const BILLING_RECONCILE_LIMIT = 500;
 
 /** The members whose billing sync has not finished, oldest request first, erased accounts left out. Reads only. */
 export async function holdsAwaitingBillingSync(limit: number = BILLING_RECONCILE_LIMIT): Promise<string[]> {
-  const rows = await prisma.deletionHold.findMany({
+  const rows = await db.deletionHold.findMany({
     where: {
       billingSyncedAt: null,
       user: { OR: [{ banReason: null }, { banReason: { not: DELETED_ACCOUNT_BAN_REASON } }] },

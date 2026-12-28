@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { parsePage } from '@/lib/api/serializers.server';
 
@@ -16,7 +16,7 @@ export const Route = createFileRoute('/api/v1/news')({
             const url = new URL(request.url);
             const { limit, cursor } = parsePage(new URL(request.url));
             const category = url.searchParams.get('category');
-            const rows = await prisma.newsArticle.findMany({
+            const rows = await db.newsArticle.findMany({
               where: { status: 'PUBLISHED', ...(category ? { category } : {}), ...(cursor ? { createdAt: { lt: new Date(cursor) } } : {}) },
               orderBy: { createdAt: 'desc' },
               take: limit,

@@ -6,7 +6,7 @@
  * MOD/ADMIN can only be granted by a mod through the members list) and a set of
  * flairs the member will follow, which the community feed then prioritises.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { listFlairs } from '@/lib/communities/flairs.server';
@@ -56,7 +56,7 @@ export async function getOnboardingQuestions(
     key(communityId),
     TTL_MS,
     async () => {
-      const rows = await prisma.communityOnboardingQuestion.findMany({
+      const rows = await db.communityOnboardingQuestion.findMany({
         where: { communityId },
         orderBy: { position: 'asc' },
         take: ONBOARDING_MAX_QUESTIONS,
@@ -89,7 +89,7 @@ export async function setOnboardingQuestions(
       flairIds: [...new Set(o.flairIds)].filter((f) => valid.has(f)),
     })),
   }));
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await tx.communityOnboardingQuestion.deleteMany({ where: { communityId } });
     for (const q of questions) {
       await tx.communityOnboardingQuestion.create({
@@ -114,7 +114,7 @@ export async function getUnansweredQuestions(
 ): Promise<OnboardingQuestionDTO[]> {
   const questions = await getOnboardingQuestions(communityId);
   if (questions.length === 0) return [];
-  const answered = await prisma.communityOnboardingAnswer.findMany({
+  const answered = await db.communityOnboardingAnswer.findMany({
     where: { communityId, userId },
     select: { questionId: true },
     take: ONBOARDING_MAX_QUESTIONS,
@@ -133,7 +133,7 @@ export async function submitOnboardingAnswers(
   userId: string,
   answers: { questionId: string; optionId: string }[],
 ): Promise<{ roleTags: string[]; followedFlairIds: string[] }> {
-  const member = await prisma.communityMember.findUnique({
+  const member = await db.communityMember.findUnique({
     where: { communityId_userId: { communityId, userId } },
     select: { id: true, roleTags: true, followedFlairIds: true },
   });
@@ -161,8 +161,8 @@ export async function submitOnboardingAnswers(
   }
 
   try {
-    await prisma.$transaction([
-      prisma.communityOnboardingAnswer.createMany({
+    await db.$transaction([
+      db.communityOnboardingAnswer.createMany({
         data: picks.map((p) => ({
           communityId,
           questionId: p.questionId,
@@ -170,7 +170,7 @@ export async function submitOnboardingAnswers(
           optionId: p.option.id,
         })),
       }),
-      prisma.communityMember.update({
+      db.communityMember.update({
         where: { id: member.id },
         data: { roleTags: [...tags].slice(0, 20), followedFlairIds: [...follows].slice(0, 20) },
       }),
@@ -192,7 +192,7 @@ export async function setFollowedFlairs(
 ): Promise<string[]> {
   const valid = new Set((await listFlairs(communityId)).map((f) => f.id));
   const next = [...new Set(flairIds)].filter((f) => valid.has(f));
-  const res = await prisma.communityMember.updateMany({
+  const res = await db.communityMember.updateMany({
     where: { communityId, userId },
     data: { followedFlairIds: next },
   });

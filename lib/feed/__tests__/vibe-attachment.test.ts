@@ -132,7 +132,7 @@ vi.mock('@/lib/communities/flairs.server', () => ({
 vi.mock('@/lib/communities/challenge.server', () => ({
   challengeEntryError: async () => null,
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     rMHark: {
       create: async ({ data }: { data: Record<string, unknown> }) => {
@@ -170,7 +170,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       vibePage: {
         findUnique: async () => h.page,
       },

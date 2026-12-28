@@ -27,7 +27,7 @@
  * no second copy of the truth to drift.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { uuidv7 } from './editor/uuid';
 import { MAX_SETLIST_SONGS } from './setlist-schema';
 
@@ -106,7 +106,7 @@ function ownerName(owner: { name: string | null; username: string | null } | nul
  */
 async function orderedSongs(songIds: string[]): Promise<SetlistSong[]> {
   if (songIds.length === 0) return [];
-  const rows = await prisma.song.findMany({
+  const rows = await db.song.findMany({
     where: { id: { in: Array.from(new Set(songIds)) } },
     select: songSelect,
   });
@@ -126,7 +126,7 @@ async function orderedSongs(songIds: string[]): Promise<SetlistSong[]> {
 
 /** Every setlist the viewer owns, newest first. */
 export async function listOwnSetlists(userId: string): Promise<SetlistSummary[]> {
-  const rows = await prisma.sliceSetlist.findMany({
+  const rows = await db.sliceSetlist.findMany({
     where: { ownerId: userId },
     orderBy: { createdAt: 'desc' },
     take: MAX_SETLISTS_PER_USER,
@@ -159,7 +159,7 @@ export async function listPublicSetlists(
   viewerId: string | null,
   limit = SETLIST_BROWSE_LIMIT,
 ): Promise<SetlistSummary[]> {
-  const rows = await prisma.sliceSetlist.findMany({
+  const rows = await db.sliceSetlist.findMany({
     where: { isPublic: true },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -198,7 +198,7 @@ export async function resolveSetlist(
   id: string,
   viewerId: string | null,
 ): Promise<ResolvedSetlist | null> {
-  const row = await prisma.sliceSetlist.findUnique({
+  const row = await db.sliceSetlist.findUnique({
     where: { id },
     select: {
       id: true,
@@ -238,7 +238,7 @@ export async function resolveSetlist(
  * they hit the button. Never persisted: the likes are the list.
  */
 export async function likedSongsSetlist(userId: string): Promise<ResolvedSetlist> {
-  const likes = await prisma.songLike.findMany({
+  const likes = await db.songLike.findMany({
     where: { userId, song: { isPublic: true } },
     orderBy: { createdAt: 'desc' },
     take: MAX_SETLIST_SONGS,
@@ -285,7 +285,7 @@ export interface SetlistInput {
 async function validSongIds(songIds: string[], userId: string): Promise<string[]> {
   const unique = Array.from(new Set(songIds)).slice(0, MAX_SETLIST_SONGS);
   if (unique.length === 0) return [];
-  const rows = await prisma.song.findMany({
+  const rows = await db.song.findMany({
     where: { id: { in: unique }, OR: [{ isPublic: true }, { uploadedBy: userId }] },
     select: { id: true },
   });
@@ -309,11 +309,11 @@ export async function createSetlist(
   userId: string,
   input: SetlistInput,
 ): Promise<SetlistWriteResult> {
-  const count = await prisma.sliceSetlist.count({ where: { ownerId: userId } });
+  const count = await db.sliceSetlist.count({ where: { ownerId: userId } });
   if (count >= MAX_SETLISTS_PER_USER) return { ok: false, reason: 'limit-reached' };
 
   const songIds = await validSongIds(input.songIds, userId);
-  const created = await prisma.sliceSetlist.create({
+  const created = await db.sliceSetlist.create({
     data: {
       id: uuidv7(),
       ownerId: userId,
@@ -346,7 +346,7 @@ export async function updateSetlist(
   const songIds =
     input.songIds === undefined ? undefined : await validSongIds(input.songIds, userId);
 
-  const result = await prisma.sliceSetlist.updateMany({
+  const result = await db.sliceSetlist.updateMany({
     where: { id, ownerId: userId },
     data: {
       ...(input.name === undefined ? {} : { name: input.name }),
@@ -363,6 +363,6 @@ export async function updateSetlist(
 
 /** Delete a setlist. False when it was not the caller's to delete. */
 export async function deleteSetlist(userId: string, id: string): Promise<boolean> {
-  const result = await prisma.sliceSetlist.deleteMany({ where: { id, ownerId: userId } });
+  const result = await db.sliceSetlist.deleteMany({ where: { id, ownerId: userId } });
   return result.count > 0;
 }

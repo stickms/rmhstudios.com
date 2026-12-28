@@ -15,8 +15,8 @@ import { Server } from 'socket.io';
 import { config } from './config';
 import { logger } from './logger';
 import { protocolGuard, protocolLogger } from '../shared/protocol';
-import { disconnectPrisma, getPrismaClient } from './prisma-client';
-import { warmPrismaClient } from '../shared/prisma-client';
+import { disconnectDb, getDb } from './db-client';
+import { warmDb } from '../shared/db-client';
 import { cleanupRateLimits } from './rate-limit';
 import { attachRedisAdapter } from '../shared/redis-adapter';
 import { instrumentHub, handleInternalMetrics } from '../../lib/perf/hub';
@@ -354,7 +354,7 @@ function shutdown(signal: string): void {
   // and pot contributions) SYNCHRONOUSLY inside this call and marks its tables
   // dead, so it must run before io.close(): the disconnect fan-out that follows
   // then finds nothing to cash out, and no payout timer can pay a refunded
-  // stake. The credits themselves are awaited below, before Prisma closes.
+  // stake. The credits themselves are awaited below, before the database closes.
   // Bounded to half the force-exit window (Docker's default 10s stop grace —
   // the socket service sets no stop_grace_period) so the pool still closes.
   const casinoDeadlineMs = Math.min(CASINO_SHUTDOWN_DEADLINE_MS, config.SHUTDOWN_TIMEOUT_MS / 2);
@@ -384,10 +384,10 @@ function shutdown(signal: string): void {
     });
   });
 
-  // Prisma closes only after the refunds have landed (or hit their deadline).
+  // the database closes only after the refunds have landed (or hit their deadline).
   void Promise.all([casinoRefunds, httpClosed])
     .then(() =>
-      Promise.all([disconnectPrisma(), sessionAuth.close()]),
+      Promise.all([disconnectDb(), sessionAuth.close()]),
     )
     .catch((err: unknown) => logger.error({ event: 'shutdown_cleanup_error', error: String(err) }))
     .finally(() => process.exit(0));
@@ -409,7 +409,7 @@ const bootedAt = new Date();
 // reconnecting player finds the seat already there. Off (the default) this resolves at once.
 void adapterReady.then(() => restoreCasinoTables(io)).then(() => httpServer.listen(config.PORT, () => {
   logger.info({ event: 'server_started', port: config.PORT, socketPath: config.SOCKET_PATH });
-  if (config.DATABASE_URL) void warmPrismaClient(getPrismaClient(), logger);
+  if (config.DATABASE_URL) void warmDb(getDb(), logger);
   initializeCasino(io);
 }));
 

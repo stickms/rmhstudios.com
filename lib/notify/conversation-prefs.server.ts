@@ -25,7 +25,7 @@
  */
 
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /* -------------------------------------------------------------------------- */
 /* Scope keys                                                                  */
@@ -154,7 +154,7 @@ export async function getConversationPref(
   scopeKey: string,
 ): Promise<ConversationPrefState | null> {
   if (!isConversationScopeKey(scopeKey)) return null;
-  const row = await prisma.conversationPref.findUnique({
+  const row = await db.conversationPref.findUnique({
     where: { userId_scopeKey: { userId, scopeKey } },
     select: { muteUntil: true, mentionsOnly: true, pinned: true },
   });
@@ -171,7 +171,7 @@ export async function getConversationPrefs(
   scopeKey: string,
 ): Promise<Map<string, ConversationPrefState>> {
   if (userIds.length === 0 || !isConversationScopeKey(scopeKey)) return new Map();
-  const rows = await prisma.conversationPref.findMany({
+  const rows = await db.conversationPref.findMany({
     where: { scopeKey, userId: { in: [...userIds] } },
     select: { userId: true, muteUntil: true, mentionsOnly: true, pinned: true },
   });
@@ -191,7 +191,7 @@ export async function listConversationPrefs(
 ): Promise<Map<string, ConversationPrefState>> {
   const keys = scopeKeys.filter(isConversationScopeKey);
   if (keys.length === 0) return new Map();
-  const rows = await prisma.conversationPref.findMany({
+  const rows = await db.conversationPref.findMany({
     where: { userId, scopeKey: { in: keys } },
     select: { scopeKey: true, muteUntil: true, mentionsOnly: true, pinned: true },
   });
@@ -221,7 +221,7 @@ export async function setConversationPref(
     ...(input.pinned !== undefined ? { pinned: input.pinned } : {}),
   };
 
-  const row = await prisma.conversationPref.upsert({
+  const row = await db.conversationPref.upsert({
     where: { userId_scopeKey: { userId, scopeKey } },
     create: { userId, scopeKey, ...data },
     update: data,

@@ -7,14 +7,14 @@
  * Refuses to run unless DATABASE_URL points at localhost / 127.0.0.1 and the database name contains `scratch`.
  */
 /* eslint-disable no-console -- a CLI: the report is its output. */
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import type { Db } from '@/lib/db';
+import { openDatabase } from '@/lib/db/open.server';
 import schoolsJson from '../../data/medschools/schools.json';
 import cyclesJson from '../../data/medschools/cycles.json';
 import { seedRegistryIfEmpty, seedCycles } from '../../features/medschools/scrape/registry';
 import { runForecast } from '../../features/medschools/scrape/run-forecast';
 import { recordCheck, recordPrompts } from '../../features/medschools/scrape/secondaries-store';
-import type { MedPrisma } from '../../features/medschools/scrape/types';
+import type { MedDb } from '../../features/medschools/scrape/types';
 import type { NormalizedPrompt } from '../../features/medschools/engine/secondaries/types';
 
 function guard(): string {
@@ -25,16 +25,16 @@ function guard(): string {
   } catch {
     throw new Error('seed-visual: DATABASE_URL is not a URL');
   }
-  const db = u.pathname.replace(/^\//, '');
-  if (!['localhost', '127.0.0.1'].includes(u.hostname) || !db.includes('scratch'))
+  const tx = u.pathname.replace(/^\//, '');
+  if (!['localhost', '127.0.0.1'].includes(u.hostname) || !tx.includes('scratch'))
     throw new Error(
-      `seed-visual: refusing ${u.hostname}/${db}: needs a localhost host and a database name with "scratch"`,
+      `seed-visual: refusing ${u.hostname}/${tx}: needs a localhost host and a database name with "scratch"`,
     );
   return url;
 }
 
 const connectionString = guard();
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 3 }) });
+const db = openDatabase(connectionString, { max: 3 });
 
 /** mulberry32: the same sequence every run, so the screenshots are comparable. */
 function rng(seed: number): () => number {
@@ -69,26 +69,26 @@ const WINDOW: Record<Type, [number, number, number]> = {
 };
 
 async function main() {
-  const reg = await seedRegistryIfEmpty(prisma as never, schoolsJson as never);
+  const reg = await seedRegistryIfEmpty(db as never, schoolsJson as never);
   await seedCycles(
-    prisma as never,
+    db as never,
     // FIXTURE: 2025 is deliberately missing, so it reads as an estimated start.
     (cyclesJson as Array<{ cycleYear: number }>).filter((c) => c.cycleYear !== 2025) as never,
   );
   console.log('registry', reg);
 
-  const schools = await prisma.medSchool.findMany({ where: { slug: { in: ALL } } });
+  const schools = await db.medSchool.findMany({ where: { slug: { in: ALL } } });
   const byslug = new Map(schools.map((s) => [s.slug, s]));
   if (schools.length !== ALL.length) throw new Error('seed-visual: registry lacks a fixture school');
 
   // FIXTURE: clear what a previous run wrote for these schools, so a re-run is the same data.
   const ids = schools.map((s) => s.id);
-  await prisma.medCycleCount.deleteMany({ where: { schoolId: { in: ids } } });
-  await prisma.medCycleEvent.deleteMany({ where: { schoolId: { in: ids } } });
-  await prisma.medSchoolStats.deleteMany({ where: { schoolId: { in: ids } } });
-  await prisma.medInterviewQuestion.deleteMany({ where: { schoolId: { in: ids } } });
-  await prisma.medInterviewProfile.deleteMany({ where: { schoolId: { in: ids } } });
-  await prisma.medSdnThread.deleteMany({ where: { schoolId: { in: ids } } });
+  await db.medCycleCount.deleteMany({ where: { schoolId: { in: ids } } });
+  await db.medCycleEvent.deleteMany({ where: { schoolId: { in: ids } } });
+  await db.medSchoolStats.deleteMany({ where: { schoolId: { in: ids } } });
+  await db.medInterviewQuestion.deleteMany({ where: { schoolId: { in: ids } } });
+  await db.medInterviewProfile.deleteMany({ where: { schoolId: { in: ids } } });
+  await db.medSdnThread.deleteMany({ where: { schoolId: { in: ids } } });
 
   // ---- counts: CycleTrack, Admit, SDN, REG over 2025-2027, a few PHD rows ----
   const counts: Array<{
@@ -230,7 +230,7 @@ async function main() {
     count: 140,
     contributors: null,
   });
-  await prisma.medCycleCount.createMany({ data: counts, skipDuplicates: true });
+  await db.medCycleCount.createMany({ data: counts, skipDuplicates: true });
   console.log('counts', counts.length);
 
   // ---- live feed: ~40 events over three days, null-program ones, several sharing one occurredAt ----
@@ -285,7 +285,7 @@ async function main() {
       dedupeHash: `fixture-wave-${i}`,
       inState: null,
     });
-  await prisma.medCycleEvent.createMany({ data: events, skipDuplicates: true });
+  await db.medCycleEvent.createMany({ data: events, skipDuplicates: true });
   console.log('events', events.length, 'null-program', events.filter((e) => e.program === null).length);
 
   // FIXTURE: timed Admit interview reports at Harvard across three cycles, so "when results arrive" has enough events to
@@ -314,7 +314,7 @@ async function main() {
       });
     }
   }
-  await prisma.medCycleEvent.createMany({ data: arrivals, skipDuplicates: true });
+  await db.medCycleEvent.createMany({ data: arrivals, skipDuplicates: true });
   console.log('arrival events', arrivals.length);
 
   // ---- stats, profiles, questions, threads ----
@@ -338,7 +338,7 @@ async function main() {
       admittedCount: 100 + Math.floor(r() * 120),
       contributors: 40 + Math.floor(r() * 80),
     };
-    await prisma.medSchoolStats.createMany({
+    await db.medSchoolStats.createMany({
       data: [
         { ...row, source: 'CYCLETRACK', residence: 'GLOBAL', program: 'REG' },
         { ...row, source: 'ADMIT', residence: 'GLOBAL', program: null },
@@ -347,7 +347,7 @@ async function main() {
       ],
       skipDuplicates: true,
     });
-    await prisma.medInterviewProfile.createMany({
+    await db.medInterviewProfile.createMany({
       data: [
         {
           schoolId: s.id,
@@ -379,7 +379,7 @@ async function main() {
       ],
       skipDuplicates: true,
     });
-    await prisma.medInterviewQuestion.createMany({
+    await db.medInterviewQuestion.createMany({
       data: [
         'Fixture question: why this school and why now?',
         'Fixture question: describe a time you disagreed with a teammate.',
@@ -395,7 +395,7 @@ async function main() {
       })),
       skipDuplicates: true,
     });
-    await prisma.medSdnThread.createMany({
+    await db.medSdnThread.createMany({
       data: [2027, 2026].map((cycleYear, i) => ({
         threadId: 9_000_000 + s.slug.length * 100 + s.slug.charCodeAt(0) * 10 + i,
         slug: `fixture-${s.slug}-${cycleYear}`,
@@ -414,12 +414,12 @@ async function main() {
   // FIXTURE members, `visual-fixture-*` addresses; a re-run deletes them (their tracker rows cascade) and writes them again.
   const cycleYear = NOW.getUTCMonth() < 5 ? NOW.getUTCFullYear() : NOW.getUTCFullYear() + 1;
   const curveSchool = byslug.get('duke')!.id;
-  await prisma.user.deleteMany({ where: { email: { startsWith: 'visual-fixture-' } } });
+  await db.user.deleteMany({ where: { email: { startsWith: 'visual-fixture-' } } });
   const MEMBERS = 24;
   const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
   const mrand = rng(5150);
   for (let i = 0; i < MEMBERS; i++) {
-    const user = await prisma.user.create({
+    const user = await db.user.create({
       data: {
         name: `Fixture member ${i}`,
         email: `visual-fixture-${i}@example.test`,
@@ -439,7 +439,7 @@ async function main() {
       ...(invited ? [{ type: 'INTERVIEW' as const, date: new Date(completeAt + wait * DAY) }] : []),
       ...(rejected ? [{ type: 'REJECTION' as const, date: new Date(completeAt + 40 * DAY) }] : []),
     ];
-    await prisma.medTrackerCycle.create({
+    await db.medTrackerCycle.create({
       data: {
         userId: user.id,
         cycleYear,
@@ -456,11 +456,11 @@ async function main() {
   // turnaround of its 24 members. michigan: only last cycle's list (not out yet). stanford: this cycle only (a first year, no
   // marks). johns-hopkins: nothing found. philadelphia-com (DO): regular and DO-PhD prompts.
   const siteCycle = cycleYear;
-  const db = prisma as unknown as MedPrisma;
+  const tx = db as unknown as MedDb;
   const sids = ALL.map((slug) => byslug.get(slug)!.id);
-  await prisma.medSecondaryPrompt.deleteMany({ where: { schoolId: { in: sids } } });
-  await prisma.medSecondaryCheck.deleteMany({ where: { schoolId: { in: sids } } });
-  await prisma.medSchoolAdmissionsPolicy.deleteMany({ where: { schoolId: { in: sids } } });
+  await db.medSecondaryPrompt.deleteMany({ where: { schoolId: { in: sids } } });
+  await db.medSecondaryCheck.deleteMany({ where: { schoolId: { in: sids } } });
+  await db.medSchoolAdmissionsPolicy.deleteMany({ where: { schoolId: { in: sids } } });
   const P = (
     year: number,
     program: 'REG' | 'PHD',
@@ -507,12 +507,12 @@ async function main() {
   const writeFull = async (slug: string, ref: string) => {
     const id = byslug.get(slug)!.id;
     const f = full(siteCycle, ref);
-    await recordPrompts(db, { schoolId: id, source: 'ADMIT', now: NOW, prompts: f.admit, siteCycle });
-    await recordPrompts(db, { schoolId: id, source: 'SDN', now: NOW, prompts: f.sdn, siteCycle });
-    await recordPrompts(db, { schoolId: id, source: 'SCHOOL', now: NOW, prompts: f.school, siteCycle });
+    await recordPrompts(tx, { schoolId: id, source: 'ADMIT', now: NOW, prompts: f.admit, siteCycle });
+    await recordPrompts(tx, { schoolId: id, source: 'SDN', now: NOW, prompts: f.sdn, siteCycle });
+    await recordPrompts(tx, { schoolId: id, source: 'SCHOOL', now: NOW, prompts: f.school, siteCycle });
     for (const source of ['ADMIT', 'SDN', 'SCHOOL'] as const)
-      await recordCheck(db, { schoolId: id, source, now: NOW, status: 'OK', promptCount: 5 });
-    await prisma.medSchoolAlias.upsert({
+      await recordCheck(tx, { schoolId: id, source, now: NOW, status: 'OK', promptCount: 5 });
+    await db.medSchoolAlias.upsert({
       where: { source_sourceKey: { source: 'ADMIT', sourceKey: slug } },
       create: { schoolId: id, source: 'ADMIT', sourceKey: slug },
       update: {},
@@ -521,7 +521,7 @@ async function main() {
   await writeFull('harvard', 'https://med.harvard.example.edu/secondary');
   await writeFull('duke', 'https://med.duke.example.edu/secondary');
   const only = async (slug: string, year: number, texts: [string, 'REG' | 'PHD'][]) =>
-    recordPrompts(db, {
+    recordPrompts(tx, {
       schoolId: byslug.get(slug)!.id,
       source: 'ADMIT',
       now: NOW,
@@ -542,7 +542,7 @@ async function main() {
     [T.phd, 'PHD'],
   ]);
   await only('philadelphia-com', siteCycle - 1, [[T.same, 'REG']]);
-  await recordCheck(db, {
+  await recordCheck(tx, {
     schoolId: byslug.get('johns-hopkins')!.id,
     source: 'ADMIT',
     now: NOW,
@@ -554,7 +554,7 @@ async function main() {
     ['harvard', 'PHD', false, 'MD-PhD applicants are notified of decisions on March 1.'],
     ['duke', 'REG', false, 'All applicants receive decisions on the same date in March.'],
   ] as const)
-    await prisma.medSchoolAdmissionsPolicy.create({
+    await db.medSchoolAdmissionsPolicy.create({
       data: {
         schoolId: byslug.get(slug)!.id,
         program,
@@ -571,11 +571,11 @@ async function main() {
   );
 
   // ---- the forecast job and the wait curves, run directly (what the worker's daily queue does) ----
-  await prisma.medForecast.deleteMany({ where: { schoolId: { in: ids } } });
-  await prisma.medWaitCurve.deleteMany({ where: { schoolId: { in: ids } } });
-  await prisma.medSecondaryTurnaround.deleteMany({ where: { schoolId: { in: ids } } });
+  await db.medForecast.deleteMany({ where: { schoolId: { in: ids } } });
+  await db.medWaitCurve.deleteMany({ where: { schoolId: { in: ids } } });
+  await db.medSecondaryTurnaround.deleteMany({ where: { schoolId: { in: ids } } });
   const log = { info: console.log, warn: console.warn, error: console.error };
-  const forecast = await runForecast({ prisma: prisma as never, db: prisma, log }, { trigger: 'MANUAL' });
+  const forecast = await runForecast({ db: db as never, sqlDb: db, log }, { trigger: 'MANUAL' });
   console.log('forecast', JSON.stringify(forecast));
 
   console.log('slugs MD:', SLUGS.MD.join(', '));
@@ -584,9 +584,9 @@ async function main() {
 }
 
 main()
-  .then(() => prisma.$disconnect())
+  .then(() => db.$disconnect())
   .catch(async (e) => {
     console.error(e);
-    await prisma.$disconnect();
+    await db.$disconnect();
     process.exit(1);
   });

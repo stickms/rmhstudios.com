@@ -1,6 +1,6 @@
 /**
- * s15-13 theme suggestions, through the real endpoint wrappers with Prisma, the lock, the session and the timeout
- * check stood in for by fakes (the Prisma fake goes through `shapeChecked`): the window, the cap under the member's
+ * s15-13 theme suggestions, through the real endpoint wrappers with the database, the lock, the session and the timeout
+ * check stood in for by fakes (the database fake goes through `shapeChecked`): the window, the cap under the member's
  * lock, duplicates, withdrawing, who sees what, the `comment` timeout, bans and blocks, "On the shortlist" withheld
  * until the vote has opened (the member's list and the export), the export and the erasure operation.
  */
@@ -56,7 +56,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const pick = (row: Record<string, unknown>, select?: Record<string, unknown>) =>
     select ? Object.fromEntries(Object.keys(select).map((k) => [k, row[k]])) : { ...row };
@@ -126,7 +126,7 @@ vi.mock('@/lib/prisma.server', async () => {
       }
     },
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 interface Body {

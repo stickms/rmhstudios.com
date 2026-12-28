@@ -13,7 +13,7 @@ interface Op {
   };
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -34,8 +34,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -72,7 +72,7 @@ const FR2 = [
 const accessor = (model: string) => model.charAt(0).toLowerCase() + model.slice(1);
 
 async function recorded(): Promise<Op[]> {
-  const fn = prismaMock.$transaction as ReturnType<typeof vi.fn>;
+  const fn = dbMock.$transaction as ReturnType<typeof vi.fn>;
   fn.mockClear();
   await anonymizeAccount('user-1');
   return fn.mock.calls[0]![0] as Op[];

@@ -6,7 +6,7 @@ import cosciCss from '@/components/deeplink/styles/cosci.css?url';
 import figuresCss from '@/components/deeplink/styles/figures.css?url';
 import refsCss from '@/components/deeplink/styles/refs.css?url';
 import { PAGE_HEADS, deeplinkTitle } from '@/lib/deeplink/site';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/deeplink/co-scientist';
 
@@ -23,7 +23,6 @@ export const Route = createFileRoute('/deeplink/co-scientist')({
       title: deeplinkTitle(PAGE_HEADS['co-scientist'].title),
       description: PAGE_HEADS['co-scientist'].description,
       path: PATH,
-      image: ogCardPath('section', 'deeplink'),
     }),
     links: [
       buildCanonical(PATH),

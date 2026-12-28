@@ -1,6 +1,6 @@
 /**
  * `/api/v1/me/typing*`, `/api/v1/me/music/practice`, `/api/v1/me/focus-sessions` (s09-09), driven through the real
- * developer-API wrapper and the real adapters. Prisma is a stand-in that honours `where.userId`, so a read that forgot
+ * developer-API wrapper and the real adapters. The database is a stand-in that honours `where.userId`, so a read that forgot
  * the owner filter would show another member's rows.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -88,8 +88,8 @@ const byTimeDesc = (field: string) => (a: Row, b: Row) => {
   return (b.id as bigint | string) > (a.id as bigint | string) ? 1 : -1;
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rmhTypeProfile: table('profile', () => h.profiles),
     rmhTypeLessonProgress: table('lesson', () => h.lessons),
     rmhTypeDailyEntry: table(

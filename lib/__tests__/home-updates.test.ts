@@ -17,10 +17,11 @@ const db = vi.hoisted(() => ({
   loads: 0,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     releaseNote: {
-      findMany: async (args: { where: { catalogIds?: unknown } }) => (args.where.catalogIds ? db.releaseNotes : db.notes),
+      findMany: async (args: { where: { catalogIds?: unknown } }) =>
+        args.where.catalogIds ? db.releaseNotes : db.notes,
     },
     blogPost: { findMany: async () => db.posts },
   },
@@ -63,7 +64,13 @@ describe('mergeUpdates', () => {
       [
         item({ id: 'note:1', kind: 'patch', date: '2026-12-15T10:00:00Z', bullets: ['a', 'b', 'c', 'd'] }),
         item({ id: 'release:x', kind: 'game', date: '2026-12-14T10:00:00Z' }),
-        item({ id: 'post:1', kind: 'announcement', date: '2026-12-01T10:00:00Z', live: true, until: '2026-12-30T00:00:00Z' }),
+        item({
+          id: 'post:1',
+          kind: 'announcement',
+          date: '2026-12-01T10:00:00Z',
+          live: true,
+          until: '2026-12-30T00:00:00Z',
+        }),
         item({ id: 'release:y', kind: 'app', date: '2026-12-13T10:00:00Z' }),
         item({ id: 'release:z', kind: 'app', date: '2026-12-12T10:00:00Z' }),
       ],
@@ -88,14 +95,28 @@ describe('mergeUpdates', () => {
   it('drops an announcement past its end, and lets the live copy of a post win over its plain one', () => {
     expect(
       mergeUpdates(
-        [item({ id: 'post:1', kind: 'announcement', date: '2026-11-01T00:00:00Z', live: true, until: '2026-12-01T00:00:00Z' })],
+        [
+          item({
+            id: 'post:1',
+            kind: 'announcement',
+            date: '2026-11-01T00:00:00Z',
+            live: true,
+            until: '2026-12-01T00:00:00Z',
+          }),
+        ],
         { now: NOW },
       ),
     ).toEqual([]);
     const out = mergeUpdates(
       [
         item({ id: 'post:2', kind: 'announcement', date: '2026-12-10T00:00:00Z' }),
-        item({ id: 'post:2', kind: 'announcement', date: '2026-12-10T00:00:00Z', live: true, until: '2026-12-30T00:00:00Z' }),
+        item({
+          id: 'post:2',
+          kind: 'announcement',
+          date: '2026-12-10T00:00:00Z',
+          live: true,
+          until: '2026-12-30T00:00:00Z',
+        }),
       ],
       { now: NOW },
     );
@@ -124,7 +145,9 @@ describe('sources', () => {
 
   it('reads a note body as bullets, or its first paragraph as the line, and skips drafts', () => {
     const date = new Date('2026-12-15T00:00:00Z');
-    expect(noteToUpdate({ id: 'n', title: 'T', body: '- one\n- two', publishedAt: date, catalogIds: [] })).toMatchObject({
+    expect(
+      noteToUpdate({ id: 'n', title: 'T', body: '- one\n- two', publishedAt: date, catalogIds: [] }),
+    ).toMatchObject({
       id: 'note:n',
       kind: 'patch',
       bullets: ['one', 'two'],
@@ -169,7 +192,9 @@ describe('getHomeUpdates', () => {
       expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
     };
     db.notes = [{ id: 'n1', title: 'Pinned posts', body: '- Pin a post.', publishedAt: new Date(), catalogIds: [] }];
-    db.releaseNotes = [{ id: 'n2', title: 'x', body: '', publishedAt: new Date('2026-12-01T00:00:00Z'), catalogIds: ['nightrail'] }];
+    db.releaseNotes = [
+      { id: 'n2', title: 'x', body: '', publishedAt: new Date('2026-12-01T00:00:00Z'), catalogIds: ['nightrail'] },
+    ];
     const { items } = await getHomeUpdates();
     expect(db.loads).toBe(1);
     expect(items.map((i) => i.id)).toEqual(['post:p1', 'note:n1', 'release:nightrail']);

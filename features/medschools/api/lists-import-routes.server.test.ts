@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   findUser: vi.fn(async () => ({ bannedUntil: null as Date | null })),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { user: { findUnique: mocks.findUser } } }));
+vi.mock('@/lib/db.server', () => ({ db: { user: { findUnique: mocks.findUser } } }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('@/lib/ai/provider.server', () => ({ isAiConfigured: mocks.aiConfigured }));
 vi.mock('./lists.server', () => ({ importListItems: mocks.importListItems }));
@@ -42,7 +42,12 @@ beforeEach(() => {
   mocks.session.mockResolvedValue({ user: { id: 'u1' } });
   mocks.aiConfigured.mockReturnValue(true);
   mocks.findUser.mockResolvedValue({ bannedUntil: null });
-  mocks.importListItems.mockResolvedValue({ list: { id: 'l1', name: 'L', position: 0, items: [] }, added: 1, alreadyThere: 0, invalid: 0 });
+  mocks.importListItems.mockResolvedValue({
+    list: { id: 'l1', name: 'L', position: 0, items: [] },
+    added: 1,
+    alreadyThere: 0,
+    invalid: 0,
+  });
   mocks.parseListImport.mockResolvedValue(PREVIEW);
 });
 

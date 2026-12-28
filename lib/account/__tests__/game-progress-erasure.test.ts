@@ -31,7 +31,7 @@ const h = vi.hoisted(() => {
   return {
     raw,
     invalidate: vi.fn(async () => undefined),
-    prisma: new Proxy(
+    db: new Proxy(
       {
         $executeRaw: raw,
         $transaction: vi.fn(async (ops: unknown[]) => ops),
@@ -42,8 +42,8 @@ const h = vi.hoisted(() => {
     ),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 vi.mock('@/lib/cached.server', () => ({
   invalidateCached: h.invalidate,
@@ -165,7 +165,7 @@ describe('gameProgressErasureOps', () => {
   it('is wired into anonymizeAccount, and the cache drop runs after it with the member key', async () => {
     h.invalidate.mockClear();
     await anonymizeAccount('user-1');
-    const tx = (h.prisma.$transaction as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as Op[];
+    const tx = (h.db.$transaction as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as Op[];
     expect(on(tx, 'versecraftSave')).toHaveLength(1);
     expect(on(tx, 'rMHboxProfile')[0]!.method).toBe('updateMany');
     expect(h.invalidate).toHaveBeenCalledWith(dailyStatsKey('user-1'));

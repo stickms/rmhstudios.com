@@ -4,7 +4,7 @@
  * a 404): no existence oracle. The prompts come from the same school view the public tab builds (`getSchoolViews`).
  * What leaves is schools by slug and name and their public prompts: no user id, list name, note, item id or position.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { MedSecondaryOverlapRes } from '../medschools.contract';
 import { cycleYearOf } from '../engine/cycle';
 import { buildOverlap } from '../engine/secondaries/overlap';
@@ -27,21 +27,21 @@ export async function getOverlap(
   const wanted: { schoolId: string; programs: MedProgram[] }[] = [];
 
   if (q.source === 'list') {
-    const list = await prisma.medSchoolList.findFirst({ where: { id: q.list, userId }, select: { id: true } });
+    const list = await db.medSchoolList.findFirst({ where: { id: q.list, userId }, select: { id: true } });
     if (!list) return 'not-found';
-    const items = await prisma.medSchoolListItem.findMany({
+    const items = await db.medSchoolListItem.findMany({
       where: { listId: list.id },
       select: { schoolId: true, program: true },
     });
     for (const i of items.slice(0, LIMITS.itemsPerList))
       wanted.push({ schoolId: i.schoolId, programs: programsOf(i.program) });
   } else {
-    const cycle = await prisma.medTrackerCycle.findFirst({
+    const cycle = await db.medTrackerCycle.findFirst({
       where: { userId, cycleYear },
       select: { id: true },
     });
     if (cycle) {
-      const apps = await prisma.medTrackerApplication.findMany({
+      const apps = await db.medTrackerApplication.findMany({
         where: { cycleId: cycle.id },
         select: { schoolId: true, program: true },
       });
@@ -53,7 +53,7 @@ export async function getOverlap(
   const schools =
     ids.length === 0
       ? []
-      : await prisma.medSchool.findMany({
+      : await db.medSchool.findMany({
           where: { id: { in: ids }, active: true },
           select: { id: true, slug: true, name: true },
         });

@@ -14,7 +14,7 @@ interface Op {
 const h = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
-  const prismaMock = new Proxy(
+  const dbMock = new Proxy(
     {
       $transaction: vi.fn(async (ops: unknown[]) => ops),
       $executeRaw: vi.fn(async () => 0),
@@ -22,10 +22,10 @@ const h = vi.hoisted(() => {
     } as Record<string, unknown>,
     { get: (t, key: string) => (key in t ? t[key] : model(key)) },
   );
-  return { prismaMock };
+  return { dbMock };
 });
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: h.dbMock }));
 vi.mock('@/lib/cached.server', () => ({ invalidateCached: vi.fn(async () => undefined) }));
 vi.mock('@/lib/jobs/boss.server', () => ({ getBoss: vi.fn(async () => null) }));
 vi.mock('@/lib/email/send.server', () => ({ sendEmail: vi.fn(async () => undefined) }));
@@ -66,7 +66,7 @@ describe('boardsErasureOps', () => {
 
   it('is wired into the anonymisation transaction', async () => {
     await anonymizeAccount(U);
-    const tx = (h.prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as Op[];
+    const tx = (h.dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as Op[];
     for (const [model, method, where] of EXPECTED) {
       expect(
         tx.some(

@@ -1,5 +1,5 @@
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { discoverableCommunityWhere, discoverablePostWhere } from '@/lib/communities/discovery';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -73,9 +73,9 @@ async function loadSuggestedMutuals(
 ): Promise<Map<string, SuggestedMutuals>> {
   const out = new Map<string, SuggestedMutuals>();
   if (!suggestedIds.length) return out;
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     { followingId: string; total: number; name: string | null; handle: string | null }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT m."followingId", m.total, m.name, m.handle FROM (
       SELECT f."followingId",
              COALESCE(p."displayName", u.name) AS name,
@@ -132,13 +132,13 @@ const LIBRARY_TAKE = 8;
 async function loadExploreBase(): Promise<ExploreBase> {
   const [trending, communities, libraryDocs, userPool] = await Promise.all([
     // Trending: indexed order by the denormalized post count — no content scan.
-    prisma.hashtag.findMany({
+    db.hashtag.findMany({
       orderBy: { postCount: 'desc' },
       take: 12,
       select: { tag: true, postCount: true },
     }),
     // Communities to discover: most members first, public only.
-    prisma.community.findMany({
+    db.community.findMany({
       where: discoverableCommunityWhere({ isPrivate: false }),
       orderBy: { memberCount: 'desc' },
       take: 6,
@@ -155,7 +155,7 @@ async function loadExploreBase(): Promise<ExploreBase> {
     // Books to open. Hidden rows are excluded exactly as the library search
     // corpus excludes them (`lib/search/docs.server.ts`), so a book that cannot
     // be found also cannot be recommended.
-    prisma.libraryDocument.findMany({
+    db.libraryDocument.findMany({
       where: { hidden: false },
       orderBy: [{ official: 'desc' }, { createdAt: 'desc' }],
       take: LIBRARY_TAKE,
@@ -165,7 +165,7 @@ async function loadExploreBase(): Promise<ExploreBase> {
     // small filter applied after, so we cache a slightly larger pool than we
     // ultimately show. "Real" leaves out the site's own accounts (the deleted-user
     // owner, Question of the Day, RMH News) and every deleted account's tombstone.
-    prisma.user.findMany({
+    db.user.findMany({
       where: { isBot: false, ...peopleOnlyUserWhere() },
       select: { ...userDisplaySelect, followerCount: true },
       orderBy: { followerCount: 'desc' },
@@ -208,7 +208,7 @@ const HOT_CANDIDATE_POOL = 100;
  */
 async function loadHotPostCandidateIds(): Promise<{ ids: string[]; fallback: boolean }> {
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: {
       deletedAt: null,
       createdAt: { gte: since },
@@ -229,7 +229,7 @@ async function loadHotPostCandidateIds(): Promise<{ ids: string[]; fallback: boo
   // section on it is guarded by a `length > 0`. Recency is the honest fallback:
   // it keeps the tab populated while engagement is thin, and stops applying the
   // moment a single post is liked.
-  const recent = await prisma.rMHark.findMany({
+  const recent = await db.rMHark.findMany({
     where: { deletedAt: null, audience: 'PUBLIC', ...discoverablePostWhere() },
     orderBy: { createdAt: 'desc' },
     take: HOT_CANDIDATE_POOL,
@@ -263,7 +263,7 @@ export async function listExplore(viewerId: string | null): Promise<ExploreResul
   // defense in depth. This is a bounded primary-key `IN` lookup, not a 7-day
   // scan. Order isn't guaranteed by an `IN` query, so re-sort by likeCount.
   const hotRows = hotCandidateIds.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         where: { id: { in: hotCandidateIds }, deletedAt: null, ...notHidden, ...aud, ...discoverablePostWhere() },
         include: rmharkIncludeLite(viewerId),
       })
@@ -294,7 +294,7 @@ export async function listExplore(viewerId: string | null): Promise<ExploreResul
   // not read from the capped follow list, which forgets a heavy follower's oldest
   // follows and then suggests accounts they already follow.
   const followedInPool = viewerId
-    ? await prisma.follow.findMany({
+    ? await db.follow.findMany({
         where: { followerId: viewerId, followingId: { in: base.userPool.map((u) => u.id) } },
         select: { followingId: true },
         take: base.userPool.length,

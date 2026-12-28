@@ -1,6 +1,6 @@
 /**
  * Practice-test results are a member's data: a private deck of someone else is a 404 for both
- * methods, the server bounds what it stores, and nothing here touches SM-2 state. Prisma is mocked;
+ * methods, the server bounds what it stores, and nothing here touches SM-2 state. The database is mocked;
  * the handlers are driven directly.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,8 +19,8 @@ vi.mock('@/lib/rate-limit.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rate-limit.server')>()),
   checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     flashcardDeck: {
       findUnique: vi.fn(
         async ({ where }: { where: { id: string } }) => db.decks.find((d) => d.id === where.id) ?? null,

@@ -2,7 +2,7 @@
  * Response shapes and input rules for the v1 games endpoints: the catalogue,
  * a member's playtime and per-day minutes, and their achievements.
  *
- * Everything here is pure (no Prisma), so the shapes and the date and cursor
+ * Everything here is pure (no database), so the shapes and the date and cursor
  * rules are unit-tested without a database. The queries that feed them live in
  * `lib/api/games-data.server.ts`.
  */

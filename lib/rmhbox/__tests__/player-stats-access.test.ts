@@ -5,7 +5,7 @@
  * refuses a non-follower, public is for any signed-in viewer, and a signed-out
  * visitor gets only the totals of a public record. A blocked pair or a banned
  * member is a 404, never "private". The stats endpoint and the history endpoint's
- * `userId` filter share the one decision. Prisma is a small in-memory fake.
+ * `userId` filter share the one decision. The database is a small in-memory fake.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -44,8 +44,8 @@ vi.mock('@/lib/messages/send.server', () => ({
   isBlockedPair: async (a: string, b: string) =>
     a !== b && db.blocks.some((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a)),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: async ({ where }: { where: { id: string } }) => {
         const u = db.users.get(where.id);

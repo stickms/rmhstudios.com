@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 
 /** GET /api/v1/news/{slug} — a single published news article. */
@@ -12,7 +12,7 @@ export const Route = createFileRoute('/api/v1/news/$slug')({
         withDeveloperApi(
           request,
           async ({ json, error }) => {
-            const a = await prisma.newsArticle.findUnique({
+            const a = await db.newsArticle.findUnique({
               where: { slug: params.slug },
               select: {
                 slug: true, title: true, description: true, date: true, category: true, tags: true, featured: true,

@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { audienceWhereExact, communityVisibleWhere } from '@/lib/feed/audience.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { isExpired } from '@/lib/posts-plus/constants';
@@ -17,7 +17,7 @@ export interface ProfileActivity {
  * the grid is in the server HTML instead of arriving above the tab bar after paint.
  */
 export async function getProfileActivity(idOrHandle: string, viewerId: string | null): Promise<ProfileActivity> {
-  const resolved = await prisma.user.findUnique({
+  const resolved = await db.user.findUnique({
     where: { handle: idOrHandle },
     select: { id: true },
   });
@@ -28,7 +28,7 @@ export async function getProfileActivity(idOrHandle: string, viewerId: string | 
   if (viewerId && viewerId !== userId && blocked.includes(userId)) return empty;
 
   const now = new Date();
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: {
       userId,
       deletedAt: null,

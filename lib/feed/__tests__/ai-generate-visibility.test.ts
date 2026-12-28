@@ -77,8 +77,8 @@ vi.mock('@/lib/rmhark-ai/generate.server', () => ({
   generateAnnouncementTitle: vi.fn(),
   generateAnnouncementBody: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findUnique: async ({
         where,

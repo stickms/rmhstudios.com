@@ -1,10 +1,10 @@
 /**
  * s10-18: `held` on `/api/v1/me/scheduled*` is read from the publish checks, and now includes AutoMod: a draft the
  * community's rules would hold, flag or remove reports `automod` (the rule's text is never returned). Moderators are
- * exempt, as in the gate. Prisma and the community modules are stand-ins; the matcher is the real `evaluateAutomod`.
+ * exempt, as in the gate. The database and the community modules are stand-ins; the matcher is the real `evaluateAutomod`.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ScheduledPost } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 const h = vi.hoisted(() => ({
   rules: [] as unknown[],
@@ -12,8 +12,8 @@ const h = vi.hoisted(() => ({
   rulesCalls: 0,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     communityMember: { findUnique: vi.fn(async () => (h.role ? { role: h.role } : null)) },
     user: {
       findUnique: vi.fn(async () => ({ createdAt: new Date('2026-11-20T00:00:00Z'), image: null })),
@@ -35,6 +35,8 @@ vi.mock('@/lib/scheduled/publish.server', () => ({ publishScheduledPost: vi.fn()
 vi.mock('@/lib/scheduled/create.server', () => ({ createScheduledPost: vi.fn(), updateScheduledPost: vi.fn() }));
 
 import { heldReasonsFor, serializeScheduled } from '@/lib/api/v1/scheduled.server';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 const rule = (action: string, keyword: string, extra: Record<string, unknown> = {}) => ({
   id: `rule-${action}`,

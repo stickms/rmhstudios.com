@@ -1,6 +1,6 @@
 /**
  * The pure half of the admin lookup (`/admin/lookup`): what a pasted string is, which entity kinds
- * are worth asking about it, and the state labels a result carries. Client-safe: no Prisma, no zod.
+ * are worth asking about it, and the state labels a result carries. Client-safe: no database, no zod.
  *
  * A lookup only ever asks a fixed list of unique-key questions (a primary key, a unique handle, a
  * unique e-mail, a unique slug). It never scans, and it never names a private-message model: direct

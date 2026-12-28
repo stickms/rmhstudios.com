@@ -4,8 +4,8 @@ const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     groupCallParticipant: {
       findMany: mocks.findMany,
     },

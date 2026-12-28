@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { peopleOnlyUserWhere } from '@/lib/account/system-accounts';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { resolveUserDisplay } from '@/lib/user-display';
@@ -74,7 +74,7 @@ async function getUserBuilds(): Promise<SidebarBuild[]> {
   // Global key, shared across instances via L1+L2 so all replicas reuse one warm
   // copy instead of each recomputing this scan.
   return cached<SidebarBuild[]>('sidebar:userBuilds', BUILDS_TTL, async () => {
-    const builds = await prisma.userBuild.findMany({
+    const builds = await db.userBuild.findMany({
       where: {
         isCurated: false,
         visibility: 'PUBLIC',
@@ -144,7 +144,7 @@ async function getUserBuilds(): Promise<SidebarBuild[]> {
 async function getRecommendCandidates(): Promise<SidebarUser[]> {
   // Global key, shared across instances via L1+L2.
   return cached<SidebarUser[]>('sidebar:recommendPool', RECOMMEND_TTL, async () => {
-    const users = await prisma.user.findMany({
+    const users = await db.user.findMany({
       where: {
         OR: [
           {
@@ -215,7 +215,7 @@ async function getRecommendedUsers(viewerId: string | null): Promise<SidebarUser
 export async function getBlogPosts(): Promise<SidebarPost[]> {
   // Global key, shared across instances via L1+L2.
   return cached<SidebarPost[]>('sidebar:blogPosts', BLOG_TTL, async () => {
-    return prisma.blogPost.findMany({
+    return db.blogPost.findMany({
       where: publishedLogWhere(new Date()),
       orderBy: [
         {

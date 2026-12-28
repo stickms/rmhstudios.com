@@ -126,7 +126,7 @@ const EMPTY_MODIFIERS: Modifiers = {
  * carries: its `modifiers` JSON blob and its `speedMod` column.
  *
  * This is the TypeScript mirror of the `CASE` expression in
- * `prisma/migrations/20260806160500_slice_it_leaderboard_rekey/migration.sql`,
+ * `drizzle/20260806160500_slice_it_leaderboard_rekey/migration.sql`,
  * and it exists so the backfill's logic can be tested at all — the migration is
  * SQL that runs once against a database this repo's test suite does not have.
  * `features/slice-it/engine/__tests__/pools.test.ts` pins the two together case by case.

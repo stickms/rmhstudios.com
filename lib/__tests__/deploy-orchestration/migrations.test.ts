@@ -22,29 +22,29 @@ describe('production deploy orchestration', () => {
       MOCK_MIGRATION_FAIL: '1',
     });
     expect(result.status, result.stdout + result.stderr).not.toBe(0);
-    expect(docker).not.toContain('resolve --rolled-back');
-    expect(result.stdout).toContain('P3009');
+    expect(docker).not.toContain('migrate.mjs resolve');
+    expect(result.stdout).toContain('Migration unsafe_migration failed');
     expect(readState(stateDir, 'live')?.sha).toBe(shaA);
     expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
     expect(existsSync(join(dir, 'swaps'))).toBe(false);
     // One attempt: a migration failure is never retried.
-    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(1);
+    expect(docker.split('\n').filter((l) => l.includes('scripts/db/migrate.mjs'))).toHaveLength(1);
     expect(result.stdout).toContain('ERROR: Database migration failed.');
   }, 25_000);
-  // One `migrate deploy` container per attempt, never a `migrate status` first.
-  it('migrates with a single migrate deploy container', () => {
+  // One container per attempt, never a status check first.
+  it('migrates with a single container', () => {
     const { result, docker } = fixture();
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    expect(docker).not.toContain('migrate status');
-    const deploys = docker.split('\n').filter((l) => l.includes('migrate deploy'));
+    expect(docker).not.toContain('migrate.mjs status');
+    const deploys = docker.split('\n').filter((l) => l.includes('scripts/db/migrate.mjs'));
     expect(deploys).toHaveLength(1);
     expect(deploys[0]).toContain('PGOPTIONS=-c lock_timeout=5s -c statement_timeout=0');
-    expect(result.stdout).toContain('No pending migrations to apply.');
+    expect(result.stdout).toContain('Nothing to apply.');
   }, 25_000);
-  it('retries migrate deploy while the database cannot be reached, then migrates', () => {
+  it('retries while the database cannot be reached, then migrates', () => {
     const { result, docker } = fixture({ MOCK_MIGRATE_UNREACHABLE: '2', MIGRATION_RETRY_DELAY_SECONDS: '0' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(docker.split('\n').filter((l) => l.includes('scripts/db/migrate.mjs'))).toHaveLength(3);
     expect(result.stdout).toContain('Database not reachable yet, retrying in 0s... (2/10)');
   }, 25_000);
   it('fails the release as "database not reachable" when it never answers', () => {
@@ -54,24 +54,24 @@ describe('production deploy orchestration', () => {
       MIGRATION_RETRY_DELAY_SECONDS: '0',
     });
     expect(result.status).not.toBe(0);
-    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(docker.split('\n').filter((l) => l.includes('scripts/db/migrate.mjs'))).toHaveLength(3);
     expect(result.stdout).toContain('ERROR: Database not reachable after 3 attempts.');
     expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
     expect(existsSync(join(dir, 'swaps'))).toBe(false);
   }, 25_000);
   // A container that never started ran nothing: retried, as the old `migrate status` loop retried it, and reported
   // as what it was, never as a migration failure that sends the operator to the recovery runbook.
-  it('retries a migrate deploy container that did not start, then migrates', () => {
+  it('retries a migration container that did not start, then migrates', () => {
     const { result, docker } = fixture({ MOCK_MIGRATE_NOSTART: '2', MIGRATION_RETRY_DELAY_SECONDS: '0' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(docker.split('\n').filter((l) => l.includes('scripts/db/migrate.mjs'))).toHaveLength(3);
     expect(result.stdout).toContain(
-      'The migration container did not start (no output from Prisma), retrying in 0s... (1/10)',
+      'The migration container did not start (no output from the migration script), retrying in 0s... (1/10)',
     );
     expect(result.stdout).toContain('context deadline exceeded');
     expect(result.stdout).not.toContain('Database migration failed');
   }, 25_000);
-  // Empty output is `no-prisma` too; the retry and the final report must survive it under `set -euo pipefail`.
+  // Empty output is `no-start` too; the retry and the final report must survive it under `set -euo pipefail`.
   it('retries a migrate container killed before it printed anything, then migrates', () => {
     const { result, docker } = fixture({
       MOCK_MIGRATE_NOSTART: '2',
@@ -79,9 +79,9 @@ describe('production deploy orchestration', () => {
       MIGRATION_RETRY_DELAY_SECONDS: '0',
     });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(docker.split('\n').filter((l) => l.includes('scripts/db/migrate.mjs'))).toHaveLength(3);
     expect(result.stdout).toContain(
-      'The migration container did not start (no output from Prisma), retrying in 0s... (2/10)',
+      'The migration container did not start (no output from the migration script), retrying in 0s... (2/10)',
     );
   }, 25_000);
   it('reports a migrate container that never printed anything as "did not start"', () => {

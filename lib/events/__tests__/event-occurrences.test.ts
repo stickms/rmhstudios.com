@@ -169,8 +169,8 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.db,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 vi.mock('@/lib/jobs/boss.server', () => ({
   getBoss: async () => h.boss,

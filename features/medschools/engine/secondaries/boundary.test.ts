@@ -35,10 +35,10 @@ describe('engine/secondaries boundaries', () => {
     }
   });
 
-  it('the engine is pure TS: no node:, d3, prisma, zod or alias imports; relative imports stay in the engine', () => {
+  it('the engine is pure TS: no node:, d3, db, zod or alias imports; relative imports stay in the engine', () => {
     for (const f of engineFiles) {
       for (const spec of importsOf(readFileSync(join(ENGINE, f), 'utf8'))) {
-        expect(spec, `${f}: ${spec}`).not.toMatch(/^(node:|d3|@prisma\/|zod$|@\/|@features\/)/);
+        expect(spec, `${f}: ${spec}`).not.toMatch(/^(node:|d3|@db\/|zod$|@\/|@features\/)/);
         if (spec.startsWith('.')) {
           expect(/^\.\.?\//.test(spec), `${f}: ${spec}`).toBe(true);
           expect(spec, `${f}: ${spec}`).not.toMatch(/(?:^|\/)(?:api|scrape|ui)\//);

@@ -11,10 +11,10 @@
  * reaching one match, stamps once; a tournament with no deadline setting stamps
  * nothing.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { deadlineFor } from '@/lib/tournaments/scheduling';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 /** Stamp one match that has just become ready. Answers whether a deadline was written. */
 export async function stampDeadline(tx: Tx, matchId: string, now: Date = new Date()): Promise<boolean> {

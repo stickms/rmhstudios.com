@@ -1,14 +1,15 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as ts from '@/lib/__tests__/ts-ast';
 import { describe, expect, it } from 'vitest';
+import { type FieldInfo, schemaModels } from '@/lib/db/query-shape';
 import { SWEEP_REFERENCE_EXEMPT } from '@/lib/media/sweep-surfaces';
 
 /**
  * The gate for picture columns (s11-18). The media sweep deletes stored objects, so a column that names an uploaded
- * picture must be known to it: named as a field in a Prisma `where` inside `referencedUrls` (found by parsing
+ * picture must be known to it: named as a field in a `where` inside `referencedUrls` (found by parsing
  * `sweep.server.ts` with the TypeScript compiler API, never by a substring or a comment), or listed in
- * `SWEEP_REFERENCE_EXEMPT` with a reason. A new `heroImageUrl String?` on any model fails here until it is one or
+ * `SWEEP_REFERENCE_EXEMPT` with a reason. A new `heroImageUrl` text column on any model fails here until it is one or
  * the other; an exempt entry for a column that is gone, or that the sweep now names, fails too.
  */
 
@@ -17,38 +18,20 @@ const root = join(__dirname, '..', '..', '..');
 /** Column names that hold an uploaded picture, sound or clip address. */
 const PICTURE_COLUMN = /(image|images|imageUrls?|thumbnailUrl|coverUrl|bannerUrl|mediaUrls?|soundUrl|avatarUrl)$/i;
 
-function schemaFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return schemaFiles(path);
-    return name.endsWith('.prisma') ? [path] : [];
-  });
+interface ScannedModel {
+  name: string;
+  fields: Pick<FieldInfo, 'name' | 'type'>[];
 }
 
-/** `Model.field` for every `String`, `String?` or `String[]` column whose name matches, comments stripped. */
-function pictureColumns(schemaSources: readonly string[]): string[] {
-  const found: string[] = [];
-  for (const source of schemaSources) {
-    let model: string | null = null;
-    for (const raw of source.split('\n')) {
-      const line = raw.replace(/\/\/.*$/, '');
-      const opens = /^\s*model\s+(\w+)\s*\{/.exec(line);
-      if (opens) {
-        model = opens[1]!;
-        continue;
-      }
-      if (/^\s*\}/.test(line)) {
-        model = null;
-        continue;
-      }
-      const field = /^\s*(\w+)\s+String(\?|\[\])?(\s|$)/.exec(line);
-      if (model && field && PICTURE_COLUMN.test(field[1]!)) found.push(`${model}.${field[1]}`);
-    }
-  }
-  return [...new Set(found)].sort();
-}
+/** `Model.field` for every text or text-array column whose name matches. */
+const pictureColumns = (models: readonly ScannedModel[]): string[] =>
+  models
+    .flatMap((m) =>
+      m.fields.filter((f) => f.type === 'String' && PICTURE_COLUMN.test(f.name)).map((f) => `${m.name}.${f.name}`),
+    )
+    .sort();
 
-/** `Model.field` for every field named in a `where` of a Prisma call inside `referencedUrls`. */
+/** `Model.field` for every field named in a `where` of a client call inside `referencedUrls`. */
 function namedByReferencedUrls(sweepSource: string, models: readonly string[]): Set<string> {
   const file = ts.createSourceFile('sweep.server.ts', sweepSource, ts.ScriptTarget.Latest, true);
   const modelOf = new Map(models.map((m) => [m.charAt(0).toLowerCase() + m.slice(1), m] as const));
@@ -117,13 +100,18 @@ function gateProblems(
   return problems;
 }
 
-const schemaSources = schemaFiles(join(root, 'prisma/schema')).map((f) => readFileSync(f, 'utf8'));
 const sweepSource = readFileSync(join(root, 'lib/media/sweep.server.ts'), 'utf8');
-const models = schemaSources.flatMap((s) => [...s.matchAll(/^\s*model\s+(\w+)\s*\{/gm)].map((m) => m[1]!));
+const models: ScannedModel[] = [...schemaModels().values()].map((m) => ({
+  name: m.name,
+  fields: [...m.fields.values()],
+}));
 
 describe('picture columns and the media sweep', () => {
-  const columns = pictureColumns(schemaSources);
-  const named = namedByReferencedUrls(sweepSource, models);
+  const columns = pictureColumns(models);
+  const named = namedByReferencedUrls(
+    sweepSource,
+    models.map((m) => m.name),
+  );
 
   it('finds the columns the sweep already names', () => {
     for (const column of ['HomeListing.images', 'EmailCampaign.imageUrls', 'SiteEra.imageUrl', 'RMHark.imageUrls']) {
@@ -140,8 +128,15 @@ describe('picture columns and the media sweep', () => {
     const exempt = { 'Page.coverUrl': 'A third-party address the site never stores.' };
 
     it('fails a new column no one listed', () => {
-      const schema = ['model Page {', '  id String @id', '  heroImageUrl String?', '}'].join('\n');
-      const cols = pictureColumns([schema]);
+      const cols = pictureColumns([
+        {
+          name: 'Page',
+          fields: [
+            { name: 'id', type: 'String' },
+            { name: 'heroImageUrl', type: 'String' },
+          ],
+        },
+      ]);
       expect(cols).toEqual(['Page.heroImageUrl']);
       expect(gateProblems(cols, new Set(), {})).toHaveLength(1);
     });
@@ -149,9 +144,9 @@ describe('picture columns and the media sweep', () => {
     it('is not satisfied by a comment that names the column', () => {
       const source = [
         'export async function referencedUrls(deps: D, urls: string[]) {',
-        '  // Page.heroImageUrl is kept: deps.prisma.page.findMany({ where: { heroImageUrl: { in: urls } } })',
+        '  // Page.heroImageUrl is kept: deps.db.page.findMany({ where: { heroImageUrl: { in: urls } } })',
         '  /* page: { where: { heroImageUrl: 1 } } */',
-        '  return deps.prisma.other.findMany({ where: { id: { in: urls } } });',
+        '  return deps.db.other.findMany({ where: { id: { in: urls } } });',
         '}',
       ].join('\n');
       const got = namedByReferencedUrls(source, ['Page', 'Other']);
@@ -162,7 +157,7 @@ describe('picture columns and the media sweep', () => {
     it('is satisfied by a field in a where, including inside OR', () => {
       const source = [
         'export async function referencedUrls(deps: D, urls: string[]) {',
-        '  await deps.prisma.page.findMany({ where: { OR: [{ heroImageUrl: { in: urls } }, { coverUrl: { in: urls } }] } });',
+        '  await deps.db.page.findMany({ where: { OR: [{ heroImageUrl: { in: urls } }, { coverUrl: { in: urls } }] } });',
         '}',
       ].join('\n');
       const got = namedByReferencedUrls(source, ['Page']);
@@ -179,20 +174,20 @@ describe('picture columns and the media sweep', () => {
       ]);
     });
 
-    it('only counts String, String? and String[] columns, and ignores commented ones', () => {
-      const schema = [
-        'model Page {',
-        '  imageCount Int',
-        '  image String?',
-        '  // thumbnailUrl String?',
-        '  imageUrls String[]',
-        '  coverUrl Json?',
-        '}',
-        'model Other {',
-        '  avatarUrl String',
-        '}',
-      ].join('\n');
-      expect(pictureColumns([schema])).toEqual(['Other.avatarUrl', 'Page.image', 'Page.imageUrls']);
+    it('only counts text and text-array columns', () => {
+      const page = {
+        name: 'Page',
+        fields: [
+          { name: 'imageCount', type: 'Int' },
+          { name: 'image', type: 'String' },
+          { name: 'imageUrls', type: 'String' },
+          { name: 'coverUrl', type: 'Json' },
+        ],
+      };
+      const other = { name: 'Other', fields: [{ name: 'avatarUrl', type: 'String' }] };
+      expect(pictureColumns([page, other])).toEqual(['Other.avatarUrl', 'Page.image', 'Page.imageUrls']);
+      // The schema really gives a list column its element's type, so an array of addresses is counted.
+      expect(schemaModels().get('RMHark')!.fields.get('imageUrls')).toMatchObject({ type: 'String', list: true });
     });
   });
 });

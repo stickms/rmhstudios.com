@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { adminBookPatchSchema } from '@/lib/library/admin-library-schema';
 import { adminLibraryDeleteApi, adminLibraryPatchApi } from '@/lib/library/admin-library.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { deleteObject } from '@/lib/storage/s3.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { isSafeLibraryId } from '@/lib/library/keys';
@@ -32,7 +32,7 @@ export const route = apiRoute('/api/admin/library/$id', {
       if (!isSafeLibraryId(params.id))
         return Response.json({ error: 'Not found.' }, { status: 404 });
 
-      const doc = await prisma.libraryDocument.findUnique({ where: { id: params.id } });
+      const doc = await db.libraryDocument.findUnique({ where: { id: params.id } });
       if (!doc) return Response.json({ error: 'Not found.' }, { status: 404 });
 
       const data: {
@@ -71,7 +71,7 @@ export const route = apiRoute('/api/admin/library/$id', {
         return Response.json({ error: 'Nothing to update.' }, { status: 400 });
       }
 
-      const updated = await prisma.libraryDocument.update({ where: { id: doc.id }, data });
+      const updated = await db.libraryDocument.update({ where: { id: doc.id }, data });
       await logAdminAction(userId, 'library.edit', {
         targetType: 'LibraryDocument',
         targetId: doc.id,
@@ -84,12 +84,12 @@ export const route = apiRoute('/api/admin/library/$id', {
   DELETE: implement(adminLibraryDeleteApi, { auth: 'admin' }, async ({ userId, params }) => {
     if (!isSafeLibraryId(params.id)) return Response.json({ error: 'Not found.' }, { status: 404 });
 
-    const doc = await prisma.libraryDocument.findUnique({ where: { id: params.id } });
+    const doc = await db.libraryDocument.findUnique({ where: { id: params.id } });
     if (!doc) return Response.json({ error: 'Not found.' }, { status: 404 });
 
     await deleteObject(doc.pdfKey).catch(() => {});
     if (doc.coverKey) await deleteObject(doc.coverKey).catch(() => {});
-    await prisma.libraryDocument.delete({ where: { id: doc.id } });
+    await db.libraryDocument.delete({ where: { id: doc.id } });
     await logAdminAction(userId, 'library.delete', {
       targetType: 'LibraryDocument',
       targetId: doc.id,

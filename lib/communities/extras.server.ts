@@ -5,7 +5,7 @@
  * the viewer's posting status and any pending onboarding questions arrive in ONE
  * request the page makes after first paint, from cached reads wherever possible.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listFlairs } from '@/lib/communities/flairs.server';
 import { getSisters } from '@/lib/communities/sisters.server';
 import { getUnansweredQuestions } from '@/lib/communities/onboarding.server';
@@ -18,7 +18,7 @@ export async function getCommunityExtras(
   slug: string,
   viewerId: string | null,
 ): Promise<CommunityExtrasDTO | null> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: { slug },
     select: {
       id: true,
@@ -37,13 +37,13 @@ export async function getCommunityExtras(
     getSisters(community.id),
     listRules(community.id),
     viewerId
-      ? prisma.communityMember.findUnique({
+      ? db.communityMember.findUnique({
           where: { communityId_userId: { communityId: community.id, userId: viewerId } },
           select: { role: true, joinedAt: true, followedFlairIds: true, roleTags: true },
         })
       : Promise.resolve(null),
     viewerId
-      ? prisma.user.findUnique({
+      ? db.user.findUnique({
           where: { id: viewerId },
           select: { emailVerified: true, createdAt: true },
         })

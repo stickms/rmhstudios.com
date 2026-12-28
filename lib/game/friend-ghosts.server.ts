@@ -11,7 +11,7 @@
  * checked again at that point.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { scopeFilter } from '@/lib/game/leaderboard-scope.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { getReplayable } from '@/lib/game/replay';
@@ -65,7 +65,7 @@ async function friendIds(viewerId: string): Promise<string[]> {
 /** The validated board score of each id that holds one (one read). Only Neon Driftway records ghosts. */
 async function boardScores(ids: string[]): Promise<Map<string, number>> {
   if (ids.length === 0) return new Map();
-  const rows = await prisma.neonDriftwayPlayer.findMany({
+  const rows = await db.neonDriftwayPlayer.findMany({
     where: { userId: { in: ids }, highScore: { gt: 0 } },
     select: { userId: true, highScore: true },
   });
@@ -81,7 +81,7 @@ export async function friendGhostList(viewerId: string, game: string, level: num
   if (!isGhostGame(game)) return [];
   const board = await boardScores(await friendIds(viewerId));
   if (board.size === 0) return [];
-  const rows = await prisma.gameReplay.findMany({
+  const rows = await db.gameReplay.findMany({
     where: {
       userId: { in: [...board.keys()] },
       user: activeUserWhere(new Date()),
@@ -121,7 +121,7 @@ export async function friendGhost(
   if (!ids.includes(friendId)) return null;
   const limit = (await boardScores([friendId])).get(friendId);
   if (limit === undefined) return null;
-  const row = await prisma.gameReplay.findFirst({
+  const row = await db.gameReplay.findFirst({
     where: {
       userId: friendId,
       score: { lte: limit },

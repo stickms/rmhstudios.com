@@ -12,7 +12,7 @@ function makeDeps() {
     put,
     deleted,
     deps: {
-      prisma: {
+      db: {
         media: {
           create: vi.fn(async ({ data }: any) => {
             created.push(data);
@@ -64,7 +64,7 @@ describe('createMediaFromUpload', () => {
     expect(put[0].ct).toBe('image/png');
 
     // create must have been called before putObject
-    const createOrder = (deps.prisma.media.create as any).mock.invocationCallOrder[0];
+    const createOrder = (deps.db.media.create as any).mock.invocationCallOrder[0];
     const putOrder = (deps.putObject as any).mock.invocationCallOrder[0];
     expect(createOrder).toBeLessThan(putOrder);
   });
@@ -95,7 +95,7 @@ describe('createMediaFromUpload', () => {
 
     // Row was created then cleaned up
     expect(created).toHaveLength(1);
-    expect(deps.prisma.media.delete).toHaveBeenCalledWith({
+    expect(deps.db.media.delete).toHaveBeenCalledWith({
       where: {
         id: created[0].id,
       },

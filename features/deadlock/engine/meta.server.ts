@@ -9,7 +9,7 @@
  */
 import { cached } from '@/lib/cached.server';
 import { orFallback } from '@/lib/errors/settle';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isPatchPost, parseNewsBody } from '@/lib/steam/news';
 import { getAppNews } from '@/lib/steam/news.server';
 import { getAssets } from './assets.server';
@@ -247,8 +247,8 @@ async function stackOnHero(heroId: number): Promise<StackOnHero[]> {
   };
   // bounded: grouped by account, and only stack members' games are stored (a handful of accounts)
   const [games, wins, names] = await Promise.all([
-    prisma.deadlockPlayerMatch.groupBy({ by: ['accountId'], where, _count: { _all: true } }),
-    prisma.deadlockPlayerMatch.groupBy({ by: ['accountId'], where: { ...where, won: true }, _count: { _all: true } }),
+    db.deadlockPlayerMatch.groupBy({ by: ['accountId'], where, _count: { _all: true } }),
+    db.deadlockPlayerMatch.groupBy({ by: ['accountId'], where: { ...where, won: true }, _count: { _all: true } }),
     stackNames(),
   ]);
   const winsBy = new Map(wins.map((w) => [w.accountId, w._count._all]));
@@ -266,7 +266,7 @@ async function stackOnHero(heroId: number): Promise<StackOnHero[]> {
 /** Stack members' names as the stack page shows them. */
 async function stackNames(): Promise<Map<number, string>> {
   // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
-  const rows = await prisma.deadlockStackMember.findMany({
+  const rows = await db.deadlockStackMember.findMany({
     select: { accountId: true, displayName: true, player: { select: { personaName: true } } },
   });
   return new Map(rows.map((r) => [r.accountId, r.displayName ?? r.player.personaName ?? `Player ${r.accountId}`]));

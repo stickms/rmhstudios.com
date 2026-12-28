@@ -111,7 +111,7 @@ export const BOARD_PRIVACY_READ_PATHS = [
   'features/slice-it/engine/daily.server.ts',
   'lib/rmhmusic/learn/social/board.server.ts',
   'app/routes/api/rmhbox/leaderboard.ts',
-  // The RMHbox hub is its own process with its own Prisma client; it keeps a twin of the helper.
+  // The RMHbox hub is its own process with its own database client; it keeps a twin of the helper.
   'server/rmhbox/leaderboard.ts',
   // Sprint 11
   // s11-05 lights-out-maker

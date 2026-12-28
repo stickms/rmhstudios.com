@@ -15,7 +15,7 @@
  */
 import { blockedEitherWay } from '@/lib/moderation/user-block.server';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBoss } from '@/lib/jobs/boss.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -53,14 +53,14 @@ export async function subscribeToHost(
   now: Date = new Date(),
 ): Promise<SubscribeResult> {
   if (hostId === subscriberId) return { ok: false, code: 'TUBE_SUBSCRIBE_SELF' };
-  const host = await prisma.user.findUnique({
+  const host = await db.user.findUnique({
     where: { id: hostId },
     select: { id: true, bannedUntil: true, deletionScheduledAt: true },
   });
   if (!host || !isHostReachable(host, now)) return { ok: false, code: 'NOT_FOUND' };
   if (await blockedEitherWay(subscriberId, hostId)) return { ok: false, code: 'NOT_FOUND' };
 
-  return prisma.$transaction(async (tx): Promise<SubscribeResult> => {
+  return db.$transaction(async (tx): Promise<SubscribeResult> => {
     await lockKey(tx, `tube-subscriptions:${subscriberId}`);
     const existing = await tx.rmhTubeSubscription.findUnique({
       where: { subscriberId_channelId: { subscriberId, channelId: hostId } },
@@ -76,13 +76,13 @@ export async function subscribeToHost(
 
 /** Stop following. Not following is the same as having stopped. */
 export async function unsubscribeFromHost(subscriberId: string, hostId: string): Promise<void> {
-  await prisma.rmhTubeSubscription.deleteMany({ where: { subscriberId, channelId: hostId } });
+  await db.rmhTubeSubscription.deleteMany({ where: { subscriberId, channelId: hostId } });
 }
 
 /** Which of `hostIds` the member follows (the buttons' initial state). */
 export async function subscribedAmong(subscriberId: string, hostIds: readonly string[]): Promise<Set<string>> {
   if (hostIds.length === 0) return new Set();
-  const rows = await prisma.rmhTubeSubscription.findMany({
+  const rows = await db.rmhTubeSubscription.findMany({
     where: { subscriberId, channelId: { in: [...hostIds] } },
     select: { channelId: true },
   });
@@ -91,7 +91,7 @@ export async function subscribedAmong(subscriberId: string, hostIds: readonly st
 
 /** The hosts the member follows, newest first, names as they are now. Hosts who are gone or blocked are left out. */
 export async function listMySubscriptions(subscriberId: string, now: Date = new Date()): Promise<TubeHostDTO[]> {
-  const rows = await prisma.rmhTubeSubscription.findMany({
+  const rows = await db.rmhTubeSubscription.findMany({
     where: { subscriberId },
     orderBy: { createdAt: 'desc' },
     take: MAX_TUBE_SUBSCRIPTIONS,
@@ -99,7 +99,7 @@ export async function listMySubscriptions(subscriberId: string, now: Date = new 
   });
   const hosts = rows.map((r) => r.channel).filter((c) => isHostReachable(c, now));
   if (hosts.length === 0) return [];
-  const blocks = await prisma.userBlock.findMany({
+  const blocks = await db.userBlock.findMany({
     where: {
       OR: [
         { blockerId: subscriberId, blockedId: { in: hosts.map((h) => h.id) } },
@@ -118,7 +118,7 @@ export async function listMySubscriptions(subscriberId: string, now: Date = new 
 export async function exportTubeSubscriptions(
   userId: string,
 ): Promise<{ hostId: string; name: string | null; handle: string | null; subscribedAt: string }[]> {
-  const rows = await prisma.rmhTubeSubscription.findMany({
+  const rows = await db.rmhTubeSubscription.findMany({
     where: { subscriberId: userId },
     orderBy: { createdAt: 'asc' },
     select: { channelId: true, createdAt: true, channel: { select: userDisplaySelect } },
@@ -144,7 +144,7 @@ export async function audienceBatch(
   take: number,
   now: Date = new Date(),
 ): Promise<FanoutBatch> {
-  const rows = await prisma.rmhTubeSubscription.findMany({
+  const rows = await db.rmhTubeSubscription.findMany({
     where: { channelId: hostId, ...(after ? { subscriberId: { gt: after } } : {}) },
     orderBy: { subscriberId: 'asc' },
     take,
@@ -153,7 +153,7 @@ export async function audienceBatch(
   if (rows.length === 0) return { recipients: [], collapse: [], lastId: null, scanned: 0, done: true };
   const ids = rows.map((r) => r.subscriberId);
   const [blocks, going] = await Promise.all([
-    prisma.userBlock.findMany({
+    db.userBlock.findMany({
       where: {
         OR: [
           { blockerId: hostId, blockedId: { in: ids } },
@@ -162,7 +162,7 @@ export async function audienceBatch(
       },
       select: { blockerId: true, blockedId: true },
     }),
-    prisma.rmhTubeRoomRsvp.findMany({ where: { roomId, userId: { in: ids } }, select: { userId: true } }),
+    db.rmhTubeRoomRsvp.findMany({ where: { roomId, userId: { in: ids } }, select: { userId: true } }),
   ]);
   const recipients = eligibleSubscribers(
     rows.map((r) => r.subscriber),
@@ -195,7 +195,7 @@ export interface PartyFanoutResult {
  * is gone, private, closed, already past, or its host is banned or pending deletion.
  */
 export async function runTubePartyFanout(roomId: string, now: Date = new Date()): Promise<PartyFanoutResult> {
-  const room = await prisma.rmhTubeRoom.findUnique({
+  const room = await db.rmhTubeRoom.findUnique({
     where: { id: roomId },
     select: {
       id: true,

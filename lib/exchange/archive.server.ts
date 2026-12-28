@@ -20,7 +20,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { createGunzip, gzipSync } from 'node:zlib';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getObjectSize, putObjectVerified, s3Configured } from '@/lib/storage/s3.server';
 import { rmxRequest } from '@/lib/exchange/client.server';
 import { marketsResponse } from '@/lib/exchange/contracts';
@@ -176,7 +176,7 @@ function range(day: string) {
 async function* tradePages(day: string, qtyDecimals: Map<string, number>): AsyncIterable<string[]> {
   let after = -1n;
   for (;;) {
-    const rows = await prisma.exchangeTrade.findMany({
+    const rows = await db.exchangeTrade.findMany({
       where: { ts: range(day), id: { gt: after } },
       orderBy: { id: 'asc' },
       take: PAGE,
@@ -195,7 +195,7 @@ async function* tradePages(day: string, qtyDecimals: Map<string, number>): Async
 
 async function* newsPages(day: string): AsyncIterable<string[]> {
   // bounded: one UTC day of headlines (a few hundred at most)
-  const rows = await prisma.exchangeNews.findMany({ where: { ts: range(day) }, orderBy: { id: 'asc' } });
+  const rows = await db.exchangeNews.findMany({ where: { ts: range(day) }, orderBy: { id: 'asc' } });
   yield rows.map(
     (r) => `${r.ts.getTime()},${r.id},${csvField(r.symbols.join(';'))},${csvField(r.headline.replace(/\r?\n/g, ' '))}`,
   );
@@ -203,7 +203,7 @@ async function* newsPages(day: string): AsyncIterable<string[]> {
 
 async function* firmPages(day: string): AsyncIterable<string[]> {
   // bounded: one UTC day of per-minute samples, 5 firms x 1,440
-  const rows = await prisma.exchangeFirmStats.findMany({
+  const rows = await db.exchangeFirmStats.findMany({
     where: { ts: range(day) },
     orderBy: [{ ts: 'asc' }, { firmId: 'asc' }],
   });
@@ -252,10 +252,10 @@ export interface ArchiveResult {
 async function dbFirstDay(dataset: Dataset): Promise<string | null> {
   const min =
     dataset === 'trades'
-      ? (await prisma.exchangeTrade.aggregate({ _min: { ts: true } }))._min.ts
+      ? (await db.exchangeTrade.aggregate({ _min: { ts: true } }))._min.ts
       : dataset === 'news'
-        ? (await prisma.exchangeNews.aggregate({ _min: { ts: true } }))._min.ts
-        : (await prisma.exchangeFirmStats.aggregate({ _min: { ts: true } }))._min.ts;
+        ? (await db.exchangeNews.aggregate({ _min: { ts: true } }))._min.ts
+        : (await db.exchangeFirmStats.aggregate({ _min: { ts: true } }))._min.ts;
   return min ? dayOf(min.getTime()) : null;
 }
 
@@ -279,7 +279,7 @@ export async function runExchangeArchive(
   const lastDay = dayOf(now - SETTLE_MS - DAY_MS);
   // bounded: two short columns, five rows per archived day (~1,800 a year)
   const done = new Set(
-    (await prisma.exchangeArchive.findMany({ select: { dataset: true, day: true } })).map(
+    (await db.exchangeArchive.findMany({ select: { dataset: true, day: true } })).map(
       (r) => `${r.dataset}/${dayOf(r.day.getTime())}`,
     ),
   );
@@ -324,7 +324,7 @@ export async function runExchangeArchive(
         throw new Error('stored object does not match (size or MD5)');
       }
       const row = { key, bytes: BigInt(built.body.length), md5, rows: BigInt(built.rows), verifiedAt: new Date() };
-      await prisma.exchangeArchive.upsert({
+      await db.exchangeArchive.upsert({
         where: { dataset_day: { dataset, day: new Date(`${day}T00:00:00Z`) } },
         create: { dataset, day: new Date(`${day}T00:00:00Z`), ...row },
         update: row,

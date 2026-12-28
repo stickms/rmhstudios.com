@@ -21,11 +21,11 @@ import {
 import { ensureAdmitRekey } from './admit-rekey';
 import { commitPersonProfile, markProfilesBroken, profileCycleYear, profilesBroken } from './person-profiles';
 import { rollupEventCounts } from './rollup-events';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 import { signalNewLiveEvents } from '../live-signal.server';
 
 export interface AdmitLiveDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: PoliteHost;
   secret: string;
   /** Separate secret for the flows pseudonym (`MEDSCHOOLS_PERSON_SECRET`); unset writes no person rows. */
@@ -76,7 +76,7 @@ export async function runAdmitLive(
     trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP';
   },
 ): Promise<AdmitLiveSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const maxLookups = deps.maxLookups ?? DEFAULT_MAX_LOOKUPS;
   const t0 = now().getTime();
@@ -112,18 +112,18 @@ export async function runAdmitLive(
   }
 
   // The one-time move from per-update keys to member keys must precede the first write under the new key.
-  if (!(await ensureAdmitRekey(prisma, log, now))) {
+  if (!(await ensureAdmitRekey(db, log, now))) {
     log.error('admit-live: the one-time Admit re-key has not completed; run skipped');
     return finish();
   }
 
-  await closeStaleRuns(prisma, 'ADMIT', 'admit-live', now, log);
+  await closeStaleRuns(db, 'ADMIT', 'admit-live', now, log);
 
   let run: {
     id: string;
   };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: {
         source: 'ADMIT',
         job: 'admit-live',
@@ -157,14 +157,14 @@ export async function runAdmitLive(
     summary.badDate = skipped.badDate;
     summary.malformedRows = skipped.malformedRows;
 
-    const aliases = await prisma.medSchoolAlias.findMany({
+    const aliases = await db.medSchoolAlias.findMany({
       where: {
         source: 'ADMIT',
       },
     });
     const active = new Set(
       (
-        await prisma.medSchool.findMany({
+        await db.medSchool.findMany({
           where: {
             active: true,
           },
@@ -181,7 +181,7 @@ export async function runAdmitLive(
         if (!missed.has(slug)) {
           missed.add(slug);
           try {
-            if (await recordAliasMiss(prisma, 'ADMIT', slug, now)) summary.misses++;
+            if (await recordAliasMiss(db, 'ADMIT', slug, now)) summary.misses++;
           } catch (e) {
             // A failed miss write must not abort the feed: the event is skipped as before.
             summary.aliasMissErrors++;
@@ -218,12 +218,12 @@ export async function runAdmitLive(
 
     // Stored events are read back with their labels: their cells are rolled up again, so a roll-up that failed
     // after an earlier insert is repaired by the next run.
-    const stored = await findStoredEvents(prisma, [...resolved.keys()]);
+    const stored = await findStoredEvents(db, [...resolved.keys()]);
     // Members whose whole history was already ingested need no history again; the lookup that gives the program also
     // returns the history, so a new member's history costs no extra request.
     const memberOf = new Map<(typeof items)[number], string | null>();
     for (const { item } of resolved.values()) memberOf.set(item, client.memberHashOf(item.lookup));
-    const memberStates = await loadMemberStates(prisma, [
+    const memberStates = await loadMemberStates(db, [
       ...new Set([...memberOf.values()].filter((h): h is string => h !== null)),
     ]);
     const ingested = new Set<string>();
@@ -291,7 +291,7 @@ export async function runAdmitLive(
         if (withProfile && profile.personKey && profile.extras) {
           profileDone.add(member);
           await commitPersonProfile(
-            prisma,
+            db,
             {
               personHash: profile.personKey,
               program,
@@ -327,19 +327,19 @@ export async function runAdmitLive(
     if (summary.deferred > 0 || client.lookupsStopped) incomplete = true;
 
     // Diffing against the stored counts makes unchanged cells a no-op, so this is safe on every run.
-    const res = await commitAdmitEvents(prisma, candidates, stored);
+    const res = await commitAdmitEvents(db, candidates, stored);
     // Committed: the open live pages refetch on this bare, coalesced signal (it never fails the run).
     signalNewLiveEvents(res.newestCreated);
     summary.created = res.created;
     summary.moved = res.moved;
     if (res.touched.length > 0)
-      summary.rolledUp = await rollupEventCounts(prisma, {
+      summary.rolledUp = await rollupEventCounts(db, {
         source: 'ADMIT',
         touched: res.touched,
       });
     // Marked only after the events and cells are written, so a failed write re-ingests the member next time.
     for (const member of ingested)
-      await markMember(prisma, member, 'DONE', now(), withPerson, withProfile && profileDone.has(member));
+      await markMember(db, member, 'DONE', now(), withPerson, withProfile && profileDone.has(member));
     summary.membersIngested = ingested.size;
     if (stop && session.halted) error = brief(session.lastFailure ?? 'source halted');
   } catch (e) {
@@ -356,7 +356,7 @@ export async function runAdmitLive(
     finish();
     const { runId: _id, status: _s, ...counters } = summary;
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: {
           id: run.id,
         },

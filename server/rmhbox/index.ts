@@ -26,7 +26,7 @@ import { VoteManager } from './vote-manager';
 import { LeaderboardService } from './leaderboard';
 import { StateSyncService } from './state-sync';
 import { cleanupRateLimits } from './rate-limit';
-import { disconnectPrisma } from './prisma-client';
+import { disconnectDb } from './db-client';
 import { logger } from './logger';
 import { protocolGuard, protocolLogger } from '../shared/protocol';
 import { attachRedisAdapter } from '../shared/redis-adapter';
@@ -193,9 +193,9 @@ function shutdown(signal: string): void {
   // Let in-flight events drain
   httpServer.close(() => {
     logger.info({ event: 'http_server_closed' });
-    // Disconnect Prisma client before exiting
+    // Disconnect database client before exiting
     const exit = () => {
-      disconnectPrisma().finally(() => {
+      disconnectDb().finally(() => {
         process.exit(0);
       });
     };

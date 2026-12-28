@@ -1,10 +1,11 @@
 /**
- * s06-02 community moderator notes. The endpoints are driven through their registered handlers with a faked Prisma
+ * s06-02 community moderator notes. The endpoints are driven through their registered handlers with a faked client
  * (stateful for notes) and a faked session. Raw SQL is asserted against the real `@@map` table and quoted columns.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tableOf } from '@/lib/db/schema-facts';
 
 interface Note {
   id: string;
@@ -44,7 +45,7 @@ vi.mock('@/lib/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const live = () => h.notes as unknown as Note[];
   const matches = (n: Note, where: Record<string, unknown>) => {
     for (const k of ['id', 'communityId', 'subjectId', 'authorId'] as const) {
@@ -55,7 +56,7 @@ vi.mock('@/lib/prisma.server', () => {
     if (inSubj && !inSubj.includes(n.subjectId)) return false;
     return true;
   };
-  const prisma: Record<string, unknown> = {
+  const db: Record<string, unknown> = {
     community: {
       findUnique: async ({ where }: { where: { slug: string } }) => {
         const id = where.slug === 'a' ? 'cA' : where.slug === 'b' ? 'cB' : null;
@@ -121,8 +122,8 @@ vi.mock('@/lib/prisma.server', () => {
       return [row];
     },
   };
-  prisma.$transaction = async (fn: (tx: unknown) => unknown) => fn(prisma);
-  return { prisma };
+  db.$transaction = async (fn: (tx: unknown) => unknown) => fn(db);
+  return { db };
 });
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: async (_tx: unknown, key: string) => {
@@ -329,8 +330,7 @@ describe('editing', () => {
     }
     expect(sql).toMatch(/"createdAt" > now\(\) - make_interval/);
     expect(sql).toContain('RETURNING');
-    const prismaSchema = readFileSync(join(process.cwd(), 'prisma/schema/communities.prisma'), 'utf8');
-    expect(prismaSchema).toContain('@@map("community_member_note")');
+    expect(tableOf('communityMemberNote')).toBe('community_member_note');
   });
 });
 

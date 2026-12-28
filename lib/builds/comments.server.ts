@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isBlockedPair } from '@/lib/messages/send.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -39,7 +39,7 @@ interface BuildFacts {
 
 /** A build by id (never by slug: the comment endpoints take the id), or null. */
 export async function findCommentBuild(id: string): Promise<BuildFacts | null> {
-  return prisma.userBuild.findUnique({
+  return db.userBuild.findUnique({
     where: {
       id,
     },
@@ -58,7 +58,7 @@ export function canReadBuildComments(build: BuildFacts, viewerId: string | null,
 }
 
 async function isBanned(userId: string): Promise<boolean> {
-  const u = await prisma.user.findUnique({
+  const u = await db.user.findUnique({
     where: {
       id: userId,
     },
@@ -101,7 +101,7 @@ export async function listComments(opts: {
     deletedAt: null,
   } as const;
 
-  const rows = await prisma.buildComment.findMany({
+  const rows = await db.buildComment.findMany({
     where: {
       buildId: build.id,
       parentId: null,
@@ -228,7 +228,7 @@ export async function createComment(
   if (refusal) return fail(403, COMMENT_REFUSAL_MESSAGE[refusal]);
 
   if (input.parentId) {
-    const parent = await prisma.buildComment.findFirst({
+    const parent = await db.buildComment.findFirst({
       where: {
         id: input.parentId,
         buildId: build.id,
@@ -244,7 +244,7 @@ export async function createComment(
   }
 
   const content = input.content.trim();
-  const created = await prisma.$transaction(async (tx) => {
+  const created = await db.$transaction(async (tx) => {
     const fresh = await tx.userBuild.findUnique({
       where: {
         id: build.id,
@@ -322,7 +322,7 @@ export async function editComment(
   }>
 > {
   const minutes = COMMENT_EDIT_WINDOW_MS / 60_000;
-  const changed = await prisma.$executeRaw`
+  const changed = await db.$executeRaw`
     UPDATE "build_comment"
     SET "content" = ${content}, "editedAt" = now(), "updatedAt" = now()
     WHERE "id" = ${commentId} AND "buildId" = ${buildId} AND "userId" = ${userId}
@@ -334,7 +334,7 @@ export async function editComment(
       content,
     };
 
-  const row = await prisma.buildComment.findFirst({
+  const row = await db.buildComment.findFirst({
     where: {
       id: commentId,
       buildId,
@@ -359,7 +359,7 @@ export async function deleteComment(
   viewerId: string,
   isAdmin: boolean,
 ): Promise<Done<object>> {
-  const row = await prisma.buildComment.findFirst({
+  const row = await db.buildComment.findFirst({
     where: {
       id: commentId,
       buildId,
@@ -373,7 +373,7 @@ export async function deleteComment(
   const author = row.userId === viewerId;
   if (!author && !isAdmin) return fail(403, 'Forbidden');
 
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const flipped = await tx.buildComment.updateMany({
       where: {
         id: commentId,
@@ -414,7 +414,7 @@ export async function deleteComment(
 
 /** A report's "Delete comment": the same soft delete and count, by a moderator. Idempotent. */
 export async function moderatorDeleteComment(commentId: string): Promise<void> {
-  const row = await prisma.buildComment.findFirst({
+  const row = await db.buildComment.findFirst({
     where: {
       id: commentId,
       deletedAt: null,
@@ -424,7 +424,7 @@ export async function moderatorDeleteComment(commentId: string): Promise<void> {
     },
   });
   if (!row) return;
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const flipped = await tx.buildComment.updateMany({
       where: {
         id: commentId,
@@ -466,7 +466,7 @@ export async function hideComment(
     hidden: boolean;
   }>
 > {
-  const result = await prisma.buildComment.updateMany({
+  const result = await db.buildComment.updateMany({
     where: {
       id: commentId,
       buildId,
@@ -494,7 +494,7 @@ export async function hideComment(
       hidden,
     };
 
-  const build = await prisma.userBuild.findUnique({
+  const build = await db.userBuild.findUnique({
     where: {
       id: buildId,
     },
@@ -517,7 +517,7 @@ export async function setCommentsLocked(
     locked: boolean;
   }>
 > {
-  const result = await prisma.userBuild.updateMany({
+  const result = await db.userBuild.updateMany({
     where: {
       id: buildId,
       userId: viewerId,
@@ -531,7 +531,7 @@ export async function setCommentsLocked(
       ok: true,
       locked,
     };
-  const build = await prisma.userBuild.findUnique({
+  const build = await db.userBuild.findUnique({
     where: {
       id: buildId,
     },
@@ -548,7 +548,7 @@ export async function setCommentsLocked(
  */
 export function buildCommentErasureOps(userId: string) {
   return [
-    prisma.buildComment.updateMany({
+    db.buildComment.updateMany({
       where: {
         hiddenById: userId,
       },
@@ -561,7 +561,7 @@ export function buildCommentErasureOps(userId: string) {
 
 /** The data export: the comments the member wrote (build title and slug, text, dates). Never who hid them. */
 export async function exportBuildComments(userId: string) {
-  const rows = await prisma.buildComment.findMany({
+  const rows = await db.buildComment.findMany({
     where: {
       userId,
     },

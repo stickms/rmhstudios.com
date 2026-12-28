@@ -7,7 +7,7 @@ import { generateRmhCodeTokenApi } from '@/lib/rmhcode/tokens.contract';
  */
 
 import { randomBytes } from 'crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { hashRmhCodeToken } from '@/lib/rmhcode-auth';
 import { z } from 'zod';
 
@@ -39,7 +39,7 @@ export const route = apiRoute('/api/rmhcode/auth/generate', {
       const token = randomBytes(32).toString('hex'); // 64 chars
 
       // Store only the token's hash; the plaintext is shown once below.
-      const tokenRecord = await prisma.rmhCodeToken.create({
+      const tokenRecord = await db.rmhCodeToken.create({
         data: {
           userId: session.user.id,
           token: hashRmhCodeToken(token),

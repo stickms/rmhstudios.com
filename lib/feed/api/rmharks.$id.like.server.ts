@@ -2,7 +2,7 @@ import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { canReadPostThread } from '@/lib/feed/audience.server';
 import { togglePostLike } from '@/lib/social/engagement.server';
@@ -14,7 +14,7 @@ export const route = apiRoute('/api/rmharks/$id/like', {
     if (!(await canReadPostThread(id, viewerId))) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
-    const likes = await prisma.rMHarkLike.findMany({
+    const likes = await db.rMHarkLike.findMany({
       where: { rmheetId: id },
       orderBy: { createdAt: 'desc' },
       take: 50,

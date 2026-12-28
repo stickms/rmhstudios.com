@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { listBlockedUsersApi, toggleBlockApi } from '@/lib/moderation/moderation.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateHiddenAuthors } from '@/lib/moderation.server';
 import { invalidateFollowingIds } from '@/lib/social/follow-graph.server';
 import { invalidateAudience, recordFollowEvent } from '@/lib/social/follow-events.server';
@@ -24,7 +24,7 @@ const blockSchema = z.object({ targetUserId: z.string().min(1).max(64), block: z
 
 export const route = apiRoute('/api/moderation/block', {
   GET: implement(listBlockedUsersApi, {}, async ({ session }) => {
-    const blocks = await prisma.userBlock.findMany({
+    const blocks = await db.userBlock.findMany({
       where: { blockerId: session.user.id },
       select: { blockedId: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
@@ -45,7 +45,7 @@ export const route = apiRoute('/api/moderation/block', {
         return Response.json({ error: 'You cannot block yourself' }, { status: 400 });
       }
 
-      const existing = await prisma.userBlock.findUnique({
+      const existing = await db.userBlock.findUnique({
         where: { blockerId_blockedId: { blockerId, blockedId } },
       });
 
@@ -53,14 +53,14 @@ export const route = apiRoute('/api/moderation/block', {
       if (action === 'none') return Response.json({ success: true, blocked: existing !== null });
 
       if (existing) {
-        await prisma.userBlock.delete({ where: { id: existing.id } });
+        await db.userBlock.delete({ where: { id: existing.id } });
         // Both users' hidden-author sets change when a block is lifted.
         invalidateHiddenAuthors(blockerId, blockedId);
         return Response.json({ success: true, blocked: false });
       }
 
       // Admins cannot be blocked (an existing block can still be lifted above).
-      const target = await prisma.user.findUnique({
+      const target = await db.user.findUnique({
         where: { id: blockedId },
         select: { isAdmin: true },
       });
@@ -70,7 +70,7 @@ export const route = apiRoute('/api/moderation/block', {
 
       // Create the block and tear down follows both ways in one transaction. Each follow the
       // block removes is logged as `blocked` in the same transaction.
-      await prisma.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         // Lists either member owns: take their membership locks first (in id order, so two blocks never deadlock), so an
         // add that is mid-flight finishes before the memberships go and one that starts later sees the block.
         const lists = await tx.customFeed.findMany({

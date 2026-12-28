@@ -38,8 +38,8 @@ vi.mock('@/lib/communities/rules.server', () => ({
 }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: h.notify }));
 vi.mock('@/lib/communities/post-alerts.server', () => ({ enqueuePostAlert: h.enqueue }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { communityModItem: { findUnique: async () => h.item.current } },
+vi.mock('@/lib/db.server', () => ({
+  db: { communityModItem: { findUnique: async () => h.item.current } },
 }));
 
 import { route } from '@/lib/communities/api/communities.$slug.modqueue.$itemId.server';

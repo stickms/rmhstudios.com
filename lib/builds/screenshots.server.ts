@@ -8,7 +8,7 @@
  * the sweep deliberately skips. Removing one deletes the object and the row.
  */
 import { refusalBody, type ErrorCode } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { ingest, IngestError } from '@/lib/media/ingest.server';
 import { deleteObject } from '@/lib/storage/s3.server';
@@ -40,13 +40,13 @@ const screenshotSelect = {
 /** The build a request names, by id or slug (the way the other build endpoints resolve it), or null. */
 export async function findScreenshotBuild(idOrSlug: string): Promise<ScreenshotBuild | null> {
   return (
-    (await prisma.userBuild.findUnique({
+    (await db.userBuild.findUnique({
       where: {
         id: idOrSlug,
       },
       select: buildSelect,
     })) ??
-    (await prisma.userBuild.findUnique({
+    (await db.userBuild.findUnique({
       where: {
         slug: idOrSlug,
       },
@@ -72,7 +72,7 @@ export async function listScreenshots(
   viewerId: string | null,
 ): Promise<ScreenshotView[] | null> {
   if (!build || !canSeeScreenshots(build, viewerId)) return null;
-  return prisma.buildScreenshot.findMany({
+  return db.buildScreenshot.findMany({
     where: {
       buildId: build.id,
     },
@@ -220,7 +220,7 @@ export async function saveScreenshots(
 
   let removed: string[];
   try {
-    removed = await prisma.$transaction(async (tx) => {
+    removed = await db.$transaction(async (tx) => {
       await lockKey(tx, `build-screenshots:${build.id}`);
       const existing = await tx.buildScreenshot.findMany({
         where: {
@@ -295,7 +295,7 @@ export async function saveScreenshots(
 
   // After the commit, and never fatal: a failed delete leaves an object for a later sweep, not a broken save.
   await Promise.all(removed.map((url) => releaseUploadedImage(url, userId).catch(() => {})));
-  const saved = await prisma.buildScreenshot.findMany({
+  const saved = await db.buildScreenshot.findMany({
     where: {
       buildId: build.id,
     },
@@ -322,19 +322,19 @@ export async function saveScreenshots(
 export async function releaseUploadedImage(url: string | null | undefined, userId: string): Promise<void> {
   if (!url) return;
   const [shots, covers] = await Promise.all([
-    prisma.buildScreenshot.count({
+    db.buildScreenshot.count({
       where: {
         url,
       },
     }),
-    prisma.userBuild.count({
+    db.userBuild.count({
       where: {
         thumbnailUrl: url,
       },
     }),
   ]);
   if (shots + covers > 0) return;
-  const rows = await prisma.media.findMany({
+  const rows = await db.media.findMany({
     where: {
       userId,
       url,
@@ -349,7 +349,7 @@ export async function releaseUploadedImage(url: string | null | undefined, userI
   });
   for (const row of Array.isArray(rows) ? rows : []) {
     await deleteObject(row.key);
-    await prisma.media.delete({
+    await db.media.delete({
       where: {
         id: row.id,
       },
@@ -360,7 +360,7 @@ export async function releaseUploadedImage(url: string | null | undefined, userI
 /** Mark the member's own pending upload as the build's cover, so the sweep keeps it. A pasted address matches nothing. */
 export async function claimCoverUpload(url: string | null | undefined, userId: string): Promise<void> {
   if (!url) return;
-  await prisma.media.updateMany({
+  await db.media.updateMany({
     where: {
       userId,
       url,
@@ -375,7 +375,7 @@ export async function claimCoverUpload(url: string | null | undefined, userId: s
 /** Every uploaded picture a build holds (its cover and screenshots), for clean-up before the build is deleted. */
 export async function buildImageUrls(buildId: string): Promise<string[]> {
   const [build, shots] = await Promise.all([
-    prisma.userBuild.findUnique({
+    db.userBuild.findUnique({
       where: {
         id: buildId,
       },
@@ -383,7 +383,7 @@ export async function buildImageUrls(buildId: string): Promise<string[]> {
         thumbnailUrl: true,
       },
     }),
-    prisma.buildScreenshot.findMany({
+    db.buildScreenshot.findMany({
       where: {
         buildId,
       },
@@ -397,7 +397,7 @@ export async function buildImageUrls(buildId: string): Promise<string[]> {
 
 /** The member's builds' screenshots, for the account export. */
 export async function exportBuildScreenshots(userId: string) {
-  const rows = await prisma.buildScreenshot.findMany({
+  const rows = await db.buildScreenshot.findMany({
     where: {
       build: {
         userId,

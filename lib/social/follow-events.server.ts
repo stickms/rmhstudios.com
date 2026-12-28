@@ -1,5 +1,5 @@
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
 import { invalidateTag } from '@/lib/cached.server';
 
@@ -19,7 +19,7 @@ import { invalidateTag } from '@/lib/cached.server';
 export type FollowEventKind = 'follow' | 'unfollow' | 'blocked' | 'removed';
 
 /** Anything that carries `followEvent`: the global client, or an interactive transaction client. */
-type FollowEventClient = Pick<Prisma.TransactionClient, 'followEvent'>;
+type FollowEventClient = Pick<Db.Tx, 'followEvent'>;
 
 /** The tag every cached audience read of `userId` is filed under. */
 export function audienceTag(userId: string): string {
@@ -27,7 +27,7 @@ export function audienceTag(userId: string): string {
 }
 
 /**
- * Record one follow change. Pass `prisma` to put it in a batch `prisma.$transaction([...])`
+ * Record one follow change. Pass `db` to put it in a batch `db.$transaction([...])`
  * beside the `Follow` write, or the client of an interactive transaction. It returns the
  * query unawaited so the batch form works; awaiting it inside an interactive transaction is
  * the caller's job. The insert has no constraint a valid follow could violate.
@@ -70,7 +70,7 @@ export function invalidateAudience(userId: string): void {
  *
  * Returned unawaited so account deletion can run both in its batch transaction.
  */
-export function deleteFollowEventsFor(userId: string, client: FollowEventClient = prisma) {
+export function deleteFollowEventsFor(userId: string, client: FollowEventClient = db) {
   return [
     client.followEvent.deleteMany({
       where: {

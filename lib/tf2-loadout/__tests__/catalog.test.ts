@@ -4,8 +4,8 @@ import { iconUrl, itemsForSlot, regionsConflict, slotFor, weaponSlotsFor, type L
 import { validateSlots } from '../loadout.server';
 import { parseVdf } from '../vdf';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('../catalog.server', () => ({
   getCatalogObject: async () => null,

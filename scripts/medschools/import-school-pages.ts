@@ -11,10 +11,10 @@
 /* eslint-disable no-console -- a CLI: the report is its output. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import type { Db } from '@/lib/db';
+import { openDatabase } from '@/lib/db/open.server';
 import { importSchoolPages, schoolPagesFileSchema } from '../../features/medschools/scrape/school-pages';
-import type { MedPrisma } from '../../features/medschools/scrape/types';
+import type { MedDb } from '../../features/medschools/scrape/types';
 
 async function main() {
   const raw: unknown = JSON.parse(readFileSync(join(process.cwd(), 'data/medschools/school-pages.json'), 'utf8'));
@@ -34,16 +34,16 @@ async function main() {
     console.error('DATABASE_URL is not set');
     process.exit(1);
   }
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 2 }) });
+  const db = openDatabase(connectionString, { max: 2 });
   try {
-    const sum = await importSchoolPages(prisma as unknown as MedPrisma, file, {
+    const sum = await importSchoolPages(db as unknown as MedDb, file, {
       info: (l) => console.log(l),
       warn: (l) => console.warn(l),
     });
     if (sum.rejected > 0)
       console.warn(`${sum.rejected} prompt(s) were not stored (too long or empty); see the log above`);
   } finally {
-    await prisma.$disconnect();
+    await db.$disconnect();
   }
 }
 

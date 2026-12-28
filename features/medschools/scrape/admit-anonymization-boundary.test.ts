@@ -5,7 +5,7 @@ import { dedupeHash } from '../engine/dedupe';
 import { PROFILE_FLAG, RECENT_UPDATES } from './adapters/admit/queries';
 import { runAdmitLive } from './run-admit-live';
 import { ADMIT_GRAPHQL_PATH } from './sources';
-import { assertNoLeak, createFakeHost, createFakePrisma, gqlKey, NEEDLES } from './test-support';
+import { assertNoLeak, createFakeHost, createFakeDb, gqlKey, NEEDLES } from './test-support';
 
 const SECRET = 'test-secret-0123456789abcdef';
 const USER_ID = 'user-hostile-9931';
@@ -14,7 +14,7 @@ const fx = (n: string) => readFileSync(join(__dirname, 'adapters', 'admit', '__f
 const ALL_NEEDLES = [...NEEDLES, '3.987', '527'];
 
 async function hostileRun(personSecret?: string, profile = 'profile-flag-hostile') {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push(
     {
       id: 's1',
@@ -56,7 +56,7 @@ async function hostileRun(personSecret?: string, profile = 'profile-flag-hostile
   };
   const summary = await runAdmitLive(
     {
-      prisma: fake.prisma,
+      db: fake.db,
       host,
       secret: SECRET,
       personSecret,

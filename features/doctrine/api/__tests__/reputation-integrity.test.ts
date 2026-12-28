@@ -17,7 +17,7 @@ const h = vi.hoisted(() => {
     previousSolve: null as null | { puzzle: { date: Date } },
     streakWrites: [] as unknown[],
   };
-  const prisma = {
+  const db = {
     doctrineReaction: {
       create: vi.fn(async ({ data }: { data: { userId: string; incidentId: string } }) => {
         const key = `${data.userId}:${data.incidentId}`;
@@ -48,10 +48,10 @@ const h = vi.hoisted(() => {
     },
     doctrinePuzzle: { findUnique: vi.fn(async () => null) },
   };
-  return { state, prisma };
+  return { state, db };
 });
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: h.db }));
 vi.mock('@/lib/auth', () => ({
   auth: { api: { getSession: async () => ({ user: { id: 'member' }, session: {} }) } },
 }));
@@ -110,7 +110,7 @@ describe('the puzzle score', () => {
       const res = await post(submit, '/api/doctrine/puzzles/submit', body);
       expect(res.status).toBe(400);
     }
-    expect(h.prisma.doctrinePuzzle.findUnique).not.toHaveBeenCalled();
+    expect(h.db.doctrinePuzzle.findUnique).not.toHaveBeenCalled();
   });
 });
 
@@ -121,7 +121,7 @@ describe('an incident reaction', () => {
       expect(res.status).toBe(200);
     }
     expect(h.state.ledger).toBe(1);
-    expect(h.prisma.doctrineReaction.update).toHaveBeenCalledTimes(3);
+    expect(h.db.doctrineReaction.update).toHaveBeenCalledTimes(3);
     await post(reactions, '/api/doctrine/reactions', { reaction: 'FIRE', incidentId: 'inc-2' });
     expect(h.state.ledger).toBe(2);
   });

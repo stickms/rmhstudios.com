@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful Prisma mock is untyped by nature. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful database mock is untyped by nature. */
 /**
  * Cancelling a tournament refunds its entrants AND closes its open matches.
  * Before, the matches stayed PENDING/READY/LIVE forever: nothing could settle
@@ -16,8 +16,8 @@ vi.mock('@/lib/wager/escrow.server', () => ({
   debitCoins: vi.fn(),
   EscrowError: class EscrowError extends Error {},
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('@/lib/notifications.server', () => ({
   createNotification: vi.fn(),

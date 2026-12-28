@@ -8,7 +8,7 @@ import * as C from '@/lib/user-builds.contract';
 
 import { auth } from '@/lib/auth';
 import { refuseIfBanned } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 
 export const route = apiRoute('/api/user-builds/$id/like', {
@@ -38,7 +38,7 @@ export const route = apiRoute('/api/user-builds/$id/like', {
     }
 
     // Find build
-    const build = await prisma.userBuild.findUnique({
+    const build = await db.userBuild.findUnique({
       where: { id },
       select: { id: true, visibility: true },
     });
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/user-builds/$id/like', {
     }
 
     // Check existing like
-    const existingLike = await prisma.buildLike.findUnique({
+    const existingLike = await db.buildLike.findUnique({
       where: { buildId_userId: { buildId: id, userId: session.user.id } },
     });
 
@@ -61,9 +61,9 @@ export const route = apiRoute('/api/user-builds/$id/like', {
 
     if (existingLike) {
       // Unlike
-      await prisma.$transaction([
-        prisma.buildLike.delete({ where: { id: existingLike.id } }),
-        prisma.userBuild.update({
+      await db.$transaction([
+        db.buildLike.delete({ where: { id: existingLike.id } }),
+        db.userBuild.update({
           where: { id },
           data: { likeCount: { decrement: 1 } },
         }),
@@ -71,11 +71,11 @@ export const route = apiRoute('/api/user-builds/$id/like', {
       liked = false;
     } else {
       // Like
-      await prisma.$transaction([
-        prisma.buildLike.create({
+      await db.$transaction([
+        db.buildLike.create({
           data: { buildId: id, userId: session.user.id },
         }),
-        prisma.userBuild.update({
+        db.userBuild.update({
           where: { id },
           data: { likeCount: { increment: 1 } },
         }),
@@ -84,7 +84,7 @@ export const route = apiRoute('/api/user-builds/$id/like', {
     }
 
     // Get updated count
-    const updatedBuild = await prisma.userBuild.findUnique({
+    const updatedBuild = await db.userBuild.findUnique({
       where: { id },
       select: { likeCount: true },
     });

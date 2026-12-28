@@ -14,8 +14,8 @@ const h = vi.hoisted(() => ({
   memberDeleteMany: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     customFeed: { findUnique: h.feedFindUnique, findFirst: h.feedFindFirst },
     customFeedMember: { findMany: h.memberFindMany, deleteMany: h.memberDeleteMany },
   },

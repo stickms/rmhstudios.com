@@ -10,7 +10,7 @@ import {
     generateCaretakersImage,
     type CaretakerEntry,
 } from '@/lib/discord-activity-image';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getDateSeed } from '@/lib/lights-out/seed';
 import { getDailyShape, getShapeLabel } from '@/lib/lights-out/shapes';
 
@@ -96,7 +96,7 @@ export const Route = createFileRoute('/api/discord/activity-image')({
 
                             // Bounded like the embed route's leaderboard read: the image draws the top six, and a
                             // guild's size is outside our control.
-                            const participants = await prisma.discordDailyParticipant.findMany({
+                            const participants = await db.discordDailyParticipant.findMany({
                                 where: { guildId, dateKey },
                                 orderBy: [{ status: 'asc' }, { moves: 'asc' }],
                                 take: 100,
@@ -144,7 +144,7 @@ export const Route = createFileRoute('/api/discord/activity-image')({
                         } else if (type === 'caretakers') {
                             // Global Alex caretaker leaderboard (one shared Alex → keyed by
                             // the "global" sentinel; GLOBAL_PET_KEY in server/discord-bot/pet.ts).
-                            const rows = await prisma.discordAlexCaretaker.findMany({
+                            const rows = await db.discordAlexCaretaker.findMany({
                                 where: { guildId: 'global' },
                                 orderBy: [{ points: 'desc' }, { updatedAt: 'asc' }],
                                 take: 10,

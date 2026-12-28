@@ -20,7 +20,7 @@ import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 export const Route = createFileRoute('/_site/create_/builds/submit')({
   // `noindex`: an authoring form, and `Disallow`ed in robots.txt.
   head: () => ({
-    meta: [{ title: 'Submit a build | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Submit a build | RMH Studios' }, { name: 'description', content: 'Publish a build on RMH Studios with its title, link and pictures, for anyone to open.' }, { name: 'robots', content: 'noindex' }],
   }),
   component: SubmitBuildPage,
 });

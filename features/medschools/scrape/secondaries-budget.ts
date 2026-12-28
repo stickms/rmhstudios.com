@@ -7,7 +7,7 @@
  * closed. The caller passes the same `capUsd` the other scrape gates get (the scrape share, after the Q&A reservation).
  */
 import { EXTRACT_TASK, monthStartUtc, type BudgetGate } from './sdn/budget';
-import type { MedPrisma } from './types';
+import type { MedDb } from './types';
 
 /** The `AiUsage.promptId` the extractor's calls carry (a metering label; the prompt itself is the registry's). */
 export const SECONDARIES_PROMPT_ID = 'medschools-extract:secondaries';
@@ -27,22 +27,17 @@ export function secondariesAiShare(env: string | undefined, warn?: (line: string
   return 0;
 }
 
-export function createSecondariesBudgetGate(
-  prisma: MedPrisma,
-  now: () => Date,
-  capUsd: number,
-  share: number,
-): BudgetGate {
+export function createSecondariesBudgetGate(db: MedDb, now: () => Date, capUsd: number, share: number): BudgetGate {
   return {
     async allow() {
       try {
         const since = { gte: monthStartUtc(now()) };
         const [all, own] = await Promise.all([
-          prisma.aiUsage.aggregate({
+          db.aiUsage.aggregate({
             where: { task: EXTRACT_TASK, createdAt: since },
             _sum: { costMicros: true },
           }),
-          prisma.aiUsage.aggregate({
+          db.aiUsage.aggregate({
             where: { task: EXTRACT_TASK, promptId: SECONDARIES_PROMPT_ID, createdAt: since },
             _sum: { costMicros: true },
           }),

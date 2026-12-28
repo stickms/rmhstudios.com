@@ -5,7 +5,7 @@
  * `lib/handles/impersonation.ts` for how the impersonated account is carried.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { notifyAdminsOfReview } from '@/lib/admin-review.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import { listProfileLinks } from '@/lib/profile-links/links.server';
@@ -38,11 +38,11 @@ export async function fileImpersonationReport(
   const { accusedUserId, impersonatedHandle, note } = input;
 
   const [accused, impersonated] = await Promise.all([
-    prisma.user.findUnique({ where: { id: accusedUserId }, select: { id: true } }),
+    db.user.findUnique({ where: { id: accusedUserId }, select: { id: true } }),
     impersonatedHandle !== undefined
-      ? prisma.user.findUnique({ where: { handle: impersonatedHandle }, select: { id: true, handle: true } })
+      ? db.user.findUnique({ where: { handle: impersonatedHandle }, select: { id: true, handle: true } })
       : input.impersonatedUserId !== undefined
-        ? prisma.user.findUnique({ where: { id: input.impersonatedUserId }, select: { id: true, handle: true } })
+        ? db.user.findUnique({ where: { id: input.impersonatedUserId }, select: { id: true, handle: true } })
         : Promise.resolve(null),
   ]);
   if (!accused || !impersonated) {
@@ -69,7 +69,7 @@ export async function fileImpersonationReport(
   // reporter pressing the button four times does not become four queue items.
   // The check and the insert run under a transaction-scoped advisory lock on
   // the pair, so two requests sent together cannot both pass the check.
-  const filed = await prisma.$transaction(async (tx) => {
+  const filed = await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`impersonation-report:${reporterId}:${accused.id}`}))`;
     const existing = await tx.contentReport.findFirst({
       where: {
@@ -112,7 +112,7 @@ export async function fileImpersonationReport(
 }
 
 async function comparisonSide(userId: string): Promise<ImpersonationComparisonSide | null> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     select: { id: true, handle: true, name: true, image: true, createdAt: true },
   });
@@ -150,7 +150,7 @@ async function comparisonSide(userId: string): Promise<ImpersonationComparisonSi
 export async function getImpersonationComparison(
   reportId: string,
 ): Promise<ImpersonationComparison | null> {
-  const report = await prisma.contentReport.findUnique({
+  const report = await db.contentReport.findUnique({
     where: { id: reportId },
     select: { id: true, entityType: true, entityId: true, details: true },
   });
@@ -190,7 +190,7 @@ export async function getImpersonationComparison(
 export async function impersonationPreviews(accusedIds: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (accusedIds.length === 0) return out;
-  const rows = await prisma.contentReport.findMany({
+  const rows = await db.contentReport.findMany({
     where: { entityType: IMPERSONATION_ENTITY_TYPE, entityId: { in: [...accusedIds] }, status: { in: ['PENDING', 'REVIEWING'] } },
     select: { entityId: true, details: true },
     orderBy: { createdAt: 'asc' },

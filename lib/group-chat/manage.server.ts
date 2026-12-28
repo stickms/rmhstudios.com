@@ -10,8 +10,8 @@
 
 import { refusalBody } from '@/lib/errors/codes';
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { GROUP_KIND } from '@/lib/chat/chat.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
@@ -25,7 +25,7 @@ import { applyCap, isGroupOwner, splitCandidates } from '@/lib/group-chat/manage
 import { canManage, canRemoveMember, pickSuccessor, type ManagerNeed } from '@/lib/group-chat/roles';
 import { privacyAllows, type DmPrivacyValue } from '@/lib/messages/requests';
 
-type Db = Prisma.TransactionClient;
+type DbHandle = Db.Tx;
 
 export type ManageResult<T> =
   | {
@@ -65,7 +65,7 @@ export function displayName(u: NamedUser | null): string | null {
 }
 
 /** Take the group's lock, then read it. Null when it is gone (or is not a group). */
-export async function lockedGroup(tx: Db, chatId: string) {
+export async function lockedGroup(tx: DbHandle, chatId: string) {
   await lockKey(tx, `group-members:${chatId}`);
   return tx.chat.findFirst({
     where: {
@@ -82,7 +82,7 @@ export async function lockedGroup(tx: Db, chatId: string) {
 
 /** Null when `actorId` owns the group; otherwise the refusal: a stranger to the group is told it does not exist. */
 export async function refuseUnlessOwner(
-  tx: Db,
+  tx: DbHandle,
   group: {
     id: string;
     ownerId: string | null;
@@ -110,7 +110,7 @@ export async function refuseUnlessOwner(
  * moment ago is refused. A stranger to the group is told it does not exist; a member without standing gets 403.
  */
 export async function refuseUnlessManager(
-  tx: Db,
+  tx: DbHandle,
   group: {
     id: string;
     ownerId: string | null;
@@ -164,7 +164,7 @@ export async function announce(
 async function closedByDmPrivacy(
   adderId: string,
   candidates: readonly { id: string; profile?: { dmPrivacy?: DmPrivacyValue | null } | null }[],
-  db: Pick<Db, 'follow' | 'messageRequest'>,
+  client: Pick<DbHandle, 'follow' | 'messageRequest'>,
 ): Promise<Set<string>> {
   const privacyOf = (u: (typeof candidates)[number]): DmPrivacyValue => u.profile?.dmPrivacy ?? 'EVERYONE';
   const guarded = candidates.filter((u) => u.id !== adderId && privacyOf(u) !== 'EVERYONE');
@@ -174,13 +174,13 @@ async function closedByDmPrivacy(
   // Sequential, not Promise.all: `db` may be an interactive transaction.
   // bounded: one follow edge per candidate, and the candidate list is capped by the request schema
   const follows = followersOnly.length
-    ? await db.follow.findMany({
+    ? await client.follow.findMany({
         where: { followingId: adderId, followerId: { in: followersOnly } },
         select: { followerId: true },
       })
     : [];
   // bounded: a request belongs to the pair's one DM, so at most one per candidate
-  const accepted = await db.messageRequest.findMany({
+  const accepted = await client.messageRequest.findMany({
     where: {
       status: 'accepted',
       OR: [
@@ -206,7 +206,7 @@ async function closedByDmPrivacy(
 export async function refusedForGroup(
   adderId: string,
   idsOrHandles: readonly string[],
-  db: Pick<Db, 'user' | 'userBlock' | 'follow' | 'messageRequest'> = prisma,
+  client: Pick<DbHandle, 'user' | 'userBlock' | 'follow' | 'messageRequest'> = db,
   opts: {
     /**
      * Apply the candidates' DM privacy (default). Off only where the candidate is the one asking to join, through an
@@ -227,7 +227,7 @@ export async function refusedForGroup(
       allowed: [],
       refused: 0,
     };
-  const users = await db.user.findMany({
+  const users = await client.user.findMany({
     where: {
       OR: wanted.flatMap((m) => [
         {
@@ -245,7 +245,7 @@ export async function refusedForGroup(
     },
   });
   const ids = users.map((u) => u.id);
-  const blocks = await db.userBlock.findMany({
+  const blocks = await client.userBlock.findMany({
     where: {
       OR: [
         {
@@ -284,7 +284,7 @@ export async function refusedForGroup(
       : await closedByDmPrivacy(
           adderId,
           users.filter((u) => split.allowed.includes(u.id)),
-          db,
+          client,
         );
   const allowed = closed.size ? split.allowed.filter((id) => !closed.has(id)) : split.allowed;
   const nameOf = new Map(users.map((u) => [u.id, displayName(u)]));
@@ -307,7 +307,7 @@ export async function renameGroup(
   }>
 > {
   const trimmed = name.trim();
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     const group = await lockedGroup(tx, chatId);
     if (!group) return notFound;
     const refusal = await refuseUnlessManager(tx, group, actorId, 'admin');
@@ -364,7 +364,7 @@ export async function addMembers(
     refused: number;
   }>
 > {
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     const group = await lockedGroup(tx, chatId);
     if (!group) return notFound;
     const refusal = await refuseUnlessManager(tx, group, actorId, 'admin');
@@ -414,7 +414,7 @@ export async function addMembers(
   if (!done.ok) return done;
 
   if (done.joined.length > 0) {
-    const actor = await prisma.user
+    const actor = await db.user
       .findUnique({
         where: {
           id: actorId,
@@ -472,7 +472,7 @@ export async function removeMember(actorId: string, chatId: string, targetId: st
       status: 400,
       ...refusalBody('GROUP_USE_LEAVE'),
     };
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     const group = await lockedGroup(tx, chatId);
     if (!group) return notFound;
     const refusal = await refuseUnlessManager(tx, group, actorId, 'admin');
@@ -570,7 +570,7 @@ export async function transferOwnership(
       status: 400,
       ...refusalBody('GROUP_ALREADY_OWNER'),
     };
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     const group = await lockedGroup(tx, chatId);
     if (!group) return notFound;
     const refusal = await refuseUnlessOwner(tx, group, actorId);
@@ -663,7 +663,7 @@ export type LeaveOutcome = {
  * deletes the group. Shared by the Leave endpoint and account erasure.
  */
 export async function leaveGroup(userId: string, chatId: string): Promise<ManageResult<LeaveOutcome>> {
-  const done = await prisma.$transaction(async (tx) => {
+  const done = await db.$transaction(async (tx) => {
     const group = await lockedGroup(tx, chatId);
     if (!group) return notFound;
     const membership = await tx.chatMember.findUnique({
@@ -772,7 +772,7 @@ export async function leaveGroup(userId: string, chatId: string): Promise<Manage
     // The leaver is gone, so the new owner (or any remaining member, if ownership did not move) speaks for the group.
     let announcer = done.newOwnerId;
     if (!announcer) {
-      const remaining = await prisma.chatMember.findFirst({
+      const remaining = await db.chatMember.findFirst({
         where: {
           chatId,
         },
@@ -814,7 +814,7 @@ export async function leaveGroup(userId: string, chatId: string): Promise<Manage
 
 /** Account erasure: leave every group, so ownership passes on exactly as for a member who left. Idempotent. */
 export async function leaveAllGroups(userId: string): Promise<void> {
-  const rows = await prisma.chatMember.findMany({
+  const rows = await db.chatMember.findMany({
     where: {
       userId,
       chat: {
@@ -825,7 +825,7 @@ export async function leaveAllGroups(userId: string): Promise<void> {
       chatId: true,
     },
   });
-  // Tests that stub prisma with a recording proxy answer a list read with an op object, not rows.
+  // Tests that stub db with a recording proxy answer a list read with an op object, not rows.
   if (!Array.isArray(rows)) return;
   for (const { chatId } of rows) await leaveGroup(userId, chatId);
 }

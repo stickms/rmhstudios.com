@@ -33,7 +33,7 @@
  * silently absent, so the gap is visible in the registry rather than discovered
  * by a player whose world record sat in a queue forever.
  *
- * Pure and client-safe (no Prisma, no `.server` imports) — same reasoning as
+ * Pure and client-safe (no database, no `.server` imports) — same reasoning as
  * `lib/game/registry.ts`: the client can pre-check a submission and the server
  * runs the identical function, so the two can never disagree. The server's call
  * is the authority; sharing the module does not make the client's call

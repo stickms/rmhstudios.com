@@ -13,8 +13,8 @@
 
 import { notice } from '@/lib/notifications/notice-keys';
 import { randomUUID } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import {
   creditCoins,
@@ -22,7 +22,7 @@ import {
   getBalance,
   reconcileUser,
   InsufficientFundsError,
-  type Db,
+  type DbHandle,
 } from '@/lib/economy/ledger.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
@@ -81,7 +81,7 @@ class Refused extends Error {
 async function adminNames(rows: readonly Row[]): Promise<Map<string, string>> {
   const ids = [...new Set(rows.map((r) => r.adminId).filter((id): id is string => !!id))];
   if (ids.length === 0) return new Map();
-  const users = await prisma.user.findMany({ where: { id: { in: ids } }, select: userChipSelect });
+  const users = await db.user.findMany({ where: { id: { in: ids } }, select: userChipSelect });
   return new Map(users.map((u) => [u.id, u.name ?? u.handle ?? 'Admin']));
 }
 
@@ -101,14 +101,14 @@ function toView(row: Row, names: Map<string, string>): AdjustmentView {
 /** `ok` when the member exists and is a live account, else the refusal. */
 async function checkTarget(userId: string): Promise<'ok' | 'not_found' | 'deleted_account'> {
   if (userId === DELETED_USER_ID) return 'deleted_account';
-  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, banReason: true } });
+  const target = await db.user.findUnique({ where: { id: userId }, select: { id: true, banReason: true } });
   if (!target) return 'not_found';
   return isDeletedAccount(target) ? 'deleted_account' : 'ok';
 }
 
 /** Move `delta` coins (sign = direction) through the ledger inside `tx`; returns the ledger row id. */
 async function moveCoins(
-  tx: Db,
+  tx: DbHandle,
   userId: string,
   delta: number,
   opts: { key: string; reason: AdjustmentReason; adjustmentId: string },
@@ -125,8 +125,8 @@ async function moveCoins(
 }
 
 /** The audit row, written inside the money transaction: if it fails, the movement rolls back. */
-function audit(tx: Db, adminId: string, userId: string, row: Row, action: string) {
-  return recordAdminActionIn(tx as Prisma.TransactionClient, adminId, action, {
+function audit(tx: DbHandle, adminId: string, userId: string, row: Row, action: string) {
+  return recordAdminActionIn(tx as Db.Tx, adminId, action, {
     targetType: 'user',
     targetId: userId,
     detail: `${row.delta > 0 ? '+' : ''}${row.delta} ${row.reason} (adjustment ${row.id})`,
@@ -166,7 +166,7 @@ export async function adjustCoins(input: {
 
   let result: { row: Row; balance: number; replayed: boolean };
   try {
-    result = await prisma.$transaction(async (tx) => {
+    result = await db.$transaction(async (tx) => {
       await lockKey(tx, `coin-adjust:${input.userId}`);
       const moved = await moveCoins(tx, input.userId, delta, {
         key: ledgerKey,
@@ -224,7 +224,7 @@ export async function reverseAdjustment(input: {
   const reversalId = randomUUID();
   let result: { row: Row; balance: number };
   try {
-    result = await prisma.$transaction(async (tx) => {
+    result = await db.$transaction(async (tx) => {
       await lockKey(tx, `coin-adjust:${input.userId}`);
       const original = await tx.coinAdjustment.findUnique({ where: { id: input.adjustmentId } });
       if (!original || original.userId !== input.userId) throw new Refused('not_found');
@@ -277,7 +277,7 @@ export async function reverseAdjustment(input: {
 export async function listAdjustments(userId: string): Promise<AdjustmentSummary> {
   const [rec, rows] = await Promise.all([
     reconcileUser(userId),
-    prisma.coinAdjustment.findMany({
+    db.coinAdjustment.findMany({
       where: { userId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: ADJUSTMENT_HISTORY_LIMIT,
@@ -295,6 +295,6 @@ export async function listAdjustments(userId: string): Promise<AdjustmentSummary
  * Erasure: adjustments are financial records and stay (like the ledger rows they
  * explain); only the admin's free-text note about the member is cleared.
  */
-export function adjustmentErasureOps(userId: string): Prisma.PrismaPromise<unknown>[] {
-  return [prisma.coinAdjustment.updateMany({ where: { userId }, data: { note: null } })];
+export function adjustmentErasureOps(userId: string): Db.DbPromise<unknown>[] {
+  return [db.coinAdjustment.updateMany({ where: { userId }, data: { note: null } })];
 }

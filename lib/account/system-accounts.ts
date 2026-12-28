@@ -10,7 +10,7 @@ import { QOTD_USER_ID } from '@/lib/posts-plus/qotd-thread';
 export const SYSTEM_ACCOUNT_IDS: readonly string[] = [DELETED_USER_ID, QOTD_USER_ID, NEWS_USER_ID];
 
 /**
- * A Prisma `user` where-fragment for suggesting people: not one of the site's own accounts and not a deleted account's
+ * A database `user` where-fragment for suggesting people: not one of the site's own accounts and not a deleted account's
  * tombstone. A NULL ban reason is kept explicitly (a bare `not` drops NULLs in SQL). Spread it into a query's `where`;
  * it uses `AND`, so it sits beside a query's own `OR`.
  */

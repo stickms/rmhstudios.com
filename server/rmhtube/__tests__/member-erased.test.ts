@@ -16,7 +16,7 @@ vi.mock('../../../lib/redis.server', () => ({
     return () => h.unsubscribed.push(channel);
   },
 }));
-vi.mock('../prisma-client', () => ({ getPrismaClient: () => ({}), disconnectPrisma: () => Promise.resolve() }));
+vi.mock('../db-client', () => ({ getDb: () => ({}), disconnectDb: () => Promise.resolve() }));
 
 import { RoomManager } from '../room-manager';
 import { MEMBER_ERASED_CHANNEL, S2C } from '../../../lib/rmhtube/events';

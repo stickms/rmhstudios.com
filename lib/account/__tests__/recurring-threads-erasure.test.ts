@@ -12,7 +12,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -33,17 +33,17 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 import { exportRecurringThreads, recurringThreadErasureOps } from '@/lib/communities/recurring.server';
 
-const txOps = () => (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+const txOps = () => (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
 
 beforeEach(() => {
-  (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+  (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
 });
 
 describe('anonymizeAccount (recurring threads)', () => {
@@ -96,8 +96,8 @@ describe('recurringThreadErasureOps', () => {
       },
     };
     // Swap the stubbed models for this call only.
-    (prismaMock as Record<string, unknown>).communityRecurringThread = live.communityRecurringThread;
-    (prismaMock as Record<string, unknown>).community = live.community;
+    (dbMock as Record<string, unknown>).communityRecurringThread = live.communityRecurringThread;
+    (dbMock as Record<string, unknown>).community = live.community;
     try {
       const ops = (await recurringThreadErasureOps('user-1')) as unknown as Op[];
       expect(ops).toHaveLength(3);
@@ -130,8 +130,8 @@ describe('recurringThreadErasureOps', () => {
       // The community the member owned is never reassigned to the member: its templates fall to the deleteMany.
       expect(JSON.stringify(ops)).not.toContain('"communityId":"c2"');
     } finally {
-      delete (prismaMock as Record<string, unknown>).communityRecurringThread;
-      delete (prismaMock as Record<string, unknown>).community;
+      delete (dbMock as Record<string, unknown>).communityRecurringThread;
+      delete (dbMock as Record<string, unknown>).community;
     }
   });
 
@@ -160,7 +160,7 @@ describe('exportRecurringThreads', () => {
         createdAt: new Date('2026-11-01T00:00:00Z'),
       },
     ]);
-    (prismaMock as Record<string, unknown>).communityRecurringThread = {
+    (dbMock as Record<string, unknown>).communityRecurringThread = {
       findMany,
     };
     try {
@@ -188,7 +188,7 @@ describe('exportRecurringThreads', () => {
         },
       ]);
     } finally {
-      delete (prismaMock as Record<string, unknown>).communityRecurringThread;
+      delete (dbMock as Record<string, unknown>).communityRecurringThread;
     }
   });
 });

@@ -1,11 +1,11 @@
 /**
  * Log publication (s03-05) — pure: the three states a Log can be in, the one filter every public reader uses,
- * schedule validation and the status transitions a save may make. No Prisma client at runtime, no `.server` imports.
+ * schedule validation and the status transitions a save may make. No database client at runtime, no `.server` imports.
  *
  * A Log is `draft` (only admins see it), `scheduled` (a draft with a time; the per-minute job publishes it) or
  * `published`. `published` is also the database default, so a release that knows no status keeps creating live Logs.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 export const LOG_STATUSES = ['draft', 'scheduled', 'published'] as const;
 export type LogStatus = (typeof LOG_STATUSES)[number];
@@ -46,7 +46,7 @@ export const MAX_REVISIONS_PER_LOG = 50;
 
 /**
  * The only way public code filters Logs: live ones. `lib/__tests__/blog-published-filter.test.ts` fails a
- * `prisma.blogPost.find*` anywhere else that does not use it.
+ * `db.blogPost.find*` anywhere else that does not use it.
  *
  * A newsroom-only Log is a business newsroom's own release, so every main-site reader leaves it out by default.
  * Only a newsroom reader passes `{ newsroom: true }`, and it filters by business itself.
@@ -56,7 +56,7 @@ export function publishedLogWhere(
   opts: {
     newsroom?: boolean;
   } = {},
-): Prisma.BlogPostWhereInput {
+): Db.Where<'blogPost'> {
   return {
     status: 'published',
     publishedAt: {

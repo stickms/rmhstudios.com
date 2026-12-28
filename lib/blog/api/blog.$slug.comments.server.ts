@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { screenNewContent } from '@/lib/moderation/auto-moderate.server';
 import { createBlogCommentApi, listBlogCommentsApi } from '@/lib/blog/blog-comments.contract';
@@ -45,7 +45,7 @@ export const route = apiRoute('/api/blog/$slug/comments', {
       // comments are hidden from everyone. The count uses the same filter, so `total` is what this viewer can see.
       const where = visibleCommentsWhere(post.id, await getHiddenAuthorIds(userId));
       const [rows, total] = await Promise.all([
-        prisma.blogComment.findMany({
+        db.blogComment.findMany({
           where,
           orderBy: [
             {
@@ -58,7 +58,7 @@ export const route = apiRoute('/api/blog/$slug/comments', {
           take: BLOG_COMMENTS_PAGE_SIZE,
           include: commentInclude,
         }),
-        prisma.blogComment.count({
+        db.blogComment.count({
           where,
         }),
       ]);
@@ -98,7 +98,7 @@ export const route = apiRoute('/api/blog/$slug/comments', {
             status: 404,
           },
         );
-      const row = await prisma.blogComment.create({
+      const row = await db.blogComment.create({
         data: {
           postId: post.id,
           userId,

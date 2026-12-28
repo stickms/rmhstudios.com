@@ -20,8 +20,8 @@ const db = vi.hoisted(() => ({
   comments: new Map<string, unknown>(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findUnique: vi.fn(
         async ({

@@ -14,8 +14,8 @@ vi.mock('@/lib/feed/timeline', () => ({
 vi.mock('@/lib/social/follow-graph.server', () => ({
   getFollowingIds: async () => [],
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     follow: {
       findMany: async () => [
         {

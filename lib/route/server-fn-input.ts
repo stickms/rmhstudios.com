@@ -3,7 +3,7 @@
  *
  * A server function is its own HTTP endpoint, and a GET one takes its input as JSON the caller wrote
  * (`/_serverFn/<id>?payload=…`). The TypeScript type on `.validator((id: string) => id)` is erased, so that validator
- * hands an object such as `{ "not": "" }` straight to the handler, and inside a Prisma `where` an object is a filter,
+ * hands an object such as `{ "not": "" }` straight to the handler, and inside a database `where` an object is a filter,
  * not a value: `findFirst({ where: { id: { not: '' } } })` matches whichever row comes first. A route param is always
  * a string, so the validator says so at run time:
  *

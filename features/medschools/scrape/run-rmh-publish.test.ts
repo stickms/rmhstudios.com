@@ -1,13 +1,13 @@
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@prisma/client';
+import { openDatabase } from '@/lib/db/open.server';
+import type { Db } from '@/lib/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 import { RMH_PUBLISH_CRON, RMH_PUBLISH_MIN_INTERVAL_MS, publishRmhCounts, runRmhPublish } from './run-rmh-publish';
 
 // The public readers run against the same real database as the job in the second half of this file.
 const real = vi.hoisted(() => ({ client: null as unknown }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, k) => (real.client as Record<string | symbol, unknown>)[k] }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, k) => (real.client as Record<string | symbol, unknown>)[k] }),
 }));
 
 import { getActivity, getHistory, listSchools } from '../api/read.server';
@@ -24,15 +24,15 @@ describe('the schedule', () => {
 
 describe('runRmhPublish (the run ledger)', () => {
   function setup() {
-    const f = createFakePrisma();
+    const f = createFakeDb();
     const raw = vi.fn(async (..._a: unknown[]) => [{ published: 2n, removed: 1n }]);
     const lock = vi.fn(async (..._a: unknown[]) => 0);
-    const db = {
+    const sqlDb = {
       $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ $executeRaw: lock, $queryRaw: raw }),
     };
     let t = T0;
     const run = (trigger: 'CRON' | 'MANUAL' = 'CRON') =>
-      runRmhPublish({ prisma: f.prisma, db: db as never, now: () => t, log }, { trigger });
+      runRmhPublish({ db: f.db, sqlDb: sqlDb as never, now: () => t, log }, { trigger });
     return { f, raw, lock, run, at: (d: Date) => (t = d) };
   }
   const runs = (f: ReturnType<typeof setup>['f']) => f.tables.medSourceRun as Record<string, unknown>[];
@@ -83,13 +83,13 @@ const dbName = /\/([^/?]+)(\?|$)/.exec(url)?.[1] ?? '';
 const usable = /@(127\.0\.0\.1|localhost)[:/]/.test(url) && dbName.includes('scratch');
 
 describe.skipIf(!usable)('the daily snapshot against a real database', () => {
-  let pg: PrismaClient;
+  let pg: Db.Database;
   let schoolId = '';
   const NOW = new Date('2027-11-21T12:00:00.000Z');
   const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
   beforeAll(async () => {
-    pg = new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 2 }) });
+    pg = openDatabase(url, { max: 2 });
     real.client = pg;
     const slug = `publish-test-${process.pid}`;
     await pg.medSchool.deleteMany({ where: { slug } });

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { renderPageCard } from '@/lib/og/page-card.server';
 
@@ -18,7 +18,7 @@ const WPM = 220;
  */
 export const route = apiRoute('/api/og/blog/$slug', {
   GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
-    const post = await prisma.blogPost.findFirst({
+    const post = await db.blogPost.findFirst({
       // The card also illustrates a newsroom-only release on its newsroom page, and then names that page.
       where: { slug: params.slug, ...publishedLogWhere(new Date(), { newsroom: true }) },
       select: {

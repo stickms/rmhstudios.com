@@ -3,7 +3,7 @@
  * per-mode DeepSeek prompts, strict validators that turn a raw model response
  * into the exact client puzzle shape, and the deterministic fallback puzzles.
  *
- * This module is intentionally free of Prisma / the OpenAI SDK so it can be unit
+ * This module is intentionally free of the database / the OpenAI SDK so it can be unit
  * tested directly. `generate.server.ts` wires it up to DeepSeek and the cache.
  */
 

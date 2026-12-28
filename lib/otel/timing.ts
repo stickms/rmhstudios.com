@@ -44,7 +44,7 @@
  *            anonymous fast path returns before it and should stay unmarked).
  *   `cache`  `lib/cached.server.ts#cached` — around the whole body, so an L1
  *            hit reports as the ~0 ms it is and a miss carries the loader.
- *   `db`     `lib/prisma.server.ts` — the `$allOperations` hook of
+ *   `db`     `lib/db.server.ts` — the `$allOperations` hook of
  *            `queryBudgetExtension`, which already wraps every query.
  *   `loader` NOT WIRED. Verified 2026-10-21: there is no single choke point.
  *            Loaders are declared per route (`createFileRoute({ loader })`, 76 route
@@ -65,7 +65,7 @@
  * An unmarked phase is simply absent from the header — never zero — so partial
  * adoption reads honestly in DevTools and in RUM.
  *
- * NOTE for the `db` call site: `lib/prisma.server.ts` is bundled into the
+ * NOTE for the `db` call site: `lib/db.server.ts` is bundled into the
  * standalone Node services by esbuild, whose build context is `server/` + `lib/`
  * — so importing this module from there resolves with no Dockerfile change.
  * (It used to need a matching `COPY lib/otel ./lib/otel/` in the `server-builder`
@@ -92,7 +92,7 @@ import { currentScope, serverTimingTrace, type TraceScope } from './trace';
  *   `sess`   — the Better Auth session lookup
  *   `loader` — route loader execution
  *   `cache`  — time inside `cached()` (L1 + L2), miss path included
- *   `db`     — cumulative Prisma query time
+ *   `db`     — cumulative database query time
  *   `render` — React SSR
  *   `total`  — the whole server-side handling, marked by the Nitro plugin
  */

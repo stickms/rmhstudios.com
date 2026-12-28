@@ -1,7 +1,7 @@
 import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { GROUP_KIND } from '@/lib/chat/chat.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { listGroupChats } from '@/lib/group-chats.server';
@@ -51,7 +51,7 @@ export const route = apiRoute('/api/group-chats', {
       });
       if (!allowed) return Response.json({ error: 'Too many requests' }, { status: 429 });
 
-      const count = await prisma.chatMember.count({ where: { userId, chat: { kind: GROUP_KIND } } });
+      const count = await db.chatMember.count({ where: { userId, chat: { kind: GROUP_KIND } } });
       if (count >= MAX_GROUPS)
         return Response.json({ ...refusalBody('GROUP_TOO_MANY') }, { status: 400 });
 
@@ -64,7 +64,7 @@ export const route = apiRoute('/api/group-chats', {
       if (memberIds.size === 0)
         return Response.json({ ...refusalBody('GROUP_NEEDS_MEMBER') }, { status: 400 });
 
-      const group = await prisma.chat.create({
+      const group = await db.chat.create({
         data: {
           kind: GROUP_KIND,
           name: body.name.trim(),

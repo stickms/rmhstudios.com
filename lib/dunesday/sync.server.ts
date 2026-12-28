@@ -14,8 +14,8 @@
  */
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { SITE_URL } from '@/lib/seo';
 import { maskWebhookUrl, postToWebhook, validateWebhookUrl } from '@/lib/discord/webhook.server';
 import {
@@ -93,9 +93,9 @@ const viewSelect = {
   discordDaily: true,
   discordProgress: true,
   discordName: true,
-} as const satisfies Prisma.DunesdayPlanSelect;
+} as const satisfies Db.Select<'dunesdayPlan'>;
 
-type ViewRow = Prisma.DunesdayPlanGetPayload<{ select: typeof viewSelect }>;
+type ViewRow = Db.Payload<'dunesdayPlan', { select: typeof viewSelect }>;
 
 function toView(row: ViewRow): SyncedPlanView {
   return {
@@ -116,11 +116,11 @@ export async function createPlan(rawState: unknown, timeZone: string) {
   const feedId = newFeedId();
   const token = newEditToken();
   const state = cleanState(rawState, zone);
-  await prisma.dunesdayPlan.create({
+  await db.dunesdayPlan.create({
     data: {
       feedId,
       editTokenHash: sha256(token),
-      state: state as unknown as Prisma.InputJsonValue,
+      state: state as unknown as Db.InputJsonValue,
       timeZone: zone,
     },
   });
@@ -132,7 +132,7 @@ export async function loadForOwner(
   feedId: string,
   token: string | null,
 ): Promise<ViewRow | null | false> {
-  const row = await prisma.dunesdayPlan.findUnique({ where: { feedId }, select: viewSelect });
+  const row = await db.dunesdayPlan.findUnique({ where: { feedId }, select: viewSelect });
   if (!row) return null;
   return tokenMatches(token, row.editTokenHash) ? row : false;
 }
@@ -154,9 +154,9 @@ export async function savePlan(
   const zone = isValidTimeZone(timeZone) ? timeZone : row.timeZone;
   const before = hydrateState(row.state);
   const after = cleanState(rawState, zone);
-  await prisma.dunesdayPlan.update({
+  await db.dunesdayPlan.update({
     where: { feedId: row.feedId },
-    data: { state: after as unknown as Prisma.InputJsonValue, timeZone: zone },
+    data: { state: after as unknown as Db.InputJsonValue, timeZone: zone },
   });
 
   if (!row.discordWebhookUrl || !row.discordProgress) return { posted: false };
@@ -173,7 +173,7 @@ export async function savePlan(
 }
 
 export async function deletePlan(feedId: string): Promise<void> {
-  await prisma.dunesdayPlan.deleteMany({ where: { feedId } });
+  await db.dunesdayPlan.deleteMany({ where: { feedId } });
 }
 
 export async function saveDiscord(
@@ -188,7 +188,7 @@ export async function saveDiscord(
       return { ok: false, error: check.error ?? 'That is not a webhook URL.' };
     webhook = check.url;
   }
-  const updated = await prisma.dunesdayPlan.update({
+  const updated = await db.dunesdayPlan.update({
     where: { feedId: row.feedId },
     data: {
       ...(webhook !== undefined ? { discordWebhookUrl: webhook } : {}),
@@ -219,7 +219,7 @@ export async function sendTest(
 
 /** Public read for the calendar and RSS routes. */
 export async function loadFeed(feedId: string) {
-  return prisma.dunesdayPlan.findUnique({
+  return db.dunesdayPlan.findUnique({
     where: { feedId },
     select: { feedId: true, state: true, timeZone: true, updatedAt: true },
   });
@@ -246,7 +246,7 @@ export interface DailySweepResult {
  * a missed post is cheaper than a channel that gets the same lineup five times when Discord is slow.
  */
 export async function runDailySweep(now = new Date()): Promise<DailySweepResult> {
-  const rows = await prisma.dunesdayPlan.findMany({
+  const rows = await db.dunesdayPlan.findMany({
     where: { discordWebhookUrl: { not: null }, discordDaily: true },
     select: {
       id: true,
@@ -266,7 +266,7 @@ export async function runDailySweep(now = new Date()): Promise<DailySweepResult>
     const ctx = ctxFor(row, now);
     if (!isDailyDue(ctx, row.lastDailyPostDate)) continue;
     const today = snapshot(ctx.state, ctx.timeZone, now).today;
-    const claim = await prisma.dunesdayPlan.updateMany({
+    const claim = await db.dunesdayPlan.updateMany({
       where: {
         id: row.id,
         OR: [{ lastDailyPostDate: null }, { lastDailyPostDate: { not: today } }],
@@ -283,7 +283,7 @@ export async function runDailySweep(now = new Date()): Promise<DailySweepResult>
       // A deleted webhook will never work again: switch the daily post off
       // rather than retrying it every night forever.
       if (result.status === 404) {
-        await prisma.dunesdayPlan.update({ where: { id: row.id }, data: { discordDaily: false } });
+        await db.dunesdayPlan.update({ where: { id: row.id }, data: { discordDaily: false } });
       }
       console.error('[dunesday] daily post failed', { feedId: row.feedId, status: result.status });
     }

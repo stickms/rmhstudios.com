@@ -1,5 +1,5 @@
 /**
- * Home's "What's new" card: the server half (prisma, catalog, cache). Shared shape and merge: ./home-updates.ts.
+ * Home's "What's new" card: the server half (db, catalog, cache). Shared shape and merge: ./home-updates.ts.
  *
  * One cached read for every visitor (it holds nothing per viewer): published release notes (the patch notes deploy.sh
  * writes once per merged pull request, scripts/gen-patch-notes.mjs, and the admin's), the games and apps those
@@ -7,7 +7,7 @@
  * release-note write and an announcement save drop it at once (`invalidateHomeUpdates`); the deploy's own write lands
  * from a separate process and shows within the TTL.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateTag } from '@/lib/cached.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { parseNoteBody } from '@/lib/developer/release-notes';
@@ -98,20 +98,20 @@ async function loadHomeUpdates(): Promise<HomeUpdates> {
   const now = new Date();
   const noteSelect = { id: true, title: true, body: true, publishedAt: true, catalogIds: true } as const;
   const [notes, releaseNotes, live, announced, catalog, { catalogIconPath }, { iconVariantUrl }] = await Promise.all([
-    prisma.releaseNote.findMany({
+    db.releaseNote.findMany({
       where: { publishedAt: { not: null, lte: now } },
       orderBy: { publishedAt: 'desc' },
       take: 4,
       select: noteSelect,
     }),
-    prisma.releaseNote.findMany({
+    db.releaseNote.findMany({
       where: { publishedAt: { not: null, lte: now }, catalogIds: { isEmpty: false } },
       orderBy: { publishedAt: 'desc' },
       take: 4,
       select: noteSelect,
     }),
     orFallback(getCurrentAnnouncement, null, { source: 'home-updates:announcement' }),
-    prisma.blogPost.findMany({
+    db.blogPost.findMany({
       where: {
         announcement: true,
         announcedAt: { gte: new Date(now.getTime() - ANNOUNCED_WINDOW_DAYS * DAY_MS) },

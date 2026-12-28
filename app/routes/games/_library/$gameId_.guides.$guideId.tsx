@@ -7,7 +7,7 @@ import { GuideView, type GuideData } from '@/components/games/GuideView';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { games } from '@/lib/catalog';
 import { getGuide } from '@/lib/games/meta.server';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 import { articleSchema, breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { GAMES_INDEX_PATH } from '@/lib/seo-catalog';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
@@ -83,7 +83,6 @@ export const Route = createFileRoute('/games/_library/$gameId_/guides/$guideId')
         title: `${guide.title} — ${gameName} guide | RMH Studios`,
         description,
         path,
-        image: ogCardPath('game', params.gameId),
         imageAlt: `${gameName} on RMH Studios.`,
         type: 'article',
       }),

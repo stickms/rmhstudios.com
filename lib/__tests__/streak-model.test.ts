@@ -84,8 +84,8 @@ const streak = {
   ),
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     streak,
     $transaction: async (fn: (tx: unknown) => unknown) => fn({ streak }),
   },

@@ -4,7 +4,7 @@
  * Until this module the cards were type-only: a post with four photos unfurled
  * as the words "4 photos", and a game hub unfurled without the key art that is
  * the first thing anyone recognises it by. The reason was not design — it was
- * that satori takes an `<img src>` and nothing here knew how to turn "a feed
+ * that the renderer takes an `<img src>` and nothing here knew how to turn "a feed
  * image URL", "a `public/` asset path" or "a Discord avatar" into bytes it
  * could hand over.
  *
@@ -27,7 +27,7 @@
  *
  * Everything then goes through **sharp**, and this is the part that is not
  * optional: the bytes are re-encoded to the exact pixel box the card will draw
- * them in. satori has no layout feedback and resvg decodes whatever it is
+ * them in. The renderer has no layout feedback and decodes whatever it is
  * given, so handing a 2048px 4 MB source into a 200px tile would base64 four
  * megabytes into the SVG and rasterise it at full size before scaling it back
  * down — per image, per render. Cropping first also means the card can rely on
@@ -48,7 +48,7 @@ import {
 import { readBytesCapped, safeFetch } from '@/lib/ssrf-guard.server';
 import { discardStream } from '@/lib/http-body.server';
 
-/** A picture ready for satori: a `data:` URI at exactly the size it will draw. */
+/** A picture ready for a card: a `data:` URI at exactly the size it will draw. */
 export interface OgImage {
   src: string;
   width: number;
@@ -211,7 +211,7 @@ export async function encodeOgImage(
       ? pipeline.png({ compressionLevel: 9 })
       : // Flattened onto the card's canvas white, because the pane it lands on
         // is white glass — a transparent PNG left unflattened turns black in
-        // resvg's JPEG path.
+        // the renderer's JPEG path.
         pipeline.flatten({ background: '#ffffff' }).jpeg({ quality: 82, mozjpeg: true });
 
     const { data, info } = await encoded.toBuffer({ resolveWithObject: true });
@@ -254,4 +254,20 @@ export async function loadOgImage(
 export async function readImageSources(sources: readonly string[]): Promise<Buffer[]> {
   const buffers = await Promise.all(sources.map((s) => readImageSource(s)));
   return buffers.filter((b): b is Buffer => b !== null);
+}
+
+/** Narrower than this and a picture is enlarged into the art box, which shows. */
+const LARGE_ENOUGH = 400;
+
+/** The first of these pictures that is large enough to be a card's art, or null. */
+export async function firstLargePicture(sources: readonly string[]): Promise<string | null> {
+  for (const source of sources) {
+    const bytes = await readImageSource(source);
+    if (!bytes) continue;
+    const { width = 0, height = 0 } = await sharp(bytes)
+      .metadata()
+      .catch(() => ({ width: 0, height: 0 }));
+    if (Math.min(width, height) >= LARGE_ENOUGH * 0.6 && Math.max(width, height) >= LARGE_ENOUGH) return source;
+  }
+  return null;
 }

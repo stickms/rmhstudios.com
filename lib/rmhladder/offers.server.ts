@@ -7,8 +7,8 @@
  * (`LadderApplication.followUpDate`, read by the alerts dispatch and the
  * calendar feed) rather than a new job.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { offerBody, offerPatchBody } from '@/lib/rmhladder/offers-schema';
 import {
   AMOUNT_FIELDS,
@@ -72,11 +72,14 @@ const offerInclude = {
       },
     },
   },
-} satisfies Prisma.LadderOfferInclude;
+} satisfies Db.Include<'ladderOffer'>;
 
-type OfferRow = Prisma.LadderOfferGetPayload<{
-  include: typeof offerInclude;
-}>;
+type OfferRow = Db.Payload<
+  'ladderOffer',
+  {
+    include: typeof offerInclude;
+  }
+>;
 
 const OPEN_APPLICATION_LIMIT = 200;
 const CLOSED_STATUSES = ['rejected', 'withdrawn'] as const;
@@ -140,7 +143,7 @@ export async function listOffers(userId: string): Promise<{
   openApplications: OpenApplication[];
 }> {
   const [rows, pendingRows, openRows] = await Promise.all([
-    prisma.ladderOffer.findMany({
+    db.ladderOffer.findMany({
       where: {
         userId,
       },
@@ -150,7 +153,7 @@ export async function listOffers(userId: string): Promise<{
       },
       take: MAX_OFFERS_PER_MEMBER,
     }),
-    prisma.ladderApplication.findMany({
+    db.ladderApplication.findMany({
       where: {
         userId,
         status: 'offer',
@@ -174,7 +177,7 @@ export async function listOffers(userId: string): Promise<{
       },
       take: OPEN_APPLICATION_LIMIT,
     }),
-    prisma.ladderApplication.findMany({
+    db.ladderApplication.findMany({
       where: {
         userId,
         status: {
@@ -233,7 +236,7 @@ function followUpWrite(applicationId: string, deadline: Date | null | undefined,
   if (!deadline) return null;
   const next = followUpForDeadline(deadline, existing, now);
   if (!next) return null;
-  return prisma.ladderApplication.update({
+  return db.ladderApplication.update({
     where: {
       id: applicationId,
     },
@@ -247,7 +250,7 @@ function followUpWrite(applicationId: string, deadline: Date | null | undefined,
 }
 
 export async function recordOffer(userId: string, input: Body, now = new Date()): Promise<Result<OfferDto>> {
-  const application = await prisma.ladderApplication.findFirst({
+  const application = await db.ladderApplication.findFirst({
     where: {
       id: input.applicationId,
       userId,
@@ -266,7 +269,7 @@ export async function recordOffer(userId: string, input: Body, now = new Date())
   if (application.offer) return fail(409, 'This application already has an offer');
   const problem = problemOf(input);
   if (problem) return fail(400, problem);
-  const count = await prisma.ladderOffer.count({
+  const count = await db.ladderOffer.count({
     where: {
       userId,
     },
@@ -276,7 +279,7 @@ export async function recordOffer(userId: string, input: Body, now = new Date())
   }
 
   const deadline = fromDay(input.deadline) ?? null;
-  const create = prisma.ladderOffer.create({
+  const create = db.ladderOffer.create({
     data: {
       userId,
       applicationId: application.id,
@@ -300,14 +303,14 @@ export async function recordOffer(userId: string, input: Body, now = new Date())
     include: offerInclude,
   });
   const followUp = followUpWrite(application.id, deadline, application.followUpDate, now);
-  const event = prisma.ladderApplicationEvent.create({
+  const event = db.ladderApplicationEvent.create({
     data: {
       applicationId: application.id,
       userId,
       type: 'offer_recorded',
     },
   });
-  const [row] = await prisma.$transaction([create, event, ...(followUp ? [followUp] : [])]);
+  const [row] = await db.$transaction([create, event, ...(followUp ? [followUp] : [])]);
   return {
     ok: true,
     value: toOfferDto(row as OfferRow),
@@ -320,7 +323,7 @@ export async function updateOffer(
   patch: Patch,
   now = new Date(),
 ): Promise<Result<OfferDto>> {
-  const row = await prisma.ladderOffer.findFirst({
+  const row = await db.ladderOffer.findFirst({
     where: {
       id,
       userId,
@@ -343,7 +346,7 @@ export async function updateOffer(
 
   const revision = revisionFor(amountsBefore, amountsAfter, now);
   const deadline = fromDay(patch.deadline);
-  const data: Prisma.LadderOfferUpdateInput = {
+  const data: Db.Update<'ladderOffer'> = {
     ...(patch.currency !== undefined && {
       currency: patch.currency,
     }),
@@ -393,11 +396,11 @@ export async function updateOffer(
       notes: patch.notes,
     }),
     ...(revision && {
-      revisions: appendRevision(stored.revisions, revision) as unknown as Prisma.InputJsonValue,
+      revisions: appendRevision(stored.revisions, revision) as unknown as Db.InputJsonValue,
     }),
   };
 
-  const update = prisma.ladderOffer.update({
+  const update = db.ladderOffer.update({
     where: {
       id: row.id,
     },
@@ -405,7 +408,7 @@ export async function updateOffer(
     include: offerInclude,
   });
   const followUp = followUpWrite(row.applicationId, deadline, row.application.followUpDate, now);
-  const [updated] = await prisma.$transaction([update, ...(followUp ? [followUp] : [])]);
+  const [updated] = await db.$transaction([update, ...(followUp ? [followUp] : [])]);
   return {
     ok: true,
     value: toOfferDto(updated as OfferRow),
@@ -413,7 +416,7 @@ export async function updateOffer(
 }
 
 export async function deleteOffer(userId: string, id: string): Promise<Result<true>> {
-  const { count } = await prisma.ladderOffer.deleteMany({
+  const { count } = await db.ladderOffer.deleteMany({
     where: {
       id,
       userId,
@@ -446,7 +449,7 @@ export async function decideOffer(
     withdrawn: number;
   }>
 > {
-  const row = await prisma.ladderOffer.findFirst({
+  const row = await db.ladderOffer.findFirst({
     where: {
       id,
       userId,
@@ -457,7 +460,7 @@ export async function decideOffer(
   if (row.state !== 'open') return fail(409, 'This offer has already been decided');
 
   if (input.decision === 'decline') {
-    const declined = await prisma.ladderOffer.update({
+    const declined = await db.ladderOffer.update({
       where: {
         id: row.id,
       },
@@ -477,7 +480,7 @@ export async function decideOffer(
 
   const ticked = [...new Set(input.withdrawApplicationIds)].filter((appId) => appId !== row.applicationId);
   const targets = ticked.length
-    ? await prisma.ladderApplication.findMany({
+    ? await db.ladderApplication.findMany({
         where: {
           id: {
             in: ticked,
@@ -495,7 +498,7 @@ export async function decideOffer(
     : [];
   const targetIds = targets.map((t) => t.id);
 
-  const accept = prisma.ladderOffer.update({
+  const accept = db.ladderOffer.update({
     where: {
       id: row.id,
     },
@@ -504,7 +507,7 @@ export async function decideOffer(
     },
     include: offerInclude,
   });
-  const outcome = prisma.ladderApplication.update({
+  const outcome = db.ladderApplication.update({
     where: {
       id: row.applicationId,
     },
@@ -516,7 +519,7 @@ export async function decideOffer(
       id: true,
     },
   });
-  const acceptEvent = prisma.ladderApplicationEvent.create({
+  const acceptEvent = db.ladderApplicationEvent.create({
     data: {
       applicationId: row.applicationId,
       userId,
@@ -525,7 +528,7 @@ export async function decideOffer(
   });
   const withdrawals = targets.length
     ? [
-        prisma.ladderApplication.updateMany({
+        db.ladderApplication.updateMany({
           where: {
             id: {
               in: targetIds,
@@ -536,7 +539,7 @@ export async function decideOffer(
             status: 'withdrawn',
           },
         }),
-        prisma.ladderOffer.updateMany({
+        db.ladderOffer.updateMany({
           where: {
             applicationId: {
               in: targetIds,
@@ -548,7 +551,7 @@ export async function decideOffer(
             state: 'declined',
           },
         }),
-        prisma.ladderApplicationEvent.createMany({
+        db.ladderApplicationEvent.createMany({
           data: targets.map((target) => ({
             applicationId: target.id,
             userId,
@@ -559,7 +562,7 @@ export async function decideOffer(
         }),
       ]
     : [];
-  const [accepted] = await prisma.$transaction([accept, outcome, acceptEvent, ...withdrawals]);
+  const [accepted] = await db.$transaction([accept, outcome, acceptEvent, ...withdrawals]);
   return {
     ok: true,
     value: {
@@ -571,7 +574,7 @@ export async function decideOffer(
 
 /** All of a member's offers for the account export and the RMHLadder export. */
 export async function exportLadderOffers(userId: string): Promise<OfferDto[]> {
-  const rows = await prisma.ladderOffer.findMany({
+  const rows = await db.ladderOffer.findMany({
     where: {
       userId,
     },

@@ -5,7 +5,7 @@
  * session impersonation: the admin's own session is the only identity in play,
  * and the caller writes the AdminAuditLog row before this runs.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
 import { getUserTier } from '@/lib/entitlements';
 import { getTimeline } from '@/lib/feed/timeline';
@@ -17,7 +17,7 @@ const FEED_CAP = 10;
 export async function findMemberForViewAs(query: string): Promise<{ id: string } | null> {
   const q = query.trim().replace(/^@/, '');
   if (!q) return null;
-  return prisma.user.findFirst({
+  return db.user.findFirst({
     where: { OR: [{ id: q }, { handle: { equals: q, mode: 'insensitive' } }] },
     select: { id: true },
   });
@@ -25,22 +25,22 @@ export async function findMemberForViewAs(query: string): Promise<{ id: string }
 
 export async function viewAsMember(userId: string) {
   const [user, tier, mutes, blocksOut, blocksIn, feed] = await Promise.all([
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: userId },
       select: { ...userDisplaySelect, createdAt: true, bannedUntil: true, banReason: true },
     }),
     getUserTier(userId),
-    prisma.userMute.findMany({
+    db.userMute.findMany({
       where: { muterId: userId, ...activeMuteWhere(new Date()) },
       take: LIST_CAP,
       select: { muted: { select: userDisplaySelect } },
     }),
-    prisma.userBlock.findMany({
+    db.userBlock.findMany({
       where: { blockerId: userId },
       take: LIST_CAP,
       select: { blocked: { select: userDisplaySelect } },
     }),
-    prisma.userBlock.findMany({
+    db.userBlock.findMany({
       where: { blockedId: userId },
       take: LIST_CAP,
       select: { blocker: { select: userDisplaySelect } },

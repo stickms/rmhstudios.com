@@ -31,8 +31,8 @@ vi.mock('@/lib/redis.server', () => ({
     for (const k of keys) h.redis.delete(k);
   }),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     gameAssistPreference: { findUnique: vi.fn(async () => h.settings), upsert: vi.fn(), deleteMany: vi.fn() },
     arcadeSeedRun: {
       findUnique: vi.fn(async () => ({

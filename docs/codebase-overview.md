@@ -24,12 +24,12 @@ fleet behind it.
 | Language            | TypeScript (strict)                                                                                                                               |
 | UI                  | React 19, Tailwind CSS v4, Framer Motion, Radix primitives                                                                                        |
 | State / data        | Zustand, TanStack React Query                                                                                                                     |
-| DB / ORM            | PostgreSQL + Prisma 7 (`@prisma/adapter-pg`)                                                                                                      |
+| DB / ORM            | PostgreSQL + Drizzle (`lib/db`)                                                                                                      |
 | Auth                | Better Auth (email/password + Discord/GitHub, plus Steam/Twitch/Microsoft/GitLab/X when configured; Google off), Stripe via `@better-auth/stripe` |
 | Realtime            | Socket.io (Node) hubs; a Go worker fleet (Bazel) for background jobs / status / assets                                                            |
 | 3D / audio / canvas | React Three Fiber + Rapier, Pixi.js, Howler, Tone.js                                                                                              |
 | i18n                | i18next / react-i18next — 9 locales, RTL for ar                                                                                                   |
-| Media / OG          | satori + `@resvg/resvg-js` (dynamic OG cards), sharp                                                                                              |
+| Media / OG          | Takumi (dynamic OG cards), sharp                                                                                                                   |
 
 ---
 
@@ -50,13 +50,13 @@ app/                TanStack Start routes (file-based)
   router.tsx        Router config (intent preloading), routeTree.gen.ts (generated)
 components/          React components by feature (~860 files); ui/ holds shared primitives
 lib/                Utilities, schemas, server helpers (~950 files); seo.ts, schema.ts, rum.ts,
-                    client-errors.ts, rate-limit.ts, auth.ts, prisma.server.ts, i18n/
+                    client-errors.ts, rate-limit.ts, auth.ts, db.server.ts, i18n/
 server/             Node service tier (socket-server, rmhbox, rmhtube, ladder-worker,
                     medschools-worker, jobs, nitro/ plugins, shared/) — see §3
 go-services/        Go services: status + assets (Bazel + gazelle) — see §4
 stores/             Zustand stores (theme, locale, feed, …)
 hooks/              Custom hooks (useReducedMotion, useCelebration, useIsMobile, …)
-prisma/             schema/ (234 models, one file per domain) + migrations
+drizzle/            migrations (the schema is lib/db/schema, one file per domain)
 data/               Static JSON (RMHBox content packs, library metadata)
 scripts/            One-off scripts (seeding, i18n, OG/icon generation, coverage, …)
 public/             Static assets (favicon, manifest, og/icons, robots.txt)
@@ -145,7 +145,7 @@ Bazel is the CI unit-test gate.
 
 ```bash
 pnpm install
-pnpm db:push            # apply schema to a local Postgres
+pnpm db:migrate         # create the tables in a local Postgres
 pnpm dev                # Vite + WS servers → http://localhost:7005
 pnpm typecheck          # typecheck    pnpm lint    pnpm format
 pnpm build              # Vite/Nitro build + esbuild bundles the WS servers
@@ -161,7 +161,7 @@ pnpm build              # Vite/Nitro build + esbuild bundles the WS servers
   binaries build via the root `Dockerfile`.
 - **CI overall:** `web-ci.yml` gates the frontend (typecheck, lint, vitest, `build:frontend`, prod dependency audit);
   `typecheck-server.yml` and `vitest-coverage.yml` add server typecheck + coverage; `codeql.yml` runs SAST;
-  `senior-review.yml` is an LLM review gate; plus ~40 granular lint/format/security/prisma/i18n workflows and
+  `senior-review.yml` is an LLM review gate; plus ~40 granular lint/format/security/database/i18n workflows and
   Dependabot. See [`architecture.md`](./architecture.md) §4.
 
 ---

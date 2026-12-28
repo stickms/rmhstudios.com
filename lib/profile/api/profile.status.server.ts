@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/profile/profile-extras.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { statusExpiresAt, resolveStatus } from '@/lib/profile/status';
 import { statusUpdateSchema } from '@/lib/profile/status-schema';
 
@@ -33,7 +33,7 @@ export const route = apiRoute('/api/profile/status', {
         statusExpires,
         statusAuto: auto,
       };
-      await prisma.userProfile.upsert({
+      await db.userProfile.upsert({
         where: { userId: session.user.id },
         create: { userId: session.user.id, ...fields },
         update: fields,
@@ -50,7 +50,7 @@ export const route = apiRoute('/api/profile/status', {
     C.clearProfileStatusApi,
     { rateLimit: { limit: 20, windowMs: 60_000, prefix: 'profile-status' } },
     async ({ session }) => {
-      await prisma.userProfile.updateMany({
+      await db.userProfile.updateMany({
         where: { userId: session.user.id },
         data: {
           statusEmoji: null,

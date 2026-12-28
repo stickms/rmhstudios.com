@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
   invalidate: vi.fn(),
 }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -39,19 +39,19 @@ const prismaMock = vi.hoisted(() => {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 vi.mock('@/lib/flags/flags.server', () => ({ invalidateFlags: h.invalidate }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 
-const transactions = () => (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0] as Op[]);
+const transactions = () => (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0] as Op[]);
 
 describe('anonymizeAccount (flag targeting)', () => {
   beforeEach(() => {
     h.flags = [];
     h.findManyArgs = [];
     h.invalidate.mockClear();
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
   });
 
   it('removes the member from the allow and deny lists and keeps the other ids', async () => {

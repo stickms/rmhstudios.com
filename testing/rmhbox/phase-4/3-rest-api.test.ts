@@ -1,7 +1,7 @@
 /**
  * Phase 4 §3 — REST API Endpoint Tests
  *
- * Verifies the leaderboard, stats and history API endpoints using mock Prisma data.
+ * Verifies the leaderboard, stats and history API endpoints using mock database data.
  * Tests rate limiting, parameter parsing, and response shapes. Stats and history are
  * contract-bound modules (`lib/rmhbox/api/`) that follow each member's game-activity
  * privacy, so their cases also cover the access rules; the fuller access matrix lives
@@ -59,8 +59,8 @@ vi.mock('../../../lib/game/leaderboard-privacy.server', () => ({
   leaderboardHiddenUserIds: async () => new Set<string>(),
 }));
 
-// Mock Prisma
-const mockPrisma = {
+// Mock database
+const mockDb = {
   user: {
     findUnique: vi.fn().mockResolvedValue(null),
   },
@@ -81,8 +81,8 @@ const mockPrisma = {
   },
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: mockPrisma,
+vi.mock('@/lib/db.server', () => ({
+  db: mockDb,
 }));
 
 // Import rate-limit mock for manipulation
@@ -139,7 +139,7 @@ describe('REST API — Leaderboard (§3.1)', () => {
   });
 
   it('should return leaderboard entries sorted by score', async () => {
-    mockPrisma.rMHboxProfile.findMany.mockResolvedValue([
+    mockDb.rMHboxProfile.findMany.mockResolvedValue([
       {
         userId: 'user-1',
         totalScore: 1000,
@@ -155,7 +155,7 @@ describe('REST API — Leaderboard (§3.1)', () => {
         user: { name: 'Bob', image: null },
       },
     ]);
-    mockPrisma.rMHboxProfile.count.mockResolvedValue(2);
+    mockDb.rMHboxProfile.count.mockResolvedValue(2);
 
     const GET = await getHandler('../../../app/routes/api/rmhbox/leaderboard');
     const req = new Request('http://localhost/api/rmhbox/leaderboard?period=all-time&metric=score');
@@ -175,7 +175,7 @@ describe('REST API — Leaderboard (§3.1)', () => {
     await GET({ request: req });
 
     // findMany should be called with take: 50 (clamped)
-    expect(mockPrisma.rMHboxProfile.findMany).toHaveBeenCalledWith(
+    expect(mockDb.rMHboxProfile.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 50 }),
     );
   });
@@ -222,7 +222,7 @@ describe('REST API — Stats (§3.2)', () => {
     vi.clearAllMocks();
     mockLimited.on = false;
     signIn('viewer');
-    mockPrisma.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) =>
+    mockDb.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) =>
       where.id === 'user-alice' ? publicUser('user-alice', 'Alice') : where.id === 'viewer' ? publicUser('viewer', 'V') : null,
     );
   });
@@ -246,7 +246,7 @@ describe('REST API — Stats (§3.2)', () => {
   });
 
   it('should return aggregated stats for existing user', async () => {
-    mockPrisma.rMHboxProfile.findUnique.mockResolvedValue({
+    mockDb.rMHboxProfile.findUnique.mockResolvedValue({
       id: 'profile-1',
       userId: 'user-alice',
       totalGamesPlayed: 10,
@@ -260,7 +260,7 @@ describe('REST API — Stats (§3.2)', () => {
         'emoji-cinema': { gamesPlayed: 5, wins: 1, bestScore: 150, totalScore: 700 },
       },
     });
-    mockPrisma.rMHboxMatchPlayer.findMany.mockResolvedValue([]);
+    mockDb.rMHboxMatchPlayer.findMany.mockResolvedValue([]);
 
     const res = await statsGET(req('/api/rmhbox/stats?userId=user-alice'));
     const data = await res.json();
@@ -285,13 +285,13 @@ describe('REST API — History (§3.3)', () => {
     vi.clearAllMocks();
     mockLimited.on = false;
     signIn('viewer');
-    mockPrisma.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) =>
+    mockDb.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) =>
       where.id === 'user-alice' ? publicUser('user-alice', 'Alice') : where.id === 'viewer' ? publicUser('viewer', 'V') : null,
     );
   });
 
   it('should return 404 for unknown matchId', async () => {
-    mockPrisma.rMHboxMatch.findUnique.mockResolvedValue(null);
+    mockDb.rMHboxMatch.findUnique.mockResolvedValue(null);
     const res = await historyGET(req('/api/rmhbox/history?matchId=nonexistent'));
     expect(res.status).toBe(404);
   });
@@ -314,7 +314,7 @@ describe('REST API — History (§3.3)', () => {
   });
 
   it('should return match detail when matchId is provided (the log to a player of the match)', async () => {
-    mockPrisma.rMHboxMatch.findUnique.mockResolvedValue(detail());
+    mockDb.rMHboxMatch.findUnique.mockResolvedValue(detail());
     signIn('user-alice');
 
     const res = await historyGET(req('/api/rmhbox/history?matchId=match-1'));
@@ -327,7 +327,7 @@ describe('REST API — History (§3.3)', () => {
   });
 
   it('should withhold the game log from anyone who did not play the match', async () => {
-    mockPrisma.rMHboxMatch.findUnique.mockResolvedValue(detail());
+    mockDb.rMHboxMatch.findUnique.mockResolvedValue(detail());
     const res = await historyGET(req('/api/rmhbox/history?matchId=match-1'));
     const data = await res.json();
     expect(data.match.players).toHaveLength(2);
@@ -336,7 +336,7 @@ describe('REST API — History (§3.3)', () => {
   });
 
   it('should return paginated match list when userId is provided', async () => {
-    mockPrisma.rMHboxMatch.findMany.mockResolvedValue([
+    mockDb.rMHboxMatch.findMany.mockResolvedValue([
       {
         id: 'match-1',
         minigameId: 'rhyme-time',
@@ -350,7 +350,7 @@ describe('REST API — History (§3.3)', () => {
         players: [{ userId: 'user-alice', userName: 'Alice', rank: 1, score: 200, wasWinner: true }],
       },
     ]);
-    mockPrisma.rMHboxMatch.count.mockResolvedValue(1);
+    mockDb.rMHboxMatch.count.mockResolvedValue(1);
 
     const res = await historyGET(req('/api/rmhbox/history?userId=user-alice'));
     const data = await res.json();
@@ -360,22 +360,22 @@ describe('REST API — History (§3.3)', () => {
   });
 
   it('should return an empty list, not the matches, when the player is not visible to the caller', async () => {
-    mockPrisma.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) =>
+    mockDb.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) =>
       where.id === 'user-alice' ? { ...publicUser('user-alice', 'Alice'), playtimePrivacy: 'private' } : publicUser('viewer', 'V'),
     );
-    mockPrisma.rMHboxMatch.count.mockResolvedValue(1);
+    mockDb.rMHboxMatch.count.mockResolvedValue(1);
     const res = await historyGET(req('/api/rmhbox/history?userId=user-alice'));
     const data = await res.json();
     expect(data.matches).toEqual([]);
     expect(data.total).toBe(0);
-    expect(mockPrisma.rMHboxMatch.findMany).not.toHaveBeenCalled();
+    expect(mockDb.rMHboxMatch.findMany).not.toHaveBeenCalled();
   });
 
   it('should clamp limit parameter to max 50', async () => {
-    mockPrisma.rMHboxMatch.count.mockResolvedValue(0);
+    mockDb.rMHboxMatch.count.mockResolvedValue(0);
     await historyGET(req('/api/rmhbox/history?limit=200'));
 
-    expect(mockPrisma.rMHboxMatch.findMany).toHaveBeenCalledWith(
+    expect(mockDb.rMHboxMatch.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 50 }),
     );
   });

@@ -24,7 +24,7 @@
  *      reminders, the daily lineup, the weekly digest and the
  *      birthday/wishlist nudges keep their schedules.
  *
- * No Node, Prisma or pg-boss imports: unit-tested without a database.
+ * No Node, database or pg-boss imports: unit-tested without a database.
  */
 
 /** What the wrapper needs from a pg-boss instance. */

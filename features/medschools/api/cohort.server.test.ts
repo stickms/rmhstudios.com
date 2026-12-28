@@ -18,7 +18,7 @@ const m = vi.hoisted(() => {
     $queryRaw: vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: m }));
+vi.mock('@/lib/db.server', () => ({ db: m }));
 const tracker = vi.hoisted(() => ({ getTracker: vi.fn() }));
 vi.mock('./tracker.server', () => tracker);
 const stats = vi.hoisted(() => ({ statsForBuilder: vi.fn() }));

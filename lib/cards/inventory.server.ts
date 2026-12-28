@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listCuratedBuilds } from '@/lib/builds/curated';
 import { MAX_DROPS_PER_TITLE } from '@/lib/cards/cards';
 import { listBadges, listCards } from '@/lib/cards/cards.server';
@@ -12,7 +12,7 @@ export async function getInventory(userId: string): Promise<InventoryData> {
   const [stacks, badges, drops, gems, coins] = await Promise.all([
     listCards(userId),
     listBadges(userId),
-    prisma.cardDrop.groupBy({ by: ['gameId'], where: { userId }, _count: { dropIndex: true } }),
+    db.cardDrop.groupBy({ by: ['gameId'], where: { userId }, _count: { dropIndex: true } }),
     getGems(userId),
     getBalance(userId),
   ]);

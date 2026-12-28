@@ -6,7 +6,7 @@
  * (`lib/messages/mutations.server.ts` covers direct messages); a future group edit must call `recordMentions` with the
  * previous content and notify only newly mentioned members.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { mapWithConcurrency } from '@/lib/async-pool';
 import { createNotification } from '@/lib/notifications.server';
 import { scopeKeyFor } from '@/lib/notify/conversation-prefs.server';
@@ -40,7 +40,7 @@ export async function recordMentions(input: RecordMentionsInput): Promise<Record
       mentioned: [],
       notify: [],
     };
-  const members = await prisma.chatMember.findMany({
+  const members = await db.chatMember.findMany({
     where: {
       chatId: input.chatId,
     },
@@ -68,7 +68,7 @@ export async function recordMentions(input: RecordMentionsInput): Promise<Record
       mentioned,
       notify,
     };
-  await prisma.chatMention.createMany({
+  await db.chatMention.createMany({
     data: mentioned.map((userId) => ({
       messageId: input.messageId,
       chatId: input.chatId,
@@ -102,7 +102,7 @@ export interface NotifyMentionsInput {
  */
 export async function notifyMentions(input: NotifyMentionsInput): Promise<number> {
   if (input.notify.length === 0) return 0;
-  const blocks = await prisma.userBlock.findMany({
+  const blocks = await db.userBlock.findMany({
     where: {
       OR: [
         {
@@ -159,7 +159,7 @@ export async function listMyMentions(
   mentions: MyMentionRow[];
   next: string | null;
 }> {
-  const blocks = await prisma.userBlock.findMany({
+  const blocks = await db.userBlock.findMany({
     where: {
       OR: [
         {
@@ -179,7 +179,7 @@ export async function listMyMentions(
     b.blockerId === userId ? b.blockedId : b.blockerId,
   );
   const before = cursor ? new Date(cursor) : null;
-  const rows = await prisma.chatMention.findMany({
+  const rows = await db.chatMention.findMany({
     where: {
       userId,
       chatId,
@@ -240,7 +240,7 @@ export async function listMyMentions(
 /** Account erasure: mentions that name the member go; rows where the member wrote the message stay with the message. */
 export function groupMentionErasureOps(userId: string) {
   return [
-    prisma.chatMention.deleteMany({
+    db.chatMention.deleteMany({
       where: {
         userId,
       },

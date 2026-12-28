@@ -23,8 +23,8 @@ const h = vi.hoisted(() => ({
   getSession: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     flashcard: { findUnique: vi.fn(async () => h.card) },
     flashcardReview: { findUnique: vi.fn(async () => h.review) },
     deckEditor: { findUnique: vi.fn(async () => h.editor) },

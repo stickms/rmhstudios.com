@@ -11,7 +11,7 @@
  *   - the log lines are the same two events an operator greps for:
  *     `jobs.started` and `jobs.register_failed`, each carrying the `queue` label.
  *
- * Pure of Node/Prisma/pg-boss imports on purpose, so it can be unit-tested
+ * Pure of Node/the database/pg-boss imports on purpose, so it can be unit-tested
  * without a database (server/__tests__/jobs-registry.test.ts).
  */
 

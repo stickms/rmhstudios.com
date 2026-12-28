@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createDailyBudget } from './request-budget';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 
 describe('createDailyBudget (fake clock)', () => {
   const D1 = Date.UTC(2026, 10, 23, 23, 59, 0);
-  const rows = (f: ReturnType<typeof createFakePrisma>) =>
+  const rows = (f: ReturnType<typeof createFakeDb>) =>
     f.tables.medRequestBudget as Array<{ key: string; day: Date; requests: number }>;
 
   it('allows exactly the limit per UTC day, then refuses', async () => {
-    const f = createFakePrisma();
+    const f = createFakeDb();
     const b = createDailyBudget(
-      f.prisma,
+      f.db,
       'ADMIT',
       () => 3,
       () => new Date(D1),
@@ -22,9 +22,9 @@ describe('createDailyBudget (fake clock)', () => {
   });
 
   it('survives a restart: a new budget object resumes from the stored count', async () => {
-    const f = createFakePrisma();
+    const f = createFakeDb();
     const a = createDailyBudget(
-      f.prisma,
+      f.db,
       'ADMIT',
       () => 5,
       () => new Date(D1),
@@ -32,7 +32,7 @@ describe('createDailyBudget (fake clock)', () => {
     await a.take();
     await a.take();
     const restarted = createDailyBudget(
-      f.prisma,
+      f.db,
       'ADMIT',
       () => 5,
       () => new Date(D1),
@@ -47,10 +47,10 @@ describe('createDailyBudget (fake clock)', () => {
   });
 
   it('resets at the UTC day boundary and keeps yesterday on its own row', async () => {
-    const f = createFakePrisma();
+    const f = createFakeDb();
     let t = D1;
     const b = createDailyBudget(
-      f.prisma,
+      f.db,
       'ADMIT',
       () => 1,
       () => new Date(t),
@@ -67,15 +67,15 @@ describe('createDailyBudget (fake clock)', () => {
   });
 
   it('keys are independent, so a job quota and a host budget do not draw on each other', async () => {
-    const f = createFakePrisma();
+    const f = createFakeDb();
     const host = createDailyBudget(
-      f.prisma,
+      f.db,
       'ADMIT',
       () => 2,
       () => new Date(D1),
     );
     const quota = createDailyBudget(
-      f.prisma,
+      f.db,
       'ADMIT:history',
       () => 1,
       () => new Date(D1),
@@ -88,10 +88,10 @@ describe('createDailyBudget (fake clock)', () => {
   });
 
   it('reads the limit on every call, so an env change takes effect; takeMany is all-or-nothing', async () => {
-    const f = createFakePrisma();
+    const f = createFakeDb();
     let limit = 2;
     const b = createDailyBudget(
-      f.prisma,
+      f.db,
       'ADMIT',
       () => limit,
       () => new Date(D1),
@@ -103,13 +103,13 @@ describe('createDailyBudget (fake clock)', () => {
   });
 
   it('concurrent takes never exceed the limit', async () => {
-    const f = createFakePrisma({
+    const f = createFakeDb({
       jitter: async () => {
         await Promise.resolve();
       },
     });
     const b = createDailyBudget(
-      f.prisma,
+      f.db,
       'ADMIT',
       () => 5,
       () => new Date(D1),
@@ -119,12 +119,12 @@ describe('createDailyBudget (fake clock)', () => {
   });
 
   it('refuses (closed) when the count cannot be written', async () => {
-    const f = createFakePrisma();
-    f.prisma.medRequestBudget.upsert = (async () => {
+    const f = createFakeDb();
+    f.db.medRequestBudget.upsert = (async () => {
       throw new Error('db down');
     }) as never;
     const b = createDailyBudget(
-      f.prisma,
+      f.db,
       'ADMIT',
       () => 5,
       () => new Date(D1),

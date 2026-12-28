@@ -1,13 +1,13 @@
 /**
  * Build insights (s04-05, server-only). One `$queryRaw` per table groups the build's rows by UTC day over the previous
  * period and the range together, so a build with a million views reads at most 2 x 90 rows per table. The raw SQL names
- * the real tables and quoted camelCase columns of `prisma/schema/builds.prisma`: `build_view`, `build_like`,
+ * the real tables and quoted camelCase columns of `lib/db/schema`: `build_view`, `build_like`,
  * `build_comment`, `build_unlock` (`"buildId"`, `"createdAt"`, `"pricePaid"`); a test asserts them.
  *
  * Counts only: nothing here names a viewer, liker, commenter or buyer. Who may read is decided here (`canReadInsights`),
  * so the endpoint module only identifies the caller.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listReleases } from '@/lib/builds/releases.server';
 import {
   buildInsights,
@@ -47,8 +47,8 @@ export async function getBuildInsights(
 ): Promise<BuildInsightsDTO | null> {
   const select = { id: true, userId: true, title: true, isCurated: true } as const;
   const build =
-    (await prisma.userBuild.findUnique({ where: { id: idOrSlug }, select })) ??
-    (await prisma.userBuild.findUnique({ where: { slug: idOrSlug }, select }));
+    (await db.userBuild.findUnique({ where: { id: idOrSlug }, select })) ??
+    (await db.userBuild.findUnique({ where: { slug: idOrSlug }, select }));
   if (!build || !canReadInsights(build, viewer)) return null;
 
   const { prevStart, start, end } = rangeBounds(nowMs, range);
@@ -57,22 +57,22 @@ export async function getBuildInsights(
   const [views, likes, comments, unlocks, releases] = await Promise.all([
     build.isCurated
       ? Promise.resolve([] as DayRow[])
-      : prisma.$queryRaw<DayRow[]>`
+      : db.$queryRaw<DayRow[]>`
           SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS "day", count(*)::int AS "n"
           FROM "build_view"
           WHERE "buildId" = ${buildId} AND "createdAt" >= ${prevStart} AND "createdAt" < ${end}
           GROUP BY 1`,
-    prisma.$queryRaw<DayRow[]>`
+    db.$queryRaw<DayRow[]>`
       SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS "day", count(*)::int AS "n"
       FROM "build_like"
       WHERE "buildId" = ${buildId} AND "createdAt" >= ${prevStart} AND "createdAt" < ${end}
       GROUP BY 1`,
-    prisma.$queryRaw<DayRow[]>`
+    db.$queryRaw<DayRow[]>`
       SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS "day", count(*)::int AS "n"
       FROM "build_comment"
       WHERE "buildId" = ${buildId} AND "deletedAt" IS NULL AND "createdAt" >= ${prevStart} AND "createdAt" < ${end}
       GROUP BY 1`,
-    prisma.$queryRaw<DayRow[]>`
+    db.$queryRaw<DayRow[]>`
       SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS "day", count(*)::int AS "n",
         COALESCE(sum("pricePaid"), 0)::float8 AS "coins"
       FROM "build_unlock"

@@ -7,10 +7,10 @@ import { assertJsonSafe } from '@/lib/db/query-shape';
 
 const h = vi.hoisted(() => ({ entryWhere: [] as unknown[], commentWhere: [] as unknown[] }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       guestbookEntry: {
         findMany: vi.fn(async ({ where }: { where: unknown }) => {
           h.entryWhere.push(where);

@@ -14,7 +14,7 @@ vi.mock('../../../lib/redis.server', () => ({
     return () => {};
   },
 }));
-vi.mock('../prisma-client', () => ({ getPrismaClient: () => ({}) }));
+vi.mock('../db-client', () => ({ getDb: () => ({}) }));
 
 import { ChatHandler } from '../chat-handler';
 import { S2C } from '../../../lib/rmhtube/events';

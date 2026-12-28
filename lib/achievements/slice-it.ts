@@ -2,7 +2,7 @@
  * Slice It! achievement-unlock logic — pure and client-safe.
  *
  * Given the facts of one submitted run, decides which one-shot achievement ids
- * (defined in `lib/achievements/catalog.ts`) that run satisfies. No Prisma, no
+ * (defined in `lib/achievements/catalog.ts`) that run satisfies. No database, no
  * side effects — the actual granting (and the coin reward that comes with it)
  * happens in `features/slice-it/engine/progression.server.ts`, which calls this first so
  * "did this run qualify" can be unit-tested without a database.

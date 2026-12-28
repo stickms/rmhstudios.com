@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     userBuild: { findUnique: vi.fn() },
     buildVersion: { findMany: vi.fn() },
   },
 }));
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { renderRssFeed } from '@/lib/rss';
 import { BUILD_FEED_LIMIT, BUILD_SLUG_PATTERN, buildFeed, notesToText } from '@/lib/builds/rss.server';
 
-const findBuild = vi.mocked(prisma.userBuild.findUnique);
-const findVersions = vi.mocked(prisma.buildVersion.findMany);
+const findBuild = vi.mocked(db.userBuild.findUnique);
+const findVersions = vi.mocked(db.buildVersion.findMany);
 
 const NOW = new Date('2026-11-22T12:00:00Z');
 

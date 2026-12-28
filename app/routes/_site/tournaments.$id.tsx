@@ -27,7 +27,7 @@ import { PickemPanel } from '@/components/competitive/PickemPanel';
 import type { SerializedTournament } from '@/lib/tournaments/tournament.server';
 import { api } from '@/lib/contract/client';
 import { getTournamentApi } from '@/lib/tournaments/tournaments.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getWagerGame } from '@/lib/wager/eligible-games';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { reportTournamentMatchApi } from '@/lib/tournaments/tournaments.contract';
@@ -49,7 +49,7 @@ const fetchTournamentMeta = createServerFn({ method: 'GET' })
     // A direct select rather than `getTournament`, which pulls every entrant,
     // match and payout — none of which a `<title>` needs.
     const t = await orFallback(
-      prisma.tournament.findUnique({
+      db.tournament.findUnique({
         where: { id },
         select: {
           name: true,

@@ -15,7 +15,7 @@
  * `resolveThreadMentions` is the page's side: one handle lookup for every body on a thread page, so the page can link
  * the handles that belong to a member and leave the rest as text.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { deliverNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import { findUsersByHandles } from '@/lib/handles/lookup.server';
@@ -61,7 +61,7 @@ export async function notifyThreadMentions(post: ThreadMentionPost): Promise<str
       matches.map((m) => m.id),
     );
     if (recipients.length === 0) return told;
-    const writer = await prisma.user.findUnique({ where: { id: post.writerId }, select: userDisplaySelect });
+    const writer = await db.user.findUnique({ where: { id: post.writerId }, select: userDisplaySelect });
     if (!writer) return told;
     const name = noticeName(writer);
     const title = post.threadTitle.slice(0, TITLE_CHARS);
@@ -100,7 +100,7 @@ export async function resolveThreadMentions(bodies: readonly string[]): Promise<
     if (handles.length === 0) return {};
     const matches = await findUsersByHandles(handles);
     if (matches.length === 0) return {};
-    const members = await prisma.user.findMany({
+    const members = await db.user.findMany({
       where: { id: { in: matches.map((m) => m.id) }, deletionScheduledAt: null },
       select: userDisplaySelect,
     });

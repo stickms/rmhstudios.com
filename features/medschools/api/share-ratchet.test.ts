@@ -70,14 +70,14 @@ describe('share-sync is the only writer (D1)', () => {
   });
 
   it('the scan catches the writes it exists to catch', () => {
-    expect(violations('a.ts', 'await prisma.medTrackerMilestone.delete({ where })')).toHaveLength(1);
+    expect(violations('a.ts', 'await db.medTrackerMilestone.delete({ where })')).toHaveLength(1);
     expect(violations('a.ts', 'tx.medTrackerCycle.updateMany({})')).toHaveLength(1);
     expect(violations('a.ts', "await db.medCycleEvent.create({ data: { source: 'RMH' } })")).toHaveLength(1);
     expect(violations('a.ts', 'await db.$executeRaw`DELETE FROM "med_tracker_milestone" WHERE true`')).toHaveLength(1);
   });
 
   it('and passes the reads and the other sources', () => {
-    expect(violations('a.ts', 'await prisma.medTrackerCycle.findMany({})')).toEqual([]);
+    expect(violations('a.ts', 'await db.medTrackerCycle.findMany({})')).toEqual([]);
     expect(violations('a.ts', "await db.medCycleEvent.create({ data: { source: 'SDN' } })")).toEqual([]);
     expect(violations('a.ts', "await db.medCycleEvent.findMany({ where: { source: 'RMH' } })")).toEqual([]);
   });

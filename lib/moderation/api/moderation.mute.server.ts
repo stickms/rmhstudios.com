@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateHiddenAuthors } from '@/lib/moderation.server';
 import { toggleAction } from '@/lib/moderation/blocked-muted-schema';
 import { ACCOUNT_MUTE_DURATIONS, activeMuteWhere, isMuteActive, muteExpiresAt } from '@/lib/moderation/mute-expiry';
@@ -21,7 +21,7 @@ const muteSchema = z.object({
 
 export const route = apiRoute('/api/moderation/mute', {
   GET: defineHandler({}, async ({ session }) => {
-    const mutes = await prisma.userMute.findMany({
+    const mutes = await db.userMute.findMany({
       where: { muterId: session.user.id, ...activeMuteWhere(new Date()) },
       select: { mutedId: true },
       orderBy: { createdAt: 'desc' },
@@ -41,7 +41,7 @@ export const route = apiRoute('/api/moderation/mute', {
         return Response.json({ error: 'You cannot mute yourself' }, { status: 400 });
       }
 
-      const existing = await prisma.userMute.findUnique({
+      const existing = await db.userMute.findUnique({
         where: { muterId_mutedId: { muterId, mutedId } },
       });
       // An expired row is absent: it never counts as "muted", the job only tidies it away.
@@ -54,7 +54,7 @@ export const route = apiRoute('/api/moderation/mute', {
       const action = toggleAction(active, wantMute);
       if (action === 'delete' || wantMute === false) {
         // deleteMany: a concurrent unmute may already have removed the row, which is not an error.
-        if (existing) await prisma.userMute.deleteMany({ where: { id: existing.id } });
+        if (existing) await db.userMute.deleteMany({ where: { id: existing.id } });
         if (existing) invalidateHiddenAuthors(muterId);
         return Response.json({ success: true, muted: false, expiresAt: null });
       }
@@ -70,7 +70,7 @@ export const route = apiRoute('/api/moderation/mute', {
       const expiresAt =
         body.duration !== undefined ? muteExpiresAt(body.duration, now) : active ? (existing?.expiresAt ?? null) : null;
       // `createdAt` restarts for a lapsed mute so the list's "Muted <date>" is honest; an extended one keeps its date.
-      await prisma.userMute.upsert({
+      await db.userMute.upsert({
         where: { muterId_mutedId: { muterId, mutedId } },
         create: { muterId, mutedId, expiresAt },
         update: active ? { expiresAt } : { expiresAt, createdAt: now },

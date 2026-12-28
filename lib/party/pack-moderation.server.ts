@@ -17,8 +17,8 @@
  * - `packPreviews`: what a moderator reads (name, game, prompt count, how many open reports counted toward the
  *   auto-hide, and the first prompts).
  */
-import type { ReportReason } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { ReportReason } from '@/lib/db/schema/tables';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { PACK_AUTOHIDE_MIN_ACCOUNT_DAYS, PACK_AUTOHIDE_REPORTS } from '@/lib/party/packs';
 import { CREDENTIAL_PROVIDER_ID } from '@/lib/auth/providers';
@@ -79,7 +79,7 @@ export type FilePackReportResult =
 
 /** The owner of a pack a member may report: it exists and a moderator has not already removed it. */
 export async function packReportAuthor(packId: string): Promise<string | null> {
-  const row = await prisma.rmhboxPack.findUnique({
+  const row = await db.rmhboxPack.findUnique({
     where: { id: packId },
     select: { ownerId: true, moderatedAt: true },
   });
@@ -95,7 +95,7 @@ export async function filePackReport(input: {
 }): Promise<FilePackReportResult> {
   const { reporterId, packId, reason, details } = input;
   const now = input.now ?? new Date();
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `pack-report:${packId}`);
     const pack = await tx.rmhboxPack.findUnique({
       where: { id: packId },
@@ -132,7 +132,7 @@ export async function filePackReport(input: {
 
 /** A moderator's removal. Idempotent: a pack already removed keeps its first stamp. Returns whether this call did it. */
 export async function takeDownPack(packId: string, now: Date = new Date()): Promise<boolean> {
-  const done = await prisma.rmhboxPack.updateMany({
+  const done = await db.rmhboxPack.updateMany({
     where: { id: packId, moderatedAt: null },
     data: { moderatedAt: now, hidden: true, featured: false, autoHiddenAt: null },
   });
@@ -146,7 +146,7 @@ export async function takeDownPack(packId: string, now: Date = new Date()): Prom
 export async function restoreReportedPack(packId: string): Promise<boolean> {
   // Under the same lock as filing, so a report arriving as the last one is dismissed or withdrawn is either counted
   // here (the pack stays hidden) or filed after the restore (and counted from zero).
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `pack-report:${packId}`);
     const stillOpen = await tx.contentReport.count({
       where: { entityType: PACK_REPORT_TYPE, entityId: packId, status: { in: [...OPEN] } },
@@ -165,11 +165,11 @@ export async function packPreviews(ids: readonly string[]): Promise<Map<string, 
   const out = new Map<string, string>();
   if (ids.length === 0) return out;
   const now = new Date();
-  const open = await prisma.contentReport.findMany({
+  const open = await db.contentReport.findMany({
     where: { entityType: PACK_REPORT_TYPE, entityId: { in: [...ids] }, status: { in: [...OPEN] } },
     select: { entityId: true, reporterId: true, reporter: { select: reporterTrustSelect } },
   });
-  const rows = await prisma.rmhboxPack.findMany({
+  const rows = await db.rmhboxPack.findMany({
     where: { id: { in: [...ids] } },
     select: {
       id: true,

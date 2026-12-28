@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { ReleaseNoteView } from '@/lib/developer/release-notes';
 import { invalidateTag } from '@/lib/cached.server';
 import { HOME_UPDATES_TAG } from '@/lib/home-updates';
@@ -24,7 +24,7 @@ const view = (r: Row): ReleaseNoteView => ({
 });
 
 export async function listPublishedNotes(): Promise<ReleaseNoteView[]> {
-  const rows = await prisma.releaseNote.findMany({
+  const rows = await db.releaseNote.findMany({
     where: { publishedAt: { not: null } },
     orderBy: { publishedAt: 'desc' },
     take: 50,
@@ -33,7 +33,7 @@ export async function listPublishedNotes(): Promise<ReleaseNoteView[]> {
 }
 
 export async function listAllNotes(): Promise<ReleaseNoteView[]> {
-  const rows = await prisma.releaseNote.findMany({ orderBy: { createdAt: 'desc' }, take: 100 });
+  const rows = await db.releaseNote.findMany({ orderBy: { createdAt: 'desc' }, take: 100 });
   return rows.map(view);
 }
 
@@ -41,7 +41,7 @@ export async function createNote(
   authorId: string,
   d: { version: string; title: string; body: string; publish?: boolean },
 ): Promise<ReleaseNoteView> {
-  const r = await prisma.releaseNote.create({
+  const r = await db.releaseNote.create({
     data: {
       version: d.version,
       title: d.title,
@@ -58,12 +58,12 @@ export async function updateNote(
   id: string,
   d: { version?: string; title?: string; body?: string; publish?: boolean },
 ): Promise<ReleaseNoteView | null> {
-  const existing = await prisma.releaseNote.findUnique({
+  const existing = await db.releaseNote.findUnique({
     where: { id },
     select: { publishedAt: true },
   });
   if (!existing) return null;
-  const r = await prisma.releaseNote.update({
+  const r = await db.releaseNote.update({
     where: { id },
     data: {
       version: d.version,
@@ -80,7 +80,7 @@ export async function updateNote(
 }
 
 export async function deleteNote(id: string): Promise<boolean> {
-  const deleted = (await prisma.releaseNote.deleteMany({ where: { id } })).count > 0;
+  const deleted = (await db.releaseNote.deleteMany({ where: { id } })).count > 0;
   if (deleted) await refreshHome();
   return deleted;
 }

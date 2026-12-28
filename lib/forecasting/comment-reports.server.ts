@@ -8,19 +8,19 @@
  * - `takeDownPredictionComment`: delete the row, the same delete its author can do. Idempotent.
  * - `predictionCommentTargets`: what Your reports shows for each, left out when the reporter can no longer see it.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { visibleMarket } from '@/lib/forecasting/forecasting.server';
 
 export async function predictionCommentAuthor(id: string): Promise<string | null> {
-  const row = await prisma.predictionComment.findUnique({ where: { id }, select: { userId: true } });
+  const row = await db.predictionComment.findUnique({ where: { id }, select: { userId: true } });
   return row?.userId ?? null;
 }
 
 export type PredictionCommentTarget = { ok: true; authorId: string } | { ok: false; reason: 'missing' | 'own' };
 
 export async function predictionCommentReportable(id: string, reporterId: string): Promise<PredictionCommentTarget> {
-  const row = await prisma.predictionComment.findUnique({
+  const row = await db.predictionComment.findUnique({
     where: { id },
     select: { userId: true, predictionId: true },
   });
@@ -36,7 +36,7 @@ export async function predictionCommentReportable(id: string, reporterId: string
 export async function predictionCommentPreviews(ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (ids.length === 0) return out;
-  const rows = await prisma.predictionComment.findMany({
+  const rows = await db.predictionComment.findMany({
     where: { id: { in: [...ids] } },
     select: { id: true, body: true, side: true, shares: true, prediction: { select: { title: true } } },
   });
@@ -48,7 +48,7 @@ export async function predictionCommentPreviews(ids: readonly string[]): Promise
 }
 
 export async function takeDownPredictionComment(id: string): Promise<void> {
-  await prisma.predictionComment.deleteMany({ where: { id } });
+  await db.predictionComment.deleteMany({ where: { id } });
 }
 
 /** One entry per comment the reporter may still see: its words and nothing else. */
@@ -58,7 +58,7 @@ export async function predictionCommentTargets(
 ): Promise<Array<{ id: string; body: string }>> {
   if (ids.length === 0) return [];
   const blocked = [...new Set(await getBlockedAuthorIds(viewerId))];
-  return prisma.predictionComment.findMany({
+  return db.predictionComment.findMany({
     where: {
       id: { in: [...ids] },
       ...(blocked.length ? { userId: { notIn: blocked } } : {}),

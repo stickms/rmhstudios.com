@@ -6,8 +6,8 @@
  * leaves this module: rows, details, audit rows and the owner's notice carry `redactWebhookUrl` / `webhookHost`
  * output, and a delivery's error text is redacted of the URL before it is cut to length.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { userChipSelect } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
@@ -56,10 +56,10 @@ const rowSelect = {
   adminDisabledAt: true,
   adminDisabledReason: true,
   user: { select: userChipSelect },
-} satisfies Prisma.WebhookEndpointSelect;
+} satisfies Db.Select<'webhookEndpoint'>;
 
-function baseWhere(f: WebhooksFilters): Prisma.WebhookEndpointWhereInput {
-  const and: Prisma.WebhookEndpointWhereInput[] = [];
+function baseWhere(f: WebhooksFilters): Db.Where<'webhookEndpoint'> {
+  const and: Db.Where<'webhookEndpoint'>[] = [];
   if (f.filter === 'failing') and.push({ failureCount: { gt: 0 } });
   if (f.filter === 'auto_disabled')
     and.push({ enabled: false, failureCount: { gte: AUTO_DISABLE_FAILURES }, adminDisabledAt: null });
@@ -98,7 +98,7 @@ async function figuresFor(ids: string[], now: Date): Promise<Map<string, Webhook
   const out = new Map<string, WebhookFigures>();
   if (ids.length === 0) return out;
   const since = new Date(now.getTime() - FIGURES_WINDOW_MS);
-  const rows = await prisma.$queryRaw<(FigureRow & { endpointId: string })[]>`
+  const rows = await db.$queryRaw<(FigureRow & { endpointId: string })[]>`
     SELECT "endpointId",
            COUNT(*) AS "total",
            COUNT(*) FILTER (WHERE "status"::text = 'DELIVERED') AS "delivered",
@@ -111,7 +111,7 @@ async function figuresFor(ids: string[], now: Date): Promise<Map<string, Webhook
   return out;
 }
 
-type Record_ = Prisma.WebhookEndpointGetPayload<{ select: typeof rowSelect }>;
+type Record_ = Db.Payload<'webhookEndpoint', { select: typeof rowSelect }>;
 
 function toRow(e: Record_, figures: WebhookFigures | undefined): AdminWebhookRow {
   return {
@@ -146,9 +146,9 @@ export async function listWebhooks(
   const cursor = decodeCursor(filters.cursor);
   if (cursor === null) return null;
   const where = baseWhere(filters);
-  const and = [...((where.AND as Prisma.WebhookEndpointWhereInput[] | undefined) ?? [])];
+  const and = [...((where.AND as Db.Where<'webhookEndpoint'>[] | undefined) ?? [])];
   if (cursor) and.push({ OR: [{ createdAt: { lt: cursor.at } }, { createdAt: cursor.at, id: { lt: cursor.id } }] });
-  const records = await prisma.webhookEndpoint.findMany({
+  const records = await db.webhookEndpoint.findMany({
     where: { AND: and },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: WEBHOOKS_PAGE_SIZE + 1,
@@ -163,7 +163,7 @@ export async function listWebhooks(
 }
 
 async function readRow(id: string, now: Date): Promise<AdminWebhookRow | null> {
-  const record = await prisma.webhookEndpoint.findUnique({ where: { id }, select: rowSelect });
+  const record = await db.webhookEndpoint.findUnique({ where: { id }, select: rowSelect });
   if (!record) return null;
   const [row] = await rowsFor([record], now);
   return row ?? null;
@@ -171,10 +171,10 @@ async function readRow(id: string, now: Date): Promise<AdminWebhookRow | null> {
 
 /** One endpoint and its last 50 deliveries: event, status, response status, duration and redacted error text. */
 export async function getWebhookDetail(id: string, now: Date = new Date()): Promise<AdminWebhookDetail | null> {
-  const record = await prisma.webhookEndpoint.findUnique({ where: { id }, select: { ...rowSelect } });
+  const record = await db.webhookEndpoint.findUnique({ where: { id }, select: { ...rowSelect } });
   if (!record) return null;
   const [webhook] = await rowsFor([record], now);
-  const deliveries = await prisma.webhookDelivery.findMany({
+  const deliveries = await db.webhookDelivery.findMany({
     where: { endpointId: id },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: WEBHOOK_DELIVERIES_SHOWN,
@@ -229,7 +229,7 @@ export async function adminDisableWebhook(
   let ownerId = '';
   let host = '';
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const found = await tx.webhookEndpoint.findUnique({
         where: { id },
         select: { id: true, userId: true, url: true },
@@ -275,7 +275,7 @@ export async function adminDisableWebhook(
  */
 export async function liftWebhookDisable(adminId: string, id: string, now: Date = new Date()): Promise<WebhookChange> {
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const found = await tx.webhookEndpoint.findUnique({ where: { id }, select: { id: true, url: true } });
       if (!found) throw new Refused(404, 'Webhook not found');
       const { count } = await tx.webhookEndpoint.updateMany({

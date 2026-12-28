@@ -8,9 +8,9 @@
  * index on the column is never scanned), and four grouped reads of the playtime and
  * history tables.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { apps, games } from '@/lib/catalog';
 import { isTrackableTitle } from '@/lib/games/route-match';
 import {
@@ -39,7 +39,7 @@ import {
 const DAY_MS = 86_400_000;
 /** Timestamps leave SQL as ISO-8601 UTC text, so no driver or session time zone can shift them. */
 const ISO = `'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'`;
-/** The small-table reads share one transaction; Prisma's 5 s default is for request paths. */
+/** The small-table reads share one transaction; the query layer's 5 s default is for request paths. */
 const SCAN_TX = { maxWait: 10_000, timeout: 60_000 };
 /** `max()` reads per statement. */
 const NEWEST_BATCH = 40;
@@ -77,7 +77,7 @@ interface NewestRead {
 }
 
 async function readTableStats(): Promise<StatRow[]> {
-  return prisma.$queryRawUnsafe<StatRow[]>(`
+  return db.$queryRawUnsafe<StatRow[]>(`
     SELECT s.relname AS "table",
            s.n_live_tup::float8 AS "liveRows",
            s.n_tup_ins::float8 AS "inserts",
@@ -96,7 +96,7 @@ async function readTableStats(): Promise<StatRow[]> {
 
 /** Every `updatedAt` / `createdAt` timestamp column in `public`, and whether an index leads with it. */
 async function readTimestampColumns(): Promise<ColumnRow[]> {
-  return prisma.$queryRaw<ColumnRow[]>(Prisma.sql`
+  return db.$queryRaw<ColumnRow[]>(Db.sql`
     SELECT c.relname AS "table",
            a.attname AS "column",
            quote_ident(c.relname) AS "quotedTable",
@@ -120,7 +120,7 @@ async function readTimestampColumns(): Promise<ColumnRow[]> {
       AND c.relkind = 'r'
       AND a.attnum > 0
       AND NOT a.attisdropped
-      AND a.attname IN (${Prisma.join([...CENSUS_TIMESTAMP_COLUMNS])})
+      AND a.attname IN (${Db.join([...CENSUS_TIMESTAMP_COLUMNS])})
       AND a.atttypid IN ('timestamp'::regtype, 'timestamptz'::regtype)
   `);
 }
@@ -147,7 +147,7 @@ function planReads(stats: readonly StatRow[], columns: readonly ColumnRow[]): Ne
   return reads;
 }
 
-type RawClient = Pick<typeof prisma, '$queryRawUnsafe'>;
+type RawClient = Pick<typeof db, '$queryRawUnsafe'>;
 
 async function runReads(
   client: RawClient,
@@ -172,11 +172,11 @@ async function readNewestRows(
   const indexed = reads.filter((r) => r.method === 'index');
   const scanned = reads.filter((r) => r.method === 'scan');
 
-  const viaIndex = await runReads(prisma, indexed);
+  const viaIndex = await runReads(db, indexed);
   // The small-table reads must stay sequential scans: left to itself the planner may answer
   // from some other index that happens to carry the column, and that would count as an index
   // read of a table the census is trying to measure.
-  const viaScan = await prisma.$transaction(async (tx) => {
+  const viaScan = await db.$transaction(async (tx) => {
     await tx.$executeRawUnsafe('SET LOCAL enable_indexscan = off');
     await tx.$executeRawUnsafe('SET LOCAL enable_indexonlyscan = off');
     await tx.$executeRawUnsafe('SET LOCAL enable_bitmapscan = off');
@@ -214,11 +214,11 @@ function catalogue(): CatalogueEntry[] {
 }
 
 /** The catalogue id a history row belongs to, as SQL. */
-function historyProductId(): Prisma.Sql {
+function historyProductId(): Db.Sql {
   const whens = Object.entries(HISTORY_PRODUCT_OF).map(
-    ([type, id]) => Prisma.sql`WHEN ${type} THEN ${id}`,
+    ([type, id]) => Db.sql`WHEN ${type} THEN ${id}`,
   );
-  return Prisma.sql`CASE "entityType" WHEN ${HISTORY_GAME_TYPE} THEN "entityId" ${Prisma.join(whens, ' ')} END`;
+  return Db.sql`CASE "entityType" WHEN ${HISTORY_GAME_TYPE} THEN "entityId" ${Db.join(whens, ' ')} END`;
 }
 
 async function readProductUsage(now: Date): Promise<ProductUsage[]> {
@@ -229,34 +229,34 @@ async function readProductUsage(now: Date): Promise<ProductUsage[]> {
   const productId = historyProductId();
 
   const [both, playtime, history, players] = await Promise.all([
-    prisma.$queryRaw<{ id: string; actives: number }[]>(Prisma.sql`
+    db.$queryRaw<{ id: string; actives: number }[]>(Db.sql`
       SELECT u.id, count(DISTINCT u."userId")::int AS actives
       FROM (
         SELECT "gameId" AS id, "userId" FROM game_playtime_day WHERE day >= ${sinceDay}::date
         UNION ALL
         SELECT ${productId} AS id, "userId" FROM history_entry
-        WHERE "entityType" IN (${Prisma.join(types)}) AND "updatedAt" >= ${since}
+        WHERE "entityType" IN (${Db.join(types)}) AND "updatedAt" >= ${since}
       ) u
       GROUP BY u.id
     `),
-    prisma.$queryRaw<{ id: string; actives: number }[]>(Prisma.sql`
+    db.$queryRaw<{ id: string; actives: number }[]>(Db.sql`
       SELECT "gameId" AS id, count(DISTINCT "userId")::int AS actives
       FROM game_playtime_day WHERE day >= ${sinceDay}::date
       GROUP BY "gameId"
     `),
-    prisma.$queryRaw<{ id: string; actives: number; last: string | null }[]>(Prisma.sql`
+    db.$queryRaw<{ id: string; actives: number; last: string | null }[]>(Db.sql`
       SELECT h.id,
              (count(DISTINCT h."userId") FILTER (WHERE h."updatedAt" >= ${since}))::int AS actives,
-             to_char(max(h."updatedAt"), ${Prisma.raw(ISO)}) AS last
+             to_char(max(h."updatedAt"), ${Db.raw(ISO)}) AS last
       FROM (
         SELECT ${productId} AS id, "userId", "updatedAt" FROM history_entry
-        WHERE "entityType" IN (${Prisma.join(types)})
+        WHERE "entityType" IN (${Db.join(types)})
       ) h
       GROUP BY h.id
     `),
-    prisma.$queryRaw<{ id: string; players: number; last: string | null }[]>(Prisma.sql`
+    db.$queryRaw<{ id: string; players: number; last: string | null }[]>(Db.sql`
       SELECT "gameId" AS id, count(*)::int AS players,
-             to_char(max("lastPlayedAt"), ${Prisma.raw(ISO)}) AS last
+             to_char(max("lastPlayedAt"), ${Db.raw(ISO)}) AS last
       FROM game_playtime
       GROUP BY "gameId"
     `),
@@ -292,7 +292,7 @@ async function readProductUsage(now: Date): Promise<ProductUsage[]> {
 
 /** Take the census now. Reads only. */
 export async function takeCensus(now: Date = new Date()): Promise<Census> {
-  const [database] = await prisma.$queryRawUnsafe<
+  const [database] = await db.$queryRawUnsafe<
     { statsReset: string | null; serverVersion: string }[]
   >(`
     SELECT to_char(d.stats_reset AT TIME ZONE 'UTC', ${ISO}) AS "statsReset",
@@ -330,7 +330,7 @@ const summaryOf = (row: {
 
 /** The stored months, newest first, without their documents. */
 export async function listCensusSnapshots(): Promise<CensusSnapshotSummary[]> {
-  const rows = await prisma.dbCensusSnapshot.findMany({
+  const rows = await db.dbCensusSnapshot.findMany({
     select: { month: true, takenAt: true, source: true },
     orderBy: { month: 'desc' },
   });
@@ -341,7 +341,7 @@ export async function listCensusSnapshots(): Promise<CensusSnapshotSummary[]> {
 export async function getCensusSnapshot(
   month: string,
 ): Promise<{ census: Census; source: CensusSource } | null> {
-  const row = await prisma.dbCensusSnapshot.findUnique({ where: { month } });
+  const row = await db.dbCensusSnapshot.findUnique({ where: { month } });
   if (!row) return null;
   const census = row.data as unknown as Census;
   if (census.version !== 1) throw new Error(`census snapshot ${month} has an unknown version`);
@@ -365,8 +365,8 @@ export async function replaceCensusSnapshot(
   now: Date = new Date(),
 ): Promise<CensusSnapshotSummary> {
   const census = await takeCensus(now);
-  const data = census as unknown as Prisma.InputJsonValue;
-  const row = await prisma.dbCensusSnapshot.upsert({
+  const data = census as unknown as Db.InputJsonValue;
+  const row = await db.dbCensusSnapshot.upsert({
     where: { month: censusMonth(now) },
     create: { month: censusMonth(now), takenAt: now, source: 'manual', data },
     update: { takenAt: now, source: 'manual', data },
@@ -383,15 +383,15 @@ export async function ensureMonthlyCensusSnapshot(
   now: Date = new Date(),
 ): Promise<{ month: string; written: boolean }> {
   const month = censusMonth(now);
-  const existing = await prisma.dbCensusSnapshot.findUnique({
+  const existing = await db.dbCensusSnapshot.findUnique({
     where: { month },
     select: { month: true },
   });
   if (existing) return { month, written: false };
   const census = await takeCensus(now);
-  const { count } = await prisma.dbCensusSnapshot.createMany({
+  const { count } = await db.dbCensusSnapshot.createMany({
     data: [
-      { month, takenAt: now, source: 'cron', data: census as unknown as Prisma.InputJsonValue },
+      { month, takenAt: now, source: 'cron', data: census as unknown as Db.InputJsonValue },
     ],
     skipDuplicates: true,
   });

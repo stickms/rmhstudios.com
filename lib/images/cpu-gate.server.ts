@@ -1,5 +1,5 @@
 /**
- * A small admission gate for CPU-heavy native work (sharp encodes, resvg
+ * A small admission gate for CPU-heavy native work (sharp encodes, Open Graph
  * rasterisation) — server-only.
  *
  * Both libraries run off the JS thread, which is why they do not show up as

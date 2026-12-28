@@ -13,8 +13,8 @@
  */
 import { randomBytes } from 'node:crypto';
 import { orFallback } from '@/lib/errors/settle';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
@@ -59,8 +59,8 @@ export class BuildError extends Error {
 const include = {
   owner: { select: userDisplaySelect },
   forkOf: { select: { slug: true, name: true, visibility: true, moderatedAt: true, ownerId: true } },
-} satisfies Prisma.DeadlockBuildInclude;
-type Row = Prisma.DeadlockBuildGetPayload<{ include: typeof include }>;
+} satisfies Db.Include<'deadlockBuild'>;
+type Row = Db.Payload<'deadlockBuild', { include: typeof include }>;
 
 function canRead(
   row: { ownerId: string; visibility: string; moderatedAt: Date | null },
@@ -70,7 +70,7 @@ function canRead(
   return row.visibility !== 'PRIVATE' && !row.moderatedAt;
 }
 
-const phasesOf = (v: Prisma.JsonValue): BuildPhase[] => (Array.isArray(v) ? (v as unknown as BuildPhase[]) : []);
+const phasesOf = (v: Db.JsonValue): BuildPhase[] => (Array.isArray(v) ? (v as unknown as BuildPhase[]) : []);
 
 /** Seconds since 1970, as the tracker's other times are (`useDlFormat().relative`). */
 const unixSec = (d: Date) => Math.floor(d.getTime() / 1000);
@@ -122,7 +122,7 @@ function toSummary(row: Row): MemberBuildSummary {
 async function savedSet(userId: string | null, ids: readonly string[]): Promise<Set<string>> {
   if (!userId || ids.length === 0) return new Set();
   // bounded: one row at most per id in `ids`, which is one page of builds
-  const rows = await prisma.deadlockBuildSave.findMany({
+  const rows = await db.deadlockBuildSave.findMany({
     where: { userId, buildId: { in: [...ids] } },
     select: { buildId: true },
   });
@@ -132,7 +132,7 @@ async function savedSet(userId: string | null, ids: readonly string[]): Promise<
 /** The whole row for a path that then asks `canRead` (or is the owner's own), whatever its state. */
 function findRow(slug: string): Promise<Row | null> {
   if (!SLUG_PATTERN.test(slug)) return Promise.resolve(null);
-  return prisma.deadlockBuild.findUnique({ where: { slug }, include });
+  return db.deadlockBuild.findUnique({ where: { slug }, include });
 }
 
 async function readableRow(slug: string, userId: string | null): Promise<Row> {
@@ -172,7 +172,7 @@ async function uniqueSlug(): Promise<string> {
   for (let i = 0; i < 5; i++) {
     const slug = newSlug();
     // The owner-blind slug check reads one id, which it never shows.
-    if (!(await prisma.deadlockBuild.findUnique({ where: { slug }, select: { id: true } }))) return slug;
+    if (!(await db.deadlockBuild.findUnique({ where: { slug }, select: { id: true } }))) return slug;
   }
   throw new Error('could not find a free build slug');
 }
@@ -216,7 +216,7 @@ export interface CommunityQuery {
 /** The listed builds: public, not removed, by authors the reader has not blocked and who are not banned. */
 export async function listCommunityBuilds(query: CommunityQuery): Promise<MemberBuildPage> {
   const hidden = await getHiddenAuthorIds(query.userId);
-  const where: Prisma.DeadlockBuildWhereInput = {
+  const where: Db.Where<'deadlockBuild'> = {
     visibility: 'PUBLIC',
     moderatedAt: null,
     ownerId: query.authorId ? { equals: query.authorId, notIn: hidden } : { notIn: hidden },
@@ -238,7 +238,7 @@ export async function listCommunityBuilds(query: CommunityQuery): Promise<Member
       ...(itemIds.length ? [{ itemIds: { hasSome: itemIds.map(BigInt) } }] : []),
     ];
   }
-  const rows = await prisma.deadlockBuild.findMany({
+  const rows = await db.deadlockBuild.findMany({
     where: { ...where, moderatedAt: null },
     orderBy:
       query.sort === 'new'
@@ -256,7 +256,7 @@ export async function listCommunityBuilds(query: CommunityQuery): Promise<Member
 
 /** The member's own builds, newest change first, removed ones included (marked). */
 export async function listMyBuilds(userId: string): Promise<MemberBuildSummary[]> {
-  const rows = await prisma.deadlockBuild.findMany({
+  const rows = await db.deadlockBuild.findMany({
     where: { ownerId: userId },
     orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
     take: MAX_BUILDS_PER_MEMBER,
@@ -268,7 +268,7 @@ export async function listMyBuilds(userId: string): Promise<MemberBuildSummary[]
 /** Builds the member saved that they can still open: not private, not removed, author not blocked or banned. */
 export async function listSavedBuilds(userId: string): Promise<MemberBuildSummary[]> {
   const hidden = await getHiddenAuthorIds(userId);
-  const saves = await prisma.deadlockBuildSave.findMany({
+  const saves = await db.deadlockBuildSave.findMany({
     where: {
       userId,
       build: {
@@ -305,10 +305,10 @@ export interface CreateOptions {
 
 export async function createBuild(userId: string, raw: unknown, opts: CreateOptions): Promise<MemberBuild> {
   const draft = await checked(raw);
-  const owned = await prisma.deadlockBuild.count({ where: { ownerId: userId } });
+  const owned = await db.deadlockBuild.count({ where: { ownerId: userId } });
   if (owned >= MAX_BUILDS_PER_MEMBER) throw new BuildError('LIMIT', 409);
   const slug = await uniqueSlug();
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     if (opts.forkOfId) {
       await tx.deadlockBuild.update({ where: { id: opts.forkOfId }, data: { forkCount: { increment: 1 } } });
     }
@@ -319,7 +319,7 @@ export async function createBuild(userId: string, raw: unknown, opts: CreateOpti
         heroId: draft.heroId,
         name: draft.name,
         description: draft.description,
-        phases: draft.phases as unknown as Prisma.InputJsonValue,
+        phases: draft.phases as unknown as Db.InputJsonValue,
         abilityOrder: draft.abilityOrder.map(BigInt),
         itemIds: buildItemIds(draft).map(BigInt),
         visibility: opts.visibility ?? 'PRIVATE',
@@ -355,7 +355,7 @@ export async function updateBuild(userId: string, slug: string, change: BuildUpd
   ) {
     throw new BuildError('REMOVED', 403);
   }
-  const updated = await prisma.deadlockBuild.update({
+  const updated = await db.deadlockBuild.update({
     where: { id: row.id },
     data: {
       ...(draft
@@ -363,7 +363,7 @@ export async function updateBuild(userId: string, slug: string, change: BuildUpd
             heroId: draft.heroId,
             name: draft.name,
             description: draft.description,
-            phases: draft.phases as unknown as Prisma.InputJsonValue,
+            phases: draft.phases as unknown as Db.InputJsonValue,
             abilityOrder: draft.abilityOrder.map(BigInt),
             itemIds: buildItemIds(draft).map(BigInt),
           }
@@ -385,7 +385,7 @@ export async function updateBuild(userId: string, slug: string, change: BuildUpd
 
 export async function deleteBuild(userId: string, slug: string): Promise<void> {
   const row = await ownedRow(slug, userId);
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     if (row.forkOfId) {
       await tx.deadlockBuild.updateMany({
         where: { id: row.forkOfId, forkCount: { gt: 0 } },
@@ -422,7 +422,7 @@ export async function forkBuild(userId: string, slug: string): Promise<MemberBui
 export async function toggleSave(userId: string, slug: string): Promise<{ saved: boolean; saveCount: number }> {
   const row = await readableRow(slug, userId);
   if (row.moderatedAt) throw new BuildError('REMOVED', 403);
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const key = { userId_buildId: { userId, buildId: row.id } };
     if (await tx.deadlockBuildSave.findUnique({ where: key })) {
       await tx.deadlockBuildSave.delete({ where: key });
@@ -488,7 +488,7 @@ export async function importBuild(userId: string, input: ImportInput): Promise<M
 export async function linkedAccountId(userId: string): Promise<number | null> {
   // The provider id the Steam sign-in stores (`STEAM_PROVIDER_ID` in lib/auth/steam.server.ts, which pulls in the
   // auth stack, so it is written out here).
-  const account = await prisma.account.findFirst({
+  const account = await db.account.findFirst({
     where: { userId, providerId: 'steam' },
     select: { accountId: true },
   });

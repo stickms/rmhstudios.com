@@ -114,7 +114,7 @@ const h = vi.hoisted(() => {
     songs,
     cache,
     blocked,
-    prisma: {
+    db: {
       musicSocial: {
         findUnique: vi.fn(
           async ({
@@ -246,8 +246,8 @@ const h = vi.hoisted(() => {
     ),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 vi.mock('@/lib/cached.server', () => ({
   cached: h.cached,

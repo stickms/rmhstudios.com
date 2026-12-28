@@ -10,7 +10,7 @@ import {
   msarReportsFileSchema,
   type MsarReportsFile,
 } from './msar-reports';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 import shipped from '../../../data/medschools/msar-reports.json';
 import type { MedSchoolFactRow } from './types';
 
@@ -98,7 +98,7 @@ const tiny = (over: Partial<MsarReportsFile> = {}): MsarReportsFile => ({
 });
 
 function setup(slugs = ['yale']) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool = slugs.map((s) => ({ id: `id-${s}`, slug: s }));
   return fake;
 }
@@ -106,7 +106,7 @@ function setup(slugs = ['yale']) {
 describe('importMsarReports', () => {
   it('writes one AAMC_MSAR_REPORT row per fact with its source, page and the report year', async () => {
     const fake = setup();
-    const sum = await importMsarReports(fake.prisma, tiny(), log);
+    const sum = await importMsarReports(fake.db, tiny(), log);
     expect(sum).toMatchObject({ schools: 1, facts: 2, removed: 0, missingSchools: [] });
     const rows = fake.tables.medSchoolFact as MedSchoolFactRow[];
     expect(rows).toHaveLength(2);
@@ -129,13 +129,13 @@ describe('importMsarReports', () => {
 
   it('is idempotent and changes a fact in place', async () => {
     const fake = setup();
-    await importMsarReports(fake.prisma, tiny(), log);
+    await importMsarReports(fake.db, tiny(), log);
     const before = JSON.stringify(fake.tables.medSchoolFact);
-    await importMsarReports(fake.prisma, tiny(), log);
+    await importMsarReports(fake.db, tiny(), log);
     expect(JSON.stringify(fake.tables.medSchoolFact)).toBe(before);
     const changed = tiny();
     changed.schools[0]!.facts[1] = { report: 7071, kind: 'COA_IN_STATE', page: 4, num: 91000, text: '$91,000' };
-    await importMsarReports(fake.prisma, changed, log);
+    await importMsarReports(fake.db, changed, log);
     const rows = fake.tables.medSchoolFact as MedSchoolFactRow[];
     expect(rows).toHaveLength(2);
     expect(rows.find((r) => r.kind === 'COA_IN_STATE')?.valueNum).toBe(91000);
@@ -143,17 +143,17 @@ describe('importMsarReports', () => {
 
   it('removes a fact the file no longer holds', async () => {
     const fake = setup();
-    await importMsarReports(fake.prisma, tiny(), log);
+    await importMsarReports(fake.db, tiny(), log);
     const fewer = tiny();
     fewer.schools[0]!.facts.pop();
-    const sum = await importMsarReports(fake.prisma, fewer, log);
+    const sum = await importMsarReports(fake.db, fewer, log);
     expect(sum.removed).toBe(1);
     expect((fake.tables.medSchoolFact as unknown[]).length).toBe(1);
   });
 
   it('skips a slug the registry does not have, and says so', async () => {
     const fake = setup([]);
-    const sum = await importMsarReports(fake.prisma, tiny(), log);
+    const sum = await importMsarReports(fake.db, tiny(), log);
     expect(sum.missingSchools).toEqual(['yale']);
     expect((fake.tables.medSchoolFact ?? []).length).toBe(0);
   });
@@ -203,23 +203,23 @@ describe('ensureMsarReportsImported (worker bootstrap)', () => {
   it('imports a new file once, and a restart with the same file does nothing', async () => {
     const fake = setup();
     const raw = tiny();
-    expect(await ensureMsarReportsImported(fake.prisma, raw, log)).toBe('imported');
+    expect(await ensureMsarReportsImported(fake.db, raw, log)).toBe('imported');
     const runs = () =>
       (fake.tables.medSourceRun as Array<{ job: string; status: string }>).filter((r) => r.job === MSAR_REPORTS_JOB);
     expect(runs().map((r) => r.status)).toEqual(['OK']);
-    expect(await ensureMsarReportsImported(fake.prisma, raw, log)).toBe('current');
+    expect(await ensureMsarReportsImported(fake.db, raw, log)).toBe('current');
     expect(runs()).toHaveLength(1);
   });
 
   it('a changed file imports again', async () => {
     const fake = setup();
-    await ensureMsarReportsImported(fake.prisma, tiny(), log);
-    expect(await ensureMsarReportsImported(fake.prisma, tiny({ fetchedOn: '2026-12-01' }), log)).toBe('imported');
+    await ensureMsarReportsImported(fake.db, tiny(), log);
+    expect(await ensureMsarReportsImported(fake.db, tiny({ fetchedOn: '2026-12-01' }), log)).toBe('imported');
   });
 
   it('an invalid file imports nothing and records no run', async () => {
     const fake = setup();
-    expect(await ensureMsarReportsImported(fake.prisma, { schools: 'nope' }, log)).toBe('invalid');
+    expect(await ensureMsarReportsImported(fake.db, { schools: 'nope' }, log)).toBe('invalid');
     expect((fake.tables.medSourceRun as unknown[] | undefined) ?? []).toHaveLength(0);
   });
 
@@ -227,9 +227,9 @@ describe('ensureMsarReportsImported (worker bootstrap)', () => {
     const whole = msarReportsFileSchema.parse(shipped);
     expect(whole.schools.length).toBeGreaterThan(100);
     const slice = { ...whole, schools: whole.schools.slice(0, 8) };
-    const fake = createFakePrisma();
+    const fake = createFakeDb();
     fake.tables.medSchool = registry.map((s) => ({ id: `id-${s.slug}`, slug: s.slug }));
-    expect(await ensureMsarReportsImported(fake.prisma, slice, log)).toBe('imported');
+    expect(await ensureMsarReportsImported(fake.db, slice, log)).toBe('imported');
     expect((fake.tables.medSchoolFact as unknown[]).length).toBe(slice.schools.reduce((n, s) => n + s.facts.length, 0));
   });
 });

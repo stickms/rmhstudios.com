@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { onlineCountApi } from '@/lib/presence/online-count.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { getOnlinePresenceCount } from '@/lib/hot-counters.server';
 
@@ -22,7 +22,7 @@ export const route = apiRoute('/api/presence/online-count', {
         const fromRedis = await getOnlinePresenceCount();
         return (
           fromRedis ??
-          (await prisma.user.count({
+          (await db.user.count({
             where: {
               lastSeenAt: { gte: new Date(Date.now() - 2 * 60 * 1000) },
               isBot: false,

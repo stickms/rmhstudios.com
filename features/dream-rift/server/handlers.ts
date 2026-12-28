@@ -16,7 +16,7 @@ import type { Server, Socket } from 'socket.io';
 import { generateRoomCode, sanitizeUserName } from '../../../server/socket-server/utils';
 import { checkRateLimit } from '../../../server/socket-server/rate-limit';
 import { logger } from '../../../server/socket-server/logger';
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+import { getDb } from '../../../server/socket-server/db-client';
 import { PEER_GRACE_MS } from '../../../lib/shared/realtime/types';
 import { memberIdsBySlot } from '../engine/coop-runs';
 import { C2S, S2C, ROOM_PREFIX, MAX_LOBBY_PLAYERS } from '../engine/net/events';
@@ -78,7 +78,7 @@ async function recordCoopRun(lobby: Lobby): Promise<string | null> {
     .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const insert = getPrismaClient().dreamRiftCoopRun.create({
+    const insert = getDb().dreamRiftCoopRun.create({
       data: {
         id,
         difficulty: lobby.difficulty,

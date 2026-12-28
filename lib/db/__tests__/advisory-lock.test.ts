@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 
 describe('lockKey', () => {
@@ -9,7 +9,7 @@ describe('lockKey', () => {
       calls.push({ sql: strings.join('$'), values });
       return Promise.resolve(1);
     });
-    const tx = { $executeRaw: executeRaw } as unknown as Prisma.TransactionClient;
+    const tx = { $executeRaw: executeRaw } as unknown as Db.Tx;
 
     await lockKey(tx, 'reader-marks:user_1');
 
@@ -22,7 +22,7 @@ describe('lockKey', () => {
   it('propagates a failure so the surrounding transaction rolls back', async () => {
     const tx = {
       $executeRaw: () => Promise.reject(new Error('lock timeout')),
-    } as unknown as Prisma.TransactionClient;
+    } as unknown as Db.Tx;
     await expect(lockKey(tx, 'k')).rejects.toThrow('lock timeout');
   });
 });

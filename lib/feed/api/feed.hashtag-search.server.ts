@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Hashtag suggestions for `#tag` autocomplete.
@@ -33,7 +33,7 @@ export const route = apiRoute('/api/feed/hashtag-search', {
       // Tags are stored normalized (lowercased, no leading '#'), so the typed
       // prefix matches directly. Popularity order comes from the indexed
       // postCount column (hashtag_postCount_idx).
-      const rows = await prisma.hashtag.findMany({
+      const rows = await db.hashtag.findMany({
         where: q ? { tag: { startsWith: q } } : {},
         orderBy: { postCount: 'desc' },
         take: 15,

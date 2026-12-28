@@ -13,7 +13,7 @@ const db = vi.hoisted(() => ({
 }));
 const key = (u: string, g: string, i: number, f: boolean) => `${u}|${g}|${i}|${f}`;
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const m: Record<string, unknown> = {
     userCard: {
       findUnique: async ({
@@ -203,8 +203,8 @@ const prismaMock = vi.hoisted(() => {
   return m;
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 vi.mock('@/lib/economy/ledger.server', async () => {
   const actual = await vi.importActual<typeof import('@/lib/economy/ledger-core')>('@/lib/economy/ledger-core');

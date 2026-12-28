@@ -4,7 +4,7 @@
  * A revision row holds the text as it was BEFORE its editor's change, usually somebody else's words, so the export
  * lists that an edit happened (where, when, what the member said it was) and never a body.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export interface CommunityPageEditExport {
   communitySlug: string;
@@ -17,7 +17,7 @@ export interface CommunityPageEditExport {
 const EXPORT_MAX_ROWS = 10_000;
 
 export async function exportCommunityPageRevisions(userId: string): Promise<CommunityPageEditExport[]> {
-  const rows = await prisma.communityPageRevision.findMany({
+  const rows = await db.communityPageRevision.findMany({
     where: { editorId: userId },
     orderBy: { createdAt: 'desc' },
     take: EXPORT_MAX_ROWS,

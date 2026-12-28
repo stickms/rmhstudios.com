@@ -12,7 +12,7 @@
  */
 import { createHash } from 'node:crypto';
 import { cached, cachedMany } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { WorkSummary } from '../scholar/types';
 import { SourceError } from '../scholar/net/http.server';
 import { LIBRARY_LIMITS } from '../library.contract';
@@ -163,15 +163,15 @@ export async function connections(
   const tag = opts.tag ?? null;
   const scope = { userId: who.userId, ...(tag ? { tags: { has: tag } } : {}) };
   const [rows, inScope, outside, all] = await Promise.all([
-    prisma.researchSavedWork.findMany({
+    db.researchSavedWork.findMany({
       where: { ...scope, workId: { startsWith: 'W' } },
       orderBy: { updatedAt: 'desc' },
       select: { workId: true },
       take: MAX_SEEDS,
     }),
-    prisma.researchSavedWork.count({ where: { ...scope, workId: { startsWith: 'W' } } }),
-    prisma.researchSavedWork.count({ where: { ...scope, workId: { startsWith: 'pmid:' } } }),
-    prisma.researchSavedWork.findMany({ where: { userId: who.userId }, select: { workId: true }, take: LIBRARY_LIMITS.papers }),
+    db.researchSavedWork.count({ where: { ...scope, workId: { startsWith: 'W' } } }),
+    db.researchSavedWork.count({ where: { ...scope, workId: { startsWith: 'pmid:' } } }),
+    db.researchSavedWork.findMany({ where: { userId: who.userId }, select: { workId: true }, take: LIBRARY_LIMITS.papers }),
   ]);
   const seeds = rows.map((r) => r.workId).filter(isWorkId);
   const basis = { tag, seeds: inScope, outside, capped: inScope > seeds.length };

@@ -6,8 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ findUnique: vi.fn() }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { developerApiKey: { findUnique: h.findUnique, update: vi.fn() } },
+vi.mock('@/lib/db.server', () => ({
+  db: { developerApiKey: { findUnique: h.findUnique, update: vi.fn() } },
 }));
 vi.mock('@/lib/entitlements', () => ({
   getUserTier: vi.fn(async () => 'starter'),

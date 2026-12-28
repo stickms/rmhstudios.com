@@ -1,5 +1,5 @@
 /**
- * Admit.org curriculum facts -> `MedSchoolFact` rows (source `ADMIT`). Pure writes over the `MedPrisma` seam; the job
+ * Admit.org curriculum facts -> `MedSchoolFact` rows (source `ADMIT`). Pure writes over the `MedDb` seam; the job
  * (`run-admit-curriculum.ts`) fetches, this stores. One row per school x kind, upserted on the fact's unique key
  * (`CURRICULUM_CYCLE` stands in for the entering class, so the weekly refresh updates in place), and a kind Admit stopped
  * publishing for a school is deleted. Only `ADMIT` rows are ever read or deleted here: the AAMC rows are not touched.
@@ -7,7 +7,7 @@
 import { ADMIT_SOURCE_LABEL, ADMIT_SOURCE_URL, CURRICULUM_CYCLE } from '../engine/school-facts';
 import type { AdmitCurriculum } from './adapters/admit';
 import { ADMIT_SCHOOL_URL } from './sources';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export interface AdmitCurriculumImportSummary {
   /** Schools in the reply that matched an active school. */
@@ -41,13 +41,13 @@ export function curriculumFactRow(fact: AdmitCurriculum['facts'][number], slug: 
 }
 
 export async function importAdmitCurriculum(
-  prisma: MedPrisma,
+  db: MedDb,
   schools: AdmitCurriculum[],
   opts: { fetchedOn: Date; log: Pick<Logger, 'info' | 'warn'>; shouldStop?: () => boolean },
 ): Promise<AdmitCurriculumImportSummary & { stopped: boolean }> {
   const out = { schools: 0, unmatched: 0, facts: 0, removed: 0, stopped: false };
-  const aliases = await prisma.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
-  const active = new Set((await prisma.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
+  const aliases = await db.medSchoolAlias.findMany({ where: { source: 'ADMIT' } });
+  const active = new Set((await db.medSchool.findMany({ where: { active: true } })).map((s) => s.id));
   const schoolBySlug = new Map(aliases.map((a) => [a.sourceKey, a.schoolId]));
 
   for (const entry of schools) {
@@ -64,7 +64,7 @@ export async function importAdmitCurriculum(
     const keep = new Set<string>();
     for (const fact of entry.facts) {
       const row = curriculumFactRow(fact, entry.schoolKey, opts.fetchedOn);
-      const saved = await prisma.medSchoolFact.upsert({
+      const saved = await db.medSchoolFact.upsert({
         where: {
           schoolId_program_cycleYear_kind_source: {
             schoolId,
@@ -81,10 +81,10 @@ export async function importAdmitCurriculum(
       out.facts += 1;
     }
     // A kind Admit no longer publishes for this school is gone. ADMIT rows of this school only.
-    const existing = await prisma.medSchoolFact.findMany({ where: { schoolId, source: 'ADMIT' } });
+    const existing = await db.medSchoolFact.findMany({ where: { schoolId, source: 'ADMIT' } });
     const stale = existing.filter((r) => !keep.has(r.id)).map((r) => r.id);
     if (stale.length > 0) {
-      const r = await prisma.medSchoolFact.deleteMany({ where: { id: { in: stale }, source: 'ADMIT' } });
+      const r = await db.medSchoolFact.deleteMany({ where: { id: { in: stale }, source: 'ADMIT' } });
       out.removed += r.count;
     }
   }

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getDateSeed } from '@/lib/lights-out/seed';
 import { getDailyShape, getShapeLabel } from '@/lib/lights-out/shapes';
 import { stripTrailingSlash } from '@/lib/url';
@@ -399,7 +399,7 @@ export const Route = createFileRoute('/api/discord/embed')({
             // outside this app's control, and a leaderboard only ever shows
             // a top slice. The ordering already puts the ranked entries
             // first, so the cap trims the tail nobody reads.
-            const participants = await prisma.discordDailyParticipant.findMany({
+            const participants = await db.discordDailyParticipant.findMany({
               where: { guildId, dateKey },
               select: { username: true, status: true, moves: true, ratingEmoji: true },
               orderBy: [{ status: 'asc' }, { moves: 'asc' }],
@@ -419,7 +419,7 @@ export const Route = createFileRoute('/api/discord/embed')({
 
         try {
           // Find completion across any guild (user may have completed in a different server)
-          const participant = await prisma.discordDailyParticipant.findFirst({
+          const participant = await db.discordDailyParticipant.findFirst({
             where: { discordId, dateKey, status: 'completed' },
             select: { moves: true, ratingEmoji: true, ratingLabel: true },
           });
@@ -597,7 +597,7 @@ export const Route = createFileRoute('/api/discord/embed')({
 
             // 1. Track participation in DB (always works, no bot needed)
             try {
-              await prisma.discordDailyParticipant.upsert({
+              await db.discordDailyParticipant.upsert({
                 where: {
                   discordId_guildId_dateKey: {
                     discordId: user.id,
@@ -635,7 +635,7 @@ export const Route = createFileRoute('/api/discord/embed')({
             // 2. If completed, propagate to ALL guilds this user participated in today
             if (isCompleted) {
               try {
-                await prisma.discordDailyParticipant.updateMany({
+                await db.discordDailyParticipant.updateMany({
                   where: {
                     discordId: user.id,
                     dateKey,
@@ -650,7 +650,7 @@ export const Route = createFileRoute('/api/discord/embed')({
                 });
 
                 // Update embeds in other guilds (fire-and-forget)
-                const otherGuilds = await prisma.discordDailyParticipant.findMany({
+                const otherGuilds = await db.discordDailyParticipant.findMany({
                   where: { discordId: user.id, dateKey, guildId: { not: guildId } },
                   select: { guildId: true },
                   distinct: ['guildId'],
@@ -662,10 +662,10 @@ export const Route = createFileRoute('/api/discord/embed')({
                 // otherwise paid 2 round-trips each just to fan out an embed.
                 const otherGuildIds = otherGuilds.map((o) => o.guildId);
                 const [channels, allParticipants] = await Promise.all([
-                  prisma.discordActivityChannel.findMany({
+                  db.discordActivityChannel.findMany({
                     where: { guildId: { in: otherGuildIds }, activity: 'lights-out' },
                   }),
-                  prisma.discordDailyParticipant.findMany({
+                  db.discordDailyParticipant.findMany({
                     where: { guildId: { in: otherGuildIds }, dateKey },
                   }),
                 ]);
@@ -691,14 +691,14 @@ export const Route = createFileRoute('/api/discord/embed')({
             // 3. Track channel + schedule recap (needs channelId)
             if (channelId) {
               try {
-                const existing = await prisma.discordActivityChannel.findUnique({
+                const existing = await db.discordActivityChannel.findUnique({
                   where: { guildId_activity: { guildId, activity: 'lights-out' } },
                 });
 
                 const needsRecap = !existing?.recapDateKey || existing.recapDateKey !== dateKey;
                 const recapDueAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-                await prisma.discordActivityChannel.upsert({
+                await db.discordActivityChannel.upsert({
                   where: { guildId_activity: { guildId, activity: 'lights-out' } },
                   update: {
                     channelId,
@@ -717,7 +717,7 @@ export const Route = createFileRoute('/api/discord/embed')({
               }
 
               // 4. Post/edit embed in channel (bot may not have access — that's OK)
-              const guildParticipants = await prisma.discordDailyParticipant.findMany({
+              const guildParticipants = await db.discordDailyParticipant.findMany({
                 where: { guildId, dateKey },
               });
 

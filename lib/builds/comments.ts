@@ -1,6 +1,6 @@
 /**
  * Build comments, the pure half (s06-14): the edit window, who may do what to a comment, and what a reader sees of
- * each state. Client-safe: no Prisma, no server imports. The server computes the rights per comment and the client
+ * each state. Client-safe: no database, no server imports. The server computes the rights per comment and the client
  * only reads them.
  */
 

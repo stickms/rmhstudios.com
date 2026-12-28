@@ -90,6 +90,19 @@ function declarationFiles(dir, out = []) {
 }
 
 /**
+ * Whether a declaration is left over from a source file that is gone: tsc deletes no output, and a kept or restored
+ * `.cache/tsc` still has it.
+ * @param {string} file
+ * @param {string} outDir
+ * @param {string} root
+ */
+function isStale(file, outDir, root) {
+  const [, ...rest] = path.relative(outDir, file).split(path.sep);
+  const source = path.join(root, ...rest).replace(/\.d\.ts$/, '');
+  return !['.ts', '.tsx', '.js', '.jsx', '.d.ts'].some((ext) => existsSync(source + ext));
+}
+
+/**
  * Every unresolved specifier with the first declaration file that imports it.
  * @param {string} outDir
  * @param {string} root
@@ -99,6 +112,7 @@ export function unresolvedImports(outDir, root) {
   const context = { root, ambient: ambientModules(root) };
   const missing = new Map();
   for (const file of declarationFiles(outDir)) {
+    if (isStale(file, outDir, root)) continue;
     for (const spec of declarationImports(readFileSync(file, 'utf8'))) {
       if (!missing.has(spec) && !resolves(spec, context)) missing.set(spec, path.relative(root, file));
     }

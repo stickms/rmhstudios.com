@@ -13,13 +13,13 @@
  *                          asking DeepSeek for the YES/NO call.
  *
  * Reuses the same server-only `DEEPSEEK_API_KEY` as the rest of the platform;
- * the key never reaches the client. Accepts a Prisma client so the standalone
+ * the key never reaches the client. Accepts a database client so the standalone
  * worker can pass its own pool.
  */
 
 import OpenAI from 'openai';
 import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { creditCoinsOn } from '@/lib/economy/ledger-core';
 import { placeTrade, resolvePrediction } from './predictions.server';
 import type { Side } from './lmsr';
@@ -127,12 +127,12 @@ export async function generatePredictionSeeds(count: number): Promise<SeedSpec[]
  * open AI markets is below `cap`. Returns how many were created.
  */
 export async function seedPredictions(
-  prisma: PrismaClient,
+  db: Db.Database,
   opts: { target: number; cap: number } = { target: 3, cap: 24 },
 ): Promise<number> {
   if (!isPredictionAIConfigured()) return 0;
 
-  const openAiCount = await prisma.prediction.count({
+  const openAiCount = await db.prediction.count({
     where: { isAiGenerated: true, status: 'OPEN' },
   });
   if (openAiCount >= opts.cap) return 0;
@@ -142,7 +142,7 @@ export async function seedPredictions(
   let created = 0;
   for (const spec of specs.slice(0, room)) {
     const closesAt = new Date(Date.now() + (spec.daysOpen ?? 5) * 24 * 60 * 60 * 1000);
-    await prisma.prediction.create({
+    await db.prediction.create({
       data: {
         title: spec.title,
         description: spec.description ?? null,
@@ -163,14 +163,14 @@ export async function seedPredictions(
  * book doesn't run away to 1%/99%.
  */
 export async function placeNoiseBets(
-  prisma: PrismaClient,
+  db: Db.Database,
   opts: { maxBets?: number; minStake?: number; maxStake?: number } = {},
 ): Promise<number> {
   const maxBets = opts.maxBets ?? 6;
   const minStake = opts.minStake ?? 2;
   const maxStake = opts.maxStake ?? 25;
 
-  const markets = await prisma.prediction.findMany({
+  const markets = await db.prediction.findMany({
     where: {
       status: 'OPEN',
       OR: [{ closesAt: null }, { closesAt: { gt: new Date() } }],
@@ -180,7 +180,7 @@ export async function placeNoiseBets(
   });
   if (markets.length === 0) return 0;
 
-  const bots = await prisma.user.findMany({
+  const bots = await db.user.findMany({
     where: { isBot: true },
     select: { id: true },
     take: 200,
@@ -205,18 +205,18 @@ export async function placeNoiseBets(
       // a human on first sight, then topped up through the ledger like any
       // other faucet, so synthetic liquidity shows up in supply reporting
       // instead of hiding inside the market's volume.
-      await prisma.userProfile.upsert({
+      await db.userProfile.upsert({
         where: { userId: bot.id },
         create: { userId: bot.id, coins: 500 },
         update: {},
       });
-      await creditCoinsOn(prisma, bot.id, 50, {
+      await creditCoinsOn(db, bot.id, 50, {
         type: 'REWARD',
         entityType: 'prediction-bot',
         entityId: market.id,
         note: 'Bot liquidity stipend',
       });
-      await placeTrade({ userId: bot.id, predictionId: market.id, side, amount: stake }, prisma);
+      await placeTrade({ userId: bot.id, predictionId: market.id, side, amount: stake }, db);
       placed++;
     } catch {
       // Ignore individual failures (closed market, race, etc.).
@@ -264,14 +264,14 @@ export async function judgePrediction(market: {
  * behaviour). Returns how many were resolved.
  */
 export async function resolveDuePredictions(
-  prisma: PrismaClient,
+  db: Db.Database,
   opts: { maxResolves?: number; earlyResolveProb?: number } = {},
 ): Promise<number> {
   if (!isPredictionAIConfigured()) return 0;
   const maxResolves = opts.maxResolves ?? 4;
   const earlyResolveProb = opts.earlyResolveProb ?? 0.15;
 
-  const due = await prisma.prediction.findMany({
+  const due = await db.prediction.findMany({
     where: {
       isAiGenerated: true,
       status: 'OPEN',
@@ -285,7 +285,7 @@ export async function resolveDuePredictions(
 
   // Occasionally pick a not-yet-due AI market to resolve early.
   if (toResolve.length < maxResolves && Math.random() < earlyResolveProb) {
-    const candidates = await prisma.prediction.findMany({
+    const candidates = await db.prediction.findMany({
       where: {
         isAiGenerated: true,
         status: 'OPEN',
@@ -301,7 +301,7 @@ export async function resolveDuePredictions(
   for (const m of toResolve.slice(0, maxResolves)) {
     const outcome = await judgePrediction(m);
     try {
-      const r = await resolvePrediction({ predictionId: m.id, outcome }, prisma);
+      const r = await resolvePrediction({ predictionId: m.id, outcome }, db);
       if (r.resolved) resolved++;
     } catch {
       // Ignore (already resolved, race, etc.).

@@ -11,8 +11,8 @@
  * `'event-rsvp:' + eventId`); `hashtext` maps them onto the lock space, so an
  * unrelated key colliding only costs a moment of waiting, never correctness.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
-export async function lockKey(tx: Prisma.TransactionClient, key: string): Promise<void> {
+export async function lockKey(tx: Db.Tx, key: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
 }

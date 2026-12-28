@@ -8,7 +8,7 @@ import { handlersOf } from '@/lib/__tests__/api-handlers-of';
 
 const h = vi.hoisted(() => ({ findUnique: vi.fn(), render: vi.fn() }));
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: { rMHark: { findUnique: h.findUnique } } }));
+vi.mock('@/lib/db.server', () => ({ db: { rMHark: { findUnique: h.findUnique } } }));
 vi.mock('@/lib/og/post-image.server', () => ({ renderPostOgImage: h.render }));
 vi.mock('@/lib/api/handler.server', () => ({
   defineHandler: (_o: unknown, fn: (c: unknown) => unknown) => fn,

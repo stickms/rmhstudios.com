@@ -1,20 +1,20 @@
 /**
  * The coin ledger — the ONLY place `UserProfile.coins` may change in the web
- * tier. Thin binding of `ledger-core.ts` to the shared Prisma singleton; the
+ * tier. Thin binding of `ledger-core.ts` to the shared database singleton; the
  * rationale, invariants and failure modes are documented there.
  *
- * The realtime tier holds its own Prisma client and imports `ledger-core.ts`
+ * The realtime tier holds its own database client and imports `ledger-core.ts`
  * directly, so no second connection pool is opened inside the socket server.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   creditCoinsOn,
   debitCoinsOn,
   transferCoinsOn,
   getBalanceOn,
   STARTING_BALANCE,
-  type Db,
+  type DbHandle,
   type LedgerOptions,
   type LedgerResult,
 } from '@/lib/economy/ledger-core';
@@ -26,7 +26,7 @@ export {
   InvalidAmountError,
 } from '@/lib/economy/ledger-core';
 
-export type { Db, LedgerOptions, LedgerResult } from '@/lib/economy/ledger-core';
+export type { DbHandle, LedgerOptions, LedgerResult } from '@/lib/economy/ledger-core';
 
 /** FAUCET — create `amount` coins and credit them to `userId`. */
 export function creditCoins(
@@ -34,7 +34,7 @@ export function creditCoins(
   amount: number,
   opts: LedgerOptions = {},
 ): Promise<LedgerResult> {
-  return creditCoinsOn(prisma, userId, amount, opts);
+  return creditCoinsOn(db, userId, amount, opts);
 }
 
 /** SINK — destroy `amount` coins held by `userId`. */
@@ -43,7 +43,7 @@ export function debitCoins(
   amount: number,
   opts: LedgerOptions = {},
 ): Promise<LedgerResult> {
-  return debitCoinsOn(prisma, userId, amount, opts);
+  return debitCoinsOn(db, userId, amount, opts);
 }
 
 /** TRANSFER — move `amount` coins between users; supply is conserved. */
@@ -53,12 +53,12 @@ export function transferCoins(
   amount: number,
   opts: LedgerOptions & { fee?: number } = {},
 ): Promise<LedgerResult> {
-  return transferCoinsOn(prisma, fromUserId, toUserId, amount, opts);
+  return transferCoinsOn(db, fromUserId, toUserId, amount, opts);
 }
 
 /** Current balance, or 0 for a user with no profile row yet. */
-export function getBalance(userId: string, db: Db = prisma): Promise<number> {
-  return getBalanceOn(db, userId);
+export function getBalance(userId: string, tx: DbHandle = db): Promise<number> {
+  return getBalanceOn(tx, userId);
 }
 
 export interface Reconciliation {
@@ -83,12 +83,12 @@ export interface Reconciliation {
  */
 export async function reconcileUser(userId: string): Promise<Reconciliation> {
   const [profile, credits, debits] = await Promise.all([
-    prisma.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
-    prisma.coinTransaction.aggregate({
+    db.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
+    db.coinTransaction.aggregate({
       where: { recipientId: userId },
       _sum: { amount: true },
     }),
-    prisma.coinTransaction.aggregate({
+    db.coinTransaction.aggregate({
       where: { senderId: userId },
       _sum: { amount: true },
     }),

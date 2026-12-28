@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler, apiError } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { decodeRunLog } from '@features/altair/engine/verify/log-codec.server';
 import { MAX_ENCODED_LOG_CHARS } from '@features/altair/engine/verify/log-codec';
 import { allowSoloSubmission, enqueueSoloRun } from '@features/altair/engine/solo/queue.server';
@@ -37,7 +37,7 @@ export const route = apiRoute('/api/altair/run/finish', {
     },
     async ({ userId, body }) => {
       const now = new Date();
-      const row = await prisma.altairSoloRun.findFirst({ where: { id: body.runId, userId } });
+      const row = await db.altairSoloRun.findFirst({ where: { id: body.runId, userId } });
       if (!row) return apiError('Unknown run', 404);
       if (row.status !== 'open') {
         // A repeat of a settled submission changes nothing.
@@ -47,7 +47,7 @@ export const route = apiRoute('/api/altair/run/finish', {
         });
       }
       if (now > row.expiresAt) {
-        await prisma.altairSoloRun.updateMany({
+        await db.altairSoloRun.updateMany({
           where: { id: row.id, status: 'open' },
           data: { status: 'expired', openUserId: null },
         });
@@ -58,14 +58,14 @@ export const route = apiRoute('/api/altair/run/finish', {
 
       // Close the run first: whoever flips open -> submitted owns the submission.
       const wallMs = now.getTime() - row.issuedAt.getTime();
-      const closed = await prisma.altairSoloRun.updateMany({
+      const closed = await db.altairSoloRun.updateMany({
         where: { id: row.id, status: 'open' },
         data: { status: 'submitted', openUserId: null, submittedAt: now },
       });
       if (closed.count === 0) return Response.json({ status: 'duplicate' });
 
       const unverified = async () => {
-        await prisma.altairSoloRun.updateMany({
+        await db.altairSoloRun.updateMany({
           where: { id: row.id, status: 'submitted' },
           data: { status: 'unverified' },
         });

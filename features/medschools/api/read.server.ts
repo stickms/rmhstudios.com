@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { SCHOOL_SLUG_RE } from '../engine/school-slug';
 import {
   CHARTED_TYPES,
@@ -86,7 +86,7 @@ import { buildSourceLinks } from './source-links';
 import { programLinksOf } from './program-links.server';
 
 /**
- * Anonymous read loaders for the public pages (spec §6, §10). Every Prisma read has an explicit `select`
+ * Anonymous read loaders for the public pages (spec §6, §10). Every database read has an explicit `select`
  * (or is a count / groupBy): `inState`, `dedupeHash`, `ingestedAt` and `cursorPostHash` are never selected.
  * None of these reads a session, so a body is identical for every viewer (it is cached publicly).
  */
@@ -127,7 +127,7 @@ export { SCHOOL_SLUG_RE as SLUG_RE };
 /** Invalid school URLs return 404 before querying Postgres. */
 async function findSchool(slug: string) {
   if (!SCHOOL_SLUG_RE.test(slug)) return null;
-  return prisma.medSchool.findFirst({
+  return db.medSchool.findFirst({
     where: { slug, active: true },
     select: {
       id: true,
@@ -149,7 +149,7 @@ async function latestCycleWith(
   now: Date,
 ): Promise<number | null> {
   // Floored too: a suppressed RMH row must not move the cycle the pages show.
-  const r = await prisma.medCycleCount.findFirst({
+  const r = await db.medCycleCount.findFirst({
     where: { ...where, ...floorWhere(now) },
     orderBy: { cycleYear: 'desc' },
     select: { cycleYear: true },
@@ -192,7 +192,7 @@ export async function listSchools(q: ListSchoolsQuery, now: Date = new Date()): 
   const set: ProgramKey[] = setOf(q);
   const program = legacyOf(set).programFilter;
   const [all, cycleYear] = await Promise.all([
-    prisma.medSchool.findMany({
+    db.medSchool.findMany({
       where: { active: true },
       select: {
         id: true,
@@ -211,7 +211,7 @@ export async function listSchools(q: ListSchoolsQuery, now: Date = new Date()): 
     siteCycle(now),
   ]);
   const degreeOf = new Map(all.map((s) => [s.id, s.degree] as const));
-  const sums = await prisma.medCycleCount.groupBy({
+  const sums = await db.medCycleCount.groupBy({
     by: ['schoolId', 'source', 'program'],
     where: {
       cycleYear,
@@ -268,11 +268,11 @@ export async function listSchools(q: ListSchoolsQuery, now: Date = new Date()): 
  */
 async function accountedBySchool(cycleYear: number): Promise<Map<string, { counted: number; of: number }>> {
   const [totals, held] = await Promise.all([
-    prisma.medAdmitCycleTotal.findMany({
+    db.medAdmitCycleTotal.findMany({
       where: { cycleYear, interviews: { gt: 0 } },
       select: { schoolId: true, interviews: true },
     }),
-    prisma.medCycleEvent.groupBy({
+    db.medCycleEvent.groupBy({
       by: ['schoolId'],
       where: { cycleYear, source: 'ADMIT', eventType: 'INTERVIEW' },
       _count: { _all: true },
@@ -290,11 +290,11 @@ async function accountedBySchool(cycleYear: number): Promise<Map<string, { count
 /** One school's `accountedBySchool` entry (the school page's interview card). */
 async function accountedFor(schoolId: string, cycleYear: number): Promise<{ counted: number; of: number } | null> {
   const [total, counted] = await Promise.all([
-    prisma.medAdmitCycleTotal.findFirst({
+    db.medAdmitCycleTotal.findFirst({
       where: { schoolId, cycleYear, interviews: { gt: 0 } },
       select: { interviews: true },
     }),
-    prisma.medCycleEvent.count({ where: { schoolId, cycleYear, source: 'ADMIT', eventType: 'INTERVIEW' } }),
+    db.medCycleEvent.count({ where: { schoolId, cycleYear, source: 'ADMIT', eventType: 'INTERVIEW' } }),
   ]);
   return total ? { counted, of: Math.max(total.interviews ?? 0, counted) } : null;
 }
@@ -313,7 +313,7 @@ async function latestPublicEvents(
 ): Promise<Map<string, { eventType: MedEventType; occurredAt: string; dayOnly: boolean }>> {
   const all = isAllPrograms(set);
   const pairs = all ? [''] : set.map((k) => `${programPair(k).program}:${programPair(k).degree}`);
-  const rows = await prisma.$queryRaw<{ schoolId: string; eventType: MedEventType; occurredAt: Date }[]>`
+  const rows = await db.$queryRaw<{ schoolId: string; eventType: MedEventType; occurredAt: Date }[]>`
     SELECT DISTINCT ON (e."schoolId") e."schoolId" AS "schoolId", e."eventType" AS "eventType", e."occurredAt" AS "occurredAt"
     FROM "med_cycle_event" e
     JOIN "med_school" s ON s."id" = e."schoolId"
@@ -360,7 +360,7 @@ export async function getCardData(slug: string, now: Date = new Date()): Promise
   if (!school) return null;
   const cycleYear = await siteCycle(now);
   const [sums, classes, latestRows] = await Promise.all([
-    prisma.medCycleCount.groupBy({
+    db.medCycleCount.groupBy({
       by: ['source'],
       where: {
         schoolId: school.id,
@@ -372,7 +372,7 @@ export async function getCardData(slug: string, now: Date = new Date()): Promise
       _sum: { count: true, publishedCount: true },
     }),
     classProfilesForSchool(school.id),
-    prisma.medCycleEvent.findMany({
+    db.medCycleEvent.findMany({
       where: { schoolId: school.id, cycleYear, source: { in: ['ADMIT', 'SDN'] } },
       orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
       take: 1,
@@ -406,12 +406,12 @@ export async function getSchool(slug: string, now: Date = new Date()): Promise<M
   if (!school) return null;
   const cycleYear = await siteCycle(now);
   const [aliases, threads, stats, profiles, questions, programRows, accounted] = await Promise.all([
-    prisma.medSchoolAlias.findMany({ where: { schoolId: school.id }, select: { source: true, sourceKey: true } }),
-    prisma.medSdnThread.findMany({
+    db.medSchoolAlias.findMany({ where: { schoolId: school.id }, select: { source: true, sourceKey: true } }),
+    db.medSdnThread.findMany({
       where: { schoolId: school.id },
       select: { threadId: true, slug: true, cycleYear: true, archive: true },
     }),
-    prisma.medSchoolStats.findMany({
+    db.medSchoolStats.findMany({
       // ADMIT stats are written under the interview-season cycle and labelled "all reported cycles": read them
       // whatever cycle they carry and keep the newest per (program, residence) below.
       where: { schoolId: school.id, OR: [{ cycleYear }, { source: 'ADMIT' }] },
@@ -438,7 +438,7 @@ export async function getSchool(slug: string, now: Date = new Date()): Promise<M
         nonClinicalHours: true,
       },
     }),
-    prisma.medInterviewProfile.findMany({
+    db.medInterviewProfile.findMany({
       where: { schoolId: school.id },
       select: {
         source: true,
@@ -457,13 +457,13 @@ export async function getSchool(slug: string, now: Date = new Date()): Promise<M
         feedbackBefore: true,
       },
     }),
-    prisma.medInterviewQuestion.findMany({
+    db.medInterviewQuestion.findMany({
       where: { schoolId: school.id },
       select: { text: true, source: true, votes: true, cycleYear: true },
       orderBy: [{ votes: { sort: 'desc', nulls: 'last' } }, { updatedAt: 'desc' }],
       take: 100,
     }),
-    prisma.medCycleCount.findMany({
+    db.medCycleCount.findMany({
       where: { schoolId: school.id, cycleYear, ...floorWhere(now) },
       select: { program: true },
       distinct: ['program'],
@@ -523,7 +523,7 @@ async function unreportedFor(
   cycleYear: number,
 ): Promise<{ count: number; source: 'ADMIT' | 'SDN' | null }> {
   for (const source of ['ADMIT', 'SDN'] as const) {
-    const count = await prisma.medCycleEvent.count({
+    const count = await db.medCycleEvent.count({
       where: { schoolId, cycleYear, program: null, source, eventType: { in: [...CHARTED_TYPES] } },
     });
     if (count > 0) return { count, source };
@@ -566,7 +566,7 @@ export async function getActivity(
   const prefer = preferOf(q.source);
   const cycleYear = await siteCycle(now, q.cycle);
   const [rows, cycle, unreported] = await Promise.all([
-    prisma.medCycleCount.findMany({
+    db.medCycleCount.findMany({
       where: {
         schoolId: school.id,
         cycleYear,
@@ -585,7 +585,7 @@ export async function getActivity(
         publishedContributors: true,
       },
     }),
-    prisma.medCycle.findUnique({ where: { cycleYear }, select: { dayZeroOn: true, dateEstimated: true } }),
+    db.medCycle.findUnique({ where: { cycleYear }, select: { dayZeroOn: true, dateEstimated: true } }),
     unreportedFor(school.id, cycleYear),
   ]);
   const today = utcDayOf(now);
@@ -640,7 +640,7 @@ export async function getHistory(
   const program = q.program ?? 'ALL';
   const eventType: MedChartedTypeId = q.type ?? 'INTERVIEW';
   const base = { schoolId: school.id, program: { in: programsOf(program) }, eventType, ...floorWhere(now) };
-  const years = await prisma.medCycleCount.findMany({
+  const years = await db.medCycleCount.findMany({
     where: base,
     select: { cycleYear: true },
     distinct: ['cycleYear'],
@@ -649,7 +649,7 @@ export async function getHistory(
   });
   const cycleYears = years.map((y) => y.cycleYear);
   const [rows, cycles] = await Promise.all([
-    prisma.medCycleCount.findMany({
+    db.medCycleCount.findMany({
       where: { ...base, cycleYear: { in: cycleYears } },
       select: {
         cycleYear: true,
@@ -662,7 +662,7 @@ export async function getHistory(
         publishedContributors: true,
       },
     }),
-    prisma.medCycle.findMany({
+    db.medCycle.findMany({
       where: { cycleYear: { in: cycleYears } },
       select: { cycleYear: true, dayZeroOn: true, dateEstimated: true },
     }),
@@ -734,12 +734,12 @@ export async function getForecast(
   const today = utcDayOf(now);
   const prefer = preferOf(q.source);
   const [rows, cycle, counts] = await Promise.all([
-    prisma.medForecast.findMany({
+    db.medForecast.findMany({
       where: { schoolId: school.id, program, cycleYear, eventType },
       select: { mode: true, source: true, asOf: true, curve: true, summary: true },
     }),
-    prisma.medCycle.findUnique({ where: { cycleYear }, select: { dayZeroOn: true, dateEstimated: true } }),
-    prisma.medCycleCount.findMany({
+    db.medCycle.findUnique({ where: { cycleYear }, select: { dayZeroOn: true, dateEstimated: true } }),
+    db.medCycleCount.findMany({
       where: { schoolId: school.id, cycleYear, program, eventType, ...floorWhere(now) },
       select: {
         source: true,
@@ -848,7 +848,7 @@ export async function getSchoolFlows(
   const cycleYear = await siteCycle(now, q.cycle);
   const empty: MedSchoolFlowsRes = { cycleYear, base: null, edges: [], weeks: [], outcomes: [] };
   const select = { personHash: true, schoolId: true, eventType: true, occurredAt: true } as const;
-  const here = (await prisma.medAdmitPersonEvent.findMany({
+  const here = (await db.medAdmitPersonEvent.findMany({
     where: { schoolId: school.id, cycleYear, eventType: 'INTERVIEW' },
     select,
   })) as FlowRow[];
@@ -858,7 +858,7 @@ export async function getSchoolFlows(
   const rows: FlowRow[] = [];
   for (let i = 0; i < people.length; i += FLOW_CHUNK) {
     rows.push(
-      ...((await prisma.medAdmitPersonEvent.findMany({
+      ...((await db.medAdmitPersonEvent.findMany({
         where: {
           personHash: { in: people.slice(i, i + FLOW_CHUNK) },
           cycleYear,
@@ -877,7 +877,7 @@ export async function getSchoolFlows(
 /** A built `FlowResult` as the response: school names, shown (rounded) counts, `base: null` under the floor. */
 export async function toFlowsRes(flows: FlowResult, cycleYear: number): Promise<MedSchoolFlowsRes> {
   if (flows.base === 0) return { cycleYear, base: null, edges: [], weeks: [], outcomes: [] };
-  const schools = await prisma.medSchool.findMany({
+  const schools = await db.medSchool.findMany({
     where: { id: { in: flows.edges.map((e) => e.schoolId) }, active: true },
     select: { id: true, slug: true, name: true, shortName: true },
   });
@@ -905,7 +905,7 @@ export async function getArrivals(slug: string, q: ArrivalsQuery): Promise<MedAr
   const eventType: MedChartedTypeId = q.type ?? 'INTERVIEW';
   const programs = programsOf(program);
   const [groups, perCycle] = await Promise.all([
-    prisma.$queryRaw<{ dow: number; hr: number; n: number }[]>`
+    db.$queryRaw<{ dow: number; hr: number; n: number }[]>`
       SELECT EXTRACT(ISODOW FROM (("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${ARRIVAL_ZONE}))::int AS dow,
              EXTRACT(HOUR FROM (("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${ARRIVAL_ZONE}))::int AS hr,
              COUNT(*)::int AS n
@@ -916,7 +916,7 @@ export async function getArrivals(slug: string, q: ArrivalsQuery): Promise<MedAr
         AND ("program" IS NULL AND ${program === 'ALL'} OR "program" = ANY(${programs}::"MedProgram"[]))
         AND "occurredAt"::time <> TIME '00:00:00'
       GROUP BY 1, 2`,
-    prisma.$queryRaw<{ cycleYear: number; n: number; firstOn: string; medianOn: string }[]>`
+    db.$queryRaw<{ cycleYear: number; n: number; firstOn: string; medianOn: string }[]>`
       SELECT "cycleYear" AS "cycleYear",
              COUNT(*)::int AS n,
              TO_CHAR(MIN(("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${ARRIVAL_ZONE}), 'YYYY-MM-DD') AS "firstOn",
@@ -966,7 +966,7 @@ export async function getReleaseTimes(
   const zone = releaseZoneOf(school.state, school.city);
   const newest = await siteCycle(now);
   const oldest = newest - (RELEASE_CYCLES - 1);
-  const rows = await prisma.$queryRaw<{ type: string; day: string; minute: number; n: number }[]>`
+  const rows = await db.$queryRaw<{ type: string; day: string; minute: number; n: number }[]>`
     SELECT "eventType"::text AS type,
            TO_CHAR(("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${zone}, 'YYYY-MM-DD') AS day,
            (EXTRACT(HOUR FROM ("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${zone}) * 60
@@ -1026,7 +1026,7 @@ export async function schoolWaves(
 ): Promise<Map<string, Map<string, number>>> {
   const out = new Map<string, Map<string, number>>();
   if (slugs.length === 0 || cycleYears.length === 0) return out;
-  const rows = await prisma.medCycleCount.findMany({
+  const rows = await db.medCycleCount.findMany({
     where: {
       eventType: 'INTERVIEW',
       cycleYear: { in: [...cycleYears] },
@@ -1087,7 +1087,7 @@ export const liveStatesOf = statesOf;
 
 /** The active schools a search names (`searchSchools`: names, aliases, acronyms, city, state, degree, typos). */
 async function schoolIdsMatching(text: string): Promise<string[]> {
-  const rows = await prisma.medSchool.findMany({
+  const rows = await db.medSchool.findMany({
     where: { active: true },
     select: {
       id: true,
@@ -1124,7 +1124,7 @@ export async function getLive(q: LiveQuery, now: Date = new Date()): Promise<Med
   // "My cycle" / "My lists": an explicit slug list (user-independent); with `school` too, the two intersect.
   const schoolsWhere = q.schools ? [{ school: { slug: { in: slugsOf(q.schools) } } }] : [];
   const and = [...programWhere, ...textWhere, ...schoolsWhere];
-  const rows = await prisma.medCycleEvent.findMany({
+  const rows = await db.medCycleEvent.findMany({
     where: {
       // RMH events are never public one by one (D5); they reach the public only as floored counts.
       source: { in: ['ADMIT', 'SDN'] },
@@ -1203,13 +1203,13 @@ export async function getToday(q: TodayQuery, now: Date = new Date()): Promise<M
       },
     ],
   };
-  const latest = await prisma.medCycleCount.findFirst({
+  const latest = await db.medCycleCount.findFirst({
     where: { ...where, date: { lte: new Date(`${today}T00:00:00Z`) } },
     orderBy: { date: 'desc' },
     select: { date: true },
   });
   if (!latest) return { date: null, isToday: false, program, schools: [] };
-  const rows = await prisma.medCycleCount.findMany({
+  const rows = await db.medCycleCount.findMany({
     where: { ...where, date: latest.date },
     select: {
       schoolId: true,

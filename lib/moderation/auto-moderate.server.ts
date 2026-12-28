@@ -22,11 +22,11 @@
 
 import type OpenAI from 'openai';
 import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { notifyAdminsOfReview } from '@/lib/admin-review.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import { redisRateLimit } from '@/lib/redis.server';
-import type { ReportReason } from '@prisma/client';
+import type { ReportReason } from '@/lib/db/schema/tables';
 import { meteredAiFetch } from '../ai/metered-fetch.server';
 import { cached } from '@/lib/cached.server';
 import { createHash } from 'node:crypto';
@@ -228,7 +228,7 @@ function classifyCached(text: string): Promise<Classification | null> {
  * post twice. Human reports on bot posts still reach the queue as usual.
  */
 async function isBotAuthor(authorId: string): Promise<boolean> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: authorId },
     select: { isBot: true },
   });
@@ -267,7 +267,7 @@ export async function screenNewContent(args: ScreenArgs): Promise<void> {
 
     // Skip if this entity already has an open report (human or automated) — don't
     // pile duplicates onto the same content.
-    const existing = await prisma.contentReport.findFirst({
+    const existing = await db.contentReport.findFirst({
       where: {
         entityType: args.entityType,
         entityId: args.entityId,
@@ -280,7 +280,7 @@ export async function screenNewContent(args: ScreenArgs): Promise<void> {
     // Automod reports need a reporter FK. Anchor them to an admin account and
     // mark the details clearly so moderators know it came from automod, not that
     // admin personally. (No synthetic user, no schema change.)
-    const admin = await prisma.user.findFirst({
+    const admin = await db.user.findFirst({
       where: { isAdmin: true },
       select: { id: true },
       orderBy: { createdAt: 'asc' },
@@ -290,7 +290,7 @@ export async function screenNewContent(args: ScreenArgs): Promise<void> {
     const pct = Math.round(verdict.confidence * 100);
     const details = `[Auto] ${verdict.reason || 'Flagged by automated screening'} (confidence ${pct}%)`;
 
-    await prisma.contentReport.create({
+    await db.contentReport.create({
       data: {
         reporterId: admin.id,
         entityType: args.entityType,

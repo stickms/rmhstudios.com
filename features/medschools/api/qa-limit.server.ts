@@ -12,7 +12,7 @@ import { logAdminAction } from '@/lib/admin-audit.server';
 import { AppError } from '@/lib/errors/codes';
 import { notice } from '@/lib/notifications/notice-keys';
 import { createNotification } from '@/lib/notifications.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { QA_LIMIT_NOTE_MAX, QA_LIMIT_REQUEST_COOLDOWN_DAYS } from '../ai-budget';
 import type { MedQaLimitRequestRowDto, MedQaLimitRequestStateRes, MedQaTier } from '../medschools.contract';
 import { resolveQaTier } from './qa/budget.server';
@@ -63,7 +63,7 @@ export function limitState(tier: MedQaTier, latest: Row | null, now: Date): MedQ
 }
 
 async function latestRequest(userId: string): Promise<Row | null> {
-  return prisma.medQaLimitRequest.findFirst({
+  return db.medQaLimitRequest.findFirst({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     select: { status: true, createdAt: true, decidedAt: true, adminNote: true, revokedAt: true, revokeNote: true },
@@ -99,7 +99,7 @@ export async function submitLimitRequest(
   if (current.state === 'pending') throw new AppError('MEDSCHOOLS_QA_LIMIT_PENDING');
   if (current.state === 'declined') throw new AppError('MEDSCHOOLS_QA_LIMIT_WAIT');
   try {
-    await prisma.medQaLimitRequest.create({ data: { userId, note: clip(note) } });
+    await db.medQaLimitRequest.create({ data: { userId, note: clip(note) } });
   } catch (e) {
     if (isUniqueViolation(e)) throw new AppError('MEDSCHOOLS_QA_LIMIT_PENDING');
     throw e;
@@ -153,23 +153,23 @@ export async function listLimitRequests(): Promise<{
   recent: MedQaLimitRequestRowDto[];
 }> {
   const [pending, active, declined, revoked] = await Promise.all([
-    prisma.medQaLimitRequest.findMany({
+    db.medQaLimitRequest.findMany({
       where: { status: 'PENDING' },
       orderBy: { createdAt: 'asc' },
       select: ROW_SELECT,
     }),
-    prisma.medQaLimitRequest.findMany({
+    db.medQaLimitRequest.findMany({
       where: { status: 'APPROVED' },
       orderBy: { decidedAt: 'desc' },
       select: ROW_SELECT,
     }),
-    prisma.medQaLimitRequest.findMany({
+    db.medQaLimitRequest.findMany({
       where: { status: 'DECLINED' },
       orderBy: { decidedAt: 'desc' },
       take: RECENT,
       select: ROW_SELECT,
     }),
-    prisma.medQaLimitRequest.findMany({
+    db.medQaLimitRequest.findMany({
       where: { status: 'REVOKED' },
       orderBy: { revokedAt: 'desc' },
       take: RECENT,
@@ -202,12 +202,12 @@ export async function decideLimitRequest(
   input: { id: string; action: LimitAction; adminNote?: string | undefined },
   now: Date = new Date(),
 ): Promise<void> {
-  const row = await prisma.medQaLimitRequest.findUnique({ where: { id: input.id }, select: { userId: true } });
+  const row = await db.medQaLimitRequest.findUnique({ where: { id: input.id }, select: { userId: true } });
   if (!row) throw new AppError('NOT_FOUND');
   const { from, to } = AFTER[input.action];
   let claimed: { count: number };
   try {
-    claimed = await prisma.medQaLimitRequest.updateMany({
+    claimed = await db.medQaLimitRequest.updateMany({
       where: { id: input.id, status: from },
       // A revoke is recorded beside the approval, which stays as it was; approve and decline are the decision.
       data:

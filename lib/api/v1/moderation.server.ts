@@ -7,7 +7,7 @@
  * moderator, nobody sanctions the owner) and write the mod log. Held post text goes through the API serialiser.
  */
 import type { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { checkRateLimit } from '@/lib/rate-limit.server';
 import { RATE_LIMIT_POLICIES } from '@/lib/rate-limit';
 import { communityWithRole } from '@/lib/communities/guard.server';
@@ -107,7 +107,7 @@ export async function listQueueForKey(
   viewerId: string,
   opts: { view: 'pending' | 'log'; limit: number; cursor?: string | undefined },
 ): Promise<{ data: ApiModItem[]; nextCursor: string | null }> {
-  const rows = await prisma.communityModItem.findMany({
+  const rows = await db.communityModItem.findMany({
     where: { communityId: community.id, status: opts.view === 'pending' ? 'PENDING' : { not: 'PENDING' } },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: opts.limit + 1,
@@ -122,7 +122,7 @@ export async function listQueueForKey(
   // setting applies here as it does on every other v1 read.
   const postIds = pageRows.filter((r) => r.entityType === 'rmhark' && r.entityId).map((r) => r.entityId as string);
   const posts = postIds.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         where: { id: { in: postIds }, communityId: community.id },
         select: {
           id: true,
@@ -213,7 +213,7 @@ export async function listSanctionsForKey(
   opts: { active: boolean; limit: number; cursor?: string | undefined },
   now: Date = new Date(),
 ): Promise<{ data: ApiSanction[]; nextCursor: string | null }> {
-  const rows = await prisma.communityBan.findMany({
+  const rows = await db.communityBan.findMany({
     where: opts.active
       ? { communityId: community.id, ...activeWhere(now) }
       : { communityId: community.id, OR: [{ liftedAt: { not: null } }, { endsAt: { lte: now } }] },
@@ -238,14 +238,12 @@ export async function listSanctionsForKey(
   const modIds = [...new Set(pageRows.map((r) => r.createdById).filter((v): v is string => !!v))];
   const [rules, mods] = await Promise.all([
     ruleIds.length
-      ? prisma.communityRule.findMany({
+      ? db.communityRule.findMany({
           where: { communityId: community.id, id: { in: ruleIds } },
           select: { id: true, title: true },
         })
       : Promise.resolve([]),
-    modIds.length
-      ? prisma.user.findMany({ where: { id: { in: modIds } }, select: userChipSelect })
-      : Promise.resolve([]),
+    modIds.length ? db.user.findMany({ where: { id: { in: modIds } }, select: userChipSelect }) : Promise.resolve([]),
   ]);
   const ruleById = new Map(rules.map((r) => [r.id, r]));
   const modById = new Map(mods.map((m) => [m.id, m]));
@@ -276,8 +274,8 @@ export async function createSanctionForKey(
   body: z.infer<typeof createSanctionApiBody>,
 ): Promise<ModerationResult<{ id: string; kind: 'ban' | 'timeout'; endsAt: string | null }>> {
   const [target, row] = await Promise.all([
-    prisma.user.findUnique({ where: { handle: body.handle }, select: { id: true } }),
-    prisma.community.findUnique({ where: { id: community.id }, select: { id: true, name: true, createdById: true } }),
+    db.user.findUnique({ where: { handle: body.handle }, select: { id: true } }),
+    db.community.findUnique({ where: { id: community.id }, select: { id: true, name: true, createdById: true } }),
   ]);
   if (!row) return fail('not_found', 'Community not found.', 404);
   if (!target) return fail('not_found', 'Member not found.', 404);

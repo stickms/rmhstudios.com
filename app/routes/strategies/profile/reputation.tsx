@@ -9,7 +9,7 @@ import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { DoctrineTableRows } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/profile/reputation')({
-  head: () => noindexHead('Strategies Reputation'),
+  head: () => noindexHead('Strategies Reputation', 'Your reputation in RMH Strategies, and the leaderboard of everyone\'s.'),
   component: ReputationPage,
 });
 

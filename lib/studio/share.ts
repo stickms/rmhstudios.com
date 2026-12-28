@@ -8,7 +8,7 @@
  * - `copyFromShare` turns a read share into a project of the opener's own, with fresh project, track and clip ids so
  *   the copy never collides with the original or with another copy.
  *
- * Plain functions, no Prisma and no zod; the server and the client both use them.
+ * Plain functions, no database and no zod; the server and the client both use them.
  */
 import type { Clip, Project, Track } from '@/lib/studio/types';
 

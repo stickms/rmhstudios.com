@@ -1,6 +1,6 @@
 {
   // The core project (third-pass audit AR1 step 1): the modules everything may import and that
-  // import nothing of the site. No React, no Prisma, no server tier. `tsc` proves the closure: a
+  // import nothing of the site. No React, no database, no server tier. `tsc` proves the closure: a
   // file here that imports outside this list fails with TS6307.
   //
   // The files stay where they are and keep their `@/lib/...` specifiers; this is a compile unit,

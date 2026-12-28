@@ -9,8 +9,8 @@ const db = vi.hoisted(() => ({
   update: vi.fn(async (_args: unknown) => ({})),
   create: vi.fn(async (_args: unknown) => ({})),
 }));
-vi.mock('../../../../server/socket-server/prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../../../../server/socket-server/db-client', () => ({
+  getDb: () => ({
     laundryPlayer: { findMany: db.findMany, update: db.update, create: db.create },
   }),
 }));
@@ -79,7 +79,18 @@ describe('sanitizeReport', () => {
 });
 
 function standing(userId: string, place: number, score: number, socketId = `s-${userId}-${place}`): FinalStanding {
-  return { socketId, userId, name: userId, avatarUrl: null, score, sorted: 10, wrong: 0, missed: 0, bestCombo: 5, place };
+  return {
+    socketId,
+    userId,
+    name: userId,
+    avatarUrl: null,
+    score,
+    sorted: 10,
+    wrong: 0,
+    missed: 0,
+    bestCombo: 5,
+    place,
+  };
 }
 
 function wins(): Record<string, number> {

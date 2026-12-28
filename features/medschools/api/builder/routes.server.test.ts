@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   user: vi.fn(async () => ({ bannedUntil: null as Date | null })),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { user: { findUnique: mocks.user } } }));
+vi.mock('@/lib/db.server', () => ({ db: { user: { findUnique: mocks.user } } }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('@/lib/ai/provider.server', () => ({ isAiConfigured: mocks.configured }));
 vi.mock('./build.server', () => ({ buildList: mocks.buildList }));
@@ -52,7 +52,12 @@ describe('me/list-builder routes', () => {
   it('passes the session user, the flags and the request signal; never publicly cached', async () => {
     const res = await call(builder, BUILD);
     expect(res.status).toBe(200);
-    expect(mocks.buildList.mock.calls[0]?.[0]).toMatchObject({ userId: 'u1', request: BUILD.request, useStats: true, think: false });
+    expect(mocks.buildList.mock.calls[0]?.[0]).toMatchObject({
+      userId: 'u1',
+      request: BUILD.request,
+      useStats: true,
+      think: false,
+    });
     expect(res.headers.get('cache-control') ?? '').not.toMatch(/public|s-maxage/);
     const saved = await call(save, SAVE);
     expect(saved.status).toBe(200);
@@ -77,7 +82,11 @@ describe('me/list-builder routes', () => {
     ]) {
       expect((await call(builder, body)).status).toBe(400);
     }
-    for (const body of [{ name: '', items: [{ slug: 'a' }] }, { name: 'x', items: [] }, { name: 'x', items: [{ slug: 'A B' }] }]) {
+    for (const body of [
+      { name: '', items: [{ slug: 'a' }] },
+      { name: 'x', items: [] },
+      { name: 'x', items: [{ slug: 'A B' }] },
+    ]) {
       expect((await call(save, body)).status).toBe(400);
     }
     expect(mocks.buildList).not.toHaveBeenCalled();

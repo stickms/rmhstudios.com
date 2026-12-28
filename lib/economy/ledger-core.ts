@@ -1,8 +1,8 @@
 /**
- * The coin ledger's movement logic, with no Prisma client of its own.
+ * The coin ledger's movement logic, with no database client of its own.
  *
  * Split out from `ledger.server.ts` for one reason: the realtime tier
- * (`server/socket-server`, where the casino tables live) already owns a Prisma
+ * (`server/socket-server`, where the casino tables live) already owns a database
  * client, and importing the web tier's singleton there would open a second
  * connection pool inside the hottest process in the system. Every function here
  * takes the client to use, so the socket server passes its own and the web tier
@@ -27,7 +27,8 @@
  *     could not be summed against the balances it was meant to explain.
  */
 
-import type { CoinTxnType, Prisma, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
+import type { CoinTxnType } from '@/lib/db/schema/tables';
 // Relative, never `@/` — this module is bundled into the socket server, and
 // server/CLAUDE.md gotcha 7 is about this exact file: a `@/lib/economy/ledger-core`
 // specifier that esbuild could not map emitted a literal require() and killed the
@@ -36,12 +37,12 @@ import { assertPlayAllowedOn } from './play-limits-core';
 import { assertNoRecoveryHoldOn } from './recovery-hold-core';
 import { assertSpendAllowedOn } from './spend-budget-core';
 
-/** Any Prisma client: the base client or an interactive-transaction client. */
-export type Db = Prisma.TransactionClient | PrismaClient;
+/** Any database client: the base client or an interactive-transaction client. */
+export type DbHandle = Db.Tx | Db.Database;
 
 /** A client that can open transactions (i.e. not already inside one). */
 export interface TxCapable {
-  $transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T>;
+  $transaction<T>(fn: (tx: Db.Tx) => Promise<T>): Promise<T>;
 }
 
 /**
@@ -107,7 +108,7 @@ export interface LedgerOptions {
    */
   idempotencyKey?: string;
   /** Join an existing transaction instead of opening one. */
-  tx?: Db;
+  tx?: DbHandle;
   /**
    * Credit only if the balance is currently below this. For "top up if broke"
    * faucets (the /api/coins/claim safety net), where granting to someone who is
@@ -141,7 +142,7 @@ export interface LedgerResult {
   transactionId: string | null;
 }
 
-/** Postgres unique-violation surfaced by Prisma. */
+/** Postgres unique-violation surfaced by the database. */
 function isUniqueViolation(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2002';
 }
@@ -157,7 +158,7 @@ function assertAmount(amount: number): void {
  * Upsert-then-update rather than a single upsert, because the balance guard has
  * to live in a WHERE clause and an upsert's `create` branch has none.
  */
-async function ensureProfile(db: Db, userId: string): Promise<void> {
+async function ensureProfile(db: DbHandle, userId: string): Promise<void> {
   await db.userProfile.upsert({
     where: { userId },
     create: { userId, coins: STARTING_BALANCE },
@@ -179,14 +180,14 @@ async function ensureProfile(db: Db, userId: string): Promise<void> {
  * request into exactly the double-spend the key exists to prevent.
  */
 async function execute(
-  client: Db & Partial<TxCapable>,
+  client: DbHandle & Partial<TxCapable>,
   opts: LedgerOptions,
-  move: (db: Db) => Promise<string>,
+  move: (db: DbHandle) => Promise<string>,
 ): Promise<LedgerResult> {
   const key = opts.idempotencyKey;
   const ownsTx = !opts.tx;
 
-  const body = async (db: Db): Promise<LedgerResult> => {
+  const body = async (db: DbHandle): Promise<LedgerResult> => {
     if (key) {
       const existing = await db.coinTransaction.findUnique({
         where: { idempotencyKey: key },
@@ -225,7 +226,7 @@ async function execute(
  * report counts these separately from transfers.
  */
 export async function creditCoinsOn(
-  client: Db & Partial<TxCapable>,
+  client: DbHandle & Partial<TxCapable>,
   userId: string,
   amount: number,
   opts: LedgerOptions = {},
@@ -245,7 +246,7 @@ export async function creditCoinsOn(
 }
 
 function creditInner(
-  client: Db & Partial<TxCapable>,
+  client: DbHandle & Partial<TxCapable>,
   userId: string,
   amount: number,
   opts: LedgerOptions,
@@ -316,7 +317,7 @@ function creditInner(
  * password reset, before any coins move, as `transferCoinsOn` refuses a transfer.
  */
 export async function debitCoinsOn(
-  client: Db & Partial<TxCapable>,
+  client: DbHandle & Partial<TxCapable>,
   userId: string,
   amount: number,
   opts: LedgerOptions = {},
@@ -368,7 +369,7 @@ export async function debitCoinsOn(
  * currency from activity that is already happening.
  */
 export async function transferCoinsOn(
-  client: Db & Partial<TxCapable>,
+  client: DbHandle & Partial<TxCapable>,
   fromUserId: string,
   toUserId: string,
   amount: number,
@@ -445,7 +446,7 @@ export async function transferCoinsOn(
 }
 
 /** Current balance, or 0 for a user with no profile row yet. */
-export async function getBalanceOn(db: Db, userId: string): Promise<number> {
+export async function getBalanceOn(db: DbHandle, userId: string): Promise<number> {
   const profile = await db.userProfile.findUnique({
     where: { userId },
     select: { coins: true },
@@ -461,7 +462,7 @@ export async function getBalanceOn(db: Db, userId: string): Promise<number> {
  * new balance. Doing that with `getBalanceOn` per seat meant one round-trip per
  * player, in sequence, inside the settlement transaction.
  */
-export async function getBalancesOn(db: Db, userIds: string[]): Promise<Map<string, number>> {
+export async function getBalancesOn(db: DbHandle, userIds: string[]): Promise<Map<string, number>> {
   const unique = [...new Set(userIds)];
   if (unique.length === 0) return new Map();
   const rows = await db.userProfile.findMany({

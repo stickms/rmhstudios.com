@@ -7,7 +7,7 @@
  * Reads are flat (cycle, then applications, then milestones), each keyed by the previous step, never a nested relation
  * filter: the in-memory test fake cannot evaluate those, and a flat read cannot silently match everything.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type {
   MedImportSaveRes,
   TrackerApplicationDto,
@@ -41,23 +41,23 @@ import {
   type Tx,
 } from './share-sync.server';
 
-type Db = Pick<Tx, 'medTrackerCycle' | 'medTrackerApplication' | 'medTrackerMilestone' | 'medSchool'>;
+type DbHandle = Pick<Tx, 'medTrackerCycle' | 'medTrackerApplication' | 'medTrackerMilestone' | 'medSchool'>;
 
 const day = (d: Date): string => d.toISOString().slice(0, 10);
 const typeOrder = new Map(MILESTONE_TYPES.map((t, i) => [t, i]));
 
-async function applicationDtos(db: Db, appIds: readonly string[]): Promise<TrackerApplicationDto[]> {
+async function applicationDtos(client: DbHandle, appIds: readonly string[]): Promise<TrackerApplicationDto[]> {
   if (appIds.length === 0) return [];
-  const apps = await db.medTrackerApplication.findMany({
+  const apps = await client.medTrackerApplication.findMany({
     where: { id: { in: [...appIds] } },
     select: { id: true, schoolId: true, program: true, notes: true },
   });
   const [schools, ms] = await Promise.all([
-    db.medSchool.findMany({
+    client.medSchool.findMany({
       where: { id: { in: [...new Set(apps.map((a) => a.schoolId))] } },
       select: { id: true, slug: true, name: true, shortName: true, degree: true, state: true, active: true },
     }),
-    db.medTrackerMilestone.findMany({
+    client.medTrackerMilestone.findMany({
       where: { applicationId: { in: apps.map((a) => a.id) } },
       select: { applicationId: true, type: true, date: true },
     }),
@@ -85,16 +85,16 @@ async function applicationDtos(db: Db, appIds: readonly string[]): Promise<Track
 
 /** The application when it hangs from one of this user's cycles, with that cycle's year; else null. */
 async function owned(
-  db: Db,
+  client: DbHandle,
   userId: string,
   applicationId: string,
 ): Promise<{ id: string; cycleId: string; cycleYear: number } | null> {
-  const app = await db.medTrackerApplication.findUnique({
+  const app = await client.medTrackerApplication.findUnique({
     where: { id: applicationId },
     select: { id: true, cycleId: true },
   });
   if (!app) return null;
-  const cycle = await db.medTrackerCycle.findFirst({
+  const cycle = await client.medTrackerCycle.findFirst({
     where: { id: app.cycleId, userId },
     select: { id: true, cycleYear: true },
   });
@@ -102,23 +102,23 @@ async function owned(
 }
 
 async function applicationDto(userId: string, id: string): Promise<TrackerApplicationDto | null> {
-  if (!(await owned(prisma, userId, id))) return null;
-  return (await applicationDtos(prisma, [id]))[0] ?? null;
+  if (!(await owned(db, userId, id))) return null;
+  return (await applicationDtos(db, [id]))[0] ?? null;
 }
 
 async function cycleDto(userId: string, cycleYear: number): Promise<TrackerCycleDto | null> {
-  const c = await prisma.medTrackerCycle.findFirst({
+  const c = await db.medTrackerCycle.findFirst({
     where: { userId, cycleYear },
     select: { id: true, cycleYear: true, homeState: true, shareAnonymously: true },
   });
   if (!c) return null;
-  const apps = await prisma.medTrackerApplication.findMany({ where: { cycleId: c.id }, select: { id: true } });
+  const apps = await db.medTrackerApplication.findMany({ where: { cycleId: c.id }, select: { id: true } });
   return {
     cycleYear: c.cycleYear,
     homeState: c.homeState,
     shareAnonymously: c.shareAnonymously,
     applications: await applicationDtos(
-      prisma,
+      db,
       apps.map((a) => a.id),
     ),
   };
@@ -126,7 +126,7 @@ async function cycleDto(userId: string, cycleYear: number): Promise<TrackerCycle
 
 /** The user's tracker. `cycle` defaults to the newest the user has; a year they have no cycle for gives `cycle: null`. */
 export async function getTracker(userId: string, cycle?: number): Promise<TrackerDto> {
-  const rows = await prisma.medTrackerCycle.findMany({ where: { userId }, select: { cycleYear: true } });
+  const rows = await db.medTrackerCycle.findMany({ where: { userId }, select: { cycleYear: true } });
   const cycles = rows.map((r) => r.cycleYear).sort((a, b) => b - a);
   const year = cycle ?? cycles[0];
   return {
@@ -154,7 +154,7 @@ export async function putCycle(
         ...(i.homeState !== undefined ? { homeState: home } : {}),
       });
     },
-    prisma,
+    db,
     now,
   );
   return getTracker(userId, i.cycleYear);
@@ -235,7 +235,7 @@ export async function putMilestone(
       await upsertMilestoneRow(tx, id, type, new Date(`${date}T00:00:00.000Z`));
       return 'ok' as const;
     },
-    prisma,
+    db,
     now,
   );
   if (status === 'missing') return null;
@@ -271,7 +271,11 @@ export async function importMilestones(
   userId: string,
   i: {
     cycleYear: number;
-    rows: { slug: string; program: MedProgram; milestones: { type: MilestoneType; date: string; overwrite: boolean }[] }[];
+    rows: {
+      slug: string;
+      program: MedProgram;
+      milestones: { type: MilestoneType; date: string; overwrite: boolean }[];
+    }[];
   },
   now: Date = new Date(),
 ): Promise<MedImportSaveRes | { cap: { existing: number; adding: number } } | null> {
@@ -291,11 +295,15 @@ export async function importMilestones(
         invalid: 0,
       };
       // The same school and program twice in the body is one application.
-      const wanted = new Map<string, { slug: string; program: MedProgram; milestones: Map<MilestoneType, { date: string; overwrite: boolean }> }>();
+      const wanted = new Map<
+        string,
+        { slug: string; program: MedProgram; milestones: Map<MilestoneType, { date: string; overwrite: boolean }> }
+      >();
       for (const r of i.rows) {
         const key = `${r.slug}|${r.program}`;
         const w = wanted.get(key) ?? { slug: r.slug, program: r.program, milestones: new Map() };
-        for (const m of r.milestones) if (!w.milestones.has(m.type)) w.milestones.set(m.type, { date: m.date, overwrite: m.overwrite });
+        for (const m of r.milestones)
+          if (!w.milestones.has(m.type)) w.milestones.set(m.type, { date: m.date, overwrite: m.overwrite });
         wanted.set(key, w);
       }
       const schools = await tx.medSchool.findMany({
@@ -304,7 +312,10 @@ export async function importMilestones(
       });
       const idOf = new Map(schools.map((s) => [s.slug, s.id]));
 
-      let cycle = await tx.medTrackerCycle.findFirst({ where: { userId, cycleYear: i.cycleYear }, select: { id: true } });
+      let cycle = await tx.medTrackerCycle.findFirst({
+        where: { userId, cycleYear: i.cycleYear },
+        select: { id: true },
+      });
       const existing = cycle
         ? await tx.medTrackerApplication.findMany({
             where: { cycleId: cycle.id },
@@ -328,7 +339,11 @@ export async function importMilestones(
         const key = `${schoolId}|${w.program}`;
         let appId = appOf.get(key);
         // Dates first: a school none of whose dates is writable is not added for nothing.
-        const dates = [...w.milestones].map(([type, m]) => ({ type, ...m, bad: milestoneDateProblem(i.cycleYear, m.date, now) !== null }));
+        const dates = [...w.milestones].map(([type, m]) => ({
+          type,
+          ...m,
+          bad: milestoneDateProblem(i.cycleYear, m.date, now) !== null,
+        }));
         out.invalid += dates.filter((d) => d.bad).length;
         const good = dates.filter((d) => !d.bad);
         if (good.length === 0) continue;
@@ -336,17 +351,22 @@ export async function importMilestones(
           // The cycle is made when the first school needs it: an import with nothing to write makes nothing.
           if (!cycle) {
             await upsertCycleRow(tx, userId, i.cycleYear, { shareAnonymously: false, homeState });
-            cycle = await tx.medTrackerCycle.findFirst({ where: { userId, cycleYear: i.cycleYear }, select: { id: true } });
+            cycle = await tx.medTrackerCycle.findFirst({
+              where: { userId, cycleYear: i.cycleYear },
+              select: { id: true },
+            });
             if (!cycle) throw new Error('cycle was not created');
           }
           appId = (await createApplicationRow(tx, { cycleId: cycle.id, schoolId, program: w.program })).id;
           out.schoolsAdded += 1;
         }
         const have = new Map(
-          (await tx.medTrackerMilestone.findMany({ where: { applicationId: appId }, select: { type: true, date: true } })).map((m) => [
-            m.type as MilestoneType,
-            day(m.date),
-          ]),
+          (
+            await tx.medTrackerMilestone.findMany({
+              where: { applicationId: appId },
+              select: { type: true, date: true },
+            })
+          ).map((m) => [m.type as MilestoneType, day(m.date)]),
         );
         for (const d of good) {
           const was = have.get(d.type);
@@ -361,7 +381,7 @@ export async function importMilestones(
       }
       return out;
     },
-    prisma,
+    db,
     now,
   );
   return result;

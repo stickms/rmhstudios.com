@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const updateMany = vi.hoisted(() => vi.fn(async () => ({ count: 1 })));
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: { rMHark: { updateMany } } }));
+vi.mock('@/lib/db.server', () => ({ db: { rMHark: { updateMany } } }));
 
 const { clearPinnedForComment } = await import('@/lib/feed/conversation-controls.server');
 

@@ -1,5 +1,5 @@
 /** Small helpers shared by the CycleTrack and Admit jobs. */
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 import type { MedSource } from '../engine/types';
 
 /** One-line error text for logs and `MedSourceRun.error`; never carries a page body. */
@@ -47,7 +47,7 @@ export function pickWalkTargets<
  * so an older RUNNING row is a dead predecessor.
  */
 export async function closeStaleRuns(
-  prisma: MedPrisma,
+  db: MedDb,
   source: MedSource,
   job: string,
   now: () => Date,
@@ -55,11 +55,11 @@ export async function closeStaleRuns(
 ): Promise<void> {
   try {
     for (let n = 0; n < 50; n++) {
-      const stale = await prisma.medSourceRun.findFirst({
+      const stale = await db.medSourceRun.findFirst({
         where: { source, job, status: 'RUNNING' },
       });
       if (!stale) break;
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: { id: stale.id },
         data: { status: 'FAILED', finishedAt: now(), error: 'interrupted' },
       });
@@ -74,16 +74,16 @@ export async function closeStaleRuns(
  * counted a new miss, so the caller can report one miss per key per run.
  */
 export async function recordAliasMiss(
-  prisma: MedPrisma,
+  db: MedDb,
   source: MedSource,
   sourceKey: string,
   now: () => Date,
 ): Promise<boolean> {
-  const miss = await prisma.medSchoolAliasMiss.findFirst({
+  const miss = await db.medSchoolAliasMiss.findFirst({
     where: { source, sourceKey },
   });
   if (miss?.ignored) return false;
-  await prisma.medSchoolAliasMiss.upsert({
+  await db.medSchoolAliasMiss.upsert({
     where: { source_sourceKey: { source, sourceKey } },
     create: { source, sourceKey, seenCount: 1 },
     update: { lastSeenAt: now(), seenCount: { increment: 1 } },
@@ -104,13 +104,13 @@ export const SDN_MIN_INTERVAL_MS = 20 * 3_600_000;
  * `skipped-min-interval`, a backfill peak pause that made no request) are ignored so they do not extend the window.
  */
 export async function lastRealRunWithin(
-  prisma: MedPrisma,
+  db: MedDb,
   source: MedSource,
   job: string,
   ms: number,
   now: Date,
 ): Promise<boolean> {
-  const rows = await prisma.medSourceRun.findMany({
+  const rows = await db.medSourceRun.findMany({
     where: { source, job, startedAt: { gte: new Date(now.getTime() - ms) } },
   });
   return rows.some((r) => {

@@ -14,8 +14,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
+import { enumOf } from '@/lib/db/schema-facts';
 import {
   IDLE_GROUP_CALL,
   reduce,
@@ -785,31 +784,6 @@ describe('who may walk into an open room', () => {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The Prisma enums these map onto, read out of the schema rather than copied.
- *
- * Copying them would make the assertions below tautological — they would prove
- * the mapping matches a list in this file, which is not the thing that can
- * break. Reading the schema means a member renamed in the database fails here.
- */
-const SCHEMA_DIR = path.join(path.resolve(__dirname, '..', '..'), 'prisma', 'schema');
-const SCHEMA = (readdirSync(SCHEMA_DIR, { recursive: true }) as string[])
-  .filter((f) => f.endsWith('.prisma'))
-  .sort()
-  .map((f) => readFileSync(path.join(SCHEMA_DIR, f), 'utf8'))
-  .join('\n');
-
-function prismaEnumMembers(name: string): string[] {
-  const block = new RegExp(`\\benum ${name} \\{\\n([\\s\\S]*?)\\n\\}`).exec(
-    SCHEMA.replaceAll('\r\n', '\n'),
-  );
-  if (!block) throw new Error(`enum ${name} not found in prisma/schema/`);
-  return block[1]
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith('//'));
-}
-
-/**
  * Every member of the two reason unions, as values.
  *
  * `satisfies` is what gives this teeth: the object must have exactly one key per
@@ -838,9 +812,16 @@ const LEAVE_REASONS = Object.keys({
   failed: true,
 } satisfies Record<GroupCallLeaveReason, true>) as GroupCallLeaveReason[];
 
+/**
+ * The database enums these map onto are read out of the schema (`enumOf`) rather than copied.
+ *
+ * Copying them would make the assertions below tautological — they would prove
+ * the mapping matches a list in this file, which is not the thing that can
+ * break. Reading the schema means a member renamed in the database fails here.
+ */
 describe('persistence mapping', () => {
   it('maps every wire origin onto a real GroupCallOrigin member', () => {
-    const members = prismaEnumMembers('GroupCallOrigin');
+    const members = enumOf('GroupCallOrigin');
     expect(members).toHaveLength(GROUP_CALL_ORIGINS.length);
     for (const origin of GROUP_CALL_ORIGINS) {
       expect(members).toContain(persistedOrigin(origin));
@@ -851,7 +832,7 @@ describe('persistence mapping', () => {
   });
 
   it('maps every end reason onto a real GroupCallStatus member', () => {
-    const members = prismaEnumMembers('GroupCallStatus');
+    const members = enumOf('GroupCallStatus');
     expect(END_REASONS).toHaveLength(12);
     for (const reason of END_REASONS) {
       expect(members).toContain(persistedStatus(reason, true));
@@ -893,7 +874,7 @@ describe('persistence mapping', () => {
   });
 
   it('maps every participant outcome onto a real GroupCallParticipantStatus member', () => {
-    const members = prismaEnumMembers('GroupCallParticipantStatus');
+    const members = enumOf('GroupCallParticipantStatus');
     for (const joined of [true, false]) {
       for (const left of [true, false]) {
         expect(members).toContain(persistedParticipantStatus({ joined, left }));
@@ -940,7 +921,7 @@ describe('persistence mapping', () => {
   });
 
   it('handles every leave reason a participant can be dropped for', () => {
-    const members = prismaEnumMembers('GroupCallParticipantStatus');
+    const members = enumOf('GroupCallParticipantStatus');
     expect(LEAVE_REASONS).toHaveLength(4);
     for (const reason of LEAVE_REASONS) {
       expect(members).toContain(persistedParticipantStatus({ joined: false, left: true, reason }));

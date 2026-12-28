@@ -4,13 +4,13 @@
  * so tournament.server and match-results.server depend one way only
  * (match-results -> tournament); neither imports this file.
  */
-import type { PrismaClient } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { TournamentError } from './tournament-error';
 import { matchCancelledError, settleMatch } from './tournament.server';
 import { claimResult, clearClaimAfterSettle, type ClaimResultStatus } from './match-results.server';
 
-type Db = PrismaClient;
+type DbHandle = Db.Database;
 
 /** Host/admin (or a participant) reports a match winner. */
 export async function reportMatch(
@@ -21,20 +21,20 @@ export async function reportMatch(
     reporterId: string;
     isAdmin?: boolean;
   },
-  db: Db = prisma,
+  tx: DbHandle = db,
 ): Promise<{
   settled: boolean;
   tournamentComplete: boolean;
   claim?: ClaimResultStatus;
 }> {
-  const t = await db.tournament.findUnique({
+  const t = await tx.tournament.findUnique({
     where: {
       id: opts.tournamentId,
     },
   });
   if (!t) throw new TournamentError('Tournament not found', 'NOT_FOUND', 404);
 
-  const match = await db.tournamentMatch.findUnique({
+  const match = await tx.tournamentMatch.findUnique({
     where: {
       id: opts.matchId,
     },
@@ -50,7 +50,7 @@ export async function reportMatch(
   // Authorization: an admin, or a host who does not play in this match, may report
   // it; a participant may report only their own match. A host who plays in it is a
   // participant for it, so their report is a claim like anyone's, not a settlement.
-  const entrants = await db.tournamentEntrant.findMany({
+  const entrants = await tx.tournamentEntrant.findMany({
     where: {
       id: {
         in: [match.entrantAId, match.entrantBId].filter(Boolean) as string[],
@@ -76,7 +76,7 @@ export async function reportMatch(
         userId: opts.reporterId,
         winnerEntrantId: opts.winnerEntrantId,
       },
-      db,
+      tx,
     );
     return {
       settled,
@@ -91,7 +91,7 @@ export async function reportMatch(
       winnerEntrantId: opts.winnerEntrantId,
       source: 'admin',
     },
-    db,
+    tx,
   );
   if (res.settled) {
     await clearClaimAfterSettle(
@@ -100,7 +100,7 @@ export async function reportMatch(
         notify: true,
         actorId: opts.reporterId,
       },
-      db,
+      tx,
     ).catch(() => undefined);
   }
   return res;
@@ -112,11 +112,11 @@ export async function reportTournamentMatchByGameSession(
     gameSessionRef: string;
     winnerId: string;
   },
-  db: Db = prisma,
+  tx: DbHandle = db,
 ): Promise<{
   settled: boolean;
 }> {
-  const match = await db.tournamentMatch.findFirst({
+  const match = await tx.tournamentMatch.findFirst({
     where: {
       gameSessionRef: opts.gameSessionRef,
       state: {
@@ -129,7 +129,7 @@ export async function reportTournamentMatchByGameSession(
       settled: false,
     };
   // Map the winning userId to its entrant in this match.
-  const entrants = await db.tournamentEntrant.findMany({
+  const entrants = await tx.tournamentEntrant.findMany({
     where: {
       id: {
         in: [match.entrantAId, match.entrantBId].filter(Boolean) as string[],
@@ -148,7 +148,7 @@ export async function reportTournamentMatchByGameSession(
       winnerEntrantId: winnerEntrant.id,
       source: 'authoritative',
     },
-    db,
+    tx,
   );
   // A hub's result overrules any claim on the match.
   if (res.settled)
@@ -157,7 +157,7 @@ export async function reportTournamentMatchByGameSession(
       {
         notify: true,
       },
-      db,
+      tx,
     ).catch(() => undefined);
   return {
     settled: res.settled,

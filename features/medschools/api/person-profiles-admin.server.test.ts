@@ -8,7 +8,7 @@ const m = vi.hoisted(() => {
   });
   return { medAdmitPersonProfile: d(), medAdmitPersonEvent: d(), medSchool: d() };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: m }));
+vi.mock('@/lib/db.server', () => ({ db: m }));
 const audit = vi.hoisted(() => ({ logAdminAction: vi.fn(async () => {}) }));
 vi.mock('@/lib/admin-audit.server', () => audit);
 

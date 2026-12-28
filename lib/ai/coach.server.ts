@@ -15,7 +15,7 @@
  *    prompt requires each tip to cite one, so a hallucinated ability or an
  *    invented death count has nowhere to come from.
  *  - It can run anywhere — a socket handler at end-of-match, a worker doing a
- *    backfill, a test — without a Prisma client or a live run to point at.
+ *    backfill, a test — without a database client or a live run to point at.
  *  - Whoever owns the game owns the facts. Adding a new signal is a change to
  *    the per-game code that already knows what a "wave" or an "ability" is, not
  *    a change here.

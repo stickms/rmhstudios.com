@@ -30,7 +30,7 @@ const w = await vi.hoisted(async () => {
     userId: string;
     preview: string;
   }[] = [];
-  const prisma: Record<string, unknown> = {
+  const db: Record<string, unknown> = {
     communityGoal: goals.api,
     communityGoalPledge: pledges.api,
     userProfile: {
@@ -46,19 +46,19 @@ const w = await vi.hoisted(async () => {
     },
     $queryRaw: async () => [],
   };
-  prisma.$transaction = makeTransaction([goals, pledges], ledger, () => prisma);
+  db.$transaction = makeTransaction([goals, pledges], ledger, () => db);
   return {
     goals,
     pledges,
     ledger,
     // Every query is checked against the schema before the in-memory tables see it.
-    prisma: checkedDb(prisma),
+    db: checkedDb(db),
     notified,
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: w.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: w.db,
 }));
 vi.mock('@/lib/economy/ledger.server', async () => {
   const { FakeInsufficientFundsError } = await import('./fake-db');

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findGroupMembership } from '@/lib/chat/chat.server';
 import { subscribeGroup, type GroupEventPayload } from '@/lib/group-events';
 

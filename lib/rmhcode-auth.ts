@@ -3,7 +3,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Hash a CLI token for at-rest storage / lookup. Tokens are stored only as their
@@ -25,7 +25,7 @@ export function hashRmhCodeToken(token: string): string {
  * ban lets the same token work again.
  */
 export async function validateRmhCodeToken(token: string) {
-  const tokenRecord = await prisma.rmhCodeToken.findUnique({
+  const tokenRecord = await db.rmhCodeToken.findUnique({
     where: {
       token: hashRmhCodeToken(token),
     },
@@ -64,7 +64,7 @@ export async function validateRmhCodeToken(token: string) {
   }
 
   // Update last used timestamp
-  await prisma.rmhCodeToken
+  await db.rmhCodeToken
     .update({
       where: {
         id: tokenRecord.id,
@@ -94,7 +94,7 @@ export async function getAuthenticatedUser(request: Request, sessionUserId?: str
 
   // Fall back to session user
   if (sessionUserId) {
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: {
         id: sessionUserId,
       },

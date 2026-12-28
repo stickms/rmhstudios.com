@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Bug reports on user builds (s10-09): the private-build gate, the creator-only status change with its
  * compare-and-set, hidden issues, blocks and bans, the daily cap, "I see this too" once with the count kept right,
- * duplicates on the same build, and the notices. Prisma is mocked.
+ * duplicates on the same build, and the notices. The database is mocked.
  */
 
 const db = vi.hoisted(() => {
@@ -30,7 +30,7 @@ const db = vi.hoisted(() => {
     $transaction: vi.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: db }));
+vi.mock('@/lib/db.server', () => ({ db }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({ lockKey: vi.fn(async () => undefined) }));
 const notifications = vi.hoisted(() => vi.fn(async (_input: Record<string, unknown>) => undefined));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: notifications }));

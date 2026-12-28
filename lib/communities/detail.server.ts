@@ -1,5 +1,5 @@
 import { pageSize } from '@/lib/pagination';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
 import type { FeedItem } from '@/lib/feed-types';
@@ -66,7 +66,7 @@ export async function getCommunity(
   slug: string,
   viewerId: string | null,
 ): Promise<CommunityDetail | null> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: { slug },
     select: {
       id: true,
@@ -91,7 +91,7 @@ export async function getCommunity(
 
   let role: string | null = null;
   if (viewerId) {
-    const mem = await prisma.communityMember.findUnique({
+    const mem = await db.communityMember.findUnique({
       where: { communityId_userId: { communityId: community.id, userId: viewerId } },
       select: { role: true },
     });
@@ -130,7 +130,7 @@ export async function getCommunity(
 
   // Post count is the denormalized `community.postCount` column (maintained on
   // post create/delete), so this no longer runs COUNT(*) over rmheet per read.
-  const announcements = await prisma.communityAnnouncement.findMany({
+  const announcements = await db.communityAnnouncement.findMany({
     where: { communityId: community.id },
     orderBy: { createdAt: 'desc' },
     take: 5,
@@ -183,7 +183,7 @@ export async function getCommunityFeed(
     withPins?: boolean;
   } = {},
 ): Promise<CommunityFeedResult | null> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: { slug },
     select: { id: true, isPrivate: true },
   });
@@ -201,7 +201,7 @@ export async function getCommunityFeed(
     // Needed on every page of a private community (the membership gate), and
     // for the followed flairs on the first page of any.
     viewerId && (community.isPrivate || (!opts.cursor && !opts.flairId))
-      ? prisma.communityMember.findUnique({
+      ? db.communityMember.findUnique({
           where: { communityId_userId: { communityId: community.id, userId: viewerId } },
           select: { followedFlairIds: true },
         })
@@ -212,7 +212,7 @@ export async function getCommunityFeed(
   // Members-only: indistinguishable from a missing community for a non-member.
   if (community.isPrivate && !member) return null;
 
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: {
       communityId: community.id,
       ...visible,

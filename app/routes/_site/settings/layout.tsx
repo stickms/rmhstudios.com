@@ -16,7 +16,7 @@ import { SettingsPageBody, SettingsSection } from '@/components/settings/Setting
 
 export const Route = createFileRoute('/_site/settings/layout')({
   head: () => ({
-    meta: [{ title: 'Sidebar | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Sidebar | RMH Studios' }, { name: 'description', content: 'Arrange the sidebar. Move places and groups, or take out the ones you do not use.' }, { name: 'robots', content: 'noindex' }],
   }),
   component: LayoutSettingsPage,
 });

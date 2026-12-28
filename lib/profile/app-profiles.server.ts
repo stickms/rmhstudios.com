@@ -33,7 +33,7 @@
  * existing `c-profile-modules` namespace.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getRank } from '@features/doctrine/engine/reputation';
 
 /* -------------------------------------------------------------------------- */
@@ -112,7 +112,7 @@ type Reader = (userId: string) => Promise<AppProfileCard | null>;
  */
 
 const readRmhBox: Reader = async (userId) => {
-  const row = await prisma.rMHboxProfile.findUnique({
+  const row = await db.rMHboxProfile.findUnique({
     where: { userId },
     select: {
       totalGamesPlayed: true,
@@ -147,7 +147,7 @@ const readRmhType: Reader = async (userId) => {
   // One row PER DIFFICULTY (`@@unique([userId, difficulty])`). A profile card
   // shows the player's best, so the rows are folded rather than picking one
   // difficulty and calling it the answer.
-  const rows = await prisma.rmhTypeProfile.findMany({
+  const rows = await db.rmhTypeProfile.findMany({
     where: { userId },
     select: {
       bestWpm: true,
@@ -187,7 +187,7 @@ const readRmhType: Reader = async (userId) => {
 };
 
 const readRmhStudy: Reader = async (userId) => {
-  const row = await prisma.rmhStudyProfile.findUnique({
+  const row = await db.rmhStudyProfile.findUnique({
     where: { userId },
     select: {
       totalFocusTimeMs: true,
@@ -227,7 +227,7 @@ const readRmhStudy: Reader = async (userId) => {
 };
 
 const readRmhTube: Reader = async (userId) => {
-  const row = await prisma.rmhTubeUserStats.findUnique({
+  const row = await db.rmhTubeUserStats.findUnique({
     where: { userId },
     select: {
       totalWatchTimeMinutes: true,
@@ -264,7 +264,7 @@ const readRmhTube: Reader = async (userId) => {
 const readElo: Reader = async (userId) => {
   // One row per ranked game. The card shows the strongest rating, because that
   // is the number a player would quote about themselves.
-  const rows = await prisma.eloRating.findMany({
+  const rows = await db.eloRating.findMany({
     where: { userId },
     orderBy: { rating: 'desc' },
     take: 1,
@@ -293,7 +293,7 @@ const readElo: Reader = async (userId) => {
 };
 
 const readDoctrine: Reader = async (userId) => {
-  const row = await prisma.doctrineReputation.findUnique({
+  const row = await db.doctrineReputation.findUnique({
     where: { userId },
     select: { totalXp: true, currentStreak: true, longestStreak: true, sahurCount: true },
   });

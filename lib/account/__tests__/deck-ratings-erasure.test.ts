@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   decks: [] as Record<string, number | string>[],
 }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -36,7 +36,7 @@ const prismaMock = vi.hoisted(() => {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 import { deckRatingErasureOps } from '@/lib/study/deck-ratings.server';
@@ -71,13 +71,13 @@ beforeEach(() => {
     { id: 'd2', ratingSum: 2, ratingCount: 1, copyCount: 2 },
     { id: 'd3', ratingSum: 0, ratingCount: 0, copyCount: 1 },
   ];
-  (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+  (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
 });
 
 describe('anonymizeAccount (deck ratings)', () => {
   it('deletes the member’s ratings and nobody else’s, in the erasure transaction', async () => {
     await anonymizeAccount('gone');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const del = tx.find((o) => o.model === 'deckRating' && o.method === 'deleteMany');
     expect(del).toBeDefined();
     expect(del!.args).toEqual({ where: { userId: 'gone' } });
@@ -85,7 +85,7 @@ describe('anonymizeAccount (deck ratings)', () => {
 
   it('leaves every remaining deck with a sum and count that match its remaining ratings', async () => {
     await anonymizeAccount('gone');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     run(tx);
     for (const d of h.decks) {
       const rs = h.ratings.filter((r) => r.deckId === d.id);

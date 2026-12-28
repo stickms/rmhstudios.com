@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { CapabilitiesPage } from '@/components/deeplink/pages/CapabilitiesPage';
 import capabilitiesCss from '@/components/deeplink/styles/capabilities.css?url';
 import { PAGE_HEADS, deeplinkTitle } from '@/lib/deeplink/site';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/deeplink/capabilities';
 
@@ -21,7 +21,6 @@ export const Route = createFileRoute('/deeplink/capabilities/')({
       title: deeplinkTitle(PAGE_HEADS.capabilities.title),
       description: PAGE_HEADS.capabilities.description,
       path: PATH,
-      image: ogCardPath('section', 'deeplink'),
     }),
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: capabilitiesCss }],
   }),

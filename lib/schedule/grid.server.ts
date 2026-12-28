@@ -14,7 +14,7 @@
  * site is busiest, which is why members' events are on it.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   GAME_NIGHT_KIND,
   OFFICE_HOURS_KIND,
@@ -103,7 +103,7 @@ export function eventHref(e: {
  * expander decide which occurrences land.
  */
 async function eventOccurrences(from: Date, to: Date): Promise<Occurrence[]> {
-  const rows = await prisma.event.findMany({
+  const rows = await db.event.findMany({
     where: {
       visibility: 'PUBLIC',
       canceledAt: null,
@@ -159,7 +159,7 @@ async function eventOccurrences(from: Date, to: Date): Promise<Occurrence[]> {
 
 /** Tournaments that start inside the window. */
 async function tournamentSlots(from: Date, to: Date): Promise<SlotDefinition[]> {
-  const rows = await prisma.tournament.findMany({
+  const rows = await db.tournament.findMany({
     where: { startsAt: { gte: from, lte: to } },
     orderBy: { startsAt: 'asc' },
     take: 100,

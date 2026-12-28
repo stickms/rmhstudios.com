@@ -1,5 +1,5 @@
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
 import { BASE_RATING, isRankedGame } from '@/lib/ranked/elo';
@@ -8,7 +8,7 @@ import { handicapFor, handicapLaunchUrl, HANDICAP_HOOKS } from '@/lib/ranked/han
 const CAP = 50;
 
 export async function listFriendly(userId: string) {
-  const rows = await prisma.friendlyChallenge.findMany({
+  const rows = await db.friendlyChallenge.findMany({
     where: {
       status: { in: ['pending', 'accepted'] },
       OR: [{ challengerId: userId }, { opponentId: userId }],
@@ -48,7 +48,7 @@ export async function createFriendly(
   input: { game: string; opponent: string; handicap: boolean },
 ) {
   if (!isRankedGame(input.game)) return { ok: false as const, error: 'Unknown game', status: 400 };
-  const opponent = await prisma.user.findFirst({
+  const opponent = await db.user.findFirst({
     where: { OR: [{ id: input.opponent }, { handle: input.opponent }] },
     select: { id: true },
   });
@@ -56,14 +56,14 @@ export async function createFriendly(
   if (opponent.id === userId) {
     return { ok: false as const, error: 'You cannot challenge yourself', status: 400 };
   }
-  const open = await prisma.friendlyChallenge.count({
+  const open = await db.friendlyChallenge.count({
     where: { challengerId: userId, status: { in: ['pending', 'accepted'] } },
   });
   if (open >= 20) return { ok: false as const, error: 'Too many open challenges', status: 429 };
 
   let handicap: { kind: string; amount: number; userId: string; gap: number } | null = null;
   if (input.handicap && HANDICAP_HOOKS[input.game]) {
-    const ratings = await prisma.eloRating.findMany({
+    const ratings = await db.eloRating.findMany({
       where: { game: input.game, userId: { in: [userId, opponent.id] } },
       select: { userId: true, rating: true },
     });
@@ -78,7 +78,7 @@ export async function createFriendly(
       };
     }
   }
-  const c = await prisma.friendlyChallenge.create({
+  const c = await db.friendlyChallenge.create({
     data: {
       game: input.game,
       challengerId: userId,
@@ -107,7 +107,7 @@ export type FriendlyAction =
 
 /** Never reads or writes EloRating: friendly results are record-only. */
 export async function actOnFriendly(id: string, userId: string, a: FriendlyAction) {
-  const c = await prisma.friendlyChallenge.findUnique({ where: { id } });
+  const c = await db.friendlyChallenge.findUnique({ where: { id } });
   if (!c || (c.challengerId !== userId && c.opponentId !== userId)) {
     return { ok: false as const, error: 'Challenge not found', status: 404 };
   }
@@ -116,7 +116,7 @@ export async function actOnFriendly(id: string, userId: string, a: FriendlyActio
       return { ok: false as const, error: 'Only the opponent can respond', status: 403 };
     if (c.status !== 'pending')
       return { ok: false as const, error: 'Already answered', status: 409 };
-    await prisma.friendlyChallenge.updateMany({
+    await db.friendlyChallenge.updateMany({
       where: { id, status: 'pending' },
       data: { status: a.action === 'accept' ? 'accepted' : 'declined' },
     });
@@ -125,7 +125,7 @@ export async function actOnFriendly(id: string, userId: string, a: FriendlyActio
   if (c.status !== 'accepted')
     return { ok: false as const, error: 'Challenge is not active', status: 409 };
   const other = c.challengerId === userId ? c.opponentId : c.challengerId;
-  await prisma.friendlyChallenge.updateMany({
+  await db.friendlyChallenge.updateMany({
     where: { id, status: 'accepted' },
     data: { status: 'done', winnerId: a.result === 'win' ? userId : other, resolvedAt: new Date() },
   });

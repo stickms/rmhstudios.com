@@ -11,7 +11,7 @@
 import { redisDel, redisGetJSON, redisSetJSON } from '@/lib/redis.server';
 import { assistProfileFor, getAssists } from '@/lib/game/assist.server';
 import { ASSIST_CAPABLE, profileFor, type AssistProfile } from '@/lib/game/assist';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * How long a claim survives. Longer than any plausible run of a solo arcade
@@ -122,7 +122,7 @@ export async function consumeAssistRun(
 /** Account deletion: the member's assist preference goes with them. */
 export function assistErasureOps(userId: string) {
   return [
-    prisma.gameAssistPreference.deleteMany({
+    db.gameAssistPreference.deleteMany({
       where: {
         userId,
       },

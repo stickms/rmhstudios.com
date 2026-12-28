@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { markReviewed } from '@/lib/study/reminders.server';
 import type { SrsState } from '@/lib/rmhstudy/srs';
 import { isLeech } from '@/lib/study/queue';
@@ -24,7 +24,7 @@ export async function saveReview(input: {
     dueAt: next.dueAt,
   };
   let leech = false;
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     // The lapse is counted in this transaction, and the eighth one sets the card aside in it too.
     const row = await tx.flashcardReview.upsert({
       where: { userId_cardId: { userId, cardId } },

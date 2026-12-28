@@ -13,7 +13,7 @@ const fetchShop = createServerFn({ method: 'GET' }).handler(async () => {
 
 export const Route = createFileRoute('/games/shop')({
   // /store?tab=shop is the indexed page for the same catalog.
-  head: () => noindexHead('Points shop'),
+  head: () => noindexHead('Points shop', 'Spend points on cosmetics for your profile and games, then choose which to wear.'),
   loader: () => fetchShop(),
   component: ShopRoute,
   pendingComponent: gamePagePending('ShopPending'),

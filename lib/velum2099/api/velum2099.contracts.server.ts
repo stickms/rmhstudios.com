@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import {
   minSeconds,
@@ -48,7 +48,7 @@ function view(row: Row, viewerId: string): ContractView {
 
 export const route = apiRoute('/api/velum2099/contracts', {
   GET: defineHandler({ rateLimit: 'read' }, async ({ userId }) => {
-    const rows = await prisma.velumContract.findMany({
+    const rows = await db.velumContract.findMany({
       orderBy: { recordSetAt: 'desc' },
       take: 30,
       include: holderInclude,
@@ -67,7 +67,7 @@ export const route = apiRoute('/api/velum2099/contracts', {
       }
       const centis = Math.round(seconds * 100);
 
-      const existing = await prisma.velumContract.findUnique({
+      const existing = await db.velumContract.findUnique({
         where: {
           pickupX_pickupZ_dropX_dropZ: {
             pickupX: route.pickupX,
@@ -79,7 +79,7 @@ export const route = apiRoute('/api/velum2099/contracts', {
       });
       if (!existing) {
         try {
-          const created = await prisma.velumContract.create({
+          const created = await db.velumContract.create({
             data: { ...route, creatorId: userId, holderId: userId, bestCentis: centis },
             include: holderInclude,
           });
@@ -94,7 +94,7 @@ export const route = apiRoute('/api/velum2099/contracts', {
       }
       const target =
         existing ??
-        (await prisma.velumContract.findUnique({
+        (await db.velumContract.findUnique({
           where: {
             pickupX_pickupZ_dropX_dropZ: {
               pickupX: route.pickupX,
@@ -108,7 +108,7 @@ export const route = apiRoute('/api/velum2099/contracts', {
 
       // Conditional update: only a strictly faster time takes the record, and
       // two simultaneous attempts cannot both win.
-      const won = await prisma.velumContract.updateMany({
+      const won = await db.velumContract.updateMany({
         where: { id: target.id, bestCentis: { gt: centis } },
         data: {
           bestCentis: centis,
@@ -118,12 +118,12 @@ export const route = apiRoute('/api/velum2099/contracts', {
         },
       });
       if (won.count === 0) {
-        await prisma.velumContract.update({
+        await db.velumContract.update({
           where: { id: target.id },
           data: { runs: { increment: 1 } },
         });
       }
-      const fresh = await prisma.velumContract.findUniqueOrThrow({
+      const fresh = await db.velumContract.findUniqueOrThrow({
         where: { id: target.id },
         include: holderInclude,
       });

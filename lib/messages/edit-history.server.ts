@@ -15,8 +15,8 @@
  *   and `lib/account/__tests__/message-edits-erasure.test.ts` are the record of what happens to it.
  */
 import type { PgBoss } from 'pg-boss';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 
 /** How long a prior revision stays readable. Matches the moderation window. */
 export const EDIT_HISTORY_TTL_MS = 30 * 24 * 60 * 60_000;
@@ -40,7 +40,7 @@ export interface PriorRevision {
 }
 
 /** The slice of a transaction client the snapshot needs. */
-export type EditTx = Pick<Prisma.TransactionClient, 'chatMessageEdit'>;
+export type EditTx = Pick<Db.Tx, 'chatMessageEdit'>;
 
 /**
  * Snapshot the text a message had *before* an edit overwrites it. Call it inside the edit's transaction, right before
@@ -66,7 +66,7 @@ export async function recordPriorRevision(
 
 /** The retained versions of a message, newest first, at most `MAX_REVISIONS`. **Moderation paths only.** */
 export async function readPriorRevisions(messageId: string): Promise<PriorRevision[]> {
-  const rows = await prisma.chatMessageEdit.findMany({
+  const rows = await db.chatMessageEdit.findMany({
     where: { messageId },
     orderBy: [{ replacedAt: 'desc' }, { id: 'desc' }],
     take: MAX_REVISIONS,
@@ -79,7 +79,7 @@ export async function readPriorRevisions(messageId: string): Promise<PriorRevisi
 export async function readPriorRevisionsFor(messageIds: readonly string[]): Promise<Map<string, PriorRevision[]>> {
   const out = new Map<string, PriorRevision[]>();
   if (messageIds.length === 0) return out;
-  const rows = await prisma.chatMessageEdit.findMany({
+  const rows = await db.chatMessageEdit.findMany({
     where: { messageId: { in: [...messageIds] } },
     orderBy: [{ replacedAt: 'desc' }, { id: 'desc' }],
     select: { messageId: true, content: true, replacedAt: true },
@@ -97,7 +97,7 @@ export async function readPriorRevisionsFor(messageIds: readonly string[]): Prom
  * table (`"chat_message_edit"`, quoted columns), outside any transaction. Returns the number deleted.
  */
 async function pruneBatch(cutoff: Date, batch: number): Promise<number> {
-  const deleted = await prisma.$executeRaw`
+  const deleted = await db.$executeRaw`
     DELETE FROM "chat_message_edit"
      WHERE "id" IN (
        SELECT e."id"
@@ -133,7 +133,7 @@ export async function pruneMessageEdits(now: Date = new Date(), batch: number = 
  * what they once said before an edit goes with the account.
  */
 export function messageEditErasureOps(userId: string) {
-  return [prisma.chatMessageEdit.deleteMany({ where: { message: { senderId: userId } } })];
+  return [db.chatMessageEdit.deleteMany({ where: { message: { senderId: userId } } })];
 }
 
 /** Register the nightly prune. Called once from the jobs worker (only it can schedule). */

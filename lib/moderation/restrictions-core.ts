@@ -2,25 +2,25 @@
  * Per-feature timeouts, the half a socket hub can import.
  *
  * Same split, and the same reason, as `lib/economy/play-limits-core.ts`: the hubs (RMHTube, RMHBox, the socket
- * server) hold their own Prisma client and never import the web tier, so the rule that says what an active timeout
+ * server) hold their own database client and never import the web tier, so the rule that says what an active timeout
  * IS lives here, bound to a client the caller passes. `restrictions.server.ts` uses the same rule over the web
  * tier's client, and re-exports `activeRestrictionWhere` for its existing callers: a second copy of the rule is how
  * it drifts.
  *
- * This module imports Prisma types and the plain L1 store (`lib/cache-l1.ts`) and nothing else
+ * This module imports database types and the plain L1 store (`lib/cache-l1.ts`) and nothing else
  * (`lib/__tests__/server-bundle-copies.test.ts`).
  */
 
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lruL1 } from '../cache-l1';
 
 /** A client that can read timeouts: the base client, or a fake that has this one delegate. */
-export type RestrictionDb = Pick<PrismaClient, 'featureRestriction'>;
+export type RestrictionDb = Pick<Db.Database, 'featureRestriction'>;
 
 /** The features a hub can ask about (the ids in `RESTRICTABLE_FEATURES`; kept a string so this file imports no list). */
 export type RestrictionFeature = string;
 
-export function activeRestrictionWhere(userId: string, now = new Date()): Prisma.FeatureRestrictionWhereInput {
+export function activeRestrictionWhere(userId: string, now = new Date()): Db.Where<'featureRestriction'> {
   return {
     userId,
     ...activeRestrictionRule(now),
@@ -31,7 +31,7 @@ export function activeRestrictionWhere(userId: string, now = new Date()): Prisma
  * The same rule without the member, for a relation filter over many members (the due-post sweep skips every author
  * timed out of posting: `user: { featureRestrictions: { none: { feature: 'post', ...activeRestrictionRule(now) } } }`).
  */
-export function activeRestrictionRule(now = new Date()): Prisma.FeatureRestrictionWhereInput {
+export function activeRestrictionRule(now = new Date()): Db.Where<'featureRestriction'> {
   return {
     liftedAt: null,
     OR: [

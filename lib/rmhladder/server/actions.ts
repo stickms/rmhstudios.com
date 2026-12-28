@@ -1,17 +1,17 @@
 /**
  * rmhladder dashboard — write-side action layer.
  *
- * Structurally-typed prisma (tests inject a fake). zod validates user input
+ * Structurally-typed db (tests inject a fake). zod validates user input
  * on the two free-form surfaces (application patch, prefs patch).
  */
 
 import { z } from 'zod';
 import { assertJobUsable, catalogCompanyWhere } from '../own-jobs';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural prisma rows
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural db rows
 type AnyRow = Record<string, any>;
 
-export interface ActionsPrisma {
+export interface ActionsDb {
   ladderJobAction: {
     upsert(args: AnyRow): Promise<AnyRow>;
     delete(args: AnyRow): Promise<unknown>;
@@ -54,23 +54,23 @@ export interface ActionsPrisma {
 export type JobActionValue = 'saved' | 'applied' | 'ignored' | null;
 
 export async function setJobAction(
-  prisma: ActionsPrisma,
+  db: ActionsDb,
   userId: string,
   jobId: string,
   action: JobActionValue,
 ) {
   // A job id comes from the client: another member's own job answers as a job that does not exist.
-  await assertJobUsable(prisma, userId, jobId);
+  await assertJobUsable(db, userId, jobId);
   if (action === 'applied') {
-    await prisma.ladderUserPrefs.upsert({
+    await db.ladderUserPrefs.upsert({
       where: { userId },
       create: { userId },
       update: {},
     });
-    const existing = await prisma.ladderApplication.findUnique({
+    const existing = await db.ladderApplication.findUnique({
       where: { userId_jobId: { userId, jobId } },
     });
-    const application = await prisma.ladderApplication.upsert({
+    const application = await db.ladderApplication.upsert({
       where: { userId_jobId: { userId, jobId } },
       create: { userId, jobId, status: 'applied', appliedDate: new Date() },
       update:
@@ -78,8 +78,8 @@ export async function setJobAction(
           ? { status: 'applied', appliedDate: existing.appliedDate ?? new Date() }
           : {},
     });
-    if (prisma.ladderApplicationEvent && existing?.status !== 'applied') {
-      await prisma.ladderApplicationEvent.create({
+    if (db.ladderApplicationEvent && existing?.status !== 'applied') {
+      await db.ladderApplicationEvent.create({
         data: {
           applicationId: application.id,
           userId,
@@ -95,13 +95,13 @@ export async function setJobAction(
 
   if (action === null) {
     try {
-      await prisma.ladderJobAction.delete({ where: { userId_jobId: { userId, jobId } } });
+      await db.ladderJobAction.delete({ where: { userId_jobId: { userId, jobId } } });
     } catch {
-      // real Prisma throws P2025 when the row is already absent — absence is the goal
+      // real database throws P2025 when the row is already absent — absence is the goal
     }
     return { userAction: null };
   }
-  await prisma.ladderJobAction.upsert({
+  await db.ladderJobAction.upsert({
     where: { userId_jobId: { userId, jobId } },
     create: { userId, jobId, action },
     update: { action },
@@ -140,38 +140,38 @@ const applicationPatchSchema = z.object({
 export type ApplicationPatch = z.infer<typeof applicationPatchSchema>;
 
 export async function updateApplication(
-  prisma: ActionsPrisma,
+  db: ActionsDb,
   userId: string,
   jobId: string,
   patch: ApplicationPatch,
 ) {
   const validated = applicationPatchSchema.parse(patch);
-  await assertJobUsable(prisma, userId, jobId);
+  await assertJobUsable(db, userId, jobId);
   if (validated.resumeVersionId) {
-    if (!prisma.ladderResumeVersion) throw new Error('Resume ownership validation is unavailable');
-    const ownedVersion = await prisma.ladderResumeVersion.findFirst({
+    if (!db.ladderResumeVersion) throw new Error('Resume ownership validation is unavailable');
+    const ownedVersion = await db.ladderResumeVersion.findFirst({
       where: { id: validated.resumeVersionId, userId },
       select: { id: true },
     });
     if (!ownedVersion) throw new Error('Resume version not found');
   }
-  await prisma.ladderUserPrefs.upsert({
+  await db.ladderUserPrefs.upsert({
     where: { userId },
     create: { userId },
     update: {},
   });
-  const existing = await prisma.ladderApplication.findUnique({
+  const existing = await db.ladderApplication.findUnique({
     where: { userId_jobId: { userId, jobId } },
   });
-  const application = await prisma.ladderApplication.upsert({
+  const application = await db.ladderApplication.upsert({
     where: { userId_jobId: { userId, jobId } },
     // spread first so the status default cannot be clobbered by an undefined key
     create: { userId, jobId, ...validated, status: validated.status ?? 'not_applied' },
     update: validated,
   });
-  if (prisma.ladderApplicationEvent) {
+  if (db.ladderApplicationEvent) {
     const statusChanged = validated.status !== undefined && validated.status !== existing?.status;
-    await prisma.ladderApplicationEvent.create({
+    await db.ladderApplicationEvent.create({
       data: {
         applicationId: application.id,
         userId,
@@ -227,12 +227,12 @@ const RESOLUTION_EFFECTS: Record<
 };
 
 export async function resolveReviewTask(
-  prisma: ActionsPrisma,
+  db: ActionsDb,
   userId: string,
   taskId: string,
   resolution: ReviewResolution,
 ): Promise<{ ok: boolean; error?: string }> {
-  const task = await prisma.ladderReviewTask.findUnique({ where: { id: taskId } });
+  const task = await db.ladderReviewTask.findUnique({ where: { id: taskId } });
   if (!task) return { ok: false, error: 'task not found' };
   if (task.status !== 'open') return { ok: false, error: 'task already resolved' };
   if (resolution !== 'ignore' && !task.jobId) return { ok: false, error: 'task has no job' };
@@ -241,7 +241,7 @@ export async function resolveReviewTask(
   // throws P2025 on a miss): two reviewers resolving one task at once (verify
   // vs expire) cannot both apply their effect to the job.
   try {
-    await prisma.ladderReviewTask.update({
+    await db.ladderReviewTask.update({
       where: { id: taskId, status: 'open' },
       data: { status: 'resolved', resolution, resolvedById: userId, resolvedAt: new Date() },
     });
@@ -256,17 +256,17 @@ export async function resolveReviewTask(
     const effect = RESOLUTION_EFFECTS[resolution];
     try {
       if (effect.jobStatus) {
-        await prisma.ladderJob.update({
+        await db.ladderJob.update({
           where: { id: task.jobId },
           data: { status: effect.jobStatus },
         });
       }
-      await prisma.ladderVerification.create({
+      await db.ladderVerification.create({
         data: { jobId: task.jobId, ...effect.verification, checkedAt: new Date() },
       });
     } catch (err) {
       // Put the task back so a transient failure doesn't silently drop it.
-      await prisma.ladderReviewTask
+      await db.ladderReviewTask
         .update({
           where: { id: taskId, status: 'resolved', resolvedById: userId },
           data: { status: 'open', resolution: null, resolvedById: null, resolvedAt: null },
@@ -279,33 +279,33 @@ export async function resolveReviewTask(
 }
 
 export async function setCompanyEnabled(
-  prisma: ActionsPrisma,
+  db: ActionsDb,
   companyId: string,
   enabled: boolean,
 ) {
-  return prisma.ladderCompany.update({ where: { id: companyId, ...catalogCompanyWhere() }, data: { enabled } });
+  return db.ladderCompany.update({ where: { id: companyId, ...catalogCompanyWhere() }, data: { enabled } });
 }
 
 export async function setCompanyPriority(
-  prisma: ActionsPrisma,
+  db: ActionsDb,
   companyId: string,
   priorityLevel: number,
 ) {
   const clamped = Math.max(1, Math.min(5, Math.round(priorityLevel)));
-  return prisma.ladderCompany.update({
+  return db.ladderCompany.update({
     where: { id: companyId, ...catalogCompanyWhere() },
     data: { priorityLevel: clamped },
   });
 }
 
 export async function upsertKeyword(
-  prisma: ActionsPrisma,
+  db: ActionsDb,
   userId: string,
   keyword: string,
   type: 'boost' | 'block',
   weight: number,
 ) {
-  return prisma.ladderKeyword.upsert({
+  return db.ladderKeyword.upsert({
     where: { userId_keyword_type: { userId, keyword, type } },
     create: { userId, keyword, type, weight },
     update: { weight },
@@ -313,13 +313,13 @@ export async function upsertKeyword(
 }
 
 export async function deleteKeyword(
-  prisma: ActionsPrisma,
+  db: ActionsDb,
   userId: string,
   keyword: string,
   type: 'boost' | 'block',
 ) {
   try {
-    await prisma.ladderKeyword.delete({
+    await db.ladderKeyword.delete({
       where: { userId_keyword_type: { userId, keyword, type } },
     });
   } catch {
@@ -372,9 +372,9 @@ const prefsPatchSchema = z.object({
 
 export type PrefsPatch = z.infer<typeof prefsPatchSchema>;
 
-export async function updatePrefs(prisma: ActionsPrisma, userId: string, patch: PrefsPatch) {
+export async function updatePrefs(db: ActionsDb, userId: string, patch: PrefsPatch) {
   const validated = prefsPatchSchema.parse(patch);
-  return prisma.ladderUserPrefs.upsert({
+  return db.ladderUserPrefs.upsert({
     where: { userId },
     create: { userId, ...validated },
     update: validated,
@@ -382,11 +382,11 @@ export async function updatePrefs(prisma: ActionsPrisma, userId: string, patch: 
 }
 
 export async function markAlertsRead(
-  prisma: ActionsPrisma & { ladderAlertEvent: { updateMany(args: AnyRow): Promise<unknown> } },
+  db: ActionsDb & { ladderAlertEvent: { updateMany(args: AnyRow): Promise<unknown> } },
   userId: string,
   alertId?: string,
 ) {
-  await prisma.ladderAlertEvent.updateMany({
+  await db.ladderAlertEvent.updateMany({
     where: { userId, readAt: null, ...(alertId ? { id: alertId } : {}) },
     data: { readAt: new Date() },
   });
@@ -394,23 +394,23 @@ export async function markAlertsRead(
 }
 
 export async function toggleWatchlist(
-  prisma: ActionsPrisma,
+  db: ActionsDb,
   userId: string,
   companyId: string,
   on: boolean,
 ): Promise<{ isWatchlisted: boolean }> {
-  if (on && prisma.ladderCompany.findUnique) {
+  if (on && db.ladderCompany.findUnique) {
     // Only the shared catalogue's companies can be watched; a member's own company is not one.
-    const company = await prisma.ladderCompany.findUnique({ where: { id: companyId, ...catalogCompanyWhere() } });
+    const company = await db.ladderCompany.findUnique({ where: { id: companyId, ...catalogCompanyWhere() } });
     if (!company) throw new Error('Company not found');
   }
-  const existing = await prisma.ladderWatchlistEntry.findUnique({
+  const existing = await db.ladderWatchlistEntry.findUnique({
     where: { userId_companyId: { userId, companyId } },
   });
   if (on && !existing) {
-    await prisma.ladderWatchlistEntry.create({ data: { userId, companyId, priority: 3 } });
+    await db.ladderWatchlistEntry.create({ data: { userId, companyId, priority: 3 } });
   } else if (!on && existing) {
-    await prisma.ladderWatchlistEntry.delete({
+    await db.ladderWatchlistEntry.delete({
       where: { userId_companyId: { userId, companyId } },
     });
   }

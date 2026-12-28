@@ -44,8 +44,8 @@ vi.mock('@/lib/exchange/client.server', () => {
     }),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     exchangeTradeShare: {
       findUnique: vi.fn(async () => h.row),
       count: vi.fn(async () => h.count),

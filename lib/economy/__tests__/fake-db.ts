@@ -1,5 +1,5 @@
 /**
- * A small in-memory stand-in for the slice of Prisma + the ledger that the
+ * A small in-memory stand-in for the slice of the database + the ledger that the
  * economy tests need. Test-support only (no `.test.ts` suffix, so it is not
  * collected as a suite).
  *
@@ -15,7 +15,7 @@
  *    `coinTransaction.idempotencyKey`'s unique index does, and refuses to
  *    overdraw the way the conditional UPDATE in `debitCoinsOn` does.
  *  - every query goes through `shapeChecked` (`lib/db/query-shape.ts`): a field the model does not have, a `null`
- *    comparison or `nulls` ordering on a required column, or an unknown `data` field throws, as Prisma would. The
+ *    comparison or `nulls` ordering on a required column, or an unknown `data` field throws, as the query layer would. The
  *    transaction hands its callback a checked client; a test wraps the client it mocks with `checkedDb`.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */

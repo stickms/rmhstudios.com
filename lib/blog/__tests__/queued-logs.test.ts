@@ -1,9 +1,9 @@
 /**
  * Logs queued in code: every entry would pass the editor's own validation, and the publish job creates each one
- * once, as a scheduled Log, only inside its window. Prisma is stood in for; no database.
+ * once, as a scheduled Log, only inside its window. The database is stood in for; no database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { blogPostSchema } from '@/lib/admin/schemas';
 import { QUEUED_LOGS, type QueuedLog } from '@/lib/blog/queued-logs';
 
@@ -13,10 +13,10 @@ const m = vi.hoisted(() => ({
   saveRevision: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = { blogPost: { create: m.create } };
   return {
-    prisma: {
+    db: {
       blogPost: { findMany: m.findMany },
       $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
     },
@@ -43,7 +43,12 @@ describe('QUEUED_LOGS', () => {
   it('passes the editor’s validation, with unique slugs and windows that end', () => {
     const slugs = new Set<string>();
     for (const log of QUEUED_LOGS) {
-      const parsed = blogPostSchema.safeParse({ ...log, date: '', status: 'scheduled', publishAt: log.publishAt ?? null });
+      const parsed = blogPostSchema.safeParse({
+        ...log,
+        date: '',
+        status: 'scheduled',
+        publishAt: log.publishAt ?? null,
+      });
       expect(parsed.success, `${log.slug}: ${parsed.error?.message ?? ''}`).toBe(true);
       expect(slugs.has(log.slug), `duplicate slug ${log.slug}`).toBe(false);
       slugs.add(log.slug);
@@ -73,7 +78,10 @@ describe('createQueuedLogs', () => {
       announcedAt: null,
       announcementExpiresAt: new Date('2026-12-14T08:00:00Z'),
     });
-    expect(m.saveRevision).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ postId: 'p1', authorId: null }));
+    expect(m.saveRevision).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ postId: 'p1', authorId: null }),
+    );
   });
 
   it('honours a later publishAt', async () => {
@@ -93,7 +101,7 @@ describe('createQueuedLogs', () => {
   });
 
   it('treats losing the create race to another worker as done', async () => {
-    m.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'x' }));
+    m.create.mockRejectedValue(new Db.DbError('unique', { code: 'P2002' }));
     expect(await createQueuedLogs(NOW, [entry()])).toEqual([]);
   });
 

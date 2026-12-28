@@ -21,8 +21,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     dailyPuzzleScore: {
       findMany: (...a: unknown[]) => h.findMany(...a),
       findUnique: (...a: unknown[]) => h.findUnique(...a),

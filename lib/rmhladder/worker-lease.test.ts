@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { acquireWorkerLease, heartbeatWorkerLease, releaseWorkerLease, type WorkerLeasePrisma } from './worker-lease';
+import { acquireWorkerLease, heartbeatWorkerLease, releaseWorkerLease, type WorkerLeaseDb } from './worker-lease';
 
-function makeLeasePrisma() {
+function makeLeaseDb() {
   const leases = new Map<
     string,
     {
@@ -10,7 +10,7 @@ function makeLeasePrisma() {
       heartbeatAt: Date;
     }
   >();
-  const prisma: WorkerLeasePrisma = {
+  const db: WorkerLeaseDb = {
     async $queryRawUnsafe<T>(_query: string, ...values: unknown[]): Promise<T> {
       const [name, ownerId, expiresAt, now] = values as [string, string, Date, Date];
       const existing = leases.get(name);
@@ -47,7 +47,7 @@ function makeLeasePrisma() {
     },
   };
   return {
-    prisma,
+    db,
     leases,
   };
 }
@@ -61,11 +61,11 @@ const now = new Date('2026-07-12T12:00:00.000Z');
 
 describe('worker lease', () => {
   it('allows one owner and rejects a second owner before expiry', async () => {
-    const { prisma } = makeLeasePrisma();
-    await expect(acquireWorkerLease(prisma, lease, now)).resolves.toBe(true);
+    const { db } = makeLeaseDb();
+    await expect(acquireWorkerLease(db, lease, now)).resolves.toBe(true);
     await expect(
       acquireWorkerLease(
-        prisma,
+        db,
         {
           ...lease,
           ownerId: 'worker-b',
@@ -76,11 +76,11 @@ describe('worker lease', () => {
   });
 
   it('allows takeover after expiry', async () => {
-    const { prisma } = makeLeasePrisma();
-    await acquireWorkerLease(prisma, lease, now);
+    const { db } = makeLeaseDb();
+    await acquireWorkerLease(db, lease, now);
     await expect(
       acquireWorkerLease(
-        prisma,
+        db,
         {
           ...lease,
           ownerId: 'worker-b',
@@ -91,18 +91,18 @@ describe('worker lease', () => {
   });
 
   it('heartbeats and releases only for the current owner', async () => {
-    const { prisma, leases } = makeLeasePrisma();
-    await acquireWorkerLease(prisma, lease, now);
+    const { db, leases } = makeLeaseDb();
+    await acquireWorkerLease(db, lease, now);
     const heartbeatAt = new Date(now.getTime() + 5 * 60_000);
-    await expect(heartbeatWorkerLease(prisma, lease, heartbeatAt)).resolves.toBe(true);
+    await expect(heartbeatWorkerLease(db, lease, heartbeatAt)).resolves.toBe(true);
     expect(leases.get(lease.name)?.expiresAt).toEqual(new Date(heartbeatAt.getTime() + lease.ttlMs));
     await expect(
-      releaseWorkerLease(prisma, {
+      releaseWorkerLease(db, {
         ...lease,
         ownerId: 'worker-b',
       }),
     ).resolves.toBe(false);
-    await expect(releaseWorkerLease(prisma, lease)).resolves.toBe(true);
+    await expect(releaseWorkerLease(db, lease)).resolves.toBe(true);
     expect(leases.has(lease.name)).toBe(false);
   });
 });

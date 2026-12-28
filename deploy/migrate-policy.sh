@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 #
-# Whether deploy.sh may skip `prisma migrate deploy` for this release, as
+# Whether deploy.sh may skip `scripts/db/migrate.mjs` for this release, as
 # functions deploy.sh sources (deploy/__tests__/migrate-policy.test.ts exercises them).
 #
 # WHY: the check starts a throwaway container from the 1.2 GB web image. On an idle host that
 # takes 2-4 s; inside a deploy, while the pull is still extracting, 33-36 s (webhook.log) —
 # about 50 s of the migrate stage. Most releases change no migration (4 of the 91 merges to
-# main between 2026-12-05 and 2026-12-08 touched prisma/migrations), and then the check can
+# main between 2026-12-05 and 2026-12-08 touched a migration), and then the check can
 # only answer "up to date".
 #
 # The rule: skip only when the database's migration state is KNOWN to be the target's. That
 # holds when the last release that reached the migrate stage succeeded, it is the release on
-# record as last successful, and `git diff` finds nothing under prisma/migrations between its
+# record as last successful, and `git diff` finds nothing under drizzle/ between its
 # commit and the target. By induction each successful release leaves the database matching its
-# own prisma/migrations: it either ran the check, or skipped it under this same rule. Anything
+# own drizzle/: it either ran the check, or skipped it under this same rule. Anything
 # else is doubt, and doubt runs the check as before:
 #   - DEPLOY_FORCE_MIGRATE_CHECK=1;
 #   - no successful release on record (a first deploy, a lost journal);
 #   - a later release reached the migrate stage and did not succeed (it may have applied
-#     migrations, a failed `migrate deploy` may have applied part of one, and a web rollback
+#     migrations, a failed run may have applied part of one, and a web rollback
 #     after migrating leaves the newer schema behind);
 #   - the last successful commit is not in this clone, or git diff fails;
-#   - anything under prisma/migrations changed (migration_lock.toml included).
+#   - anything under drizzle/ changed.
 #
 # The check also proved the database reachable before any service was restarted. When it is
 # skipped, deploy.sh's pool-sizing step (scripts/db-connection-budget.mjs, which connects to the
@@ -81,13 +81,13 @@ migrate_check_skippable() {
         MIGRATE_POLICY_REASON="the last successful commit ${last_sha:0:12} is not in this clone"
         return 1
     fi
-    "$git_bin" diff --quiet "$last_sha" "$target" -- prisma/migrations 2>/dev/null && rc=0 || rc=$?
+    "$git_bin" diff --quiet "$last_sha" "$target" -- drizzle 2>/dev/null && rc=0 || rc=$?
     case "$rc" in
         0)
-            MIGRATE_POLICY_REASON="nothing under prisma/migrations changed since the last successful release ${last_sha:0:12} (${last_id})"
+            MIGRATE_POLICY_REASON="nothing under drizzle/ changed since the last successful release ${last_sha:0:12} (${last_id})"
             return 0 ;;
         1)
-            MIGRATE_POLICY_REASON="prisma/migrations changed since ${last_sha:0:12}"
+            MIGRATE_POLICY_REASON="drizzle/ changed since ${last_sha:0:12}"
             return 1 ;;
         *)
             MIGRATE_POLICY_REASON="git diff against ${last_sha:0:12} failed (exit ${rc})"
@@ -95,36 +95,30 @@ migrate_check_skippable() {
     esac
 }
 
-# migrate_failure_kind <output of a failed `dc run ... prisma migrate deploy`>
+# migrate_failure_kind <output of a failed `dc run ... node scripts/db/migrate.mjs`>
 # Prints what kind of failure it was. deploy.sh retries the first two (MIGRATION_RETRIES times) and
 # fails the release at once on the third:
-#   no-prisma    Prisma never printed anything: the container did not start (a dockerd or compose
-#                error while the host is still extracting the pull, e.g. "Error response from daemon:
-#                ... context deadline exceeded"), or printed nothing at all. Nothing can have run.
+#   no-start     The script never printed anything of its own: the container did not start (a dockerd or
+#                compose error while the host is still extracting the pull, e.g. "Error response from
+#                daemon: ... context deadline exceeded"), or printed nothing at all. Nothing can have run.
 #                Reported, once the retries run out, as "migration container did not start".
-#   unreachable  Prisma ran but never got as far as the migrations: its connection errors (P1000
-#                authentication, P1001 cannot reach, P1002 timed out (also its advisory-lock wait),
-#                P1003 no such database, P1010 access denied, P1011 TLS, P1017 connection closed),
-#                or Postgres refusing the connection while it starts, stops or recovers (57P03) or
-#                has no slot left (53300, "too many clients already"), or a refused or reset
-#                connection. Reported as "database not reachable", as the old `migrate status` loop did.
-#   failed       Everything else, as "database migration failed": any sign a migration started
-#                (`Applying migration`, "have been applied"), Prisma's migration-state errors (P3xxx:
-#                P3009 a failed migration on record, P3018 one that failed now), a lock_timeout, and
-#                Prisma output it does not recognise. Retrying a `migrate deploy` would not replay a
-#                failed migration (Prisma refuses with P3009), but an error nobody has classified
-#                stops the release and goes to the migration recovery runbook.
+#   unreachable  The script says "Database not reachable": the connection was refused, reset or timed out,
+#                Postgres was starting, stopping or out of slots, or another run held the migration lock.
+#                Reported as "database not reachable".
+#   failed       "Migration error": a migration that failed now, one recorded as failed before (part of it
+#                may be in the database), or an error the script does not know. Reported as "database
+#                migration failed", never retried: it goes to the migration recovery runbook.
 # A sign that a migration started wins over everything else.
 migrate_failure_kind() {
     local out="$1"
-    if printf '%s\n' "$out" | grep -qE 'Applying migration|migrations? (have|has) been applied|\bP3[0-9]{3}\b|lock timeout'; then
+    if printf '%s\n' "$out" | grep -qE '^(Applying migration|Migration error:)'; then
         echo failed
-    elif ! printf '%s\n' "$out" | grep -qE 'Prisma schema loaded|Environment variables loaded|Datasource "|\bP[0-9]{4}\b|[Ss]chema engine|migrations? found|\bPrisma\b'; then
-        echo no-prisma
-    elif printf '%s\n' "$out" | grep -qE '\bP10(00|01|02|03|10|11|17)\b|Can.t reach database server|the database system is (starting up|shutting down|in recovery mode|not yet accepting connections)|\b57P03\b|too many clients already|remaining connection slots are reserved|\b53300\b|ECONNREFUSED|ECONNRESET|[Cc]onnection refused|[Cc]onnection reset by peer'; then
+    elif printf '%s\n' "$out" | grep -q '^Database not reachable:'; then
         echo unreachable
-    else
+    elif printf '%s\n' "$out" | grep -qE '^([0-9]+ pending of|Took over the history)'; then
         echo failed
+    else
+        echo no-start
     fi
 }
 

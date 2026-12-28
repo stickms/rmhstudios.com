@@ -6,8 +6,8 @@
  * are keyset-paged on `(time, id)` and fetch one extra row to know whether a next page exists. A teammate's name
  * is read now from their user row (never the copied `AltairMatchPlayer.userName`).
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
 import {
@@ -80,8 +80,8 @@ export async function listSoloRuns(userId: string, token?: string): Promise<Solo
           OR: [{ issuedAt: { lt: cursor.at } }, { issuedAt: cursor.at, id: { lt: cursor.id } }],
         }
       : {}),
-  } satisfies Prisma.AltairSoloRunWhereInput;
-  const rows = await prisma.altairSoloRun.findMany({
+  } satisfies Db.Where<'altairSoloRun'>;
+  const rows = await db.altairSoloRun.findMany({
     where,
     orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
     take: RUNS_PAGE_SIZE + 1,
@@ -126,7 +126,7 @@ export function teammateView(
 
 /** Both directions of `UserBlock` between the member and anyone, read once. */
 async function blockedEitherWay(userId: string): Promise<Set<string>> {
-  const rows = await prisma.userBlock.findMany({
+  const rows = await db.userBlock.findMany({
     where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
     select: { blockerId: true, blockedId: true },
   });
@@ -145,8 +145,8 @@ export async function listCoopMatches(userId: string, token?: string): Promise<C
           OR: [{ createdAt: { lt: cursor.at } }, { createdAt: cursor.at, id: { lt: cursor.id } }],
         }
       : {}),
-  } satisfies Prisma.AltairMatchPlayerWhereInput;
-  const rows = await prisma.altairMatchPlayer.findMany({
+  } satisfies Db.Where<'altairMatchPlayer'>;
+  const rows = await db.altairMatchPlayer.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: RUNS_PAGE_SIZE + 1,
@@ -256,7 +256,7 @@ export interface AltairRunsExport {
  */
 export async function exportAltairRuns(userId: string): Promise<AltairRunsExport> {
   const [solo, coop] = await Promise.all([
-    prisma.altairSoloRun.findMany({
+    db.altairSoloRun.findMany({
       where: { userId },
       orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
       select: {
@@ -273,7 +273,7 @@ export async function exportAltairRuns(userId: string): Promise<AltairRunsExport
         firstClearBonus: true,
       },
     }),
-    prisma.altairMatchPlayer.findMany({
+    db.altairMatchPlayer.findMany({
       where: { userId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {

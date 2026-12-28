@@ -10,8 +10,8 @@
  * `.server.ts`: never import from a component.
  */
 
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { removeNotification } from '@/lib/notifications.server';
 import { followUser, unfollowUser } from '@/lib/social/engagement.server';
 import { invalidateFollowingIds } from '@/lib/social/follow-graph.server';
@@ -69,54 +69,54 @@ export async function listFollows(userId: string, opts: ListFollowsOptions): Pro
   const q = normalizeSearch(opts.q);
   const cursor = decodeFollowCursor(opts.cursor);
 
-  const selfCol = tab === 'following' ? Prisma.sql`f."followerId"` : Prisma.sql`f."followingId"`;
-  const otherCol = tab === 'following' ? Prisma.sql`f."followingId"` : Prisma.sql`f."followerId"`;
+  const selfCol = tab === 'following' ? Db.sql`f."followerId"` : Db.sql`f."followingId"`;
+  const otherCol = tab === 'following' ? Db.sql`f."followingId"` : Db.sql`f."followerId"`;
   // The reverse edge: on Following, do they follow me; on Followers, do I follow them.
   const reverse =
     tab === 'following'
-      ? Prisma.sql`EXISTS (SELECT 1 FROM follow r WHERE r."followerId" = u.id AND r."followingId" = ${userId})`
-      : Prisma.sql`EXISTS (SELECT 1 FROM follow r WHERE r."followerId" = ${userId} AND r."followingId" = u.id)`;
+      ? Db.sql`EXISTS (SELECT 1 FROM follow r WHERE r."followerId" = u.id AND r."followingId" = ${userId})`
+      : Db.sql`EXISTS (SELECT 1 FROM follow r WHERE r."followerId" = ${userId} AND r."followingId" = u.id)`;
 
   const cutoff = inactiveCutoff().toISOString();
-  const postsSince = Prisma.sql`EXISTS (SELECT 1 FROM rmheet p WHERE p."userId" = u.id AND p."deletedAt" IS NULL AND p.audience = 'PUBLIC' AND p."communityId" IS NULL AND p."createdAt" >= ${cutoff}::timestamp)`;
+  const postsSince = Db.sql`EXISTS (SELECT 1 FROM rmheet p WHERE p."userId" = u.id AND p."deletedAt" IS NULL AND p.audience = 'PUBLIC' AND p."communityId" IS NULL AND p."createdAt" >= ${cutoff}::timestamp)`;
   // A comment counts only when the post it sits on is itself publicly visible: a comment on a private,
   // followers-only, community or deleted post would otherwise leak that activity through "last active".
-  const commentsSince = Prisma.sql`EXISTS (SELECT 1 FROM rmheet_comment c JOIN rmheet cp ON cp.id = c."rmheetId" WHERE c."userId" = u.id AND c."deletedAt" IS NULL AND cp."deletedAt" IS NULL AND cp.audience = 'PUBLIC' AND cp."communityId" IS NULL AND c."createdAt" >= ${cutoff}::timestamp)`;
+  const commentsSince = Db.sql`EXISTS (SELECT 1 FROM rmheet_comment c JOIN rmheet cp ON cp.id = c."rmheetId" WHERE c."userId" = u.id AND c."deletedAt" IS NULL AND cp."deletedAt" IS NULL AND cp.audience = 'PUBLIC' AND cp."communityId" IS NULL AND c."createdAt" >= ${cutoff}::timestamp)`;
 
-  const lastActive = Prisma.sql`GREATEST(
+  const lastActive = Db.sql`GREATEST(
     (SELECT max(p2."createdAt") FROM rmheet p2 WHERE p2."userId" = u.id AND p2."deletedAt" IS NULL AND p2.audience = 'PUBLIC' AND p2."communityId" IS NULL),
     (SELECT max(c2."createdAt") FROM rmheet_comment c2 JOIN rmheet cp2 ON cp2.id = c2."rmheetId" WHERE c2."userId" = u.id AND c2."deletedAt" IS NULL AND cp2."deletedAt" IS NULL AND cp2.audience = 'PUBLIC' AND cp2."communityId" IS NULL))`;
 
   const sortKey =
     sort === 'name'
-      ? Prisma.sql`lower(coalesce(p."displayName", u.name, u.handle, ''))`
+      ? Db.sql`lower(coalesce(p."displayName", u.name, u.handle, ''))`
       : sort === 'active'
-        ? Prisma.sql`coalesce(${lastActive}, 'epoch'::timestamp)`
-        : Prisma.sql`f."createdAt"`;
+        ? Db.sql`coalesce(${lastActive}, 'epoch'::timestamp)`
+        : Db.sql`f."createdAt"`;
 
   const search = q
-    ? Prisma.sql`AND (u.name ILIKE ${`%${escapeLike(q)}%`} ESCAPE '\\' OR u.handle ILIKE ${`%${escapeLike(q)}%`} ESCAPE '\\' OR u.username ILIKE ${`%${escapeLike(q)}%`} ESCAPE '\\' OR p."displayName" ILIKE ${`%${escapeLike(q)}%`} ESCAPE '\\')`
-    : Prisma.empty;
+    ? Db.sql`AND (u.name ILIKE ${`%${escapeLike(q)}%`} ESCAPE '\\' OR u.handle ILIKE ${`%${escapeLike(q)}%`} ESCAPE '\\' OR u.username ILIKE ${`%${escapeLike(q)}%`} ESCAPE '\\' OR p."displayName" ILIKE ${`%${escapeLike(q)}%`} ESCAPE '\\')`
+    : Db.empty;
   const filterSql =
     filter === 'not-mutual'
-      ? Prisma.sql`AND NOT ${reverse}`
+      ? Db.sql`AND NOT ${reverse}`
       : filter === 'inactive'
-        ? Prisma.sql`AND NOT ${postsSince} AND NOT ${commentsSince}`
-        : Prisma.empty;
+        ? Db.sql`AND NOT ${postsSince} AND NOT ${commentsSince}`
+        : Db.empty;
 
   // Name sorts ascending; the two time sorts newest first.
   const ascending = sort === 'name';
-  const keyType = sort === 'name' ? Prisma.sql`::text` : Prisma.sql`::timestamp`;
+  const keyType = sort === 'name' ? Db.sql`::text` : Db.sql`::timestamp`;
   const keyset = cursor
     ? ascending
-      ? Prisma.sql`WHERE ("sortKey", "edgeId") > (${cursor.k}${keyType}, ${cursor.id})`
-      : Prisma.sql`WHERE ("sortKey", "edgeId") < (${cursor.k}${keyType}, ${cursor.id})`
-    : Prisma.empty;
+      ? Db.sql`WHERE ("sortKey", "edgeId") > (${cursor.k}${keyType}, ${cursor.id})`
+      : Db.sql`WHERE ("sortKey", "edgeId") < (${cursor.k}${keyType}, ${cursor.id})`
+    : Db.empty;
   const order = ascending
-    ? Prisma.sql`ORDER BY "sortKey" ASC, "edgeId" ASC`
-    : Prisma.sql`ORDER BY "sortKey" DESC, "edgeId" DESC`;
+    ? Db.sql`ORDER BY "sortKey" ASC, "edgeId" ASC`
+    : Db.sql`ORDER BY "sortKey" DESC, "edgeId" DESC`;
 
-  const edges = await prisma.$queryRaw<EdgeRow[]>`
+  const edges = await db.$queryRaw<EdgeRow[]>`
     SELECT * FROM (
       SELECT f.id AS "edgeId", f."createdAt" AS "followedAt", u.id AS "userId",
              ${sortKey} AS "sortKey", ${lastActive} AS "lastActive", ${reverse} AS "reverse"
@@ -134,12 +134,12 @@ export async function listFollows(userId: string, opts: ListFollowsOptions): Pro
 
   const [users, me] = await Promise.all([
     pageEdges.length
-      ? prisma.user.findMany({
+      ? db.user.findMany({
           where: { id: { in: pageEdges.map((e) => e.userId) } },
           select: userDisplaySelect,
         })
       : Promise.resolve([]),
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: userId },
       select: { followerCount: true, followingCount: true },
     }),
@@ -181,7 +181,7 @@ export async function listFollows(userId: string, opts: ListFollowsOptions): Pro
  */
 export async function removeFollower(userId: string, followerId: string): Promise<boolean> {
   if (userId === followerId) return false;
-  const removed = await prisma.$transaction(async (tx) => {
+  const removed = await db.$transaction(async (tx) => {
     const { count } = await tx.follow.deleteMany({ where: { followerId, followingId: userId } });
     if (count === 0) return false;
     await tx.user.updateMany({
@@ -210,8 +210,8 @@ export async function removeFollower(userId: string, followerId: string): Promis
 }
 
 /** Of `ids`, the ones that `where` currently matches in the follow table (the rest are skipped). */
-async function currentEdges(where: Prisma.FollowWhereInput, pick: 'followerId' | 'followingId'): Promise<Set<string>> {
-  const rows = await prisma.follow.findMany({ where, select: { [pick]: true } });
+async function currentEdges(where: Db.Where<'follow'>, pick: 'followerId' | 'followingId'): Promise<Set<string>> {
+  const rows = await db.follow.findMany({ where, select: { [pick]: true } });
   return new Set(rows.map((r) => r[pick]));
 }
 
@@ -254,7 +254,7 @@ export async function bulkRemoveFollowers(userId: string, ids: readonly string[]
  * unfollowed that account within {@link UNDO_WINDOW_MS}, so it cannot be used to follow people silently.
  */
 export async function undoUnfollow(userId: string, followingId: string): Promise<boolean> {
-  const recent = await prisma.followEvent.findFirst({
+  const recent = await db.followEvent.findFirst({
     where: {
       followerId: userId,
       followingId,
@@ -265,7 +265,7 @@ export async function undoUnfollow(userId: string, followingId: string): Promise
   });
   if (!recent) return false;
   // A block placed since the unfollow, in either direction, ends the right to undo it.
-  const blocked = await prisma.userBlock.findFirst({
+  const blocked = await db.userBlock.findFirst({
     where: {
       OR: [
         { blockerId: userId, blockedId: followingId },

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Prisma } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getTableName } from 'drizzle-orm';
+import { modelOf } from '@/lib/db/query/meta';
 import { assertJsonSafe } from '@/lib/db/query-shape';
 
 /**
@@ -33,7 +34,7 @@ const h = vi.hoisted(() => ({
   raw: [] as Array<{ sql: string; values: unknown[] }>,
 }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -59,8 +60,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked(prismaMock),
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked(dbMock),
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -102,9 +103,9 @@ const legacyRun = (over: Partial<RunRow> & { id: string }): RunRow => ({
 });
 
 async function erase(): Promise<Op[]> {
-  (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+  (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
   await anonymizeAccount('u1');
-  return (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+  return (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
 }
 
 /** The players rewrites: `updateMany` by run id (the board erasure's host null is by `hostUserId`). */
@@ -147,16 +148,10 @@ describe('anonymizeAccount (Dream Rift co-op runs)', () => {
   });
 
   it('names the table and column the schema really has (the model has no @@map)', () => {
-    const model = Prisma.dmmf.datamodel.models.find((m) => m.name === 'DreamRiftCoopRun')!;
-    expect(model.dbName).toBeNull();
-    expect(model.fields.some((f) => f.name === 'memberIds' && f.kind === 'scalar')).toBe(true);
-    // The runtime model carries no list flag, so the schema source says it is an array.
-    const source = readFileSync(join(__dirname, '..', '..', '..', 'prisma', 'schema', 'games.prisma'), 'utf8');
-    const block = source.match(/model DreamRiftCoopRun \{[\s\S]*?\n\}/)![0];
-    expect(block).toMatch(/\n\s+memberIds\s+String\[\]/);
-    expect(block).not.toContain('@@map');
-    expect(model.fields.some((f) => f.name === 'startedAt')).toBe(true);
-    expect(model.fields.some((f) => f.name === 'finishedAt')).toBe(true);
+    const model = modelOf('dreamRiftCoopRun');
+    expect(getTableName(model.table)).toBe('DreamRiftCoopRun');
+    expect(model.columns.get('memberIds')).toMatchObject({ list: true, column: { name: 'memberIds' } });
+    expect([...model.columns.keys()]).toEqual(expect.arrayContaining(['startedAt', 'finishedAt']));
   });
 
   it('scrubs a new row: their slot reads "Deleted user", every other slot is untouched', async () => {

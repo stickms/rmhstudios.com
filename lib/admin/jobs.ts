@@ -1,7 +1,7 @@
 /**
  * Pure shaping for the background jobs console (`/admin/jobs`): queue ordering, the first line of a
  * failure, secret redaction and the 8 KB cap on what a job's data or output sends to the browser.
- * Client-safe: no Prisma, no pg-boss, no zod.
+ * Client-safe: no database, no pg-boss, no zod.
  */
 
 /** The job states the console lists, in tab order. They are pg-boss's own state names. */

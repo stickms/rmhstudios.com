@@ -1,5 +1,5 @@
 /**
- * s14-14 editing a game jam, through the real endpoint wrapper with Prisma, the audit write and the advisory lock
+ * s14-14 editing a game jam, through the real endpoint wrapper with the database, the audit write and the advisory lock
  * stood in for by fakes: admins only; each save audited inside the update's transaction with the changed field names
  * and never the secret theme; the theme not echoed; a phase that moved since the dialog opened refused; two saves
  * serialised by the jam's lock; the slug unchanged; `createJam` and the edit share one date rule.
@@ -66,7 +66,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const find = (where: { id?: string; slug?: string }) =>
     h.jams.find((j) => (where.id ? j.id === where.id : j.slug === where.slug)) ?? null;
@@ -108,7 +108,7 @@ vi.mock('@/lib/prisma.server', async () => {
       }
     },
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 type Handler = (a: { request: Request; params: Record<string, string> }) => Promise<Response>;

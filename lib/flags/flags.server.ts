@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { evaluateFlag, type FlagRecord, type FlagTargeting } from './evaluate';
 
 /**
@@ -28,7 +28,7 @@ let inflight: Promise<Map<string, CachedFlag>> | null = null;
 async function load(): Promise<Map<string, CachedFlag>> {
   const now = Date.now();
   if (cache && now - cache.at < TTL_MS) return cache.flags;
-  inflight ??= prisma.featureFlag
+  inflight ??= db.featureFlag
     .findMany({
       select: {
         key: true,

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- an in-memory stand-in for Prisma's loose where/data shapes */
+/* eslint-disable @typescript-eslint/no-explicit-any -- an in-memory stand-in for the query layer's loose where/data shapes */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY_MS, newCard, review } from './srs/schedule';
 
@@ -9,7 +9,7 @@ import { DAY_MS, newCard, review } from './srs/schedule';
  */
 
 type Row = Record<string, any>;
-const db = vi.hoisted(() => ({
+const client = vi.hoisted(() => ({
   cards: [] as Row[],
   profiles: [] as Row[],
   seq: 0,
@@ -17,19 +17,19 @@ const db = vi.hoisted(() => ({
   txs: 0,
 }));
 
-vi.mock('@/lib/prisma.server', () => {
-  const find = (userId: string, cardId: string) => db.cards.find((r) => r.userId === userId && r.cardId === cardId);
-  const prisma: any = {
+vi.mock('@/lib/db.server', () => {
+  const find = (userId: string, cardId: string) => client.cards.find((r) => r.userId === userId && r.cardId === cardId);
+  const db: any = {
     $transaction: async (fn: (tx: any) => unknown) => {
-      db.txs += 1;
-      return fn(prisma);
+      client.txs += 1;
+      return fn(db);
     },
     $queryRaw: async () => {
-      db.locks += 1;
+      client.locks += 1;
       return [];
     },
     musicLearnProfile: {
-      findUnique: async ({ where }: Row) => db.profiles.find((p) => p.userId === where.userId) ?? null,
+      findUnique: async ({ where }: Row) => client.profiles.find((p) => p.userId === where.userId) ?? null,
     },
     musicLearnCard: {
       createMany: async ({ data, skipDuplicates }: Row) => {
@@ -37,8 +37,8 @@ vi.mock('@/lib/prisma.server', () => {
         let count = 0;
         for (const d of data) {
           if (find(d.userId, d.cardId)) continue;
-          db.cards.push({
-            id: `c${++db.seq}`,
+          client.cards.push({
+            id: `c${++client.seq}`,
             stability: 0,
             difficulty: 5,
             reps: 0,
@@ -53,7 +53,7 @@ vi.mock('@/lib/prisma.server', () => {
         };
       },
       findMany: async ({ where, take, orderBy }: Row) => {
-        let rows = db.cards.filter(
+        let rows = client.cards.filter(
           (r) => r.userId === where.userId && (!where.cardId || where.cardId.in.includes(r.cardId)),
         );
         if (orderBy?.due) rows = [...rows].sort((a, b) => a.due.getTime() - b.due.getTime());
@@ -73,7 +73,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 
@@ -82,11 +82,11 @@ import { UnknownCardError, applyReviews, loadCards } from './cards.server';
 const NOW = Date.UTC(2026, 10, 9, 12);
 
 beforeEach(() => {
-  db.cards = [];
-  db.profiles = [];
-  db.seq = 0;
-  db.locks = 0;
-  db.txs = 0;
+  client.cards = [];
+  client.profiles = [];
+  client.seq = 0;
+  client.locks = 0;
+  client.txs = 0;
 });
 
 describe('applyReviews', () => {
@@ -107,8 +107,8 @@ describe('applyReviews', () => {
         NOW,
       ),
     ).rejects.toBeInstanceOf(UnknownCardError);
-    expect(db.cards).toEqual([]);
-    expect(db.txs).toBe(0);
+    expect(client.cards).toEqual([]);
+    expect(client.txs).toBe(0);
   });
 
   it("starts a card's first review from newCard, in one locked transaction", async () => {
@@ -134,10 +134,10 @@ describe('applyReviews', () => {
         lapses: 0,
       },
     ]);
-    expect(db.cards).toHaveLength(1);
-    expect(db.cards[0].userId).toBe('u1');
-    expect(db.txs).toBe(1);
-    expect(db.locks).toBe(1);
+    expect(client.cards).toHaveLength(1);
+    expect(client.cards[0].userId).toBe('u1');
+    expect(client.txs).toBe(1);
+    expect(client.locks).toBe(1);
   });
 
   it('applies the same card twice in one batch in order', async () => {
@@ -160,7 +160,7 @@ describe('applyReviews', () => {
     expect(rows[0].reps).toBe(2);
     expect(rows[0].stability).toBe(want.stability);
     expect(rows[0].due).toBe(new Date(want.due).toISOString());
-    expect(db.cards).toHaveLength(1);
+    expect(client.cards).toHaveLength(1);
   });
 
   it('continues from the stored state, using only the clock it is given', async () => {
@@ -227,9 +227,9 @@ describe('applyReviews', () => {
       lapses: 0,
       lastReviewAt: new Date(NOW - 20 * DAY_MS),
     };
-    db.cards.push({ id: 'c0', ...stored });
-    db.cards.push({ id: 'c1', ...stored, userId: 'u2' });
-    db.profiles.push({ userId: 'u1', retention: 0.95 });
+    client.cards.push({ id: 'c0', ...stored });
+    client.cards.push({ id: 'c1', ...stored, userId: 'u2' });
+    client.profiles.push({ userId: 'u1', retention: 0.95 });
     const [mine] = await applyReviews('u1', [{ cardId: 'treble:64', grade: 'good' }], NOW);
     const [theirs] = await applyReviews('u2', [{ cardId: 'treble:64', grade: 'good' }], NOW);
     expect(Date.parse(mine!.due)).toBeLessThan(Date.parse(theirs!.due));
@@ -251,7 +251,7 @@ describe('applyReviews', () => {
         Number.NaN,
       ),
     ).rejects.toBeInstanceOf(RangeError);
-    expect(db.cards).toEqual([]);
+    expect(client.cards).toEqual([]);
   });
 });
 

@@ -5,7 +5,7 @@
  */
 import { planAliasMapping } from '../engine/alias-rules';
 import type { AliasMissDto, SchoolOptionDto } from '@features/medschools/medschools.contract';
-import type { MedPrisma } from '../scrape/types';
+import type { MedDb } from '../scrape/types';
 
 export type MapAliasMissResult =
   | {
@@ -19,11 +19,11 @@ export type MapAliasMissResult =
       message: string;
     };
 
-export async function listAliasMisses(prisma: MedPrisma): Promise<{
+export async function listAliasMisses(db: MedDb): Promise<{
   misses: AliasMissDto[];
   schools: SchoolOptionDto[];
 }> {
-  const rows = await prisma.medSchoolAliasMiss.findMany({
+  const rows = await db.medSchoolAliasMiss.findMany({
     where: {
       resolvedSchoolId: null,
       ignored: false,
@@ -43,7 +43,7 @@ export async function listAliasMisses(prisma: MedPrisma): Promise<{
       firstSeenAt: r.firstSeenAt.toISOString(),
       lastSeenAt: r.lastSeenAt.toISOString(),
     }));
-  const schoolRows = await prisma.medSchool.findMany({
+  const schoolRows = await db.medSchool.findMany({
     where: {
       active: true,
     },
@@ -89,7 +89,7 @@ function isSerializationFailure(err: unknown): boolean {
 }
 
 async function mapInTransaction(
-  tx: MedPrisma,
+  tx: MedDb,
   input: {
     missId: string;
     schoolId: string;
@@ -195,7 +195,7 @@ async function mapInTransaction(
  * KEY_MAPPED_ELSEWHERE from the fresh read.
  */
 export async function mapAliasMiss(
-  prisma: MedPrisma,
+  db: MedDb,
   input: {
     missId: string;
     schoolId: string;
@@ -203,7 +203,7 @@ export async function mapAliasMiss(
 ): Promise<MapAliasMissResult> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await prisma.$transaction((tx) => mapInTransaction(tx, input), {
+      return await db.$transaction((tx) => mapInTransaction(tx, input), {
         isolationLevel: 'Serializable',
       });
     } catch (err) {
@@ -229,7 +229,7 @@ export async function mapAliasMiss(
 }
 
 export async function ignoreAliasMiss(
-  prisma: MedPrisma,
+  db: MedDb,
   missId: string,
 ): Promise<
   | {
@@ -242,7 +242,7 @@ export async function ignoreAliasMiss(
       message: string;
     }
 > {
-  const miss = await prisma.medSchoolAliasMiss.findFirst({
+  const miss = await db.medSchoolAliasMiss.findFirst({
     where: {
       id: missId,
     },
@@ -254,7 +254,7 @@ export async function ignoreAliasMiss(
       code: 'MISS_NOT_FOUND',
       message: 'alias miss not found',
     };
-  await prisma.medSchoolAliasMiss.update({
+  await db.medSchoolAliasMiss.update({
     where: {
       id: miss.id,
     },

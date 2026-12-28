@@ -1,7 +1,7 @@
 /**
  * Pin up to three posts (sprint 05 #19): three fit and a fourth is refused with nothing unpinned, an unpinned, deleted,
  * moderated or expired pin frees its slot, moving trades places with the neighbour, only the author can pin or move,
- * every change takes the member's lock before it counts, and every removal path clears the pin. Prisma is an in-memory
+ * every change takes the member's lock before it counts, and every removal path clears the pin. The database is an in-memory
  * fake; nothing here touches a database.
  */
 import { readFileSync } from 'node:fs';
@@ -40,7 +40,7 @@ vi.mock('@/lib/auth', () => ({
 vi.mock('@/lib/rate-limit.server', () => ({
   withRateLimitAsync: async () => null,
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const rows = () => h.posts as unknown as PostRow[];
   const rMHark = {
     findUnique: vi.fn(
@@ -77,17 +77,17 @@ vi.mock('@/lib/prisma.server', () => {
       },
     ),
   };
-  const prisma = {
+  const db = {
     rMHark,
     $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
       h.log.push(`lock:${strings.join('?')}:${String(values[0])}`);
       return 1;
     }),
-    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
   };
   return {
-    prisma,
-    default: prisma,
+    db,
+    default: db,
   };
 });
 

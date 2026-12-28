@@ -11,7 +11,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { withRateLimit } from '@/lib/rate-limit';
 import { notifyAdminsOfReview } from '@/lib/admin-review.server';
 import { notice } from '@/lib/notifications/notice-keys';
@@ -41,7 +41,7 @@ export const route = apiRoute('/api/account/strikes/$id/appeal', {
       );
     }
 
-    const strike = await prisma.userStrike.findFirst({
+    const strike = await db.userStrike.findFirst({
       where: { id: params.id, userId: session.user.id },
       select: { id: true, createdAt: true, appealStatus: true },
     });
@@ -61,7 +61,7 @@ export const route = apiRoute('/api/account/strikes/$id/appeal', {
 
     // Conditional update = the atomic guard. If a concurrent request got
     // here first, appealStatus is no longer NONE and this matches 0 rows.
-    const { count } = await prisma.userStrike.updateMany({
+    const { count } = await db.userStrike.updateMany({
       where: { id: params.id, userId: session.user.id, appealStatus: 'NONE' },
       data: {
         appealStatus: 'PENDING',

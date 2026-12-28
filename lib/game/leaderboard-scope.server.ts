@@ -26,8 +26,8 @@
  * `null` audience means unrestricted — not "empty".
  */
 
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { getFollowingIds } from '@/lib/social/follow-graph.server';
 import { getRole } from '@/lib/communities/access.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -62,8 +62,8 @@ export interface ScopeOptions {
 export type ScopeFilterResult =
   | {
       supported: true;
-      /** Where-fragment for `prisma.gameStat` reads (empty object = unrestricted). */
-      where: Prisma.GameStatWhereInput;
+      /** Where-fragment for `db.gameStat` reads (empty object = unrestricted). */
+      where: Db.Where<'gameStat'>;
       /** Resolved user ids, or `null` for "everyone". */
       audience: string[] | null;
     }
@@ -121,7 +121,7 @@ export async function scopeFilter(
       // Same shape as `getActiveFriends` in `lib/presence.server.ts`: ask for
       // the back-edges of the follow list rather than loading both directions
       // and intersecting in memory. Indexed on `(followerId, followingId)`.
-      const backEdges = await prisma.follow.findMany({
+      const backEdges = await db.follow.findMany({
         where: { followerId: { in: following }, followingId: viewerId },
         select: { followerId: true },
         take: AUDIENCE_CAP,
@@ -164,7 +164,7 @@ export async function scopeFilter(
         };
       }
 
-      const members = await prisma.communityMember.findMany({
+      const members = await db.communityMember.findMany({
         where: { communityId },
         select: { userId: true },
         // Oldest members first, so the sample stays stable between requests
@@ -198,7 +198,7 @@ export async function scopeFilter(
 }
 
 export type WindowFilterResult =
-  | { supported: true; where: Prisma.GameStatWhereInput }
+  | { supported: true; where: Db.Where<'gameStat'> }
   | { supported: false; status: 400; reason: string };
 
 /**

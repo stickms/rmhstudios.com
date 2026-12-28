@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * The signed-in player's GlobeSet versus record.
@@ -25,7 +25,7 @@ export const route = apiRoute('/api/globeset/record', {
     async ({ userId }) => {
       if (!userId) return Response.json({ record: null });
 
-      const row = await prisma.globeSetPlayer.findUnique({
+      const row = await db.globeSetPlayer.findUnique({
         where: { userId },
         select: { racesPlayed: true, racesWon: true, bestRaceMs: true, setsFound: true },
       });

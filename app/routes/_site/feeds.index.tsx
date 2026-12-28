@@ -7,7 +7,7 @@ import { FEEDS_TABS, type FeedsTab } from '@/components/discovery/feeds-tabs';
 
 export const Route = createFileRoute('/_site/feeds/')({
   head: () => ({
-    meta: [{ title: 'Feeds | RMH Studios' }, { name: 'robots', content: 'noindex, follow' }],
+    meta: [{ title: 'Feeds | RMH Studios' }, { name: 'description', content: 'Feeds that gather posts by the people, tags and words you choose. Make one or follow someone else\'s.' }, { name: 'robots', content: 'noindex, follow' }],
   }),
   validateSearch: (search: Record<string, unknown>): { tab?: FeedsTab } =>
     FEEDS_TABS.includes(search.tab as FeedsTab) && search.tab !== 'feeds'

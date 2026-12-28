@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { schoolUrl } from './adapters/cycletrack';
 import { runCycletrack } from './run-cycletrack';
-import { assertNoLeak, CYCLETRACK_NEEDLES, createFakeHost, createFakePrisma, loadFixture } from './test-support';
+import { assertNoLeak, CYCLETRACK_NEEDLES, createFakeHost, createFakeDb, loadFixture } from './test-support';
 
 const NEEDLES = CYCLETRACK_NEEDLES;
 const CREATED_KEYS = ['contributors', 'count', 'cycleYear', 'date', 'eventType', 'program', 'schoolId', 'source'];
@@ -62,7 +62,7 @@ describe('anonymization boundary', () => {
   });
 
   it('no person data or page markup reaches any write, for every fixture', async () => {
-    const { prisma, writes, tables } = createFakePrisma();
+    const { db, writes, tables } = createFakeDb();
     const routes: Record<string, string | null> = {
       '/explorer/first': hostile(loadFixture('first.html')),
     };
@@ -84,7 +84,7 @@ describe('anonymization boundary', () => {
     const { host } = createFakeHost(routes);
     const r = await runCycletrack(
       {
-        prisma,
+        db,
         host,
         shouldStop: () => false,
         log,

@@ -12,15 +12,15 @@
  * The storage bound is the per-member cap on cards carrying a picture they uploaded, taken under a lock.
  */
 import { refusalBody, refusalBeside } from '@/lib/errors/codes';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { ingest, IngestError, POLICIES } from '@/lib/media/ingest.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { deleteObject, getObjectRange } from '@/lib/storage/s3.server';
 import { MAX_CARD_IMAGES, fromColumns, isAnimatedWebp, type CardImageColumns } from '@/lib/study/card-images';
 import { studiedDeckWhere } from '@/lib/study/deck-access.server';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 export type UploadResult =
   | { ok: true; url: string; width: number; height: number }
@@ -49,7 +49,7 @@ export type AttachFailure = {
 
 const HAS_PICTURE = {
   OR: [{ frontImageUrl: { not: null } }, { backImageUrl: { not: null } }],
-} satisfies Prisma.FlashcardWhereInput;
+} satisfies Db.Where<'flashcard'>;
 
 /**
  * Authored cards (not copies) that carry a picture, in the decks the member owns or edits: the number the cap bounds.
@@ -177,7 +177,7 @@ export async function deleteCardImageObjects(keys: readonly string[]): Promise<v
 
 /** The member's authored cards that carry a picture, for the account export. */
 export async function exportCardImages(userId: string) {
-  const rows = await prisma.flashcard.findMany({
+  const rows = await db.flashcard.findMany({
     where: { sourceId: null, deck: { userId }, ...HAS_PICTURE },
     orderBy: [{ deckId: 'asc' }, { position: 'asc' }],
     select: {
@@ -210,7 +210,7 @@ export async function exportCardImages(userId: string) {
  * `invalid_media` for both, so the API is no oracle for other members' uploads).
  */
 export async function resolveMediaUrls(userId: string, ids: readonly string[]): Promise<Map<string, string>> {
-  const rows = await prisma.media.findMany({
+  const rows = await db.media.findMany({
     where: { userId, id: { in: [...new Set(ids)] }, postId: null },
     select: { id: true, url: true },
   });

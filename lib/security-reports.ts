@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { auth } from '@/lib/auth';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { hashIp } from '@/lib/hash-ip.server';
@@ -19,7 +19,7 @@ import {
  *    admin review page.
  *
  * These are `createServerFn`s (not file routes), so the client gets typed RPC
- * stubs and no server code — prisma/auth stay on the server.
+ * stubs and no server code — db/auth stay on the server.
  */
 
 export interface SecurityReportDTO {
@@ -146,7 +146,7 @@ export const submitSecurityReport = createServerFn({
       const ipHash = ip ? hashIp(ip) : null;
 
       try {
-        await prisma.securityReport.create({
+        await db.securityReport.create({
           data: {
             title: input.title,
             category: input.category,
@@ -189,14 +189,14 @@ export const listSecurityReports = createServerFn({
       : {};
 
     const [items, groups] = await Promise.all([
-      prisma.securityReport.findMany({
+      db.securityReport.findMany({
         where,
         orderBy: {
           createdAt: 'desc',
         },
         take: 300,
       }),
-      prisma.securityReport.groupBy({
+      db.securityReport.groupBy({
         by: ['status'],
         _count: true,
         orderBy: {
@@ -244,7 +244,7 @@ export const updateSecurityReport = createServerFn({
         };
 
       if (body.delete) {
-        await prisma.securityReport
+        await db.securityReport
           .delete({
             where: {
               id: body.id,
@@ -280,7 +280,7 @@ export const updateSecurityReport = createServerFn({
       // The admin panel's status control is a free select (any → any is the
       // workflow), so there is no expected state to compare against; but a row
       // deleted by another admin in the meantime is a refusal, not a 500.
-      const updated = await prisma.securityReport
+      const updated = await db.securityReport
         .update({
           where: {
             id: body.id,

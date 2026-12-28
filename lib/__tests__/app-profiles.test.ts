@@ -43,8 +43,8 @@ const { db } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 
 import { appProfile, appProfiles, appProfileIds, type AppProfileCard } from '@/lib/profile/app-profiles.server';

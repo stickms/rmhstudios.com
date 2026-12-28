@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { UmbrellaPage } from '@/components/rmh-pmc/UmbrellaPage';
 import { isUmbrellaId } from '@/lib/rmh-pmc/umbrellas';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 // The head reads its English names and summaries from here, not from
 // components/rmh-pmc/capabilities.ts: what a route touches outside its component
@@ -35,7 +35,6 @@ export const Route = createFileRoute('/rmh-pmc/capabilities/$id')({
         title: `${NAMES[params.id]} — RMH PMC`,
         description: SUMMARIES[params.id],
         path,
-        image: ogCardPath('section', 'rmh-pmc'),
       }),
       links: [buildCanonical(path)],
     };

@@ -11,7 +11,7 @@
 
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ERROR_CODES, refusalBody } from '@/lib/errors/codes';
 import { getChartRevisionApi } from '@features/slice-it/engine/charts.contract';
 import type { ChartRevisionDetailDto } from '@features/slice-it/engine/editor/api-schemas';
@@ -21,7 +21,7 @@ const REVISION_ID = /^[0-9]{1,18}$/;
 
 export const route = apiRoute('/api/slice-it/charts/$id/revisions/$revisionId', {
   GET: implement(getChartRevisionApi, { rateLimit: 'read' }, async ({ userId, params }) => {
-    const chart = await prisma.chart.findUnique({
+    const chart = await db.chart.findUnique({
       where: { id: params.id },
       select: { id: true, authorId: true },
     });
@@ -35,7 +35,7 @@ export const route = apiRoute('/api/slice-it/charts/$id/revisions/$revisionId', 
     if (!REVISION_ID.test(params.revisionId)) return gone();
 
     // `chartId` in the where: a revision of another chart under this chart's path is not found.
-    const revision = await prisma.chartRevision.findFirst({
+    const revision = await db.chartRevision.findFirst({
       where: { id: BigInt(params.revisionId), chartId: chart.id },
       select: { id: true, kind: true, label: true, createdAt: true, notes: true },
     });

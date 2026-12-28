@@ -15,7 +15,7 @@ vi.mock('@/lib/perf/process-metrics', () => ({ recordError: m.recordError, recor
 vi.mock('../qa/budget.server', () => ({
   admitQuestion: async () => ({ tier: 'free', remainingToday: 24, dailyCap: 25, release: m.release, refund: m.refund }),
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('./directory.server', () => ({ importDirectory: async () => ({ dir: [], aliases: new Map() }) }));
 
 import { jsonFromModelText } from '@/lib/ai/provider.server';
@@ -31,7 +31,9 @@ beforeEach(() => {
   m.runTask.mockReset();
   m.recordError.mockReset();
   m.refund.mockClear();
-  spies = (['log', 'warn', 'error', 'info', 'debug'] as const).map((k) => vi.spyOn(console, k).mockImplementation(() => undefined));
+  spies = (['log', 'warn', 'error', 'info', 'debug'] as const).map((k) =>
+    vi.spyOn(console, k).mockImplementation(() => undefined),
+  );
 });
 afterEach(() => vi.restoreAllMocks());
 

@@ -7,8 +7,8 @@ const h = vi.hoisted(() => ({
   emit: vi.fn(async () => {}),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     readingShelfEntry: {
       findUnique: async () => h.existing,
       upsert: async ({ create }: { create: Record<string, unknown> }) => {

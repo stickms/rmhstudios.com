@@ -27,7 +27,7 @@ import { ingestSchoolPage } from './ingest-page';
 import type { RunSummary } from './run-cycletrack';
 import { brief, pickWalkTargets } from './run-support';
 import { SOURCES } from './sources';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export type BackfillStage = 'cycletrack' | 'done';
 export interface BackfillCursor {
@@ -38,7 +38,7 @@ export interface BackfillCursor {
 }
 
 export interface BackfillDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   cycletrack: PoliteHost;
   shouldStop(): boolean;
   log: Logger;
@@ -75,8 +75,8 @@ const readStats = (stats: unknown) => {
 };
 
 /** True when no backfill has run to completion; hourly counts never mask an interrupted backfill (R3). */
-export async function needsBackfill(prisma: MedPrisma): Promise<boolean> {
-  const latest = await prisma.medSourceRun.findFirst({
+export async function needsBackfill(db: MedDb): Promise<boolean> {
+  const latest = await db.medSourceRun.findFirst({
     where: {
       source: 'CYCLETRACK',
       job: JOB,
@@ -98,7 +98,7 @@ export async function runBackfill(
     cursor: BackfillCursor;
   }
 > {
-  const { prisma, log } = deps;
+  const { db, log } = deps;
   const now = deps.now ?? (() => new Date());
   const t0 = now().getTime();
   const summary: RunSummary & {
@@ -128,7 +128,7 @@ export async function runBackfill(
   let runId: string;
   let resumed = readStats(null);
   try {
-    const prev = await prisma.medSourceRun.findFirst({
+    const prev = await db.medSourceRun.findFirst({
       where: {
         source: 'CYCLETRACK',
         job: JOB,
@@ -141,7 +141,7 @@ export async function runBackfill(
       resumed = readStats(prev.stats);
       if (prev.status === 'RUNNING') {
         // The queue is exclusive, so a RUNNING row at start is a crashed predecessor.
-        await prisma.medSourceRun.update({
+        await db.medSourceRun.update({
           where: {
             id: prev.id,
           },
@@ -155,7 +155,7 @@ export async function runBackfill(
       }
     }
     runId = (
-      await prisma.medSourceRun.create({
+      await db.medSourceRun.create({
         data: {
           source: 'CYCLETRACK',
           job: JOB,
@@ -217,7 +217,7 @@ export async function runBackfill(
   });
   const persist = async (data: Record<string, unknown>) => {
     try {
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: {
           id: runId,
         },
@@ -245,14 +245,14 @@ export async function runBackfill(
       return finish();
     }
 
-    const aliases = await prisma.medSchoolAlias.findMany({
+    const aliases = await db.medSchoolAlias.findMany({
       where: {
         source: 'CYCLETRACK',
       },
     });
     const activeIds = new Set(
       (
-        await prisma.medSchool.findMany({
+        await db.medSchool.findMany({
           where: {
             active: true,
           },
@@ -324,7 +324,7 @@ export async function runBackfill(
           tables: [...page.tables, ...added],
           counts: [...page.counts, ...added.flatMap((t) => t.counts)],
         };
-        const r = await ingestSchoolPage(prisma, schoolId, merged);
+        const r = await ingestSchoolPage(db, schoolId, merged);
         summary.created += r.created;
         summary.updated += r.updated;
         summary.deleted += r.deleted;

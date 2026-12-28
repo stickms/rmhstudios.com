@@ -16,8 +16,8 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: async () => h.session } } }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('@/lib/storage/s3.server', () => ({ listObjects: async () => [] }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chart: { findUnique: async () => h.chart },
     sliceNoteStat: {
       findMany: async (args: { where: unknown }) => {

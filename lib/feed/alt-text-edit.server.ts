@@ -10,8 +10,8 @@
  * newest first. SQL narrows to posts with images, keyset pages of 100; the JS `missingAltIndexes` decides which of
  * them qualify, so one definition of "missing" is shared with the composer.
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { normalizeGifAlt } from '@/lib/feed/gif-alt';
 import { getCommunitySettings } from '@/lib/communities/settings.server';
 import { ALT_REQUIRED_MESSAGE, clearsDescription, communityGifAltMissing } from '@/lib/communities/alt-required';
@@ -62,7 +62,7 @@ export async function updatePostAlts(args: {
   /** The GIF's description (sprint 06 #15): undefined leaves it, null or blank clears it. */
   gifAlt?: string | null | undefined;
 }): Promise<UpdatePostAltsResult> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: {
       id: args.postId,
     },
@@ -115,7 +115,7 @@ export async function updatePostAlts(args: {
       return fail(400, ALT_REQUIRED_MESSAGE);
   }
   // The compare-and-set keeps a delete that lands between the read and the write from being undone by it.
-  const written = await prisma.rMHark.updateMany({
+  const written = await db.rMHark.updateMany({
     where: {
       id: post.id,
       userId: args.userId,
@@ -157,11 +157,11 @@ export async function updatePostAlts(args: {
  * `missingAltIndexes`, written for Postgres: an alt that is absent (a short array reads NULL) or blank is missing.
  */
 async function countMissing(userId: string): Promise<number> {
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       n: number;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT count(*)::int AS n FROM (
       SELECT 1 FROM "rmheet"
       WHERE "userId" = ${userId}
@@ -187,7 +187,7 @@ export async function listPostsMissingAlts(userId: string, after?: string | unde
   let more = false;
 
   for (let batch = 0; batch < MISSING_ALT_MAX_BATCHES && rows.length < MISSING_ALT_PAGE_SIZE; batch++) {
-    const candidates = await prisma.rMHark.findMany({
+    const candidates = await db.rMHark.findMany({
       where: {
         userId,
         deletedAt: null,

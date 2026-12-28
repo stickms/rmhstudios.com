@@ -11,7 +11,7 @@
 
 import { refusalBody } from '@/lib/errors/codes';
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transferCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import { createNotification } from '@/lib/notifications.server';
 import { grantAchievement } from '@/lib/achievements/engine.server';
@@ -29,14 +29,14 @@ async function resolveRecipient(
 ): Promise<{ id: string; handle: string | null } | { error: string }> {
   if (access.kind === 'dm') {
     if (access.isSelf || !access.otherId) return { ...refusalBody('TIP_SELF') };
-    const u = await prisma.user.findUnique({
+    const u = await db.user.findUnique({
       where: { id: access.otherId },
       select: { id: true, handle: true },
     });
     return u ?? { ...refusalBody('TIP_RECIPIENT_NOT_FOUND') };
   }
   if (!handle) return { error: 'Say who to tip: /tip 50 @name' };
-  const member = await prisma.chatMember.findFirst({
+  const member = await db.chatMember.findFirst({
     where: {
       chatId: access.id,
       user: {
@@ -103,7 +103,7 @@ export async function sendChatTip(
     fromId: access.viewerId,
     toId: recipient.id,
   });
-  const profile = await prisma.userProfile.findUnique({
+  const profile = await db.userProfile.findUnique({
     where: { userId: access.viewerId },
     select: { coins: true },
   });

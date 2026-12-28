@@ -18,7 +18,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { deleteObject } from '@/lib/storage/s3.server';
 import { scheduleDeletion, DELETION_GRACE_DAYS } from '@/lib/account/deletion.server';
 import { markBillingPending, pauseForDeletion, restoreAfterCancel } from '@/lib/account/deletion-hold.server';
@@ -43,7 +43,7 @@ export const route = apiRoute('/api/account/delete', {
     },
     async ({ session, body }) => {
       const userId = session.user.id;
-      const user = await prisma.user.findUnique({
+      const user = await db.user.findUnique({
         where: { id: userId },
         select: { handle: true, username: true, email: true },
       });
@@ -67,7 +67,7 @@ export const route = apiRoute('/api/account/delete', {
       // Resume files are private objects rather than public media. Remove
       // every object before dropping its database ownership record so a
       // transient storage failure can be retried safely.
-      const resumeObjects = await prisma.ladderResumeVersion.findMany({
+      const resumeObjects = await db.ladderResumeVersion.findMany({
         where: { userId },
         select: { storageKey: true },
       });
@@ -76,7 +76,7 @@ export const route = apiRoute('/api/account/delete', {
       // The pronunciation clip is a recording of the member's voice in object
       // storage. Storage I/O stays out of `anonymizeAccount`, so, as with the
       // resume files, the object goes here and the key is nulled once it is gone.
-      const plus = await prisma.profilePlus.findUnique({
+      const plus = await db.profilePlus.findUnique({
         where: { userId },
         select: { pronunciationKey: true },
       });
@@ -92,7 +92,7 @@ export const route = apiRoute('/api/account/delete', {
           },
         );
         if (removed) {
-          await prisma.profilePlus.updateMany({
+          await db.profilePlus.updateMany({
             where: { userId },
             data: { pronunciationKey: null, pronunciationMs: null },
           });

@@ -1,7 +1,7 @@
 /**
  * RMHTube subtitles — persistence and authorisation (server-only).
  *
- * Written against a Prisma client passed in, so the hub (its own client) and the site (`prisma.server`) share one
+ * Written against a database client passed in, so the hub (its own client) and the site (`db.server`) share one
  * implementation. Relative imports only: the hub bundles this file.
  *
  * Who may do what:
@@ -11,7 +11,7 @@
  *    that room, while the room is open. Everyone else, and every miss, gets the same `null`.
  */
 
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '../db/advisory-lock.server';
 import {
   SUBTITLE_LIMITS,
@@ -23,14 +23,14 @@ import {
   type SubtitleRefusal,
 } from './subtitles';
 
-export type SubtitleDb = Pick<PrismaClient, '$transaction' | 'rmhTubeRoom' | 'rmhTubeRoomMember' | 'rmhTubeSubtitle'>;
+export type SubtitleDb = Pick<Db.Database, '$transaction' | 'rmhTubeRoom' | 'rmhTubeRoomMember' | 'rmhTubeSubtitle'>;
 
 export type SubtitleFailure = SubtitleRefusal | 'not_found' | 'forbidden' | 'live' | 'limit' | 'label_taken';
 
 export type AddResult = { ok: true; subtitle: SubtitleLabel } | { ok: false; reason: SubtitleFailure };
 export type RemoveResult = { ok: true; queueItemId: string } | { ok: false; reason: SubtitleFailure };
 
-type Reader = Pick<PrismaClient, 'rmhTubeRoom' | 'rmhTubeRoomMember'>;
+type Reader = Pick<Db.Database, 'rmhTubeRoom' | 'rmhTubeRoomMember'>;
 
 /** In the room now: the host, or a member row that has not left. A closed room admits nobody. */
 export async function isRoomParticipant(db: Reader, roomId: string, userId: string): Promise<boolean> {
@@ -94,7 +94,7 @@ export async function addSubtitle(db: SubtitleDb, input: AddInput): Promise<AddR
         addedById: input.userId,
         label,
         lang,
-        cues: checked.cues as unknown as Prisma.InputJsonValue,
+        cues: checked.cues as unknown as Db.InputJsonValue,
         cueCount: checked.cues.length,
       },
       select: { id: true, label: true, lang: true, cueCount: true },
@@ -120,7 +120,7 @@ export async function removeSubtitle(
 }
 
 /** The labels of an item's tracks, oldest first. */
-export async function listSubtitleLabels(db: Pick<PrismaClient, 'rmhTubeSubtitle'>, itemIds: string[]) {
+export async function listSubtitleLabels(db: Pick<Db.Database, 'rmhTubeSubtitle'>, itemIds: string[]) {
   if (itemIds.length === 0) return new Map<string, SubtitleLabel[]>();
   const rows = await db.rmhTubeSubtitle.findMany({
     where: { queueItemId: { in: itemIds } },
@@ -141,7 +141,7 @@ export async function listSubtitleLabels(db: Pick<PrismaClient, 'rmhTubeSubtitle
  * a closed room, a missing room, item or subtitle, an item from another room) is the same `null`.
  */
 export async function readSubtitleCues(
-  db: Pick<PrismaClient, 'rmhTubeRoom' | 'rmhTubeRoomMember' | 'rmhTubeSubtitle'>,
+  db: Pick<Db.Database, 'rmhTubeRoom' | 'rmhTubeRoomMember' | 'rmhTubeSubtitle'>,
   input: { roomId: string; itemId: string; subtitleId: string; userId: string },
 ): Promise<{ id: string; label: string; lang: string | null; cues: SubtitleCue[] } | null> {
   if (!(await isRoomParticipant(db, input.roomId, input.userId))) return null;

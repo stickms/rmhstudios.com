@@ -1,7 +1,7 @@
 /**
  * s15-18 (S13-15): a trip cancelled after a driver accepted it can be reported from the panel. The ride sync carries
  * `cancelledAt`, and the panel's window runs from `completedAt ?? cancelledAt`, only for a trip with a matched driver
- * (the report route's own rule, `reportAuthorOf`). Prisma is faked through the schema checker.
+ * (the report route's own rule, `reportAuthorOf`). The database is faked through the schema checker.
  */
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,8 +14,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: h.getSession } } }));
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({ ride: { findUnique: h.findUnique } }),
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({ ride: { findUnique: h.findUnique } }),
 }));
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: vi.fn(async () => []) }));
 vi.mock('@tanstack/react-router', () => ({

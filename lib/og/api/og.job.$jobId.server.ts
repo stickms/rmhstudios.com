@@ -1,12 +1,12 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
-import { prisma } from '@/lib/prisma.server';
-import { getJobDetail, type QueriesPrisma } from '@/lib/rmhladder/server/queries';
+import { db } from '@/lib/db.server';
+import { getJobDetail, type QueriesDb } from '@/lib/rmhladder/server/queries';
 import { catalogJobWhere } from '@/lib/rmhladder/own-jobs';
 import { renderPageCard } from '@/lib/og/page-card.server';
 
-const queriesPrisma = prisma as unknown as QueriesPrisma;
+const queriesDb = db as unknown as QueriesDb;
 
 /** "Remote", "New York, NY", "London" — whatever the row actually knows. */
 function placeLabel(job: Record<string, unknown>): string {
@@ -45,7 +45,7 @@ function payLabel(job: Record<string, unknown>): string | null {
 export const route = apiRoute('/api/og/job/$jobId', {
   GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     // The card is unauthenticated: a member's own job is a 404 whoever asks (`catalogJobWhere`), as is a missing one.
-    const job = (await getJobDetail(queriesPrisma, null, params.jobId, {
+    const job = (await getJobDetail(queriesDb, null, params.jobId, {
       where: catalogJobWhere(),
     })) as Record<string, unknown> | null;
     if (!job || job.ownerId) return new Response('Not found', { status: 404 });

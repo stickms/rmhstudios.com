@@ -13,7 +13,7 @@
  * panel all be written once.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect, type ResolvedUser } from '@/lib/user-display';
 import { DIFFICULTIES, type Difficulty } from './constants';
 
@@ -50,7 +50,7 @@ export async function chartsForSong(
   songId: string,
   viewerId: string | null,
 ): Promise<ChartSummary[]> {
-  const rows = await prisma.chart.findMany({
+  const rows = await db.chart.findMany({
     where: {
       songId,
       OR: [

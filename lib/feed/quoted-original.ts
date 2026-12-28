@@ -26,7 +26,7 @@ import type { FeedItem } from '@/lib/feed-types';
 import { redactCounts } from '@/lib/feed/quiet-counts';
 import { postCardShowsContent, type PostCardSubject } from '@/lib/og/post-visibility';
 
-/** What the rule reads from the quoted post (a Prisma row satisfies it). */
+/** What the rule reads from the quoted post (a database row satisfies it). */
 export interface QuotedOriginalSubject extends PostCardSubject {
   userId: string;
   communityId?: string | null;
@@ -53,7 +53,7 @@ export function quotedOriginalVisibleTo(
   return postCardShowsContent(original);
 }
 
-/** The columns a quote card draws from the original (a Prisma row satisfies it). */
+/** The columns a quote card draws from the original (a database row satisfies it). */
 export interface QuotedOriginalRow extends QuotedOriginalSubject {
   id: string;
   createdAt: Date;

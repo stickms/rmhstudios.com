@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const runTask = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/ai/provider.server', async () => {
-  const actual = await vi.importActual<typeof import('@/lib/ai/provider.server')>('@/lib/ai/provider.server').catch(
-    () => null,
-  );
+  const actual = await vi
+    .importActual<typeof import('@/lib/ai/provider.server')>('@/lib/ai/provider.server')
+    .catch(() => null);
   return { runTask, jsonFromModelText: actual?.jsonFromModelText ?? ((s: string) => JSON.parse(s)) };
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 
 import { aiRunner } from './runner.server';
 

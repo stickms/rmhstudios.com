@@ -49,10 +49,10 @@ vi.mock('../net/client', () => ({
   reportScore: () => {},
   reportFinish: () => {},
 }));
-// `verify.server.ts` reaches for Prisma at module scope. Only its pure half is
+// `verify.server.ts` reaches for the database at module scope. Only its pure half is
 // under test here; the database half is one query and is not what can be wrong.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import { GameEngine } from '../engine';

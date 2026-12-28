@@ -35,7 +35,7 @@ vi.mock('@/lib/moderation.server', () => ({
   getBlockedAuthorIds: vi.fn(async () => h.hidden),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const all = () => h.rows as Row[];
   type Cursor = { createdAt: Date | { lt: Date }; id?: { lt: string } };
@@ -93,7 +93,7 @@ vi.mock('@/lib/prisma.server', async () => {
     },
     $transaction: async (fn: (tx: unknown) => unknown) => fn(client),
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 import { deleteComment, exportPredictionComments, listComments } from '@/lib/forecasting/forecasting.server';

@@ -3,8 +3,8 @@
  *
  * Players are given a root word each round and must submit as many
  * valid rhyming words as possible within the time limit. Submissions
- * are validated server-side using the `rhyming-part` package, which
- * checks phonetic rhyme matching via the CMU Pronouncing Dictionary.
+ * are validated server-side by sound, against a word list made from the
+ * CMU Pronouncing Dictionary.
  *
  * Scoring rewards rarity (how few players found the same word),
  * multi-syllable rhymes (2× multiplier), and speed (first player to
@@ -334,7 +334,7 @@ export class RhymeTimeMinigame extends BaseMinigame {
       return;
     }
 
-    // Validate the rhyme server-side using rhyming-part
+    // Validate the rhyme server-side
     const rootWord = this.state.rootWord!;
     const isValid = this.validateRhyme(word, rootWord);
     const multiSyllable = isValid ? isMultiSyllableRhyme(word, rootWord.syllableCount) : false;

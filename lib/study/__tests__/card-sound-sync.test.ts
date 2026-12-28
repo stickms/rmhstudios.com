@@ -9,7 +9,7 @@ import { join, relative } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newFakeDb, type FakeDb } from './fake-study-db';
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   decks: [] as unknown[],
   cards: [] as unknown[],
   reviews: [] as unknown[],
@@ -34,10 +34,10 @@ vi.mock('@/lib/storage/s3.server', () => ({
   getObject: async () => null,
   getObjectRange: async () => null,
 }));
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const prisma = makeStudyPrisma(db);
-  return { prisma: { ...prisma, $queryRaw: vi.fn(async () => [] as unknown[]) } };
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const db = makeStudyDb(tx);
+  return { db: { ...db, $queryRaw: vi.fn(async () => [] as unknown[]) } };
 });
 
 const { addCard, updateCard } = await import('@/lib/study/deck-editor.server');
@@ -60,7 +60,7 @@ const media = (userId: string, id: string) => ({
   bytes: 3000,
   status: 'PENDING' as const,
 });
-const cards = (deckId: string) => db.cards.filter((c) => c.deckId === deckId && !c.sourceId);
+const cards = (deckId: string) => tx.cards.filter((c) => c.deckId === deckId && !c.sourceId);
 const SOUND_KEYS = [
   'frontSoundUrl',
   'frontSoundText',
@@ -71,13 +71,13 @@ const SOUND_KEYS = [
 ] as const;
 
 beforeEach(async () => {
-  Object.assign(db, newFakeDb());
+  Object.assign(tx, newFakeDb());
   deleted.length = 0;
-  db.decks = [
+  tx.decks = [
     { id: 'pub', userId: 'author', title: 'Pub', description: null, isPublic: true, cardCount: 0 },
     { id: 'priv', userId: 'author', title: 'Priv', description: null, isPublic: false, cardCount: 0 },
   ];
-  db.media = [media('author', 'a1'), media('author', 'a2'), media('me', 'm1')];
+  tx.media = [media('author', 'a1'), media('author', 'a2'), media('me', 'm1')];
   // The author's public deck: one card with a sound on each side.
   const made = await addCard('author', 'pub', {
     front: 'hello',
@@ -98,7 +98,7 @@ describe('copying a deck leaves the sounds behind', () => {
     for (const key of SOUND_KEYS) expect(copy[0]![key] ?? null, key).toBeNull();
     expect(deleted).toEqual([]);
     expect(
-      db.media
+      tx.media
         ?.filter((m) => m.status === 'ATTACHED')
         .map((m) => m.id)
         .sort(),
@@ -122,7 +122,7 @@ describe('applying the author’s updates carries no sound', () => {
     expect(await updateCard('author', source.id, { backSound: sound('author', 'a1', 'new') })).toMatchObject({
       ok: false,
     });
-    db.media!.push(media('author', 'a3'));
+    tx.media!.push(media('author', 'a3'));
     expect(await updateCard('author', source.id, { backSound: sound('author', 'a3', 'adios') })).toEqual({ ok: true });
     const none = await deckUpdates('me', cloned.id);
     if (!none.ok) throw new Error('no detail');
@@ -147,7 +147,7 @@ describe('applying the author’s updates carries no sound', () => {
   it('a new card with a sound reaches the copier without it', async () => {
     const cloned = await cloneDeck('me', 'pub');
     if (!cloned.ok) throw new Error(cloned.error);
-    db.media!.push(media('author', 'a3'));
+    tx.media!.push(media('author', 'a3'));
     await addCard('author', 'pub', { front: 'bye', back: 'adios', backSound: sound('author', 'a3', 'adios') });
     const detail = await deckUpdates('me', cloned.id);
     if (!detail.ok) throw new Error('no detail');
@@ -233,7 +233,7 @@ describe('CARD_SOUND_READ_PATHS', () => {
 
   it('lists every server file that selects the sound columns, and nothing reads them unlisted', () => {
     const listed = new Set<string>([...CARD_SOUND_READ_PATHS, ...CARD_SOUND_OWNER_ONLY_PATHS]);
-    const readers = sourceFiles().filter((file) => touchesColumns(read(file)));
+    const readers = sourceFiles().filter((file) => !file.startsWith('lib/db/schema/') && touchesColumns(read(file)));
     const unlisted = readers.filter((file) => !listed.has(file));
     expect(
       unlisted,

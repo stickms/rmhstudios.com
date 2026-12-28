@@ -1,8 +1,9 @@
 /**
  * Flag targeting (s04-20): evaluation order with allow and deny lists, lists that never reach a client, admin-only
- * endpoints, the edit rules at the API, and the erasure SQL. Prisma is a small stand-in; no database.
+ * endpoints, the edit rules at the API, and the erasure SQL. The client is a small stand-in; no database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
 import { evaluateFlag, explainFlag, type FlagRecord } from '../evaluate';
 
@@ -64,7 +65,7 @@ vi.mock('@/lib/admin-audit.server', () => ({
     },
   ),
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const userRow = (u: { id: string; handle: string; name: string }) => ({
     id: u.id,
     handle: u.handle,
@@ -113,7 +114,7 @@ vi.mock('@/lib/prisma.server', () => {
       },
     ),
   };
-  const prisma = {
+  const db = {
     featureFlag,
     user: {
       findMany: vi.fn(
@@ -160,7 +161,7 @@ vi.mock('@/lib/prisma.server', () => {
     ),
   };
   return {
-    prisma,
+    db,
   };
 });
 
@@ -751,11 +752,9 @@ describe('check and history', () => {
 });
 
 describe('erasure schema', () => {
-  it('matches the schema: @@map and the two columns exist', async () => {
-    const { readFileSync } = await import('node:fs');
-    const schema = readFileSync('prisma/schema/developer.prisma', 'utf8');
-    const model = schema.slice(schema.indexOf('model FeatureFlag'), schema.indexOf('@@map("feature_flag")'));
-    expect(model).toMatch(/\ballowUserIds\s+String\[\]/);
-    expect(model).toMatch(/\bdenyUserIds\s+String\[\]/);
+  it('matches the schema: the table and the two columns exist', () => {
+    expect(tableOf('featureFlag')).toBe('feature_flag');
+    for (const column of ['allowUserIds', 'denyUserIds'])
+      expect(columnOf('featureFlag', column)).toMatchObject({ column, type: 'text[]' });
   });
 });

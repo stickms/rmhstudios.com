@@ -2,7 +2,7 @@
  * Live Spaces — client-safe view types. Shared by `lib/spaces.server.ts`
  * (which builds them), the API routes, the room page, and the room UI. Kept in
  * a plain (non-`.server`) module so client components can import the shapes
- * without pulling in Prisma.
+ * without pulling in the database.
  */
 
 /** The kinds of thing a space can pin. Shared by the create API's validation and the hub. */

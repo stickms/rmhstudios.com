@@ -10,7 +10,7 @@ import { casinoMs } from './clock';
 import { generateRoomId, getNextSeatIndex } from './room-seats';
 import { randomUUID } from 'crypto';
 import type { Server, Socket } from 'socket.io';
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+import { getDb } from '../../../server/socket-server/db-client';
 import {
   debitCoinsOn,
   creditCoinsOn,
@@ -427,8 +427,8 @@ async function refundStakeNow(
 ) {
   if (amount <= 0) return;
   try {
-    const prisma = getPrismaClient();
-    const balance = await prisma.$transaction(async (tx) => {
+    const db = getDb();
+    const balance = await db.$transaction(async (tx) => {
       await creditCoinsOn(tx, userId, amount, {
         tx,
         type: 'WAGER',
@@ -948,10 +948,10 @@ async function resolvePayouts(room: BlackjackRoom) {
   }
 
   try {
-    const prisma = getPrismaClient();
+    const db = getDb();
     const balanceMap = new Map<string, number>();
 
-    await prisma.$transaction(async (tx: any) => {
+    await db.$transaction(async (tx: any) => {
       for (const update of payoutUpdates) {
         if (update.amount > 0) {
           // Payout from the house: a faucet, recorded so the table's coin
@@ -1490,8 +1490,8 @@ async function onPlaceBet(socket: Socket, payload: unknown) {
   player.inFlight = true;
   let debited = false;
   try {
-    const prisma = getPrismaClient();
-    const result = await prisma.$transaction(async (tx: any) => {
+    const db = getDb();
+    const result = await db.$transaction(async (tx: any) => {
       // The stake leaves circulation. Was read-then-decrement: two actions
       // arriving together both read the same balance, both passed the check and
       // both decremented — a double-spend at a gambling table, where spamming
@@ -1561,8 +1561,8 @@ async function onTakeInsurance(socket: Socket) {
   player.inFlight = true;
 
   try {
-    const prisma = getPrismaClient();
-    const result = await prisma.$transaction(async (tx: any) => {
+    const db = getDb();
+    const result = await db.$transaction(async (tx: any) => {
       // The stake leaves circulation. Was read-then-decrement: two actions
       // arriving together both read the same balance, both passed the check and
       // both decremented — a double-spend at a gambling table, where spamming
@@ -1699,8 +1699,8 @@ async function onSplit(room: BlackjackRoom, socket: Socket, userId: string) {
 
   // Deduct coins for the split bet
   try {
-    const prisma = getPrismaClient();
-    const result = await prisma.$transaction(async (tx: any) => {
+    const db = getDb();
+    const result = await db.$transaction(async (tx: any) => {
       // The stake leaves circulation. Was read-then-decrement: two actions
       // arriving together both read the same balance, both passed the check and
       // both decremented — a double-spend at a gambling table, where spamming
@@ -1797,8 +1797,8 @@ async function onDoubleDown(room: BlackjackRoom, socket: Socket, userId: string)
   player.inFlight = true;
 
   try {
-    const prisma = getPrismaClient();
-    const result = await prisma.$transaction(async (tx: any) => {
+    const db = getDb();
+    const result = await db.$transaction(async (tx: any) => {
       // The stake leaves circulation. Was read-then-decrement: two actions
       // arriving together both read the same balance, both passed the check and
       // both decremented — a double-spend at a gambling table, where spamming

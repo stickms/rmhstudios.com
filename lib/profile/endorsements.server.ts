@@ -10,7 +10,7 @@
  * A profile only accepts endorsements while its owner has the "Skills" module
  * in their showcase — adding the module is the opt-in, removing it the opt-out.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { parseLayout } from '@/lib/profile/modules-schema';
 import { isSkillId } from '@/lib/profile/skills';
 import { DELETED_ACCOUNT_BAN_REASON } from '@/lib/account-lifecycle';
@@ -25,7 +25,7 @@ export interface EndorsementView {
 }
 
 async function acceptsEndorsements(targetId: string): Promise<boolean> {
-  const row = await prisma.profileLayout.findUnique({
+  const row = await db.profileLayout.findUnique({
     where: { userId: targetId },
     select: { modules: true },
   });
@@ -37,13 +37,13 @@ export async function getEndorsements(
   viewerId: string | null,
 ): Promise<EndorsementView> {
   const [groups, mine, open] = await Promise.all([
-    prisma.skillEndorsement.groupBy({
+    db.skillEndorsement.groupBy({
       by: ['skill'],
       where: { targetId },
       _count: { _all: true },
     }),
     viewerId
-      ? prisma.skillEndorsement.findMany({
+      ? db.skillEndorsement.findMany({
           where: { targetId, endorserId: viewerId },
           select: { skill: true },
           take: 64,
@@ -70,16 +70,16 @@ export async function setEndorsement(
   }
 
   if (!on) {
-    await prisma.skillEndorsement.deleteMany({ where: { endorserId, targetId, skill } });
+    await db.skillEndorsement.deleteMany({ where: { endorserId, targetId, skill } });
     return { ok: true };
   }
 
   const [target, blocked, open] = await Promise.all([
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: targetId },
       select: { id: true, banReason: true, deletionScheduledAt: true },
     }),
-    prisma.userBlock.findFirst({
+    db.userBlock.findFirst({
       where: {
         OR: [
           { blockerId: endorserId, blockedId: targetId },
@@ -101,7 +101,7 @@ export async function setEndorsement(
   if (!open) {
     return { ok: false, status: 403, error: 'This member is not accepting endorsements.' };
   }
-  await prisma.skillEndorsement.createMany({
+  await db.skillEndorsement.createMany({
     data: [{ endorserId, targetId, skill }],
     skipDuplicates: true,
   });

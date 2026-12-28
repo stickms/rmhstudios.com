@@ -35,8 +35,8 @@ const h = vi.hoisted(() => ({
   sender: { isBot: false, bannedUntil: null } as null | { isBot: boolean; bannedUntil: Date | null },
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     awayMessage: {
       findUnique: async () => h.away ?? h.existing,
       update: async (a: { data: Record<string, unknown> }) => {

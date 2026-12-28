@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { submitDailyPuzzleScoreApi } from '@/lib/daily-puzzles/daily-puzzles.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import { invalidateCached } from '@/lib/cached.server';
 import { dailyStatsKey } from '@/lib/daily-puzzles/stats.server';
@@ -89,7 +89,7 @@ async function saveScore(
 
       await recordGamePlay(session.user.id);
 
-      const existing = await prisma.dailyPuzzleScore.findUnique({
+      const existing = await db.dailyPuzzleScore.findUnique({
         where: {
           userId_gameMode_dateKey: {
             userId: session.user.id,
@@ -105,7 +105,7 @@ async function saveScore(
           return Response.json({ success: true, improved: false });
         }
         if (existing.dnf) {
-          await prisma.dailyPuzzleScore.update({
+          await db.dailyPuzzleScore.update({
             where: { id: existing.id },
             data: { moves, hintUsed, dnf: false, resultJson, timeSeconds },
           });
@@ -114,21 +114,21 @@ async function saveScore(
         if (moves > (existing.moves ?? Infinity)) {
           // Still update resultJson even if score didn't improve
           if (resultJson && !existing.resultJson) {
-            await prisma.dailyPuzzleScore.update({
+            await db.dailyPuzzleScore.update({
               where: { id: existing.id },
               data: { resultJson, timeSeconds },
             });
           }
           return Response.json({ success: true, improved: false });
         }
-        await prisma.dailyPuzzleScore.update({
+        await db.dailyPuzzleScore.update({
           where: { id: existing.id },
           data: { moves, hintUsed, resultJson, timeSeconds },
         });
         return Response.json({ success: true, improved: true });
       }
 
-      await prisma.dailyPuzzleScore.create({
+      await db.dailyPuzzleScore.create({
         data: {
           userId: session.user.id,
           gameMode,
@@ -165,7 +165,7 @@ async function saveScore(
 
       await recordGamePlay(session.user.id);
 
-      const existing = await prisma.dailyPuzzleScore.findUnique({
+      const existing = await db.dailyPuzzleScore.findUnique({
         where: {
           userId_gameMode_dateKey: {
             userId: session.user.id,
@@ -184,7 +184,7 @@ async function saveScore(
           return Response.json({ success: true, improved: false });
         }
         if (existing.dnf) {
-          await prisma.dailyPuzzleScore.update({
+          await db.dailyPuzzleScore.update({
             where: { id: existing.id },
             data: { timeSeconds: runSeconds, score, hintUsed, dnf: false, resultJson },
           });
@@ -193,21 +193,21 @@ async function saveScore(
         if (runSeconds >= (existing.timeSeconds ?? Infinity)) {
           // Still update resultJson even if the time didn't improve
           if (resultJson && !existing.resultJson) {
-            await prisma.dailyPuzzleScore.update({
+            await db.dailyPuzzleScore.update({
               where: { id: existing.id },
               data: { resultJson },
             });
           }
           return Response.json({ success: true, improved: false });
         }
-        await prisma.dailyPuzzleScore.update({
+        await db.dailyPuzzleScore.update({
           where: { id: existing.id },
           data: { timeSeconds: runSeconds, score, hintUsed, resultJson },
         });
         return Response.json({ success: true, improved: true });
       }
 
-      await prisma.dailyPuzzleScore.create({
+      await db.dailyPuzzleScore.create({
         data: {
           userId: session.user.id,
           gameMode,
@@ -231,7 +231,7 @@ async function saveScore(
 
     await recordGamePlay(session.user.id);
 
-    const existing = await prisma.dailyPuzzleScore.findUnique({
+    const existing = await db.dailyPuzzleScore.findUnique({
       where: {
         userId_gameMode_dateKey: {
           userId: session.user.id,
@@ -245,21 +245,21 @@ async function saveScore(
       if (score <= existing.score) {
         // Still update resultJson even if score didn't improve
         if (resultJson && !existing.resultJson) {
-          await prisma.dailyPuzzleScore.update({
+          await db.dailyPuzzleScore.update({
             where: { id: existing.id },
             data: { resultJson, timeSeconds },
           });
         }
         return Response.json({ success: true, improved: false });
       }
-      await prisma.dailyPuzzleScore.update({
+      await db.dailyPuzzleScore.update({
         where: { id: existing.id },
         data: { score, resultJson, timeSeconds },
       });
       return Response.json({ success: true, improved: true });
     }
 
-    await prisma.dailyPuzzleScore.create({
+    await db.dailyPuzzleScore.create({
       data: {
         userId: session.user.id,
         gameMode,

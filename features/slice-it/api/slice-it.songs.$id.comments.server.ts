@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/slice-it/engine/slice-it.contract';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUserDisplay, userDisplaySelect } from '@/lib/user-display';
 import { CommentBodyZ } from '@features/slice-it/engine/api-schemas';
 import { extractTimestamp } from '@features/slice-it/engine/taxonomy';
@@ -31,7 +31,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/comments', {
     C.listSongCommentsApi,
     { auth: 'optional', query: CommentQueryZ, rateLimit: 'read' },
     async ({ params, query, userId }) => {
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: params.id },
         select: { isPublic: true, uploadedBy: true },
       });
@@ -40,7 +40,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/comments', {
       }
 
       const cursorDate = query.cursor ? new Date(query.cursor) : null;
-      const rows = await prisma.songComment.findMany({
+      const rows = await db.songComment.findMany({
         where: {
           songId: params.id,
           ...(cursorDate && !Number.isNaN(cursorDate.getTime())
@@ -78,7 +78,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/comments', {
     async ({ params, body, userId }) => {
       const restricted = await restrictionResponse(userId, 'comment');
       if (restricted) return restricted;
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: params.id },
         // `duration` for L5: a timestamp past the end of the track is
         // somebody writing about something else, and the parser needs the
@@ -89,7 +89,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/comments', {
         return Response.json({ error: 'Song not found' }, { status: 404 });
       }
 
-      const comment = await prisma.songComment.create({
+      const comment = await db.songComment.create({
         data: {
           content: body.content,
           songId: params.id,
@@ -121,7 +121,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/comments', {
       rateLimit: 'write',
     },
     async ({ query, userId, isAdmin }) => {
-      const comment = await prisma.songComment.findUnique({
+      const comment = await db.songComment.findUnique({
         where: { id: query.commentId },
         select: { id: true, userId: true, song: { select: { uploadedBy: true } } },
       });
@@ -132,7 +132,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/comments', {
       const canDelete = comment.userId === userId || comment.song.uploadedBy === userId || isAdmin;
       if (!canDelete) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
-      await prisma.songComment.delete({ where: { id: comment.id } });
+      await db.songComment.delete({ where: { id: comment.id } });
       return Response.json({ success: true });
     },
   ),

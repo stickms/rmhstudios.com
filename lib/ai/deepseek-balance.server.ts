@@ -9,7 +9,7 @@
  */
 
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { hourBucket, type BalanceSample } from '@/lib/ai/deepseek-balance';
 
 export const DEEPSEEK_DEFAULT_BASE = 'https://api.deepseek.com';
@@ -155,7 +155,7 @@ export async function recordDeepseekBalance(
       grantedBalance: b.grantedBalance,
       toppedUpBalance: b.toppedUpBalance,
     };
-    await prisma.deepseekBalanceSnapshot.upsert({
+    await db.deepseekBalanceSnapshot.upsert({
       where: { currency_hourBucket_source: { currency: b.currency, hourBucket: bucket, source } },
       create: { ...data, currency: b.currency, hourBucket: bucket, source },
       update: data,
@@ -180,7 +180,7 @@ export async function getDeepseekBalanceHistory({
   hours: number;
 }): Promise<BalanceSample[]> {
   const since = new Date(Date.now() - hours * 3_600_000);
-  const rows = await prisma.deepseekBalanceSnapshot.findMany({
+  const rows = await db.deepseekBalanceSnapshot.findMany({
     where: { createdAt: { gte: since } },
     orderBy: { createdAt: 'asc' },
   });
@@ -196,7 +196,7 @@ export async function getDeepseekBalanceHistory({
 
 /** Newest persisted row per currency (any source). */
 export async function getLatestDeepseekSnapshots(): Promise<PersistedSnapshot[]> {
-  const rows = await prisma.deepseekBalanceSnapshot.findMany({
+  const rows = await db.deepseekBalanceSnapshot.findMany({
     orderBy: { createdAt: 'desc' },
     take: 20,
   });
@@ -237,7 +237,7 @@ export async function runDeepseekBalanceJob(): Promise<{ recorded: number; prune
   }
   const cutoff = new Date(Date.now() - DEEPSEEK_RETENTION_DAYS * 86_400_000);
   const pruned = (
-    await prisma.deepseekBalanceSnapshot.deleteMany({
+    await db.deepseekBalanceSnapshot.deleteMany({
       where: { createdAt: { lt: cutoff } },
     })
   ).count;

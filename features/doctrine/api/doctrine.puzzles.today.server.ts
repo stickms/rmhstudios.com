@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/doctrine/engine/doctrine.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import {
   generatePuzzle,
@@ -58,7 +58,7 @@ async function ensureTodaysPuzzles(dateStr: string) {
   const tomorrow = new Date(date);
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
-  const existing = await prisma.doctrinePuzzle.findMany({
+  const existing = await db.doctrinePuzzle.findMany({
     where: { date, isSahur: false },
   });
 
@@ -79,7 +79,7 @@ async function ensureTodaysPuzzles(dateStr: string) {
       const puzzleData = generatePuzzle(mode, seed, dateStr);
       const modeEnum = mode.toUpperCase() as
         'ALIBI' | 'SPECTRUM' | 'OUTCAST' | 'CHAINLINK' | 'IMPOSTOR';
-      return prisma.doctrinePuzzle.create({
+      return db.doctrinePuzzle.create({
         data: {
           mode: modeEnum,
           date,

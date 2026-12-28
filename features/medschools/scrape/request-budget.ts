@@ -10,7 +10,7 @@
  * (closed), never lets it through uncounted.
  */
 import type { RequestBudget } from './http';
-import type { MedPrisma } from './types';
+import type { MedDb } from './types';
 
 const dayStart = (d: Date): Date => new Date(`${d.toISOString().slice(0, 10)}T00:00:00.000Z`);
 
@@ -24,7 +24,7 @@ export interface DailyBudget extends RequestBudget {
 }
 
 export function createDailyBudget(
-  prisma: MedPrisma,
+  db: MedDb,
   key: string,
   limit: () => number,
   now: () => Date = () => new Date(),
@@ -41,7 +41,7 @@ export function createDailyBudget(
   async function current(): Promise<{ day: number; used: number; date: Date }> {
     const date = dayStart(now());
     if (!loaded || loaded.day !== date.getTime()) {
-      const row = await prisma.medRequestBudget.findFirst({ where: { key, day: date } });
+      const row = await db.medRequestBudget.findFirst({ where: { key, day: date } });
       loaded = { day: date.getTime(), used: row?.requests ?? 0 };
     }
     return { ...loaded, date };
@@ -59,7 +59,7 @@ export function createDailyBudget(
       const cur = await current();
       if (cur.used + n > limit()) return false;
       const used = cur.used + n;
-      await prisma.medRequestBudget.upsert({
+      await db.medRequestBudget.upsert({
         where: { key_day: { key, day: cur.date } },
         create: { key, day: cur.date, requests: used },
         update: { requests: used },

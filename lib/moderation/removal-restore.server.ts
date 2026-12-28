@@ -13,59 +13,59 @@
  * Each branch is one `updateMany` that repeats the condition (`moderatedAt: { not: null }`), so a second restore, or a
  * restore of an item the owner has since deleted, matches nothing and changes nothing.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import type { ReversibleRemovalType } from '@/lib/moderation/removal-reviews';
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type DbHandle = Db.Tx | typeof db;
 
 /** Clear the takedown of one item. Returns whether this call changed a row. */
-export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id: string): Promise<boolean> {
+export async function restoreRemovedItem(tx: DbHandle, type: ReversibleRemovalType, id: string): Promise<boolean> {
   const stamped = { id, moderatedAt: { not: null } } as const;
   const cleared = { moderatedAt: null } as const;
   switch (type) {
     case 'study-deck': {
-      const done = await db.flashcardDeck.updateMany({ where: stamped, data: cleared });
+      const done = await tx.flashcardDeck.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
     case 'persona': {
-      const done = await db.aiPersona.updateMany({ where: stamped, data: cleared });
+      const done = await tx.aiPersona.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
     case 'home-listing': {
-      const done = await db.homeListing.updateMany({ where: stamped, data: cleared });
+      const done = await tx.homeListing.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
     case 'rmhbox-pack': {
-      const done = await db.rmhboxPack.updateMany({ where: stamped, data: { moderatedAt: null, autoHiddenAt: null } });
+      const done = await tx.rmhboxPack.updateMany({ where: stamped, data: { moderatedAt: null, autoHiddenAt: null } });
       return done.count === 1;
     }
     case 'game-review': {
-      const done = await db.gameReview.updateMany({ where: stamped, data: cleared });
+      const done = await tx.gameReview.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
     case 'game-guide': {
-      const done = await db.gameGuide.updateMany({ where: stamped, data: cleared });
+      const done = await tx.gameGuide.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
     case 'achievement-tip': {
-      const done = await db.achievementTip.updateMany({ where: stamped, data: cleared });
+      const done = await tx.achievementTip.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
     case 'tf2-hud': {
-      const done = await db.tf2Hud.updateMany({ where: stamped, data: cleared });
+      const done = await tx.tf2Hud.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
     case 'tf2-loadout': {
-      const done = await db.tf2Loadout.updateMany({ where: stamped, data: cleared });
+      const done = await tx.tf2Loadout.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
     case 'versecraft-seed': {
-      const done = await db.versecraftSeedListing.updateMany({ where: stamped, data: cleared });
+      const done = await tx.versecraftSeedListing.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
     case 'deadlock-build': {
-      const done = await db.deadlockBuild.updateMany({ where: stamped, data: cleared });
+      const done = await tx.deadlockBuild.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
   }
@@ -74,7 +74,7 @@ export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id
 /** What a restore leaves to do once its transaction has committed: a review's game rating is cached for a minute. */
 export async function afterRestoredItem(type: ReversibleRemovalType, id: string): Promise<void> {
   if (type !== 'game-review') return;
-  const row = await prisma.gameReview.findUnique({ where: { id }, select: { gameId: true } });
+  const row = await db.gameReview.findUnique({ where: { id }, select: { gameId: true } });
   if (!row) return;
   const { invalidateRatingCache } = await import('@/lib/games/meta.server');
   invalidateRatingCache(row.gameId);
@@ -93,55 +93,55 @@ export async function removedItemTitles(
   const key = (type: string, id: string): string => `${type}:${id}`;
   const [decks, personas, listings, packs, guides, huds, loadouts, seeds, deadlockBuilds] = await Promise.all([
     idsOf('study-deck').length
-      ? prisma.flashcardDeck.findMany({
+      ? db.flashcardDeck.findMany({
           where: { id: { in: idsOf('study-deck') }, ...(authorId ? { userId: authorId } : {}) },
           select: { id: true, title: true },
         })
       : [],
     idsOf('persona').length
-      ? prisma.aiPersona.findMany({
+      ? db.aiPersona.findMany({
           where: { id: { in: idsOf('persona') }, ...(authorId ? { ownerId: authorId } : {}) },
           select: { id: true, name: true },
         })
       : [],
     idsOf('home-listing').length
-      ? prisma.homeListing.findMany({
+      ? db.homeListing.findMany({
           where: { id: { in: idsOf('home-listing') }, ...(authorId ? { authorId } : {}) },
           select: { id: true, title: true },
         })
       : [],
     idsOf('rmhbox-pack').length
-      ? prisma.rmhboxPack.findMany({
+      ? db.rmhboxPack.findMany({
           where: { id: { in: idsOf('rmhbox-pack') }, ...(authorId ? { ownerId: authorId } : {}) },
           select: { id: true, name: true },
         })
       : [],
     idsOf('game-guide').length
-      ? prisma.gameGuide.findMany({
+      ? db.gameGuide.findMany({
           where: { id: { in: idsOf('game-guide') }, ...(authorId ? { authorId } : {}) },
           select: { id: true, title: true },
         })
       : [],
     idsOf('tf2-hud').length
-      ? prisma.tf2Hud.findMany({
+      ? db.tf2Hud.findMany({
           where: { id: { in: idsOf('tf2-hud') }, ...(authorId ? { ownerId: authorId } : {}) },
           select: { id: true, title: true },
         })
       : [],
     idsOf('tf2-loadout').length
-      ? prisma.tf2Loadout.findMany({
+      ? db.tf2Loadout.findMany({
           where: { id: { in: idsOf('tf2-loadout') }, ...(authorId ? { ownerId: authorId } : {}) },
           select: { id: true, title: true },
         })
       : [],
     idsOf('versecraft-seed').length
-      ? prisma.versecraftSeedListing.findMany({
+      ? db.versecraftSeedListing.findMany({
           where: { id: { in: idsOf('versecraft-seed') }, ...(authorId ? { authorId } : {}) },
           select: { id: true, title: true },
         })
       : [],
     idsOf('deadlock-build').length
-      ? prisma.deadlockBuild.findMany({
+      ? db.deadlockBuild.findMany({
           where: { id: { in: idsOf('deadlock-build') }, ...(authorId ? { ownerId: authorId } : {}) },
           select: { id: true, name: true },
         })

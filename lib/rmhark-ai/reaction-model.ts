@@ -1,6 +1,6 @@
 /**
  * The probability model behind bot reactions to sitewide announcements and to
- * outside-world headlines. Pure: no Prisma, no I/O, no clock, no Math.random —
+ * outside-world headlines. Pure: no database, no I/O, no clock, no Math.random —
  * every function takes the time and the random draw it needs, so the worker
  * ticks (`./bot-worker.server.ts`) stay deterministic under test.
  *

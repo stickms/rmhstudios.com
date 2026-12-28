@@ -11,20 +11,20 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const URL = process.env.RMH_TEST_DATABASE_URL;
 
 describe.skipIf(!URL)('acceptInvite concurrency (real database)', () => {
-  let prisma: typeof import('@/lib/prisma.server').prisma;
+  let db: typeof import('@/lib/db.server').db;
   let acceptInvite: typeof import('@/lib/communities/invites.server').acceptInvite;
   let communityId = '';
   let userIds: string[] = [];
 
   beforeAll(async () => {
     process.env.DATABASE_URL = URL;
-    ({ prisma } = await import('@/lib/prisma.server'));
+    ({ db } = await import('@/lib/db.server'));
     ({ acceptInvite } = await import('@/lib/communities/invites.server'));
-    const users = await prisma.user.findMany({ select: { id: true }, take: 42 });
+    const users = await db.user.findMany({ select: { id: true }, take: 42 });
     expect(users.length).toBeGreaterThanOrEqual(42);
     const [owner, ...rest] = users;
     userIds = rest.map((u) => u.id);
-    const c = await prisma.community.create({
+    const c = await db.community.create({
       data: {
         slug: `ws4-conc-${Date.now()}`,
         name: 'ws4 concurrency',
@@ -37,12 +37,12 @@ describe.skipIf(!URL)('acceptInvite concurrency (real database)', () => {
   });
 
   afterAll(async () => {
-    if (communityId) await prisma.community.delete({ where: { id: communityId } });
-    await prisma.$disconnect();
+    if (communityId) await db.community.delete({ where: { id: communityId } });
+    await db.$disconnect();
   });
 
   const mint = (data: { maxUses?: number | null; revokedAt?: Date | null; expiresAt?: Date | null }) =>
-    prisma.communityInvite.create({
+    db.communityInvite.create({
       data: { communityId, createdById: userIds[0], code: `c-${Math.random().toString(36).slice(2)}${Date.now()}`, ...data },
     });
 
@@ -51,22 +51,22 @@ describe.skipIf(!URL)('acceptInvite concurrency (real database)', () => {
     const results = await Promise.all(userIds.slice(0, 40).map((u) => acceptInvite(communityId, u, invite.code)));
     expect(results.filter((r) => r.ok).length).toBe(5);
     expect(results.filter((r) => !r.ok).every((r) => !r.ok && r.reason === 'invalid')).toBe(true);
-    const after = await prisma.communityInvite.findUnique({ where: { id: invite.id } });
+    const after = await db.communityInvite.findUnique({ where: { id: invite.id } });
     expect(after?.uses).toBe(5);
-    const members = await prisma.communityMember.count({ where: { communityId } });
+    const members = await db.communityMember.count({ where: { communityId } });
     expect(members).toBe(1 + 5);
-    const community = await prisma.community.findUnique({ where: { id: communityId }, select: { memberCount: true } });
+    const community = await db.community.findUnique({ where: { id: communityId }, select: { memberCount: true } });
     expect(community?.memberCount).toBe(1 + 5); // default 1 for the owner, +5 accepted
   });
 
   it('a user accepting twice concurrently is one member and one use', async () => {
     const invite = await mint({ maxUses: null });
     const user = userIds[40 - 1];
-    const before = await prisma.communityMember.count({ where: { communityId } });
+    const before = await db.communityMember.count({ where: { communityId } });
     const results = await Promise.all([1, 2, 3, 4].map(() => acceptInvite(communityId, user, invite.code)));
     expect(results.every((r) => r.ok)).toBe(true);
-    const after = await prisma.communityMember.count({ where: { communityId } });
-    const row = await prisma.communityInvite.findUnique({ where: { id: invite.id } });
+    const after = await db.communityMember.count({ where: { communityId } });
+    const row = await db.communityInvite.findUnique({ where: { id: invite.id } });
     expect(after - before).toBeLessThanOrEqual(1);
     expect(row?.uses).toBeLessThanOrEqual(1);
   });
@@ -74,7 +74,7 @@ describe.skipIf(!URL)('acceptInvite concurrency (real database)', () => {
   it('revoked, expired and exhausted codes are rejected identically', async () => {
     const revoked = await mint({ revokedAt: new Date() });
     const expired = await mint({ expiresAt: new Date(Date.now() - 1000) });
-    const exhausted = await prisma.communityInvite.create({
+    const exhausted = await db.communityInvite.create({
       data: { communityId, createdById: userIds[0], code: `x-${Date.now()}`, maxUses: 1, uses: 1 },
     });
     const outcomes = await Promise.all(

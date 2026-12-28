@@ -1,7 +1,7 @@
 // In-process performance collector — one per Node process (web worker, hub, jobs).
 //
 // WHAT IT IS: a handful of bounded Maps and counters that the request hook, the
-// Prisma extension, the cache helpers and the rate limiter feed, plus a snapshot
+// the database extension, the cache helpers and the rate limiter feed, plus a snapshot
 // function the admin page reads. It exists because the site had log lines about
 // slowness (`[db:query-budget]`, `Server-Timing`) but no way to ask "what is the
 // p95 right now, which route is eating it, is the event loop blocked, is the
@@ -77,7 +77,7 @@ export interface RequestRecord {
   method?: string;
   status: number;
   durationMs: number;
-  /** Prisma queries the request issued (the query budget's count). */
+  /** Database queries the request issued (the query budget's count). */
   queries?: number;
 }
 

@@ -7,7 +7,7 @@
  */
 import { isAiConfigured } from '@/lib/ai/provider.server';
 import { AppError, refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { IMPORT_LIMITS } from '../../engine/import';
 import { importTextBody } from '../import-schemas';
 import { formFromBytes, readBodyCapped } from './body.server';
@@ -30,7 +30,7 @@ const badInput = (): Response => Response.json({ error: 'Invalid input' }, { sta
 
 /** The member's text or file, or the refusal to send back. */
 export async function readImportRequest(userId: string, request: Request): Promise<ImportInput | Response> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
+  const user = await db.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
   if (user?.bannedUntil && user.bannedUntil > new Date()) {
     return Response.json({ error: 'suspended' }, { status: 403 });
   }

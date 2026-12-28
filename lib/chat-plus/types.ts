@@ -1,6 +1,6 @@
 /**
  * Messaging extras (P04) — the client-safe vocabulary shared by the API routes,
- * the realtime events and the UI. No Prisma, no `.server` imports.
+ * the realtime events and the UI. No database, no `.server` imports.
  *
  * A "chat" is either a one-to-one DM conversation (`dm`) or a group chat
  * (`group`). They are separate models, so everything here is keyed by

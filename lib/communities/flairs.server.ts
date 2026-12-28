@@ -1,7 +1,7 @@
 /**
  * N1 — community post flair (server-only).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import {
@@ -24,7 +24,7 @@ export async function listFlairs(communityId: string): Promise<FlairDTO[]> {
     key(communityId),
     TTL_MS,
     async () => {
-      const rows = await prisma.communityFlair.findMany({
+      const rows = await db.communityFlair.findMany({
         where: { communityId },
         orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
         take: FLAIR_MAX_PER_COMMUNITY + 1,
@@ -55,12 +55,12 @@ export async function createFlair(
   input: { name: string; color: FlairColor },
   actorId: string,
 ): Promise<FlairDTO> {
-  const count = await prisma.communityFlair.count({ where: { communityId } });
+  const count = await db.communityFlair.count({ where: { communityId } });
   if (count >= FLAIR_MAX_PER_COMMUNITY) {
     throw new FlairError(`A community can have at most ${FLAIR_MAX_PER_COMMUNITY} flairs`, 400);
   }
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       const row = await tx.communityFlair.create({
         data: { communityId, name: input.name, color: input.color, position: count },
         select: { id: true, name: true, color: true },
@@ -91,13 +91,13 @@ export async function updateFlair(
   input: { name: string; color: FlairColor },
   actorId: string,
 ): Promise<FlairDTO> {
-  const existing = await prisma.communityFlair.findFirst({
+  const existing = await db.communityFlair.findFirst({
     where: { id: flairId, communityId },
     select: { id: true },
   });
   if (!existing) throw new FlairError('Flair not found', 404);
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       const row = await tx.communityFlair.update({
         where: { id: flairId },
         data: { name: input.name, color: input.color },
@@ -128,7 +128,7 @@ export async function deleteFlair(
   flairId: string,
   actorId: string,
 ): Promise<void> {
-  const deleted = await prisma.$transaction(async (tx) => {
+  const deleted = await db.$transaction(async (tx) => {
     const flair = await tx.communityFlair.findFirst({
       where: { id: flairId, communityId },
       select: { id: true, name: true },
@@ -159,7 +159,7 @@ export async function flairBelongsTo(communityId: string, flairId: string): Prom
 export async function loadFlairsForPosts(postIds: string[]): Promise<Map<string, FlairDTO>> {
   const out = new Map<string, FlairDTO>();
   if (postIds.length === 0) return out;
-  const rows = await prisma.communityPostFlair.findMany({
+  const rows = await db.communityPostFlair.findMany({
     where: { postId: { in: postIds } },
     select: { postId: true, flair: { select: { id: true, name: true, color: true } } },
   });
@@ -169,13 +169,13 @@ export async function loadFlairsForPosts(postIds: string[]): Promise<Map<string,
 
 /** Find-or-create the auto flair given to a challenge winner. */
 export async function ensureWinnerFlair(communityId: string): Promise<string | null> {
-  const existing = await prisma.communityFlair.findUnique({
+  const existing = await db.communityFlair.findUnique({
     where: { communityId_name: { communityId, name: CHALLENGE_WINNER_FLAIR.name } },
     select: { id: true },
   });
   if (existing) return existing.id;
   try {
-    const row = await prisma.communityFlair.create({
+    const row = await db.communityFlair.create({
       data: {
         communityId,
         name: CHALLENGE_WINNER_FLAIR.name,
@@ -189,7 +189,7 @@ export async function ensureWinnerFlair(communityId: string): Promise<string | n
     bustFlairs(communityId);
     return row.id;
   } catch {
-    const again = await prisma.communityFlair.findUnique({
+    const again = await db.communityFlair.findUnique({
       where: { communityId_name: { communityId, name: CHALLENGE_WINNER_FLAIR.name } },
       select: { id: true },
     });

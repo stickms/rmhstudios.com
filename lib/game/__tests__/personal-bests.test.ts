@@ -3,7 +3,7 @@
  * one row and a non-record writes none, a failing history insert never fails the submission, the prune
  * keeps 100 and names the real table and columns, a retried submission writes nothing twice, the
  * endpoint reads and clears only the caller's rows, an unknown game is 400, and a signed-out caller
- * gets nothing. An in-memory stand-in for Prisma; no database.
+ * gets nothing. An in-memory stand-in for the database; no database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -45,7 +45,7 @@ vi.mock('@/lib/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const rows = () => h.rows as Row[];
   const gamePersonalBest = {
     createMany: vi.fn(
@@ -103,7 +103,7 @@ vi.mock('@/lib/prisma.server', () => {
       },
     ),
   };
-  const prisma = {
+  const db = {
     gamePersonalBest,
     // s07-02: score submission reads the member's assist settings; none here.
     gameAssistPreference: {
@@ -125,7 +125,7 @@ vi.mock('@/lib/prisma.server', () => {
     }),
   };
   return {
-    prisma,
+    db,
   };
 });
 
@@ -161,7 +161,7 @@ vi.mock('@/lib/game/adapters.server', () => ({
 import { recordPersonalBest } from '@/lib/game/personal-bests.server';
 import { submitGameScore } from '@/lib/game/submit.server';
 import { getGameScoreRules, scoredGameIds } from '@/lib/game/registry';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const GAME = scoredGameIds().find((id) => getGameScoreRules(id)?.direction === 'higher-is-better')!;
 const OTHER_GAME = scoredGameIds().find((id) => id !== GAME)!;
@@ -229,7 +229,7 @@ describe('submitGameScore records the history', () => {
     await submit(40);
     expect(rowsOf()).toHaveLength(0);
     expect(h.raw).toHaveLength(0);
-    expect(prisma.gamePersonalBest.createMany).not.toHaveBeenCalled();
+    expect(db.gamePersonalBest.createMany).not.toHaveBeenCalled();
   });
 
   it('writes nothing when the stored best could not be read', async () => {
@@ -273,19 +273,19 @@ describe('submitGameScore records the history', () => {
 describe('recordPersonalBest', () => {
   it('prunes to the newest 100 per member and game, leaving other members and games alone', async () => {
     for (let i = 1; i <= 100; i++)
-      await recordPersonalBest(prisma, {
+      await recordPersonalBest(db, {
         userId: 'me',
         gameId: GAME,
         score: i,
         previous: i - 1 || null,
       });
-    await recordPersonalBest(prisma, {
+    await recordPersonalBest(db, {
       userId: 'other',
       gameId: GAME,
       score: 1,
       previous: null,
     });
-    await recordPersonalBest(prisma, {
+    await recordPersonalBest(db, {
       userId: 'me',
       gameId: OTHER_GAME,
       score: 1,
@@ -293,7 +293,7 @@ describe('recordPersonalBest', () => {
     });
     expect(rowsOf().filter((r) => r.userId === 'me' && r.gameId === GAME)).toHaveLength(100);
 
-    await recordPersonalBest(prisma, {
+    await recordPersonalBest(db, {
       userId: 'me',
       gameId: GAME,
       score: 101,
@@ -309,7 +309,7 @@ describe('recordPersonalBest', () => {
 
   it('reports a duplicate as not recorded and skips the prune', async () => {
     expect(
-      await recordPersonalBest(prisma, {
+      await recordPersonalBest(db, {
         userId: 'me',
         gameId: GAME,
         score: 9,
@@ -318,7 +318,7 @@ describe('recordPersonalBest', () => {
     ).toBe(true);
     const pruned = h.raw.length;
     expect(
-      await recordPersonalBest(prisma, {
+      await recordPersonalBest(db, {
         userId: 'me',
         gameId: GAME,
         score: 9,
@@ -329,7 +329,7 @@ describe('recordPersonalBest', () => {
   });
 
   it('the prune names the real table and quoted camelCase columns, and the keep count', async () => {
-    await recordPersonalBest(prisma, {
+    await recordPersonalBest(db, {
       userId: 'me',
       gameId: GAME,
       score: 9,
@@ -372,7 +372,7 @@ describe('/api/games/$id/personal-bests', () => {
       ['me', OTHER_GAME, 7],
       ['someone-else', GAME, 999],
     ] as const) {
-      await recordPersonalBest(prisma, {
+      await recordPersonalBest(db, {
         userId,
         gameId,
         score,

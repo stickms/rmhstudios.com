@@ -2,7 +2,7 @@ import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/communities/communities.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getCommunityBySlug, getRole, canModerate } from '@/lib/communities/access.server';
 import { markRemoved } from '@/lib/communities/join-requests.server';
 import { logModAction } from '@/lib/communities/modlog.server';
@@ -34,7 +34,7 @@ export const route = apiRoute('/api/communities/$slug/members/$userId', {
     const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
     if (!parsed.success) return Response.json({ error: 'Invalid role' }, { status: 400 });
 
-    const target = await prisma.communityMember.findUnique({
+    const target = await db.communityMember.findUnique({
       where: { communityId_userId: { communityId: community.id, userId: params.userId } },
       select: { id: true, role: true },
     });
@@ -47,7 +47,7 @@ export const route = apiRoute('/api/communities/$slug/members/$userId', {
       return Response.json({ ...refusalBody('COMMUNITY_MOD_REMOVE_OWNER_ONLY') }, { status: 403 });
     }
 
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await tx.communityMember.update({
         where: { id: target.id },
         data: { role: parsed.data.role },
@@ -74,7 +74,7 @@ export const route = apiRoute('/api/communities/$slug/members/$userId', {
       return Response.json({ ...refusalBody('COMMUNITY_OWNER_NOT_REMOVABLE') }, { status: 400 });
     }
 
-    const target = await prisma.communityMember.findUnique({
+    const target = await db.communityMember.findUnique({
       where: { communityId_userId: { communityId: community.id, userId: params.userId } },
       select: { id: true, role: true },
     });
@@ -84,7 +84,7 @@ export const route = apiRoute('/api/communities/$slug/members/$userId', {
       return Response.json({ ...refusalBody('COMMUNITY_MOD_REMOVE_OWNER_ONLY') }, { status: 403 });
     }
 
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await tx.communityMember.delete({ where: { id: target.id } });
       await tx.community.update({
         where: { id: community.id },

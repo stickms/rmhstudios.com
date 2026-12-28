@@ -20,7 +20,7 @@ import (
 var dbProbeLogger = slog.Default()
 
 // dbProbe holds a lazily-opened pgx pool used by the Database status probe.
-// It mirrors Node's getPrisma(): the pool is created on first use and reused.
+// It mirrors Node's database client: the pool is created on first use and reused.
 type dbProbe struct {
 	dsn     string
 	timeout time.Duration

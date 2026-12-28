@@ -1,10 +1,11 @@
 /**
- * s06-05 feedback inbox, through the real endpoint wrapper with Prisma stood in for by a small in-memory table:
+ * s06-05 feedback inbox, through the real endpoint wrapper with the database stood in for by a small in-memory table:
  * non-admins are refused on every admin endpoint, "mine" never returns another member's rows or the internal note,
  * unticked context is not stored, over-cap context is refused, a query string is stripped, a reply notifies once, a
  * status change is audited in the same transaction, and the export leaves out the internal note.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderSql } from '@/lib/db/render-sql';
 
 interface Row {
   id: string;
@@ -70,7 +71,7 @@ vi.mock('@/lib/notifications.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const user = {
     name: 'Ada',
     handle: 'ada',
@@ -199,7 +200,7 @@ vi.mock('@/lib/prisma.server', () => {
     feedback,
   };
   h.txObject = tx;
-  const prisma = {
+  const db = {
     feedback,
     $queryRaw: vi.fn(async (sql: unknown) => {
       h.sqlSeen.push(sql);
@@ -220,7 +221,7 @@ vi.mock('@/lib/prisma.server', () => {
     }),
   };
   return {
-    prisma,
+    db,
   };
 });
 
@@ -767,14 +768,16 @@ describe('s06-05 feedback inbox: export and search SQL', () => {
 
   it('searches the real table by its mapped name and quoted camelCase columns, over a bounded window', async () => {
     const { searchSql } = await import('@/lib/feedback/inbox.server');
-    const q = searchSql(
-      {
-        q: '50%_off',
-        status: 'new',
-        category: 'bug',
-        after: `${Date.UTC(2026, 0, 1)}_fb9`,
-      },
-      26,
+    const q = renderSql(
+      searchSql(
+        {
+          q: '50%_off',
+          status: 'new',
+          category: 'bug',
+          after: `${Date.UTC(2026, 0, 1)}_fb9`,
+        },
+        26,
+      ),
     );
     expect(q.sql).toContain('FROM "feedback"');
     expect(q.sql).toContain('"createdAt"');

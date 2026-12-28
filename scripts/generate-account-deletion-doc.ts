@@ -5,8 +5,8 @@
  *     pnpm docs:deletion
  *     pnpm docs:deletion --check
  *
- * `--check` fails (exit 1) when the page differs from what the registry produces. The page is excluded from prettier
- * (`.prettierignore`) because prettier would re-pad its tables.
+ * `--check` fails (exit 1) when the page differs from what the registry produces. The page is excluded from the formatter
+ * (`.prettierignore`) because it would re-pad its tables.
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

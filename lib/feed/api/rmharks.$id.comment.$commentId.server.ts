@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { deleteCommentApi } from '@/lib/feed/rmhark-actions.contract';
 import { clearPinnedReplyIf } from '@/lib/feed/conversation-controls.server';
@@ -9,7 +9,7 @@ export const route = apiRoute('/api/rmharks/$id/comment/$commentId', {
   DELETE: implement(deleteCommentApi, {}, async ({ params, session }) => {
     const { commentId } = params;
 
-    const comment = await prisma.rMHarkComment.findUnique({
+    const comment = await db.rMHarkComment.findUnique({
       where: { id: commentId },
       select: { userId: true, rmheetId: true },
     });
@@ -24,7 +24,7 @@ export const route = apiRoute('/api/rmharks/$id/comment/$commentId', {
     }
 
     const deletedByAdmin = isAdmin && comment.userId !== session.user.id;
-    await prisma.rMHarkComment.update({
+    await db.rMHarkComment.update({
       where: { id: commentId },
       data: {
         deletedAt: new Date(),

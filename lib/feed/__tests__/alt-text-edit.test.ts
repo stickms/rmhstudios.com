@@ -1,7 +1,7 @@
 /**
  * Describe images after posting (sprint 05 #16): the author edits, nobody else does, a deleted or locked post is
  * refused, a list of the wrong length is a 400, nothing is recorded as an edit, and the settings list holds exactly the
- * caller's own posts that still have an undescribed image, in pages. Prisma is an in-memory fake; nothing here touches
+ * caller's own posts that still have an undescribed image, in pages. The database is an in-memory fake; nothing here touches
  * a database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,8 +48,8 @@ vi.mock('@/lib/rate-limit.server', () => ({
 vi.mock('@/lib/feed/map-feed-item.server', () => ({
   isLocked: () => h.locked,
 }));
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     rMHark: {
       findUnique: vi.fn(
         async ({
@@ -161,8 +161,9 @@ vi.mock('@/lib/prisma.server', () => {
         return {};
       }),
     },
-    $queryRaw: vi.fn(async (query: { strings?: readonly string[]; sql?: string }) => {
-      h.rawSql.push(query.sql ?? (query.strings ?? []).join('?'));
+    $queryRaw: vi.fn(async (query: Db.Sql) => {
+      const { renderSql } = await import('@/lib/db/render-sql');
+      h.rawSql.push(renderSql(query).sql);
       return [
         {
           n: h.rawCount,
@@ -171,8 +172,8 @@ vi.mock('@/lib/prisma.server', () => {
     }),
   };
   return {
-    prisma,
-    default: prisma,
+    db,
+    default: db,
   };
 });
 
@@ -180,6 +181,7 @@ import { route as altRoute } from '@/lib/feed/api/rmharks.$id.alt-text.server';
 import { route as missingRoute } from '@/lib/feed/api/settings.missing-alt-text.server';
 import { listPostsMissingAlts, updatePostAlts } from '@/lib/feed/alt-text-edit.server';
 import { MISSING_ALT_PAGE_SIZE } from '@/lib/feed/alt-text-edit';
+import type { Db } from '@/lib/db';
 
 const URLS = ['/img/a.png', '/img/b.png'];
 let seq = 0;
@@ -298,8 +300,8 @@ describe('PUT /api/rmharks/$id/alt-text', () => {
     p.imageUrls = [...original, 'https://x/new.png'];
     p.imageAlts = [];
     // A write whose CAS names the old image list matches nothing.
-    const { prisma } = await import('@/lib/prisma.server');
-    const out = await (prisma as any).rMHark.updateMany({
+    const { db } = await import('@/lib/db.server');
+    const out = await (db as any).rMHark.updateMany({
       where: { id: p.id, userId: p.userId, deletedAt: null, imageUrls: { equals: original } },
       data: { imageAlts: ['z', 'z'] },
     });

@@ -1,8 +1,8 @@
 /** Friends-league persistence and views. Server-only. */
 
 import { randomInt } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import {
   MAX_LEAGUES_PER_USER,
@@ -22,7 +22,7 @@ import { getElectionSnapshot } from './source.server';
 
 type Result<T> = ({ ok: true } & T) | { ok: false; status: number; error: string };
 
-const display = (u: Prisma.UserGetPayload<{ select: typeof userDisplaySelect }> | null) => {
+const display = (u: Db.Payload<'user', { select: typeof userDisplaySelect }> | null) => {
   const r = u ? resolveUser(u) : null;
   return { name: r?.name ?? r?.username ?? null, handle: r?.handle ?? null, image: r?.image ?? null };
 };
@@ -30,7 +30,7 @@ const display = (u: Prisma.UserGetPayload<{ select: typeof userDisplaySelect }> 
 export async function createLeague(userId: string, input: { name: string; cycle: string }): Promise<Result<{ code: string }>> {
   const cycle = parseDay(input.cycle);
   if (!cycle) return { ok: false, status: 422, error: 'Unknown election.' };
-  const owned = await prisma.electionLeague.count({ where: { ownerId: userId } });
+  const owned = await db.electionLeague.count({ where: { ownerId: userId } });
   if (owned >= MAX_LEAGUES_PER_USER) {
     return { ok: false, status: 429, error: `You can own ${MAX_LEAGUES_PER_USER} leagues. Delete one first.` };
   }
@@ -38,7 +38,7 @@ export async function createLeague(userId: string, input: { name: string; cycle:
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = generateRoomCode((max) => randomInt(max));
     try {
-      await prisma.electionLeague.create({
+      await db.electionLeague.create({
         data: { code, name: input.name, cycle: label, ownerId: userId, members: { create: { userId } } },
       });
       return { ok: true, code };
@@ -50,7 +50,7 @@ export async function createLeague(userId: string, input: { name: string; cycle:
 }
 
 export async function listMyLeagues(userId: string): Promise<LeagueListItem[]> {
-  const rows = await prisma.electionLeague.findMany({
+  const rows = await db.electionLeague.findMany({
     where: { members: { some: { userId } } },
     orderBy: { createdAt: 'desc' },
     take: 30,
@@ -61,7 +61,7 @@ export async function listMyLeagues(userId: string): Promise<LeagueListItem[]> {
 
 /** The league as the viewer may see it: anyone with the code sees its name; members also see the board. */
 export async function getLeagueView(code: string, viewerId: string | null): Promise<LeagueView | null> {
-  const row = await prisma.electionLeague.findUnique({
+  const row = await db.electionLeague.findUnique({
     where: { code },
     include: {
       owner: { select: userDisplaySelect },
@@ -97,13 +97,13 @@ export async function getLeagueView(code: string, viewerId: string | null): Prom
 }
 
 export async function joinLeague(code: string, userId: string): Promise<Result<object>> {
-  const league = await prisma.electionLeague.findUnique({ where: { code }, select: { id: true, _count: { select: { members: true } } } });
+  const league = await db.electionLeague.findUnique({ where: { code }, select: { id: true, _count: { select: { members: true } } } });
   if (!league) return { ok: false, status: 404, error: 'League not found.' };
-  const already = await prisma.electionLeagueMember.findUnique({ where: { leagueId_userId: { leagueId: league.id, userId } }, select: { id: true } });
+  const already = await db.electionLeagueMember.findUnique({ where: { leagueId_userId: { leagueId: league.id, userId } }, select: { id: true } });
   if (already) return { ok: true };
   if (league._count.members >= MAX_MEMBERS) return { ok: false, status: 409, error: 'That league is full.' };
   try {
-    await prisma.electionLeagueMember.create({ data: { leagueId: league.id, userId } });
+    await db.electionLeagueMember.create({ data: { leagueId: league.id, userId } });
   } catch (err) {
     if ((err as { code?: string })?.code !== 'P2002') throw err; // a double-tap: already a member
   }
@@ -111,28 +111,28 @@ export async function joinLeague(code: string, userId: string): Promise<Result<o
 }
 
 export async function leaveLeague(code: string, userId: string): Promise<Result<object>> {
-  const league = await prisma.electionLeague.findUnique({ where: { code }, select: { id: true, ownerId: true } });
+  const league = await db.electionLeague.findUnique({ where: { code }, select: { id: true, ownerId: true } });
   if (!league) return { ok: false, status: 404, error: 'League not found.' };
   if (league.ownerId === userId) {
-    await prisma.electionLeague.delete({ where: { id: league.id } }); // the owner leaving closes the league
+    await db.electionLeague.delete({ where: { id: league.id } }); // the owner leaving closes the league
     return { ok: true };
   }
-  await prisma.electionLeagueMember.deleteMany({ where: { leagueId: league.id, userId } });
+  await db.electionLeagueMember.deleteMany({ where: { leagueId: league.id, userId } });
   return { ok: true };
 }
 
 export async function savePicks(code: string, userId: string, raw: unknown, now = new Date()): Promise<Result<{ saved: number }>> {
-  const league = await prisma.electionLeague.findUnique({ where: { code }, select: { id: true, cycle: true } });
+  const league = await db.electionLeague.findUnique({ where: { code }, select: { id: true, cycle: true } });
   if (!league) return { ok: false, status: 404, error: 'League not found.' };
   if (isLocked(league.cycle, now)) return { ok: false, status: 423, error: 'Maps are locked: the first polls have closed.' };
-  const member = await prisma.electionLeagueMember.findUnique({ where: { leagueId_userId: { leagueId: league.id, userId } }, select: { id: true } });
+  const member = await db.electionLeagueMember.findUnique({ where: { leagueId_userId: { leagueId: league.id, userId } }, select: { id: true } });
   if (!member) return { ok: false, status: 403, error: 'Join the league first.' };
   const cycle = parseDay(league.cycle);
   const snapshot = cycle ? await getElectionSnapshot(cycle) : null;
   const picks: Picks = sanitizePicks(raw, snapshot ? new Set(compactKeys(snapshot.races)) : undefined);
-  await prisma.electionLeagueMember.update({
+  await db.electionLeagueMember.update({
     where: { id: member.id },
-    data: { picks: picks as unknown as Prisma.InputJsonValue, pickedAt: now },
+    data: { picks: picks as unknown as Db.InputJsonValue, pickedAt: now },
   });
   return { ok: true, saved: Object.keys(picks).length };
 }

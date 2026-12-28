@@ -9,7 +9,7 @@ import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/appearance')({
   head: () => ({
-    meta: [{ title: 'Appearance | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Appearance | RMH Studios' }, { name: 'description', content: 'Choose the theme, fonts, text size and motion you want on RMH Studios.' }, { name: 'robots', content: 'noindex' }],
   }),
   loader: async () => ({ ownedThemes: await fetchOwnedThemes() }),
   // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).

@@ -1,6 +1,6 @@
 /**
  * The notifications developer API (s15-10), driven through the real developer-API wrapper and the real inbox
- * functions on a schema-checked stand-in Prisma: `key` and `params` on a keyed notice and `null` on a plain one,
+ * functions on a schema-checked stand-in database: `key` and `params` on a keyed notice and `null` on a plain one,
  * both cursor forms, no duplicate or gap across a page boundary at equal times, the `unread` filter, the count being
  * the site badge's own function, mark-read by ids (others' ids ignored) and by time, the explicit write scope, and an
  * idempotent repeat.
@@ -70,8 +70,8 @@ const matches = (r: Row, w: Where): boolean => {
   return true;
 };
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     notification: {
       findMany: vi.fn(async (a: { where: Where; take: number }) => {
         h.wheres.push(a.where as unknown as Row);

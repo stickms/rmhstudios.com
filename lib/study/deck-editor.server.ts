@@ -9,10 +9,10 @@
  * holds when saves and imports race.
  */
 import { refusalBody } from '@/lib/errors/codes';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordTombstone } from '@/lib/sync/tombstones.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   isCardKind,
   planRegeneration,
@@ -71,12 +71,12 @@ const SOUND_LIMIT = { ok: false, status: 409, ...refusalBody('STUDY_SOUND_CARD_L
 
 const CONFLICT = { ok: false, status: 409, error: 'External id already used in this deck' } as const;
 
-/** An occlusion card's masks as a Prisma JSON value: absent when there are none (a new row's column stays null). */
+/** An occlusion card's masks as a database JSON value: absent when there are none (a new row's column stays null). */
 const occlusionForCreate = (occlusion: Occlusion | null | undefined) =>
-  occlusion ? (occlusion as unknown as Prisma.InputJsonValue) : undefined;
+  occlusion ? (occlusion as unknown as Db.InputJsonValue) : undefined;
 /** The same for an update, where no masks clears the column. */
 const occlusionForUpdate = (occlusion: Occlusion | null | undefined) =>
-  occlusion ? (occlusion as unknown as Prisma.InputJsonValue) : Prisma.DbNull;
+  occlusion ? (occlusion as unknown as Db.InputJsonValue) : Db.DbNull;
 
 /**
  * What an editor may not write (s11-10): a sound is heard by its recorder only, so a card an editor adds carries none
@@ -90,7 +90,7 @@ function withoutSoundsFor<T extends CardSounds>(role: DeckRole, card: T): T {
 }
 
 /** The per-deck lock every write to a deck's rows takes; one definition, shared with `highlight-cards.server.ts`. */
-export const lockDeckCards = (tx: Prisma.TransactionClient, deckId: string) => lockKey(tx, `deck-cards:${deckId}`);
+export const lockDeckCards = (tx: Db.Tx, deckId: string) => lockKey(tx, `deck-cards:${deckId}`);
 
 /** A card as the API receives it: the kind is basic when absent. */
 export interface CardDraft {
@@ -119,7 +119,7 @@ export interface NewDeck {
 
 /** Cheap pre-check so a capped member is refused before any AI generation is spent; `createDeck` still enforces it under the lock. */
 export async function atDeckCap(userId: string): Promise<boolean> {
-  return (await prisma.flashcardDeck.count({ where: { userId } })) >= MAX_DECKS_PER_MEMBER;
+  return (await db.flashcardDeck.count({ where: { userId } })) >= MAX_DECKS_PER_MEMBER;
 }
 
 /** Create a deck for the member, refused at their deck cap. Seed cards keep the order given. */
@@ -128,7 +128,7 @@ export async function createDeck(
   input: NewDeck,
 ): Promise<EditResult<{ id: string }> | { ok: false; status: 400; error: string }> {
   const seed = input.cards ?? [];
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     // The cap is a check-then-insert, so concurrent creates serialise per member.
     await lockKey(tx, `decks:${userId}`);
     const count = await tx.flashcardDeck.count({ where: { userId } });
@@ -157,21 +157,21 @@ export async function deleteDeck(userId: string, deckId: string): Promise<EditRe
     sourceId: null,
     deck: { userId },
     OR: [{ frontImageUrl: { not: null } }, { backImageUrl: { not: null } }],
-  } satisfies Prisma.FlashcardWhereInput;
+  } satisfies Db.Where<'flashcard'>;
   const soundedWhere = {
     deckId,
     sourceId: null,
     deck: { userId },
     OR: [{ frontSoundUrl: { not: null } }, { backSoundUrl: { not: null } }],
-  } satisfies Prisma.FlashcardWhereInput;
+  } satisfies Db.Where<'flashcard'>;
   // A deck with no pictures or sounds (nearly every deck) is the plain delete it always was.
   const anyPictures =
-    ((await prisma.flashcard.findMany({ where: picturedWhere, select: CARD_IMAGE_SELECT, take: 1 })) ?? []).length > 0;
+    ((await db.flashcard.findMany({ where: picturedWhere, select: CARD_IMAGE_SELECT, take: 1 })) ?? []).length > 0;
   const anySounds =
-    ((await prisma.flashcard.findMany({ where: soundedWhere, select: CARD_SOUND_SELECT, take: 1 })) ?? []).length > 0;
+    ((await db.flashcard.findMany({ where: soundedWhere, select: CARD_SOUND_SELECT, take: 1 })) ?? []).length > 0;
   if (!anyPictures && !anySounds) {
     // A copy also takes one off its source's `copyCount`, so the delete is a transaction here too (s12-08).
-    const deleted = await prisma.$transaction(async (tx) => {
+    const deleted = await db.$transaction(async (tx) => {
       const sourceId = await lockSourceOfCopy(tx, userId, deckId);
       const { count } = await tx.flashcardDeck.deleteMany({ where: { id: deckId, userId } });
       if (count === 0) return false;
@@ -182,7 +182,7 @@ export async function deleteDeck(userId: string, deckId: string): Promise<EditRe
     });
     return deleted ? { ok: true } : NOT_FOUND;
   }
-  const keys = await prisma.$transaction(async (tx) => {
+  const keys = await db.$transaction(async (tx) => {
     // Pictures first (read again under the transaction): once the cards are gone, a picture no card shows is deleted
     // with its object, and one a copy still shows is kept.
     const pictured = await tx.flashcard.findMany({ where: picturedWhere, select: CARD_IMAGE_SELECT });
@@ -248,11 +248,11 @@ export async function updateDeck(
   // conditional write, so a takedown that lands between a read and this write is still honoured.
   const wantsPublic = patch.isPublic === true;
   const { count } = wantsPublic
-    ? await prisma.flashcardDeck.updateMany({ where: { id: deckId, userId, moderatedAt: null }, data })
-    : await prisma.flashcardDeck.updateMany({ where: { id: deckId, userId }, data });
+    ? await db.flashcardDeck.updateMany({ where: { id: deckId, userId, moderatedAt: null }, data })
+    : await db.flashcardDeck.updateMany({ where: { id: deckId, userId }, data });
   if (count > 0) return { ok: true };
   if (wantsPublic) {
-    const removed = await prisma.flashcardDeck.findFirst({
+    const removed = await db.flashcardDeck.findFirst({
       where: { id: deckId, userId, moderatedAt: { not: null } },
       select: { id: true },
     });
@@ -268,7 +268,7 @@ export interface OriginInput {
 }
 
 /** Marks the deck's authored cards as changed now, so copies know to look. Not for reorders. */
-async function stampCardsChanged(tx: Prisma.TransactionClient, deckId: string) {
+async function stampCardsChanged(tx: Db.Tx, deckId: string) {
   await tx.flashcardDeck.updateMany({ where: { id: deckId }, data: { cardsChangedAt: new Date() } });
 }
 
@@ -278,7 +278,7 @@ async function stampCardsChanged(tx: Prisma.TransactionClient, deckId: string) {
  * owner reorders. Returns the authored rows. The caller holds the deck lock and has checked the cap.
  */
 export async function insertCards(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   deckId: string,
   cards: readonly (CardInput & OriginInput & CardPictures & CardSounds & { externalId?: string | undefined })[],
 ) {
@@ -371,7 +371,7 @@ const attachFailure = (failure: { code: 'LIMIT' | 'MEDIA_NOT_FOUND' | 'ANIMATED'
  */
 export async function updateCard(userId: string, cardId: string, patch: CardPatch): Promise<EditResult> {
   const released: string[] = [];
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     const done = await updateCardIn(tx, userId, cardId, patch);
     if (done.ok) released.push(...done.released);
     return done.ok ? ({ ok: true } as const) : done;
@@ -402,7 +402,7 @@ export interface UpdateOptions {
 
 /** `updateCard` inside the caller's transaction (deck sync applies many edits in one). */
 export async function updateCardIn(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   userId: string,
   cardId: string,
   patch: CardPatch,
@@ -545,7 +545,7 @@ export async function updateCardIn(
 
 /** Deletes the authored card (its siblings and every review go with it) and lowers the deck's count. */
 export async function deleteCard(userId: string, cardId: string): Promise<EditResult> {
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     const card = await tx.flashcard.findFirst({
       where: { id: cardId, sourceId: null },
       select: { deckId: true, deck: { select: { userId: true } }, ...CARD_IMAGE_SELECT, ...CARD_SOUND_SELECT },
@@ -598,7 +598,7 @@ export async function addCard(
 ): Promise<EditResult<{ card: AddedCard }>> {
   const checkedCards = checkDrafts([draft]);
   if (!checkedCards.ok) return checkedCards.error;
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockDeckCards(tx, deckId);
     const role = await deckRole(userId, deckId, tx);
     if (!role) return NOT_FOUND;
@@ -649,7 +649,7 @@ export async function importCardsDetailed(
   }
   const checked = checkDrafts(drafts);
   if (!checked.ok) return { ok: false, status: 400, ...refusalBody('STUDY_IMPORT_INVALID') };
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockDeckCards(tx, deckId);
     const role = await deckRole(userId, deckId, tx);
     if (!role) return NOT_FOUND;
@@ -707,7 +707,7 @@ export async function upsertCardByExternalId(
   if (!checkedCards.ok) return checkedCards.error;
   const card = checkedCards.cards[0] as CardInput & CardPictures;
   const released: string[] = [];
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     await lockDeckCards(tx, deckId);
     // Keyed upserts are the developer API's, which is the owner's alone.
     if (!(await requireDeckRole(userId, deckId, ['owner'], tx))) return NOT_FOUND;
@@ -762,7 +762,7 @@ export async function upsertCardByExternalId(
  * generated siblings take its new position, so they stay beside it.
  */
 export async function reorderCards(userId: string, deckId: string, cardIds: string[]): Promise<EditResult> {
-  return prisma.$transaction(
+  return db.$transaction(
     async (tx) => {
       if (!(await deckRole(userId, deckId, tx))) return NOT_FOUND;
       const deck = await tx.flashcardDeck.findFirst({

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { invalidateCached } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { parseLayoutPref } from '@/lib/home-widgets';
 import { layoutPrefsSchema } from '@/lib/home-widgets-schema';
 import { layoutSeedKey } from '@/lib/preferences/layout-seed.server';
@@ -26,7 +26,7 @@ function applied(row: { sidebar?: unknown; homeStack?: unknown; toolPins?: unkno
  */
 export const route = apiRoute('/api/preferences/layout', {
   GET: implement(getLayoutPrefsApi, {}, async ({ session }) => {
-    const row = await prisma.layoutPreference.findUnique({
+    const row = await db.layoutPreference.findUnique({
       where: { userId: session.user.id },
       select: { sidebar: true, homeStack: true, toolPins: true },
     });
@@ -41,7 +41,7 @@ export const route = apiRoute('/api/preferences/layout', {
         ...(body.homeStack !== undefined ? { homeStack: body.homeStack } : {}),
         ...(body.toolPins !== undefined ? { toolPins: parseToolPins(body.toolPins) } : {}),
       };
-      const row = await prisma.layoutPreference.upsert({
+      const row = await db.layoutPreference.upsert({
         where: { userId: session.user.id },
         create: { userId: session.user.id, ...data },
         update: data,

@@ -7,7 +7,7 @@
  * renderer. It is client-safe on purpose: it describes a layout, it does not
  * touch an image.
  *
- * The one invariant worth stating, because satori will not enforce it and does
+ * The one invariant worth stating, because Takumi will not enforce it and does
  * not clip: **every tile is inside the box**. Tiles are laid out from both
  * edges rather than by repeatedly adding a rounded half-width — the second
  * column starts at `width - half` instead of `half + gap`, so integer rounding

@@ -2,7 +2,7 @@
  * Admin changes to the RMH Stack: add, edit a profile (name, callsign, bio), reorder, remove, sync one member now, and
  * the impact weights. Server-only; the endpoints are `auth: 'admin'`.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateTag } from '@/lib/cached.server';
 import { resolveSteamAccount } from '@/lib/steam/web-api.server';
 import { cleanWeights, type ModeWeights } from './impact';
@@ -24,12 +24,12 @@ export async function resolveAccount(input: string): Promise<number | null> {
 export async function addMember(input: string, displayName: string | null, userId: string): Promise<AddResult> {
   const accountId = await resolveAccount(input);
   if (!accountId) return { ok: false, reason: 'unreadable' };
-  if (await prisma.deadlockStackMember.findUnique({ where: { accountId }, select: { accountId: true } })) {
+  if (await db.deadlockStackMember.findUnique({ where: { accountId }, select: { accountId: true } })) {
     return { ok: false, reason: 'exists' };
   }
-  if ((await prisma.deadlockStackMember.count()) >= MAX_STACK) return { ok: false, reason: 'full' };
-  await prisma.deadlockPlayer.upsert({ where: { accountId }, create: { accountId }, update: {} });
-  await prisma.deadlockStackMember.create({ data: { accountId, displayName, addedById: userId } });
+  if ((await db.deadlockStackMember.count()) >= MAX_STACK) return { ok: false, reason: 'full' };
+  await db.deadlockPlayer.upsert({ where: { accountId }, create: { accountId }, update: {} });
+  await db.deadlockStackMember.create({ data: { accountId, displayName, addedById: userId } });
   // The first sync runs now, so the new member's card is filled when the admin's page refreshes. A failure here is
   // recorded on the row and the next scheduled run tries again.
   let added = 0;
@@ -46,7 +46,7 @@ export async function addMember(input: string, displayName: string | null, userI
 
 /** Take an account off the stack. Its stored matches stay, so adding it back later keeps its history. */
 export async function removeMember(accountId: number): Promise<boolean> {
-  const res = await prisma.deadlockStackMember.deleteMany({ where: { accountId } });
+  const res = await db.deadlockStackMember.deleteMany({ where: { accountId } });
   await invalidateTag(DEADLOCK_CACHE_TAG);
   return res.count > 0;
 }
@@ -65,7 +65,7 @@ export async function updateMember(accountId: number, patch: ProfilePatch): Prom
     ...(patch.nickname !== undefined && { nickname: clean(patch.nickname) }),
     ...(patch.bio !== undefined && { bio: clean(patch.bio) }),
   };
-  const res = await prisma.deadlockStackMember.updateMany({ where: { accountId }, data });
+  const res = await db.deadlockStackMember.updateMany({ where: { accountId }, data });
   await invalidateTag(DEADLOCK_CACHE_TAG);
   return res.count > 0;
 }
@@ -73,15 +73,15 @@ export async function updateMember(accountId: number, patch: ProfilePatch): Prom
 /** Put the stack page in this order, top first; members not named follow, in their old order. */
 export async function reorderMembers(accountIds: readonly number[]): Promise<void> {
   // bounded: the RMH Stack, at most MAX_STACK rows
-  const rows = await prisma.deadlockStackMember.findMany({
+  const rows = await db.deadlockStackMember.findMany({
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     select: { accountId: true },
   });
   const known = new Set(rows.map((r) => r.accountId));
   const listed = [...new Set(accountIds)].filter((id) => known.has(id));
   const order = [...listed, ...rows.map((r) => r.accountId).filter((id) => !listed.includes(id))];
-  await prisma.$transaction(
-    order.map((accountId, i) => prisma.deadlockStackMember.update({ where: { accountId }, data: { sortOrder: i } })),
+  await db.$transaction(
+    order.map((accountId, i) => db.deadlockStackMember.update({ where: { accountId }, data: { sortOrder: i } })),
   );
   await invalidateTag(DEADLOCK_CACHE_TAG);
 }
@@ -90,13 +90,13 @@ export async function reorderMembers(accountIds: readonly number[]): Promise<voi
 export async function saveImpactWeights(weights: ModeWeights, userId: string): Promise<ModeWeights> {
   const w = cleanWeights(weights);
   const data = { rankedWeight: w.ranked, unrankedWeight: w.unranked, brawlWeight: w.brawl, updatedById: userId };
-  await prisma.deadlockSettings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
+  await db.deadlockSettings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
   await invalidateTag(DEADLOCK_CACHE_TAG);
   return w;
 }
 
 export async function syncMemberNow(accountId: number): Promise<{ added: number } | null> {
-  if (!(await prisma.deadlockStackMember.findUnique({ where: { accountId }, select: { accountId: true } }))) {
+  if (!(await db.deadlockStackMember.findUnique({ where: { accountId }, select: { accountId: true } }))) {
     return null;
   }
   await refreshProfiles([accountId]);

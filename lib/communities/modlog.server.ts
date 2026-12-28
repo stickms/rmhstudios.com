@@ -3,8 +3,8 @@
  * the prune. `logModAction` takes the transaction client of the action it records, so a
  * logged action always happened and an action is never unlogged.
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import {
   MOD_ACTIONS_BY_GROUP,
@@ -34,7 +34,7 @@ const DAY_MS = 86_400_000;
 const EVENT_MOD_ACTIONS: ReadonlySet<string> = new Set(['event_hosted', 'event_cancelled']);
 
 /** Append one row. Call it inside the transaction that performs the action. */
-export async function logModAction(tx: Prisma.TransactionClient, input: ModActionInput): Promise<bigint> {
+export async function logModAction(tx: Db.Tx, input: ModActionInput): Promise<bigint> {
   const row = await tx.communityModAction.create({
     data: {
       communityId: input.communityId,
@@ -48,7 +48,7 @@ export async function logModAction(tx: Prisma.TransactionClient, input: ModActio
       reason: input.reason ? input.reason.slice(0, MOD_LOG_REASON_MAX) : null,
       ...(input.detail
         ? {
-            detail: input.detail as Prisma.InputJsonValue,
+            detail: input.detail as Db.InputJsonValue,
           }
         : {}),
     },
@@ -60,7 +60,7 @@ export async function logModAction(tx: Prisma.TransactionClient, input: ModActio
 }
 
 /** The one place a nullable `Json` detail column is read back as a typed value. */
-function asDetail(v: Prisma.JsonValue | null): ModLogDetail | null {
+function asDetail(v: Db.JsonValue | null): ModLogDetail | null {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
   return v as ModLogDetail;
 }
@@ -71,7 +71,7 @@ export interface ModLogFilter {
   cursor?: string | undefined;
 }
 
-function whereFor(communityId: string, f: ModLogFilter): Prisma.CommunityModActionWhereInput {
+function whereFor(communityId: string, f: ModLogFilter): Db.Where<'communityModAction'> {
   // An old numeric cursor decodes to null: the list starts from the top (one repeated page at worst, never a gap).
   const at = decodeModLogCursor(f.cursor);
   return {
@@ -99,7 +99,7 @@ function whereFor(communityId: string, f: ModLogFilter): Prisma.CommunityModActi
 async function usersById(ids: (string | null)[]): Promise<Map<string, ModLogUserDTO>> {
   const unique = [...new Set(ids.filter((i): i is string => !!i))];
   if (unique.length === 0) return new Map();
-  const rows = await prisma.user.findMany({
+  const rows = await db.user.findMany({
     where: {
       id: {
         in: unique,
@@ -127,7 +127,7 @@ export interface FullModLogPage {
 }
 
 async function currentModerators(communityId: string): Promise<ModLogUserDTO[]> {
-  const rows = await prisma.communityMember.findMany({
+  const rows = await db.communityMember.findMany({
     where: {
       communityId,
       role: {
@@ -150,7 +150,7 @@ async function currentModerators(communityId: string): Promise<ModLogUserDTO[]> 
 
 /** Moderators: every action, newest first, 50 a page. */
 export async function listModLog(communityId: string, filter: ModLogFilter): Promise<FullModLogPage> {
-  const rows = await prisma.communityModAction.findMany({
+  const rows = await db.communityModAction.findMany({
     where: whereFor(communityId, filter),
     orderBy: [
       {
@@ -208,12 +208,12 @@ export async function listPublicModLog(
   // query, so a page is full whenever more public rows exist. The tables and quoted columns are the schema's `@@map`s
   // (`community_mod_action`, `event`).
   const at = decodeModLogCursor(cursor);
-  const found = await prisma.$queryRaw<{ id: bigint; createdAt: Date }[]>`
+  const found = await db.$queryRaw<{ id: bigint; createdAt: Date }[]>`
     SELECT m."id", m."createdAt"
     FROM community_mod_action m
     WHERE m."communityId" = ${communityId}
       AND m."action" = ANY(${[...PUBLIC_MOD_ACTIONS]}::text[])
-      ${at ? Prisma.sql`AND (m."createdAt", m."id") < (${at.createdAt}, ${at.id})` : Prisma.empty}
+      ${at ? Db.sql`AND (m."createdAt", m."id") < (${at.createdAt}, ${at.id})` : Db.empty}
       AND (m."action" <> ALL(${[...EVENT_MOD_ACTIONS]}::text[])
            OR EXISTS (SELECT 1 FROM event e WHERE e."id" = m."targetId" AND e."visibility" = 'PUBLIC'))
     ORDER BY m."createdAt" DESC, m."id" DESC
@@ -223,7 +223,7 @@ export async function listPublicModLog(
   const pageIds = ids.slice(0, MOD_LOG_PAGE_SIZE);
   const lastFound = foundRows[pageIds.length - 1];
   if (pageIds.length === 0) return { entries: [], nextCursor: null };
-  const rows = await prisma.communityModAction.findMany({
+  const rows = await db.communityModAction.findMany({
     where: {
       communityId,
       action: {
@@ -265,7 +265,7 @@ export async function listPublicModLog(
 /** Moderators: the last 365 days as CSV, newest first, capped. */
 export async function exportModLog(communityId: string, now = new Date()): Promise<string> {
   const since = new Date(now.getTime() - MOD_LOG_RETENTION_DAYS * DAY_MS);
-  const rows = await prisma.communityModAction.findMany({
+  const rows = await db.communityModAction.findMany({
     where: {
       communityId,
       createdAt: {
@@ -306,7 +306,7 @@ export async function pruneModLog(now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - MOD_LOG_RETENTION_DAYS * DAY_MS);
   let total = 0;
   for (;;) {
-    const batch = await prisma.communityModAction.findMany({
+    const batch = await db.communityModAction.findMany({
       where: {
         createdAt: {
           lt: cutoff,
@@ -321,7 +321,7 @@ export async function pruneModLog(now = new Date()): Promise<number> {
       take: MOD_LOG_PRUNE_BATCH,
     });
     if (batch.length === 0) break;
-    const res = await prisma.communityModAction.deleteMany({
+    const res = await db.communityModAction.deleteMany({
       where: {
         id: {
           in: batch.map((b) => b.id),

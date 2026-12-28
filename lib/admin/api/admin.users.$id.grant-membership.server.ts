@@ -4,7 +4,7 @@ import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
 import { refusalBody } from '@/lib/errors/codes';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -31,7 +31,7 @@ export const route = apiRoute('/api/admin/users/$id/grant-membership', {
       allowEmptyBody: true,
     },
     async ({ params, session, body }) => {
-      const target = await prisma.user.findUnique({
+      const target = await db.user.findUnique({
         where: { id: params.id },
         select: { id: true, banReason: true },
       });
@@ -40,7 +40,7 @@ export const route = apiRoute('/api/admin/users/$id/grant-membership', {
       if (isDeletedAccount(target)) return Response.json(refusalBody('GONE'), { status: 410 });
 
       if ('revoke' in body) {
-        const { count } = await prisma.giftMembership.deleteMany({
+        const { count } = await db.giftMembership.deleteMany({
           where: { userId: params.id, expiresAt: { gt: new Date() } },
         });
         invalidateUserTier(params.id);
@@ -54,7 +54,7 @@ export const route = apiRoute('/api/admin/users/$id/grant-membership', {
 
       const { tier, months } = body;
       // Extend an existing active grant of the same tier, else start now.
-      const existing = await prisma.giftMembership.findFirst({
+      const existing = await db.giftMembership.findFirst({
         where: { userId: params.id, tier, expiresAt: { gt: new Date() } },
         orderBy: { expiresAt: 'desc' },
       });
@@ -62,12 +62,12 @@ export const route = apiRoute('/api/admin/users/$id/grant-membership', {
       const expiresAt = new Date(base.getTime() + months * 30 * 24 * 60 * 60 * 1000);
 
       if (existing) {
-        await prisma.giftMembership.update({
+        await db.giftMembership.update({
           where: { id: existing.id },
           data: { expiresAt, gifterId: session.user.id },
         });
       } else {
-        await prisma.giftMembership.create({
+        await db.giftMembership.create({
           data: { userId: params.id, gifterId: session.user.id, tier, expiresAt },
         });
       }

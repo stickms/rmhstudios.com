@@ -4,7 +4,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { listConversationsApi, sendMessageApi } from '@/lib/messages/messages.contract';
 import { sendMessageSchema } from '@/lib/messages/messages-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findDmByPair, upsertDm } from '@/lib/chat/chat.server';
 import { normalizeGifAlt } from '@/lib/feed/gif-alt';
 import { guardImageAlts, isBlockedPair, sendRequestMessage } from '@/lib/messages/send.server';
@@ -80,7 +80,7 @@ export const route = apiRoute('/api/messages', {
       const hasMedia = !!gifUrl || (imageUrls?.length ?? 0) > 0;
 
       // Check the recipient exists
-      const recipient = await prisma.user.findUnique({
+      const recipient = await db.user.findUnique({
         where: { id: recipientId },
         select: { id: true },
       });
@@ -151,8 +151,8 @@ export const route = apiRoute('/api/messages', {
 
       // If content or media provided, create the message and bump lastMessageAt.
       if (content || hasMedia) {
-        const [message] = await prisma.$transaction([
-          prisma.chatMessage.create({
+        const [message] = await db.$transaction([
+          db.chatMessage.create({
             data: {
               chatId: conversation.id,
               senderId,
@@ -164,7 +164,7 @@ export const route = apiRoute('/api/messages', {
               ...messageStamp(conversation.disappearAfterSec, { content, gifUrl, imageUrls }),
             },
           }),
-          prisma.chat.update({
+          db.chat.update({
             where: { id: conversation.id },
             data: { lastMessageAt: new Date() },
           }),

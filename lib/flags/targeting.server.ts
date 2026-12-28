@@ -3,7 +3,7 @@
  * for one member, and the flag's history. Every caller is an admin endpoint; nothing here reaches a client except
  * as the DTOs in `targeting.ts`.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -31,7 +31,7 @@ const UNKNOWN_MEMBER = (id: string): TargetMember => ({
 /** Members for display, in the order of `ids`; an id with no user row (it cannot happen after erasure) shows bare. */
 async function membersOf(ids: string[]): Promise<TargetMember[]> {
   if (ids.length === 0) return [];
-  const rows = await prisma.user.findMany({
+  const rows = await db.user.findMany({
     where: {
       id: {
         in: ids,
@@ -63,7 +63,7 @@ async function labelsOf(ids: string[]): Promise<string[]> {
 }
 
 export async function getFlagTargeting(key: string): Promise<FlagTargetingDTO | null> {
-  const row = await prisma.featureFlag.findUnique({
+  const row = await db.featureFlag.findUnique({
     where: {
       key,
     },
@@ -114,7 +114,7 @@ export async function editFlagTargeting(args: {
 }): Promise<EditOutcome> {
   const { key, adminId, list, addHandles, removeIds } = args;
   const found = addHandles.length
-    ? await prisma.user.findMany({
+    ? await db.user.findMany({
         where: {
           handle: {
             in: addHandles,
@@ -135,7 +135,7 @@ export async function editFlagTargeting(args: {
       handles: unknown,
     };
 
-  const applied = await prisma.$transaction(async (tx) => {
+  const applied = await db.$transaction(async (tx) => {
     await lockKey(tx, `flag-targeting:${key}`);
     const row = await tx.featureFlag.findUnique({
       where: {
@@ -218,7 +218,7 @@ export async function editFlagTargeting(args: {
 /** How the stored flag resolves for the member with this handle; `null` when the flag or the member is missing. */
 export async function checkFlagForHandle(key: string, handle: string): Promise<FlagCheckDTO | null> {
   const [flag, user] = await Promise.all([
-    prisma.featureFlag.findUnique({
+    db.featureFlag.findUnique({
       where: {
         key,
       },
@@ -230,7 +230,7 @@ export async function checkFlagForHandle(key: string, handle: string): Promise<F
         denyUserIds: true,
       },
     }),
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: {
         handle,
       },
@@ -265,7 +265,7 @@ export async function checkFlagForHandle(key: string, handle: string): Promise<F
 
 /** The flag's admin audit entries, newest first. */
 export async function flagHistory(key: string, cursor: string | undefined): Promise<FlagHistoryPage> {
-  const rows = await prisma.adminAuditLog.findMany({
+  const rows = await db.adminAuditLog.findMany({
     where: {
       targetType: 'feature_flag',
       targetId: key,
@@ -322,16 +322,16 @@ export async function flagHistory(key: string, cursor: string | undefined): Prom
  * Model calls rather than raw SQL, and the `Array.isArray` guard lets the erasure tests' recording stub through.
  */
 export async function removeMemberFromFlagLists(userId: string): Promise<void> {
-  const rows = await prisma.featureFlag.findMany({
+  const rows = await db.featureFlag.findMany({
     where: {
       OR: [{ allowUserIds: { has: userId } }, { denyUserIds: { has: userId } }],
     },
     select: { key: true, allowUserIds: true, denyUserIds: true },
   });
   if (!Array.isArray(rows) || rows.length === 0) return;
-  await prisma.$transaction(
+  await db.$transaction(
     rows.map((row) =>
-      prisma.featureFlag.update({
+      db.featureFlag.update({
         where: { key: row.key },
         data: {
           allowUserIds: row.allowUserIds.filter((id) => id !== userId),

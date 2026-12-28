@@ -163,7 +163,7 @@ session, user, userId, isAdmin, body, query }`.
 
 Do **not** re-implement the preamble by hand. It was previously copied into 439
 handlers, which is 439 chances to invert the order, drop the `Retry-After`
-header, or let a Prisma exception message reach the client. Handlers that throw
+header, or let a database error message reach the client. Handlers that throw
 become a bare `{ error: 'Internal Server Error' }` 500 — never echo the caught
 error to the caller.
 

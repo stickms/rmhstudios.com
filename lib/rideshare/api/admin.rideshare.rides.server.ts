@@ -10,8 +10,8 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { adminRidesQuery } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
-import type { Prisma } from '@prisma/client';
+import { db } from '@/lib/db.server';
+import type { Db } from '@/lib/db';
 
 const STATUSES = [
   'SCHEDULED',
@@ -49,7 +49,7 @@ export const route = apiRoute('/api/admin/rideshare/rides', {
       const statusParam = params.get('status');
       const q = params.get('q')?.trim();
 
-      const where: Prisma.RideWhereInput = {};
+      const where: Db.Where<'ride'> = {};
       if (statusParam && (STATUSES as readonly string[]).includes(statusParam)) {
         where.status = statusParam as (typeof STATUSES)[number];
       }
@@ -63,7 +63,7 @@ export const route = apiRoute('/api/admin/rideshare/rides', {
         ];
       }
 
-      const rides = await prisma.ride.findMany({
+      const rides = await db.ride.findMany({
         where,
         orderBy: { requestedAt: 'desc' },
         take: 100,

@@ -7,7 +7,7 @@
  * (it degrades to tags alone otherwise — see lib/search/embeddings.server.ts).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { enqueueStoryArticleFanout } from '@/lib/reading/story-follows.server';
 import { NEWS_STORY_FOLLOW_LIMIT, atStoryFollowCap } from '@/lib/reading/story-follows';
@@ -29,7 +29,7 @@ import {
 } from './schema';
 
 export async function getStoryForArticle(articleSlug: string): Promise<StoryRef | null> {
-  const link = await prisma.newsStoryArticle.findUnique({
+  const link = await db.newsStoryArticle.findUnique({
     where: { articleSlug },
     select: {
       story: { select: { slug: true, title: true, _count: { select: { articles: true } } } },
@@ -49,7 +49,7 @@ const ARTICLE_SELECT = {
 } as const;
 
 export async function getStoryPage(slug: string): Promise<StoryPageData | null> {
-  const story = await prisma.newsStory.findUnique({
+  const story = await db.newsStory.findUnique({
     where: { slug },
     select: {
       slug: true,
@@ -59,7 +59,7 @@ export async function getStoryPage(slug: string): Promise<StoryPageData | null> 
     },
   });
   if (!story) return null;
-  const articles: StoryArticle[] = await prisma.newsArticle.findMany({
+  const articles: StoryArticle[] = await db.newsArticle.findMany({
     where: { slug: { in: story.articles.map((a) => a.articleSlug) }, status: 'PUBLISHED' },
     select: ARTICLE_SELECT,
   });
@@ -75,12 +75,12 @@ export async function listPublicStories(
   cursor: string | null = null,
   size: number = STORIES_PAGE_SIZE,
 ): Promise<{ stories: StoryIndexRow[]; nextCursor: string | null }> {
-  const links = await prisma.newsStoryArticle.findMany({
+  const links = await db.newsStoryArticle.findMany({
     take: 5000,
     select: { storyId: true, articleSlug: true },
   });
   if (links.length === 0) return { stories: [], nextCursor: null };
-  const articles = await prisma.newsArticle.findMany({
+  const articles = await db.newsArticle.findMany({
     where: { slug: { in: links.map((l) => l.articleSlug) }, status: 'PUBLISHED' },
     select: { slug: true, date: true, status: true },
   });
@@ -92,7 +92,7 @@ export async function listPublicStories(
     }),
   );
   if (aggregates.length === 0) return { stories: [], nextCursor: null };
-  const stories = await prisma.newsStory.findMany({
+  const stories = await db.newsStory.findMany({
     where: { id: { in: aggregates.map((a) => a.storyId) } },
     select: { id: true, slug: true, title: true, summary: true },
   });
@@ -120,9 +120,9 @@ export type FollowStoryResult =
 
 /** Follow a story. Following twice is the same as once; past {@link NEWS_STORY_FOLLOW_LIMIT} stories is refused. */
 export async function followStory(userId: string, slug: string): Promise<FollowStoryResult> {
-  const story = await prisma.newsStory.findUnique({ where: { slug }, select: { id: true } });
+  const story = await db.newsStory.findUnique({ where: { slug }, select: { id: true } });
   if (!story) return { ok: false, code: 'NOT_FOUND' };
-  return prisma.$transaction(async (tx): Promise<FollowStoryResult> => {
+  return db.$transaction(async (tx): Promise<FollowStoryResult> => {
     // The cap is a check-then-insert: two requests must not both pass it.
     await lockKey(tx, `news-story-follows:${userId}`);
     const existing = await tx.newsStoryFollow.findUnique({
@@ -143,15 +143,15 @@ export async function followStory(userId: string, slug: string): Promise<FollowS
  * both.
  */
 export async function unfollowStory(userId: string, slug: string): Promise<void> {
-  await prisma.newsStoryFollow.deleteMany({ where: { userId, story: { slug } } });
-  await prisma.readingSubscription.deleteMany({ where: { userId, kind: 'news_story', target: slug } });
+  await db.newsStoryFollow.deleteMany({ where: { userId, story: { slug } } });
+  await db.readingSubscription.deleteMany({ where: { userId, kind: 'news_story', target: slug } });
 }
 
 /** True when the member follows the story either way: the story follow or a reading subscription to it. */
 export async function isFollowingStory(userId: string, slug: string): Promise<boolean> {
-  const row = await prisma.newsStoryFollow.findFirst({ where: { userId, story: { slug } }, select: { storyId: true } });
+  const row = await db.newsStoryFollow.findFirst({ where: { userId, story: { slug } }, select: { storyId: true } });
   if (row) return true;
-  const sub = await prisma.readingSubscription.findFirst({
+  const sub = await db.readingSubscription.findFirst({
     where: { userId, kind: 'news_story', target: slug },
     select: { id: true },
   });
@@ -161,7 +161,7 @@ export async function isFollowingStory(userId: string, slug: string): Promise<bo
 /* ── admin ────────────────────────────────────────────────────────────────── */
 
 export async function listStoriesAdmin(): Promise<AdminStory[]> {
-  const stories = await prisma.newsStory.findMany({
+  const stories = await db.newsStory.findMany({
     orderBy: { updatedAt: 'desc' },
     take: 100,
     select: {
@@ -174,7 +174,7 @@ export async function listStoriesAdmin(): Promise<AdminStory[]> {
   });
   const slugs = stories.flatMap((s) => s.articles.map((a) => a.articleSlug));
   const articles = slugs.length
-    ? await prisma.newsArticle.findMany({
+    ? await db.newsArticle.findMany({
         where: { slug: { in: slugs } },
         select: { slug: true, title: true, date: true },
       })
@@ -196,7 +196,7 @@ async function uniqueSlug(title: string): Promise<string> {
   const base = storySlug(title);
   for (let i = 0; i < 20; i++) {
     const candidate = i === 0 ? base : `${base}-${i + 1}`;
-    const taken = await prisma.newsStory.findUnique({
+    const taken = await db.newsStory.findUnique({
       where: { slug: candidate },
       select: { id: true },
     });
@@ -207,16 +207,16 @@ async function uniqueSlug(title: string): Promise<string> {
 
 export async function createStory(userId: string, input: { title: string; summary: string }) {
   const slug = await uniqueSlug(input.title);
-  return prisma.newsStory.create({
+  return db.newsStory.create({
     data: { slug, title: input.title, summary: input.summary, createdById: userId },
     select: { id: true, slug: true, title: true, summary: true },
   });
 }
 
 export async function updateStory(id: string, input: { title: string; summary: string }) {
-  const exists = await prisma.newsStory.findUnique({ where: { id }, select: { id: true } });
+  const exists = await db.newsStory.findUnique({ where: { id }, select: { id: true } });
   if (!exists) return null;
-  return prisma.newsStory.update({
+  return db.newsStory.update({
     where: { id },
     data: { title: input.title, summary: input.summary },
     select: { id: true, slug: true, title: true, summary: true },
@@ -224,7 +224,7 @@ export async function updateStory(id: string, input: { title: string; summary: s
 }
 
 export async function deleteStory(id: string): Promise<boolean> {
-  const { count } = await prisma.newsStory.deleteMany({ where: { id } });
+  const { count } = await db.newsStory.deleteMany({ where: { id } });
   return count > 0;
 }
 
@@ -234,22 +234,22 @@ export async function deleteStory(id: string): Promise<boolean> {
  */
 export async function linkArticle(storyId: string, articleSlug: string): Promise<boolean> {
   const [story, article] = await Promise.all([
-    prisma.newsStory.findUnique({ where: { id: storyId }, select: { id: true } }),
-    prisma.newsArticle.findUnique({ where: { slug: articleSlug }, select: { slug: true, status: true } }),
+    db.newsStory.findUnique({ where: { id: storyId }, select: { id: true } }),
+    db.newsArticle.findUnique({ where: { slug: articleSlug }, select: { slug: true, status: true } }),
   ]);
   if (!story || !article) return false;
-  await prisma.newsStoryArticle.upsert({
+  await db.newsStoryArticle.upsert({
     where: { articleSlug },
     create: { storyId, articleSlug },
     update: { storyId },
   });
-  await prisma.newsStory.update({ where: { id: storyId }, data: { updatedAt: new Date() } });
+  await db.newsStory.update({ where: { id: storyId }, data: { updatedAt: new Date() } });
   if (article.status === 'PUBLISHED') await enqueueStoryArticleFanout(storyId, articleSlug);
   return true;
 }
 
 export async function unlinkArticle(articleSlug: string): Promise<boolean> {
-  const { count } = await prisma.newsStoryArticle.deleteMany({ where: { articleSlug } });
+  const { count } = await db.newsStoryArticle.deleteMany({ where: { articleSlug } });
   return count > 0;
 }
 
@@ -258,19 +258,19 @@ export async function unlinkArticle(articleSlug: string): Promise<boolean> {
  * story's articles (ranked by overlap), plus semantic neighbours when available.
  */
 export async function suggestForStory(storyId: string): Promise<StorySuggestion[]> {
-  const members = await prisma.newsStoryArticle.findMany({
+  const members = await db.newsStoryArticle.findMany({
     where: { storyId },
     take: 50,
     select: { articleSlug: true },
   });
   if (members.length === 0) return [];
-  const memberArticles = await prisma.newsArticle.findMany({
+  const memberArticles = await db.newsArticle.findMany({
     where: { slug: { in: members.map((m) => m.articleSlug) } },
     select: { id: true, slug: true, tags: true },
   });
   const tagSet = new Set(memberArticles.flatMap((a) => a.tags));
   const claimed = new Set(
-    (await prisma.newsStoryArticle.findMany({ select: { articleSlug: true }, take: 5000 })).map(
+    (await db.newsStoryArticle.findMany({ select: { articleSlug: true }, take: 5000 })).map(
       (l) => l.articleSlug,
     ),
   );
@@ -278,7 +278,7 @@ export async function suggestForStory(storyId: string): Promise<StorySuggestion[
   const out = new Map<string, StorySuggestion>();
 
   if (tagSet.size > 0) {
-    const byTag = await prisma.newsArticle.findMany({
+    const byTag = await db.newsArticle.findMany({
       where: { status: 'PUBLISHED', tags: { hasSome: [...tagSet] } },
       orderBy: { date: 'desc' },
       take: 60,
@@ -302,7 +302,7 @@ export async function suggestForStory(storyId: string): Promise<StorySuggestion[
     ).flat();
     const ids = [...new Set(neighbours.filter((n) => n.distance < 0.35).map((n) => n.entityId))];
     if (ids.length) {
-      const rows = await prisma.newsArticle.findMany({
+      const rows = await db.newsArticle.findMany({
         where: { id: { in: ids }, status: 'PUBLISHED' },
         select: { slug: true, title: true, date: true },
         take: 10,
@@ -319,7 +319,7 @@ export async function suggestForStory(storyId: string): Promise<StorySuggestion[
 
 /** Admin picker: recent published articles matching a title fragment. */
 export async function searchArticles(q: string) {
-  return prisma.newsArticle.findMany({
+  return db.newsArticle.findMany({
     where: {
       status: 'PUBLISHED',
       ...(q ? { title: { contains: q, mode: 'insensitive' as const } } : {}),

@@ -61,7 +61,7 @@ jobs:
             !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
       # The typecheck is incremental, but "incremental" is not "small": a restored build info only helps for the
-      # files that did not change, and a change to the generated Prisma client (any edit to prisma/schema)
+      # files that did not change, and a change to the database schema (lib/db/schema)
       # makes TypeScript recheck most of the projects. Until 2026-12-07 the site was one program of ~12,000 files; a
       # cold run passed 13.6 GB on 2026-12-06, and when it exhausted the runner, the runner stopped answering and GitHub
       # held the job ~25 minutes before ending it (web-ci run 47702922401). Since then `tsc -b` builds several projects,
@@ -281,7 +281,7 @@ jobs:
             !/docs/indonesia-history/assets/img/
       - uses: ./.github/actions/setup-deps
       - name: Migrate database
-        run: pnpm exec prisma migrate deploy
+        run: node scripts/db/migrate.mjs
       - name: Casino restart test
         run: pnpm exec vitest run --config vitest.casino-restart.config.ts
 
@@ -364,7 +364,7 @@ jobs:
           echo "postgres never became ready"; cat "$RUNNER_TEMP/pg-start.log"; docker logs pg 2>&1 | tail -40 || true
           exit 1
       - name: Migrate database
-        run: pnpm exec prisma migrate deploy
+        run: node scripts/db/migrate.mjs
       - name: Start the built server
         env:
           # A placeholder, not a secret: it makes `isAiConfigured()` true, and the base URL sends every model call to the

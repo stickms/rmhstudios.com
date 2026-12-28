@@ -34,7 +34,7 @@
  * into `lib/auth.ts` here (see the call-site note on the function).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { hashIp } from '@/lib/hash-ip.server';
 import { getClientIp } from '@/lib/rate-limit';
 import { dispatch } from '@/lib/notify/dispatch.server';
@@ -202,7 +202,7 @@ export async function onSessionCreated(
 
     // Has this account ever had a session on this device family? Excluding the
     // row we are about to stamp, which would otherwise always match itself.
-    const prior = await prisma.session.findFirst({
+    const prior = await db.session.findFirst({
       where: { userId: session.userId, deviceFp, id: { not: session.id } },
       select: { id: true },
     });
@@ -217,7 +217,7 @@ export async function onSessionCreated(
       return result;
     }
 
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: { id: session.userId },
       select: { email: true, createdAt: true },
     });
@@ -225,7 +225,7 @@ export async function onSessionCreated(
     const isSignup =
       !!user &&
       Date.now() - user.createdAt.getTime() < SIGNUP_GRACE_MS &&
-      (await prisma.session.count({
+      (await db.session.count({
         where: { userId: session.userId, id: { not: session.id } },
       })) === 0;
 
@@ -285,7 +285,7 @@ async function stampSession(
 ): Promise<void> {
   // The session may already be gone (immediate sign-out, or a test double) —
   // `updateMany` degrades to a no-op where `update` would throw P2025.
-  await prisma.session.updateMany({ where: { id }, data });
+  await db.session.updateMany({ where: { id }, data });
 }
 
 function revokeLink(sessionId: string): string {

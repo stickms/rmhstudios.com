@@ -4,7 +4,7 @@
  * community that is its home. One call so the route loader fans out in parallel.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { discoverableCommunityWhere } from '@/lib/communities/discovery';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
 import { listAchievements } from '@/lib/achievements.server';
@@ -48,7 +48,7 @@ async function titleAchievements(
 }
 
 async function titleCommunities(gameId: string): Promise<DetailCommunity[]> {
-  return prisma.community.findMany({
+  return db.community.findMany({
     where: discoverableCommunityWhere({ gameId, isPrivate: false }),
     orderBy: { memberCount: 'desc' },
     take: 6,

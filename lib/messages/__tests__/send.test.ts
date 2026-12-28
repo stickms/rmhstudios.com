@@ -29,8 +29,8 @@ const h = vi.hoisted(() => ({
   adjust: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: async () => ({
         profile: {

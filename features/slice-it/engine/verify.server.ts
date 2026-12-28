@@ -35,7 +35,7 @@
  * not a silently wrong verdict.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getReplayable, type SliceItReplay } from '@/lib/game/replay';
 import { HIT_WINDOWS } from './constants';
 import { prepareChart } from './chart';
@@ -294,7 +294,7 @@ export function chartForReplay(replay: SliceItReplay, analysisData: unknown): Sl
  * non-answer.
  */
 export async function verifyStoredReplay(replayId: string): Promise<VerifyResult> {
-  const row = await prisma.gameReplay.findUnique({
+  const row = await db.gameReplay.findUnique({
     where: { id: replayId },
     select: { data: true, game: true, userId: true },
   });
@@ -305,7 +305,7 @@ export async function verifyStoredReplay(replayId: string): Promise<VerifyResult
   if (!parsed?.success) return { ok: false, reason: 'invalid-replay' };
   const replay = parsed.data as SliceItReplay;
 
-  const song = await prisma.song.findUnique({
+  const song = await db.song.findUnique({
     where: { id: replay.track },
     select: { analysisData: true },
   });
@@ -317,7 +317,7 @@ export async function verifyStoredReplay(replayId: string): Promise<VerifyResult
   // The board's top score would be somebody else's run and checking against it
   // would be meaningless.
   const modifiers = modsFromReplay(replay.mods);
-  const best = await prisma.songLeaderboard.findUnique({
+  const best = await db.songLeaderboard.findUnique({
     where: {
       songId_difficulty_modPool_userId: {
         songId: replay.track,

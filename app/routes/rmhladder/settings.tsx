@@ -21,15 +21,15 @@ import { Button } from '@/components/rmhladder/ui/button';
 import { Input } from '@/components/rmhladder/ui/input';
 import { Select } from '@/components/rmhladder/ui/select';
 import { Switch } from '@/components/rmhladder/ui/switch';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateLadderCalendarFeed } from '@/lib/rmhladder/calendar-entries.server';
-import { getSettings, listWatchlistCompanies, type QueriesPrisma } from '@/lib/rmhladder/server/queries';
+import { getSettings, listWatchlistCompanies, type QueriesDb } from '@/lib/rmhladder/server/queries';
 import {
   updatePrefs,
   upsertKeyword,
   deleteKeyword,
   toggleWatchlist,
-  type ActionsPrisma,
+  type ActionsDb,
   type PrefsPatch,
 } from '@/lib/rmhladder/server/actions';
 import { api } from '@/lib/contract/client';
@@ -39,8 +39,8 @@ import {
   type SavedSearchFilters,
 } from '@/lib/rmhladder/searches.contract';
 
-const queriesPrisma = prisma as unknown as QueriesPrisma;
-const actionsPrisma = prisma as unknown as ActionsPrisma;
+const queriesDb = db as unknown as QueriesDb;
+const actionsDb = db as unknown as ActionsDb;
 
 type AnyRow = Record<string, unknown>;
 
@@ -50,9 +50,9 @@ const fetchSettings = createServerFn({ method: 'GET' }).handler(async () => {
   if (!session?.user)
     throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/settings' } });
   const [settings, companies, savedSearches] = await Promise.all([
-    getSettings(queriesPrisma, session.user.id),
-    listWatchlistCompanies(queriesPrisma),
-    prisma.ladderSavedSearch.findMany({
+    getSettings(queriesDb, session.user.id),
+    listWatchlistCompanies(queriesDb),
+    db.ladderSavedSearch.findMany({
       where: { userId: session.user.id },
       select: { id: true, name: true, filters: true, alertsOn: true, updatedAt: true },
       orderBy: { updatedAt: 'desc' },
@@ -70,7 +70,7 @@ const doUpdatePrefs = createServerFn({ method: 'POST' })
     if (!session?.user)
       throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/settings' } });
     try {
-      const prefs = await updatePrefs(actionsPrisma, session.user.id, data as PrefsPatch);
+      const prefs = await updatePrefs(actionsDb, session.user.id, data as PrefsPatch);
       // s13-09 — the switch or the zone changed what the private feed holds: drop its 60-second cache.
       const patch = data as PrefsPatch;
       if (patch.calendarInFeed !== undefined || patch.timezone !== undefined)
@@ -89,11 +89,11 @@ const doKeyword = createServerFn({ method: 'POST' })
     if (!session?.user)
       throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/settings' } });
     if (data.kind === 'upsert') {
-      return upsertKeyword(actionsPrisma, session.user.id, data.keyword, data.type, data.weight);
+      return upsertKeyword(actionsDb, session.user.id, data.keyword, data.type, data.weight);
     }
     if (data.kind === 'delete')
-      return deleteKeyword(actionsPrisma, session.user.id, data.keyword, data.type);
-    return toggleWatchlist(actionsPrisma, session.user.id, data.companyId, data.on);
+      return deleteKeyword(actionsDb, session.user.id, data.keyword, data.type);
+    return toggleWatchlist(actionsDb, session.user.id, data.companyId, data.on);
   });
 
 export const Route = createFileRoute('/rmhladder/settings')({

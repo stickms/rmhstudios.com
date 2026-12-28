@@ -1,5 +1,5 @@
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { normalizeCompanyName } from './normalize';
@@ -18,14 +18,14 @@ const fail = (status: number, error: string): { ok: false; status: number; error
 /* ── F6 · referral board ─────────────────────────────────────────────────── */
 
 export async function createOffer(userId: string, input: z.infer<typeof createOfferSchema>) {
-  const open = await prisma.ladderReferralOffer.count({ where: { userId, status: 'open' } });
+  const open = await db.ladderReferralOffer.count({ where: { userId, status: 'open' } });
   if (open >= REFERRAL_MAX_OPEN_OFFERS) {
     return fail(
       409,
       `You can have ${REFERRAL_MAX_OPEN_OFFERS} open offers at a time. Close one first.`,
     );
   }
-  const offer = await prisma.ladderReferralOffer.create({
+  const offer = await db.ladderReferralOffer.create({
     data: {
       userId,
       companyName: input.companyName,
@@ -43,7 +43,7 @@ export async function createOffer(userId: string, input: z.infer<typeof createOf
 export async function loadBoard(userId: string, q?: string) {
   const company = q ? normalizeCompanyName(q) : '';
   const [offers, mine, sent] = await Promise.all([
-    prisma.ladderReferralOffer.findMany({
+    db.ladderReferralOffer.findMany({
       where: {
         status: 'open',
         userId: { not: userId },
@@ -63,7 +63,7 @@ export async function loadBoard(userId: string, q?: string) {
         requests: { where: { applicantId: userId }, select: { status: true } },
       },
     }),
-    prisma.ladderReferralOffer.findMany({
+    db.ladderReferralOffer.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       take: 20,
@@ -87,7 +87,7 @@ export async function loadBoard(userId: string, q?: string) {
         },
       },
     }),
-    prisma.ladderReferralRequest.findMany({
+    db.ladderReferralRequest.findMany({
       where: { applicantId: userId },
       orderBy: { createdAt: 'desc' },
       take: 30,
@@ -128,7 +128,7 @@ export async function loadBoard(userId: string, q?: string) {
 }
 
 export async function closeOffer(userId: string, offerId: string): Promise<Result<true>> {
-  const { count } = await prisma.ladderReferralOffer.updateMany({
+  const { count } = await db.ladderReferralOffer.updateMany({
     where: { id: offerId, userId },
     data: { status: 'closed' },
   });
@@ -140,7 +140,7 @@ export async function createRequest(
   offerId: string,
   pitch: string,
 ): Promise<Result<{ id: string }>> {
-  const offer = await prisma.ladderReferralOffer.findUnique({
+  const offer = await db.ladderReferralOffer.findUnique({
     where: { id: offerId },
     select: {
       userId: true,
@@ -153,7 +153,7 @@ export async function createRequest(
   if (!offer || offer.status !== 'open') return fail(404, 'This offer is no longer open.');
   if (offer.userId === userId) return fail(400, 'You cannot request your own referral.');
   if (offer._count.requests >= offer.capacity) return fail(409, 'This offer is full.');
-  const pending = await prisma.ladderReferralRequest.count({
+  const pending = await db.ladderReferralRequest.count({
     where: { applicantId: userId, status: 'pending' },
   });
   if (pending >= REFERRAL_MAX_PENDING_REQUESTS) {
@@ -163,7 +163,7 @@ export async function createRequest(
     );
   }
   try {
-    const request = await prisma.ladderReferralRequest.create({
+    const request = await db.ladderReferralRequest.create({
       data: { offerId, applicantId: userId, pitch },
       select: { id: true },
     });
@@ -190,7 +190,7 @@ export async function respondToRequest(
   requestId: string,
   action: 'accept' | 'pass' | 'withdraw',
 ): Promise<Result<{ status: string }>> {
-  const request = await prisma.ladderReferralRequest.findUnique({
+  const request = await db.ladderReferralRequest.findUnique({
     where: { id: requestId },
     select: {
       id: true,
@@ -204,7 +204,7 @@ export async function respondToRequest(
 
   if (action === 'withdraw') {
     if (request.applicantId !== userId) return fail(403, 'Not your request.');
-    await prisma.ladderReferralRequest.update({
+    await db.ladderReferralRequest.update({
       where: { id: requestId },
       data: { status: 'withdrawn', respondedAt: new Date() },
     });
@@ -214,7 +214,7 @@ export async function respondToRequest(
   if (request.offer.userId !== userId) return fail(403, 'Not your offer.');
   const status = action === 'accept' ? 'accepted' : 'passed';
   class Full extends Error {}
-  const outcome = await prisma
+  const outcome = await db
     .$transaction(async (tx) => {
       // Guard on status so two concurrent answers cannot both land.
       const { count } = await tx.ladderReferralRequest.updateMany({
@@ -262,7 +262,7 @@ export async function listInterviewReports(companyId: string) {
   // Reports hang from catalogue companies only: a member's own company has none, and none is ever listed for it.
   const where = { companyId, status: 'visible', company: catalogCompanyWhere() };
   const [reports, agg] = await Promise.all([
-    prisma.ladderInterviewReport.findMany({
+    db.ladderInterviewReport.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       take: 20,
@@ -277,7 +277,7 @@ export async function listInterviewReports(companyId: string) {
         createdAt: true,
       },
     }),
-    prisma.ladderInterviewReport.aggregate({
+    db.ladderInterviewReport.aggregate({
       where,
       _count: { _all: true },
       _avg: { difficulty: true },
@@ -295,12 +295,12 @@ export async function createInterviewReport(
   input: z.infer<typeof createInterviewReportSchema>,
 ): Promise<Result<{ id: string }>> {
   // An own company ("a job found elsewhere") is not a company anyone can report on: it is "not found".
-  const company = await prisma.ladderCompany.findFirst({
+  const company = await db.ladderCompany.findFirst({
     where: { id: input.companyId, ...catalogCompanyWhere() },
     select: { id: true },
   });
   if (!company) return fail(404, 'Company not found.');
-  const mine = await prisma.ladderInterviewReport.count({
+  const mine = await db.ladderInterviewReport.count({
     where: { userId, companyId: input.companyId },
   });
   if (mine >= MAX_REPORTS_PER_COMPANY) {
@@ -309,7 +309,7 @@ export async function createInterviewReport(
       `You can share up to ${MAX_REPORTS_PER_COMPANY} interview reports per company.`,
     );
   }
-  const report = await prisma.ladderInterviewReport.create({
+  const report = await db.ladderInterviewReport.create({
     data: { ...input, body: input.body || null, userId },
     select: { id: true },
   });

@@ -14,7 +14,7 @@ const { upsert, invalidate, verify } = vi.hoisted(() => ({
   invalidate: vi.fn(),
   verify: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { notificationPreference: { upsert } } }));
+vi.mock('@/lib/db.server', () => ({ db: { notificationPreference: { upsert } } }));
 vi.mock('@/lib/notifications.server', () => ({ invalidateNotificationPrefs: invalidate }));
 vi.mock('@/lib/email/unsubscribe', () => ({ verifyUnsubToken: verify }));
 vi.mock('@tanstack/react-router', () => ({

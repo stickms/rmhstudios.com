@@ -9,7 +9,7 @@
  */
 
 import { cached, invalidateCachedPrefix } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { deleteObject } from '@/lib/storage/s3.server';
 import { resolveUser, userDisplaySelect, type ResolvedUser } from '@/lib/user-display';
 import { songSelect, toSliceSong } from './songs.server';
@@ -59,7 +59,7 @@ async function shelfRows(id: ShelfId) {
 
   switch (id) {
     case 'fresh':
-      return prisma.song.findMany({
+      return db.song.findMany({
         where: base,
         orderBy: { createdAt: 'desc' },
         take: 12,
@@ -69,7 +69,7 @@ async function shelfRows(id: ShelfId) {
     case 'hidden-gems':
       // The play-count CEILING is the whole shelf. Without it this is a second
       // "popular" row: charts people who played them liked, that few played.
-      return prisma.song.findMany({
+      return db.song.findMany({
         where: { ...base, plays: { gte: 10, lte: 300 } },
         orderBy: [{ likes: { _count: 'desc' } }, { plays: 'asc' }],
         take: 12,
@@ -77,7 +77,7 @@ async function shelfRows(id: ShelfId) {
       });
 
     case 'recently-ranked': {
-      const charts = await prisma.chart.findMany({
+      const charts = await db.chart.findMany({
         where: { rankStatus: 'ranked' },
         orderBy: { rankStatusAt: 'desc' },
         take: 24,
@@ -85,7 +85,7 @@ async function shelfRows(id: ShelfId) {
       });
       const songIds = [...new Set(charts.map((chart) => chart.songId))].slice(0, 12);
       if (songIds.length === 0) return [];
-      return prisma.song.findMany({
+      return db.song.findMany({
         where: { ...base, id: { in: songIds } },
         select: songSelect,
       });
@@ -96,7 +96,7 @@ async function shelfRows(id: ShelfId) {
       // "Featured" with no editorial table behind it is the most-played of the
       // last 30 days — which is at least an honest answer to "what are people
       // playing", rather than a hand-curated list nobody maintains.
-      return prisma.song.findMany({
+      return db.song.findMany({
         where: { ...base, createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } },
         orderBy: { plays: 'desc' },
         take: 12,
@@ -137,7 +137,7 @@ export async function chartReviews(
   viewerId: string | null,
 ): Promise<{ reviews: ChartReviewView[]; agg: ChartReviewAgg }> {
   const [rows, agg] = await Promise.all([
-    prisma.chartReview.findMany({
+    db.chartReview.findMany({
       where: { chartId },
       orderBy: { createdAt: 'desc' },
       take: 50,
@@ -150,7 +150,7 @@ export async function chartReviews(
         user: { select: userDisplaySelect },
       },
     }),
-    prisma.chartReview.aggregate({
+    db.chartReview.aggregate({
       where: { chartId },
       _count: { _all: true },
       _avg: { fit: true, fun: true },
@@ -184,7 +184,7 @@ export async function chartReviews(
  * intro.
  */
 export async function hasClearedChart(chartId: string, userId: string): Promise<boolean> {
-  const run = await prisma.sliceRun.findFirst({
+  const run = await db.sliceRun.findFirst({
     where: { chartId, userId, cleared: true },
     select: { id: true },
   });
@@ -212,7 +212,7 @@ export interface UploaderStats {
 export async function uploaderStats(userId: string, days = 90): Promise<UploaderStats> {
   const since = new Date(Date.now() - days * 86_400_000);
 
-  const songs = await prisma.song.findMany({
+  const songs = await db.song.findMany({
     where: { uploadedBy: userId },
     select: {
       id: true,
@@ -236,11 +236,11 @@ export async function uploaderStats(userId: string, days = 90): Promise<Uploader
   }
 
   const [runs, byDifficulty] = await Promise.all([
-    prisma.sliceRun.findMany({
+    db.sliceRun.findMany({
       where: { songId: { in: songIds }, createdAt: { gte: since } },
       select: { createdAt: true, accuracy: true, cleared: true },
     }),
-    prisma.sliceRun.groupBy({
+    db.sliceRun.groupBy({
       by: ['difficulty'],
       where: { songId: { in: songIds }, createdAt: { gte: since } },
       _count: { _all: true },
@@ -302,13 +302,13 @@ export async function uploaderStats(userId: string, days = 90): Promise<Uploader
  * no-op rather than a second storage delete.
  */
 export async function takeDownSong(songId: string, reason: string): Promise<{ tookDown: boolean }> {
-  const song = await prisma.song.findUnique({
+  const song = await db.song.findUnique({
     where: { id: songId },
     select: { id: true, audioUrl: true, takenDownAt: true },
   });
   if (!song || song.takenDownAt !== null) return { tookDown: false };
 
-  await prisma.song.update({
+  await db.song.update({
     where: { id: songId },
     data: {
       isPublic: false,
@@ -342,7 +342,7 @@ export async function takeDownSong(songId: string, reason: string): Promise<{ to
  */
 export async function archiveCandidates(months = 6, limit = 100) {
   const cutoff = new Date(Date.now() - months * 30 * 86_400_000);
-  return prisma.song.findMany({
+  return db.song.findMany({
     where: {
       archivedAt: null,
       takenDownAt: null,

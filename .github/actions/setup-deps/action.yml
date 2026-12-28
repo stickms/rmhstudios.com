@@ -6,9 +6,8 @@
 # Why cache node_modules itself, not just pnpm's store: `setup-node`'s
 # `cache: pnpm` restores the STORE, and `pnpm install` then still spends
 # 22–35 s per job linking ~1.9 GB into node_modules and running postinstall
-# (`prisma generate`) — on every job of every PR, ~40% of each job's runtime.
-# Restoring the finished tree skips both. On a miss (new lockfile, schema
-# change) it falls back to the store cache + a normal frozen install, and the
+# on every job of every PR, ~40% of each job's runtime.
+# Restoring the finished tree skips both. On a miss (new lockfile) it falls back to the store cache + a normal frozen install, and the
 # job saves the new tree for the next run.
 #
 # The key covers everything that decides what node_modules contains: the
@@ -16,13 +15,12 @@
 # glob is re-evaluated by the cache's post step, AFTER node_modules exists, and
 # walking 1.9 GB of it cost ~10 s per job; keep this list in step with
 # pnpm-workspace.yaml), pnpm-workspace.yaml itself, the
-# Node version, the OS/arch — and the Prisma schema, because `prisma generate`
-# writes the client INTO node_modules (.prisma, hoisted by pnpm-workspace.yaml). No
+# Node version, and the OS/arch. No
 # restore-keys: a partial match would be a stale tree, which is worse than a
 # clean install.
 # ─────────────────────────────────────────────────────────────────────────────
 name: Set up Node + dependencies
-description: pnpm, Node (from .nvmrc), and node_modules (cached by lockfile + schema)
+description: pnpm, Node (from .nvmrc), and node_modules (cached by lockfile)
 
 runs:
   using: composite
@@ -45,7 +43,7 @@ runs:
           node_modules
           rmhcode/node_modules
           docs/*/build/node_modules
-        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'package.json', 'rmhcode/package.json', 'docs/*/build/package.json', 'pnpm-workspace.yaml', 'patches/*.patch', 'prisma/schema/**', 'prisma/client-omitted-relations.txt', 'scripts/prisma/**', 'prisma.config.ts') }}
+        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'package.json', 'rmhcode/package.json', 'docs/*/build/package.json', 'pnpm-workspace.yaml', 'patches/*.patch') }}
     - name: Locate the pnpm store
       if: steps.nm.outputs.cache-hit != 'true'
       id: store
@@ -60,7 +58,6 @@ runs:
         key: pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
         restore-keys: |
           pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-
-    # postinstall generates the Prisma client (schema-only, no DB needed).
     - name: Install dependencies
       if: steps.nm.outputs.cache-hit != 'true'
       shell: bash

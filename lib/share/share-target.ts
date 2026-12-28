@@ -40,7 +40,7 @@
  * activation — i.e. by the next deploy, mid-share. Do not "fix" the naming
  * inconsistency without also adding the name to that `keep` set.
  *
- * Client-safe (touches `caches`/`fetch`, never Prisma or `node:*`). The mirror
+ * Client-safe (touches `caches`/`fetch`, never database or `node:*`). The mirror
  * of these constants lives in `public/sw-share-target.js`; the unit test in
  * `lib/__tests__/share-target.test.ts` asserts the two copies agree, because a
  * silent divergence means shares vanish with no error anywhere.

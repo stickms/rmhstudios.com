@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { renderPostOgImage } from '@/lib/og/post-image.server';
 import { postCardCommunityName, postCardContentWarning, postCardShowsContent } from '@/lib/og/post-visibility';
 import { contentWarningNotice } from '@/lib/feed/content-warning';
@@ -10,7 +10,7 @@ import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 /** GET /api/og/post/$id — dynamic Open Graph card image (PNG) for a post. */
 export const route = apiRoute('/api/og/post/$id', {
   GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
-    const post = await prisma.rMHark.findUnique({
+    const post = await db.rMHark.findUnique({
       where: { id: params.id },
       select: {
         id: true,

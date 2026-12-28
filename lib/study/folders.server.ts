@@ -3,7 +3,7 @@
  * list and export, never by a public payload, the marketplace or the developer API.
  */
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import {
   MAX_FOLDERS_PER_MEMBER,
@@ -18,7 +18,7 @@ export type FolderResult<T = object> = ({ ok: true } & T) | { ok: false; status:
 const folderSelect = { id: true, name: true, position: true, collapsed: true } as const;
 
 export async function listFolders(userId: string): Promise<DeckFolderSummary[]> {
-  const rows = await prisma.deckFolder.findMany({
+  const rows = await db.deckFolder.findMany({
     where: { userId },
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     select: folderSelect,
@@ -28,7 +28,7 @@ export async function listFolders(userId: string): Promise<DeckFolderSummary[]> 
 
 /** Whether the folder exists and is the member's (the review queue's 404). */
 export async function ownsFolder(userId: string, folderId: string): Promise<boolean> {
-  const row = await prisma.deckFolder.findFirst({ where: { id: folderId, userId }, select: { id: true } });
+  const row = await db.deckFolder.findFirst({ where: { id: folderId, userId }, select: { id: true } });
   return !!row;
 }
 
@@ -39,7 +39,7 @@ export async function createFolder(
 ): Promise<FolderResult<{ folder: DeckFolderSummary }>> {
   const name = normalizeFolderName(rawName);
   if (!name) return { ok: false, status: 400, ...refusalBody('STUDY_NAME_INVALID') };
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, 'deck-folders:' + userId);
     const existing = await tx.deckFolder.findMany({ where: { userId }, select: { name: true, position: true } });
     if (existing.length >= MAX_FOLDERS_PER_MEMBER) {
@@ -57,7 +57,7 @@ export async function createFolder(
 export async function renameFolder(userId: string, folderId: string, rawName: string): Promise<FolderResult> {
   const name = normalizeFolderName(rawName);
   if (!name) return { ok: false, status: 400, ...refusalBody('STUDY_NAME_INVALID') };
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, 'deck-folders:' + userId);
     const all = await tx.deckFolder.findMany({ where: { userId }, select: { id: true, name: true } });
     if (!all.some((f) => f.id === folderId)) return { ok: false, status: 404, error: 'Not found' } as const;
@@ -71,7 +71,7 @@ export async function renameFolder(userId: string, folderId: string, rawName: st
 
 /** Move one step up or down; positions are rewritten 0..n-1 so they stay dense. */
 export async function moveFolder(userId: string, folderId: string, direction: 'up' | 'down'): Promise<FolderResult> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, 'deck-folders:' + userId);
     const all = await tx.deckFolder.findMany({
       where: { userId },
@@ -89,13 +89,13 @@ export async function moveFolder(userId: string, folderId: string, direction: 'u
 }
 
 export async function setCollapsed(userId: string, folderId: string, collapsed: boolean): Promise<FolderResult> {
-  const { count } = await prisma.deckFolder.updateMany({ where: { id: folderId, userId }, data: { collapsed } });
+  const { count } = await db.deckFolder.updateMany({ where: { id: folderId, userId }, data: { collapsed } });
   return count === 0 ? { ok: false, status: 404, error: 'Not found' } : { ok: true };
 }
 
 /** Deletes the folder only. `flashcard_deck.folderId` is `ON DELETE SET NULL`, so its decks move to "No folder". */
 export async function deleteFolder(userId: string, folderId: string): Promise<FolderResult> {
-  const { count } = await prisma.deckFolder.deleteMany({ where: { id: folderId, userId } });
+  const { count } = await db.deckFolder.deleteMany({ where: { id: folderId, userId } });
   return count === 0 ? { ok: false, status: 404, error: 'Not found' } : { ok: true };
 }
 
@@ -104,7 +104,7 @@ export async function deleteFolder(userId: string, folderId: string): Promise<Fo
  * the deck is the caller's, and the folder belongs to the same user. Either failing is a 404.
  */
 export async function moveDeck(userId: string, deckId: string, folderId: string | null): Promise<FolderResult> {
-  const { count } = await prisma.flashcardDeck.updateMany({
+  const { count } = await db.flashcardDeck.updateMany({
     where: {
       id: deckId,
       userId,
@@ -118,14 +118,14 @@ export async function moveDeck(userId: string, deckId: string, folderId: string 
 /** Account deletion anonymises in place, so the cascade never fires: the member's folders are removed here. */
 export function deckFolderErasureOps(userId: string) {
   return [
-    prisma.flashcardDeck.updateMany({ where: { userId, folderId: { not: null } }, data: { folderId: null } }),
-    prisma.deckFolder.deleteMany({ where: { userId } }),
+    db.flashcardDeck.updateMany({ where: { userId, folderId: { not: null } }, data: { folderId: null } }),
+    db.deckFolder.deleteMany({ where: { userId } }),
   ];
 }
 
 /** The member's folders for the account export: name, order, collapse state and the ids of their decks. */
 export async function exportDeckFolders(userId: string) {
-  const rows = await prisma.deckFolder.findMany({
+  const rows = await db.deckFolder.findMany({
     where: { userId },
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     select: {

@@ -1,5 +1,5 @@
 /**
- * An in-memory stand-in for the slice of Prisma the RMHType challenge code reads and writes (s11-12). It understands
+ * An in-memory stand-in for the slice of the database the RMHType challenge code reads and writes (s11-12). It understands
  * the `where` shapes that code uses: equality, `{ in }`, `{ gt, gte, lt, lte }`, `OR`, `NOT` and `{ not }`. Each write is
  * synchronous inside its method, so two concurrent compare-and-set calls interleave exactly as Postgres would order
  * them: one wins the row, the other sees the changed status.
@@ -66,7 +66,7 @@ export function matches(row: Row, where: Row | undefined): boolean {
   return true;
 }
 
-export function makeChallengePrisma(db: FakeChallengeDb) {
+export function makeChallengeDb(db: FakeChallengeDb) {
   const userOf = (id: unknown) => db.users.find((u) => u.id === id) ?? null;
   const join = (c: Row) => ({
     ...c,

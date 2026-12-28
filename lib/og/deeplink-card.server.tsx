@@ -7,14 +7,14 @@
  * accent, and a short accent rule. Flat colours only: an unfurl is one image.
  *
  * Words are fixed copy from `lib/og/static-cards.ts`, never text from a request. The palette restates `--dl-*` in
- * `components/deeplink/deeplink.css` by hand, because satori cannot read CSS custom properties.
+ * `components/deeplink/deeplink.css` by hand, because a card loads no stylesheet.
  */
 
 import React from 'react';
-import satori from '@/lib/og/satori.server';
+import { renderCard } from '@/lib/og/card.server';
 import { lruL1 } from '@/lib/cached.server';
-import { dedupeOgRender, svgToPng } from './render.server';
-import { OG_FONT_MONO, OG_FONT_SANS, satoriFontFaces } from './fonts.server';
+import { dedupeOgRender } from './render.server';
+import { OG_FONT_MONO, OG_FONT_SANS, cardFontFaces } from './fonts.server';
 
 export const W = 1200;
 export const H = 630;
@@ -98,12 +98,11 @@ export function renderDeeplinkCard(d: DeeplinkCardInput): Promise<Buffer> {
         </div>
       </div>
     );
-    const svg = await satori(tree, {
+    const png = await renderCard(tree, {
       width: W,
       height: H,
-      fonts: satoriFontFaces({ weights: [400, 600], mono: true }),
+      fonts: cardFontFaces({ weights: [400, 600], mono: true }),
     });
-    const png = await svgToPng(svg, W);
     pngCache.set(key, png, PNG_KEEP_MS, png.byteLength);
     return png;
   });

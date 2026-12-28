@@ -11,8 +11,8 @@
  * succeed). Its moderators get one notice afterwards. Members, the page and the feed are not touched; there is no
  * freeze, archive or deletion here.
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -59,30 +59,30 @@ const COMMUNITY_SELECT = {
   delistedReason: true,
 } as const;
 
-type CommunityCore = Prisma.CommunityGetPayload<{ select: typeof COMMUNITY_SELECT }>;
+type CommunityCore = Db.Payload<'community', { select: typeof COMMUNITY_SELECT }>;
 
 /**
  * The communities with an open report on one of their posts: report -> post -> community. Grouped in the database.
  * Table and column names are the schema's (`content_report`, `rmheet`; `"entityType"`, `"entityId"`, `"communityId"`).
  */
-export function openReportCountsSql(communityIds: string[] | null): Prisma.Sql {
-  const only = communityIds ? Prisma.sql`AND r."communityId" = ANY(${communityIds}::text[])` : Prisma.empty;
-  return Prisma.sql`
+export function openReportCountsSql(communityIds: string[] | null): Db.Sql {
+  const only = communityIds ? Db.sql`AND r."communityId" = ANY(${communityIds}::text[])` : Db.empty;
+  return Db.sql`
     SELECT r."communityId" AS "communityId", COUNT(*)::int AS n
     FROM content_report cr
     JOIN rmheet r ON r.id = cr."entityId"
     WHERE cr."entityType" = 'rmhark'
-      AND cr.status::text IN (${Prisma.join([...OPEN_REPORT_STATUSES])})
+      AND cr.status::text IN (${Db.join([...OPEN_REPORT_STATUSES])})
       AND r."communityId" IS NOT NULL
       ${only}
     GROUP BY r."communityId"`;
 }
 
 /** Joins this week against the week before, for every community with enough joins this week to be "growing". */
-export function growingCandidatesSql(now: Date): Prisma.Sql {
+export function growingCandidatesSql(now: Date): Db.Sql {
   const weekAgo = new Date(now.getTime() - COMMUNITY_WINDOW_MS);
   const twoWeeksAgo = new Date(now.getTime() - 2 * COMMUNITY_WINDOW_MS);
-  return Prisma.sql`
+  return Db.sql`
     SELECT "communityId" AS "communityId",
            (COUNT(*) FILTER (WHERE "createdAt" >= ${weekAgo}))::int AS cur,
            (COUNT(*) FILTER (WHERE "createdAt" < ${weekAgo}))::int AS prev
@@ -92,7 +92,7 @@ export function growingCandidatesSql(now: Date): Prisma.Sql {
     HAVING COUNT(*) FILTER (WHERE "createdAt" >= ${weekAgo}) >= ${GROWING_MIN_JOINS}`;
 }
 
-async function whereForFilter(filter: CommunityFilter, now: Date): Promise<Prisma.CommunityWhereInput> {
+async function whereForFilter(filter: CommunityFilter, now: Date): Promise<Db.Where<'community'>> {
   switch (filter) {
     case 'delisted':
       return { delistedAt: { not: null } };
@@ -103,13 +103,11 @@ async function whereForFilter(filter: CommunityFilter, now: Date): Promise<Prism
         },
       };
     case 'reports': {
-      const rows = await prisma.$queryRaw<{ communityId: string }[]>(openReportCountsSql(null));
+      const rows = await db.$queryRaw<{ communityId: string }[]>(openReportCountsSql(null));
       return { id: { in: (rows ?? []).map((r) => r.communityId) } };
     }
     case 'growing': {
-      const rows = await prisma.$queryRaw<{ communityId: string; cur: number; prev: number }[]>(
-        growingCandidatesSql(now),
-      );
+      const rows = await db.$queryRaw<{ communityId: string; cur: number; prev: number }[]>(growingCandidatesSql(now));
       const ids = (rows ?? []).filter((r) => r.cur >= GROWING_FACTOR * r.prev).map((r) => r.communityId);
       return { id: { in: ids } };
     }
@@ -123,28 +121,28 @@ async function figuresFor(ids: string[], now: Date) {
   const weekAgo = new Date(now.getTime() - COMMUNITY_WINDOW_MS);
   const twoWeeksAgo = new Date(now.getTime() - 2 * COMMUNITY_WINDOW_MS);
   const [posts, reports, queue, lastAction, joinsNow, joinsPrev] = await Promise.all([
-    prisma.rMHark.groupBy({
+    db.rMHark.groupBy({
       by: ['communityId'],
       where: { communityId: { in: ids }, deletedAt: null, createdAt: { gte: weekAgo } },
       _count: { _all: true },
     }),
-    prisma.$queryRaw<{ communityId: string; n: number }[]>(openReportCountsSql(ids)),
-    prisma.communityModItem.groupBy({
+    db.$queryRaw<{ communityId: string; n: number }[]>(openReportCountsSql(ids)),
+    db.communityModItem.groupBy({
       by: ['communityId'],
       where: { communityId: { in: ids }, status: 'PENDING' },
       _count: { _all: true },
     }),
-    prisma.communityModAction.groupBy({
+    db.communityModAction.groupBy({
       by: ['communityId'],
       where: { communityId: { in: ids }, actorId: { not: null } },
       _max: { createdAt: true },
     }),
-    prisma.communityMemberEvent.groupBy({
+    db.communityMemberEvent.groupBy({
       by: ['communityId'],
       where: { communityId: { in: ids }, kind: 'join', createdAt: { gte: weekAgo } },
       _count: { _all: true },
     }),
-    prisma.communityMemberEvent.groupBy({
+    db.communityMemberEvent.groupBy({
       by: ['communityId'],
       where: { communityId: { in: ids }, kind: 'join', createdAt: { gte: twoWeeksAgo, lt: weekAgo } },
       _count: { _all: true },
@@ -191,7 +189,7 @@ export async function listAdminCommunities(
   opts: { filter: CommunityFilter; q?: string | undefined; cursor?: string | undefined },
   now: Date = new Date(),
 ): Promise<AdminCommunityList> {
-  const and: Prisma.CommunityWhereInput[] = [await whereForFilter(opts.filter, now)];
+  const and: Db.Where<'community'>[] = [await whereForFilter(opts.filter, now)];
   const q = opts.q?.trim();
   if (q) {
     and.push({
@@ -204,7 +202,7 @@ export async function listAdminCommunities(
       OR: [{ memberCount: { lt: cursor.memberCount } }, { memberCount: cursor.memberCount, id: { lt: cursor.id } }],
     });
   }
-  const rows = await prisma.community.findMany({
+  const rows = await db.community.findMany({
     where: { AND: and },
     orderBy: [{ memberCount: 'desc' }, { id: 'desc' }],
     take: COMMUNITIES_PAGE_SIZE + 1,
@@ -224,28 +222,28 @@ export async function listAdminCommunities(
 }
 
 export async function getAdminCommunity(slug: string, now: Date = new Date()): Promise<AdminCommunityDetail> {
-  const core = await prisma.community.findUnique({ where: { slug }, select: COMMUNITY_SELECT });
+  const core = await db.community.findUnique({ where: { slug }, select: COMMUNITY_SELECT });
   if (!core) throw new CommunityAdminRefused('not-found');
   const [figures, mods, log, reports] = await Promise.all([
     figuresFor([core.id], now),
-    prisma.communityMember.findMany({
+    db.communityMember.findMany({
       where: { communityId: core.id, role: { in: ['MOD', 'ADMIN'] } },
       orderBy: [{ role: 'desc' }, { joinedAt: 'asc' }],
       take: 100,
       select: { userId: true, role: true, user: { select: userChipSelect } },
     }),
-    prisma.communityModAction.findMany({
+    db.communityModAction.findMany({
       where: { communityId: core.id },
       orderBy: { createdAt: 'desc' },
       take: COMMUNITY_DETAIL_LOG_SIZE,
       select: { id: true, action: true, actorId: true, targetType: true, reason: true, createdAt: true },
     }),
-    prisma.$queryRaw<{ id: string; reason: string; entityId: string; createdAt: Date }[]>(Prisma.sql`
+    db.$queryRaw<{ id: string; reason: string; entityId: string; createdAt: Date }[]>(Db.sql`
       SELECT cr.id, cr.reason::text AS reason, cr."entityId" AS "entityId", cr."createdAt" AS "createdAt"
       FROM content_report cr
       JOIN rmheet r ON r.id = cr."entityId"
       WHERE cr."entityType" = 'rmhark'
-        AND cr.status::text IN (${Prisma.join([...OPEN_REPORT_STATUSES])})
+        AND cr.status::text IN (${Db.join([...OPEN_REPORT_STATUSES])})
         AND r."communityId" = ${core.id}
       ORDER BY cr."createdAt" DESC
       LIMIT ${COMMUNITY_DETAIL_REPORT_SIZE}`),
@@ -253,7 +251,7 @@ export async function getAdminCommunity(slug: string, now: Date = new Date()): P
   const modRows = mods ?? [];
   const modIds = modRows.map((m) => m.userId);
   const lastByActor = modIds.length
-    ? await prisma.communityModAction.groupBy({
+    ? await db.communityModAction.groupBy({
         by: ['actorId'],
         where: { communityId: core.id, actorId: { in: modIds } },
         _max: { createdAt: true },
@@ -263,7 +261,7 @@ export async function getAdminCommunity(slug: string, now: Date = new Date()): P
   const logRows = log ?? [];
   const actorIds = [...new Set(logRows.map((l) => l.actorId).filter((id): id is string => !!id))];
   const actors = actorIds.length
-    ? await prisma.user.findMany({ where: { id: { in: actorIds } }, select: userChipSelect })
+    ? await db.user.findMany({ where: { id: { in: actorIds } }, select: userChipSelect })
     : [];
   const actorName = new Map((Array.isArray(actors) ? actors : []).map((u) => [u.id, u.name || u.handle || null]));
   return {
@@ -293,7 +291,7 @@ export async function getAdminCommunity(slug: string, now: Date = new Date()): P
 }
 
 async function dropDiscoveryCaches(communityId: string): Promise<void> {
-  const related = await prisma.communitySister.findMany({
+  const related = await db.communitySister.findMany({
     where: { relatedCommunityId: communityId },
     select: { communityId: true },
   });
@@ -311,9 +309,9 @@ export async function delistCommunity(
   reason: string,
   now: Date = new Date(),
 ): Promise<AdminCommunityRow> {
-  const community = await prisma.community.findUnique({ where: { slug }, select: COMMUNITY_SELECT });
+  const community = await db.community.findUnique({ where: { slug }, select: COMMUNITY_SELECT });
   if (!community) throw new CommunityAdminRefused('not-found');
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lockKey(tx, `admin-communities:${community.id}`);
     const claimed = await tx.community.updateMany({
       where: { id: community.id, delistedAt: null },
@@ -327,7 +325,7 @@ export async function delistCommunity(
     });
   });
   await dropDiscoveryCaches(community.id);
-  const mods = await prisma.communityMember.findMany({
+  const mods = await db.communityMember.findMany({
     where: { communityId: community.id, role: { in: ['MOD', 'ADMIN'] } },
     select: { userId: true },
     take: 200,
@@ -353,9 +351,9 @@ export async function relistCommunity(
   slug: string,
   now: Date = new Date(),
 ): Promise<AdminCommunityRow> {
-  const community = await prisma.community.findUnique({ where: { slug }, select: COMMUNITY_SELECT });
+  const community = await db.community.findUnique({ where: { slug }, select: COMMUNITY_SELECT });
   if (!community) throw new CommunityAdminRefused('not-found');
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lockKey(tx, `admin-communities:${community.id}`);
     const claimed = await tx.community.updateMany({
       where: { id: community.id, delistedAt: { not: null } },

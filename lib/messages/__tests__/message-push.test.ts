@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * A direct message pushes who it is from and never what it says. These run the real send, push and dispatch code with
- * Prisma, Redis and the push sender faked, so what the device would receive is what is asserted on.
+ * the database, Redis and the push sender faked, so what the device would receive is what is asserted on.
  */
 
 const MARKER = 'zq-marker-text-7f3a';
@@ -23,8 +23,8 @@ const h = vi.hoisted(() => ({
   redisCount: null as number | null,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: async (a: { select?: { name?: boolean } }) =>
         a.select?.name ? { name: 'Sam', image: null, profile: null } : { profile: { dmPrivacy: 'EVERYONE' } },

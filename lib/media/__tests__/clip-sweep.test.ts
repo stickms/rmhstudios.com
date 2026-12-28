@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/storage/s3.server', () => ({ putObject: vi.fn(), deleteObject: vi.fn(), getObject: vi.fn() }));
 
 import {
@@ -17,7 +17,7 @@ const clip = (name: string) => `profile-pronunciation/${name}.webm`;
 function makeDeps(entries: Array<{ key: string; lastModified: Date | null }>, named: string[] = []) {
   return {
     listObjectEntries: vi.fn(async (_prefix: string, _limit: number) => entries),
-    prisma: {
+    db: {
       profilePlus: {
         findMany: vi.fn(async (args: { where: { pronunciationKey: { in: string[] } } }) =>
           args.where.pronunciationKey.in.filter((k) => named.includes(k)).map((k) => ({ pronunciationKey: k })),
@@ -76,7 +76,7 @@ describe('sweepPronunciationClips', () => {
     ]);
     await sweepPronunciationClips(deps);
     expect(deps.listObjectEntries).toHaveBeenCalledWith('profile-pronunciation/', 5000);
-    expect(deps.prisma.profilePlus.findMany).toHaveBeenCalledWith({
+    expect(deps.db.profilePlus.findMany).toHaveBeenCalledWith({
       where: { pronunciationKey: { in: [clip('a')] } },
       select: { pronunciationKey: true },
     });

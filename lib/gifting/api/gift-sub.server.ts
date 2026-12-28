@@ -1,7 +1,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { giftPricesApi, giftSubApi } from '@/lib/gifting/gift.contract';
 import { giftSubBody } from '@/lib/gifting/gift-schema';
 import {
@@ -32,7 +32,7 @@ export const route = apiRoute('/api/gift-sub', {
     },
     async ({ session, body }) => {
       try {
-        const recipient = await prisma.user.findFirst({
+        const recipient = await db.user.findFirst({
           where: { OR: [{ id: body.recipient }, { handle: body.recipient }] },
           select: { id: true },
         });

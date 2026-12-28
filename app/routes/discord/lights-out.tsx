@@ -58,6 +58,6 @@ function DiscordLightsOutPage() {
 }
 
 export const Route = createFileRoute('/discord/lights-out')({
-  head: () => noindexHead('Lights Out (Discord Activity)'),
+  head: () => noindexHead('Lights Out (Discord Activity)', 'Today\'s Lights Out puzzle as a Discord Activity, the same for everyone. First to solve it wins.'),
     component: DiscordLightsOutPage,
 });

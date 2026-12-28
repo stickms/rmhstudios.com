@@ -6,7 +6,7 @@ import * as C from '@/lib/user-builds.contract';
  * GET /api/user-builds/categories - List all categories
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export const route = apiRoute('/api/user-builds/categories', {
   GET: implement(
@@ -25,7 +25,7 @@ export const route = apiRoute('/api/user-builds/categories', {
       },
     },
     async () => {
-      const categories = await prisma.buildCategory.findMany({
+      const categories = await db.buildCategory.findMany({
         orderBy: { position: 'asc' },
         select: {
           id: true,

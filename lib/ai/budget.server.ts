@@ -14,7 +14,7 @@
  * rather than a toast that says "Forbidden".
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getUserTier } from '@/lib/entitlements';
 import type { Tier } from '@/lib/entitlements/tiers';
 import { AppError } from '@/lib/errors/codes';
@@ -42,7 +42,7 @@ export const MONTHLY_BUDGET_MICROS: Record<Tier, number> = {
  * lock a free member out of every other AI feature.
  */
 export async function spentThisMonth(userId: string): Promise<number> {
-  const rows = await prisma.$queryRaw<{ spent: bigint | null }[]>`
+  const rows = await db.$queryRaw<{ spent: bigint | null }[]>`
     SELECT SUM("costMicros")::bigint AS spent
     FROM ai_usage
     WHERE "userId" = ${userId}
@@ -112,7 +112,7 @@ async function grantedMicrosThisMonth(userId: string): Promise<number> {
   try {
     const now = new Date();
     const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
-    const agg = await prisma.computeGrant.aggregate({
+    const agg = await db.computeGrant.aggregate({
       where: { userId, month },
       _sum: { aiMicros: true },
     });

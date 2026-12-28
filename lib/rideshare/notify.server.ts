@@ -7,7 +7,7 @@
  */
 
 import { notice, type NoticePreview } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { rideClassName } from './classes';
 
@@ -59,7 +59,7 @@ export async function notifyAvailableDrivers(ride: {
   dropoffLabel: string;
 }): Promise<void> {
   try {
-    const drivers = await prisma.rideshareDriver.findMany({
+    const drivers = await db.rideshareDriver.findMany({
       where: { status: 'APPROVED', isOnline: true, userId: { not: ride.riderId } },
       select: { userId: true },
       take: 30,

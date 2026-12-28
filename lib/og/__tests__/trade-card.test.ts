@@ -19,7 +19,7 @@ vi.mock('@/lib/exchange/trade-share.server', () => ({
   }),
 }));
 vi.mock('@/lib/og/page-card.server', () => ({ renderPageCard: h.render }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 
 const { route } = await import('@/lib/og/api/og.rmexchange-trade.$id.server');
 const { tradeChartSvg } = await import('@/lib/og/trade-card.server');

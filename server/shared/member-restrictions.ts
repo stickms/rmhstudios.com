@@ -1,7 +1,7 @@
 /**
  * s14-17: a moderator's timeout, asked by a socket hub.
  *
- * The hubs hold their own Prisma client and never import the web tier, so they read a timeout through
+ * The hubs hold their own database client and never import the web tier, so they read a timeout through
  * `isRestrictedIn` (`lib/moderation/restrictions-core.ts`) with that client. A read that fails, or takes longer than
  * `READ_TIMEOUT_MS`, lets the line through and says so in the log: chat is realtime, a database outage must not
  * take every room's chat down with it, and the web tier's writers still enforce the timeout. The failure is bounded:

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * RMHLadder alerts as keys (sprint 12, feature 19): each alert kind stores `text` (English, for e-mail and Discord)
  * plus a notice key and params; the in-app channel sends the key; an alert queued before the change, with no key,
- * still arrives as its stored text. Prisma and the network are stand-ins.
+ * still arrives as its stored text. The database and the network are stand-ins.
  */
 
 const h = vi.hoisted(() => ({
@@ -26,8 +26,8 @@ vi.mock('@/lib/notifications.server', () => ({
 vi.mock('../../server/queries', () => ({
   listJobs: vi.fn(async () => ({ rows: h.jobs })),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     ladderUserPrefs: {
       findMany: vi.fn(async () => h.prefs),
       findUnique: vi.fn(async () => h.prefs[0] ?? null),

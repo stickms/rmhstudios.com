@@ -11,8 +11,8 @@ const h = vi.hoisted(() => ({
     findMany: vi.fn(),
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h,
+vi.mock('@/lib/db.server', () => ({
+  db: h,
 }));
 
 import { exportVibeData } from '@/lib/rmhvibe/account-data.server';

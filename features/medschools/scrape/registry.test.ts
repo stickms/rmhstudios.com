@@ -13,7 +13,7 @@ import {
   type RegistryFile,
   type RegistrySchool,
 } from './registry';
-import { createFakePrisma, loadFixture } from './test-support';
+import { createFakeDb, loadFixture } from './test-support';
 
 const page = (name: string, degree: string, city: string, st: string) =>
   `<html><head><title>${name} ${degree} Admissions Data (${city}, ${st}) | CycleTrack</title></head></html>`;
@@ -236,12 +236,12 @@ const file: RegistryFile = {
 
 describe('seedRegistryIfEmpty', () => {
   it('seeds once and is a no-op afterwards', async () => {
-    const { prisma, tables } = createFakePrisma();
-    expect(await seedRegistryIfEmpty(prisma, file)).toEqual({
+    const { db, tables } = createFakeDb();
+    expect(await seedRegistryIfEmpty(db, file)).toEqual({
       schools: 2,
       aliases: 2,
     });
-    expect(await seedRegistryIfEmpty(prisma, file)).toEqual({
+    expect(await seedRegistryIfEmpty(db, file)).toEqual({
       schools: 0,
       aliases: 0,
     });
@@ -250,8 +250,8 @@ describe('seedRegistryIfEmpty', () => {
   });
 
   it('never overwrites an admin-edited school and creates the rest', async () => {
-    const { prisma, tables } = createFakePrisma();
-    await prisma.medSchool.upsert({
+    const { db, tables } = createFakeDb();
+    await db.medSchool.upsert({
       where: {
         slug: 'yale',
       },
@@ -261,7 +261,7 @@ describe('seedRegistryIfEmpty', () => {
       },
       update: {},
     });
-    expect(await seedRegistryIfEmpty(prisma, file)).toEqual({
+    expect(await seedRegistryIfEmpty(db, file)).toEqual({
       schools: 1,
       aliases: 2,
     });
@@ -281,8 +281,8 @@ describe('seedRegistryIfEmpty', () => {
   });
 
   it('completes a partial registry left by an interrupted run', async () => {
-    const { prisma, tables } = createFakePrisma();
-    const first = await prisma.medSchool.upsert({
+    const { db, tables } = createFakeDb();
+    const first = await db.medSchool.upsert({
       where: {
         slug: 'yale',
       },
@@ -292,7 +292,7 @@ describe('seedRegistryIfEmpty', () => {
       },
       update: {},
     });
-    await prisma.medSchoolAlias.upsert({
+    await db.medSchoolAlias.upsert({
       where: {
         source_sourceKey: {
           source: 'CYCLETRACK',
@@ -306,7 +306,7 @@ describe('seedRegistryIfEmpty', () => {
       },
       update: {},
     });
-    expect(await seedRegistryIfEmpty(prisma, file)).toEqual({
+    expect(await seedRegistryIfEmpty(db, file)).toEqual({
       schools: 1,
       aliases: 1,
     });
@@ -317,12 +317,12 @@ describe('seedRegistryIfEmpty', () => {
 
 describe('stable-key seeding', () => {
   const seedAlias = (
-    prisma: ReturnType<typeof createFakePrisma>['prisma'],
+    db: ReturnType<typeof createFakeDb>['db'],
     schoolId: string,
     source: 'CYCLETRACK' | 'ADMIT',
     sourceKey: string,
   ) =>
-    prisma.medSchoolAlias.upsert({
+    db.medSchoolAlias.upsert({
       where: {
         source_sourceKey: {
           source,
@@ -338,8 +338,8 @@ describe('stable-key seeding', () => {
     });
 
   it('a school whose slug an admin changed is not recreated (alias found by CYCLETRACK key)', async () => {
-    const { prisma, tables } = createFakePrisma();
-    const renamed = await prisma.medSchool.upsert({
+    const { db, tables } = createFakeDb();
+    const renamed = await db.medSchool.upsert({
       where: {
         slug: 'yale-renamed',
       },
@@ -349,8 +349,8 @@ describe('stable-key seeding', () => {
       },
       update: {},
     });
-    await seedAlias(prisma, renamed.id, 'CYCLETRACK', 'Yale');
-    expect(await seedRegistryIfEmpty(prisma, file)).toEqual({
+    await seedAlias(db, renamed.id, 'CYCLETRACK', 'Yale');
+    expect(await seedRegistryIfEmpty(db, file)).toEqual({
       schools: 1,
       aliases: 1,
     });
@@ -368,8 +368,8 @@ describe('stable-key seeding', () => {
   });
 
   it('no-alias school falls back to slug', async () => {
-    const { prisma, tables } = createFakePrisma();
-    const bare = await prisma.medSchool.upsert({
+    const { db, tables } = createFakeDb();
+    const bare = await db.medSchool.upsert({
       where: {
         slug: 'yale',
       },
@@ -379,7 +379,7 @@ describe('stable-key seeding', () => {
       },
       update: {},
     });
-    await seedRegistryIfEmpty(prisma, file);
+    await seedRegistryIfEmpty(db, file);
     expect(tables.medSchool).toHaveLength(2);
     const alias = tables.medSchoolAlias!.find(
       (r) =>
@@ -395,7 +395,7 @@ describe('stable-key seeding', () => {
   });
 
   it('seedAdmitIgnoredMisses pre-ignores the unmapped slugs, is idempotent and never overwrites an existing miss', async () => {
-    const { prisma, tables } = createFakePrisma();
+    const { db, tables } = createFakeDb();
     const file = {
       generatedAt: '2026-11-20T00:00:00.000Z',
       ignoredSlugs: ['extra-campus-a', 'extra-campus-b'],
@@ -410,8 +410,8 @@ describe('stable-key seeding', () => {
       resolvedSchoolId: 's9',
       seenCount: 4,
     });
-    expect(await seedAdmitIgnoredMisses(prisma, file)).toBe(1);
-    expect(await seedAdmitIgnoredMisses(prisma, file)).toBe(0);
+    expect(await seedAdmitIgnoredMisses(db, file)).toBe(1);
+    expect(await seedAdmitIgnoredMisses(db, file)).toBe(0);
     const rows = tables.medSchoolAliasMiss as Array<Record<string, unknown>>;
     expect(rows).toHaveLength(2);
     expect(rows.find((r) => r.sourceKey === 'extra-campus-a')).toMatchObject({
@@ -426,8 +426,8 @@ describe('stable-key seeding', () => {
   });
 
   it('seedAdmitAliases attaches by CYCLETRACK key, reports unmatched, never adds a second ADMIT alias, second call creates nothing', async () => {
-    const { prisma, tables } = createFakePrisma();
-    await seedRegistryIfEmpty(prisma, file);
+    const { db, tables } = createFakeDb();
+    await seedRegistryIfEmpty(db, file);
     const admit = {
       generatedAt: '2026-11-20T00:00:00.000Z',
       aliases: [
@@ -449,7 +449,7 @@ describe('stable-key seeding', () => {
         },
       ],
     };
-    expect(await seedAdmitAliases(prisma, admit)).toEqual({
+    expect(await seedAdmitAliases(db, admit)).toEqual({
       created: 1,
       unmatched: ['nowhere-slug'],
       skipped: [
@@ -474,7 +474,7 @@ describe('stable-key seeding', () => {
       sourceKey: string;
     }>;
     expect(admitRows.map((r) => r.sourceKey)).toEqual(['yale-university']);
-    expect(await seedAdmitAliases(prisma, admit)).toEqual({
+    expect(await seedAdmitAliases(db, admit)).toEqual({
       created: 0,
       unmatched: ['nowhere-slug'],
       skipped: [
@@ -500,7 +500,7 @@ describe('SDN alias seeding', () => {
     }>,
     ignoredStems: string[] = [],
   ) => ({ generatedAt: '2026-11-20T00:00:00.000Z', ignoredStems, aliases });
-  const sdnKeys = (tables: ReturnType<typeof createFakePrisma>['tables']) =>
+  const sdnKeys = (tables: ReturnType<typeof createFakeDb>['tables']) =>
     (
       tables.medSchoolAlias as Array<{
         source: string;
@@ -513,8 +513,8 @@ describe('SDN alias seeding', () => {
       .sort();
 
   it('creates thread-stem and summary aliases through the CYCLETRACK key, and a second call creates nothing', async () => {
-    const { prisma, tables } = createFakePrisma();
-    await seedRegistryIfEmpty(prisma, file);
+    const { db, tables } = createFakeDb();
+    await seedRegistryIfEmpty(db, file);
     const data = sdn([
       {
         cycletrackKey: 'Yale',
@@ -523,18 +523,18 @@ describe('SDN alias seeding', () => {
       },
       { cycletrackKey: 'Nowhere', threadStems: ['Nowhere U'] },
     ]);
-    expect(await seedSdnAliases(prisma, data)).toEqual({
+    expect(await seedSdnAliases(db, data)).toEqual({
       created: 3,
       unmatched: ['Nowhere U'],
       skipped: [],
     });
     expect(sdnKeys(tables)).toEqual(['Yale', 'Yale School of Medicine', 'summary:YALE/yale-school-of-medicine']);
-    expect(await seedSdnAliases(prisma, data)).toMatchObject({ created: 0 });
+    expect(await seedSdnAliases(db, data)).toMatchObject({ created: 0 });
     expect(sdnKeys(tables)).toHaveLength(3);
   });
 
   it('attaches keys to a registry extra (no CYCLETRACK alias) by its shortName', async () => {
-    const { prisma, tables } = createFakePrisma();
+    const { db, tables } = createFakeDb();
     const extra: RegistrySchool = {
       slug: 'new-campus',
       name: 'New Campus College of Osteopathic Medicine',
@@ -546,13 +546,15 @@ describe('SDN alias seeding', () => {
       website: null,
       aliases: [],
     };
-    await seedRegistryIfEmpty(prisma, { ...file, schools: [...file.schools, extra] });
+    await seedRegistryIfEmpty(db, { ...file, schools: [...file.schools, extra] });
     const id = (tables.medSchool as Array<{ id: string; slug: string }>).find((r) => r.slug === 'new-campus')!.id;
+    expect(await seedSdnAliases(db, sdn([{ cycletrackKey: 'New Campus', threadStems: ['New Campus COM'] }]))).toEqual({
+      created: 1,
+      unmatched: [],
+      skipped: [],
+    });
     expect(
-      await seedSdnAliases(prisma, sdn([{ cycletrackKey: 'New Campus', threadStems: ['New Campus COM'] }])),
-    ).toEqual({ created: 1, unmatched: [], skipped: [] });
-    expect(
-      await seedAdmitAliases(prisma, {
+      await seedAdmitAliases(db, {
         generatedAt: '2026-11-24T00:00:00.000Z',
         aliases: [{ cycletrackKey: 'New Campus', admitSlug: 'new-campus-com' }],
       }),
@@ -567,10 +569,10 @@ describe('SDN alias seeding', () => {
   });
 
   it('never reaches a CycleTrack school by its shortName, only by its CycleTrack key', async () => {
-    const { prisma } = createFakePrisma();
+    const { db } = createFakeDb();
     const renamed = { ...file.schools[0]!, shortName: 'Yale Renamed' };
-    await seedRegistryIfEmpty(prisma, { ...file, schools: [renamed] });
-    expect(await seedSdnAliases(prisma, sdn([{ cycletrackKey: 'Yale Renamed', threadStems: ['X'] }]))).toEqual({
+    await seedRegistryIfEmpty(db, { ...file, schools: [renamed] });
+    expect(await seedSdnAliases(db, sdn([{ cycletrackKey: 'Yale Renamed', threadStems: ['X'] }]))).toEqual({
       created: 0,
       unmatched: ['X'],
       skipped: [],
@@ -578,13 +580,13 @@ describe('SDN alias seeding', () => {
   });
 
   it('an existing key owned by another school is skipped and reported, never moved', async () => {
-    const { prisma, tables } = createFakePrisma();
-    await seedRegistryIfEmpty(prisma, file);
-    await seedSdnAliases(prisma, sdn([{ cycletrackKey: 'Yale', threadStems: ['Shared'] }]));
+    const { db, tables } = createFakeDb();
+    await seedRegistryIfEmpty(db, file);
+    await seedSdnAliases(db, sdn([{ cycletrackKey: 'Yale', threadStems: ['Shared'] }]));
     const owner = (tables.medSchoolAlias as Array<{ sourceKey: string; schoolId: string }>).find(
       (r) => r.sourceKey === 'Shared',
     )!.schoolId;
-    const res = await seedSdnAliases(prisma, sdn([{ cycletrackKey: 'Texas A&M', threadStems: ['Shared', 'Texas'] }]));
+    const res = await seedSdnAliases(db, sdn([{ cycletrackKey: 'Texas A&M', threadStems: ['Shared', 'Texas'] }]));
     expect(res).toEqual({
       created: 1,
       unmatched: [],
@@ -597,7 +599,7 @@ describe('SDN alias seeding', () => {
   });
 
   it('seedSdnIgnoredMisses pre-ignores and never touches an existing miss', async () => {
-    const { prisma, tables } = createFakePrisma();
+    const { db, tables } = createFakeDb();
     tables.medSchoolAliasMiss!.push({
       id: 'm1',
       source: 'SDN',
@@ -607,8 +609,8 @@ describe('SDN alias seeding', () => {
       seenCount: 4,
     });
     const data = sdn([], ['Junk', 'Seen']);
-    expect(await seedSdnIgnoredMisses(prisma, data)).toBe(1);
-    expect(await seedSdnIgnoredMisses(prisma, data)).toBe(0);
+    expect(await seedSdnIgnoredMisses(db, data)).toBe(1);
+    expect(await seedSdnIgnoredMisses(db, data)).toBe(0);
     const rows = tables.medSchoolAliasMiss as Array<Record<string, unknown>>;
     expect(rows.find((r) => r.sourceKey === 'Junk')).toMatchObject({
       source: 'SDN',
@@ -634,9 +636,9 @@ describe('seedCycles', () => {
   };
 
   it('writes dayZeroOn as a date-only value and stays idempotent', async () => {
-    const { prisma, tables } = createFakePrisma();
-    expect(await seedCycles(prisma, [cycle])).toBe(1);
-    await seedCycles(prisma, [cycle]);
+    const { db, tables } = createFakeDb();
+    expect(await seedCycles(db, [cycle])).toBe(1);
+    await seedCycles(db, [cycle]);
     expect(tables.medCycle).toHaveLength(1);
     const stored = tables.medCycle![0] as {
       dayZeroOn: Date;

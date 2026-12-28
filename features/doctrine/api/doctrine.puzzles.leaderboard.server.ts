@@ -4,7 +4,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/doctrine/engine/doctrine.contract';
 import { CACHE_POLICY } from '@/lib/api/cache-policies';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -40,7 +40,7 @@ export const route = apiRoute('/api/doctrine/puzzles/leaderboard', {
           cacheKey,
           30_000,
           async () => {
-            const entries = await prisma.doctrinePuzzleSubmission.findMany({
+            const entries = await db.doctrinePuzzleSubmission.findMany({
               where: {
                 puzzle: {
                   mode: mode as 'ALIBI' | 'SPECTRUM' | 'OUTCAST' | 'CHAINLINK' | 'IMPOSTOR',

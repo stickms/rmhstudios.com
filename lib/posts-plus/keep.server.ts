@@ -3,14 +3,14 @@
  * because the recycle bin imports it and lifecycle.server imports the bin.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 /**
  * The author restored the post from the bin: it must not be taken again, by its
  * own TTL or by the auto-delete job. Runs inside the restore transaction.
  */
 export async function keepOnRestoreTx(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   postId: string,
   userId: string,
 ): Promise<void> {

@@ -1,7 +1,7 @@
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 
 /**
- * An in-memory stand-in for the Prisma calls the deck, card and review code makes on `flashcard`,
+ * An in-memory stand-in for the database calls the deck, card and review code makes on `flashcard`,
  * `flashcard_deck` and `flashcard_review`. It is small but real where it matters: `where` clauses
  * (equality, `in`, `NOT`, `OR`, the owner join), the self-relation between an authored card and its
  * generated siblings with the foreign key's cascade, `createManyAndReturn`, and a transaction that
@@ -113,9 +113,9 @@ export const newFakeDb = (): FakeDb => ({ decks: [], cards: [], reviews: [], wri
 
 type Row = Record<string, unknown>;
 
-/** A write's data as the database stores it: `Prisma.DbNull` (clear a JSON column) is a plain null. */
+/** A write's data as the database stores it: `Db.DbNull` (clear a JSON column) is a plain null. */
 const stored = <T extends object>(data: T): T =>
-  Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === Prisma.DbNull ? null : v])) as T;
+  Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === Db.DbNull ? null : v])) as T;
 
 function matches(db: FakeDb, row: Row, where: Row | undefined): boolean {
   if (!where) return true;
@@ -182,7 +182,7 @@ const withDefaults = (c: FakeCard): Required<FakeCard> => ({
   ...c,
 });
 
-export function makeStudyPrisma(db: FakeDb) {
+export function makeStudyDb(db: FakeDb) {
   const cardsOf = (where?: Row) => db.cards.filter((c) => matches(db, withDefaults(c) as unknown as Row, where));
   const asCard = (c: FakeCard) => ({
     ...withDefaults(c),

@@ -12,8 +12,8 @@
  */
 
 import { createHash, randomBytes } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { contentTypeForFilename } from '@/lib/storage/keys';
 import { getObject, putObject } from '@/lib/storage/s3.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -60,9 +60,9 @@ const BLOB_PREFIX = 'tf2-hud/blobs/';
 const hudInclude = {
   owner: { select: userDisplaySelect },
   forkOf: { select: { id: true, slug: true, title: true, visibility: true } },
-} satisfies Prisma.Tf2HudInclude;
+} satisfies Db.Include<'tf2Hud'>;
 
-type HudRow = Prisma.Tf2HudGetPayload<{ include: typeof hudInclude }>;
+type HudRow = Db.Payload<'tf2Hud', { include: typeof hudInclude }>;
 
 /* ───────────────────────────── helpers ───────────────────────────── */
 
@@ -109,7 +109,7 @@ export function canRead(
 
 async function likedSet(userId: string | null, ids: string[]): Promise<Set<string>> {
   if (!userId || ids.length === 0) return new Set();
-  const rows = await prisma.tf2HudLike.findMany({
+  const rows = await db.tf2HudLike.findMany({
     where: { userId, hudId: { in: ids } },
     select: { hudId: true },
   });
@@ -140,12 +140,12 @@ async function uniqueSlug(title: string): Promise<string> {
   const base = slugify(title).replace(/_/g, '-').slice(0, 40) || 'hud';
   for (let i = 0; i < 5; i++) {
     const slug = `${base}-${randomBytes(3).toString('hex')}`;
-    if (!(await prisma.tf2Hud.findUnique({ where: { slug }, select: { id: true } }))) return slug;
+    if (!(await db.tf2Hud.findUnique({ where: { slug }, select: { id: true } }))) return slug;
   }
   return `${base}-${randomBytes(6).toString('hex')}`;
 }
 
-function parseManifest(json: Prisma.JsonValue): ManifestEntry[] {
+function parseManifest(json: Db.JsonValue): ManifestEntry[] {
   return Array.isArray(json) ? (json as unknown as ManifestEntry[]) : [];
 }
 
@@ -186,7 +186,7 @@ async function checkManifest(userId: string, manifest: ManifestEntry[]): Promise
 
   const hashes = [...new Set(clean.flatMap((e) => (e.sha1 ? [e.sha1] : [])))];
   const owned = hashes.length
-    ? await prisma.tf2HudUserBlob.findMany({
+    ? await db.tf2HudUserBlob.findMany({
         where: { userId, sha1: { in: hashes } },
         select: { blob: { select: { sha1: true, size: true } } },
       })
@@ -218,7 +218,7 @@ async function checkManifest(userId: string, manifest: ManifestEntry[]): Promise
 /* ───────────────────────────── blobs ───────────────────────────── */
 
 export async function missingBlobs(userId: string, hashes: string[]): Promise<string[]> {
-  const have = await prisma.tf2HudUserBlob.findMany({
+  const have = await db.tf2HudUserBlob.findMany({
     where: { userId, sha1: { in: hashes } },
     select: { sha1: true },
   });
@@ -251,8 +251,8 @@ export async function storeBlob(
   if (sha1Of(bytes) !== sha1) throw new HudError('Hash does not match the uploaded bytes', 400);
 
   const [count, sum] = await Promise.all([
-    prisma.tf2HudUserBlob.count({ where: { userId } }),
-    prisma.tf2HudBlob.aggregate({
+    db.tf2HudUserBlob.count({ where: { userId } }),
+    db.tf2HudBlob.aggregate({
       _sum: { size: true },
       where: { owners: { some: { userId } } },
     }),
@@ -262,7 +262,7 @@ export async function storeBlob(
     throw new HudError('Your HUD storage is full. Delete a HUD you no longer need.', 429);
   }
 
-  const existing = await prisma.tf2HudBlob.findUnique({
+  const existing = await db.tf2HudBlob.findUnique({
     where: { sha1 },
     select: { storageKey: true, encoding: true, size: true },
   });
@@ -279,7 +279,7 @@ export async function storeBlob(
     const packed = encodeForStorage(bytes);
     const storageKey = `${BLOB_PREFIX}${sha1.slice(0, 2)}/${sha1}`;
     await putObject(storageKey, packed.body, 'application/octet-stream');
-    await prisma.tf2HudBlob.upsert({
+    await db.tf2HudBlob.upsert({
       where: { sha1 },
       create: {
         sha1,
@@ -291,7 +291,7 @@ export async function storeBlob(
       update: {},
     });
   }
-  await prisma.tf2HudUserBlob.upsert({
+  await db.tf2HudUserBlob.upsert({
     where: { userId_sha1: { userId, sha1 } },
     create: { userId, sha1 },
     update: {},
@@ -317,7 +317,7 @@ export async function listHuds(
   // The public list leaves out removed HUDs and those by banned authors and by members blocked either way; the
   // owner's own list keeps a removed HUD (marked).
   const hidden = args.mine ? [] : await getHiddenAuthorIds(args.userId);
-  const where: Prisma.Tf2HudWhereInput = args.mine
+  const where: Db.Where<'tf2Hud'> = args.mine
     ? { ownerId: args.userId! }
     : {
         visibility: 'PUBLIC',
@@ -325,7 +325,7 @@ export async function listHuds(
         ownerId: { notIn: hidden },
         owner: notBannedWhere(new Date()),
       };
-  const and: Prisma.Tf2HudWhereInput[] = [];
+  const and: Db.Where<'tf2Hud'>[] = [];
   if (args.q) {
     and.push({
       OR: [
@@ -338,14 +338,14 @@ export async function listHuds(
   if (args.tag) and.push({ tags: { has: args.tag } });
   if (and.length) where.AND = and;
 
-  const orderBy: Prisma.Tf2HudOrderByWithRelationInput[] =
+  const orderBy: Db.OrderBy<'tf2Hud'>[] =
     args.sort === 'new'
       ? [{ updatedAt: 'desc' }, { id: 'desc' }]
       : args.sort === 'forks'
         ? [{ forkCount: 'desc' }, { updatedAt: 'desc' }, { id: 'desc' }]
         : [{ likeCount: 'desc' }, { updatedAt: 'desc' }, { id: 'desc' }];
 
-  const rows = await prisma.tf2Hud.findMany({
+  const rows = await db.tf2Hud.findMany({
     // The owner's own list keeps a removed HUD (marked); nobody else's does.
     where: { ...where, ...(args.mine ? {} : { moderatedAt: null }) },
     orderBy,
@@ -365,14 +365,14 @@ export async function listHuds(
 }
 
 async function findRow(idOrSlug: string): Promise<HudRow | null> {
-  return prisma.tf2Hud.findFirst({
+  return db.tf2Hud.findFirst({
     where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
     include: hudInclude,
   });
 }
 
 async function latestManifest(hudId: string, version?: number): Promise<ManifestEntry[]> {
-  const row = await prisma.tf2HudVersion.findFirst({
+  const row = await db.tf2HudVersion.findFirst({
     where: { hudId, ...(version ? { number: version } : {}) },
     orderBy: { number: 'desc' },
     select: { manifest: true },
@@ -386,7 +386,7 @@ async function detail(row: HudRow, userId: string | null, viaShare: boolean): Pr
     latestManifest(row.id),
     likedSet(userId, [row.id]),
     isOwner
-      ? prisma.tf2HudShare.findFirst({ where: { hudId: row.id }, select: { token: true } })
+      ? db.tf2HudShare.findFirst({ where: { hudId: row.id }, select: { token: true } })
       : null,
   ]);
   return {
@@ -406,7 +406,7 @@ export async function getHud(idOrSlug: string, userId: string | null): Promise<H
 }
 
 export async function getHudByShare(token: string, userId: string | null): Promise<HudDetail> {
-  const share = await prisma.tf2HudShare.findUnique({ where: { token }, select: { hudId: true } });
+  const share = await db.tf2HudShare.findUnique({ where: { token }, select: { hudId: true } });
   const row = share ? await findRow(share.hudId) : null;
   // A share link outlives a private HUD on purpose, but not a moderator's removal: only the owner still opens it.
   if (!row || (row.moderatedAt && row.ownerId !== userId)) throw new HudError('Not found', 404);
@@ -430,7 +430,7 @@ async function serve(row: HudRow, path: string, version?: number): Promise<Serve
   const manifest = await latestManifest(row.id, version);
   const entry = manifest.find((e) => e.path === path);
   if (!entry?.sha1 || entry.deleted) throw new HudError('Not found', 404);
-  const blob = await prisma.tf2HudBlob.findUnique({
+  const blob = await db.tf2HudBlob.findUnique({
     where: { sha1: entry.sha1 },
     select: { storageKey: true, encoding: true, size: true },
   });
@@ -454,7 +454,7 @@ export async function readFile(
 }
 
 export async function readSharedFile(token: string, path: string, version?: number) {
-  const share = await prisma.tf2HudShare.findUnique({ where: { token }, select: { hudId: true } });
+  const share = await db.tf2HudShare.findUnique({ where: { token }, select: { hudId: true } });
   const row = share ? await findRow(share.hudId) : null;
   // The file route carries no session, so a removed HUD's shared files are not served to anyone.
   if (!row || row.moderatedAt) throw new HudError('Not found', 404);
@@ -470,7 +470,7 @@ async function ownedRow(id: string, userId: string): Promise<HudRow> {
 }
 
 async function assertHudQuota(userId: string): Promise<void> {
-  const count = await prisma.tf2Hud.count({ where: { ownerId: userId } });
+  const count = await db.tf2Hud.count({ where: { ownerId: userId } });
   if (count >= HUD_LIMITS.maxHudsPerUser)
     throw new HudError('HUD limit reached — delete one first', 429);
 }
@@ -483,7 +483,7 @@ interface VersionInput {
 
 /** Add (or, for an autosave, fold into) a version and refresh the HUD's counters. */
 async function writeVersion(hudId: string, input: VersionInput): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const hud = await tx.tf2Hud.findUnique({
       where: { id: hudId },
       select: { latestVersion: true },
@@ -497,7 +497,7 @@ async function writeVersion(hudId: string, input: VersionInput): Promise<void> {
       : null;
 
     const data = {
-      manifest: input.manifest.entries as unknown as Prisma.InputJsonValue,
+      manifest: input.manifest.entries as unknown as Db.InputJsonValue,
       fileCount: input.manifest.fileCount,
       totalBytes: input.manifest.totalBytes,
     };
@@ -541,14 +541,14 @@ export async function createHud(a: CreateArgs): Promise<HudDetail> {
   const checked = await checkManifest(a.userId, a.manifest);
   let forkOfId: string | undefined;
   if (a.forkOfId) {
-    const src = await prisma.tf2Hud.findUnique({
+    const src = await db.tf2Hud.findUnique({
       where: { id: a.forkOfId },
       select: { id: true, ownerId: true, visibility: true, moderatedAt: true },
     });
     if (src && !src.moderatedAt && canRead(src, a.userId)) forkOfId = src.id;
   }
   const slug = await uniqueSlug(a.title);
-  const hud = await prisma.tf2Hud.create({
+  const hud = await db.tf2Hud.create({
     data: {
       ownerId: a.userId,
       slug,
@@ -562,7 +562,7 @@ export async function createHud(a: CreateArgs): Promise<HudDetail> {
     select: { id: true },
   });
   if (forkOfId)
-    await prisma.tf2Hud.update({ where: { id: forkOfId }, data: { forkCount: { increment: 1 } } });
+    await db.tf2Hud.update({ where: { id: forkOfId }, data: { forkCount: { increment: 1 } } });
   await writeVersion(hud.id, { manifest: checked, message: a.message ?? '', autosave: false });
   return getHud(hud.id, a.userId);
 }
@@ -592,12 +592,12 @@ export async function updateHud(a: UpdateArgs): Promise<HudDetail> {
     throw new HudError(WORKSHOP_CONTENT_REMOVED, 409);
   }
   const checked = a.manifest ? await checkManifest(a.userId, a.manifest) : null;
-  const meta: Prisma.Tf2HudUpdateInput = {};
+  const meta: Db.Update<'tf2Hud'> = {};
   if (a.title !== undefined) meta.title = a.title;
   if (a.description !== undefined) meta.description = a.description;
   if (a.tags !== undefined) meta.tags = a.tags;
   if (a.visibility !== undefined) meta.visibility = a.visibility;
-  if (Object.keys(meta).length) await prisma.tf2Hud.update({ where: { id: a.id }, data: meta });
+  if (Object.keys(meta).length) await db.tf2Hud.update({ where: { id: a.id }, data: meta });
   if (checked) {
     await writeVersion(a.id, {
       manifest: checked,
@@ -610,7 +610,7 @@ export async function updateHud(a: UpdateArgs): Promise<HudDetail> {
 
 export async function deleteHud(id: string, userId: string): Promise<void> {
   const row = await ownedRow(id, userId);
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     if (row.forkOfId) {
       await tx.tf2Hud.updateMany({
         where: { id: row.forkOfId, forkCount: { gt: 0 } },
@@ -630,7 +630,7 @@ export async function forkHud(idOrSlug: string, userId: string): Promise<HudDeta
   const hashes = [...new Set(manifest.flatMap((e) => (e.sha1 ? [e.sha1] : [])))];
   // Reading the source is what entitles the forker to its blobs.
   if (hashes.length) {
-    await prisma.tf2HudUserBlob.createMany({
+    await db.tf2HudUserBlob.createMany({
       data: hashes.map((sha1) => ({ userId, sha1 })),
       skipDuplicates: true,
     });
@@ -654,7 +654,7 @@ export async function toggleLike(
 ): Promise<{ liked: boolean; likeCount: number }> {
   const row = await readableRow(idOrSlug, userId);
   if (row.moderatedAt) throw new HudError(WORKSHOP_CONTENT_REMOVED, 409);
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const existing = await tx.tf2HudLike.findUnique({
       where: { userId_hudId: { userId, hudId: row.id } },
     });
@@ -680,29 +680,29 @@ export async function toggleLike(
 export async function countDownload(idOrSlug: string, userId: string | null): Promise<void> {
   const row = await readableRow(idOrSlug, userId);
   if (row.visibility === 'PRIVATE' || row.moderatedAt) return;
-  await prisma.tf2Hud.update({ where: { id: row.id }, data: { downloadCount: { increment: 1 } } });
+  await db.tf2Hud.update({ where: { id: row.id }, data: { downloadCount: { increment: 1 } } });
 }
 
 export async function createShare(id: string, userId: string): Promise<string> {
   await ownedRow(id, userId);
-  const existing = await prisma.tf2HudShare.findFirst({
+  const existing = await db.tf2HudShare.findFirst({
     where: { hudId: id },
     select: { token: true },
   });
   if (existing) return existing.token;
   const token = randomBytes(18).toString('base64url');
-  await prisma.tf2HudShare.create({ data: { hudId: id, token } });
+  await db.tf2HudShare.create({ data: { hudId: id, token } });
   return token;
 }
 
 export async function revokeShares(id: string, userId: string): Promise<void> {
   await ownedRow(id, userId);
-  await prisma.tf2HudShare.deleteMany({ where: { hudId: id } });
+  await db.tf2HudShare.deleteMany({ where: { hudId: id } });
 }
 
 export async function listVersions(id: string, userId: string): Promise<VersionSummary[]> {
   await ownedRow(id, userId);
-  const rows = await prisma.tf2HudVersion.findMany({
+  const rows = await db.tf2HudVersion.findMany({
     where: { hudId: id },
     orderBy: { number: 'desc' },
     select: {
@@ -729,7 +729,7 @@ export async function restoreVersion(
   number: number,
 ): Promise<HudDetail> {
   await ownedRow(id, userId);
-  const v = await prisma.tf2HudVersion.findUnique({
+  const v = await db.tf2HudVersion.findUnique({
     where: { hudId_number: { hudId: id, number } },
   });
   if (!v) throw new HudError('Not found', 404);

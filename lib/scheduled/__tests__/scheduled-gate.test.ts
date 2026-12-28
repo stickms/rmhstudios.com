@@ -37,7 +37,7 @@ const h = vi.hoisted(() => ({
   queue: Promise.resolve() as Promise<unknown>,
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $queryRaw: vi.fn(async (_s: TemplateStringsArray, id: string) => (h.locked.has(id) ? [] : [{ id }])),
     media: { findMany: vi.fn(async () => []), updateMany: vi.fn(async () => ({})) },
@@ -69,7 +69,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       // `FOR UPDATE` makes the second transaction wait for the first to finish: model it as a queue.
       $transaction: vi.fn((fn: (t: typeof tx) => unknown) => {
         const run = h.queue.then(() => fn(tx));
@@ -120,7 +120,7 @@ const enqueuePostAlert = vi.fn();
 vi.mock('@/lib/communities/post-alerts.server', () => ({ enqueuePostAlert: (id: string) => enqueuePostAlert(id) }));
 
 const { publishScheduledPost, publishDueForUser } = await import('@/lib/scheduled/publish.server');
-const { prisma } = await import('@/lib/prisma.server');
+const { db } = await import('@/lib/db.server');
 
 const draft = (over: Record<string, unknown> = {}) =>
   ({
@@ -245,7 +245,7 @@ describe('scheduled community post: refused', () => {
     h.existing = true;
     await publishScheduledPost(draft());
     expect(h.notices).toHaveLength(1);
-    expect(prisma.notification.findFirst).toHaveBeenLastCalledWith(
+    expect(db.notification.findFirst).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           entityType: 'scheduled-refused',
@@ -288,7 +288,7 @@ describe('two racing publishers', () => {
 
 describe('the publishing paths', () => {
   it('lazy: publishDueForUser gates each due community post once', async () => {
-    (prisma.scheduledPost.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+    (db.scheduledPost.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       draft(),
       draft({ id: 'sp2' }),
     ]);
@@ -301,7 +301,7 @@ describe('the publishing paths', () => {
 
   it('sweep: a draft refused after its last edit is not gated again inside the backoff, an edited one is', async () => {
     h.recentRefusals = [{ entityId: 'sp1', userId: 'u1', createdAt: new Date() }];
-    (prisma.scheduledPost.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+    (db.scheduledPost.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
       draft({ updatedAt: new Date(Date.now() - 60_000) }),
       // edited after the refusal: decided again
       draft({ id: 'sp2', updatedAt: new Date(Date.now() + 60_000) }),

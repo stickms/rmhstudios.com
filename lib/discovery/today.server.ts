@@ -4,7 +4,7 @@
  */
 import { previewTextFor } from '@/lib/feed/content-warning';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -21,7 +21,7 @@ const snip = (s: string, n: number) => s.replace(/\s+/g, ' ').trim().slice(0, n)
 export async function buildDigest(now = new Date()): Promise<DigestPayload> {
   const since = new Date(now.getTime() - DAY);
   const [posts, builds, docs, news, tags] = await Promise.all([
-    prisma.rMHark.findMany({
+    db.rMHark.findMany({
       // The shared stranger-readable predicate (PUBLIC, live, no community, no paid unlock): the
       // public digest prints each post's opening, so a paid post is never listed.
       where: {
@@ -40,25 +40,25 @@ export async function buildDigest(now = new Date()): Promise<DigestPayload> {
         user: { select: userDisplaySelect },
       },
     }),
-    prisma.userBuild.findMany({
+    db.userBuild.findMany({
       where: { visibility: 'PUBLIC', publishedAt: { gte: since } },
       orderBy: { publishedAt: 'desc' },
       take: 6,
       select: { slug: true, title: true, user: { select: userDisplaySelect } },
     }),
-    prisma.libraryDocument.findMany({
+    db.libraryDocument.findMany({
       where: { hidden: false, createdAt: { gte: since } },
       orderBy: { createdAt: 'desc' },
       take: 5,
       select: { slug: true, title: true },
     }),
-    prisma.newsArticle.findMany({
+    db.newsArticle.findMany({
       where: { status: 'PUBLISHED', createdAt: { gte: new Date(now.getTime() - 2 * DAY) } },
       orderBy: { createdAt: 'desc' },
       take: 5,
       select: { slug: true, title: true, sourcePublisher: true },
     }),
-    prisma.hashtag.findMany({
+    db.hashtag.findMany({
       orderBy: { postCount: 'desc' },
       take: 8,
       select: { tag: true, postCount: true },
@@ -98,7 +98,7 @@ export async function buildDigest(now = new Date()): Promise<DigestPayload> {
 export async function storeDigest(now = new Date()): Promise<DigestPayload> {
   const payload = await buildDigest(now);
   const json = payload as unknown as object;
-  await prisma.dailyDigestSnapshot.upsert({
+  await db.dailyDigestSnapshot.upsert({
     where: { day: payload.day },
     create: { day: payload.day, payload: json },
     update: { payload: json },
@@ -109,7 +109,7 @@ export async function storeDigest(now = new Date()): Promise<DigestPayload> {
 /** The newest snapshot; builds one on the very first visit before the job has ever run. */
 export async function getLatestDigest(): Promise<DigestPayload> {
   return cached<DigestPayload>('discovery:today', 5 * 60_000, async () => {
-    const row = await prisma.dailyDigestSnapshot.findFirst({ orderBy: { day: 'desc' } });
+    const row = await db.dailyDigestSnapshot.findFirst({ orderBy: { day: 'desc' } });
     return row ? (row.payload as unknown as DigestPayload) : storeDigest();
   });
 }

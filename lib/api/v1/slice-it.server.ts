@@ -9,9 +9,9 @@
  * The runs read is the key owner's own `SliceRun` rows, newest first, keyset paged on (`createdAt`, `id`) over the
  * table's `[userId, createdAt desc]` index. `SliceRun.id` is a `BigInt`: it leaves here as a string.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { toModPool } from '@features/slice-it/engine/pools';
@@ -47,9 +47,9 @@ export const songMetaSelect = {
   plays: true,
   createdAt: true,
   _count: { select: { likes: true, scores: true } },
-} satisfies Prisma.SongSelect;
+} satisfies Db.Select<'song'>;
 
-type SongMetaRow = Prisma.SongGetPayload<{ select: typeof songMetaSelect }>;
+type SongMetaRow = Db.Payload<'song', { select: typeof songMetaSelect }>;
 
 export interface SliceSongV1 {
   id: string;
@@ -106,27 +106,27 @@ const round2 = (n: number | null): number | null => (n === null ? null : Math.ro
  * the three are indistinguishable on purpose.
  */
 export async function getChartDetail(songId: string): Promise<SliceChartDetailV1 | null> {
-  const song = await prisma.song.findFirst({
+  const song = await db.song.findFirst({
     where: { id: songId, isPublic: true, takenDownAt: null },
     select: songMetaSelect,
   });
   if (!song) return null;
 
-  const chartWhere = { songId: song.id, status: { in: PUBLIC_CHART_STATUSES } } satisfies Prisma.ChartWhereInput;
+  const chartWhere = { songId: song.id, status: { in: PUBLIC_CHART_STATUSES } } satisfies Db.Where<'chart'>;
   const [charts, counts, reviews] = await Promise.all([
-    prisma.chart.findMany({
+    db.chart.findMany({
       where: chartWhere,
       orderBy: [{ difficulty: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
       select: { id: true, difficulty: true, chartHash: true },
     }),
     // The note count is the length of the `notes` array. Reading the blob to count it would move hundreds of
     // kilobytes per chart, so Postgres counts it. Table and column names are the schema's (`Chart` has no @@map).
-    prisma.$queryRaw<{ id: string; noteCount: number }[]>`
+    db.$queryRaw<{ id: string; noteCount: number }[]>`
       SELECT "id"::text AS "id",
              CASE WHEN jsonb_typeof("notes") = 'array' THEN jsonb_array_length("notes") ELSE 0 END AS "noteCount"
       FROM "Chart"
       WHERE "songId" = ${song.id} AND "status" IN ('public', 'ranked')`,
-    prisma.chartReview.aggregate({
+    db.chartReview.aggregate({
       where: { chart: chartWhere },
       _count: { _all: true },
       _avg: { fit: true, fun: true },
@@ -173,7 +173,7 @@ export interface SlicePlayerV1 {
  * either way. Only public, not-taken-down songs are listed or counted.
  */
 export async function getPlayer(handle: string, viewerId: string): Promise<SlicePlayerV1 | null> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { handle },
     select: {
       ...userDisplaySelect,
@@ -189,7 +189,7 @@ export async function getPlayer(handle: string, viewerId: string): Promise<Slice
   if (hidden.has(user.id)) return null;
 
   if (user.id !== viewerId) {
-    const block = await prisma.userBlock.findFirst({
+    const block = await db.userBlock.findFirst({
       where: {
         OR: [
           { blockerId: viewerId, blockedId: user.id },
@@ -201,10 +201,10 @@ export async function getPlayer(handle: string, viewerId: string): Promise<Slice
     if (block) return null;
   }
 
-  const publicSong = { isPublic: true, takenDownAt: null } satisfies Prisma.SongWhereInput;
+  const publicSong = { isPublic: true, takenDownAt: null } satisfies Db.Where<'song'>;
   const [career, bestRows, uploads] = await Promise.all([
-    prisma.player.findUnique({ where: { userId: user.id }, select: { totalScore: true, gamesPlayed: true } }),
-    prisma.songLeaderboard.findMany({
+    db.player.findUnique({ where: { userId: user.id }, select: { totalScore: true, gamesPlayed: true } }),
+    db.songLeaderboard.findMany({
       where: { userId: user.id, song: publicSong },
       orderBy: [{ score: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
       take: BEST_LIMIT,
@@ -220,7 +220,7 @@ export async function getPlayer(handle: string, viewerId: string): Promise<Slice
         song: { select: { id: true, title: true, artist: true } },
       },
     }),
-    prisma.song.count({ where: { uploadedBy: user.id, ...publicSong } }),
+    db.song.count({ where: { uploadedBy: user.id, ...publicSong } }),
   ]);
 
   const display = resolveUser(user);
@@ -277,7 +277,7 @@ const runSelect = {
   isFullCombo: true,
   isPerfect: true,
   createdAt: true,
-} satisfies Prisma.SliceRunSelect;
+} satisfies Db.Select<'sliceRun'>;
 
 /** The key owner's runs, newest first. `'invalid_cursor'` for a cursor this API did not issue. */
 export async function listRunsForKey(
@@ -294,8 +294,8 @@ export async function listRunsForKey(
           OR: [{ createdAt: { lt: new Date(cur.ms) } }, { createdAt: new Date(cur.ms), id: { lt: BigInt(cur.id) } }],
         }
       : {}),
-  } satisfies Prisma.SliceRunWhereInput;
-  const rows = await prisma.sliceRun.findMany({
+  } satisfies Db.Where<'sliceRun'>;
+  const rows = await db.sliceRun.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: q.limit + 1,

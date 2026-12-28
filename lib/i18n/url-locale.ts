@@ -3,17 +3,17 @@ import type { Locale } from './config';
 /**
  * The languages that have URLs of their own (`/es/games`), and the prefix arithmetic (docs/translations.md).
  *
- * This is a subset of `LOCALES`. A language in `LOCALES` but not here is still served, from the `rmh-lang` cookie or
- * Accept-Language, at the unprefixed URL; it just has no address a search engine can index. English is the unprefixed
- * URL. Which PAGES have a prefixed URL is `localized-paths.ts`.
+ * Every language in `LOCALES` but English, which is the unprefixed URL. Which PAGES have a prefixed URL is
+ * `localized-paths.ts`.
  *
- * Adding a language: put it here, add its paths to the Cloudflare rule (lib/__tests__/anon-html-cache.test.ts prints
- * what is missing) and its `og:locale` to components/i18n/localized-head.ts (docs/translations.md).
+ * Adding a language to `LOCALES` adds it here (lib/__tests__/localized-urls.test.ts), its paths to the Cloudflare rule
+ * (lib/__tests__/anon-html-cache.test.ts prints what is missing) and its `og:locale` to
+ * components/i18n/localized-head.ts (docs/translations.md).
  *
  * Tiny and dependency-free on purpose: the pre-paint script, the client entry and the Nitro cache plugin all bundle it.
  */
-export const URL_LOCALES = ['es', 'fr', 'pt'] as const satisfies readonly Locale[];
-export type UrlLocale = (typeof URL_LOCALES)[number];
+export type UrlLocale = Exclude<Locale, 'en'>;
+export const URL_LOCALES = ['zh', 'ar', 'hi', 'es', 'fr', 'pt', 'ru', 'ja'] as const satisfies readonly UrlLocale[];
 
 /** Matches a language prefix; the first group is the language. */
 export const URL_LOCALE_PREFIX = new RegExp(`^/(${URL_LOCALES.join('|')})(?=/|$)`);

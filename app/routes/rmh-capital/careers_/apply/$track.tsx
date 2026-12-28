@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import ApplyPage from '@/components/rmh-capital/ApplyPage';
 import { isApplyTrack } from '@/lib/rmh-capital/ids';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 // The file's `careers_` opts out of nesting under the Careers page, which renders no outlet: the application pages
 // are siblings of it at /rmh-capital/careers/apply/$track. The head copy and the allow-list check live in a lazy
@@ -18,7 +18,6 @@ export const Route = createFileRoute('/rmh-capital/careers_/apply/$track')({
             title: `${loaderData.title} — RMH Capital`,
             description: loaderData.description,
             path: loaderData.path,
-            image: ogCardPath('section', 'rmh-capital'),
           }),
           links: [buildCanonical(loaderData.path)],
         }

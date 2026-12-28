@@ -24,7 +24,7 @@
  * a privacy setting cannot be read back out of somebody's history.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect, type ResolvedUser } from '@/lib/user-display';
 import { getActiveFriends } from '@/lib/presence.server';
 import { searchPeople } from '@/lib/search/people.server';
@@ -35,7 +35,7 @@ import { MAX_GROUP_CALL_PARTICIPANTS, type GroupCallOrigin } from '@/lib/groupca
 /* Wire shapes                                                                */
 /* -------------------------------------------------------------------------- */
 
-/** Prisma enum → the lowercase word the wire and the UI use. */
+/** Database enum → the lowercase word the wire and the UI use. */
 function wireOrigin(origin: 'ADHOC' | 'COMMUNITY' | 'PARTY' | 'PROFILE'): GroupCallOrigin {
   switch (origin) {
     case 'ADHOC':
@@ -131,7 +131,7 @@ export async function getGroupCallHistory(
 ): Promise<GroupCallHistoryPage> {
   const take = Math.min(Math.max(1, opts.take ?? 20), MAX_HISTORY_TAKE);
 
-  const rows = await prisma.groupCallParticipant.findMany({
+  const rows = await db.groupCallParticipant.findMany({
     where: { userId },
     orderBy: [{ invitedAt: 'desc' }, { callId: 'desc' }],
     // Fetch one extra to learn whether there is a next page without a COUNT.
@@ -241,7 +241,7 @@ export async function getInvitableUsers(
     getActiveFriends(viewerId).catch(() => []),
     // Either direction: the hub would drop them silently anyway, so listing
     // them only produces a "call" that never rings.
-    prisma.userBlock.findMany({
+    db.userBlock.findMany({
       where: { OR: [{ blockerId: viewerId }, { blockedId: viewerId }] },
       select: { blockerId: true, blockedId: true },
     }),
@@ -318,7 +318,7 @@ export interface ActiveRoomSummary {
 export async function getActiveCommunityRoom(
   communityId: string,
 ): Promise<ActiveRoomSummary | null> {
-  const call = await prisma.groupCall.findFirst({
+  const call = await db.groupCall.findFirst({
     where: {
       communityId,
       status: { in: ['ACTIVE', 'RINGING'] },

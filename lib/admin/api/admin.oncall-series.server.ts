@@ -6,7 +6,7 @@ import { cached } from '@/lib/cached.server';
 import { effectiveRules } from '@/lib/ops/alarm-rules';
 import { loadOverrides } from '@/lib/ops/alarm-rules.server';
 import { CHART_METRICS, RANGES, buildSeries, type RangeId } from '@/lib/ops/series';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const querySchema = z.object({ range: z.enum(['1h', '24h', '7d']).default('24h') });
 
@@ -25,7 +25,7 @@ export const route = apiRoute('/api/admin/oncall-series', {
         const now = Date.now();
         const [overrides, rows] = await Promise.all([
           loadOverrides(),
-          prisma.opsMetricMinute.findMany({
+          db.opsMetricMinute.findMany({
             where: {
               metric: { in: CHART_METRICS },
               at: { gte: new Date(now - RANGES[range].ms) },
@@ -47,7 +47,7 @@ export const route = apiRoute('/api/admin/oncall-series', {
       // Deploy markers for the same range (ops_deploy_event, from deploy.sh).
       const deploys = await cached(`oncall:deploys:${range}`, 30_000, async () =>
         (
-          await prisma.opsDeployEvent.findMany({
+          await db.opsDeployEvent.findMany({
             where: { at: { gte: new Date(Date.now() - RANGES[range].ms) } },
             orderBy: { at: 'asc' },
             take: 200,

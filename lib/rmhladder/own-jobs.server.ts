@@ -16,8 +16,8 @@
  * and, from `./own-jobs`, `catalogJobWhere()`, `catalogCompanyWhere()`, `ownerOrCatalogJobWhere(userId)`.
  */
 import { randomUUID } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { refusalBody, type ErrorCode } from '@/lib/errors/codes';
 import { normalizeCompanyName, normalizeTitle } from '@/lib/rmhladder/normalize';
@@ -113,7 +113,7 @@ export function ownJobColumns(body: OwnJobBody) {
   };
 }
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 /** A catalogue company the typed name matches (read-only, shared), else the member's own company row. */
 async function resolveCompany(tx: Tx, userId: string, name: string): Promise<string> {
@@ -145,7 +145,7 @@ async function dropEmptyOwnCompany(tx: Tx, userId: string, companyId: string): P
 }
 
 export async function listOwnJobs(userId: string): Promise<OwnJobView[]> {
-  const rows = await prisma.ladderJob.findMany({
+  const rows = await db.ladderJob.findMany({
     where: { ownerId: userId },
     include: withCompany,
     orderBy: [{ discoveredAt: 'desc' }, { id: 'asc' }],
@@ -158,7 +158,7 @@ export async function createOwnJob(
   userId: string,
   body: OwnJobBody,
 ): Promise<OwnJobResult<{ job: OwnJobView; applicationId: string }>> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     // The cap is a check-then-insert: the lock makes two concurrent creates take turns.
     await lockKey(tx, `ladder-own-job:${userId}`);
     const count = await tx.ladderJob.count({ where: { ownerId: userId } });
@@ -200,7 +200,7 @@ export async function updateOwnJob(
   id: string,
   body: OwnJobBody,
 ): Promise<OwnJobResult<{ job: OwnJobView }>> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     // Same lock as create: an edit that drops an emptied own company must not interleave with an add that reuses it.
     await lockKey(tx, `ladder-own-job:${userId}`);
     const existing = await tx.ladderJob.findFirst({
@@ -227,7 +227,7 @@ export async function updateOwnJob(
 
 /** Deletes the job; its application, events and offer go with it (they cascade from the job). */
 export async function deleteOwnJob(userId: string, id: string): Promise<OwnJobResult<{ ok: true }>> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `ladder-own-job:${userId}`);
     const existing = await tx.ladderJob.findFirst({ where: { id, ownerId: userId }, select: { companyId: true } });
     if (!existing) return refuse(404, 'NOT_FOUND');
@@ -240,7 +240,7 @@ export async function deleteOwnJob(userId: string, id: string): Promise<OwnJobRe
 
 /** The account export's `ladderOwnJobs` section: the member's own jobs and where each one stands. */
 export async function exportLadderOwnJobs(userId: string) {
-  const rows = await prisma.ladderJob.findMany({
+  const rows = await db.ladderJob.findMany({
     where: { ownerId: userId },
     include: { ...withCompany, applications: { where: { userId }, select: { status: true, appliedDate: true } } },
     orderBy: [{ discoveredAt: 'asc' }, { id: 'asc' }],
@@ -263,7 +263,7 @@ export async function exportLadderOwnJobs(userId: string) {
  */
 export function ladderOwnJobErasureOps(userId: string) {
   return [
-    prisma.ladderJob.deleteMany({ where: { ownerId: userId } }),
-    prisma.ladderCompany.deleteMany({ where: { ownerId: userId } }),
+    db.ladderJob.deleteMany({ where: { ownerId: userId } }),
+    db.ladderCompany.deleteMany({ where: { ownerId: userId } }),
   ];
 }

@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import { getShopItem } from '@/lib/shop/catalog';
 import { invalidateUserDisplay } from '@/lib/user-display.server';
@@ -21,7 +21,7 @@ export const route = apiRoute('/api/shop/equip', {
       if (!item) return Response.json({ error: 'Item not found' }, { status: 404 });
       const userId = session.user.id;
 
-      const owned = await prisma.userInventory.findUnique({
+      const owned = await db.userInventory.findUnique({
         where: { userId_itemId: { userId, itemId: item.id } },
         select: { id: true },
       });
@@ -29,18 +29,18 @@ export const route = apiRoute('/api/shop/equip', {
 
       if (body.equipped) {
         // Only one item per kind may be equipped.
-        await prisma.$transaction([
-          prisma.userInventory.updateMany({
+        await db.$transaction([
+          db.userInventory.updateMany({
             where: { userId, kind: item.kind, equipped: true },
             data: { equipped: false },
           }),
-          prisma.userInventory.update({
+          db.userInventory.update({
             where: { userId_itemId: { userId, itemId: item.id } },
             data: { equipped: true },
           }),
         ]);
       } else {
-        await prisma.userInventory.update({
+        await db.userInventory.update({
           where: { userId_itemId: { userId, itemId: item.id } },
           data: { equipped: false },
         });

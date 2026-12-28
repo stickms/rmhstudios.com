@@ -7,7 +7,7 @@
 
 import { generateRoomId, getNextSeatIndex } from './room-seats';
 import type { Server, Socket } from 'socket.io';
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+import { getDb } from '../../../server/socket-server/db-client';
 import { debitCoinsOn, creditCoinsOn, getBalanceOn } from '../../../lib/economy/ledger-core';
 import {
   InFlight,
@@ -908,16 +908,16 @@ async function cashOutPlayerNow(room: HoldemRoom, player: PlayerSeat) {
   if (amount > 0) {
     player.totalChips = 0;
     try {
-      const prisma = getPrismaClient();
+      const db = getDb();
       // Chips returning to the wallet: a faucet, paired with the WAGER sink
       // that took the buy-in, so a table's net coin creation is measurable.
-      await creditCoinsOn(prisma, player.userId, amount, {
+      await creditCoinsOn(db, player.userId, amount, {
         type: 'WAGER',
         entityType: 'holdem',
         entityId: room.roomId,
         note: "Hold'em cash out",
       });
-      const coins = await getBalanceOn(prisma, player.userId);
+      const coins = await getBalanceOn(db, player.userId);
       player.sessionStats.totalCashOut = amount;
       const sock = ioRef.sockets.sockets.get(player.socketId);
       if (sock) sock.emit(S2C.BALANCE_UPDATE, { coins });
@@ -1147,8 +1147,8 @@ async function joinRoom(room: HoldemRoom, socket: Socket) {
 
   // Buy in — deduct coins
   try {
-    const prisma = getPrismaClient();
-    const result = await prisma.$transaction(async (tx: any) => {
+    const db = getDb();
+    const result = await db.$transaction(async (tx: any) => {
       // The buy-in leaves circulation. Was read-then-decrement: two joins
       // arriving together both read the same balance, both passed the check and
       // both decremented — a double-spend at a poker table, where spamming the
@@ -1172,7 +1172,7 @@ async function joinRoom(room: HoldemRoom, socket: Socket) {
     // the table filled, or it was torn down. Hand the buy-in back.
     seatIndex = getNextSeatIndex(room);
     if (!isLive(room) || room.players.has(userId) || seatIndex < 0) {
-      await creditCoinsOn(getPrismaClient(), userId, room.buyIn, {
+      await creditCoinsOn(getDb(), userId, room.buyIn, {
         type: 'WAGER',
         entityType: 'holdem',
         entityId: room.roomId,
@@ -1715,8 +1715,8 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
 
     player.rebuying = true;
     try {
-      const prisma = getPrismaClient();
-      const result = await prisma.$transaction(async (tx) => {
+      const db = getDb();
+      const result = await db.$transaction(async (tx) => {
         // Same conditional-debit guard as the initial buy-in above.
         await debitCoinsOn(tx, userId, room.buyIn, {
           tx,
@@ -1733,7 +1733,7 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
       // debit awaited: hand the buy-in straight back instead of crediting a
       // seat nobody holds.
       if (!isLive(room) || room.players.get(userId) !== player) {
-        await creditCoinsOn(getPrismaClient(), userId, room.buyIn, {
+        await creditCoinsOn(getDb(), userId, room.buyIn, {
           type: 'WAGER',
           entityType: 'holdem',
           entityId: room.roomId,

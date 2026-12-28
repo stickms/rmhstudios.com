@@ -16,7 +16,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { createNotification } from '@/lib/notifications.server';
 import { liftAutoBanIfNoLongerApplies } from '@/lib/moderation/strikes.server';
@@ -38,7 +38,7 @@ export const route = apiRoute('/api/admin/appeals/$id', {
     async ({ params, session, body }) => {
       const { action, note } = body;
 
-      const strike = await prisma.userStrike.findUnique({
+      const strike = await db.userStrike.findUnique({
         where: { id: params.id },
         select: { id: true, userId: true, reason: true, appealStatus: true },
       });
@@ -51,7 +51,7 @@ export const route = apiRoute('/api/admin/appeals/$id', {
 
       // Same conditional-update guard the user-side submit uses: two
       // moderators hitting decide at once, only one write lands.
-      const { count } = await prisma.userStrike.updateMany({
+      const { count } = await db.userStrike.updateMany({
         where: { id: params.id, appealStatus: 'PENDING' },
         data: {
           appealStatus: decision,

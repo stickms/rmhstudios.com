@@ -50,8 +50,8 @@ const find = (w: Record<string, string>) => {
   );
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     arcadeSeedRun: {
       findUnique: async ({ where }: { where: Record<string, string> }) => find(where) ?? null,
       create: async ({ data }: { data: Partial<Row> }) => {

@@ -158,6 +158,19 @@ export const SECTION_HEAD: Record<ElectionSection, { title: string; description:
   },
 };
 
+/** The one word a page's share card sets under "Vote 2026". */
+export const SECTION_CARD_WORD: Record<ElectionSection, string> = {
+  map: 'The map',
+  races: 'Races',
+  ballot: 'Ballot',
+  forecast: 'Forecast',
+  leagues: 'Leagues',
+  calendar: 'Calendar',
+  newswire: 'Newswire',
+  watch: 'Watch',
+  methodology: 'Methods',
+};
+
 /** The `?cycle=` value for a general (a year) or another election day (its date). */
 export function cycleParamOf(cycle: { kind: string; year: number; date: string }): string {
   return cycle.kind === 'other' ? cycle.date : String(cycle.year);

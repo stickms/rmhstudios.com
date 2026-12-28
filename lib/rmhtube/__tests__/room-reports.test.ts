@@ -47,7 +47,7 @@ function matches(row: Record<string, unknown>, where: Where): boolean {
   });
 }
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const client = {
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(client),
@@ -92,7 +92,7 @@ vi.mock('@/lib/prisma.server', async () => {
       findMany: async ({ where }: { where: { roomId: string } }) => h.rsvps.filter((r) => r.roomId === where.roomId),
     },
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 vi.mock('@/lib/redis.server', () => ({ redisPublish: h.publish }));
 vi.mock('@/lib/notifications.server', () => ({

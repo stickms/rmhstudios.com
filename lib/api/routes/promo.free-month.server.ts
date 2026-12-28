@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { getUserTier, invalidateUserTier } from '@/lib/entitlements';
 
@@ -18,7 +18,7 @@ export const route = apiRoute('/api/promo/free-month', {
     if (!session) return Response.json({ eligible: false });
     const [tier, claimed] = await Promise.all([
       getUserTier(session.user.id),
-      prisma.promoClaim.findUnique({
+      db.promoClaim.findUnique({
         where: { userId_promo: { userId: session.user.id, promo: PROMO } },
         select: { id: true },
       }),
@@ -41,10 +41,10 @@ export const route = apiRoute('/api/promo/free-month', {
 
     try {
       const expiresAt = new Date(Date.now() + MONTHS * 30 * 24 * 60 * 60 * 1000);
-      await prisma.$transaction([
+      await db.$transaction([
         // The unique [userId, promo] makes this the once-ever guard.
-        prisma.promoClaim.create({ data: { userId, promo: PROMO } }),
-        prisma.giftMembership.create({
+        db.promoClaim.create({ data: { userId, promo: PROMO } }),
+        db.giftMembership.create({
           data: { userId, gifterId: null, tier: TIER, expiresAt },
         }),
       ]);

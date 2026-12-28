@@ -1,6 +1,6 @@
 import { cachedNullable } from '@/lib/cached.server';
 import { parseLayoutPref, type SidebarPref } from '@/lib/home-widgets';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { parseToolPins } from '@/lib/toolbox/pins';
 
 /**
@@ -20,7 +20,7 @@ export const layoutSeedKey = (userId: string) => `layout:seed:${userId}`;
 /** The member's saved layout, or null when they never saved one (the default sidebar, no pins). Throws on DB failure. */
 export async function loadLayoutSeed(userId: string): Promise<LayoutSeed | null> {
   const row = await cachedNullable(layoutSeedKey(userId), 300_000, () =>
-    prisma.layoutPreference.findUnique({
+    db.layoutPreference.findUnique({
       where: { userId },
       select: { sidebar: true, toolPins: true },
     }),

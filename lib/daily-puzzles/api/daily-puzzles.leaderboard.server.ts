@@ -2,7 +2,7 @@ import { pageSize } from '@/lib/pagination';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { getDailyPuzzleLeaderboardApi } from '@/lib/daily-puzzles/daily-puzzles.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { resolveUserDisplay, userDisplaySelect } from '@/lib/user-display';
@@ -66,7 +66,7 @@ export const route = apiRoute('/api/daily-puzzles/leaderboard', {
 
         // Left off before `take`, so the next member moves up and the board stays full.
         const hidden = await leaderboardHiddenUserIds();
-        const entries = await prisma.dailyPuzzleScore.findMany({
+        const entries = await db.dailyPuzzleScore.findMany({
           where: { gameMode, dateKey, ...userNotHiddenWhere(hidden) },
           orderBy: orderByForMode(gameMode),
           take: limit,

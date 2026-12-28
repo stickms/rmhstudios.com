@@ -13,7 +13,7 @@ type AnyRow = Record<string, unknown>;
 export const PROBE_PLATFORMS = ['greenhouse', 'lever', 'ashby', 'smartrecruiters'] as const;
 export type ProbePlatform = (typeof PROBE_PLATFORMS)[number];
 
-export interface ProbePrisma {
+export interface ProbeDb {
   ladderSource: {
     findMany(args: AnyRow): Promise<AnyRow[]>;
     update(args: { where: AnyRow; data: AnyRow }): Promise<unknown>;
@@ -27,7 +27,7 @@ export interface ProbeResult {
 }
 
 export async function probeUnconfiguredSources(
-  prisma: ProbePrisma,
+  db: ProbeDb,
   opts: {
     limit?: number;
     platforms?: ProbePlatform[];
@@ -49,7 +49,7 @@ export async function probeUnconfiguredSources(
   const retryAfterMs = opts.retryAfterMs ?? 24 * 60 * 60 * 1_000;
   const targetPlatforms: ProbePlatform[] = opts.platforms ?? [...PROBE_PLATFORMS];
 
-  const sources = await prisma.ladderSource.findMany({
+  const sources = await db.ladderSource.findMany({
     where: {
       company: {
         enabled: true,
@@ -153,7 +153,7 @@ export async function probeUnconfiguredSources(
         log(`  ${plt}/${slug} → live=${probed.live} jobs=${probed.jobCount}`);
 
         if (probed.live) {
-          await prisma.ladderSource.update({
+          await db.ladderSource.update({
             where: {
               id: source.id,
             },
@@ -180,7 +180,7 @@ export async function probeUnconfiguredSources(
         const previousFailures = typeof source.consecutiveFailures === 'number' ? source.consecutiveFailures : 0;
         const failures = previousFailures + 1;
         const backoff = Math.min(retryAfterMs * 2 ** Math.min(previousFailures, 4), 14 * 24 * 60 * 60 * 1_000);
-        await prisma.ladderSource.update({
+        await db.ladderSource.update({
           where: {
             id: source.id,
           },

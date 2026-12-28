@@ -2,15 +2,15 @@
  * Universal search — the long-form corpora: blog posts, news articles, user
  * builds and library documents.
  *
- * These were previously reachable only through Prisma `contains`, i.e. a
+ * These were previously reachable only through the database `contains`, i.e. a
  * leading-wildcard `ILIKE '%q%'` over title and description. That is
  * unindexable, ignores the body entirely, and has zero typo tolerance: one
  * transposed letter and the article simply did not exist. They now use the same
  * two-stage recall/precision shape as people and posts.
  */
 
-import { Prisma } from '@prisma/client';
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db, dbRead } from '@/lib/db.server';
 import { fuzzyAny, type FuzzyTerms } from './db.server';
 import { confidenceOf, scoreRecord, withPopularity, withRecency, MATCH_FLOOR } from './score';
 import type { SearchHit, SearchKind } from './types';
@@ -48,10 +48,10 @@ interface DocRow {
 interface DocCorpus {
   kind: SearchKind;
   href: (slug: string) => string;
-  query: (terms: FuzzyTerms) => Prisma.Sql;
+  query: (terms: FuzzyTerms) => Db.Sql;
   /** Table and live-visibility predicate, re-checked on the primary for the final page. */
   table: string;
-  visible: Prisma.Sql;
+  visible: Db.Sql;
 }
 
 const BLOG: DocCorpus = {
@@ -61,8 +61,8 @@ const BLOG: DocCorpus = {
   // Live Logs only (s03-05): a draft, a scheduled Log and a deleted post must all vanish, and a newsroom-only
   // release never reaches the main site's search. Raw SQL, so this is `publishedLogWhere` spelled in the table's
   // own column names (asserted in log-publication.test.ts).
-  visible: Prisma.sql`status = 'published' AND "publishedAt" <= now() AND "newsroomOnly" = false`,
-  query: (terms) => Prisma.sql`
+  visible: Db.sql`status = 'published' AND "publishedAt" <= now() AND "newsroomOnly" = false`,
+  query: (terms) => Db.sql`
     SELECT id, slug, title, description,
            left("content", ${BODY_SCAN_CHARS}) AS body,
            tags,
@@ -74,10 +74,10 @@ const BLOG: DocCorpus = {
     WHERE status = 'published' AND "publishedAt" <= now() AND "newsroomOnly" = false
       AND ${fuzzyAny(
       [
-        Prisma.sql`title`,
-        Prisma.sql`description`,
-        Prisma.sql`array_to_string(tags, ' ')`,
-        Prisma.sql`left("content", ${BODY_SCAN_CHARS})`,
+        Db.sql`title`,
+        Db.sql`description`,
+        Db.sql`array_to_string(tags, ' ')`,
+        Db.sql`left("content", ${BODY_SCAN_CHARS})`,
       ],
       terms,
       { perToken: true },
@@ -90,8 +90,8 @@ const NEWS: DocCorpus = {
   kind: 'news',
   href: (slug) => `/news/${slug}`,
   table: 'news_article',
-  visible: Prisma.sql`status = 'PUBLISHED'`,
-  query: (terms) => Prisma.sql`
+  visible: Db.sql`status = 'PUBLISHED'`,
+  query: (terms) => Db.sql`
     SELECT id, slug, title, description,
            left("content", ${BODY_SCAN_CHARS}) AS body,
            tags,
@@ -103,11 +103,11 @@ const NEWS: DocCorpus = {
     WHERE status = 'PUBLISHED'
       AND ${fuzzyAny(
         [
-          Prisma.sql`title`,
-          Prisma.sql`description`,
-          Prisma.sql`category`,
-          Prisma.sql`array_to_string(tags, ' ')`,
-          Prisma.sql`left("content", ${BODY_SCAN_CHARS})`,
+          Db.sql`title`,
+          Db.sql`description`,
+          Db.sql`category`,
+          Db.sql`array_to_string(tags, ' ')`,
+          Db.sql`left("content", ${BODY_SCAN_CHARS})`,
         ],
         terms,
         { perToken: true },
@@ -120,8 +120,8 @@ const BUILDS: DocCorpus = {
   kind: 'build',
   href: (slug) => `/builds/${slug}`,
   table: 'user_build',
-  visible: Prisma.sql`visibility = 'PUBLIC'`,
-  query: (terms) => Prisma.sql`
+  visible: Db.sql`visibility = 'PUBLIC'`,
+  query: (terms) => Db.sql`
     SELECT id, slug, title, description,
            left(COALESCE("readme", ''), ${BODY_SCAN_CHARS}) AS body,
            NULL::text[] AS tags,
@@ -133,9 +133,9 @@ const BUILDS: DocCorpus = {
     WHERE visibility = 'PUBLIC'
       AND ${fuzzyAny(
         [
-          Prisma.sql`title`,
-          Prisma.sql`description`,
-          Prisma.sql`left(COALESCE("readme", ''), ${BODY_SCAN_CHARS})`,
+          Db.sql`title`,
+          Db.sql`description`,
+          Db.sql`left(COALESCE("readme", ''), ${BODY_SCAN_CHARS})`,
         ],
         terms,
         { perToken: true },
@@ -148,8 +148,8 @@ const LIBRARY: DocCorpus = {
   kind: 'library',
   href: (slug) => `/library/${slug}`,
   table: 'library_document',
-  visible: Prisma.sql`hidden = false`,
-  query: (terms) => Prisma.sql`
+  visible: Db.sql`hidden = false`,
+  query: (terms) => Db.sql`
     SELECT id, slug, title, description,
            NULL::text AS body,
            NULL::text[] AS tags,
@@ -159,7 +159,7 @@ const LIBRARY: DocCorpus = {
            "createdAt" AS created_at
     FROM "library_document"
     WHERE hidden = false
-      AND ${fuzzyAny([Prisma.sql`title`, Prisma.sql`description`], terms, { perToken: true })}
+      AND ${fuzzyAny([Db.sql`title`, Db.sql`description`], terms, { perToken: true })}
     LIMIT ${CANDIDATE_POOL}
   `,
 };
@@ -189,7 +189,7 @@ export async function searchDocs(
   const floor = opts.floor ?? MATCH_FLOOR;
   const def = CORPORA[corpus];
 
-  const rows = await prismaRead.$queryRaw<DocRow[]>(def.query(terms));
+  const rows = await dbRead.$queryRaw<DocRow[]>(def.query(terms));
   if (rows.length === 0) return [];
 
   const hits = rows
@@ -231,9 +231,9 @@ export async function searchDocs(
   // a document hidden a moment ago cannot be listed because the replica is behind.
   const idOf = new Map(rows.map((r) => [`${def.kind}:${r.id}`, r.id]));
   const ids = page.map((h) => idOf.get(h.key)).filter((id): id is string => Boolean(id));
-  const live = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
-    SELECT id FROM ${Prisma.raw(`"${def.table}"`)}
-    WHERE id IN (${Prisma.join(ids)}) AND ${def.visible}
+  const live = await db.$queryRaw<{ id: string }[]>(Db.sql`
+    SELECT id FROM ${Db.raw(`"${def.table}"`)}
+    WHERE id IN (${Db.join(ids)}) AND ${def.visible}
   `);
   const liveIds = new Set(live.map((r) => r.id));
   return page.filter((h) => liveIds.has(idOf.get(h.key) ?? ''));

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/wheel/wheel.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { creditCoins, getBalance } from '@/lib/economy/ledger.server';
 import { WHEEL_SEGMENTS, pickSegment, wheelDateKey } from '@/lib/wheel/wheel';
 import { awardXp } from '@/lib/xp/engine.server';
@@ -21,7 +21,7 @@ export const route = apiRoute('/api/wheel/spin', {
       // The unique [userId, dateKey] guarantees one spin/day even under a
       // double-submit; a duplicate insert throws P2002 and we 409.
       try {
-        const result = await prisma.$transaction(async (tx) => {
+        const result = await db.$transaction(async (tx) => {
           await tx.dailyWheelSpin.create({ data: { userId, dateKey, reward, segment } });
           // The unique [userId, dateKey] insert above is the once-per-day
           // guard; the dateKey doubles as the ledger idempotency key so a

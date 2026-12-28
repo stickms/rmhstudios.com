@@ -13,7 +13,7 @@
  *    buyers, one `ListingPurchase` each. Rules and money:
  *    `lib/listings/product.server.ts`.
  *
- * Only `lib/listings/**` names `prisma.listing` / `prisma.listingPurchase`
+ * Only `lib/listings/**` names `db.listing` / `db.listingPurchase`
  * (`lib/listings/__tests__/one-module.test.ts` holds that, and that nothing
  * outside the schema names the old models). This file is the shared core: the
  * kind-scoped claim and close (the double-sell guards), and the reads other
@@ -42,13 +42,13 @@
  * bought on one release is closed on the other in the same transaction.
  */
 
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 
 export type ListingKind = 'COSMETIC' | 'CARD' | 'PRODUCT';
 
 /** A transaction client, or the root client outside one. */
-export type Db = Prisma.TransactionClient | typeof prisma;
+export type DbHandle = Db.Tx | typeof db;
 
 /** The cosmetic columns of a row, narrowed (the schema keeps them nullable for the other kinds). */
 export function cosmeticFields(row: { itemId: string | null; inventoryId: string | null }): {
@@ -81,7 +81,7 @@ export function cardFields(row: { gameId: string | null; cardIndex: number | nul
  * same row lock), sees count 0. Returns whether this call won.
  */
 export async function claimListing(
-  tx: Db,
+  tx: DbHandle,
   { id, kind, buyerId }: { id: string; kind: ListingKind; buyerId: string },
 ): Promise<boolean> {
   const claim = await tx.listing.updateMany({
@@ -96,7 +96,7 @@ export async function claimListing(
  * the caller's conditions (owner, the statuses it may close from). Returns
  * whether this call won, so whatever was escrowed is returned exactly once.
  */
-export async function closeListing(tx: Db, kind: ListingKind, where: Prisma.ListingWhereInput): Promise<boolean> {
+export async function closeListing(tx: DbHandle, kind: ListingKind, where: Db.Where<'listing'>): Promise<boolean> {
   const res = await tx.listing.updateMany({
     where: { ...where, kind },
     data: { status: 'CANCELED', closedAt: new Date() },
@@ -116,7 +116,7 @@ export async function lowestCosmeticPrice(
   itemId: string,
   opts: { excludeId?: string; excludeSellerId?: string; createdAfter?: Date; below?: number } = {},
 ): Promise<number | null> {
-  const row = await prisma.listing.findFirst({
+  const row = await db.listing.findFirst({
     where: {
       kind: 'COSMETIC',
       itemId,
@@ -136,7 +136,7 @@ export async function lowestCosmeticPrice(
 export async function lowestCosmeticPrices(itemIds: string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (itemIds.length === 0) return out;
-  const mins = await prisma.listing.groupBy({
+  const mins = await db.listing.groupBy({
     by: ['itemId'],
     where: { kind: 'COSMETIC', itemId: { in: itemIds }, status: 'ACTIVE' },
     _min: { priceCoins: true },
@@ -149,12 +149,12 @@ export async function lowestCosmeticPrices(itemIds: string[]): Promise<Map<strin
 
 /** How many cosmetic listings are frozen for admin review. */
 export function countHeldCosmetics(): Promise<number> {
-  return prisma.listing.count({ where: { kind: 'COSMETIC', status: 'HELD' } });
+  return db.listing.count({ where: { kind: 'COSMETIC', status: 'HELD' } });
 }
 
 /** ACTIVE card listings of one title, leaving out the viewer's own. */
 export function countActiveCards(gameId: string, excludeSellerId: string | null): Promise<number> {
-  return prisma.listing.count({
+  return db.listing.count({
     where: {
       kind: 'CARD',
       gameId,
@@ -170,12 +170,12 @@ export function countActiveCards(gameId: string, excludeSellerId: string | null)
  * history. Returned unawaited, for the caller's `$transaction([...])`.
  */
 export function deleteActiveCardListingsOf(userId: string) {
-  return prisma.listing.deleteMany({ where: { kind: 'CARD', sellerId: userId, status: 'ACTIVE' } });
+  return db.listing.deleteMany({ where: { kind: 'CARD', sellerId: userId, status: 'ACTIVE' } });
 }
 
 /** Account export: card listings as seller or buyer, in the shape the export always had. */
 export async function cardListingsForExport(userId: string, take: number) {
-  const rows = await prisma.listing.findMany({
+  const rows = await db.listing.findMany({
     where: { kind: 'CARD', OR: [{ sellerId: userId }, { buyerId: userId }] },
     take,
     orderBy: { createdAt: 'desc' },

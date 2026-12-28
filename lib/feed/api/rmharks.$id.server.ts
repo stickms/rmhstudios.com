@@ -3,7 +3,7 @@ import { REMOVED_POST_TEXT } from '@/lib/moderation/removed-text';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { feedEventBus } from '@/lib/feed-sse';
 import { unlinkPostHashtags } from '@/lib/tags-extract.server';
@@ -42,14 +42,14 @@ async function editQuizAnswer(
   correctOptionId: string | undefined,
   explanation: string | null | undefined,
 ): Promise<Response | null> {
-  const found = await prisma.rMHarkPoll.findUnique({
+  const found = await db.rMHarkPoll.findUnique({
     where: { rmheetId: postId },
     select: { id: true, correctOptionId: true },
   });
   if (!found || !found.correctOptionId) {
     return Response.json({ error: 'This post is not a quiz', code: 'NOT_A_QUIZ' }, { status: 400 });
   }
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, pollLockKey(found.id));
     const poll = await tx.rMHarkPoll.findUnique({
       where: { id: found.id },
@@ -83,7 +83,7 @@ export const route = apiRoute('/api/rmharks/$id', {
   GET: defineHandler({ auth: 'optional' }, async ({ params, userId }) => {
     const { id } = params;
 
-    const rmhark: any = await prisma.rMHark.findUnique({
+    const rmhark: any = await db.rMHark.findUnique({
       where: { id },
       include: {
         user: { select: userDisplaySelect },
@@ -232,7 +232,7 @@ export const route = apiRoute('/api/rmharks/$id', {
   DELETE: implement(deletePostApi, {}, async ({ params, session }) => {
     const { id } = params;
 
-    const rmhark = await prisma.rMHark.findUnique({
+    const rmhark = await db.rMHark.findUnique({
       where: { id },
       select: { userId: true, deletedAt: true, communityId: true },
     });
@@ -253,7 +253,7 @@ export const route = apiRoute('/api/rmharks/$id', {
     // re-delete (e.g. admin re-flagging a user-deleted post) can't double-count.
     const firstDelete = !rmhark.deletedAt;
 
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await tx.rMHark.update({
         where: { id },
         // An admin's delete is moderation: not restorable by the author from the bin.
@@ -319,7 +319,7 @@ export const route = apiRoute('/api/rmharks/$id', {
     const gifAltProvided = Object.prototype.hasOwnProperty.call(body, 'gifAlt');
     const nextGifUrl = parsed.data.gifUrl ?? null;
 
-    const existing = await prisma.rMHark.findUnique({
+    const existing = await db.rMHark.findUnique({
       where: { id },
       select: {
         userId: true,
@@ -392,7 +392,7 @@ export const route = apiRoute('/api/rmharks/$id', {
     if (existing.content === content && !gifChanged && !warningChanged) {
       // A description alone is accessibility metadata, not a content edit: no history row, no "edited" marker.
       if (altChanged) {
-        await prisma.rMHark.update({ where: { id }, data: { gifAlt: nextGif.gifAlt } });
+        await db.rMHark.update({ where: { id }, data: { gifAlt: nextGif.gifAlt } });
       }
       return Response.json({
         success: true,
@@ -407,9 +407,9 @@ export const route = apiRoute('/api/rmharks/$id', {
 
     // Snapshot the previous version, then apply the edit.
     const editedAt = new Date();
-    await prisma.$transaction([
-      prisma.rMHarkEdit.create({ data: { rmheetId: id, content: existing.content } }),
-      prisma.rMHark.update({
+    await db.$transaction([
+      db.rMHarkEdit.create({ data: { rmheetId: id, content: existing.content } }),
+      db.rMHark.update({
         where: { id },
         data: {
           content,

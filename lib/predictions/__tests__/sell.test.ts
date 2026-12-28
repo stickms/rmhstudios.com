@@ -6,8 +6,8 @@ import { makeFakeDb, makeMarket, makePosition } from './fake-market';
 let fake = makeFakeDb();
 
 // The transaction's client is checked against the schema (sprint 13 shipped a query Postgres rejects).
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: shapeChecked({ $transaction: (cb: never) => fake.db.$transaction(cb) }),
+vi.mock('@/lib/db.server', () => ({
+  db: shapeChecked({ $transaction: (cb: never) => fake.db.$transaction(cb) }),
 }));
 vi.mock('@/lib/economy/ledger.server', () => ({
   creditCoins: (...a: Parameters<typeof fake.ledger.creditCoins>) => fake.ledger.creditCoins(...a),

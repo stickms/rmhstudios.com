@@ -4,7 +4,7 @@
  * same transaction that records "this member has answered" (which carries no
  * answers), so no row anywhere links a member to a choice.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import {
   CENSUS_MIN_RESPONSES,
@@ -16,7 +16,7 @@ import {
   type CensusQuestion,
   type censusCreateSchema,
 } from '@/lib/communities/census';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { CensusDTO } from '@/lib/communities/plus';
 import type { z } from 'zod';
 
@@ -34,7 +34,7 @@ export async function createCensus(
   userId: string,
   input: z.infer<typeof censusCreateSchema>,
 ): Promise<{ id: string }> {
-  const open = await prisma.communityCensus.findMany({
+  const open = await db.communityCensus.findMany({
     where: { communityId, closedAt: null },
     select: { id: true, closesAt: true },
     take: 5,
@@ -45,12 +45,12 @@ export async function createCensus(
   if (input.closesAt && Date.parse(input.closesAt) <= Date.now()) {
     throw new CensusError('The closing date must be in the future', 400);
   }
-  const row = await prisma.communityCensus.create({
+  const row = await db.communityCensus.create({
     data: {
       communityId,
       title: input.title,
       description: input.description || null,
-      questions: buildCensusQuestions(input.questions) as unknown as Prisma.InputJsonValue,
+      questions: buildCensusQuestions(input.questions) as unknown as Db.InputJsonValue,
       closesAt: input.closesAt ? new Date(input.closesAt) : null,
       createdById: userId,
     },
@@ -64,7 +64,7 @@ export async function closeCensus(
   censusId: string,
   actorId: string,
 ): Promise<void> {
-  const closed = await prisma.$transaction(async (tx) => {
+  const closed = await db.$transaction(async (tx) => {
     const res = await tx.communityCensus.updateMany({
       where: { id: censusId, communityId, closedAt: null },
       data: { closedAt: new Date() },
@@ -88,7 +88,7 @@ export async function answerCensus(
   userId: string,
   answers: { questionId: string; optionIds: string[] }[],
 ): Promise<void> {
-  const census = await prisma.communityCensus.findFirst({
+  const census = await db.communityCensus.findFirst({
     where: { id: censusId, communityId },
     select: { questions: true, closesAt: true, closedAt: true },
   });
@@ -98,7 +98,7 @@ export async function answerCensus(
   if (!checked.ok) throw new CensusError(checked.error, 400);
 
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       // The unique key makes "once per member" atomic: a second submit (or a
       // double-click race) fails here and rolls the tallies back with it.
       await tx.communityCensusParticipant.create({ data: { censusId, userId } });
@@ -133,7 +133,7 @@ export async function getLatestCensus(
   communityId: string,
   viewerId: string | null,
 ): Promise<CensusDTO | null> {
-  const census = await prisma.communityCensus.findFirst({
+  const census = await db.communityCensus.findFirst({
     where: { communityId },
     orderBy: { createdAt: 'desc' },
   });
@@ -143,13 +143,13 @@ export async function getLatestCensus(
 
   const [participant, tallies] = await Promise.all([
     viewerId
-      ? prisma.communityCensusParticipant.findUnique({
+      ? db.communityCensusParticipant.findUnique({
           where: { censusId_userId: { censusId: census.id, userId: viewerId } },
           select: { userId: true },
         })
       : Promise.resolve(null),
     censusResultsVisible(census)
-      ? prisma.communityCensusTally.findMany({ where: { censusId: census.id }, take: 200 })
+      ? db.communityCensusTally.findMany({ where: { censusId: census.id }, take: 200 })
       : Promise.resolve(null),
   ]);
   const answered = !!participant;

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateMutedWords } from '@/lib/feed/timeline';
 import { activeMutedWords, cleanExpiries, parseExpiries } from '@/lib/feed/muted-expiry';
 import { getMutedWordsApi } from '@/lib/preferences/preferences.contract';
@@ -42,7 +42,7 @@ function normalize(words: string[]): string[] {
 
 export const route = apiRoute('/api/preferences/muted-words', {
   GET: implement(getMutedWordsApi, {}, async ({ session }) => {
-    const row = await prisma.userProfile.findUnique({
+    const row = await db.userProfile.findUnique({
       where: { userId: session.user.id },
       select: { mutedWords: true, mutedWordExpiries: true },
     });
@@ -66,7 +66,7 @@ export const route = apiRoute('/api/preferences/muted-words', {
       // Drop words whose deadline has already passed.
       const words = activeMutedWords(listed, requested, now);
       const expiries = cleanExpiries(words, requested, now);
-      await prisma.userProfile.upsert({
+      await db.userProfile.upsert({
         where: { userId: session.user.id },
         create: { userId: session.user.id, mutedWords: words, mutedWordExpiries: expiries },
         update: { mutedWords: words, mutedWordExpiries: expiries },

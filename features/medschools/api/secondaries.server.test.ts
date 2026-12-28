@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../scrape/test-support';
+import { createFakeDb } from '../scrape/test-support';
 
-const fake = vi.hoisted(() => ({ current: null as null | { prisma: unknown } }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return fake.current?.prisma;
+const fake = vi.hoisted(() => ({ current: null as null | { db: unknown } }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return fake.current?.db;
   },
 }));
 
 import { getSchoolSecondaries } from './secondaries.server';
 
 const CHECKED = new Date('2026-11-20T05:35:00Z');
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 
 const prompt = (id: string, text: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -41,7 +41,7 @@ beforeEach(() => {
   // The cycle is read from the clock (the secondary cycle rolls over on June 1): pin it so the suite does not age.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-23T12:00:00Z'));
-  f = createFakePrisma();
+  f = createFakeDb();
   fake.current = f;
   f.tables.medSchool.push(
     { id: 's1', slug: 'duke', name: 'Duke', active: true },
@@ -66,7 +66,14 @@ describe('getSchoolSecondaries', () => {
       obs('p2', 2026, 'ADMIT', { limitKind: 'CHARS', limitValue: 1500, optional: true }),
     );
     // Admit's page was read this cycle, and the prompt is no longer on it.
-    f.tables.medSecondaryCheck.push({ id: 'c0', schoolId: 's1', source: 'ADMIT', checkedAt: CHECKED, status: 'OK', promptCount: 1 });
+    f.tables.medSecondaryCheck.push({
+      id: 'c0',
+      schoolId: 's1',
+      source: 'ADMIT',
+      checkedAt: CHECKED,
+      status: 'OK',
+      promptCount: 1,
+    });
     const r = await getSchoolSecondaries('duke', {});
     expect(Object.keys(r!).sort()).toEqual([...KEYS].sort());
     expect(r!.cycleYear).toBe(2027);
@@ -103,7 +110,7 @@ describe('getSchoolSecondaries', () => {
     for (const needle of ['themesVersion', 'dedupeHash', 'userId', '"key"']) expect(body).not.toContain(needle);
   });
 
-  it('in July, before any interview, the tab shows the new cycle\'s prompts, not last cycle\'s', async () => {
+  it("in July, before any interview, the tab shows the new cycle's prompts, not last cycle's", async () => {
     f.tables.medSecondaryPrompt.push(prompt('p1', 'Describe a challenge you faced and how you responded to it.'));
     f.tables.medSecondaryObservation.push(obs('p1', 2026), obs('p1', 2027));
     const r = await getSchoolSecondaries('duke', {}, new Date('2026-07-15T12:00:00Z'));
@@ -121,12 +128,23 @@ describe('getSchoolSecondaries', () => {
     );
     f.tables.medSecondaryObservation.push(
       // The SDN page listed p1 and p2 last cycle; this cycle only a forum thread has said anything (p3).
-      obs('p1', 2026, 'SDN', { sourceRef: 'https://www.studentdoctor.net/schools-database/medical-school/essay-questions/DUKE/duke' }),
-      obs('p2', 2026, 'SDN', { sourceRef: 'https://www.studentdoctor.net/schools-database/medical-school/essay-questions/DUKE/duke' }),
+      obs('p1', 2026, 'SDN', {
+        sourceRef: 'https://www.studentdoctor.net/schools-database/medical-school/essay-questions/DUKE/duke',
+      }),
+      obs('p2', 2026, 'SDN', {
+        sourceRef: 'https://www.studentdoctor.net/schools-database/medical-school/essay-questions/DUKE/duke',
+      }),
       obs('p3', 2027, 'SDN', { sourceRef: THREAD }),
     );
     // The SDN page was not read this cycle (the old check is from last year).
-    f.tables.medSecondaryCheck.push({ id: 'c1', schoolId: 's1', source: 'SDN', checkedAt: new Date('2026-05-01T00:00:00Z'), status: 'OK', promptCount: 2 });
+    f.tables.medSecondaryCheck.push({
+      id: 'c1',
+      schoolId: 's1',
+      source: 'SDN',
+      checkedAt: new Date('2026-05-01T00:00:00Z'),
+      status: 'OK',
+      promptCount: 2,
+    });
     const r = await getSchoolSecondaries('duke', {});
     const statuses = Object.fromEntries(r!.groups[0]!.prompts.map((p) => [p.id, p.status]));
     expect(statuses.p1).toBeUndefined();
@@ -140,7 +158,14 @@ describe('getSchoolSecondaries', () => {
       prompt('p2', 'Why is our school the right place for your training?'),
     );
     f.tables.medSecondaryObservation.push(obs('p1', 2026, 'SDN'), obs('p2', 2026, 'SDN'), obs('p1', 2027, 'SDN'));
-    f.tables.medSecondaryCheck.push({ id: 'c1', schoolId: 's1', source: 'SDN', checkedAt: CHECKED, status: 'OK', promptCount: 1 });
+    f.tables.medSecondaryCheck.push({
+      id: 'c1',
+      schoolId: 's1',
+      source: 'SDN',
+      checkedAt: CHECKED,
+      status: 'OK',
+      promptCount: 1,
+    });
     const r = await getSchoolSecondaries('duke', {});
     expect(Object.fromEntries(r!.groups[0]!.prompts.map((p) => [p.id, p.status]))).toEqual({ p1: 'same', p2: 'gone' });
   });

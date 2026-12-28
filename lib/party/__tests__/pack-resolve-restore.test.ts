@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   reports: [] as { id: string; status: string; entityType: string; entityId: string; targetUserId: string | null }[],
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const contentReport = {
     findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
@@ -26,7 +26,7 @@ vi.mock('@/lib/prisma.server', async () => {
     }),
   };
   const client = shapeChecked({ contentReport });
-  return { prisma: { ...client, $transaction: async (ops: Promise<unknown>[]) => Promise.all(ops) } };
+  return { db: { ...client, $transaction: async (ops: Promise<unknown>[]) => Promise.all(ops) } };
 });
 vi.mock('@/lib/party/pack-moderation.server', () => ({
   restoreReportedPack: vi.fn(async (id: string) => {

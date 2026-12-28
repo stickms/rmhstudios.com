@@ -7,7 +7,7 @@
  * from `lib/admin/secure-account.server.ts`.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { cancelBulkOperation } from '@/lib/bulk/bulk.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -26,11 +26,11 @@ import {
 /** What a request would pause, counted. Reads only. */
 export async function previewDeletionPause(userId: string): Promise<DeletionPausePreview> {
   const [apiKeys, webhooks, scheduledPosts, memberships] = await Promise.all([
-    prisma.developerApiKey.count({ where: { userId, revokedAt: null, suspendedAt: null } }),
-    prisma.webhookEndpoint.count({ where: { userId, enabled: true } }),
-    prisma.scheduledPost.count({ where: { userId, publishedId: null, scheduledAt: { not: null } } }),
+    db.developerApiKey.count({ where: { userId, revokedAt: null, suspendedAt: null } }),
+    db.webhookEndpoint.count({ where: { userId, enabled: true } }),
+    db.scheduledPost.count({ where: { userId, publishedId: null, scheduledAt: { not: null } } }),
     // The rows the plugin wrote: good enough for a sentence about what will happen (the job reads Stripe itself).
-    prisma.subscription.findMany({
+    db.subscription.findMany({
       where: {
         referenceId: userId,
         status: { in: [...BILLING_LIVE_STATUSES] },
@@ -55,14 +55,14 @@ export async function previewDeletionPause(userId: string): Promise<DeletionPaus
  * templates need no write: the publisher and the recurring cron look at `deletionScheduledAt`.
  */
 export async function pauseForDeletion(userId: string, now: Date = new Date()): Promise<void> {
-  const queued = await prisma.bulkOperation.findMany({
+  const queued = await db.bulkOperation.findMany({
     where: { userId, status: { in: ['PENDING', 'RUNNING'] } },
     select: { id: true },
     take: 200,
   });
   for (const op of Array.isArray(queued) ? queued : []) await cancelBulkOperation(userId, op.id);
 
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await deleteSessionsOf(tx, userId);
 
     // Compare-and-set on "not suspended yet", so a key an admin suspended between the read and the write is not
@@ -126,7 +126,7 @@ export async function pauseForDeletion(userId: string, now: Date = new Date()): 
  */
 export async function markBillingPending(userId: string, now: Date = new Date()): Promise<void> {
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await lockKey(tx, `deletion-hold:${userId}`);
       await tx.deletionHold.upsert({
         where: { userId },
@@ -147,28 +147,28 @@ export async function markBillingPending(userId: string, now: Date = new Date())
  * means nothing to do.
  */
 export async function restoreAfterCancel(userId: string, now: Date = new Date()): Promise<void> {
-  const hold = await prisma.deletionHold.findUnique({ where: { userId } });
+  const hold = await db.deletionHold.findUnique({ where: { userId } });
   if (!hold) return;
 
   const [keys, hooks] = await Promise.all([
-    prisma.developerApiKey.findMany({
+    db.developerApiKey.findMany({
       where: { userId, id: { in: hold.keyIds } },
       select: { id: true, revokedAt: true, suspendedAt: true, suspendReason: true },
     }),
-    prisma.webhookEndpoint.findMany({
+    db.webhookEndpoint.findMany({
       where: { userId, id: { in: hold.webhookIds } },
       select: { id: true, enabled: true },
     }),
   ]);
   const plan = planRestore(hold, keys, hooks);
 
-  await prisma.$transaction([
+  await db.$transaction([
     // The conditions are repeated in the write: a key an admin suspended after the read above stays suspended.
-    prisma.developerApiKey.updateMany({
+    db.developerApiKey.updateMany({
       where: { userId, id: { in: plan.keyIds }, suspendReason: DELETION_REQUESTED, revokedAt: null },
       data: { suspendedAt: null, suspendReason: null },
     }),
-    prisma.webhookEndpoint.updateMany({
+    db.webhookEndpoint.updateMany({
       // An endpoint an admin switched off while the hold was in place stays off (s10-15).
       where: { userId, id: { in: plan.webhookIds }, enabled: false, adminDisabledAt: null },
       data: { enabled: true, failureCount: 0 },
@@ -176,7 +176,7 @@ export async function restoreAfterCancel(userId: string, now: Date = new Date())
     // The hold stays with its subscription ids, even when empty: a stop that crashed before recording left only a
     // marker on Stripe, and the billing sync is what finds it. The sync deletes the hold once it has resumed. The
     // done-stamp is cleared so the hourly sweep queues the sync if the queue is down now (s13-18).
-    prisma.deletionHold.updateMany({
+    db.deletionHold.updateMany({
       where: { userId },
       data: { keyIds: [], webhookIds: [], billingSyncedAt: null },
     }),
@@ -184,7 +184,7 @@ export async function restoreAfterCancel(userId: string, now: Date = new Date())
   // Resume what the request stopped: always queued, after the commit, never inside it.
   await enqueueBillingSync(userId);
 
-  const waited = await prisma.scheduledPost.count({
+  const waited = await db.scheduledPost.count({
     where: { userId, publishedId: null, scheduledAt: { not: null, gte: hold.createdAt, lte: now } },
   });
   if (waited > 0) {

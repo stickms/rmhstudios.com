@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getPresencePrefs } from '@/lib/settings/prefs.server';
 import { presencePrivacySchema } from '@/lib/presence-types-schema';
 import { getPresencePrefsApi } from '@/lib/preferences/preferences.contract';
@@ -31,7 +31,7 @@ export const route = apiRoute('/api/preferences/presence', {
           : {}),
         ...(body.presenceDetail !== undefined ? { presenceDetail: body.presenceDetail } : {}),
       };
-      const row = await prisma.userProfile.upsert({
+      const row = await db.userProfile.upsert({
         where: { userId: session.user.id },
         create: { userId: session.user.id, ...data },
         update: data,

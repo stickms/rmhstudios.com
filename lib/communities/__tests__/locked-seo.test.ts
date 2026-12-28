@@ -10,8 +10,8 @@ const h = vi.hoisted(() => ({
   communityFindMany: vi.fn(async (_a: unknown) => [] as unknown[]),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     community: { count: h.communityCount, findMany: h.communityFindMany },
     aiPersona: { count: async () => 0, findMany: async () => [] },
     flashcardDeck: { count: async () => 0, findMany: async () => [] },

@@ -13,8 +13,8 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock('../openalex.server', () => ({ countWorks: m.countWorks, oaGet: m.oaGet, getResearcher: m.getResearcher }));
 vi.mock('../net/budget.server', () => ({ budgetLevel: m.budgetLevel, budgetSnapshot: m.budgetSnapshot }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { researchAuthorMetric: { findUnique: m.findUnique, update: m.update, upsert: m.upsert, count: m.count } },
+vi.mock('@/lib/db.server', () => ({
+  db: { researchAuthorMetric: { findUnique: m.findUnique, update: m.update, upsert: m.upsert, count: m.count } },
 }));
 
 import { emptySnapshot, nextMidnightUtc } from '../net/budget-policy';

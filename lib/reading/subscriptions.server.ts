@@ -11,8 +11,8 @@
  *  - {@link sendDailySubscriptionEmails} (17:00 UTC) emails members who turned email on for a subscription: at most
  *    one message a day, up to 20 items, with its own one-click unsubscribe list (`logs`).
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { createNotification } from '@/lib/notifications.server';
 import { sendOnce } from '@/lib/email/deliveries.server';
@@ -80,7 +80,7 @@ function toView(row: Row, titles: ReadonlyMap<string, string>): SubscriptionView
 async function storyTitles(rows: readonly Row[]): Promise<Map<string, string>> {
   const slugs = rows.filter((r) => r.kind === 'news_story').map((r) => r.target);
   if (slugs.length === 0) return new Map();
-  const stories = await prisma.newsStory.findMany({
+  const stories = await db.newsStory.findMany({
     where: {
       slug: {
         in: slugs,
@@ -95,7 +95,7 @@ async function storyTitles(rows: readonly Row[]): Promise<Map<string, string>> {
 }
 
 export async function listSubscriptions(userId: string): Promise<SubscriptionView[]> {
-  const rows = await prisma.readingSubscription.findMany({
+  const rows = await db.readingSubscription.findMany({
     where: {
       userId,
     },
@@ -142,7 +142,7 @@ export async function createSubscription(
   const { kind } = input;
 
   if (kind === 'blog_tag') {
-    const known = await prisma.blogPost.findFirst({
+    const known = await db.blogPost.findFirst({
       where: {
         tags: {
           has: target,
@@ -160,7 +160,7 @@ export async function createSubscription(
         reason: 'target-not-found',
       };
   } else if (kind === 'news_story') {
-    const story = await prisma.newsStory.findUnique({
+    const story = await db.newsStory.findUnique({
       where: {
         slug: target,
       },
@@ -183,13 +183,13 @@ export async function createSubscription(
       target,
     },
   };
-  const existing = await prisma.readingSubscription.findUnique({
+  const existing = await db.readingSubscription.findUnique({
     where,
     select: viewSelect,
   });
   if (existing) return viewOf(existing);
 
-  const count = await prisma.readingSubscription.count({
+  const count = await db.readingSubscription.count({
     where: {
       userId,
     },
@@ -202,7 +202,7 @@ export async function createSubscription(
     };
 
   try {
-    const row = await prisma.readingSubscription.create({
+    const row = await db.readingSubscription.create({
       data: {
         userId,
         kind,
@@ -213,8 +213,8 @@ export async function createSubscription(
     return viewOf(row);
   } catch (error) {
     // A second press that raced the first: the unique key refused it, so the row is there.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      const row = await prisma.readingSubscription.findUnique({
+    if (error instanceof Db.DbError && error.code === 'P2002') {
+      const row = await db.readingSubscription.findUnique({
         where,
         select: viewSelect,
       });
@@ -247,7 +247,7 @@ export async function updateSubscription(
     email?: boolean;
   },
 ): Promise<SubscriptionView | null> {
-  const { count } = await prisma.readingSubscription.updateMany({
+  const { count } = await db.readingSubscription.updateMany({
     where: {
       id,
       userId,
@@ -266,7 +266,7 @@ export async function updateSubscription(
     },
   });
   if (count === 0) return null;
-  const row = await prisma.readingSubscription.findFirst({
+  const row = await db.readingSubscription.findFirst({
     where: {
       id,
       userId,
@@ -278,7 +278,7 @@ export async function updateSubscription(
 
 /** Unfollow. False when the row is not the caller's (or already gone). */
 export async function deleteSubscription(userId: string, id: string): Promise<boolean> {
-  const { count } = await prisma.readingSubscription.deleteMany({
+  const { count } = await db.readingSubscription.deleteMany({
     where: {
       id,
       userId,
@@ -295,7 +295,7 @@ export async function exportReadingSubscriptions(userId: string): Promise<{
     }
   >;
 }> {
-  const rows = await prisma.readingSubscription.findMany({
+  const rows = await db.readingSubscription.findMany({
     where: {
       userId,
     },
@@ -334,9 +334,9 @@ async function attachStories<
   T extends {
     slug: string;
   },
->(db: Pick<Prisma.TransactionClient, 'newsStoryArticle'>, articles: readonly T[]): Promise<Map<string, string>> {
+>(client: Pick<Db.Tx, 'newsStoryArticle'>, articles: readonly T[]): Promise<Map<string, string>> {
   if (articles.length === 0) return new Map();
-  const links = await db.newsStoryArticle.findMany({
+  const links = await client.newsStoryArticle.findMany({
     where: {
       articleSlug: {
         in: articles.map((a) => a.slug),
@@ -359,13 +359,13 @@ async function attachStories<
  * (`publishedAt`), so a draft is never seen and a scheduled Log is seen once, when the publish job sets it.
  */
 async function newBlogItems(
-  db: Pick<Prisma.TransactionClient, 'blogPost'>,
+  client: Pick<Db.Tx, 'blogPost'>,
   after: Date,
   take: number,
   order: 'asc' | 'desc',
   until?: Date,
 ): Promise<ReadingItem[]> {
-  const rows = await db.blogPost.findMany({
+  const rows = await client.blogPost.findMany({
     where: {
       AND: [
         publishedLogWhere(new Date()),
@@ -421,13 +421,13 @@ async function newBlogItems(
  * left out: following a category is a follow of what the site writes, and a notification per headline would bury it.
  */
 async function newNewsItems(
-  db: Pick<Prisma.TransactionClient, 'newsArticle' | 'newsStoryArticle'>,
+  client: Pick<Db.Tx, 'newsArticle' | 'newsStoryArticle'>,
   after: Date,
   take: number,
   order: 'asc' | 'desc',
   until?: Date,
 ): Promise<ReadingItem[]> {
-  const rows = await db.newsArticle.findMany({
+  const rows = await client.newsArticle.findMany({
     where: {
       status: 'PUBLISHED',
       origin: 'EDITORIAL',
@@ -459,7 +459,7 @@ async function newNewsItems(
       createdAt: true,
     },
   });
-  const stories = await attachStories(db, rows);
+  const stories = await attachStories(client, rows);
   return rows.map((r) => ({
     ...r,
     source: 'news' as const,
@@ -482,7 +482,7 @@ export interface FanOutResult {
  * anywhere before the end leaves the cursors where they were, so the next run reads the same items again.
  */
 export async function fanOutNewItems(now: Date = new Date()): Promise<FanOutResult> {
-  return prisma.$transaction(
+  return db.$transaction(
     async (tx): Promise<FanOutResult> => {
       const [lock] = await tx.$queryRaw<
         {
@@ -556,7 +556,7 @@ export async function fanOutNewItems(now: Date = new Date()): Promise<FanOutResu
  * {@link FANOUT_MAX_NOTIFICATIONS}. Returns how many were written and which items were handled, in order.
  */
 async function notifyForItems(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   items: readonly ReadingItem[],
 ): Promise<{
   notified: number;
@@ -643,8 +643,8 @@ async function notifyForItems(
 }
 
 /** The `(kind, target)` pairs that can match any of `items`, so the lookup uses the index. */
-function subscriptionFilter(items: readonly ReadingItem[]): Prisma.ReadingSubscriptionWhereInput[] {
-  const filters: Prisma.ReadingSubscriptionWhereInput[] = [];
+function subscriptionFilter(items: readonly ReadingItem[]): Db.Where<'readingSubscription'>[] {
+  const filters: Db.Where<'readingSubscription'>[] = [];
   const tags = new Set<string>();
   const categories = new Set<string>();
   const stories = new Set<string>();
@@ -711,7 +711,7 @@ export async function sendDailySubscriptionEmails(now: Date = new Date()): Promi
     skipped: 0,
     failed: 0,
   };
-  const rows = await prisma.readingSubscription.findMany({
+  const rows = await db.readingSubscription.findMany({
     where: {
       email: true,
       // A suspended or banned member gets no email.
@@ -783,8 +783,8 @@ export async function sendDailySubscriptionEmails(now: Date = new Date()): Promi
 
   const oldest = new Date(Math.min(...[...byUser.values()].flatMap((m) => m.subs.map((s) => s.since.getTime()))));
   const [blog, news] = await Promise.all([
-    newBlogItems(prisma, oldest, 500, 'desc', now),
-    newNewsItems(prisma, oldest, 500, 'desc', now),
+    newBlogItems(db, oldest, 500, 'desc', now),
+    newNewsItems(db, oldest, 500, 'desc', now),
   ]);
   const items = [...blog, ...news];
 
@@ -818,7 +818,7 @@ export async function sendDailySubscriptionEmails(now: Date = new Date()): Promi
       });
       if (outcome === 'sent') {
         result.sent++;
-        await prisma.readingSubscription.updateMany({
+        await db.readingSubscription.updateMany({
           where: {
             id: {
               in: member.ids,

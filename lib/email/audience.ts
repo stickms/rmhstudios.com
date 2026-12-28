@@ -1,5 +1,5 @@
 /**
- * Turn an admin audience (all users, filters, or a manual list) into a Prisma
+ * Turn an admin audience (all users, filters, or a manual list) into a database
  * `where` on `user`. Pure: the caller passes in the ids of current members, so
  * the builder needs no database and is unit-tested (`audience.test.ts`).
  *
@@ -9,7 +9,7 @@
  * selection gets the same floor, so picking a bot or a placeholder address
  * simply leaves it out of the count.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { PLACEHOLDER_EMAIL_SUFFIX } from '@/lib/auth/providers';
 import type { Audience } from '@/lib/email/campaign-schema';
 import { EMAIL_COLUMNS, EMAIL_DEFAULTS, campaignPreference, type CampaignCategory } from '@/lib/email/preferences';
@@ -27,9 +27,9 @@ export function audienceWhere(
     now?: Date;
     memberIds?: readonly string[];
   } = {},
-): Prisma.UserWhereInput {
+): Db.Where<'user'> {
   const now = opts.now ?? new Date();
-  const and: Prisma.UserWhereInput[] = [
+  const and: Db.Where<'user'>[] = [
     {
       isBot: false,
     },
@@ -206,7 +206,7 @@ export function audienceWhere(
  * when the category ignores preferences (a required service notice). A user
  * with no preference row reads the category default.
  */
-export function preferenceWhere(category: CampaignCategory): Prisma.UserWhereInput | null {
+export function preferenceWhere(category: CampaignCategory): Db.Where<'user'> | null {
   const pref = campaignPreference(category);
   if (!pref) return null;
   const column = EMAIL_COLUMNS[pref];
@@ -230,7 +230,7 @@ export function preferenceWhere(category: CampaignCategory): Prisma.UserWhereInp
 }
 
 /** People who have not already received the message with this dedupe key. */
-export function notAlreadySentWhere(dedupeKey: string): Prisma.UserWhereInput {
+export function notAlreadySentWhere(dedupeKey: string): Db.Where<'user'> {
   return {
     NOT: {
       emailDeliveries: {
@@ -246,7 +246,7 @@ export function notAlreadySentWhere(dedupeKey: string): Prisma.UserWhereInput {
  * People who got no optional bulk email after `since` (the frequency cap,
  * `lib/email/frequency.ts`), or `null` for a category the cap does not cover.
  */
-export function notThrottledWhere(category: CampaignCategory, since: Date): Prisma.UserWhereInput | null {
+export function notThrottledWhere(category: CampaignCategory, since: Date): Db.Where<'user'> | null {
   if (category === 'service') return null;
   return {
     NOT: {

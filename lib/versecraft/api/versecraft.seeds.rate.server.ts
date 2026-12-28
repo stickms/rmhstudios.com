@@ -1,13 +1,13 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { rateSeedSchema } from '@/lib/versecraft/seed-gallery';
 
 /** POST /api/versecraft/seeds/rate — rate someone else's seed 1–5 (replaces your earlier stars). */
 export const route = apiRoute('/api/versecraft/seeds/rate', {
   POST: defineHandler({ rateLimit: 'write', body: rateSeedSchema }, async ({ userId, body }) => {
-    const listing = await prisma.versecraftSeedListing.findUnique({
+    const listing = await db.versecraftSeedListing.findUnique({
       where: { id: body.listingId },
       select: { authorId: true, moderatedAt: true },
     });
@@ -20,7 +20,7 @@ export const route = apiRoute('/api/versecraft/seeds/rate', {
     }
 
     const where = { listingId_userId: { listingId: body.listingId, userId } };
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await db.$transaction(async (tx) => {
       const prev = await tx.versecraftSeedRating.findUnique({
         where,
         select: { stars: true },

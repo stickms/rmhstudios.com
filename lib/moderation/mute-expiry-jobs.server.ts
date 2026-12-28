@@ -4,7 +4,7 @@
  * expiry in the delete itself so a mute extended between the read and the delete survives.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export const MUTE_EXPIRY_BATCH = 1000;
 export const MUTE_EXPIRY_QUEUE = 'moderation.mutes.expire';
@@ -15,14 +15,14 @@ export const MUTE_EXPIRY_CRON = '53 3 * * *';
 export async function deleteExpiredMutes(now: Date = new Date(), batch: number = MUTE_EXPIRY_BATCH): Promise<number> {
   let total = 0;
   for (;;) {
-    const rows = await prisma.userMute.findMany({
+    const rows = await db.userMute.findMany({
       where: { expiresAt: { lte: now } },
       select: { id: true },
       orderBy: { id: 'asc' },
       take: batch,
     });
     if (rows.length === 0) break;
-    const { count } = await prisma.userMute.deleteMany({
+    const { count } = await db.userMute.deleteMany({
       where: { id: { in: rows.map((r) => r.id) }, expiresAt: { lte: now } },
     });
     total += count;

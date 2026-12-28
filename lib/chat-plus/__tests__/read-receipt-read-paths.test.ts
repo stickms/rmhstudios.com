@@ -7,6 +7,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { READ_RECEIPT_READ_PATHS } from '@/lib/chat-plus/receipts';
 
 const root = join(__dirname, '..', '..', '..');
@@ -67,10 +68,16 @@ describe('READ_RECEIPT_READ_PATHS', () => {
   });
 
   it('uses the real table and column names for the account switches', () => {
-    expect(src('prisma/schema/profile.prisma')).toMatch(
-      /model UserProfile \{[\s\S]*?readReceipts\s+Boolean\s+@default\(true\)[\s\S]*?typingIndicators\s+Boolean\s+@default\(true\)[\s\S]*?@@map\("user_profile"\)/,
-    );
-    expect(src('prisma/migrations/20261126050100_s06_read_receipts/migration.sql')).toContain(
+    expect(tableOf('userProfile')).toBe('user_profile');
+    for (const column of ['readReceipts', 'typingIndicators']) {
+      expect(columnOf('userProfile', column)).toMatchObject({
+        column,
+        type: 'boolean',
+        nullable: false,
+        default: true,
+      });
+    }
+    expect(src('drizzle/20261126050100_s06_read_receipts/migration.sql')).toContain(
       'ALTER TABLE "user_profile" ADD COLUMN     "readReceipts" BOOLEAN NOT NULL DEFAULT true',
     );
   });

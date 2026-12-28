@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 
 const VALID = ['PENDING', 'UPHELD', 'OVERTURNED'] as const;
@@ -38,7 +38,7 @@ export const route = apiRoute('/api/admin/appeals', {
       const cursor = url.searchParams.get('cursor');
       const limit = pageSize(url.searchParams.get('limit'), 25, 50);
 
-      const rows = await prisma.userStrike.findMany({
+      const rows = await db.userStrike.findMany({
         where: { appealStatus: status },
         orderBy: status === 'PENDING' ? { appealedAt: 'asc' } : { decidedAt: 'desc' },
         take: limit + 1,
@@ -66,7 +66,7 @@ export const route = apiRoute('/api/admin/appeals', {
 
       const counts = Object.fromEntries(
         (
-          await prisma.userStrike.groupBy({
+          await db.userStrike.groupBy({
             by: ['appealStatus'],
             _count: { _all: true },
             where: { appealStatus: { in: [...VALID] } },

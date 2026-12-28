@@ -4,7 +4,7 @@
  * The rules are all in that file, pure and tested. This reads and writes rows.
  */
 
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { db, dbRead } from '@/lib/db.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { BASE_RATING, RANKED_GAMES, nextRatingWithK } from '@/lib/ranked/elo';
@@ -19,7 +19,7 @@ import {
   seasonProgress,
   seasonWindow,
 } from '@/lib/ranked/season';
-import type { Db } from '@/lib/economy/ledger-core';
+import type { DbHandle } from '@/lib/economy/ledger-core';
 
 /** One row of a season ladder, as the UI renders it. */
 export interface LadderEntry {
@@ -45,7 +45,7 @@ export interface LadderEntry {
  * ladder has been showing, not the one they left behind.
  */
 export async function applySeasonResult(
-  tx: Db,
+  tx: DbHandle,
   opts: {
     game: string;
     challengerId: string;
@@ -80,7 +80,7 @@ export async function applySeasonResult(
   return { challengerRating: aNext, opponentRating: bNext, season };
 }
 
-async function getOrInit(tx: Db, userId: string, game: string, season: number) {
+async function getOrInit(tx: DbHandle, userId: string, game: string, season: number) {
   return tx.rankedSeasonRating.upsert({
     where: { userId_game_season: { userId, game, season } },
     create: { userId, game, season, rating: BASE_RATING, placementsLeft: PLACEMENT_MATCHES },
@@ -90,7 +90,7 @@ async function getOrInit(tx: Db, userId: string, game: string, season: number) {
 }
 
 function write(
-  tx: Db,
+  tx: DbHandle,
   userId: string,
   game: string,
   season: number,
@@ -133,7 +133,7 @@ export async function getLadder(
   // A public, cached ladder page: lag-tolerant, read-only.
   // Hidden members are left out before `take`, so the ladder stays full and ranks close up.
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prismaRead.rankedSeasonRating.findMany({
+  const rows = await dbRead.rankedSeasonRating.findMany({
     where: { game, season, placementsLeft: 0, ...userNotHiddenWhere(hidden) },
     orderBy: { rating: 'desc' },
     take: Math.min(limit * 3, 300),
@@ -185,7 +185,7 @@ export async function placeOf(
 ): Promise<{ place: number | null; beyondCap: boolean }> {
   const season = seasonFor(now);
   const hiddenIds = hidden ?? (await leaderboardHiddenUserIds());
-  const rows = await prismaRead.rankedSeasonRating.findMany({
+  const rows = await dbRead.rankedSeasonRating.findMany({
     where: { game, season, placementsLeft: 0, rating: { gt: displayedRating }, ...userNotHiddenWhere(hiddenIds) },
     orderBy: { rating: 'desc' },
     take: PLACE_SCAN_CAP,
@@ -198,7 +198,7 @@ export async function placeOf(
 export async function ladderSize(game: string, now: Date = new Date(), hidden?: ReadonlySet<string>): Promise<number> {
   const season = seasonFor(now);
   const hiddenIds = hidden ?? (await leaderboardHiddenUserIds());
-  return prismaRead.rankedSeasonRating.count({
+  return dbRead.rankedSeasonRating.count({
     where: { game, season, placementsLeft: 0, ...userNotHiddenWhere(hiddenIds) },
   });
 }
@@ -216,7 +216,7 @@ export async function getStandings(
 ): Promise<{ season: number; endsAt: Date; progress: number; games: RankedStandingGame[] }> {
   const season = seasonFor(now);
   const [rows, hidden] = await Promise.all([
-    prisma.rankedSeasonRating.findMany({
+    db.rankedSeasonRating.findMany({
       where: { userId, season, game: { in: RANKED_GAMES.map((g) => g.id) } },
       select: {
         game: true,

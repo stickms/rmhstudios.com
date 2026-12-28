@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/slice-it/engine/packs.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { PackItemsZ } from '@features/slice-it/engine/packs';
 import {
   addSongsToPack,
@@ -51,7 +51,7 @@ export const route = apiRoute('/api/slice-it/packs/$id/items', {
       const requested = body.add ?? [];
       const visible =
         requested.length > 0
-          ? await prisma.song.findMany({
+          ? await db.song.findMany({
               where: {
                 id: { in: requested },
                 OR: [{ isPublic: true }, { uploadedBy: userId }],
@@ -62,7 +62,7 @@ export const route = apiRoute('/api/slice-it/packs/$id/items', {
       const allowed = new Set(visible.map((s) => s.id));
       const toAdd = requested.filter((id) => allowed.has(id));
 
-      const added = await prisma.$transaction(async (tx) => {
+      const added = await db.$transaction(async (tx) => {
         const count = await addSongsToPack(tx, owned.id, toAdd);
         if (body.remove?.length) {
           await tx.chartPackItem.deleteMany({

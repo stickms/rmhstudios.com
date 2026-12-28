@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { bannerSourceApi } from '@/lib/profile.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { readBannerSource } from '@/lib/profile/banner-store.server';
 
 /**
@@ -19,7 +19,7 @@ export const route = apiRoute('/api/profile/banner-source', {
     bannerSourceApi,
     { rateLimit: { policy: 'read', scope: 'user', prefix: 'read:profile/banner-source' } },
     async ({ session }) => {
-      const profile = await prisma.userProfile.findUnique({
+      const profile = await db.userProfile.findUnique({
         where: { userId: session.user.id },
         select: { bannerUrl: true },
       });

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const findMany = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/prisma.server', () => ({ prisma: { blogPost: { findMany } } }));
+vi.mock('@/lib/db.server', () => ({ db: { blogPost: { findMany } } }));
 
 import { getPostsByBusiness } from '@/lib/blog';
 

@@ -26,8 +26,8 @@ const db = vi.hoisted(() => ({
   created: [] as Record<string, unknown>[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     gameReplay: {
       findFirst: async ({ where }: { where: { id: string; userId: string } }) =>
         db.replays.find((r) => r.id === where.id && r.userId === where.userId) ?? null,
@@ -176,7 +176,7 @@ describe('the game board query', () => {
     expect(db.boardArgs).toBeUndefined();
   });
 
-  it('has no board for a game whose stored score is the client\'s (a race ghost)', async () => {
+  it("has no board for a game whose stored score is the client's (a race ghost)", async () => {
     db.boardArgs = undefined;
     expect(await listReplaysForGame('neon-driftway', 10, null)).toEqual([]);
     expect(db.boardArgs).toBeUndefined();

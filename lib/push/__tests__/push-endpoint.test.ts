@@ -21,8 +21,8 @@ vi.mock('web-push', () => ({
   sendNotification: h.sendNotification,
   setVapidDetails: vi.fn(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     pushSubscription: {
       findMany: h.findMany,
       delete: h.deleteSub,

@@ -97,8 +97,8 @@ vi.mock('@/lib/api/serializers.server', () => ({
   parsePage: () => ({ limit: 1, cursor: null }),
   page: () => ({}),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: { findUnique: async () => h.post },
     rMHarkComment: { update: async () => ({}) },
     follow: { findUnique: async () => (h.follows ? { followerId: 'author' } : null) },

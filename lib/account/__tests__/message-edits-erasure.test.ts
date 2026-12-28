@@ -13,14 +13,14 @@ interface Op {
   args: { where?: Record<string, unknown>; data?: Record<string, unknown> };
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy({}, { get: (_t, method: string) => (args: unknown) => ({ model: name, method, args }) });
   return new Proxy({ $transaction: vi.fn(async (ops: unknown[]) => ops) } as Record<string, unknown>, {
     get: (t, key: string) => (key in t ? t[key] : model(key)),
   });
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 import { messageEditErasureOps } from '@/lib/messages/edit-history.server';
@@ -28,7 +28,7 @@ import { messageEditErasureOps } from '@/lib/messages/edit-history.server';
 describe('anonymizeAccount (message edit history)', () => {
   it('deletes the versions of the erased member’s own messages, and only those', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const ops = tx.filter((o) => o.model === 'chatMessageEdit');
     expect(ops).toHaveLength(1);
     const op = ops[0]!;

@@ -6,7 +6,7 @@
  * - `dmReportViews`: the one message a moderator reads (text, time, earlier versions), never the conversation around it.
  * - `takeDownDmMessage`: remove the message as a moderator; both members see the existing deleted-message row.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getChatAccess } from '@/lib/chat-plus/access.server';
 import { publishGroupEvent } from '@/lib/group-events';
 import { findDm } from '@/lib/chat/chat.server';
@@ -20,7 +20,7 @@ export type DmReportTarget = { ok: true; authorId: string } | { ok: false; reaso
 
 /** The member who wrote a message, with no membership check (the report route's best-effort target lookup). */
 export async function dmMessageAuthor(messageId: string): Promise<string | null> {
-  const row = await prisma.chatMessage.findUnique({ where: { id: messageId }, select: { senderId: true } });
+  const row = await db.chatMessage.findUnique({ where: { id: messageId }, select: { senderId: true } });
   return row?.senderId ?? null;
 }
 
@@ -33,7 +33,7 @@ export async function dmReportTarget(
   reporterId: string,
   now: Date = new Date(),
 ): Promise<DmReportTarget> {
-  const message = await prisma.chatMessage.findUnique({
+  const message = await db.chatMessage.findUnique({
     where: { id: messageId },
     select: {
       senderId: true,
@@ -62,7 +62,7 @@ export async function dmReportViews(ids: readonly string[]): Promise<Map<string,
   const out = new Map<string, DmReportView>();
   if (ids.length === 0) return out;
   const [rows, versions] = await Promise.all([
-    prisma.chatMessage.findMany({
+    db.chatMessage.findMany({
       where: { id: { in: [...ids] } },
       select: {
         id: true,
@@ -106,7 +106,7 @@ export interface DmTakedown {
  * deleted-message row (its readers do not redact), so a group message is deleted outright. Idempotent.
  */
 export async function takeDownDmMessage(messageId: string, now: Date = new Date()): Promise<DmTakedown> {
-  const message = await prisma.chatMessage.findUnique({
+  const message = await db.chatMessage.findUnique({
     where: { id: messageId },
     select: { chatId: true, senderId: true, threadParentId: true, chat: { select: { kind: true } } },
   });
@@ -117,7 +117,7 @@ export async function takeDownDmMessage(messageId: string, now: Date = new Date(
     // delete cascades the reply's reactions and versions). A top-level message has no parent: a plain delete.
     const parentId = message.threadParentId;
     const { count } = parentId
-      ? await prisma.$transaction(async (tx) => {
+      ? await db.$transaction(async (tx) => {
           const deleted = await tx.chatMessage.deleteMany({ where: { id: messageId } });
           if (deleted.count > 0) {
             await tx.chatMessage.updateMany({
@@ -127,7 +127,7 @@ export async function takeDownDmMessage(messageId: string, now: Date = new Date(
           }
           return deleted;
         })
-      : await prisma.chatMessage.deleteMany({ where: { id: messageId } });
+      : await db.chatMessage.deleteMany({ where: { id: messageId } });
     if (count > 0) {
       // Open group views drop the line now rather than at the next reload.
       publishGroupEvent(message.chatId, {
@@ -138,17 +138,17 @@ export async function takeDownDmMessage(messageId: string, now: Date = new Date(
     return { removed: count > 0 };
   }
 
-  const claimed = await prisma.chatMessage.updateMany({
+  const claimed = await db.chatMessage.updateMany({
     where: { id: messageId, deletedAt: null },
     data: { deletedAt: now, deletedBy: DELETED_BY_MODERATOR },
   });
   if (claimed.count === 0) return { removed: false };
 
   // Reactions point at content that is gone.
-  await prisma.chatMessageReaction.deleteMany({ where: { messageId } }).catch(() => ({ count: 0 }));
+  await db.chatMessageReaction.deleteMany({ where: { messageId } }).catch(() => ({ count: 0 }));
 
   const [row, dm] = await Promise.all([
-    prisma.chatMessage.findUnique({
+    db.chatMessage.findUnique({
       where: { id: messageId },
       select: {
         id: true,

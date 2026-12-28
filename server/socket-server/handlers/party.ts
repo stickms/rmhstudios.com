@@ -3,7 +3,7 @@
  *
  * Parties are ephemeral (NO schema): in-memory Maps keyed by partyId, same
  * blast radius as an in-progress match (a hub restart dissolves them). Invites
- * are also written as `Notification` rows via the hub's Prisma client
+ * are also written as `Notification` rows via the hub's database client
  * (fire-and-forget). The leader queues a game → the party-enabled game creates a
  * room → every member gets a short-lived HMAC `party:ticket`.
  *
@@ -38,7 +38,7 @@
 
 import { notice, noticeColumns } from '../../../lib/notifications/notice-keys';
 import type { Server, Socket } from 'socket.io';
-import { getPrismaClient } from '../prisma-client';
+import { getDb } from '../db-client';
 import { logger } from '../logger';
 import { checkRateLimit } from '../rate-limit';
 import { partyGames, mintPartyTicket, PARTY_ROOM_GRACE_MS, type PartyMember } from '../party-contract';
@@ -237,7 +237,7 @@ function leaveParty(io: Server, userId: string, disbandSocket?: Socket): void {
 /**
  * Is this user in that party right now?
  *
- * Parties are in-memory only — there is no Prisma model — so a feature scoped
+ * Parties are in-memory only — there is no database model — so a feature scoped
  * to a party (the group-call handler's party voice rooms) has nowhere else to
  * ask. This accessor exists so that question has one supported answer instead
  * of another handler reaching into the Maps above and turning them into a
@@ -328,12 +328,12 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
     // Anti-spam: the permission comes from the invitee, as for calls. Only someone who follows the inviter can be
     // invited (following someone is not consent to their invites), and a block either way bars it. A failed lookup
     // refuses. The hub has DB access.
-    const prisma = getPrismaClient();
+    const db = getDb();
     const [follows, block] = await Promise.all([
-      prisma.follow
+      db.follow
         .findFirst({ where: { followerId: targetId, followingId: inviterId }, select: { id: true } })
         .catch(() => null),
-      prisma.userBlock
+      db.userBlock
         .findFirst({
           where: {
             OR: [
@@ -388,7 +388,7 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
     for (const s of socketsForUser(io, targetId)) s.emit(PARTY_S2C.INVITED, invite);
 
     // Also drop a Notification row (fire-and-forget) so offline invitees see it.
-    prisma.notification
+    db.notification
       .create({
         data: {
           userId: targetId,

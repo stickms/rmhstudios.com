@@ -51,8 +51,8 @@ function apply(row: Row, data: Where) {
   }
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     flashcardReminder: {
       findUnique: vi.fn(
         async ({ where }: { where: { userId: string } }) => state.rows.find((r) => r.userId === where.userId) ?? null,
@@ -264,8 +264,8 @@ describe('the sweep', () => {
     await enable('u2');
     state.due.u1 = 1;
     state.due.u2 = 1;
-    const { prisma } = await import('@/lib/prisma.server');
-    vi.mocked(prisma.flashcardReview.count).mockRejectedValueOnce(new Error('db'));
+    const { db } = await import('@/lib/db.server');
+    vi.mocked(db.flashcardReview.count).mockRejectedValueOnce(new Error('db'));
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = await runDueReminderSweep(new Date(SIX_PM.getTime() + 1_000));
     spy.mockRestore();

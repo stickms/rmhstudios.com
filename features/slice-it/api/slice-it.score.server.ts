@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import { reportGameResult } from '@/lib/game/results.server';
 import { ScoreSubmissionZ } from '@features/slice-it/engine/api-schemas';
@@ -115,7 +115,7 @@ export const route = apiRoute('/api/slice-it/score', {
         );
       }
 
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: body.songId },
         select: {
           id: true,
@@ -219,7 +219,7 @@ export const route = apiRoute('/api/slice-it/score', {
       // below (or it would be its own previous best).
       const previousChartBest =
         isChartRun && chart
-          ? await prisma.sliceRun.findFirst({
+          ? await db.sliceRun.findFirst({
               where: { userId, chartId: chart.id, difficulty, modPool },
               orderBy: { score: 'desc' },
               select: { score: true },
@@ -235,7 +235,7 @@ export const route = apiRoute('/api/slice-it/score', {
       //
       // Best-effort on purpose: a failed history write must not cost the
       // player the personal best they just set. It is logged, not raised.
-      const storedRun = await prisma.sliceRun
+      const storedRun = await db.sliceRun
         .create({
           data: {
             userId,
@@ -248,7 +248,7 @@ export const route = apiRoute('/api/slice-it/score', {
             notesResolved: body.notesResolved ?? null,
             difficulty,
             modPool,
-            modifiers: modifiers as unknown as Prisma.InputJsonValue,
+            modifiers: modifiers as unknown as Db.InputJsonValue,
             multiplayer: body.multiplayer,
             // Client-declared (H7/R9). Stored for the badge and the clear
             // rate; never read by anything that decides a rank or a reward.
@@ -279,7 +279,7 @@ export const route = apiRoute('/api/slice-it/score', {
       // Career totals. `upsert` on the unique `userId` replaces a
       // findFirst-then-branch that raced itself: two runs finishing at once
       // both saw "no profile" and both tried to create one.
-      const profile = await prisma.player.upsert({
+      const profile = await db.player.upsert({
         where: { userId },
         create: {
           userId,
@@ -308,7 +308,7 @@ export const route = apiRoute('/api/slice-it/score', {
 
       const previous = isChartRun
         ? previousChartBest
-        : await prisma.songLeaderboard.findUnique({
+        : await db.songLeaderboard.findUnique({
             where: boardKey,
             select: { score: true },
           });
@@ -321,7 +321,7 @@ export const route = apiRoute('/api/slice-it/score', {
           maxCombo,
           accuracy,
           speedMod: modifiers.speed,
-          modifiers: modifiers as unknown as Prisma.InputJsonValue,
+          modifiers: modifiers as unknown as Db.InputJsonValue,
           chartId: null,
           chartHash: null,
           // Denormalised from the run so `H8`'s lamp survives into the board
@@ -331,7 +331,7 @@ export const route = apiRoute('/api/slice-it/score', {
           isFullCombo: body.isFullCombo,
           isPerfect: body.isPerfect,
         };
-        await prisma.songLeaderboard.upsert({
+        await db.songLeaderboard.upsert({
           where: boardKey,
           create: { songId: song.id, userId, difficulty, modPool, ...best },
           update: { ...best, createdAt: new Date() },
@@ -464,7 +464,7 @@ async function resolveChart(
   if (!chartId) return null;
   // Published charts only. A draft is its author's playtest and is never submitted: a run that names one is recorded
   // without a chart identity (and, like every run that names a chart, stays off the board).
-  const chart = await prisma.chart.findFirst({
+  const chart = await db.chart.findFirst({
     where: { id: chartId, songId, status: { in: ['public', 'ranked'] } },
     select: { id: true, chartHash: true, rankStatus: true, notes: true },
   });
@@ -499,7 +499,7 @@ function suspicionScore(codes: SuspicionCode[]): number {
  * a numeric suffix on collision.
  */
 async function uniquePlayerName(userId: string): Promise<string> {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: userId },
     select: { username: true, name: true },
   });
@@ -512,7 +512,7 @@ async function uniquePlayerName(userId: string): Promise<string> {
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const candidate = attempt === 0 ? base : `${base}-${attempt + 1}`;
-    const taken = await prisma.player.findUnique({
+    const taken = await db.player.findUnique({
       where: { username: candidate },
       select: { id: true },
     });

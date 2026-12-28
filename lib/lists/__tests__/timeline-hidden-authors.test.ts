@@ -13,8 +13,8 @@ const h = vi.hoisted(() => ({
   hidden: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     customFeed: {
       findUnique: h.feedFindUnique,
     },

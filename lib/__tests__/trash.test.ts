@@ -23,7 +23,7 @@ import {
  * what, for how long, and with which ancestors intact. It is unit-tested rather
  * than integration-tested on purpose: the decision is the part with teeth (a
  * moderated account undoing its own moderation is the failure that matters), and
- * `lib/trash/types.ts` is deliberately free of Prisma so the decision can be
+ * `lib/trash/types.ts` is deliberately free of the database so the decision can be
  * exercised exhaustively without a database.
  */
 

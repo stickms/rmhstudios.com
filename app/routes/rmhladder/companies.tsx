@@ -15,13 +15,13 @@ import {
   fetchCompaniesSchema,
 } from '@/lib/rmhladder/server-fn-schemas.server';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
-import { listCompanies, getSettings, type QueriesPrisma } from '@/lib/rmhladder/server/queries';
+import { db } from '@/lib/db.server';
+import { listCompanies, getSettings, type QueriesDb } from '@/lib/rmhladder/server/queries';
 import {
   setCompanyEnabled,
   setCompanyPriority,
   toggleWatchlist,
-  type ActionsPrisma,
+  type ActionsDb,
 } from '@/lib/rmhladder/server/actions';
 import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { useTranslation } from 'react-i18next';
@@ -31,8 +31,8 @@ import { Button } from '@/components/rmhladder/ui/button';
 import { Input } from '@/components/rmhladder/ui/input';
 import { Switch } from '@/components/rmhladder/ui/switch';
 
-const queriesPrisma = prisma as unknown as QueriesPrisma;
-const actionsPrisma = prisma as unknown as ActionsPrisma;
+const queriesDb = db as unknown as QueriesDb;
+const actionsDb = db as unknown as ActionsDb;
 
 type AnyRow = Record<string, unknown>;
 
@@ -43,14 +43,14 @@ const fetchCompanies = createServerFn({ method: 'GET' })
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session?.user)
       throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/companies' } });
-    const admin = await prisma.user.findUnique({
+    const admin = await db.user.findUnique({
       where: { id: session.user.id },
       select: { isAdmin: true },
     });
     if (!admin?.isAdmin) throw redirect({ to: '/rmhladder' });
     const [companies, settings] = await Promise.all([
-      listCompanies(queriesPrisma, { q: data.q }),
-      getSettings(queriesPrisma, session.user.id),
+      listCompanies(queriesDb, { q: data.q }),
+      getSettings(queriesDb, session.user.id),
     ]);
     return { companies, watchlistCompanyIds: settings.watchlistCompanyIds };
   });
@@ -62,16 +62,16 @@ const doCompanyAction = createServerFn({ method: 'POST' })
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session?.user)
       throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/companies' } });
-    const admin = await prisma.user.findUnique({
+    const admin = await db.user.findUnique({
       where: { id: session.user.id },
       select: { isAdmin: true },
     });
     if (!admin?.isAdmin) throw redirect({ to: '/rmhladder' });
     if (data.kind === 'enabled')
-      return setCompanyEnabled(actionsPrisma, data.companyId, data.enabled);
+      return setCompanyEnabled(actionsDb, data.companyId, data.enabled);
     if (data.kind === 'priority')
-      return setCompanyPriority(actionsPrisma, data.companyId, data.priorityLevel);
-    return toggleWatchlist(actionsPrisma, session.user.id, data.companyId, data.on);
+      return setCompanyPriority(actionsDb, data.companyId, data.priorityLevel);
+    return toggleWatchlist(actionsDb, session.user.id, data.companyId, data.on);
   });
 
 export interface CompaniesSearch {

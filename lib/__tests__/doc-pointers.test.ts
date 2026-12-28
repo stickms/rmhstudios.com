@@ -32,7 +32,7 @@ const GATE_TESTS = (() => {
 
 /** A repo-relative path to a file with an extension, under a top-level directory that exists in this repo. */
 const PATH =
-  /(?<![\w./-])((?:docs|lib|app|components|hooks|scripts|testing|stores|server|deploy|prisma|public|\.claude|\.github)\/[\w.@$[\]/-]*\.(?:md|ts|tsx|mjs|js|css|sh|json|yml|yaml))(?![\w/-])/g;
+  /(?<![\w./-])((?:docs|lib|app|components|hooks|scripts|testing|stores|server|deploy|db|public|\.claude|\.github)\/[\w.@$[\]/-]*\.(?:md|ts|tsx|mjs|js|css|sh|json|yml|yaml))(?![\w/-])/g;
 
 function pathsIn(text: string): string[] {
   return [...new Set([...text.matchAll(PATH)].map((m) => m[1]))].filter((p) => !/[*<>{}]/.test(p) && !p.includes('/<'));

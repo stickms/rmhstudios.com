@@ -9,8 +9,8 @@
  */
 import { notice, type NoticePreview } from '@/lib/notifications/notice-keys';
 import { refusalBody } from '@/lib/errors/codes';
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { generateRoomCode } from '@/lib/rmhtube/utils';
@@ -85,11 +85,14 @@ const partyInclude = {
       },
     },
   },
-} as const satisfies Prisma.RmhTubeRoomInclude;
+} as const satisfies Db.Include<'rmhTubeRoom'>;
 
-type PartyRow = Prisma.RmhTubeRoomGetPayload<{
-  include: typeof partyInclude;
-}>;
+type PartyRow = Db.Payload<
+  'rmhTubeRoom',
+  {
+    include: typeof partyInclude;
+  }
+>;
 
 const person = (u: Parameters<typeof resolveUser>[0]): PartyPerson => {
   const r = resolveUser(u);
@@ -119,7 +122,7 @@ function toDto(row: PartyRow, viewerId: string | null, going: ReadonlySet<string
 
 async function goingSet(viewerId: string | null, roomIds: string[]): Promise<Set<string>> {
   if (!viewerId || roomIds.length === 0) return new Set();
-  const rows = await prisma.rmhTubeRoomRsvp.findMany({
+  const rows = await db.rmhTubeRoomRsvp.findMany({
     where: {
       userId: viewerId,
       roomId: {
@@ -137,8 +140,7 @@ async function dtoFor(row: PartyRow, viewerId: string | null): Promise<PartyDTO>
   return toDto(row, viewerId, await goingSet(viewerId, [row.id]));
 }
 
-const isUniqueViolation = (err: unknown): boolean =>
-  err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
+const isUniqueViolation = (err: unknown): boolean => err instanceof Db.DbError && err.code === 'P2002';
 
 /** Schedule a party: validates the window and the host's limits, then creates the room row. */
 export async function scheduleParty(
@@ -194,7 +196,7 @@ export async function scheduleParty(
     };
   }
 
-  const hostUser = await prisma.user.findUnique({
+  const hostUser = await db.user.findUnique({
     where: {
       id: hostId,
     },
@@ -206,7 +208,7 @@ export async function scheduleParty(
       // The limit checks and the insert share one transaction behind a per-host advisory lock, so two
       // concurrent requests cannot both read "under the limit" and both create. A room-code collision
       // aborts the transaction, so the retry loop sits outside it.
-      const result = await prisma.$transaction(async (tx): Promise<PartyResult> => {
+      const result = await db.$transaction(async (tx): Promise<PartyResult> => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rmhtube-party-host:${hostId}`}))`;
         const upcoming = await tx.rmhTubeRoom.count({
           where: {
@@ -282,7 +284,7 @@ export async function scheduleParty(
 /** The party behind a room code, or null when the room is not a scheduled party. */
 export async function getParty(roomId: string, viewerId: string | null): Promise<PartyDTO | null> {
   // s14-10: a room a moderator removed is not a party anyone can read (the page asks `partyModerated` for the sentence).
-  const row = await prisma.rmhTubeRoom.findFirst({
+  const row = await db.rmhTubeRoom.findFirst({
     where: {
       id: roomId,
       moderatedAt: null,
@@ -295,7 +297,7 @@ export async function getParty(roomId: string, viewerId: string | null): Promise
 
 /** Whether a moderator removed this room, so the party page can say so instead of "not found". Reveals nothing else. */
 export async function partyModerated(roomId: string): Promise<boolean> {
-  const row = await prisma.rmhTubeRoom.findUnique({
+  const row = await db.rmhTubeRoom.findUnique({
     where: {
       id: roomId,
     },
@@ -322,7 +324,7 @@ export async function listUpcoming(viewerId: string | null, now: Date = new Date
     },
   } as const;
   const mine = viewerId
-    ? await prisma.rmhTubeRoom.findMany({
+    ? await db.rmhTubeRoom.findMany({
         where: {
           ...open,
           OR: [
@@ -345,7 +347,7 @@ export async function listUpcoming(viewerId: string | null, now: Date = new Date
         include: partyInclude,
       })
     : [];
-  const publicRows = await prisma.rmhTubeRoom.findMany({
+  const publicRows = await db.rmhTubeRoom.findMany({
     where: {
       ...open,
       isPublic: true,
@@ -372,7 +374,7 @@ export async function listUpcoming(viewerId: string | null, now: Date = new Date
 const NOTIFY_ENTITY = 'rmhtube_party';
 
 async function notifyGoing(roomId: string, name: string, preview: (name: string) => NoticePreview, link: string) {
-  const going = await prisma.rmhTubeRoomRsvp.findMany({
+  const going = await db.rmhTubeRoomRsvp.findMany({
     where: {
       roomId,
     },
@@ -402,7 +404,7 @@ export async function updateParty(
   patch: z.infer<typeof updatePartyBody>,
   now: Date = new Date(),
 ): Promise<PartyResult> {
-  const room = await prisma.rmhTubeRoom.findUnique({
+  const room = await db.rmhTubeRoom.findUnique({
     where: {
       id: roomId,
     },
@@ -462,7 +464,7 @@ export async function updateParty(
   }
 
   // The host is part of the claim, so a request that raced a host transfer changes nothing.
-  const claimed = await prisma.rmhTubeRoom.updateMany({
+  const claimed = await db.rmhTubeRoom.updateMany({
     where: {
       id: roomId,
       hostId: userId,
@@ -496,7 +498,7 @@ export async function updateParty(
   const name = patch.name ?? room.name ?? FALLBACK_NAME;
   if (newStart) {
     // A new time means the reminders for it have not been sent.
-    await prisma.rmhTubeRoomRsvp.updateMany({
+    await db.rmhTubeRoomRsvp.updateMany({
       where: {
         roomId,
       },
@@ -507,7 +509,7 @@ export async function updateParty(
     });
     await notifyGoing(roomId, name, (n) => notice('party-time-changed', { name: n }), partyPath(roomId));
   }
-  const row = await prisma.rmhTubeRoom.findUnique({
+  const row = await db.rmhTubeRoom.findUnique({
     where: {
       id: roomId,
     },
@@ -526,7 +528,7 @@ export async function updateParty(
 
 /** Cancel a party: closes the room (so the hub cannot load it) and tells the people going. Only its host. */
 export async function cancelParty(roomId: string, userId: string, now: Date = new Date()): Promise<PartyResult<null>> {
-  const room = await prisma.rmhTubeRoom.findUnique({
+  const room = await db.rmhTubeRoom.findUnique({
     where: {
       id: roomId,
     },
@@ -541,7 +543,7 @@ export async function cancelParty(roomId: string, userId: string, now: Date = ne
       ok: false,
       reason: 'FORBIDDEN',
     };
-  const closed = await prisma.rmhTubeRoom.updateMany({
+  const closed = await db.rmhTubeRoom.updateMany({
     where: {
       id: roomId,
       hostId: userId,
@@ -575,7 +577,7 @@ export async function setGoing(
   going: boolean,
   now: Date = new Date(),
 ): Promise<PartyResult> {
-  const room = await prisma.rmhTubeRoom.findUnique({
+  const room = await db.rmhTubeRoom.findUnique({
     where: {
       id: roomId,
     },
@@ -595,7 +597,7 @@ export async function setGoing(
   if (going) {
     const start = room.scheduledFor.getTime();
     const t = now.getTime();
-    await prisma.rmhTubeRoomRsvp.createMany({
+    await db.rmhTubeRoomRsvp.createMany({
       data: [
         {
           roomId,
@@ -607,14 +609,14 @@ export async function setGoing(
       skipDuplicates: true,
     });
   } else {
-    await prisma.rmhTubeRoomRsvp.deleteMany({
+    await db.rmhTubeRoomRsvp.deleteMany({
       where: {
         roomId,
         userId,
       },
     });
   }
-  const fresh = await prisma.rmhTubeRoom.findUnique({
+  const fresh = await db.rmhTubeRoom.findUnique({
     where: {
       id: roomId,
     },
@@ -639,7 +641,7 @@ export async function partyForCalendar(roomId: string): Promise<
   | null
 > {
   // s14-10: no calendar file for a removed room.
-  const row = await prisma.rmhTubeRoom.findFirst({
+  const row = await db.rmhTubeRoom.findFirst({
     where: {
       id: roomId,
       moderatedAt: null,
@@ -677,7 +679,7 @@ export async function runPartyReminders(now: Date = new Date()): Promise<Reminde
     started: 0,
   };
 
-  const expired = await prisma.rmhTubeRoom.updateMany({
+  const expired = await db.rmhTubeRoom.updateMany({
     where: {
       closedAt: null,
       scheduledFor: {
@@ -694,7 +696,7 @@ export async function runPartyReminders(now: Date = new Date()): Promise<Reminde
   });
   result.closed = expired.count;
 
-  const rooms = await prisma.rmhTubeRoom.findMany({
+  const rooms = await db.rmhTubeRoom.findMany({
     where: {
       closedAt: null,
       scheduledFor: {
@@ -721,7 +723,7 @@ export async function runPartyReminders(now: Date = new Date()): Promise<Reminde
     const name = room.name?.trim() || FALLBACK_NAME;
     const due = selectReminders(room.rsvps, room.scheduledFor.getTime(), t);
     for (const userId of due.soon) {
-      const claim = await prisma.rmhTubeRoomRsvp.updateMany({
+      const claim = await db.rmhTubeRoomRsvp.updateMany({
         where: {
           roomId: room.id,
           userId,
@@ -744,7 +746,7 @@ export async function runPartyReminders(now: Date = new Date()): Promise<Reminde
       result.soon++;
     }
     for (const userId of due.started) {
-      const claim = await prisma.rmhTubeRoomRsvp.updateMany({
+      const claim = await db.rmhTubeRoomRsvp.updateMany({
         where: {
           roomId: room.id,
           userId,
@@ -773,12 +775,12 @@ export async function runPartyReminders(now: Date = new Date()): Promise<Reminde
 /** Account erasure: the member's RSVPs go, and the parties they host and have not held are closed. */
 export function partyErasureOps(userId: string, now: Date = new Date()) {
   return [
-    prisma.rmhTubeRoomRsvp.deleteMany({
+    db.rmhTubeRoomRsvp.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.rmhTubeRoom.updateMany({
+    db.rmhTubeRoom.updateMany({
       where: {
         hostId: userId,
         closedAt: null,
@@ -795,7 +797,7 @@ export function partyErasureOps(userId: string, now: Date = new Date()) {
 
 /** The member's party RSVPs, for the account export. */
 export async function exportWatchPartyRsvps(userId: string) {
-  const rows = await prisma.rmhTubeRoomRsvp.findMany({
+  const rows = await db.rmhTubeRoomRsvp.findMany({
     where: {
       userId,
     },

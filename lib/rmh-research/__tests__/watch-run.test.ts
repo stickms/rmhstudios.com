@@ -24,7 +24,7 @@ interface Row {
 
 const m = vi.hoisted(() => ({ rows: [] as Row[], oaJob: vi.fn(), oaJobStart: vi.fn(), sendOnce: vi.fn() }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const pick = (r: Row) => ({ ...r, user: { email: r.user.email } });
   const researchWatch = {
     findMany: vi.fn(async ({ where }: { where: { email: boolean } }) =>
@@ -43,7 +43,7 @@ vi.mock('@/lib/prisma.server', () => {
       return r;
     }),
   };
-  return { prisma: { researchWatch, $transaction: async (ops: Promise<unknown>[]) => Promise.all(ops) }, prismaRead: {} };
+  return { db: { researchWatch, $transaction: async (ops: Promise<unknown>[]) => Promise.all(ops) }, dbRead: {} };
 });
 vi.mock('@/lib/rmh-research/cosci/openalex.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rmh-research/cosci/openalex.server')>()),

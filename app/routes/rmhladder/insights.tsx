@@ -21,14 +21,14 @@ import { Select } from '@/components/rmhladder/ui/select';
 import { cn } from '@/lib/utils';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { api } from '@/lib/contract/client';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getInsightsApi } from '@/lib/rmhladder/insights.contract';
 import type { InsightRange } from '@/lib/rmhladder/insights';
 import { doUpdateApplicationSchema } from '@/lib/rmhladder/server-fn-schemas.server';
-import { updateApplication, type ActionsPrisma, type ApplicationPatch } from '@/lib/rmhladder/server/actions';
+import { updateApplication, type ActionsDb, type ApplicationPatch } from '@/lib/rmhladder/server/actions';
 import { noindexHead } from '@/lib/seo';
 
-const actionsPrisma = prisma as unknown as ActionsPrisma;
+const actionsDb = db as unknown as ActionsDb;
 
 const requireSignIn = createServerFn({
   method: 'GET',
@@ -61,7 +61,7 @@ const updateQuietApplication = createServerFn({
         },
       });
     try {
-      await updateApplication(actionsPrisma, session.user.id, data.jobId, data.patch as ApplicationPatch);
+      await updateApplication(actionsDb, session.user.id, data.jobId, data.patch as ApplicationPatch);
       return {
         ok: true as const,
       };

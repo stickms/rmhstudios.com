@@ -2,7 +2,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import { CampusPage } from '@/components/rmh-datacenter/CampusPage';
 import { CAMPUS_TITLES, isCampusId } from '@/lib/datacenter/campus-ids';
 import pageCss from '@/components/rmh-datacenter/pages/campus.css?url';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 // The head reads the slugs and English names from lib/datacenter/campus-ids.ts, not from campuses.ts: what a route
 // touches outside its component lands in the entry bundle every page loads. The page itself is translated.
@@ -19,7 +19,6 @@ export const Route = createFileRoute('/rmh-datacenter/facilities/$campus')({
         title: `${name} — RMH Datacenter`,
         description: `The ${name} campus of RMH Datacenter: its hall, contracted power, PUE, cooling, power sourcing, carriers, committed capacity and latency to the other five campuses.`,
         path,
-        image: ogCardPath('section', 'rmh-datacenter'),
       }),
       links: [
         { rel: 'stylesheet', href: pageCss },

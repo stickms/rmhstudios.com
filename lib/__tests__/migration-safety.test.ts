@@ -46,7 +46,7 @@ let sandbox: string;
 let compiled: string;
 
 /**
- * Run the script against a sandbox whose `prisma/migrations` we control.
+ * Run the script against a sandbox whose `drizzle` we control.
  *
  * `--baseline __fixture_base__` sorts before every fixture name, so all of them
  * are scanned. The script reads migrations relative to `process.cwd()`, which
@@ -56,7 +56,7 @@ function run(migrations: Record<string, string>): {
   code: number;
   out: string;
 } {
-  const dir = join(sandbox, 'prisma', 'migrations');
+  const dir = join(sandbox, 'drizzle');
   rmSync(dir, {
     recursive: true,
     force: true,
@@ -103,7 +103,7 @@ function exec(
 
 beforeAll(() => {
   sandbox = mkdtempSync(join(tmpdir(), 'migsafety-'));
-  mkdirSync(join(sandbox, 'prisma', 'migrations'), {
+  mkdirSync(join(sandbox, 'drizzle'), {
     recursive: true,
   });
   // The script is run from the sandbox, so it needs the repo's node_modules on
@@ -240,7 +240,7 @@ describe('protected columns', () => {
   });
 
   it('a BLANKET acknowledgement does not silence it', () => {
-    // The whole point. `prisma migrate dev` proposes this drop on every run, so
+    // The whole point. `db migrate dev` proposes this drop on every run, so
     // a blanket ack written for something else would silence it by accident —
     // and the failure (searches quietly stop matching) is invisible.
     const { code } = run({

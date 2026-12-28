@@ -14,8 +14,8 @@
  * (./qotd-checkin.server.ts, called from the comment path).
  */
 
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCachedPrefix } from '@/lib/cached.server';
 import { MAX_COMMENT_LENGTH } from '@/lib/rmhark-limits';
 import { SITE_URL } from '@/lib/seo';
@@ -32,7 +32,7 @@ export interface QotdPromptView {
 const PROMPT_CACHE_MS = 60_000;
 
 function isUniqueViolation(e: unknown): boolean {
-  return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+  return e instanceof Db.DbError && e.code === 'P2002';
 }
 
 /**
@@ -41,7 +41,7 @@ function isUniqueViolation(e: unknown): boolean {
  * stays on the built-in rotation, a future day shows only what an admin pinned).
  */
 export async function getPromptForDay(dayKey: string): Promise<QotdPromptView> {
-  const existing = await prisma.qotdPrompt.findUnique({
+  const existing = await db.qotdPrompt.findUnique({
     where: { dayKey },
     select: { text: true },
   });
@@ -49,7 +49,7 @@ export async function getPromptForDay(dayKey: string): Promise<QotdPromptView> {
 
   if (dayKey === utcDayKey()) {
     for (let attempt = 0; attempt < 3; attempt++) {
-      const next = await prisma.qotdPrompt.findFirst({
+      const next = await db.qotdPrompt.findFirst({
         where: { dayKey: null },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         select: { id: true, text: true },
@@ -58,7 +58,7 @@ export async function getPromptForDay(dayKey: string): Promise<QotdPromptView> {
       try {
         // Conditional claim: two web workers racing for the same queue head both
         // run this; only one flips the row, the other loops and re-reads.
-        const claimed = await prisma.qotdPrompt.updateMany({
+        const claimed = await db.qotdPrompt.updateMany({
           where: { id: next.id, dayKey: null },
           data: { dayKey },
         });
@@ -66,7 +66,7 @@ export async function getPromptForDay(dayKey: string): Promise<QotdPromptView> {
       } catch (e) {
         // Someone else stamped a different prompt for this day first.
         if (!isUniqueViolation(e)) throw e;
-        const won = await prisma.qotdPrompt.findUnique({
+        const won = await db.qotdPrompt.findUnique({
           where: { dayKey },
           select: { text: true },
         });
@@ -88,12 +88,12 @@ let qotdUser: Promise<{ id: string; handle: string | null }> | null = null;
 function ensureQotdUser(): Promise<{ id: string; handle: string | null }> {
   qotdUser ??= (async () => {
     const select = { id: true, handle: true } as const;
-    const existing = await prisma.user.findUnique({ where: { id: QOTD_USER_ID }, select });
+    const existing = await db.user.findUnique({ where: { id: QOTD_USER_ID }, select });
     if (existing) return existing;
     // A person who already holds the handle keeps it; the account is then reached by its id.
-    const taken = await prisma.user.findUnique({ where: { handle: QOTD_USER_HANDLE }, select: { id: true } });
+    const taken = await db.user.findUnique({ where: { handle: QOTD_USER_HANDLE }, select: { id: true } });
     try {
-      return await prisma.user.create({
+      return await db.user.create({
         data: {
           id: QOTD_USER_ID,
           name: 'Question of the Day',
@@ -105,7 +105,7 @@ function ensureQotdUser(): Promise<{ id: string; handle: string | null }> {
       });
     } catch (err) {
       // Another process made it first.
-      const again = await prisma.user.findUnique({ where: { id: QOTD_USER_ID }, select });
+      const again = await db.user.findUnique({ where: { id: QOTD_USER_ID }, select });
       if (again) return again;
       throw err;
     }
@@ -126,7 +126,7 @@ export interface QotdThreadView extends QotdPromptView {
 }
 
 async function findThread(dayKey: string): Promise<{ postId: string; href: string; answerCount: number } | null> {
-  const row = await prisma.qotdThread.findUnique({
+  const row = await db.qotdThread.findUnique({
     where: { dayKey },
     select: { postId: true, post: { select: { commentCount: true, user: { select: { handle: true } } } } },
   });
@@ -144,7 +144,7 @@ async function findThread(dayKey: string): Promise<{ postId: string; href: strin
  * so their likes and replies are not lost. A reply is text only: an answer with a picture, a GIF or a poll gets a
  * link to the original post after its text. Returns how many were copied. Inside the transaction that makes the post.
  */
-async function copyLegacyAnswers(tx: Prisma.TransactionClient, dayKey: string, postId: string): Promise<number> {
+async function copyLegacyAnswers(tx: Db.Tx, dayKey: string, postId: string): Promise<number> {
   const now = new Date();
   const legacy = await tx.qotdAnswer.findMany({
     where: {
@@ -197,7 +197,7 @@ export async function ensureThread(dayKey: string): Promise<QotdThreadView> {
   const user = await ensureQotdUser();
   const isToday = dayKey === utcDayKey();
   try {
-    const made = await prisma.$transaction(
+    const made = await db.$transaction(
       async (tx) => {
         const post = await tx.rMHark.create({
           data: {
@@ -237,7 +237,7 @@ export async function getToday(viewerId: string | null): Promise<QotdToday> {
   const dayKey = utcDayKey();
   const base = await cached(`qotd:today:${dayKey}`, PROMPT_CACHE_MS, () => ensureThread(dayKey), { l2: false });
   const myAnswers = viewerId
-    ? await prisma.rMHarkComment.count({ where: { rmheetId: base.postId, userId: viewerId, deletedAt: null } })
+    ? await db.rMHarkComment.count({ where: { rmheetId: base.postId, userId: viewerId, deletedAt: null } })
     : 0;
   return { ...base, myAnswers };
 }
@@ -276,15 +276,15 @@ export async function listArchive(): Promise<QotdArchiveRow[]> {
         keys.push(utcDayKey(new Date(startMs - i * DAY_MS)));
 
       const [curated, threads, legacy] = await Promise.all([
-        prisma.qotdPrompt.findMany({
+        db.qotdPrompt.findMany({
           where: { dayKey: { in: keys } },
           select: { dayKey: true, text: true },
         }),
-        prisma.qotdThread.findMany({
+        db.qotdThread.findMany({
           where: { dayKey: { in: keys } },
           select: { dayKey: true, post: { select: { commentCount: true } } },
         }),
-        prisma.qotdAnswer.groupBy({
+        db.qotdAnswer.groupBy({
           by: ['dayKey'],
           where: { dayKey: { in: keys } },
           _count: { _all: true },
@@ -336,17 +336,17 @@ export async function adminList(): Promise<{
 }> {
   const today = utcDayKey();
   const [queue, upcoming, recent, todayPrompt] = await Promise.all([
-    prisma.qotdPrompt.findMany({
+    db.qotdPrompt.findMany({
       where: { dayKey: null },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: 100,
     }),
-    prisma.qotdPrompt.findMany({
+    db.qotdPrompt.findMany({
       where: { dayKey: { gt: today } },
       orderBy: { dayKey: 'asc' },
       take: 100,
     }),
-    prisma.qotdPrompt.findMany({
+    db.qotdPrompt.findMany({
       where: { dayKey: { lte: today } },
       orderBy: { dayKey: 'desc' },
       take: 14,
@@ -374,16 +374,16 @@ export async function adminAdd(
     if (input.dayKey < utcDayKey()) {
       return { ok: false, status: 400, error: 'Pick today or a future day' };
     }
-    const taken = await prisma.qotdPrompt.findUnique({
+    const taken = await db.qotdPrompt.findUnique({
       where: { dayKey: input.dayKey },
       select: { id: true },
     });
     if (taken) return { ok: false, status: 409, error: 'That day already has a prompt' };
   }
-  const queued = await prisma.qotdPrompt.count({ where: { dayKey: null } });
+  const queued = await db.qotdPrompt.count({ where: { dayKey: null } });
   if (queued >= 365) return { ok: false, status: 400, error: 'The queue is full' };
   try {
-    const row = await prisma.qotdPrompt.create({
+    const row = await db.qotdPrompt.create({
       data: { text: input.text.trim(), dayKey: input.dayKey ?? null, createdById: adminId },
       select: { id: true },
     });
@@ -401,12 +401,12 @@ export async function adminAdd(
  * answers, so it stays: deleting it would orphan the day's thread heading.
  */
 export async function adminRemove(id: string): Promise<AdminQotdResult> {
-  const row = await prisma.qotdPrompt.findUnique({ where: { id }, select: { dayKey: true } });
+  const row = await db.qotdPrompt.findUnique({ where: { id }, select: { dayKey: true } });
   if (!row) return { ok: false, status: 404, error: 'Not found' };
   if (row.dayKey && row.dayKey <= utcDayKey()) {
     return { ok: false, status: 409, error: 'That prompt has already run' };
   }
-  await prisma.qotdPrompt.delete({ where: { id } });
+  await db.qotdPrompt.delete({ where: { id } });
   void invalidateCachedPrefix('qotd:');
   return { ok: true, id };
 }

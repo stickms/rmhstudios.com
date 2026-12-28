@@ -6,7 +6,7 @@ import { REMOVABLE_REPORT_ENTITY_TYPES, REPORT_ENTITY_TYPES } from '@/lib/modera
 /**
  * A member-made Lights Out board (s11-05) goes through the existing report flow as `lights-out-board`: reportable,
  * removable (the takedown hides it), shown to the admin by its title, and owned by the member who made it. The route
- * and triage pull in Prisma and the session, so they are read at source level, as the other report tests do.
+ * and triage pull in the database and the session, so they are read at source level, as the other report tests do.
  */
 const root = join(__dirname, '..', '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');

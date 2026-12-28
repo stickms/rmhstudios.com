@@ -12,16 +12,16 @@
  * figures, rank, form and most played hero; the match card shows the scoreboard's two sides. Names, figures and fixed
  * words only, never text from a request: the ids in the URL only choose which record is read.
  *
- * The palette restates `--dl-*` in `features/deadlock/ui/deadlock.css` by hand, because satori cannot read CSS custom
+ * The palette restates `--dl-*` in `features/deadlock/ui/deadlock.css` by hand, because a card does not load CSS custom
  * properties; `lib/og/__tests__/deadlock-card.test.ts` holds them equal.
  */
 
 import React from 'react';
 import sharp from 'sharp';
-import satori from '@/lib/og/satori.server';
+import { renderCard } from '@/lib/og/card.server';
 import { lruL1 } from '@/lib/cached.server';
 import { orFallback } from '@/lib/errors/settle';
-import { dedupeOgRender, svgToPng } from './render.server';
+import { dedupeOgRender } from './render.server';
 import { deadlockFontFaces, OG_FONT_VALVE_ORACLE, OG_FONT_VALVE_PULP } from './fonts.server';
 import { loadOgImage, readImageSource } from './media.server';
 import { truncate } from './shared.server';
@@ -482,8 +482,7 @@ async function renderPng(key: string, build: () => Promise<React.ReactElement>):
   const hit = pngCache.get<Buffer>(key);
   if (hit) return hit;
   return dedupeOgRender(`deadlock:${key}`, async () => {
-    const svg = await satori(await build(), { width: W, height: H, fonts: deadlockFontFaces() });
-    const png = await svgToPng(svg, W);
+    const png = await renderCard(await build(), { width: W, height: H, fonts: deadlockFontFaces() });
     pngCache.set(key, png, PNG_KEEP_MS, png.byteLength);
     return png;
   });
@@ -609,6 +608,37 @@ export function renderDeadlockStackCard(o: StackOverview, fallback: StackCardFal
           {[words, ...(m.figures.length ? [tally(m.figures)] : [])]}
         </div>
         {portrait(card, 220, m.caption)}
+      </div>,
+      spacer('s2'),
+    ]);
+  });
+}
+
+/** Any other page of the tracker (heroes, items, builds, patches): its own title and line over the stack's collage. */
+export function renderDeadlockPageCard({ title, subtitle }: StackCardFallback): Promise<Buffer> {
+  return renderPng(`page|${title}|${subtitle}`, async () => {
+    const room = 1060;
+    return frame(await collageDataUri(heroSlug(DEFAULT_BACKDROP)), [
+      topBar('The RMH Stack'),
+      spacer('s1'),
+      <div
+        key="title"
+        style={{
+          display: 'block',
+          fontSize: titleSize(title, room),
+          fontWeight: 800,
+          lineHeight: 0.98,
+          lineClamp: 2,
+          overflow: 'hidden',
+        }}
+      >
+        {title}
+      </div>,
+      <div
+        key="line"
+        style={{ display: 'flex', marginTop: 18, fontSize: 32, fontWeight: 500, lineHeight: 1.2, color: P.muted, maxWidth: room }}
+      >
+        {subtitle}
       </div>,
       spacer('s2'),
     ]);

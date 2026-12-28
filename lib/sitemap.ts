@@ -10,7 +10,7 @@
  * omitting user profiles, posts, vibe pages, communities and ~60 static pages
  * entirely. A list that can silently go stale will.
  *
- * Client-safe: no Prisma, no `node:*`. The DB-backed halves live in
+ * Client-safe: no database, no `node:*`. The DB-backed halves live in
  * `lib/sitemap.server.ts`.
  */
 
@@ -926,7 +926,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
  * The child sitemaps `/sitemap.xml` can point at.
  *
  * Declared here rather than inferred from `SITEMAP_SECTIONS` so the names are
- * reachable without importing the server module (and with it Prisma, and with
+ * reachable without importing the server module (and with it the database, and with
  * that a `DATABASE_URL`) — which is what lets the coverage test check the
  * wiring at all. `lib/sitemap.server.ts` implements exactly this set, and the
  * test asserts the two halves agree.

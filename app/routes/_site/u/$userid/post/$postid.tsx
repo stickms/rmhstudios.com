@@ -8,9 +8,9 @@ import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import { PostDetail } from '@/components/feed/PostDetail';
 import type { PostSeed } from '@/components/feed/post-detail/PostSkeleton';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
-import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo';
+import { buildMeta, ogCardPath, SITE_URL } from '@/lib/seo';
 import { postCardContentWarning, postCardShowsContent } from '@/lib/og/post-visibility';
 import { contentWarningNotice } from '@/lib/feed/content-warning';
 import { prefetchPostDetail } from '@/lib/feed/post-detail-prefetch';
@@ -21,7 +21,7 @@ import { postLinkPreviewUrl, textWithoutPreviewedLink } from '@/lib/feed/first-l
 const fetchPostMeta = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(async ({ data: postid }) => {
-    const rmhark = await prisma.rMHark.findUnique({
+    const rmhark = await db.rMHark.findUnique({
       where: { id: postid },
       select: {
         content: true,
@@ -203,7 +203,6 @@ export const Route = createFileRoute('/_site/u/$userid/post/$postid')({
     // for this route to withhold by falling back — and what it used to fall
     // back to was the author's avatar, an image of unknown shape that forced
     // `summary` and unfurled a followers-only post as a blurry square crop.
-    const ogImage = `${SITE_URL}${ogCardPath('post', meta.postId)}`;
     // Only free, public posts are embeddable — advertise oEmbed for those so
     // Discord/Slack/WordPress unfurl them richly via /api/embed/oembed.
     //
@@ -218,29 +217,16 @@ export const Route = createFileRoute('/_site/u/$userid/post/$postid')({
     const canonicalUrl = meta.handle ? `${SITE_URL}/u/${meta.handle}/post/${params.postid}` : null;
     return {
       meta: [
-        { title: meta.title },
+        ...buildMeta({
+          title: meta.title,
+          description: meta.description,
+          path: `/u/${params.userid}/post/${params.postid}`,
+          image: ogCardPath('post', meta.postId),
+          imageAlt: meta.imageAlt,
+          type: 'article',
+        }),
         ...(meta.indexable ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-        { name: 'description', content: meta.description },
-        { property: 'og:type', content: 'article' },
-        { property: 'og:title', content: meta.title },
-        { property: 'og:description', content: meta.description },
-        { property: 'og:site_name', content: 'RMH' },
-        { property: 'og:url', content: postUrl },
-        { property: 'og:image', content: ogImage },
-        // The card is always the 1200×630 render now, so the dimensions are
-        // always declarable — which is what makes a consumer pick the large
-        // layout up front instead of reflowing when the image lands.
-        { property: 'og:image:width', content: String(OG_IMAGE_WIDTH) },
-        { property: 'og:image:height', content: String(OG_IMAGE_HEIGHT) },
-        { property: 'og:image:alt', content: meta.imageAlt },
-        ...(meta.publishedTime
-          ? [{ property: 'article:published_time', content: meta.publishedTime }]
-          : []),
-        { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:title', content: meta.title },
-        { name: 'twitter:description', content: meta.description },
-        { name: 'twitter:image', content: ogImage },
-        { name: 'twitter:image:alt', content: meta.imageAlt },
+        ...(meta.publishedTime ? [{ property: 'article:published_time', content: meta.publishedTime }] : []),
       ],
       links: [
         ...(canonicalUrl ? [{ rel: 'canonical', href: canonicalUrl }] : []),

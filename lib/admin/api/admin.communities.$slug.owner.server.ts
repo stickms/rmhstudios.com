@@ -4,7 +4,7 @@ import * as C from '@/lib/communities/handover.contract';
 import { assignOwnerBody } from '@/lib/communities/handover-schema';
 import { refusalMessage, refusalStatus } from '@/lib/communities/handover';
 import { assignOwnerAsAdmin } from '@/lib/communities/handover.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * PUT /api/admin/communities/$slug/owner — give a community to one of its moderators. Admin only, and only
@@ -16,7 +16,7 @@ export const route = apiRoute('/api/admin/communities/$slug/owner', {
     C.assignCommunityOwnerApi,
     { auth: 'admin', rateLimit: 'write', body: assignOwnerBody },
     async ({ params, session, body }) => {
-      const community = await prisma.community.findUnique({
+      const community = await db.community.findUnique({
         where: { slug: params.slug },
         select: { id: true, slug: true, name: true },
       });

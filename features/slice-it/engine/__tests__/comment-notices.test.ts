@@ -16,10 +16,10 @@ const db = vi.hoisted(() => ({
 }));
 const create = vi.hoisted(() => ({ fn: vi.fn(async (_input: Record<string, unknown>) => {}) }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       song: {
         findUnique: async ({ where }: { where: { id: string } }) => {
           if (db.failReads) throw new Error('database is down');

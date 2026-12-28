@@ -1,7 +1,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transferCoins } from '@/lib/economy/ledger.server';
 import { tipApi } from '@/lib/economy/tip.contract';
 // The amount bounds and the note cap live in a client-safe module so the tip
@@ -40,7 +40,7 @@ export const route = apiRoute('/api/coins/tip', {
         const held = await assertNoRecoveryHold(senderId);
         if (held) return held;
 
-        const recipient = await prisma.user.findUnique({
+        const recipient = await db.user.findUnique({
           where: { id: recipientId },
           select: userChipSelect,
         });
@@ -73,7 +73,7 @@ export const route = apiRoute('/api/coins/tip', {
         await grantAchievement(senderId, 'economy.first_tip_sent');
         await grantAchievement(recipientId, 'economy.first_tip_received');
 
-        const profile = await prisma.userProfile.findUnique({
+        const profile = await db.userProfile.findUnique({
           where: { userId: senderId },
           select: { coins: true },
         });

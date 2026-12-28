@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const findMany = vi.fn();
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { rmhTypeKeyStat: { findMany: (...args: unknown[]) => findMany(...args) } },
+vi.mock('@/lib/db.server', () => ({
+  db: { rmhTypeKeyStat: { findMany: (...args: unknown[]) => findMany(...args) } },
 }));
 
 const { exportRmhTypeKeyStats } = await import('@/lib/rmhtype/keystats.server');

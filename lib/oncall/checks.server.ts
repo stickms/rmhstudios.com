@@ -3,7 +3,7 @@
 // transitions plus a "jobs" heartbeat to the on-call watchdog.
 //
 // WHY THE JOBS WORKER: it already holds every source — the perf snapshots the
-// web workers publish to Redis (via the admin collector), Prisma, pg-boss — and
+// web workers publish to Redis (via the admin collector), the database, pg-boss — and
 // is not on a user request path. If it dies the heartbeat stops and the
 // watchdog pages (A16), so the checker can't fail silently.
 //
@@ -11,7 +11,7 @@
 // rules hold state for that check, instead of the whole loop failing.
 
 import { collectPerfOverview } from '../perf/admin.server';
-import { prisma } from '../prisma.server';
+import { db } from '../db.server';
 import { getBoss } from '../jobs/boss.server';
 import { oncallClient, type OncallClient } from './client.server';
 import { evaluateMetricAlarms } from '../ops/alarm-rules.server';
@@ -38,7 +38,7 @@ async function settle<T>(p: Promise<T>): Promise<T | null> {
 }
 
 async function dbFacts(): Promise<CheckInputs['db']> {
-  const rows = await prisma.$queryRaw<{ backends: bigint; max: string }[]>`
+  const rows = await db.$queryRaw<{ backends: bigint; max: string }[]>`
     SELECT (SELECT count(*) FROM pg_stat_activity) AS backends,
            current_setting('max_connections') AS max`;
   const r = rows[0];
@@ -57,7 +57,7 @@ async function queueFacts(): Promise<QueueFacts[] | null> {
 }
 
 async function outboxOldestPendingMs(now: number): Promise<number> {
-  const row = await prisma.outboxEvent.findFirst({
+  const row = await db.outboxEvent.findFirst({
     where: { deliveredAt: null, deadAt: null, nextAttempt: { lte: new Date(now) } },
     orderBy: { createdAt: 'asc' },
     select: { createdAt: true },
@@ -74,14 +74,14 @@ export function updateBlind(streaks: Record<string, number>, results: Record<str
 }
 
 export async function gatherInputs(now = Date.now(), streaks: Record<string, number> = {}): Promise<CheckInputs> {
-  const [overview, db, queues, outbox] = await Promise.all([
+  const [overview, tx, queues, outbox] = await Promise.all([
     settle(collectPerfOverview()),
     settle(dbFacts()),
     settle(queueFacts()),
     settle(outboxOldestPendingMs(now)),
   ]);
-  const blind = updateBlind(streaks, { 'perf metrics': overview, 'postgres stats': db, 'job queues': queues, outbox });
-  return { now, overview, db, queues, outboxOldestPendingMs: outbox, blind };
+  const blind = updateBlind(streaks, { 'perf metrics': overview, 'postgres stats': tx, 'job queues': queues, outbox });
+  return { now, overview, db: tx, queues, outboxOldestPendingMs: outbox, blind };
 }
 
 /** Keys of alarms this sender opened that the watchdog still shows firing. */

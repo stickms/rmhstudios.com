@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { queuePixel } from './live.server';
 import { CANVAS_BLANK, phaseOf, type CanvasEventView } from './shared';
 import { type createCanvasEventSchema, type placePixelSchema } from './schema';
@@ -42,17 +42,17 @@ function view(e: EventRow, nextAt: Date | null): CanvasEventView {
 export async function getCurrentCanvas(userId: string | null) {
   const now = new Date();
   const e =
-    (await prisma.canvasEvent.findFirst({
+    (await db.canvasEvent.findFirst({
       where: { startsAt: { lte: now }, endsAt: { gt: now } },
       select: meta,
     })) ??
-    (await prisma.canvasEvent.findFirst({
+    (await db.canvasEvent.findFirst({
       where: { startsAt: { gt: now } },
       orderBy: { startsAt: 'asc' },
       select: meta,
     })) ??
-    (await prisma.canvasEvent.findFirst({ orderBy: { endsAt: 'desc' }, select: meta }));
-  const past = await prisma.canvasEvent.findMany({
+    (await db.canvasEvent.findFirst({ orderBy: { endsAt: 'desc' }, select: meta }));
+  const past = await db.canvasEvent.findMany({
     where: { endsAt: { lte: now }, ...(e ? { id: { not: e.id } } : {}) },
     orderBy: { endsAt: 'desc' },
     take: 5,
@@ -61,7 +61,7 @@ export async function getCurrentCanvas(userId: string | null) {
   const pastView = past.map((p) => view(p, null));
   if (!e) return { event: null, past: pastView };
   const cd = userId
-    ? await prisma.canvasCooldown.findUnique({
+    ? await db.canvasCooldown.findUnique({
         where: { eventId_userId: { eventId: e.id, userId } },
         select: { lastPlacedAt: true },
       })
@@ -71,7 +71,7 @@ export async function getCurrentCanvas(userId: string | null) {
 }
 
 export async function getCanvasState(id: string): Promise<Uint8Array | null> {
-  const row = await prisma.canvasEvent.findUnique({ where: { id }, select: { state: true } });
+  const row = await db.canvasEvent.findUnique({ where: { id }, select: { state: true } });
   return row ? new Uint8Array(row.state) : null;
 }
 
@@ -87,7 +87,7 @@ export async function placePixel(
   userId: string,
   input: z.infer<typeof placePixelSchema>,
 ): Promise<PlaceResult> {
-  const ev = await prisma.canvasEvent.findUnique({ where: { id: input.eventId }, select: meta });
+  const ev = await db.canvasEvent.findUnique({ where: { id: input.eventId }, select: meta });
   if (!ev) return { ok: false, status: 404, error: 'Canvas not found' };
   if (phaseOf(ev.startsAt, ev.endsAt) !== 'live') {
     return { ok: false, status: 409, error: 'This canvas is not open' };
@@ -100,7 +100,7 @@ export async function placePixel(
   const nextAt = new Date(now.getTime() + ev.cooldownSec * 1000);
   const pos = input.y * ev.width + input.x + 1;
 
-  const placed = await prisma.$transaction(async (tx) => {
+  const placed = await db.$transaction(async (tx) => {
     const gate = await tx.$queryRaw<{ userId: string }[]>`
       INSERT INTO canvas_cooldown ("eventId", "userId", "lastPlacedAt")
       VALUES (${ev.id}, ${userId}, ${now})
@@ -119,7 +119,7 @@ export async function placePixel(
   });
 
   if (!placed) {
-    const cd = await prisma.canvasCooldown.findUnique({
+    const cd = await db.canvasCooldown.findUnique({
       where: { eventId_userId: { eventId: ev.id, userId } },
       select: { lastPlacedAt: true },
     });
@@ -139,9 +139,9 @@ const LOG_PAGE = 50_000;
 
 /** Replay data for a finished canvas: cell = (y*width+x)*16+color, in placement order. */
 export async function getCanvasLog(id: string, after: number) {
-  const ev = await prisma.canvasEvent.findUnique({ where: { id }, select: meta });
+  const ev = await db.canvasEvent.findUnique({ where: { id }, select: meta });
   if (!ev || phaseOf(ev.startsAt, ev.endsAt) !== 'ended') return null;
-  const rows = await prisma.canvasPlacement.findMany({
+  const rows = await db.canvasPlacement.findMany({
     where: { eventId: id, id: { gt: after } },
     orderBy: { id: 'asc' },
     take: LOG_PAGE,
@@ -157,7 +157,7 @@ export async function getCanvasLog(id: string, after: number) {
 }
 
 export async function listCanvasEvents() {
-  const rows = await prisma.canvasEvent.findMany({
+  const rows = await db.canvasEvent.findMany({
     orderBy: { startsAt: 'desc' },
     take: 30,
     select: { ...meta, _count: { select: { placements: true } } },
@@ -172,11 +172,11 @@ export async function createCanvasEvent(
   const startsAt = new Date(input.startsAt);
   const endsAt = new Date(input.endsAt);
   if (endsAt <= new Date()) return { ok: false, status: 400, error: 'End must be in the future' };
-  const clash = await prisma.canvasEvent.count({
+  const clash = await db.canvasEvent.count({
     where: { startsAt: { lt: endsAt }, endsAt: { gt: startsAt } },
   });
   if (clash > 0) return { ok: false, status: 409, error: 'Overlaps another canvas event' };
-  const e = await prisma.canvasEvent.create({
+  const e = await db.canvasEvent.create({
     data: {
       title: input.title,
       width: input.size,
@@ -193,6 +193,6 @@ export async function createCanvasEvent(
 }
 
 export async function deleteCanvasEvent(id: string): Promise<boolean> {
-  const r = await prisma.canvasEvent.deleteMany({ where: { id } });
+  const r = await db.canvasEvent.deleteMany({ where: { id } });
   return r.count > 0;
 }

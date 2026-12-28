@@ -63,7 +63,7 @@
  * for a 1:1 call, since one sender's flood fans out to N-1 recipients.
  *
  * This is a plain, client-safe module: no server-only imports, no `node:*`, no
- * Prisma. Both bundles import the same strings so they can never drift.
+ * the database. Both bundles import the same strings so they can never drift.
  */
 
 import { MAX_ICE_BYTES, MAX_SDP_BYTES, type CallPeer } from '@/lib/call/events';
@@ -173,7 +173,7 @@ export const GCALL_S2C = {
  * speaks; the hub's open room for it ADOPTS that row instead of minting a new
  * one, so the room's voice roster and its text chat are one row.
  *
- * Lowercase on the wire; the Prisma enum is `ADHOC | COMMUNITY | PARTY |
+ * Lowercase on the wire; the database enum is `ADHOC | COMMUNITY | PARTY |
  * PROFILE` and `persistedOrigin()` in `lib/groupcall/state.ts` maps between
  * them.
  */

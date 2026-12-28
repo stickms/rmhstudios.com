@@ -17,24 +17,24 @@
 import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
 
-import { Prisma, PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { Db } from '@/lib/db';
+import { openDatabase } from '@/lib/db/open.server';
 import { randomUUID } from 'node:crypto';
-import { runPipeline, type RunPrisma } from '../../lib/rmhladder/pipeline/run';
+import { runPipeline, type RunDb } from '../../lib/rmhladder/pipeline/run';
 import {
   probeUnconfiguredSources,
-  type ProbePrisma,
+  type ProbeDb,
 } from '../../lib/rmhladder/pipeline/probe-sources';
-import { seedLadder, type SeedPrisma } from '../../lib/rmhladder/seed/run-seed';
+import { seedLadder, type SeedDb } from '../../lib/rmhladder/seed/run-seed';
 import { isScrapeStale, resolveLadderCron } from '../../lib/rmhladder/scheduler';
 import { catalogCompanyWhere, catalogJobWhere } from '../../lib/rmhladder/own-jobs';
 import {
   enrichRecentLadderJobs,
-  type JobEnrichmentPrisma,
+  type JobEnrichmentDb,
 } from '../../lib/rmhladder/ai/enrich-jobs.server';
 import {
   refreshConfirmedResumeMatches,
-  type ResumePrisma,
+  type ResumeDb,
 } from '../../lib/rmhladder/resume/service.server';
 import type { CandidateProfile } from '../../lib/rmhladder/resume/schemas';
 import {
@@ -50,7 +50,7 @@ import {
   acquireWorkerLease,
   heartbeatWorkerLease,
   releaseWorkerLease,
-  type WorkerLeasePrisma,
+  type WorkerLeaseDb,
 } from '../../lib/rmhladder/worker-lease';
 import {
   startScheduledConsumer,
@@ -63,19 +63,18 @@ const LADDER_QUEUE = 'ladder.pipeline';
 // Log + count instead of dying on a stray rejection (lib/perf/process-guards.ts).
 installProcessGuards({ service: 'ladder-worker' });
 
-// ─── Prisma Client (standalone for worker process) ──────────────
+// ─── Database client (standalone for worker process) ──────────────
 
-function createPrisma() {
+function createDb() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL required');
-  const adapter = new PrismaPg({ connectionString, max: 3 });
-  return new PrismaClient({ adapter });
+  return openDatabase(connectionString, { max: 3 });
 }
 
-const prisma = createPrisma();
-// Structural cast, same idiom as the route layer's QueriesPrisma/ActionsPrisma casts:
-// RunPrisma narrows generated Prisma signatures to the shapes the pipeline uses.
-const runPrisma = prisma as unknown as RunPrisma;
+const db = createDb();
+// Structural cast, same idiom as the route layer's QueriesDb/ActionsDb casts:
+// RunDb narrows generated database signatures to the shapes the pipeline uses.
+const runDb = db as unknown as RunDb;
 
 function positiveInteger(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
@@ -95,9 +94,9 @@ const workerLease = {
   ownerId: `${process.pid}-${randomUUID()}`,
   ttlMs: leaseTtlMs,
 };
-const leasePrisma = prisma as unknown as WorkerLeasePrisma;
-const enrichmentPrisma = prisma as unknown as JobEnrichmentPrisma;
-const resumePrisma = prisma as unknown as ResumePrisma;
+const leaseDb = db as unknown as WorkerLeaseDb;
+const enrichmentDb = db as unknown as JobEnrichmentDb;
+const resumeDb = db as unknown as ResumeDb;
 
 /** Set once shutdown begins: no new tick (queue run or bootstrap) starts. */
 let stopping = false;
@@ -118,7 +117,7 @@ let running = false;
 
 async function probeBatch() {
   try {
-    const result = await probeUnconfiguredSources(prisma as unknown as ProbePrisma, {
+    const result = await probeUnconfiguredSources(db as unknown as ProbeDb, {
       limit: probeBatchSize,
       log: (line) => console.log(`[ladder-worker] ${line}`),
     });
@@ -133,7 +132,7 @@ async function probeBatch() {
 
 async function refreshMatchingAndAlerts() {
   try {
-    const enrichment = await enrichRecentLadderJobs(enrichmentPrisma, {
+    const enrichment = await enrichRecentLadderJobs(enrichmentDb, {
       limit: aiEnrichmentBatchSize,
     });
     console.log(
@@ -146,10 +145,10 @@ async function refreshMatchingAndAlerts() {
   try {
     // Pull extra rows before filtering to active versions so old immutable
     // versions do not crowd out the currently selected resume for each owner.
-    const candidates = await prisma.ladderResumeVersion.findMany({
+    const candidates = await db.ladderResumeVersion.findMany({
       where: {
         confirmedAt: { not: null },
-        confirmedProfile: { not: Prisma.JsonNull },
+        confirmedProfile: { not: Db.JsonNull },
         activeFor: { isNot: null },
       },
       include: { resume: { select: { activeVersionId: true } } },
@@ -162,7 +161,7 @@ async function refreshMatchingAndAlerts() {
     let refreshed = 0;
     for (const version of activeVersions) {
       try {
-        await refreshConfirmedResumeMatches(resumePrisma, {
+        await refreshConfirmedResumeMatches(resumeDb, {
           userId: version.userId,
           versionId: version.id,
           profile: version.confirmedProfile as unknown as CandidateProfile,
@@ -209,13 +208,13 @@ async function tick() {
     if (leaseLost) throw new LeaseLostError();
   };
   try {
-    leaseAcquired = await acquireWorkerLease(leasePrisma, workerLease);
+    leaseAcquired = await acquireWorkerLease(leaseDb, workerLease);
     if (!leaseAcquired) {
       console.log('[ladder-worker] Tick skipped — another worker owns the database lease');
       return;
     }
     heartbeat = setInterval(() => {
-      void heartbeatWorkerLease(leasePrisma, workerLease)
+      void heartbeatWorkerLease(leaseDb, workerLease)
         .then((renewed) => {
           if (!renewed) {
             leaseLost = true;
@@ -231,7 +230,7 @@ async function tick() {
     // Keep making bounded progress through unconfigured sources on every run.
     await probeBatch();
     assertLease();
-    const result = await runPipeline({ prisma: runPrisma }, { trigger: 'cron' });
+    const result = await runPipeline({ db: runDb }, { trigger: 'cron' });
     console.log(
       `[ladder-worker] Run complete [${result.runId}] — discovered=${result.discovered} created=${result.created} updated=${result.updated} verified=${result.verified} struck=${result.struck} expired=${result.expired} errors=${result.errors} reviewTasks=${result.reviewTasks} durationMs=${result.durationMs}`,
     );
@@ -239,12 +238,12 @@ async function tick() {
     await refreshMatchingAndAlerts();
     assertLease();
     try {
-      const lastRun = await prisma.ladderScrapeRun.findFirst({
+      const lastRun = await db.ladderScrapeRun.findFirst({
         where: { finishedAt: { not: null } },
         orderBy: { finishedAt: 'desc' },
         select: { finishedAt: true, errorCount: true, discoveredCount: true },
       });
-      const openMassExpiryTasks = await prisma.ladderReviewTask.count({
+      const openMassExpiryTasks = await db.ladderReviewTask.count({
         where: { reason: 'mass_expiry_suspected', status: 'open' },
       });
       const alerts = detectLadderHealthAlerts({
@@ -272,7 +271,7 @@ async function tick() {
     if (heartbeat) clearInterval(heartbeat);
     // Release is owner-scoped, so it is a no-op if the lease was lost.
     if (leaseAcquired) {
-      await releaseWorkerLease(leasePrisma, workerLease).catch((error) =>
+      await releaseWorkerLease(leaseDb, workerLease).catch((error) =>
         console.error('[ladder-worker] Lease release failed:', error),
       );
     }
@@ -292,21 +291,21 @@ async function bootstrap(): Promise<boolean> {
   running = true;
   let runImmediately = false;
   try {
-    const companyCount = await prisma.ladderCompany.count({ where: catalogCompanyWhere() });
+    const companyCount = await db.ladderCompany.count({ where: catalogCompanyWhere() });
     if (companyCount === 0) {
       console.log('[ladder-worker] Bootstrap: empty database — seeding companies/sources/rules');
-      const seeded = await seedLadder(prisma as unknown as SeedPrisma);
+      const seeded = await seedLadder(db as unknown as SeedDb);
       console.log(
         `[ladder-worker] Bootstrap: seeded ${seeded.companies} companies, ${seeded.sources} sources`,
       );
     }
 
-    const latestCompletedRun = await prisma.ladderScrapeRun.findFirst({
+    const latestCompletedRun = await db.ladderScrapeRun.findFirst({
       where: { finishedAt: { not: null } },
       orderBy: { finishedAt: 'desc' },
       select: { finishedAt: true },
     });
-    const activeJobs = await prisma.ladderJob.count({ where: { ...catalogJobWhere(), status: 'active' } });
+    const activeJobs = await db.ladderJob.count({ where: { ...catalogJobWhere(), status: 'active' } });
     runImmediately = activeJobs === 0 || isScrapeStale(latestCompletedRun?.finishedAt);
 
     if (runImmediately) {
@@ -412,12 +411,12 @@ async function shutdown(signal: string) {
       console.error(
         `[ladder-worker] In-flight run did not finish within ${shutdownDeadlineMs}ms — exiting anyway`,
       );
-      await releaseWorkerLease(leasePrisma, workerLease).catch(() => undefined);
+      await releaseWorkerLease(leaseDb, workerLease).catch(() => undefined);
     }
   }
 
   await consumer?.stop();
-  await prisma.$disconnect().catch(() => undefined);
+  await db.$disconnect().catch(() => undefined);
   process.exit(0);
 }
 

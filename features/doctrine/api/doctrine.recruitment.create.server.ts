@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getUserTier, checkTierAccess } from '@features/doctrine/engine/tiers';
 import { nanoid } from '@/lib/toolbox/ids';
 
@@ -28,7 +28,7 @@ export const route = apiRoute('/api/doctrine/recruitment/create', {
         const expiresAt = new Date();
         expiresAt.setDate(expiresAt.getDate() + 30); // 30 day expiry
 
-        const recruitment = await prisma.doctrineRecruitmentCode.create({
+        const recruitment = await db.doctrineRecruitmentCode.create({
           data: {
             code,
             recruiterId: session.user.id,

@@ -17,8 +17,8 @@ vi.mock('@/lib/admin-audit.server', () => ({
     },
   ),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     $transaction: vi.fn(async (fn: (tx: object) => Promise<unknown>) => fn({})),
     adminAuditLog: { findMany: (args: unknown) => h.findMany(args) },
   },
@@ -50,7 +50,7 @@ const root = join(__dirname, '..', '..', '..');
 /** One orphaned upload, one clip: enough for a run to have something to do. */
 function fakes() {
   const media = {
-    prisma: {
+    db: {
       media: {
         findMany: vi.fn(async (args: { where: Record<string, unknown> }) =>
           (args.where.id as { in?: string[] } | undefined)?.in
@@ -78,7 +78,7 @@ function fakes() {
     listObjectEntries: vi.fn(async () => [
       { key: 'profile-pronunciation/a.webm', lastModified: new Date('2020-01-01T00:00:00Z') },
     ]),
-    prisma: { profilePlus: { findMany: vi.fn(async () => []) } },
+    db: { profilePlus: { findMany: vi.fn(async () => []) } },
     deleteObject: vi.fn(async (_key: string) => {}),
     purgeFromCdn: vi.fn(async (_key: string) => {}),
   } satisfies ClipSweepDeps;
@@ -122,7 +122,7 @@ describe('the flag gates the scheduled jobs, not "Run now"', () => {
     const f = fakes();
     expect(await runScheduledMediaSweep({ media: f.media })).toBeNull();
     expect(await runScheduledClipSweep({ clips: f.clips })).toBeNull();
-    expect(f.media.prisma.media.findMany).not.toHaveBeenCalled();
+    expect(f.media.db.media.findMany).not.toHaveBeenCalled();
     expect(f.media.deleteObject).not.toHaveBeenCalled();
     expect(f.clips.listObjectEntries).not.toHaveBeenCalled();
     expect(f.clips.deleteObject).not.toHaveBeenCalled();
@@ -192,7 +192,7 @@ describe('a run is audited', () => {
     expect(media).toMatchObject({ dryRun: true, targets: 1, deleted: 0, sampleKeys: ['rmharks/u-1.webp'] });
     expect(clips).toMatchObject({ dryRun: true, targets: 1, deleted: 0 });
     expect(f.media.deleteObject).not.toHaveBeenCalled();
-    expect(f.media.prisma.media.deleteMany).not.toHaveBeenCalled();
+    expect(f.media.db.media.deleteMany).not.toHaveBeenCalled();
     expect(f.clips.deleteObject).not.toHaveBeenCalled();
     expect(h.audit).toHaveLength(0);
   });
@@ -286,7 +286,7 @@ describe('the pg-boss wiring', () => {
     await register(boss as never);
     expect(boss.createQueue).toHaveBeenCalledWith(queue);
     expect(boss.schedule).toHaveBeenCalledWith(queue, cron, {}, { tz: 'UTC' });
-    // The mocked prisma here has no `media` or `profilePlus`: a worker that got past the flag would throw.
+    // The mocked db here has no `media` or `profilePlus`: a worker that got past the flag would throw.
     await expect(workers.get(queue)!()).resolves.toBeUndefined();
   });
 

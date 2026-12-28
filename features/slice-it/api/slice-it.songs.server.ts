@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   DEFAULT_SORT_DIRECTION,
   LibrarySongsQueryZ,
@@ -26,7 +26,7 @@ import { packSongIds } from '@features/slice-it/engine/packs.server';
  * - **Server-side search and sort.** The client fetched those 50 and filtered
  *   them client-side over `title`/`artist`, so search only ever searched the
  *   page you already had.
- * - **A declared response shape.** It spread the Prisma row through `any` and
+ * - **A declared response shape.** It spread the database row through `any` and
  *   picked fields by hand, which is how `uploadedBy` — a user id — ended up in
  *   a response served to anonymous visitors. `toSliceSong` is now the only way
  *   a song leaves the server, and `songSelect` deliberately omits
@@ -44,7 +44,7 @@ import { packSongIds } from '@features/slice-it/engine/packs.server';
  *   reintroduce one virtualized column-click at a time, and this route does not.
  * - **`yourScore` needs a join `orderBy` can't express.** `SongLeaderboard` is
  *   unique per `(songId, userId)`, so "your best score" is a LEFT JOIN filtered
- *   to one user, not a plain column. Prisma's declarative `orderBy` has no way
+ *   to one user, not a plain column. The query layer's declarative `orderBy` has no way
  *   to order by an aggregate of a *filtered* to-many relation, so that one sort
  *   runs as raw SQL that selects an ordered id list, then a normal `findMany`
  *   fetches the full rows and JS re-threads them onto that id order — the same
@@ -56,7 +56,7 @@ import { packSongIds } from '@features/slice-it/engine/packs.server';
  * - **`shelf=recent` (L17).** `SongPlay` already records `{songId, userId,
  *   count, lastPlayedAt}` on every play and was never read as a list. This
  *   assumes an `@@index([userId, lastPlayedAt(sort: Desc)])` on `SongPlay` that
- *   does not exist yet (this change does not own `prisma/schema/` — see
+ *   does not exist yet (this change does not own `lib/db/schema` — see
  *   `docs/_handoff/library-requests.md`); the query is correct today, just an
  *   unindexed sort over one user's rows until that index lands.
  */
@@ -74,7 +74,7 @@ type SortableColumn = Exclude<LibrarySort, 'yourScore' | 'relevance'>;
  */
 const ORDER_BY: Record<
   SortableColumn,
-  (dir: SortDirection) => Prisma.SongOrderByWithRelationInput[]
+  (dir: SortDirection) => Db.OrderBy<'song'>[]
 > = {
   recent: (dir) => [{ createdAt: dir }, { id: 'desc' }],
   popular: (dir) => [{ plays: dir }, { id: 'desc' }],
@@ -97,14 +97,17 @@ function viewerSelect(userId: string | null) {
     ? {
         likes: { where: { userId }, select: { id: true } },
         songPlays: { where: { userId }, select: { count: true } },
-        /** Unique per `(songId, userId)` — at most one row. */
-        scores: { where: { userId }, select: { score: true } },
+        /** `score` for the card, and what `toSliceSong` works the clear lamps out from. */
+        scores: {
+          where: { userId },
+          select: { score: true, difficulty: true, cleared: true, isFullCombo: true, isPerfect: true },
+        },
       }
     : {};
 }
 
 /** `SongLeaderboard` is unique per `(songId, userId)`; the first row IS the row. */
-function bestScoreOf(row: { scores?: { score: number }[] }): number | null {
+function bestScoreOf(row: { id: string; scores?: { score: number }[] }): number | null {
   return Array.isArray(row.scores) && row.scores.length > 0 ? row.scores[0].score : null;
 }
 
@@ -116,7 +119,7 @@ export const route = apiRoute('/api/slice-it/songs', {
       if (query.shelf === 'recent') {
         if (!userId) return Response.json({ songs: [] } satisfies { songs: LibrarySong[] });
 
-        const plays = await prisma.songPlay.findMany({
+        const plays = await db.songPlay.findMany({
           where: { userId },
           orderBy: { lastPlayedAt: 'desc' },
           take: RECENTLY_PLAYED_LIMIT,
@@ -144,7 +147,7 @@ export const route = apiRoute('/api/slice-it/songs', {
           return Response.json({ song: null } satisfies { song: LibrarySong | null });
         }
 
-        const where: Prisma.SongWhereInput = { isPublic: true };
+        const where: Db.Where<'song'> = { isPublic: true };
         if (durationMin !== undefined || durationMax !== undefined) {
           where.duration = {
             ...(durationMin !== undefined ? { gte: durationMin } : {}),
@@ -154,12 +157,12 @@ export const route = apiRoute('/api/slice-it/songs', {
         if (unplayedOnly && userId) where.songPlays = { none: { userId } };
         if (likedOnly && userId) where.likes = { some: { userId } };
 
-        const total = await prisma.song.count({ where });
+        const total = await db.song.count({ where });
         if (total === 0) {
           return Response.json({ song: null } satisfies { song: LibrarySong | null });
         }
 
-        const [pick] = await prisma.song.findMany({
+        const [pick] = await db.song.findMany({
           where,
           take: 1,
           // Random by OFFSET, not `ORDER BY random()` (see the module doc).
@@ -291,7 +294,7 @@ export const route = apiRoute('/api/slice-it/songs', {
         const packFilter = packIds ? new Set(packIds) : null;
         const picked = packFilter ? window.filter((r) => packFilter.has(r.id)) : window;
 
-        const rows = await prisma.song.findMany({
+        const rows = await db.song.findMany({
           where: { id: { in: picked.map((r) => r.id) } },
           select,
         });
@@ -323,35 +326,35 @@ export const route = apiRoute('/api/slice-it/songs', {
         const viewerId = userId as string;
         const skip = cursor ? Number(cursor) || 0 : 0;
 
-        const filters: Prisma.Sql[] =
+        const filters: Db.Sql[] =
           mine && userId
-            ? [Prisma.sql`s."uploadedBy" = ${userId}`]
-            : [Prisma.sql`s."isPublic" = true`];
+            ? [Db.sql`s."uploadedBy" = ${userId}`]
+            : [Db.sql`s."isPublic" = true`];
         if (q) {
           const like = `%${q}%`;
           filters.push(
-            Prisma.sql`(s.title ILIKE ${like} OR s.artist ILIKE ${like} OR s.album ILIKE ${like})`,
+            Db.sql`(s.title ILIKE ${like} OR s.artist ILIKE ${like} OR s.album ILIKE ${like})`,
           );
         }
         // The two facets have to be repeated here rather than read off
         // `where`: this branch bypasses `findMany` entirely, and a filter
         // that exists in only one of the two paths is a filter that
         // silently stops applying when you sort by your best score.
-        if (artist) filters.push(Prisma.sql`s."artistKey" = ${artist}`);
+        if (artist) filters.push(Db.sql`s."artistKey" = ${artist}`);
         // Non-empty by construction — an empty pack returned above.
-        if (packIds) filters.push(Prisma.sql`s.id IN (${Prisma.join(packIds)})`);
+        if (packIds) filters.push(Db.sql`s.id IN (${Db.join(packIds)})`);
         const orderDirection =
-          effectiveDir === 'asc' ? Prisma.sql`ASC NULLS FIRST` : Prisma.sql`DESC NULLS LAST`;
+          effectiveDir === 'asc' ? Db.sql`ASC NULLS FIRST` : Db.sql`DESC NULLS LAST`;
 
         // Candidate id list, ordered by the viewer's own score. `findMany`
         // cannot express "order by this to-many relation filtered to one
         // row", so the ordering runs here and the ids are re-threaded onto
         // full rows below — see the module doc.
-        const candidates = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+        const candidates = await db.$queryRaw<{ id: string }[]>(Db.sql`
               SELECT s.id
               FROM "Song" s
               LEFT JOIN "SongLeaderboard" sl ON sl."songId" = s.id AND sl."userId" = ${viewerId}
-              WHERE ${Prisma.join(filters, ' AND ')}
+              WHERE ${Db.join(filters, ' AND ')}
               ORDER BY sl.score ${orderDirection}, s.id DESC
               LIMIT ${limit + 1} OFFSET ${skip}
             `);
@@ -359,14 +362,14 @@ export const route = apiRoute('/api/slice-it/songs', {
         const hasMore = candidates.length > limit;
         const ids = (hasMore ? candidates.slice(0, limit) : candidates).map((c) => c.id);
 
-        const rows = await prisma.song.findMany({ where: { id: { in: ids } }, select });
+        const rows = await db.song.findMany({ where: { id: { in: ids } }, select });
         const byId = new Map(rows.map((r) => [r.id, r]));
         // Re-thread onto the SQL-computed order — a lookup, not a sort.
         const page = ids
           .map((id) => byId.get(id))
           .filter((r): r is (typeof rows)[number] => r != null);
 
-        const total = cursor ? null : await prisma.song.count({ where });
+        const total = cursor ? null : await db.song.count({ where });
 
         const body: LibrarySongPage = {
           songs: page.map((row) => ({
@@ -400,7 +403,7 @@ export const route = apiRoute('/api/slice-it/songs', {
       // have had — every later page is the same query — for a fraction of
       // the work on the scroll path that runs most.
       const [rows, total] = await Promise.all([
-        prisma.song.findMany({
+        db.song.findMany({
           where,
           // `relevance` and `yourScore` both returned above, so what is
           // left is exactly the set `ORDER_BY` covers. The cast is what
@@ -410,7 +413,7 @@ export const route = apiRoute('/api/slice-it/songs', {
           skip,
           select,
         }),
-        cursor ? Promise.resolve(null) : prisma.song.count({ where }),
+        cursor ? Promise.resolve(null) : db.song.count({ where }),
       ]);
 
       const hasMore = rows.length > limit;

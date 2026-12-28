@@ -6,7 +6,7 @@ import { CAPABILITY_HEADS, deeplinkTitle, isCapabilityId } from '@/lib/deeplink/
 import capabilityCss from '@/components/deeplink/styles/capability.css?url';
 import figuresCss from '@/components/deeplink/styles/figures.css?url';
 import refsCss from '@/components/deeplink/styles/refs.css?url';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 // A folio of the book of receipts; the face is the thread's.
 export const Route = createFileRoute('/deeplink/capabilities/$id')({
@@ -22,7 +22,6 @@ export const Route = createFileRoute('/deeplink/capabilities/$id')({
         title: deeplinkTitle(head.title),
         description: head.description,
         path,
-        image: ogCardPath('section', 'deeplink'),
       }),
       links: [
         buildCanonical(path),

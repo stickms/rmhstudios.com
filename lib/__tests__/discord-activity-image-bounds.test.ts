@@ -12,16 +12,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (cfg: unknown) => ({ options: cfg }),
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
-vi.mock('@/lib/og/satori.server', () => ({ default: async () => '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
-vi.mock('@resvg/resvg-js', () => ({
-  Resvg: class {
-    render() {
-      return { asPng: () => new Uint8Array([137, 80, 78, 71]) };
-    }
-  },
-}));
-vi.mock('@/lib/og/fonts.server', () => ({ OG_FONT_MONO: 'mono', OG_FONT_SANS: 'sans', satoriFontFaces: () => [] }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
+vi.mock('@/lib/og/card.server', () => ({ renderCard: async () => Buffer.from([137, 80, 78, 71]) }));
+vi.mock('@/lib/og/fonts.server', () => ({ OG_FONT_MONO: 'mono', OG_FONT_SANS: 'sans', cardFontFaces: () => [] }));
 
 const fetched: string[] = [];
 vi.stubGlobal(

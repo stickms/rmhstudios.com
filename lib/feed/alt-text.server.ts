@@ -4,12 +4,12 @@
  * overwhelming majority) never pay for it.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { missingAltIndexes } from '@/lib/feed/alt-text';
 import { gifMissingAlt } from '@/lib/feed/gif-alt';
 
 export async function getRequireAltText(userId: string): Promise<boolean> {
-  const row = await prisma.user.findUnique({
+  const row = await db.user.findUnique({
     where: { id: userId },
     select: { requireAltText: true },
   });
@@ -17,7 +17,7 @@ export async function getRequireAltText(userId: string): Promise<boolean> {
 }
 
 export async function setRequireAltText(userId: string, value: boolean): Promise<boolean> {
-  await prisma.user.update({ where: { id: userId }, data: { requireAltText: value } });
+  await db.user.update({ where: { id: userId }, data: { requireAltText: value } });
   return value;
 }
 

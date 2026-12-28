@@ -1,6 +1,6 @@
 //! Queries wrapped in `AssertSqlSafe` insert only constants (`ms` columns, table names, limits); every value is bound.
 //!
-//! Postgres via sqlx (runtime queries; the tables come from the Prisma migrations). The persister batches
+//! Postgres via sqlx (runtime queries; the tables come from the migrations in drizzle/). The persister batches
 //! engine writes for at most [`BATCH_MS`] and commits each batch in one transaction, journal first, so
 //! the journal, the derived tables and the snapshot never disagree after a crash.
 

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reconcileOrphanedGroupCalls } from '../group-call';
 
 const mocks = vi.hoisted(() => ({
-  prisma: {
+  db: {
     groupCall: {
       findMany: vi.fn(),
       updateMany: vi.fn(),
@@ -18,8 +18,8 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../prisma-client', () => ({
-  getPrismaClient: () => mocks.prisma,
+vi.mock('../../db-client', () => ({
+  getDb: () => mocks.db,
 }));
 
 vi.mock('../../logger', () => ({
@@ -37,19 +37,19 @@ vi.mock('../party', () => ({
 
 describe('orphaned group-call reconciliation', () => {
   beforeEach(() => {
-    mocks.prisma.groupCall.findMany.mockReset();
-    mocks.prisma.groupCall.updateMany.mockReset().mockResolvedValue({
+    mocks.db.groupCall.findMany.mockReset();
+    mocks.db.groupCall.updateMany.mockReset().mockResolvedValue({
       count: 1,
     });
-    mocks.prisma.groupCallParticipant.updateMany.mockReset().mockResolvedValue({
+    mocks.db.groupCallParticipant.updateMany.mockReset().mockResolvedValue({
       count: 1,
     });
-    mocks.prisma.$transaction.mockReset().mockImplementation(async (work) => work(mocks.prisma));
+    mocks.db.$transaction.mockReset().mockImplementation(async (work) => work(mocks.db));
     mocks.logger.info.mockReset();
   });
 
   it('closes active and ringing rooms and settles their participant rows transactionally', async () => {
-    mocks.prisma.groupCall.findMany.mockResolvedValue([
+    mocks.db.groupCall.findMany.mockResolvedValue([
       {
         id: 'active-room',
         status: 'ACTIVE',
@@ -86,7 +86,7 @@ describe('orphaned group-call reconciliation', () => {
     await reconcileOrphanedGroupCalls(bootedAt);
 
     // Rooms this process opened after booting are live, not orphaned.
-    expect(mocks.prisma.groupCall.findMany).toHaveBeenCalledWith(
+    expect(mocks.db.groupCall.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           createdAt: {
@@ -95,8 +95,8 @@ describe('orphaned group-call reconciliation', () => {
         }),
       }),
     );
-    expect(mocks.prisma.$transaction).toHaveBeenCalledOnce();
-    expect(mocks.prisma.groupCallParticipant.updateMany).toHaveBeenCalledWith(
+    expect(mocks.db.$transaction).toHaveBeenCalledOnce();
+    expect(mocks.db.groupCallParticipant.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           callId: 'active-room',
@@ -109,7 +109,7 @@ describe('orphaned group-call reconciliation', () => {
         }),
       }),
     );
-    expect(mocks.prisma.groupCallParticipant.updateMany).toHaveBeenCalledWith(
+    expect(mocks.db.groupCallParticipant.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           callId: {
@@ -122,7 +122,7 @@ describe('orphaned group-call reconciliation', () => {
         }),
       }),
     );
-    expect(mocks.prisma.groupCall.updateMany).toHaveBeenCalledWith(
+    expect(mocks.db.groupCall.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           id: {
@@ -136,7 +136,7 @@ describe('orphaned group-call reconciliation', () => {
         }),
       }),
     );
-    expect(mocks.prisma.groupCall.updateMany).toHaveBeenCalledWith(
+    expect(mocks.db.groupCall.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           // Not 'space-room'.
@@ -154,10 +154,10 @@ describe('orphaned group-call reconciliation', () => {
   });
 
   it('does not open a transaction when there are no orphaned rooms', async () => {
-    mocks.prisma.groupCall.findMany.mockResolvedValue([]);
+    mocks.db.groupCall.findMany.mockResolvedValue([]);
 
     await reconcileOrphanedGroupCalls(new Date());
 
-    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+    expect(mocks.db.$transaction).not.toHaveBeenCalled();
   });
 });

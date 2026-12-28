@@ -178,9 +178,9 @@ function AiPracticesPage() {
                 defaultValue:
                   'Never hand-edit generated files (app/routeTree.gen.ts, lib/i18n/resources.*.ts). Regenerate them with their tools.',
               }),
-              t('rules-7', {
+              t('rules-7b', {
                 defaultValue:
-                  'Database changes come with a migration (pnpm db:migrate). Production runs migrations on deploy; db:push is for your local database only.',
+                  'Database changes come with a migration. Edit lib/db/schema and run pnpm db:migration to write it. Production applies migrations on deploy, and pnpm db:migrate applies them to your local database.',
               }),
               t('rules-8', {
                 defaultValue:

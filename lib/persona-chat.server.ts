@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { personaVisibleTo } from '@/lib/personas/moderation.server';
 
@@ -33,7 +33,7 @@ export async function getPersonaChat(
   id: string,
   userId: string | null
 ): Promise<PersonaChatPayload | null> {
-  const persona = await prisma.aiPersona.findUnique({
+  const persona = await db.aiPersona.findUnique({
     where: { id },
     select: {
       id: true,
@@ -57,7 +57,7 @@ export async function getPersonaChat(
 
   let messages: { role: string; content: string }[] = [];
   if (userId) {
-    messages = await prisma.aiPersonaMessage.findMany({
+    messages = await db.aiPersonaMessage.findMany({
       where: { personaId: persona.id, userId },
       orderBy: { createdAt: 'asc' },
       take: 100,

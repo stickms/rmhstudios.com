@@ -4,7 +4,7 @@ import { ReviewAll } from '@/components/study/ReviewAll';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/study/review')({
-  head: () => noindexHead('Review all'),
+  head: () => noindexHead('Review all', 'Every flashcard due today, from all of your decks, in one session.'),
   validateSearch: (
     search: Record<string, unknown>,
   ): {

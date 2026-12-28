@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { CoursePage } from '@/components/rebar-rutabaga/CoursePage';
 import { isCourseId } from '@/lib/rebar-rutabaga/course-ids';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 import baseCss from '@/components/rebar-rutabaga/pages/rr-base.css?url';
 import pageCss from '@/components/rebar-rutabaga/pages/rr-course.css?url';
 // The page's own clashing faces (Rampart One, Syne Mono, Climate Crisis), linked by this route only. The name on the
@@ -41,7 +41,6 @@ export const Route = createFileRoute('/rebar-rutabaga/menu/$course')({
         title: `${NAMES[params.course]} — Rebar & Rutabaga`,
         description: `${NAMES[params.course]}: one of nine spherified courses at Rebar & Rutabaga, a tasting room in a 1963 Göteborg rebar foundry.`,
         path,
-        image: ogCardPath('section', 'rebar-rutabaga'),
       }),
       links: [buildCanonical(path), { rel: 'stylesheet', href: baseCss }, { rel: 'stylesheet', href: faceCss }, { rel: 'stylesheet', href: pageCss }, preloadFont(titleFace), preloadFont(headFace), preloadFont(monoFace)],
     };

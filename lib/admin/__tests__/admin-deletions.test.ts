@@ -1,5 +1,5 @@
 /**
- * s12-14 admin deletions, through the real endpoint wrapper with Prisma and the erasure stood in for by fakes: admins
+ * s12-14 admin deletions, through the real endpoint wrapper with the database and the erasure stood in for by fakes: admins
  * only; the overdue rule; a retry on an account that is not overdue is refused and writes nothing; a retry is audited
  * inside the claim's transaction; no response carries an e-mail address or an error message.
  */
@@ -64,7 +64,7 @@ vi.mock('@/lib/account/deletion.server', () => ({
 function inRange(v: Date, f: { gte?: Date; lt?: Date }): boolean {
   return (!f.gte || v.getTime() >= f.gte.getTime()) && (!f.lt || v.getTime() < f.lt.getTime());
 }
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const users = (a: { where: { deletionScheduledAt: { gte?: Date; lt?: Date } } }) =>
     h.users.filter(
       (u) =>
@@ -73,7 +73,7 @@ vi.mock('@/lib/prisma.server', () => {
         inRange(u.deletionScheduledAt, a.where.deletionScheduledAt),
     );
   return {
-    prisma: {
+    db: {
       user: {
         count: vi.fn(async (a: never) => users(a).length),
         findMany: vi.fn(async (a: never) =>

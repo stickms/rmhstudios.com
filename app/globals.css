@@ -44,19 +44,19 @@
    context).
 
    It is NOT a byte saving, and was rejected as one (2026-08-13): excluding `../locales`,
-   `../data`, `../prisma` and `../public` changed the sheet by 37 bytes, because every word
+   `../data`, `../drizzle` and `../public` changed the sheet by 37 bytes, because every word
    they contain that is also a utility (`grid`, `hidden`, `block`, ...) is already minted by a
    component that uses it. The 2026-12-09 audit of what these lines drop from either sheet
    found only junk: arbitrary values the lint rules quote as examples of what they forbid
    (eslint-local-rules: `bg-red-500`, `transition-all`, `rounded-[3px]`, `text-[rgb(0,0,0)]`
-   ...) and `grid!` from a locale string. No class is set from data/, server/, prisma/ or a
+   ...) and `grid!` from a locale string. No class is set from data/, server/, drizzle/ or a
    public/*.html page into a document that loads these sheets. A directory whose files DO
    carry class names for the site (a component, a catalog entry) belongs under app/,
    components/, features/, lib/, hooks/ or stores/, which stay scanned. */
 @source not "../public";
 @source not "../data";
 @source not "../locales";
-@source not "../prisma";
+@source not "../drizzle";
 @source not "../eslint-local-rules";
 @source not "../exchange";
 @source not "../packages";

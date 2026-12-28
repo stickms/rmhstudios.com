@@ -14,8 +14,8 @@
  * under it.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { SITE_URL } from '@/lib/seo';
 import { createNotification } from '@/lib/notifications.server';
@@ -62,7 +62,7 @@ function toConfig(row: {
 }
 
 export async function getMyConfig(userId: string): Promise<OfficeHoursConfigView | null> {
-  const row = await prisma.officeHoursConfig.findUnique({
+  const row = await db.officeHoursConfig.findUnique({
     where: { userId },
     select: {
       title: true,
@@ -93,7 +93,7 @@ export async function saveConfig(
   }
   if (windowsOverlap(input.windows)) return fail(400, 'Windows on the same day overlap');
 
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const cfg = await tx.officeHoursConfig.upsert({
       where: { userId },
       create: {
@@ -136,7 +136,7 @@ export async function officeHoursSummary(
     key,
     60_000,
     async () => {
-      const row = await prisma.officeHoursConfig.findUnique({
+      const row = await db.officeHoursConfig.findUnique({
         where: { userId: hostId },
         select: { enabled: true, title: true, _count: { select: { windows: true } } },
       });
@@ -224,7 +224,7 @@ export async function getPublicView(
   hostId: string,
   viewerId: string | null,
 ): Promise<OfficeHoursPublicView | null> {
-  const row = await prisma.officeHoursConfig.findUnique({
+  const row = await db.officeHoursConfig.findUnique({
     where: { userId: hostId },
     select: {
       title: true,
@@ -249,7 +249,7 @@ export async function getPublicView(
   const slots = row.enabled ? expandSlots(config, from, to) : [];
 
   const taken = toBookingRows(
-    await prisma.event.findMany({
+    await db.event.findMany({
       where: { ...liveBookingWhere, hostId, startsAt: { gte: now, lt: to } },
       select: bookingSelect,
       take: 600,
@@ -285,7 +285,7 @@ export async function getPublicView(
 
   let bookings: OfficeHoursBookingView[] = [];
   if (viewerId) {
-    const rows = await prisma.event.findMany({
+    const rows = await db.event.findMany({
       where: isHost
         ? { ...liveBookingWhere, hostId, startsAt: { gte: now } }
         : { ...liveBookingWhere, hostId, ...asGuest(viewerId), startsAt: { gte: now } },
@@ -315,7 +315,7 @@ export async function bookSlot(
   note: string,
 ): Promise<Result<OfficeHoursBookingView>> {
   if (hostId === guestId) return fail(400, 'You cannot book your own office hours');
-  const cfgRow = await prisma.officeHoursConfig.findUnique({
+  const cfgRow = await db.officeHoursConfig.findUnique({
     where: { userId: hostId },
     select: {
       tz: true,
@@ -332,7 +332,7 @@ export async function bookSlot(
 
   const endsAt = new Date(startsAt.getTime() + cfgRow.slotMin * 60_000);
   try {
-    const created = await prisma.$transaction(async (tx) => {
+    const created = await db.$transaction(async (tx) => {
       // Serialise bookings per host so the weekly cap and the guest limit cannot be raced.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'office-hours:' + hostId}))`;
       const upcoming = await tx.event.count({
@@ -392,7 +392,7 @@ export async function bookSlot(
     });
     return { ok: true, value: view };
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (e instanceof Db.DbError && e.code === 'P2002') {
       return fail(409, 'Someone just took that slot');
     }
     throw e;
@@ -401,14 +401,14 @@ export async function bookSlot(
 
 /** Host or guest cancels; the slot frees up and the other side is told. */
 export async function cancelBooking(bookingId: string, userId: string): Promise<Result<true>> {
-  const row = await prisma.event.findFirst({
+  const row = await db.event.findFirst({
     where: { id: bookingId, ...liveBookingWhere },
     select: bookingSelect,
   });
   const b = row ? toBookingRow(row) : null;
   if (!b || (b.hostId !== userId && b.guestId !== userId)) return fail(404, 'Not found');
   // Kept as a cancelled event (the feed then shows it cancelled); the key goes so the slot frees up.
-  await prisma.event.updateMany({
+  await db.event.updateMany({
     where: { id: bookingId, canceledAt: null },
     data: { canceledAt: new Date(), slotKey: null },
   });
@@ -432,13 +432,13 @@ export async function listMyBookings(
 ): Promise<{ asHost: OfficeHoursBookingView[]; asGuest: OfficeHoursBookingView[] }> {
   const now = new Date();
   const [host, guest] = await Promise.all([
-    prisma.event.findMany({
+    db.event.findMany({
       where: { ...liveBookingWhere, hostId: userId, startsAt: { gte: now } },
       orderBy: { startsAt: 'asc' },
       take: 50,
       select: bookingSelect,
     }),
-    prisma.event.findMany({
+    db.event.findMany({
       where: { ...liveBookingWhere, ...asGuest(userId), startsAt: { gte: now } },
       orderBy: { startsAt: 'asc' },
       take: 50,
@@ -453,7 +453,7 @@ export async function listMyBookings(
 }
 
 export async function bookingIcs(bookingId: string, userId: string): Promise<string | null> {
-  const row = await prisma.event.findFirst({
+  const row = await db.event.findFirst({
     where: { id: bookingId, kind: OFFICE_HOURS_KIND },
     select: { ...bookingSelect, canceledAt: true },
   });

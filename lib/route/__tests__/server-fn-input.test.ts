@@ -1,6 +1,6 @@
 /**
  * A page's server function takes its input as JSON the caller wrote, so its validator is the only runtime check the
- * input gets before a Prisma `where` (security audit, 2026-12). These are the checks the route params go through.
+ * input gets before a database `where` (security audit, 2026-12). These are the checks the route params go through.
  */
 import { describe, it, expect } from 'vitest';
 import {

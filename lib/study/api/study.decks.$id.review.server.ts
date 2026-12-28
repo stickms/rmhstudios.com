@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { deckReviewQueueApi } from '@/lib/study/decks.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isCardKind } from '@/lib/study/card-types';
 import { ACTIVE_REVIEW_WHERE, CARD_ORDER, REVIEWABLE_WHERE } from '@/lib/study/card-query.server';
 import { CARD_IMAGE_SELECT, picturesOfRow } from '@/lib/study/card-images';
@@ -15,7 +15,7 @@ export const route = apiRoute('/api/study/decks/$id/review', {
   GET: implement(deckReviewQueueApi, {}, async ({ params, session }) => {
     const userId = session.user.id;
 
-    const deck = await prisma.flashcardDeck.findUnique({
+    const deck = await db.flashcardDeck.findUnique({
       where: { id: params.id },
       select: { id: true, isPublic: true, userId: true },
     });
@@ -23,7 +23,7 @@ export const route = apiRoute('/api/study/decks/$id/review', {
     // The owner, an accepted editor or anyone (a public deck); a pending invitee or a removed editor finds nothing.
     if (!(await canReadDeck(userId, deck))) return Response.json({ error: 'Not found' }, { status: 404 });
 
-    const cards = await prisma.flashcard.findMany({
+    const cards = await db.flashcard.findMany({
       // Reviewable cards only: an authored cloze card is the text its generated cards are made from.
       where: { deckId: params.id, ...REVIEWABLE_WHERE },
       orderBy: CARD_ORDER,

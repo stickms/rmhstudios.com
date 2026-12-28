@@ -16,7 +16,7 @@
  *   song bests. No id, handle, link, instrument, input or latency (`friendsRes` drops any other key).
  */
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { songTitles } from '@/lib/rmhmusic/songbook/songbook.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import type { FriendProgress, FriendsProgress } from '@/lib/rmhmusic/social/friends.contract';
@@ -75,7 +75,7 @@ export async function loadFriendsProgress(
       friends: [],
     };
 
-  const users = await prisma.user.findMany({
+  const users = await db.user.findMany({
     where: {
       id: {
         in: mutuals,
@@ -100,7 +100,7 @@ export async function loadFriendsProgress(
 
   const today = utcDate(now);
   const [profiles, lessons, daily, songs] = await Promise.all([
-    prisma.musicLearnProfile.findMany({
+    db.musicLearnProfile.findMany({
       where: {
         userId: {
           in: ids,
@@ -111,7 +111,7 @@ export async function loadFriendsProgress(
         instrument: true,
       },
     }),
-    prisma.musicLearnLessonProgress.findMany({
+    db.musicLearnLessonProgress.findMany({
       where: {
         userId: {
           in: ids,
@@ -125,7 +125,7 @@ export async function loadFriendsProgress(
         lessonId: true,
       },
     }),
-    prisma.musicSprintDaily.findMany({
+    db.musicSprintDaily.findMany({
       where: {
         userId: {
           in: ids,
@@ -142,7 +142,7 @@ export async function loadFriendsProgress(
         date: true,
       },
     }),
-    prisma.musicSongBest.findMany({
+    db.musicSongBest.findMany({
       where: {
         userId: {
           in: ids,

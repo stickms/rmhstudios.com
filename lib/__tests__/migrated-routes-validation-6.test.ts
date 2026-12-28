@@ -10,7 +10,7 @@ import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
 const h = vi.hoisted(() => ({ getSession: vi.fn() }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: h.getSession } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/quests/engine.server', () => ({ recordGamePlay: vi.fn() }));
 vi.mock('@/lib/events.server', () => ({
   createEvent: vi.fn(),

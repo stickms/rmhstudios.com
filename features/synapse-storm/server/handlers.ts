@@ -3,12 +3,12 @@
  *
  * Extracted from legacy socket-server.ts.
  * Handles lobby management, match lifecycle, score updates with anti-cheat,
- * leaderboard broadcasting, and DB persistence via Prisma.
+ * leaderboard broadcasting, and DB persistence via the database.
  */
 
 import type { Server, Socket } from 'socket.io';
 import { sanitizeUserName } from '../../../server/socket-server/utils';
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+import { getDb } from '../../../server/socket-server/db-client';
 import { logger } from '../../../server/socket-server/logger';
 import { checkVersusReport } from '../engine/versus-score';
 
@@ -169,7 +169,7 @@ function ssMaybeFinishMatch(io: Server, lobby: SSLobbyInMemory): boolean {
   const matchId = lobby.currentMatchId;
   if (matchId) {
     try {
-      const db = getPrismaClient();
+      const db = getDb();
       db.sSMatch
         .update({
           where: {
@@ -198,7 +198,7 @@ function ssMaybeFinishMatch(io: Server, lobby: SSLobbyInMemory): boolean {
         );
     } catch (err) {
       logger.warn({
-        event: 'ss_db_prisma_unavailable',
+        event: 'ss_db_unavailable',
         error: (err as Error).message,
       });
     }
@@ -329,7 +329,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
 
     // Fire-and-forget DB persistence
     try {
-      const db = getPrismaClient();
+      const db = getDb();
       db.sSLobby
         .create({
           data: {
@@ -369,7 +369,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
         );
     } catch (err) {
       logger.warn({
-        event: 'ss_db_prisma_unavailable',
+        event: 'ss_db_unavailable',
         error: (err as Error).message,
       });
     }
@@ -473,7 +473,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
 
     // Fire-and-forget DB persistence
     try {
-      const db = getPrismaClient();
+      const db = getDb();
       db.sSLobbyMember
         .upsert({
           where: {
@@ -502,7 +502,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
         );
     } catch (err) {
       logger.warn({
-        event: 'ss_db_prisma_unavailable',
+        event: 'ss_db_unavailable',
         error: (err as Error).message,
       });
     }
@@ -630,7 +630,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
 
     // Fire-and-forget DB persistence
     try {
-      const db = getPrismaClient();
+      const db = getDb();
       db.sSMatch
         .create({
           data: {
@@ -685,7 +685,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
         );
     } catch (err) {
       logger.warn({
-        event: 'ss_db_prisma_unavailable',
+        event: 'ss_db_unavailable',
         error: (err as Error).message,
       });
     }
@@ -746,7 +746,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
       // Periodic DB persistence for significant score changes
       if (scoreDelta >= 500 || solvedDelta >= 5) {
         try {
-          const db = getPrismaClient();
+          const db = getDb();
           db.sSPlayerMatch
             .updateMany({
               where: {
@@ -769,7 +769,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
             );
         } catch (err) {
           logger.warn({
-            event: 'ss_db_prisma_unavailable',
+            event: 'ss_db_unavailable',
             error: (err as Error).message,
           });
         }
@@ -823,7 +823,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
 
       // Fire-and-forget DB persistence
       try {
-        const db = getPrismaClient();
+        const db = getDb();
         db.sSPlayerMatch
           .updateMany({
             where: {
@@ -847,7 +847,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
           );
       } catch (err) {
         logger.warn({
-          event: 'ss_db_prisma_unavailable',
+          event: 'ss_db_unavailable',
           error: (err as Error).message,
         });
       }
@@ -887,7 +887,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
 
     // Fire-and-forget DB persistence
     try {
-      const db = getPrismaClient();
+      const db = getDb();
       db.sSLobby
         .update({
           where: {
@@ -905,7 +905,7 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
         );
     } catch (err) {
       logger.warn({
-        event: 'ss_db_prisma_unavailable',
+        event: 'ss_db_unavailable',
         error: (err as Error).message,
       });
     }
@@ -966,7 +966,7 @@ registerPartyGame('synapse-storm', {
     // lobby that works but was not written down is a better outcome than a
     // party that cannot start because the database was briefly unavailable.
     try {
-      const db = getPrismaClient();
+      const db = getDb();
       db.sSLobby
         .create({
           data: {

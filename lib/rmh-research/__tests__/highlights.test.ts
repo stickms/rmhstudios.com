@@ -1,10 +1,10 @@
 /**
  * The highlights routes (user data): marking a passage in an unsaved paper saves it first, a source that does not
- * answer writes nothing, the quotas hold, another member's highlight is out of reach, and the list is bounded. Prisma
- * and the paper sources are stand-ins; the handlers, schemas and database calls are the real ones.
+ * answer writes nothing, the quotas hold, another member's highlight is out of reach, and the list is bounded. The
+ * client and the paper sources are stand-ins; the handlers, schemas and database calls are the real ones.
  */
-import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { relationsOf } from '@/lib/db/schema-facts';
 
 const db = vi.hoisted(() => ({
   savedFindUnique: vi.fn(),
@@ -18,8 +18,8 @@ const db = vi.hoisted(() => ({
   fullWork: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     researchSavedWork: { findUnique: db.savedFindUnique },
     researchHighlight: {
       count: db.hlCount,
@@ -192,9 +192,22 @@ describe('the other methods', () => {
 
 describe('schema', () => {
   it('a highlight is deleted with its saved paper and with the member (cascade)', () => {
-    const schema = readFileSync('prisma/schema/research.prisma', 'utf8');
-    const model = /model ResearchHighlight \{[\s\S]*?\n\}/.exec(schema)?.[0] ?? '';
-    expect(model).toMatch(/savedWork\s+ResearchSavedWork\s+@relation\(fields: \[savedWorkId\], references: \[id\], onDelete: Cascade\)/);
-    expect(model).toMatch(/user\s+User\s+@relation\(fields: \[userId\], references: \[id\], onDelete: Cascade\)/);
+    const relations = relationsOf('researchHighlight');
+    expect(relations).toContainEqual({
+      name: 'savedWork',
+      target: 'researchSavedWork',
+      many: false,
+      fields: ['savedWorkId'],
+      to: ['id'],
+      onDelete: 'cascade',
+    });
+    expect(relations).toContainEqual({
+      name: 'user',
+      target: 'user',
+      many: false,
+      fields: ['userId'],
+      to: ['id'],
+      onDelete: 'cascade',
+    });
   });
 });

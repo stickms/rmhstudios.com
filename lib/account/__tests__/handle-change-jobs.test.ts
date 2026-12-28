@@ -6,8 +6,8 @@ const h = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     handleChange: { findMany: h.findMany, deleteMany: h.deleteMany },
     user: { findUnique: h.userFindUnique },
   },

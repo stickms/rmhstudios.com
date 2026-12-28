@@ -2,7 +2,7 @@ import { isAiConfigured } from '@/lib/ai/provider.server';
 import { implement } from '@/lib/api/implement.server';
 import { apiRoute } from '@/lib/api/route.server';
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { buildMedListApi } from '@features/medschools/medschools.contract';
 import { buildList } from './builder/build.server';
 import { buildListBody } from './stats-schemas';
@@ -20,7 +20,7 @@ export const route = apiRoute('/api/medschools/me/list-builder', {
     buildMedListApi,
     { rateLimit: BUILD_LIMIT, rateLimitExemptAdmin: true, body: buildListBody },
     async ({ userId, isAdmin, body, request }) => {
-      const user = await prisma.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
+      const user = await db.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
       if (user?.bannedUntil && user.bannedUntil > new Date()) {
         return Response.json({ error: 'suspended' }, { status: 403 });
       }

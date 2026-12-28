@@ -1,10 +1,10 @@
-import type { PrismaClient } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { resolvePrediction } from './predictions.server';
 import { getResolver } from './resolvers.server';
 import { seedElectionMarkets } from '@/lib/elections/markets.server';
 
-type Db = PrismaClient;
+type DbHandle = Db.Database;
 
 // Self-referential markets: markets whose outcome the platform already knows.
 // Seeders create them from live platform data; the tick settles them via the
@@ -17,22 +17,22 @@ const DEFAULT_BUILD_WINDOW_DAYS = 3;
  * Seed a "will the top seed win?" market when a tournament starts. Idempotent per
  * tournament (won't create a second market for the same subject). Best-effort.
  */
-export async function seedTournamentMarket(tournamentId: string, db: Db = prisma): Promise<boolean> {
+export async function seedTournamentMarket(tournamentId: string, tx: DbHandle = db): Promise<boolean> {
   try {
     const subjectUrl = `/tournaments/${tournamentId}`;
-    const existing = await db.prediction.findFirst({
+    const existing = await tx.prediction.findFirst({
       where: { subjectUrl, resolverKey: 'tournament.topseed' },
       select: { id: true },
     });
     if (existing) return false;
 
-    const t = await db.tournament.findUnique({
+    const t = await tx.tournament.findUnique({
       where: { id: tournamentId },
       select: { name: true, status: true, _count: { select: { entrants: true } } },
     });
     if (!t || t.status !== 'LIVE' || t._count.entrants < 4) return false;
 
-    await db.prediction.create({
+    await tx.prediction.create({
       data: {
         title: `Will the #1 seed win ${t.name}?`.slice(0, 160),
         description: 'Auto-settles from the bracket result when this tournament finishes.',
@@ -59,18 +59,18 @@ export async function seedTournamentMarket(tournamentId: string, db: Db = prisma
  * gaining traction. Bounded by the open-auto cap. Best-effort.
  */
 export async function seedTrendingBuildMarkets(
-  db: Db = prisma,
+  tx: DbHandle = db,
   opts: { cap?: number } = {},
 ): Promise<number> {
   const cap = opts.cap ?? OPEN_AUTO_CAP;
   try {
-    const openAuto = await db.prediction.count({
+    const openAuto = await tx.prediction.count({
       where: { status: 'OPEN', resolverKey: { not: null } },
     });
     if (openAuto >= cap) return 0;
 
     const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
-    const builds = await db.userBuild.findMany({
+    const builds = await tx.userBuild.findMany({
       where: { createdAt: { gte: since }, likeCount: { gte: 3, lte: 200 } },
       orderBy: { likeCount: 'desc' },
       take: 5,
@@ -81,7 +81,7 @@ export async function seedTrendingBuildMarkets(
     for (const b of builds) {
       if (openAuto + created >= cap) break;
       const subjectUrl = `/builds/${b.slug}`;
-      const existing = await db.prediction.findFirst({
+      const existing = await tx.prediction.findFirst({
         where: { subjectUrl, status: 'OPEN' },
         select: { id: true },
       });
@@ -89,7 +89,7 @@ export async function seedTrendingBuildMarkets(
 
       const threshold = b.likeCount + Math.max(5, Math.round(b.likeCount * 0.5));
       const deadline = new Date(Date.now() + DEFAULT_BUILD_WINDOW_DAYS * 24 * 60 * 60 * 1000);
-      await db.prediction.create({
+      await tx.prediction.create({
         data: {
           title: `Will "${b.title}" reach ${threshold} likes in ${DEFAULT_BUILD_WINDOW_DAYS} days?`.slice(
             0,
@@ -122,12 +122,12 @@ export async function seedTrendingBuildMarkets(
  * no-ops on already-resolved markets.
  */
 export async function resolveDueAutoMarkets(
-  db: Db = prisma,
+  tx: DbHandle = db,
   opts: { max?: number } = {},
 ): Promise<number> {
   const max = opts.max ?? 20;
   const now = new Date();
-  const due = await db.prediction.findMany({
+  const due = await tx.prediction.findMany({
     where: {
       status: 'OPEN',
       resolverKey: { not: null },
@@ -144,9 +144,9 @@ export async function resolveDueAutoMarkets(
     if (!resolver) continue;
     try {
       const params = (m.resolverParams ?? {}) as Record<string, unknown>;
-      const outcome = await resolver.resolve(params, db);
+      const outcome = await resolver.resolve(params, tx);
       if (outcome === 'YES' || outcome === 'NO') {
-        const res = await resolvePrediction({ predictionId: m.id, outcome }, db);
+        const res = await resolvePrediction({ predictionId: m.id, outcome }, tx);
         if (res.resolved) resolved++;
       }
     } catch (err) {
@@ -158,8 +158,8 @@ export async function resolveDueAutoMarkets(
 }
 
 /** One full tick: seed fresh markets, then settle anything now decided. */
-export async function runAutoMarketTick(db: Db = prisma): Promise<{ seeded: number; resolved: number }> {
-  const seeded = (await seedTrendingBuildMarkets(db)) + (await seedElectionMarkets(db));
-  const resolved = await resolveDueAutoMarkets(db);
+export async function runAutoMarketTick(tx: DbHandle = db): Promise<{ seeded: number; resolved: number }> {
+  const seeded = (await seedTrendingBuildMarkets(tx)) + (await seedElectionMarkets(tx));
+  const resolved = await resolveDueAutoMarkets(tx);
   return { seeded, resolved };
 }

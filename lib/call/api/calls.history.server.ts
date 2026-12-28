@@ -7,7 +7,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect } from '@/lib/user-display';
 
 export const route = apiRoute('/api/calls/history', {
@@ -20,7 +20,7 @@ export const route = apiRoute('/api/calls/history', {
       }),
     },
     async ({ userId, query }) => {
-      const calls = await prisma.call.findMany({
+      const calls = await db.call.findMany({
         where: {
           OR: [{ callerId: userId }, { calleeId: userId }],
           ...(query.conversationId ? { conversationId: query.conversationId } : {}),

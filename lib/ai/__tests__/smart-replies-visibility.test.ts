@@ -36,8 +36,8 @@ vi.mock('@/lib/ai/text.server', () => ({
   isAITextConfigured: () => true,
   suggestSmartReplies: h.suggest,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chat: {
       // Applies the two clauses the handler sends, the way Postgres would, newest first.
       findFirst: async (args: { select: { messages: MessagesArgs } }) => {

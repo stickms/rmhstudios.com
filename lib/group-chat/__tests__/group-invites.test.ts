@@ -322,10 +322,10 @@ function makeDb(release: Array<() => void>) {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const root = makeDb([]);
   return {
-    prisma: {
+    db: {
       ...root,
       $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
         const release: Array<() => void> = [];

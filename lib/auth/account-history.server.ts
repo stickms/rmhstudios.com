@@ -11,7 +11,7 @@
  * Fail closed: if the check cannot finish (statement timeout, any error), the
  * caller treats the account as having history.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Tables whose rows a new account gets without doing anything, or that the
@@ -52,7 +52,7 @@ let referencesPromise: Promise<UserReference[]> | null = null;
  * schema only changes with a deploy, which restarts the process.
  */
 function userReferences(): Promise<UserReference[]> {
-  referencesPromise ??= prisma.$queryRaw<UserReference[]>`
+  referencesPromise ??= db.$queryRaw<UserReference[]>`
       SELECT quote_ident(ns.nspname) || '.' || quote_ident(cl.relname) AS "table",
              quote_ident(att.attname) AS "column",
              cl.relname AS "name",
@@ -92,7 +92,7 @@ export async function findAccountHistory(userId: string): Promise<string[] | nul
     const sql = `SELECT i FROM (${refs
       .map((r, i) => `SELECT ${i} AS i WHERE EXISTS (SELECT 1 FROM ${r.table} WHERE ${r.column} = $1)`)
       .join(' UNION ALL ')}) AS hit LIMIT 1`;
-    const rows = await prisma.$transaction(async (tx) => {
+    const rows = await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${CHECK_TIMEOUT_MS}`);
       return tx.$queryRawUnsafe<
         Array<{

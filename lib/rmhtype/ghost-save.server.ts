@@ -1,18 +1,18 @@
 /**
  * RMHType ghosts: the write the socket hub makes on a solo finish. Kept apart from
- * `./ghost.server` so the hub bundle does not load the web tier's Prisma module: the hub
+ * `./ghost.server` so the hub bundle does not load the web tier's database module: the hub
  * passes its own client in. Relative imports on purpose (server bundle).
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '../db/advisory-lock.server';
 import { MAX_GHOSTS_PER_MEMBER, MIN_GHOST_ACCURACY, isPlausibleGhost } from './ghost';
 
 /** The id the hub falls back to when a room has no stored passage; never a ghost. */
 export const UNKNOWN_PASSAGE_ID = 'unknown';
 
-/** The slice of a Prisma client `saveGhostIfBest` needs (the hub passes its own). */
+/** The slice of a database client `saveGhostIfBest` needs (the hub passes its own). */
 export interface GhostDb {
-  $transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T>;
+  $transaction<T>(fn: (tx: Db.Tx) => Promise<T>): Promise<T>;
 }
 
 export interface GhostRunInput {

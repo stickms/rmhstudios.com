@@ -17,7 +17,7 @@
  * compare-and-set on `orderVersion`: a write carries the version it read, and one against an older version is refused.
  */
 import { randomBytes } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { ERROR_CODES, refusalBody, type ErrorCode } from '@/lib/errors/codes';
 import { userChipSelect } from '@/lib/user-display';
@@ -74,7 +74,7 @@ interface SheetRow {
 async function readCharacterSheets(ids: readonly string[]): Promise<Map<string, SheetRow>> {
   const out = new Map<string, SheetRow>();
   if (ids.length === 0) return out;
-  const rows = await prisma.rmhCharacter.findMany({
+  const rows = await db.rmhCharacter.findMany({
     where: { id: { in: [...ids] } },
     select: { id: true, userId: true, data: true },
   });
@@ -114,7 +114,7 @@ export function stripSheet(c: Character): SharedSheet {
  */
 export async function readPartySheet(partyId: string, gmId: string, memberUserId: string): Promise<SharedSheet | null> {
   if (!(await partyAccess(gmId, { ownerId: gmId }))) return null;
-  const member = await prisma.rmhCharacterPartyMember.findFirst({
+  const member = await db.rmhCharacterPartyMember.findFirst({
     where: { partyId, userId: memberUserId, sheetShared: true, party: { ownerId: gmId } },
     select: { characterId: true },
   });
@@ -131,7 +131,7 @@ export async function readPartySheet(partyId: string, gmId: string, memberUserId
 /* -------------------------------------------------------------------------- */
 
 export async function listParties(userId: string): Promise<PartyListItem[]> {
-  const rows = await prisma.rmhCharacterParty.findMany({
+  const rows = await db.rmhCharacterParty.findMany({
     where: { OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
     orderBy: { updatedAt: 'desc' },
     take: PARTY_MAX_RUN + PARTY_MAX_PLAYING,
@@ -196,7 +196,7 @@ const clampIndex = (i: number, length: number) => (length === 0 ? 0 : Math.min(M
 
 /** One party for one of its members (the game master or a player); `null` for anyone else. */
 export async function getParty(partyId: string, userId: string): Promise<PartyDetail | null> {
-  const p = await prisma.rmhCharacterParty.findFirst({
+  const p = await db.rmhCharacterParty.findFirst({
     where: { id: partyId, OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
     select: {
       id: true,
@@ -259,7 +259,7 @@ export async function getParty(partyId: string, userId: string): Promise<PartyDe
 
 /** What an invite link shows before the player confirms. `null` for a code that matches nothing. */
 export async function previewJoin(code: string): Promise<PartyJoinPreview | null> {
-  const p = await prisma.rmhCharacterParty.findUnique({
+  const p = await db.rmhCharacterParty.findUnique({
     where: { inviteCode: code },
     select: { name: true, system: true, owner: { select: userChipSelect }, _count: { select: { members: true } } },
   });
@@ -281,7 +281,7 @@ export async function createParty(
   userId: string,
   input: { name: string; system: GameSystem },
 ): Promise<{ ok: true; id: string } | Refused> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `character-party-owner:${userId}`);
     const run = await tx.rmhCharacterParty.count({ where: { ownerId: userId } });
     if (run >= PARTY_MAX_RUN) return refuse('PARTY_LIMIT');
@@ -294,20 +294,20 @@ export async function createParty(
 }
 
 export async function renameParty(partyId: string, ownerId: string, name: string): Promise<boolean> {
-  const r = await prisma.rmhCharacterParty.updateMany({ where: { id: partyId, ownerId }, data: { name } });
+  const r = await db.rmhCharacterParty.updateMany({ where: { id: partyId, ownerId }, data: { name } });
   return r.count > 0;
 }
 
 /** Delete a party the caller runs. The players' characters are untouched. */
 export async function deleteParty(partyId: string, ownerId: string): Promise<boolean> {
-  const r = await prisma.rmhCharacterParty.deleteMany({ where: { id: partyId, ownerId } });
+  const r = await db.rmhCharacterParty.deleteMany({ where: { id: partyId, ownerId } });
   return r.count > 0;
 }
 
 /** A new invite code; the old one stops working at once. `null` when the caller does not run the party. */
 export async function rotateCode(partyId: string, ownerId: string): Promise<string | null> {
   const inviteCode = newInviteCode();
-  const r = await prisma.rmhCharacterParty.updateMany({ where: { id: partyId, ownerId }, data: { inviteCode } });
+  const r = await db.rmhCharacterParty.updateMany({ where: { id: partyId, ownerId }, data: { inviteCode } });
   return r.count > 0 ? inviteCode : null;
 }
 
@@ -321,10 +321,10 @@ export async function joinParty(
   userId: string,
   input: { code: string; characterId: string; sheetShared: boolean },
 ): Promise<{ ok: true; id: string } | Refused> {
-  const found = await prisma.rmhCharacterParty.findUnique({ where: { inviteCode: input.code }, select: { id: true } });
+  const found = await db.rmhCharacterParty.findUnique({ where: { inviteCode: input.code }, select: { id: true } });
   if (!found) return refuse('NOT_FOUND');
   const partyId = found.id;
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `character-party:${partyId}`);
     await lockKey(tx, `character-party-owner:${userId}`);
     // Re-read under the lock: the code may have been changed while this request waited.
@@ -375,13 +375,13 @@ export async function joinParty(
 
 /** Leave a party (the game master leaves only the character they brought). `false` when not a member. */
 export async function leaveParty(partyId: string, userId: string): Promise<boolean> {
-  const r = await prisma.rmhCharacterPartyMember.deleteMany({ where: { partyId, userId } });
+  const r = await db.rmhCharacterPartyMember.deleteMany({ where: { partyId, userId } });
   return r.count > 0;
 }
 
 /** The game master removes a player (their own entry is removed with `leaveParty`). `false` when it matched nothing. */
 export async function removeMember(partyId: string, ownerId: string, memberUserId: string): Promise<boolean> {
-  const r = await prisma.rmhCharacterPartyMember.deleteMany({
+  const r = await db.rmhCharacterPartyMember.deleteMany({
     where: { partyId, userId: memberUserId, party: { ownerId } },
   });
   return r.count > 0;
@@ -393,29 +393,29 @@ export async function swapCharacter(
   userId: string,
   characterId: string,
 ): Promise<{ ok: true } | Refused> {
-  const mine = await prisma.rmhCharacterPartyMember.findFirst({
+  const mine = await db.rmhCharacterPartyMember.findFirst({
     where: { partyId, userId },
     select: { party: { select: { system: true, ownerId: true } } },
   });
   if (!mine || !(await partyAccess(userId, mine.party))) return refuse('NOT_FOUND');
-  const character = await prisma.rmhCharacter.findFirst({
+  const character = await db.rmhCharacter.findFirst({
     where: { id: characterId, userId },
     select: { system: true },
   });
   if (!character) return refuse('NOT_FOUND');
   if (character.system !== mine.party.system) return refuse('PARTY_SYSTEM_MISMATCH');
-  const r = await prisma.rmhCharacterPartyMember.updateMany({ where: { partyId, userId }, data: { characterId } });
+  const r = await db.rmhCharacterPartyMember.updateMany({ where: { partyId, userId }, data: { characterId } });
   return r.count > 0 ? { ok: true } : refuse('NOT_FOUND');
 }
 
 /** A player's own choice. `false` when they are not in the party. */
 export async function setSheetShared(partyId: string, userId: string, sheetShared: boolean): Promise<boolean> {
-  const party = await prisma.rmhCharacterParty.findFirst({
+  const party = await db.rmhCharacterParty.findFirst({
     where: { id: partyId, OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
     select: { ownerId: true },
   });
   if (!party || !(await partyAccess(userId, party))) return false;
-  const r = await prisma.rmhCharacterPartyMember.updateMany({ where: { partyId, userId }, data: { sheetShared } });
+  const r = await db.rmhCharacterPartyMember.updateMany({ where: { partyId, userId }, data: { sheetShared } });
   return r.count > 0;
 }
 
@@ -428,7 +428,7 @@ export async function writeOrder(
   ownerId: string,
   body: WriteOrder,
 ): Promise<{ ok: true; result: PartyOrderResult } | Refused> {
-  const p = await prisma.rmhCharacterParty.findFirst({
+  const p = await db.rmhCharacterParty.findFirst({
     where: { id: partyId, ownerId },
     select: {
       initiative: true,
@@ -459,7 +459,7 @@ export async function writeOrder(
       ? { id: l.id, kind: 'member', userId: l.userId, value: l.value }
       : { id: l.id, kind: 'extra', name: l.name, value: l.value },
   );
-  const r = await prisma.rmhCharacterParty.updateMany({
+  const r = await db.rmhCharacterParty.updateMany({
     where: { id: partyId, ownerId, orderVersion: body.version },
     data: { initiative: stored, turnIndex, orderVersion: { increment: 1 } },
   });
@@ -474,12 +474,12 @@ export async function writeOrder(
 /** The member's own data for the account export: parties they run (extras' names included) and their memberships. */
 export async function exportCharacterParties(userId: string) {
   const [run, memberships] = await Promise.all([
-    prisma.rmhCharacterParty.findMany({
+    db.rmhCharacterParty.findMany({
       where: { ownerId: userId },
       orderBy: { createdAt: 'asc' },
       select: { name: true, system: true, createdAt: true, initiative: true },
     }),
-    prisma.rmhCharacterPartyMember.findMany({
+    db.rmhCharacterPartyMember.findMany({
       where: { userId },
       orderBy: { joinedAt: 'asc' },
       select: { characterId: true, joinedAt: true, party: { select: { name: true } } },
@@ -506,8 +506,8 @@ export async function exportCharacterParties(userId: string) {
 /** Erasure operations for `anonymizeAccount`: the parties the member runs (members first) and their memberships. */
 export function characterPartyErasureOps(userId: string) {
   return [
-    prisma.rmhCharacterPartyMember.deleteMany({ where: { party: { ownerId: userId } } }),
-    prisma.rmhCharacterParty.deleteMany({ where: { ownerId: userId } }),
-    prisma.rmhCharacterPartyMember.deleteMany({ where: { userId } }),
+    db.rmhCharacterPartyMember.deleteMany({ where: { party: { ownerId: userId } } }),
+    db.rmhCharacterParty.deleteMany({ where: { ownerId: userId } }),
+    db.rmhCharacterPartyMember.deleteMany({ where: { userId } }),
   ];
 }

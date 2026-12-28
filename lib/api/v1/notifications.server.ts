@@ -5,8 +5,8 @@
  * own number) and marking read is the inbox's `setRead` / `markAllRead`, so the badge counter and the live count stay
  * right. Every query carries the key owner's `userId`.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { getUnreadNotificationCount } from '@/lib/notifications.server';
 import { markAllRead, setRead } from '@/lib/notifications/inbox.server';
 import { apiAuthorSelect, serializeAuthor } from '@/lib/api/serializers.server';
@@ -32,14 +32,14 @@ const SELECT = {
   read: true,
   createdAt: true,
   actor: { select: apiAuthorSelect },
-} satisfies Prisma.NotificationSelect;
+} satisfies Db.Select<'notification'>;
 
 /**
  * A keyed notice's params are a JSON object of strings and numbers (the template's slots, which the member's own inbox
  * renders); a stored value that is not an object reads as `{}`, and an entry that is not a string or a finite number
  * is dropped, so the answer always has its documented type.
  */
-function paramsOf(value: Prisma.JsonValue | null): Record<string, string | number> {
+function paramsOf(value: Db.JsonValue | null): Record<string, string | number> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return {};
   const out: Record<string, string | number> = {};
   for (const [name, v] of Object.entries(value)) {
@@ -52,12 +52,12 @@ function paramsOf(value: Prisma.JsonValue | null): Record<string, string | numbe
 export async function listNotificationsForKey(userId: string, q: ListQuery) {
   const cursor = q.cursor ? decodeNotificationCursor(q.cursor) : null;
   if (q.cursor && !cursor) return 'invalid_cursor' as const;
-  const after: Prisma.NotificationWhereInput = !cursor
+  const after: Db.Where<'notification'> = !cursor
     ? {}
     : cursor.id === null
       ? { createdAt: { lt: cursor.createdAt } }
       : { OR: [{ createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: cursor.id } }] };
-  const rows = await prisma.notification.findMany({
+  const rows = await db.notification.findMany({
     where: { userId, ...(q.unread === 'true' ? { read: false } : {}), ...after },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: q.limit,

@@ -1,6 +1,6 @@
 /**
  * Your tournaments (sprint 15, 14): entered, hosted and both; a cancelled entry left out; place and prize; paging
- * without a repeat; the export; and that nothing in the module writes. The Prisma fake answers the queries the module
+ * without a repeat; the export; and that nothing in the module writes. The database fake answers the queries the module
  * writes (and checks each against the schema through `shapeChecked`).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,10 +51,10 @@ const older = (w: Where | undefined, t: T): boolean => {
 const byNewest = (a: T, b: T) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1);
 const row = (t: T) => ({ ...t, _count: { entrants: t.players } });
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       tournamentEntrant: {
         findMany: async (args: { where: Where; take: number }) => {
           h.calls.push('tournamentEntrant.findMany');

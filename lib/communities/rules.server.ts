@@ -3,8 +3,8 @@
  * report that lands in the community's own mod queue, and the rule a removal cites.
  */
 import { hashScoped } from '@/lib/hash-ip.server';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { canViewPost } from '@/lib/feed/audience.server';
 import { RULES_MAX, addReporter, reportDedupeKey, type CommunityRuleDTO } from '@/lib/communities/rules';
@@ -34,7 +34,7 @@ const toDTO = (r: RuleRow): CommunityRuleDTO => ({
 
 /** A community's rules in display order (one small query; also rides `/extras`). */
 export async function listRules(communityId: string): Promise<CommunityRuleDTO[]> {
-  const rows = await prisma.communityRule.findMany({
+  const rows = await db.communityRule.findMany({
     where: {
       communityId,
     },
@@ -58,7 +58,7 @@ export async function listRules(communityId: string): Promise<CommunityRuleDTO[]
 }
 
 export async function getRequireAgreement(communityId: string): Promise<boolean> {
-  const row = await prisma.community.findUnique({
+  const row = await db.community.findUnique({
     where: {
       id: communityId,
     },
@@ -73,7 +73,7 @@ export async function getRequireAgreement(communityId: string): Promise<boolean>
 export async function agreementRequired(communityId: string): Promise<boolean> {
   const [required, count] = await Promise.all([
     getRequireAgreement(communityId),
-    prisma.communityRule.count({
+    db.communityRule.count({
       where: {
         communityId,
       },
@@ -104,7 +104,7 @@ export async function saveRules(
   const ids = inputs.map((r) => r.id).filter((id): id is string => !!id);
   if (new Set(ids).size !== ids.length) throw new RulesError('A rule appears twice', 400);
 
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const existing = await tx.communityRule.findMany({
       where: {
         communityId,
@@ -168,7 +168,7 @@ export async function saveRules(
 
 /** One rule of this community, or `null`. */
 export async function getRule(communityId: string, ruleId: string): Promise<CommunityRuleDTO | null> {
-  const row = await prisma.communityRule.findFirst({
+  const row = await db.communityRule.findFirst({
     where: {
       id: ruleId,
       communityId,
@@ -236,7 +236,7 @@ export async function reportPostToMods(args: {
   const rule = await getRule(communityId, ruleId);
   if (!rule) throw new RulesError('Rule not found', 404);
 
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: {
       id: postId,
     },
@@ -254,7 +254,7 @@ export async function reportPostToMods(args: {
   }
 
   const key = hashReporterKey(communityId, userId, postId, ruleId);
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`community-report:${postId}:${ruleId}`}))`;
     const open = await tx.communityModItem.findFirst({
       where: {
@@ -290,7 +290,7 @@ export async function reportPostToMods(args: {
           action: 'report',
           ruleName: rule.title.slice(0, 60),
           snapshot: post.content.slice(0, 300),
-          payload: payload as unknown as Prisma.InputJsonValue,
+          payload: payload as unknown as Db.InputJsonValue,
         },
       });
       return {
@@ -318,7 +318,7 @@ export async function reportPostToMods(args: {
         id: open.id,
       },
       data: {
-        payload: next as unknown as Prisma.InputJsonValue,
+        payload: next as unknown as Db.InputJsonValue,
       },
     });
     return {
@@ -350,7 +350,7 @@ export function citedRule(payload: unknown):
 
 /** Keep the cited rule's text on the item, so deleting the rule later changes nothing. */
 export async function recordCitation(itemId: string, rule: CommunityRuleDTO): Promise<void> {
-  const item = await prisma.communityModItem.findUnique({
+  const item = await db.communityModItem.findUnique({
     where: {
       id: itemId,
     },
@@ -366,12 +366,12 @@ export async function recordCitation(itemId: string, rule: CommunityRuleDTO): Pr
       title: rule.title,
     },
   };
-  await prisma.communityModItem.update({
+  await db.communityModItem.update({
     where: {
       id: itemId,
     },
     data: {
-      payload: next as unknown as Prisma.InputJsonValue,
+      payload: next as unknown as Db.InputJsonValue,
     },
   });
 }

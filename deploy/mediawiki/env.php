@@ -33,7 +33,7 @@ function rmhWikiEnv( string $name, ?string $default = null ): string {
 
 /**
  * The site's database, as connection settings. DATABASE_DIRECT_URL comes first,
- * as for `prisma migrate`: once PgBouncer pools DATABASE_URL in transaction mode,
+ * as for the migrations: once PgBouncer pools DATABASE_URL in transaction mode,
  * MediaWiki (which relies on session state such as its search_path) must not go
  * through it.
  *

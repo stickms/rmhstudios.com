@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/altair/engine/altair.contract';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { notHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { isCoopBoardKind } from '@features/altair/engine/coop-record';
@@ -50,7 +50,7 @@ export const route = apiRoute('/api/altair/leaderboard', {
         }
 
         const hidden = await leaderboardHiddenUserIds();
-        const leaderboard = await prisma.altairPlayer.findMany({
+        const leaderboard = await db.altairPlayer.findMany({
           where: notHiddenWhere(hidden),
           take: 10,
           orderBy: orderBy,

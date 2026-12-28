@@ -13,8 +13,8 @@ const db = vi.hoisted(() => ({
 }));
 const onSessionCreated = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     securityEvent: { create: db.create, findMany: db.findMany, deleteMany: db.deleteMany },
     session: { findFirst: db.sessionFindFirst },
   },

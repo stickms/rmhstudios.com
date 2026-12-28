@@ -4,8 +4,8 @@ import { createFakeDb, opRow } from './fake-bulk-db';
 /** The two kinds that remove likes and reposts: predicates, preview = run, counters and notifications. */
 
 const fake = vi.hoisted(() => ({ current: null as unknown }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, key) => (fake.current as Record<string | symbol, unknown>)[key] }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, key) => (fake.current as Record<string | symbol, unknown>)[key] }),
 }));
 vi.mock('@/lib/trash/trash.server', () => ({
   softDeletePostAsAuthor: vi.fn(),

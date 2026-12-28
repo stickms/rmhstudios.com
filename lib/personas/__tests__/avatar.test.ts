@@ -28,8 +28,8 @@ const { optimizeMock } = vi.hoisted(() => ({ optimizeMock: vi.fn() }));
 vi.mock('@/lib/image-optimize', () => ({ optimizeImage: optimizeMock }));
 
 const { updateManyMock } = vi.hoisted(() => ({ updateManyMock: vi.fn() }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { aiPersona: { updateMany: updateManyMock } },
+vi.mock('@/lib/db.server', () => ({
+  db: { aiPersona: { updateMany: updateManyMock } },
 }));
 
 import { isPersonaAvatarConfigured, generatePersonaAvatar } from '@/lib/personas/avatar.server';

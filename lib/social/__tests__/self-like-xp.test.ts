@@ -27,8 +27,8 @@ vi.mock('@/lib/social/follow-events.server', () => ({
   invalidateAudience: () => undefined,
   recordFollowEvent: () => Promise.resolve(),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findUnique: async () => ({
         userId: h.postAuthor,

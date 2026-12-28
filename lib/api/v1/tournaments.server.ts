@@ -11,9 +11,9 @@
  * function, which refuses with `confirm_on_site` under its own match lock, before the claim is consumed. A claim that would dispute is refused: disputes
  * stay on the site.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect } from '@/lib/user-display';
 import { checkIn } from '@/lib/tournaments/checkin.server';
 import { claimResult, confirmResult, withdrawClaim } from '@/lib/tournaments/match-results.server';
@@ -96,7 +96,7 @@ export async function listTournamentsForKey(
 ): Promise<Page<ApiTournament> | 'invalid_cursor'> {
   const c = q.cursor ? decodeTimeCursor(q.cursor) : null;
   if (q.cursor && !c) return 'invalid_cursor';
-  const where: Prisma.TournamentWhereInput = {
+  const where: Db.Where<'tournament'> = {
     visibility: 'public',
     status: q.status ?? {
       not: 'CANCELLED',
@@ -108,7 +108,7 @@ export async function listTournamentsForKey(
       : {}),
     ...(c ? beforeCursor(c) : {}),
   };
-  const rows = await prisma.tournament.findMany({
+  const rows = await db.tournament.findMany({
     where,
     include: tournamentInclude,
     orderBy: [
@@ -137,7 +137,7 @@ export async function listTournamentsForKey(
 
 /** One tournament by id: exactly what the site page shows (an unlisted one is reachable by id). */
 export async function getTournamentForKey(id: string, userId: string): Promise<ApiTournamentDetail | null> {
-  const t = await prisma.tournament.findUnique({
+  const t = await db.tournament.findUnique({
     where: {
       id,
     },
@@ -172,7 +172,7 @@ export async function listMatchesForKey(
 ): Promise<Page<ApiMatch> | 'invalid_cursor' | null> {
   const c = q.cursor ? decodeSlotCursor(q.cursor) : null;
   if (q.cursor && !c) return 'invalid_cursor';
-  const t = await prisma.tournament.findUnique({
+  const t = await db.tournament.findUnique({
     where: {
       id,
     },
@@ -182,7 +182,7 @@ export async function listMatchesForKey(
     },
   });
   if (!t) return null;
-  const rows = await prisma.tournamentMatch.findMany({
+  const rows = await db.tournamentMatch.findMany({
     where: {
       tournamentId: t.id,
       ...(c
@@ -239,7 +239,7 @@ export async function listMyTournamentsForKey(
 ): Promise<Page<ApiMyTournament> | 'invalid_cursor'> {
   const c = q.cursor ? decodeTimeCursor(q.cursor) : null;
   if (q.cursor && !c) return 'invalid_cursor';
-  const entries = await prisma.tournamentEntrant.findMany({
+  const entries = await db.tournamentEntrant.findMany({
     where: {
       userId,
       ...(q.status
@@ -287,7 +287,7 @@ export async function listMyTournamentsForKey(
   const entrantIds = page.map((e) => e.id);
   // One query for every open match of these entries, both sides joined.
   const open = entrantIds.length
-    ? await prisma.tournamentMatch.findMany({
+    ? await db.tournamentMatch.findMany({
         where: {
           state: {
             in: ['READY', 'LIVE'],
@@ -423,7 +423,7 @@ interface GuardMatch {
 }
 
 async function loadGuardMatch(tournamentId: string, matchId: string): Promise<GuardMatch | null> {
-  const m = await prisma.tournamentMatch.findUnique({
+  const m = await db.tournamentMatch.findUnique({
     where: {
       id: matchId,
     },

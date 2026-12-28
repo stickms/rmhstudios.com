@@ -21,8 +21,8 @@ const state = vi.hoisted(() => ({
   blockLookupFails: false,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('@/lib/social/follow-graph.server', () => ({
   getFollowingIds: vi.fn(async () => state.following),
@@ -37,10 +37,10 @@ vi.mock('@/lib/moderation.server', () => ({
 
 import { viewerVisiblePostWhere } from '../audience.server';
 
-// `circleOwnerIds` lives in the module under test and reads Prisma; give it the
+// `circleOwnerIds` lives in the module under test and reads the database; give it the
 // one table it touches.
-import { prisma } from '@/lib/prisma.server';
-(prisma as unknown as Record<string, unknown>).closeFriend = {
+import { db } from '@/lib/db.server';
+(db as unknown as Record<string, unknown>).closeFriend = {
   findMany: vi.fn(async () =>
     state.circles.map((ownerId) => ({
       ownerId,

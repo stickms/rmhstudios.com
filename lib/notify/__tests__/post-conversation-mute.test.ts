@@ -39,8 +39,8 @@ const posts = vi.hoisted(
 
 const key = (userId: string, scopeKey: string) => `${userId}|${scopeKey}`;
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     notificationPreference: {
       findUnique: vi.fn(async () => null),
     },
@@ -217,7 +217,7 @@ vi.mock('@/lib/moderation.server', () => ({
 
 const { createNotification } = await import('@/lib/notifications.server');
 const { notifyMentions } = await import('@/lib/feed/notify-mentions.server');
-const { prisma } = await import('@/lib/prisma.server');
+const { db } = await import('@/lib/db.server');
 const { postConversationKey, setConversationMute, clearConversationMute, getConversationMute } =
   await import('@/lib/feed/conversation-controls.server');
 const { feedEventBus } = await import('@/lib/feed-sse');
@@ -457,7 +457,7 @@ describe('setting the choice', () => {
   it('refuses a post the member cannot read, and writes nothing', async () => {
     expect(await setConversationMute('alice', 'private', '24h')).toBeNull();
     expect(await getConversationMute('alice', 'private')).toBeNull();
-    expect(prisma.conversationPref.upsert).not.toHaveBeenCalled();
+    expect(db.conversationPref.upsert).not.toHaveBeenCalled();
     expect(prefs.rows.size).toBe(0);
   });
 

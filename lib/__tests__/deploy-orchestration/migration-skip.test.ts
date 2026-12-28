@@ -10,16 +10,16 @@ afterEach(cleanup);
 describe('production deploy orchestration', () => {
   describe('skipping the migration check when no migration changed', () => {
     const reached = 'db-budget: max_connections=200 (usable 197), fleet peak at configured pools=150';
-    const ran = (docker: string) => docker.includes('migrate deploy');
+    const ran = (docker: string) => docker.includes('scripts/db/migrate.mjs');
 
-    it('skips migrate deploy when prisma/migrations is unchanged and the pool sizing reached the DB', () => {
+    it('skips the migration when drizzle/ is unchanged and the pool sizing reached the DB', () => {
       const { result, docker, stateDir } = fixture({ MOCK_MIGRATIONS_DIFF: '0', MOCK_DB_BUDGET: reached });
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain(
-        'Skipping prisma migrate deploy: nothing under prisma/migrations changed since the last successful release',
+        'Skipping the migration check: nothing under drizzle/ changed since the last successful release',
       );
       expect(ran(docker)).toBe(false);
-      expect(docker).not.toContain('migrate deploy');
+      expect(docker).not.toContain('scripts/db/migrate.mjs');
       expect(readState(stateDir, 'live')?.sha).toBe(shaB);
     }, 25_000);
 
@@ -27,8 +27,8 @@ describe('production deploy orchestration', () => {
       const { result, docker } = fixture({ MOCK_MIGRATIONS_DIFF: '0' });
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain('did not reach the database; running the full migration check after all');
-      expect(docker.indexOf('db-connection-budget')).toBeLessThan(docker.indexOf('migrate deploy'));
-      expect(docker.indexOf('migrate deploy')).toBeLessThan(docker.indexOf(' up -d '));
+      expect(docker.indexOf('db-connection-budget')).toBeLessThan(docker.indexOf('scripts/db/migrate.mjs'));
+      expect(docker.indexOf('scripts/db/migrate.mjs')).toBeLessThan(docker.indexOf(' up -d '));
     }, 25_000);
 
     it('fails the release, unchanged, when that late check finds the migration state broken', () => {

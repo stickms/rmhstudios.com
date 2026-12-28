@@ -32,7 +32,7 @@
  *   impostor   the statements picked, per guess
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dailyPuzzleReplaySchema } from '@/lib/daily-puzzles/replay-schema';
 import { checkAlibiGuess, computeAlibiScore } from '@/lib/daily-puzzles/alibi';
 import { checkOutcastGuess, computeOutcastScore } from '@/lib/daily-puzzles/outcast';
@@ -64,7 +64,7 @@ export async function verifyDailyPuzzle(data: unknown): Promise<{ score: number 
   if (!parsed.success) return null;
   const { mode, dateKey, inputs, timeSeconds } = parsed.data;
 
-  const row = await prisma.dailyPuzzle.findUnique({
+  const row = await db.dailyPuzzle.findUnique({
     where: { gameMode_dateKey: { gameMode: mode, dateKey } },
     select: { data: true },
   });

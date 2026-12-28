@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { addDays } from '../engine/stats/days';
 import { buildWaitCurves, loadObservationRows, runWaitCurves, type TrackerObservationRow } from './run-wait-curves';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 
 const ASOF = '2026-11-23';
 const row = (i: number, over: Partial<TrackerObservationRow> = {}): TrackerObservationRow => ({
@@ -87,18 +87,18 @@ describe('the SQL', () => {
 
 describe('runWaitCurves', () => {
   const setup = (rows: () => TrackerObservationRow[]) => {
-    const f = createFakePrisma();
+    const f = createFakeDb();
     const lines: string[] = [];
     const log = {
       info: (l: string) => lines.push(l),
       warn: (l: string) => lines.push(l),
       error: (l: string) => lines.push(l),
     };
-    const db = { $queryRaw: vi.fn(async () => rows()) };
-    const run = () => runWaitCurves({ prisma: f.prisma, db: db as never, asOf: ASOF, log });
-    return { f, db, run, lines };
+    const sqlDb = { $queryRaw: vi.fn(async () => rows()) };
+    const run = () => runWaitCurves({ db: f.db, sqlDb: sqlDb as never, asOf: ASOF, log });
+    return { f, sqlDb, run, lines };
   };
-  const stored = (f: ReturnType<typeof createFakePrisma>) => f.tables.medWaitCurve as Record<string, unknown>[];
+  const stored = (f: ReturnType<typeof createFakeDb>) => f.tables.medWaitCurve as Record<string, unknown>[];
 
   it('stores only aggregates: the write has exactly the pinned key sets', async () => {
     const s = setup(() => members(26));
@@ -221,14 +221,14 @@ describe('runWaitCurves', () => {
 
   it('opens the interactive transaction with a 60 s timeout and a 10 s wait', async () => {
     const s = setup(() => members(21));
-    const spy = vi.spyOn(s.f.prisma, '$transaction');
+    const spy = vi.spyOn(s.f.db, '$transaction');
     await s.run();
     expect(spy.mock.calls[0]?.[1]).toEqual({ timeout: 60000, maxWait: 10000 });
   });
 
   it('a failing query is reported with a fixed message: no member or date reaches the log or the error', async () => {
     const s = setup(() => []);
-    s.db.$queryRaw.mockRejectedValue(new Error('bind failed for member-secret-3 on 2026-09-01'));
+    s.sqlDb.$queryRaw.mockRejectedValue(new Error('bind failed for member-secret-3 on 2026-09-01'));
     await expect(s.run()).rejects.toThrow('wait-curve query failed');
     await s.run().catch((e: Error) => expect(e.message).not.toContain('member-secret'));
   });

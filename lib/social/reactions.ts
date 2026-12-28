@@ -1,5 +1,5 @@
 // Pure reaction helpers shared by server payload mapping and client
-// optimistic updates. No prisma imports — keep this file client-safe.
+// optimistic updates. No db imports — keep this file client-safe.
 
 export interface ReactionSummary {
   emoji: string;

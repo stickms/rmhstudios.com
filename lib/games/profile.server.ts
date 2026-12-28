@@ -4,7 +4,7 @@
  * other read of it. (A group's page is the community's own, `/c/$slug`.)
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
 import { getProfile } from '@/lib/profile.server';
@@ -74,16 +74,16 @@ export async function getSteamProfile(
   const titles = titleIndex();
 
   const [owner, achievementRows, memberships, follows, reviewCount, badgeRows, showcase, lookRow] = await Promise.all([
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: ownerId },
       select: { playtimePrivacy: true, profile: { select: { xp: true } } },
     }),
-    prisma.userAchievement.findMany({
+    db.userAchievement.findMany({
       where: { userId: ownerId, unlockedAt: { not: null } },
       orderBy: { unlockedAt: 'desc' },
       select: { achievementId: true, unlockedAt: true },
     }),
-    prisma.communityMember.findMany({
+    db.communityMember.findMany({
       where: { userId: ownerId, community: { isPrivate: false } },
       orderBy: { joinedAt: 'desc' },
       take: 6,
@@ -91,7 +91,7 @@ export async function getSteamProfile(
     }),
     // "Friends" is the owner's following list, so it answers to the same privacy setting as the list itself.
     profile.canSeeFollowLists
-      ? prisma.follow.findMany({
+      ? db.follow.findMany({
           where: { followerId: ownerId },
           orderBy: { createdAt: 'desc' },
           take: 9,
@@ -99,8 +99,8 @@ export async function getSteamProfile(
         })
       : Promise.resolve([]),
     // A review a moderator removed is not counted (s14-08).
-    prisma.gameReview.count({ where: { userId: ownerId, moderatedAt: null } }),
-    prisma.gameBadge.findMany({
+    db.gameReview.count({ where: { userId: ownerId, moderatedAt: null } }),
+    db.gameBadge.findMany({
       where: { userId: ownerId },
       orderBy: { craftedAt: 'desc' },
       take: 200,
@@ -125,12 +125,12 @@ export async function getSteamProfile(
   let games: SteamProfile['games'] = null;
   if (showGames) {
     const [rows, recent] = await Promise.all([
-      prisma.gamePlaytime.findMany({
+      db.gamePlaytime.findMany({
         where: { userId: ownerId },
         orderBy: { lastPlayedAt: 'desc' },
         select: { gameId: true, totalSeconds: true, lastPlayedAt: true },
       }),
-      prisma.gamePlaytimeDay.groupBy({
+      db.gamePlaytimeDay.groupBy({
         by: ['gameId'],
         where: { userId: ownerId, day: { gte: since } },
         _sum: { seconds: true },

@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newFakeDb, type FakeDb } from './fake-study-db';
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   decks: [] as unknown[],
   cards: [] as unknown[],
   reviews: [] as unknown[],
@@ -24,17 +24,18 @@ vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({ options: config }),
 }));
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => [] as string[] }));
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const prisma = makeStudyPrisma(db);
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const db = makeStudyDb(tx);
   return {
-    prisma: {
-      ...prisma,
+    db: {
+      ...db,
       $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
-        raw.push({ sql: strings.join('?'), values });
+        const { renderSql } = await import('@/lib/db/render-sql');
+        raw.push(renderSql(strings, ...values));
         return [] as unknown[];
       }),
-      flashcardReview: { ...prisma.flashcardReview, count: vi.fn(async () => 0) },
+      flashcardReview: { ...db.flashcardReview, count: vi.fn(async () => 0) },
       flashcardReviewLog: { findFirst: vi.fn(async () => null) },
     },
   };
@@ -44,29 +45,20 @@ const { studiedDeckWhere, readableDeckWhere, deckRole } = await import('@/lib/st
 const { dueByDeck } = await import('@/lib/study/queue.server');
 const { getStudyStats } = await import('@/lib/study/stats.server');
 const { listDecks } = await import('@/lib/study.server');
-const { prisma } = await import('@/lib/prisma.server');
+const { db } = await import('@/lib/db.server');
 
 const DAY = 86_400_000;
 
-/** Every part of a tagged-template query, nested fragments included, as one string. */
-const flat = (r: { sql: string; values: unknown[] }) =>
-  r.sql +
-  r.values
-    .map((v) =>
-      typeof v === 'object' && v !== null && 'strings' in v ? (v as { strings: string[] }).strings.join('?') : '',
-    )
-    .join('');
-
 beforeEach(() => {
-  Object.assign(db, newFakeDb());
+  Object.assign(tx, newFakeDb());
   raw.length = 0;
-  db.users = [
+  tx.users = [
     { id: 'owner', name: 'Owner', handle: 'owner' },
     { id: 'ed', name: 'Ed', handle: 'ed' },
   ];
-  db.blocks = [];
-  db.decks = [{ id: 'd1', userId: 'owner', title: 'Spanish', description: null, isPublic: false, cardCount: 0 }];
-  db.editors = [
+  tx.blocks = [];
+  tx.decks = [{ id: 'd1', userId: 'owner', title: 'Spanish', description: null, isPublic: false, cardCount: 0 }];
+  tx.editors = [
     {
       deckId: 'd1',
       userId: 'ed',
@@ -79,9 +71,9 @@ beforeEach(() => {
 });
 
 const ban = (id: string, until: Date | null) => {
-  (db.users as { id: string; bannedUntil?: Date | null }[]).find((u) => u.id === id)!.bannedUntil = until;
+  (tx.users as { id: string; bannedUntil?: Date | null }[]).find((u) => u.id === id)!.bannedUntil = until;
 };
-const count = (where: object) => prisma.flashcardDeck.count({ where: { id: 'd1', ...where } });
+const count = (where: object) => db.flashcardDeck.count({ where: { id: 'd1', ...where } });
 
 describe('a banned editor and the deck filters', () => {
   it('keeps the deck for an editor who is not banned, or whose ban has ended', async () => {
@@ -106,7 +98,7 @@ describe('a banned editor and the deck filters', () => {
   });
 
   it('leaves a public deck readable to a banned editor as to anyone (the ban ends editing, not reading)', async () => {
-    (db.decks as { isPublic: boolean }[])[0]!.isPublic = true;
+    (tx.decks as { isPublic: boolean }[])[0]!.isPublic = true;
     ban('ed', new Date(Date.now() + DAY));
     expect(await count(readableDeckWhere('ed'))).toBe(1);
     expect(await count(studiedDeckWhere('ed'))).toBe(0);
@@ -123,7 +115,7 @@ describe('a banned editor and the readers built on them', () => {
   it('the due counts and the statistics carry the ban in their SQL, on the real tables and columns', async () => {
     await dueByDeck('ed', new Date());
     await getStudyStats('ed', { timeZone: 'UTC' });
-    const queries = raw.map(flat);
+    const queries = raw.map((r) => r.sql);
     const due = queries.find((q) => q.includes('MAX(CASE WHEN d."userId"'))!;
     const stats = queries.find((q) => q.includes('flashcard_deck d'))!;
     for (const q of [due, stats]) {

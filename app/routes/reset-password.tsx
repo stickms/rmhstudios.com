@@ -26,7 +26,7 @@ export const Route = createFileRoute('/reset-password')({
   }),
   head: () => ({
     meta: [
-      { title: 'Reset password | RMH Studios' },
+      { title: 'Reset password | RMH Studios' }, { name: 'description', content: 'Choose a new password for your RMH Studios account with the link from your email.' },
       { name: 'robots', content: 'noindex' },
       { name: 'referrer', content: 'no-referrer' },
     ],

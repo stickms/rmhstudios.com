@@ -23,7 +23,7 @@
  * entire value is that it is about something happening RIGHT NOW.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sendPushToUser } from '@/lib/push/send.server';
 import { SITE_URL } from '@/lib/seo';
 import { SUBJECT_DISCORD_ID, SUBJECT_FALLBACK_NAME } from './config';
@@ -69,7 +69,7 @@ export interface AlertSweepResult {
 
 /** Whether a signed-in user has the voice alert switched on. */
 export async function isAlertEnabled(userId: string): Promise<boolean> {
-  const row = await prisma.discordWatchAlert.findUnique({
+  const row = await db.discordWatchAlert.findUnique({
     where: {
       userId_discordId_kind: { userId, discordId: SUBJECT_DISCORD_ID, kind: VOICE },
     },
@@ -87,14 +87,14 @@ export async function setAlertEnabled(userId: string, enabled: boolean): Promise
     userId_discordId_kind: { userId, discordId: SUBJECT_DISCORD_ID, kind: VOICE },
   };
   if (enabled) {
-    await prisma.discordWatchAlert.upsert({
+    await db.discordWatchAlert.upsert({
       where,
       create: { userId, discordId: SUBJECT_DISCORD_ID, kind: VOICE },
       update: {},
     });
     return;
   }
-  await prisma.discordWatchAlert.deleteMany({
+  await db.discordWatchAlert.deleteMany({
     where: { userId, discordId: SUBJECT_DISCORD_ID, kind: VOICE },
   });
 }
@@ -106,7 +106,7 @@ export async function setAlertEnabled(userId: string, enabled: boolean): Promise
  * Returns a summary rather than logging it, so the caller decides how loud to be.
  */
 export async function runVoiceAlertSweep(now: Date = new Date()): Promise<AlertSweepResult> {
-  const sessions = await prisma.discordWatchVoiceSession.findMany({
+  const sessions = await db.discordWatchVoiceSession.findMany({
     where: {
       discordId: SUBJECT_DISCORD_ID,
       leftAt: null,
@@ -123,7 +123,7 @@ export async function runVoiceAlertSweep(now: Date = new Date()): Promise<AlertS
   // every sweep for the rest of the evening.
   const claimed: typeof sessions = [];
   for (const session of sessions) {
-    const claim = await prisma.discordWatchVoiceSession.updateMany({
+    const claim = await db.discordWatchVoiceSession.updateMany({
       where: { id: session.id, alertedAt: null },
       data: { alertedAt: now },
     });
@@ -131,7 +131,7 @@ export async function runVoiceAlertSweep(now: Date = new Date()): Promise<AlertS
   }
   if (claimed.length === 0) return { considered: sessions.length, notified: 0, skipped: 'claimed' };
 
-  const subscribers = await prisma.discordWatchAlert.findMany({
+  const subscribers = await db.discordWatchAlert.findMany({
     where: {
       discordId: SUBJECT_DISCORD_ID,
       kind: VOICE,
@@ -164,7 +164,7 @@ export async function runVoiceAlertSweep(now: Date = new Date()): Promise<AlertS
       });
     }),
   );
-  await prisma.discordWatchAlert.updateMany({
+  await db.discordWatchAlert.updateMany({
     where: { id: { in: subscribers.map((s) => s.id) } },
     data: { lastNotifiedAt: now },
   });

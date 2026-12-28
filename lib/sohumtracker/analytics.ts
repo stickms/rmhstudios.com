@@ -2,7 +2,7 @@
  * The derived readings of `/sohumtracker` — everything the page says that is not
  * a column in `discord_watch_day`.
  *
- * Client-safe and pure: no Prisma, no `node:*`, no clock of its own. Every
+ * Client-safe and pure: no database, no `node:*`, no clock of its own. Every
  * function takes the day list the page was already given and folds it, which is
  * what lets the punch card, the sleep estimate, the records and the projection
  * live beside the figures they are drawn from instead of costing four queries.

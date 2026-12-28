@@ -3,11 +3,12 @@
  *
  * One function, `canSeeFollowLists`, is the answer for the two site endpoints, the two developer-API endpoints, the
  * Steam-style profile's friends row and the "Followed by" suggestion lines; every list shown also drops accounts in
- * a blocked pair with the viewer. Prisma is a small in-memory fake.
+ * a blocked pair with the viewer. The client is a small in-memory fake.
  */
 import { readFileSync, existsSync, globSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
 import { FOLLOW_LIST_READ_PATHS } from '@/lib/social/follow-list-privacy';
 
@@ -63,8 +64,8 @@ vi.mock('@/lib/api/with-developer-api.server', () => ({
       error: (code, m, s) => Response.json({ error: { code, message: m } }, { status: s }),
     }),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: async ({ where }: { where: { id?: string; handle?: string } }) => {
         if (where.handle !== undefined) {
@@ -330,7 +331,7 @@ describe('every path that reveals who follows whom is gated', () => {
       'server/socket-server/handlers/party.ts',
     ]);
     const known = new Set<string>([...FOLLOW_LIST_READ_PATHS, ...OWN]);
-    const followEdge = /(follower|following): \{ select|FROM follow|JOIN follow|\.follow\.findMany|(prisma|tx)\.follow$/m;
+    const followEdge = /(follower|following): \{ select|FROM follow|JOIN follow|\.follow\.findMany|(db|tx)\.follow$/m;
     const files = globSync('{app,lib,features,server}/**/*.{ts,tsx}', { cwd: root }).filter(
       (file) => !/__tests__|\.test\./.test(file) && followEdge.test(src(file)),
     );
@@ -343,14 +344,13 @@ describe('every path that reveals who follows whom is gated', () => {
 
   it('the Steam-style profile shows friends only to a viewer who may see the list', () => {
     const text = src('lib/games/profile.server.ts');
-    expect(text).toMatch(/profile\.canSeeFollowLists\s*\?\s*prisma\.follow\.findMany/);
+    expect(text).toMatch(/profile\.canSeeFollowLists\s*\?\s*db\.follow\.findMany/);
     expect(text).toContain('filterBlocked');
   });
 });
 
 describe('"Followed by" suggestion lines', () => {
   const text = src('lib/explore.server.ts');
-  const schema = src('prisma/schema/profile.prisma');
 
   it('only name members whose following list the viewer could browse', () => {
     expect(text).toContain(`COALESCE(p."followListVisibility", 'everyone') = 'everyone'`);
@@ -364,9 +364,13 @@ describe('"Followed by" suggestion lines', () => {
 
   it('use the real table and column names', () => {
     expect(text).toContain('LEFT JOIN user_profile p ON p."userId" = u.id');
-    expect(schema).toMatch(
-      /model UserProfile \{[\s\S]*?followListVisibility\s+String\s+@default\("everyone"\) @db\.VarChar\(10\)[\s\S]*?@@map\("user_profile"\)/,
-    );
-    expect(src('prisma/schema/social.prisma')).toMatch(/model Follow \{[\s\S]*?@@map\("follow"\)/);
+    expect(tableOf('userProfile')).toBe('user_profile');
+    expect(columnOf('userProfile', 'followListVisibility')).toMatchObject({
+      column: 'followListVisibility',
+      type: 'varchar(10)',
+      nullable: false,
+      default: 'everyone',
+    });
+    expect(tableOf('follow')).toBe('follow');
   });
 });

@@ -7,8 +7,8 @@
  * (`memberIds`, from the socket session). Nothing a client posts names an account: the host's post carries a run id and
  * per-slot scores, and the accounts come from `memberIds`.
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -66,7 +66,7 @@ export interface FinishInput {
  * outlive the account. A guest's slot keeps the name they typed.
  */
 export async function finishCoopRun(userId: string, input: FinishInput, now: Date = new Date()): Promise<boolean> {
-  const run = await prisma.dreamRiftCoopRun.findFirst({
+  const run = await db.dreamRiftCoopRun.findFirst({
     where: { id: input.runId, hostUserId: userId, finishedAt: null, startedAt: { gte: finishCutoff(now) } },
     select: { memberIds: true, playerCount: true },
   });
@@ -82,7 +82,7 @@ export async function finishCoopRun(userId: string, input: FinishInput, now: Dat
     charId: p.charId,
     score: p.score,
   }));
-  const res = await prisma.dreamRiftCoopRun.updateMany({
+  const res = await db.dreamRiftCoopRun.updateMany({
     where: {
       id: input.runId,
       hostUserId: userId,
@@ -96,7 +96,7 @@ export async function finishCoopRun(userId: string, input: FinishInput, now: Dat
       timeSurvived: input.timeSurvived,
       stageReached: input.stageReached,
       cleared: input.cleared,
-      players: stored satisfies Prisma.InputJsonValue,
+      players: stored satisfies Db.InputJsonValue,
     },
   });
   return res.count === 1;
@@ -107,7 +107,7 @@ export async function finishCoopRun(userId: string, input: FinishInput, now: Dat
 interface RunRow {
   startedAt: Date | null;
   memberIds: string[];
-  players: Prisma.JsonValue;
+  players: Db.JsonValue;
 }
 
 /** Every account a set of runs names, looked up once. Guests and the sentinel are never queried. */
@@ -121,7 +121,7 @@ async function lookupUsers(runs: readonly RunRow[]): Promise<Map<string, CoopUse
   }
   const users = new Map<string, CoopUserLookup>();
   if (ids.size === 0) return users;
-  const rows = await prisma.user.findMany({
+  const rows = await db.user.findMany({
     where: { id: { in: [...ids] } },
     select: { ...userChipSelect, bannedUntil: true, banReason: true },
   });
@@ -148,7 +148,7 @@ function viewsFor(
  */
 export async function listCoopBoard(difficulty: CoopDifficulty, metric: CoopMetric): Promise<CoopBoardEntry[]> {
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prisma.dreamRiftCoopRun.findMany({
+  const rows = await db.dreamRiftCoopRun.findMany({
     where: { difficulty, OR: [{ finishedAt: { not: null } }, { startedAt: null }] },
     take: COOP_BOARD_SIZE,
     orderBy: [{ [METRIC_FIELD[metric]]: 'desc' }, { createdAt: 'desc' }],
@@ -191,8 +191,8 @@ export async function listMyCoopRuns(userId: string, token?: string): Promise<My
     memberIds: { has: userId },
     finishedAt: { not: null },
     ...(cursor ? { OR: [{ finishedAt: { lt: cursor.at } }, { finishedAt: cursor.at, id: { lt: cursor.id } }] } : {}),
-  } satisfies Prisma.DreamRiftCoopRunWhereInput;
-  const rows = await prisma.dreamRiftCoopRun.findMany({
+  } satisfies Db.Where<'dreamRiftCoopRun'>;
+  const rows = await db.dreamRiftCoopRun.findMany({
     where,
     orderBy: [{ finishedAt: 'desc' }, { id: 'desc' }],
     take: COOP_MINE_PAGE_SIZE + 1,
@@ -261,7 +261,7 @@ export interface DreamRiftCoopExport {
 
 /** The member's co-op runs for the data export. The other players are a count only: their ids and names are theirs. */
 export async function exportDreamRiftCoop(userId: string): Promise<DreamRiftCoopExport> {
-  const rows = await prisma.dreamRiftCoopRun.findMany({
+  const rows = await db.dreamRiftCoopRun.findMany({
     where: { memberIds: { has: userId }, finishedAt: { not: null } },
     orderBy: [{ finishedAt: 'desc' }, { id: 'desc' }],
     select: {
@@ -292,7 +292,7 @@ export async function exportDreamRiftCoop(userId: string): Promise<DreamRiftCoop
 /** A run whose stored players name the erased member, with the rewritten list. */
 export interface CoopErasureUpdate {
   id: string;
-  players: Prisma.InputJsonValue;
+  players: Db.InputJsonValue;
 }
 
 /** One stored player with the erased member's slot rewritten, any other field of it left exactly as it was. */
@@ -333,7 +333,7 @@ function scrubStoredPlayer(
 
  */
 export async function eraseCoopMembership(userId: string): Promise<CoopErasureUpdate[]> {
-  const rows = await prisma.dreamRiftCoopRun.findMany({
+  const rows = await db.dreamRiftCoopRun.findMany({
     where: {
       OR: [{ memberIds: { has: userId } }, { players: { array_contains: [{ account: { id: userId } }] } }],
     },
@@ -349,7 +349,7 @@ export async function eraseCoopMembership(userId: string): Promise<CoopErasureUp
       changed = changed || scrubbed.changed;
       return scrubbed.value;
     });
-    if (changed) updates.push({ id: row.id, players: players as Prisma.InputJsonValue });
+    if (changed) updates.push({ id: row.id, players: players as Db.InputJsonValue });
   }
   return updates;
 }
@@ -360,12 +360,12 @@ export async function eraseCoopMembership(userId: string): Promise<CoopErasureUp
  * without `$executeRaw` gets no statement, as in `erasure-follows.server.ts`.
  */
 export function dreamRiftCoopErasureOps(userId: string, updates: readonly CoopErasureUpdate[]) {
-  const ops: Prisma.PrismaPromise<unknown>[] = updates.map((u) =>
-    prisma.dreamRiftCoopRun.updateMany({ where: { id: u.id }, data: { players: u.players } }),
+  const ops: Db.DbPromise<unknown>[] = updates.map((u) =>
+    db.dreamRiftCoopRun.updateMany({ where: { id: u.id }, data: { players: u.players } }),
   );
-  if (typeof prisma.$executeRaw === 'function') {
+  if (typeof db.$executeRaw === 'function') {
     ops.push(
-      prisma.$executeRaw`UPDATE "DreamRiftCoopRun" SET "memberIds" = array_replace("memberIds", ${userId}, ${DELETED_USER_ID}) WHERE "memberIds" @> ARRAY[${userId}]::text[]`,
+      db.$executeRaw`UPDATE "DreamRiftCoopRun" SET "memberIds" = array_replace("memberIds", ${userId}, ${DELETED_USER_ID}) WHERE "memberIds" @> ARRAY[${userId}]::text[]`,
     );
   }
   return ops;
@@ -388,14 +388,14 @@ export async function pruneUnfinishedCoopRuns(
   const cutoff = pruneCutoff(now);
   let total = 0;
   for (let i = 0; i < MAX_BATCHES; i++) {
-    const rows = await prisma.dreamRiftCoopRun.findMany({
+    const rows = await db.dreamRiftCoopRun.findMany({
       where: { finishedAt: null, startedAt: { lt: cutoff } },
       select: { id: true },
       take: batch,
     });
     const ids = (Array.isArray(rows) ? rows : []).map((r) => r.id);
     if (ids.length === 0) break;
-    const res = await prisma.dreamRiftCoopRun.deleteMany({
+    const res = await db.dreamRiftCoopRun.deleteMany({
       where: { id: { in: ids }, finishedAt: null, startedAt: { lt: cutoff } },
     });
     total += res.count;

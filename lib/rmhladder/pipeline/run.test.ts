@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { resolveWorkdayDiscoveryCap, runPipeline } from './run';
-import type { RunPrisma } from './run';
+import type { RunDb } from './run';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -76,7 +76,7 @@ function makeStubFetch(options: {
   };
 }
 
-// ── In-memory fake RunPrisma ──────────────────────────────────────────────────
+// ── In-memory fake RunDb ──────────────────────────────────────────────────
 
 type AnyRow = Record<string, unknown>;
 
@@ -94,7 +94,7 @@ type SourceRow = {
   };
 };
 
-function makeFakeRunPrisma(initialSources: SourceRow[]): RunPrisma & {
+function makeFakeRunDb(initialSources: SourceRow[]): RunDb & {
   _state: {
     jobs: Map<string, AnyRow>;
     verifications: AnyRow[];
@@ -125,7 +125,7 @@ function makeFakeRunPrisma(initialSources: SourceRow[]): RunPrisma & {
   let seSeq = 0;
   let runSeq = 0;
 
-  const prisma: RunPrisma & {
+  const db: RunDb & {
     _state: {
       jobs: Map<string, AnyRow>;
       verifications: AnyRow[];
@@ -404,7 +404,7 @@ function makeFakeRunPrisma(initialSources: SourceRow[]): RunPrisma & {
     },
   };
 
-  return prisma;
+  return db;
 }
 
 // ── Shared source fixtures ────────────────────────────────────────────────────
@@ -453,7 +453,7 @@ const SRC_MANUAL: SourceRow = {
 // ── Scenario A: two API sources + one manual ──────────────────────────────────
 
 describe('scenario A — two API sources (one good, one 500) + one manual (ok)', () => {
-  const prisma = makeFakeRunPrisma([SRC_GH_GOOD, SRC_GH_BAD, SRC_MANUAL]);
+  const db = makeFakeRunDb([SRC_GH_GOOD, SRC_GH_BAD, SRC_MANUAL]);
   const fetchImpl = makeStubFetch({
     robots: 'allow',
     greenhouse: {
@@ -473,7 +473,7 @@ describe('scenario A — two API sources (one good, one 500) + one manual (ok)',
   it('runs without throwing', async () => {
     result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -497,21 +497,21 @@ describe('scenario A — two API sources (one good, one 500) + one manual (ok)',
   });
 
   it('one sourceError row (500 source now surfaces as a failed fetch)', () => {
-    expect(prisma._state.sourceErrors).toHaveLength(1);
+    expect(db._state.sourceErrors).toHaveLength(1);
   });
 
   it('badco source: lastSuccessAt NOT set', () => {
-    const update = prisma._state.sourceUpdates.get('src-gh-bad');
+    const update = db._state.sourceUpdates.get('src-gh-bad');
     expect(update?.lastSuccessAt).toBeUndefined();
   });
 
   it('manual source: lastSuccessAt set to NOW', () => {
-    const update = prisma._state.sourceUpdates.get('src-manual');
+    const update = db._state.sourceUpdates.get('src-manual');
     expect(update?.lastSuccessAt).toEqual(NOW);
   });
 
   it('run row finalized: discoveredCount=2, newCount=2, errorCount=1', () => {
-    const run = [...prisma._state.scrapeRuns.values()][0];
+    const run = [...db._state.scrapeRuns.values()][0];
     expect(run.discoveredCount).toBe(2);
     expect(run.newCount).toBe(2);
     expect(run.errorCount).toBe(1);
@@ -526,7 +526,7 @@ describe('scenario A — two API sources (one good, one 500) + one manual (ok)',
 // ── Scenario B: manual source robots-disallowed + dedupe ──────────────────────
 
 describe('scenario B — manual source robots-disallowed → blocked + review task, deduped on second run', () => {
-  const prisma = makeFakeRunPrisma([SRC_MANUAL]);
+  const db = makeFakeRunDb([SRC_MANUAL]);
   const fetchImpl = makeStubFetch({
     robots: 'disallow',
   });
@@ -534,7 +534,7 @@ describe('scenario B — manual source robots-disallowed → blocked + review ta
   it('first run: source blocked, review task created', async () => {
     const result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -546,10 +546,10 @@ describe('scenario B — manual source robots-disallowed → blocked + review ta
     expect(result.reviewTasks).toBe(1);
     expect(result.errors).toBe(0);
 
-    const sourceUpdate = prisma._state.sourceUpdates.get('src-manual');
+    const sourceUpdate = db._state.sourceUpdates.get('src-manual');
     expect(sourceUpdate?.status).toBe('blocked');
 
-    const tasks = prisma._state.reviewTasks;
+    const tasks = db._state.reviewTasks;
     expect(tasks).toHaveLength(1);
     expect(tasks[0].reason).toBe('blocked');
     expect(tasks[0].sourceId).toBe('src-manual');
@@ -559,7 +559,7 @@ describe('scenario B — manual source robots-disallowed → blocked + review ta
   it('second run: no duplicate review task created', async () => {
     await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -569,7 +569,7 @@ describe('scenario B — manual source robots-disallowed → blocked + review ta
       },
     );
     // Still only 1 task (findFirst dedup prevents another).
-    expect(prisma._state.reviewTasks).toHaveLength(1);
+    expect(db._state.reviewTasks).toHaveLength(1);
   });
 });
 
@@ -586,7 +586,7 @@ describe('manual source discovers a live Workday CXS board', () => {
         },
       },
     ];
-    const prisma = makeFakeRunPrisma(sources);
+    const db = makeFakeRunDb(sources);
     const workdayUrl = 'https://example.wd5.myworkdayjobs.com/External';
     const cxsUrl = 'https://example.wd5.myworkdayjobs.com/wday/cxs/example/External/jobs';
     const fetchImpl = makeStubFetch({
@@ -613,7 +613,7 @@ describe('manual source discovers a live Workday CXS board', () => {
 
     await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -623,7 +623,7 @@ describe('manual source discovers a live Workday CXS board', () => {
       },
     );
 
-    expect(prisma._state.sources).toContainEqual(
+    expect(db._state.sources).toContainEqual(
       expect.objectContaining({
         platform: 'workday',
         slug: 'example:External',
@@ -642,10 +642,10 @@ describe('manual source retry recovery', () => {
         ...SRC_MANUAL.company,
       },
     };
-    const prisma = makeFakeRunPrisma([source]);
+    const db = makeFakeRunDb([source]);
     await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl: makeStubFetch({
           robots: 'allow',
           pages: {
@@ -663,14 +663,14 @@ describe('manual source retry recovery', () => {
       },
     );
 
-    expect(prisma._state.sources[0]).toMatchObject({
+    expect(db._state.sources[0]).toMatchObject({
       status: 'error',
       nextProbeAt: new Date(NOW.getTime() + 4 * 60 * 60 * 1_000),
     });
 
     await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl: makeStubFetch({
           robots: 'allow',
           pages: {
@@ -688,7 +688,7 @@ describe('manual source retry recovery', () => {
       },
     );
 
-    expect(prisma._state.sources[0]).toMatchObject({
+    expect(db._state.sources[0]).toMatchObject({
       status: 'active',
       nextProbeAt: null,
       consecutiveFailures: 0,
@@ -700,7 +700,7 @@ describe('manual source retry recovery', () => {
 
 describe('scenario C — platforms filter and limitSources honored', () => {
   it('platforms filter: only greenhouse sources are processed', async () => {
-    const prisma = makeFakeRunPrisma([SRC_GH_GOOD, SRC_GH_BAD, SRC_MANUAL]);
+    const db = makeFakeRunDb([SRC_GH_GOOD, SRC_GH_BAD, SRC_MANUAL]);
     const fetchImpl = makeStubFetch({
       robots: 'allow',
       greenhouse: {
@@ -717,7 +717,7 @@ describe('scenario C — platforms filter and limitSources honored', () => {
 
     const result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -729,13 +729,13 @@ describe('scenario C — platforms filter and limitSources honored', () => {
     );
 
     // Manual source skipped — no update for it.
-    expect(prisma._state.sourceUpdates.has('src-manual')).toBe(false);
+    expect(db._state.sourceUpdates.has('src-manual')).toBe(false);
     // Greenhouse sources processed.
     expect(result.discovered).toBeGreaterThanOrEqual(0);
   });
 
   it('limitSources=1: only one source processed', async () => {
-    const prisma = makeFakeRunPrisma([SRC_GH_GOOD, SRC_GH_BAD, SRC_MANUAL]);
+    const db = makeFakeRunDb([SRC_GH_GOOD, SRC_GH_BAD, SRC_MANUAL]);
     const fetchImpl = makeStubFetch({
       robots: 'allow',
       greenhouse: {
@@ -746,7 +746,7 @@ describe('scenario C — platforms filter and limitSources honored', () => {
 
     const result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -760,12 +760,12 @@ describe('scenario C — platforms filter and limitSources honored', () => {
     // Only 1 source processed (API-first sort → goodco first).
     expect(result.discovered).toBe(2);
     // badco and manual not touched.
-    expect(prisma._state.sourceUpdates.has('src-gh-bad')).toBe(false);
-    expect(prisma._state.sourceUpdates.has('src-manual')).toBe(false);
+    expect(db._state.sourceUpdates.has('src-gh-bad')).toBe(false);
+    expect(db._state.sourceUpdates.has('src-manual')).toBe(false);
   });
 
   it('limitSources=0 still creates and finalizes run row with zero counts', async () => {
-    const prisma = makeFakeRunPrisma([SRC_GH_GOOD, SRC_MANUAL]);
+    const db = makeFakeRunDb([SRC_GH_GOOD, SRC_MANUAL]);
     const fetchImpl = makeStubFetch({
       greenhouse: {
         goodco: 'fixture',
@@ -774,7 +774,7 @@ describe('scenario C — platforms filter and limitSources honored', () => {
 
     const result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -787,7 +787,7 @@ describe('scenario C — platforms filter and limitSources honored', () => {
 
     expect(result.discovered).toBe(0);
     expect(result.created).toBe(0);
-    expect(prisma._state.scrapeRuns.size).toBe(1);
+    expect(db._state.scrapeRuns.size).toBe(1);
   });
 });
 
@@ -796,7 +796,7 @@ describe('scenario C — platforms filter and limitSources honored', () => {
 describe('scenario E — externalId persistence: recheck strikes job absent from second run board', () => {
   // One source, two runs. First run: full board (2 jobs). Second run: board drops one job.
   // The recheck feed must read the real externalId column and issue struck=1.
-  const prisma = makeFakeRunPrisma([SRC_GH_GOOD]);
+  const db = makeFakeRunDb([SRC_GH_GOOD]);
 
   // Partial board response: only job 4285367007 is present (4285367008 dropped).
   const PARTIAL_GH_FIXTURE = JSON.stringify({
@@ -819,7 +819,7 @@ describe('scenario E — externalId persistence: recheck strikes job absent from
   it('first run: creates 2 active jobs with externalIds persisted', async () => {
     const result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl: makeStubFetch({
           greenhouse: {
             goodco: 'fixture',
@@ -848,7 +848,7 @@ describe('scenario E — externalId persistence: recheck strikes job absent from
     });
     const result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl: partialFetch,
         now: new Date(NOW.getTime() + 60_000),
         sleepMs: 0,
@@ -890,7 +890,7 @@ describe('scenario F — two greenhouse sources for one company remain source-sc
   };
 
   it('struck = 0, expired = 0 when both source-scoped boards still contain their jobs', async () => {
-    const prisma = makeFakeRunPrisma([SRC_GH_CO1_A, SRC_GH_CO1_B]);
+    const db = makeFakeRunDb([SRC_GH_CO1_A, SRC_GH_CO1_B]);
     const fetchImpl = makeStubFetch({
       greenhouse: {
         'co1slug-a': 'fixture',
@@ -901,7 +901,7 @@ describe('scenario F — two greenhouse sources for one company remain source-sc
     // First run: create some active jobs
     await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -914,7 +914,7 @@ describe('scenario F — two greenhouse sources for one company remain source-sc
     // Second run: each source rechecks only the jobs attributed to that source.
     const result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: new Date(NOW.getTime() + 60_000),
         sleepMs: 0,
@@ -929,7 +929,7 @@ describe('scenario F — two greenhouse sources for one company remain source-sc
   });
 
   it('does not emit the former ambiguity skip note', async () => {
-    const prisma = makeFakeRunPrisma([SRC_GH_CO1_A, SRC_GH_CO1_B]);
+    const db = makeFakeRunDb([SRC_GH_CO1_A, SRC_GH_CO1_B]);
     const fetchImpl = makeStubFetch({
       greenhouse: {
         'co1slug-a': 'fixture',
@@ -939,7 +939,7 @@ describe('scenario F — two greenhouse sources for one company remain source-sc
 
     await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -950,7 +950,7 @@ describe('scenario F — two greenhouse sources for one company remain source-sc
     );
     await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: new Date(NOW.getTime() + 60_000),
         sleepMs: 0,
@@ -960,8 +960,8 @@ describe('scenario F — two greenhouse sources for one company remain source-sc
       },
     );
 
-    expect(prisma._state.jobs.size).toBe(4);
-    const runs = [...prisma._state.scrapeRuns.values()];
+    expect(db._state.jobs.size).toBe(4);
+    const runs = [...db._state.scrapeRuns.values()];
     const secondRun = runs[runs.length - 1];
     const stats = secondRun.stats as Array<Record<string, unknown>>;
     expect(stats.some((entry) => entry.recheckSkipped === true)).toBe(false);
@@ -972,7 +972,7 @@ describe('scenario F — two greenhouse sources for one company remain source-sc
 
 describe('scenario G — tripped recheck creates sourceError row', () => {
   it('circuit breaker trip → sourceError row with errorClass recheck_tripped', async () => {
-    const prisma = makeFakeRunPrisma([SRC_GH_GOOD]);
+    const db = makeFakeRunDb([SRC_GH_GOOD]);
     const fetchImpl = makeStubFetch({
       greenhouse: {
         goodco: 'fixture',
@@ -982,7 +982,7 @@ describe('scenario G — tripped recheck creates sourceError row', () => {
     // First run: create 2 active jobs
     await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -1000,13 +1000,13 @@ describe('scenario G — tripped recheck creates sourceError row', () => {
     // Instead, verify the sourceError creation contract by directly injecting the tripped path:
     // We do this via a mock that returns exactly 1 job of 5 from the board.
 
-    // Set up 5 active jobs manually by seeding them into prisma state
+    // Set up 5 active jobs manually by seeding them into db state
     // (jobs need companyId=co-1, sourcePlatform=greenhouse, status=active)
     const co1Id = SRC_GH_GOOD.company.id;
     const jobIds = ['j-trip-1', 'j-trip-2', 'j-trip-3', 'j-trip-4', 'j-trip-5'];
     for (const jid of jobIds) {
       // Insert directly into the in-memory store via upsert
-      await prisma.ladderJob.upsert({
+      await db.ladderJob.upsert({
         where: {
           sourceId_externalId: {
             sourceId: SRC_GH_GOOD.id,
@@ -1053,10 +1053,10 @@ describe('scenario G — tripped recheck creates sourceError row', () => {
       },
     });
 
-    const sourceErrorsBefore = prisma._state.sourceErrors.length;
+    const sourceErrorsBefore = db._state.sourceErrors.length;
     await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl: tripFetch,
         now: new Date(NOW.getTime() + 120_000),
         sleepMs: 0,
@@ -1066,7 +1066,7 @@ describe('scenario G — tripped recheck creates sourceError row', () => {
       },
     );
 
-    const newErrors = prisma._state.sourceErrors.slice(sourceErrorsBefore);
+    const newErrors = db._state.sourceErrors.slice(sourceErrorsBefore);
     const tripError = newErrors.find((e) => e.errorClass === 'recheck_tripped');
     expect(tripError).toBeDefined();
     expect(tripError!.message).toContain('mass-expiry circuit breaker tripped');
@@ -1077,7 +1077,7 @@ describe('scenario G — tripped recheck creates sourceError row', () => {
 
 describe('scenario D — one record throws → sourceError row, remaining records continue', () => {
   it('upsert throws once → record sourceError created and run finalized', async () => {
-    const prisma = makeFakeRunPrisma([SRC_GH_GOOD]);
+    const db = makeFakeRunDb([SRC_GH_GOOD]);
     const fetchImpl = makeStubFetch({
       greenhouse: {
         goodco: 'fixture',
@@ -1085,9 +1085,9 @@ describe('scenario D — one record throws → sourceError row, remaining record
     });
 
     // Override upsert to throw unconditionally, bypassing processSource's partial-stats logic.
-    const origUpsert = prisma.ladderJob.upsert.bind(prisma.ladderJob);
+    const origUpsert = db.ladderJob.upsert.bind(db.ladderJob);
     let upsertCalls = 0;
-    prisma.ladderJob.upsert = async (args) => {
+    db.ladderJob.upsert = async (args) => {
       upsertCalls++;
       if (upsertCalls === 1) throw new Error('DB unavailable');
       return origUpsert(args);
@@ -1095,7 +1095,7 @@ describe('scenario D — one record throws → sourceError row, remaining record
 
     const result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: NOW,
         sleepMs: 0,
@@ -1107,13 +1107,13 @@ describe('scenario D — one record throws → sourceError row, remaining record
 
     // processSource isolates the record failure and runPipeline records it.
     expect(result.errors).toBe(1);
-    expect(prisma._state.sourceErrors).toHaveLength(1);
-    expect(prisma._state.sourceErrors[0].sourceId).toBe('src-gh-good');
-    expect(prisma._state.sourceErrors[0].errorClass).toBe('record_process');
-    expect(prisma._state.sourceErrors[0].message).toContain('DB unavailable');
+    expect(db._state.sourceErrors).toHaveLength(1);
+    expect(db._state.sourceErrors[0].sourceId).toBe('src-gh-good');
+    expect(db._state.sourceErrors[0].errorClass).toBe('record_process');
+    expect(db._state.sourceErrors[0].message).toContain('DB unavailable');
 
     // Run row still finalized.
-    const run = [...prisma._state.scrapeRuns.values()][0];
+    const run = [...db._state.scrapeRuns.values()][0];
     expect(run.finishedAt).toBeDefined();
     expect(run.errorCount).toBe(1);
   });
@@ -1123,13 +1123,13 @@ describe('scenario D — one record throws → sourceError row, remaining record
 
 describe('scenario H — age backstop expires an active job last seen 40 days ago', () => {
   it('expired count includes age-backstop expiry and job status becomes expired', async () => {
-    const prisma = makeFakeRunPrisma([]);
+    const db = makeFakeRunDb([]);
     const staleNow = new Date('2026-07-15T12:00:00.000Z');
     const dayMs = 24 * 60 * 60 * 1_000;
 
     // Seed an active job with lastSeenAt 40 days before the injected now.
     // Insert via upsert using a synthetic sourceId/externalId.
-    await prisma.ladderJob.upsert({
+    await db.ladderJob.upsert({
       where: {
         sourceId_externalId: {
           sourceId: 'src-stale',
@@ -1157,7 +1157,7 @@ describe('scenario H — age backstop expires an active job last seen 40 days ag
     const fetchImpl = makeStubFetch({});
     const result = await runPipeline(
       {
-        prisma,
+        db,
         fetchImpl,
         now: staleNow,
         sleepMs: 0,
@@ -1171,12 +1171,12 @@ describe('scenario H — age backstop expires an active job last seen 40 days ag
     expect(result.expired).toBeGreaterThanOrEqual(1);
 
     // The job's status should now be 'expired'.
-    const jobsById = prisma._state.jobs;
+    const jobsById = db._state.jobs;
     const staleJob = [...jobsById.values()].find((j) => j.externalId === 'ext-stale');
     expect(staleJob?.status).toBe('expired');
 
     // A verification row should have been written.
-    const verification = prisma._state.verifications.find((v) => v.jobId === staleJob?.id && v.status === 'expired');
+    const verification = db._state.verifications.find((v) => v.jobId === staleJob?.id && v.status === 'expired');
     expect(verification).toBeDefined();
   });
 });

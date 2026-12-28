@@ -92,7 +92,7 @@ export const Route = createFileRoute('/api/kaikai-debt/ask')({
                 // The stream has already committed a 200, so a failure can only
                 // be reported inside the body. Named errors carry a safe
                 // message; anything else gets a generic one, same as the
-                // wrapper's 500 path — a Prisma or provider message must not
+                // wrapper's 500 path — a database or provider message must not
                 // reach the client.
                 send({
                   type: 'error',

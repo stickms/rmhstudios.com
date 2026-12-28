@@ -1,7 +1,7 @@
 /**
  * The profile's posts tab with pins (sprint 05 #19): the first page leads with every pin in the member's order, later
  * pages repeat none of them, and a pin never shows a post the viewer could not otherwise see (followers-only, deleted or
- * moderated, expired, in a private community, or the whole profile of a blocked author). Prisma is an in-memory fake.
+ * moderated, expired, in a private community, or the whole profile of a blocked author). The database is an in-memory fake.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { evalWhere, type Row } from '@/lib/feed/__tests__/where-eval';
@@ -42,8 +42,8 @@ vi.mock('@/lib/feed/map-feed-item.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/feed/map-feed-item.server')>()),
   loadBoundedReactionSummaries: async () => new Map(),
 }));
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     user: {
       findUnique: async () => null,
     },
@@ -85,8 +85,8 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
-    default: prisma,
+    db,
+    default: db,
   };
 });
 

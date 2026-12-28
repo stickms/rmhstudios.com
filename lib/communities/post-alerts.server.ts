@@ -18,7 +18,7 @@
 import { notice, noticeColumns } from '@/lib/notifications/notice-keys';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect } from '@/lib/user-display';
 import { getBoss } from '@/lib/jobs/boss.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -46,7 +46,7 @@ export const POST_ALERT_QUEUE = 'communities.post-alerts';
 
 /** The member's setting, or null when they are not a member of the community. */
 export async function getPostAlerts(communityId: string, userId: string): Promise<PostAlertsDTO | null> {
-  const member = await prisma.communityMember.findUnique({
+  const member = await db.communityMember.findUnique({
     where: {
       communityId_userId: {
         communityId,
@@ -75,7 +75,7 @@ export async function setPostAlerts(
   userId: string,
   level: PostAlertLevel,
 ): Promise<PostAlertsDTO | null> {
-  const updated = await prisma.communityMember.updateMany({
+  const updated = await db.communityMember.updateMany({
     where: {
       communityId,
       userId,
@@ -96,7 +96,7 @@ export async function exportPostAlerts(userId: string): Promise<
     level: PostAlertLevel;
   }[]
 > {
-  const rows = await prisma.communityMember.findMany({
+  const rows = await db.communityMember.findMany({
     where: {
       userId,
       postAlerts: 'all',
@@ -158,7 +158,7 @@ const NONE: FanoutResult = {
 };
 
 export async function runPostAlertFanout(postId: string, now: Date = new Date()): Promise<FanoutResult> {
-  const post = await prisma.rMHark.findFirst({
+  const post = await db.rMHark.findFirst({
     where: { id: postId, deletedAt: null, communityId: { not: null } },
     select: {
       id: true,
@@ -175,7 +175,7 @@ export async function runPostAlertFanout(postId: string, now: Date = new Date())
   const authorId = post.userId;
 
   // Compatibility: `CommunityPostAlertRun` is still written (other code reads it); the `FanoutRun` is the authority.
-  await prisma.communityPostAlertRun.createMany({ data: [{ postId }], skipDuplicates: true });
+  await db.communityPostAlertRun.createMany({ data: [{ postId }], skipDuplicates: true });
 
   const authorName = post.user.profile?.displayName ?? post.user.name ?? post.user.handle ?? 'Someone';
   const preview = notice('community-post-alert', { author: authorName, community: communityName });
@@ -191,7 +191,7 @@ export async function runPostAlertFanout(postId: string, now: Date = new Date())
       async step(after, scanned) {
         const take = Math.min(ALERT_BATCH_SIZE, MAX_ALERT_RECIPIENTS - scanned);
         if (take <= 0) return { recipients: [], collapse: [], lastId: null, scanned: 0, done: true };
-        const members = await prisma.communityMember.findMany({
+        const members = await db.communityMember.findMany({
           where: {
             communityId,
             postAlerts: 'all',
@@ -206,7 +206,7 @@ export async function runPostAlertFanout(postId: string, now: Date = new Date())
         const done = members.length < take || scanned + members.length >= MAX_ALERT_RECIPIENTS;
         const ids = members.map((m) => m.userId);
         const [blocks, mutes, recent] = await Promise.all([
-          prisma.userBlock.findMany({
+          db.userBlock.findMany({
             where: {
               OR: [
                 { blockerId: authorId, blockedId: { in: ids } },
@@ -215,11 +215,11 @@ export async function runPostAlertFanout(postId: string, now: Date = new Date())
             },
             select: { blockerId: true, blockedId: true },
           }),
-          prisma.userMute.findMany({
+          db.userMute.findMany({
             where: { mutedId: authorId, muterId: { in: ids }, ...activeMuteWhere(now) },
             select: { muterId: true },
           }),
-          prisma.notification.findMany({
+          db.notification.findMany({
             where: {
               userId: { in: ids },
               type: 'SYSTEM',
@@ -249,7 +249,7 @@ export async function runPostAlertFanout(postId: string, now: Date = new Date())
         if (collapsed.length > 0) {
           const ids = collapsed.map((id) => unreadByUser.get(id)).filter((id): id is string => !!id);
           if (ids.length > 0) {
-            await prisma.notification.updateMany({
+            await db.notification.updateMany({
               where: { id: { in: ids } },
               data: noticeColumns(notice('community-post-alerts-collapsed', { community: communityName })),
             });

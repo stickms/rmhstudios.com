@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ADMIT_REKEY_JOB, ensureAdmitRekey } from './admit-rekey';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 
 const NOW = () => new Date('2026-11-23T00:00:00.000Z');
 const quiet = { info: () => undefined, warn: () => undefined, error: () => undefined };
 
 function seed() {
-  const f = createFakePrisma();
+  const f = createFakeDb();
   f.tables.medSchool!.push({ id: 's1', active: true });
   f.tables.medCycleEvent!.push(
     { id: 'e1', schoolId: 's1', source: 'ADMIT', dedupeHash: 'old1', program: 'REG' },
@@ -42,7 +42,7 @@ const rekeyRuns = (f: ReturnType<typeof seed>) =>
 describe('ensureAdmitRekey: progress is reset with the events', () => {
   it('clears member progress and forum cursors in the same step, so the data can refill', async () => {
     const f = seed();
-    expect(await ensureAdmitRekey(f.prisma, quiet, NOW)).toBe(true);
+    expect(await ensureAdmitRekey(f.db, quiet, NOW)).toBe(true);
     expect(f.tables.medAdmitMember).toHaveLength(0);
     expect(f.tables.medAdmitForumThread).toHaveLength(0);
     expect(rekeyRuns(f)[0]).toMatchObject({
@@ -52,10 +52,10 @@ describe('ensureAdmitRekey: progress is reset with the events', () => {
 
   it('is all or nothing: a failure while resetting progress leaves the events, members and cursors untouched', async () => {
     const f = seed();
-    f.prisma.medAdmitForumThread.deleteMany = (async () => {
+    f.db.medAdmitForumThread.deleteMany = (async () => {
       throw new Error('boom');
     }) as never;
-    expect(await ensureAdmitRekey(f.prisma, quiet, NOW)).toBe(false);
+    expect(await ensureAdmitRekey(f.db, quiet, NOW)).toBe(false);
     expect((f.tables.medCycleEvent as Array<{ source: string }>).filter((e) => e.source === 'ADMIT')).toHaveLength(2);
     expect(f.tables.medCycleCount as unknown[]).toHaveLength(3);
     expect(f.tables.medAdmitMember).toHaveLength(2);
@@ -66,7 +66,7 @@ describe('ensureAdmitRekey: progress is reset with the events', () => {
 describe('ensureAdmitRekey', () => {
   it('deletes every ADMIT event and count cell and nothing of another source, then records the done flag', async () => {
     const f = seed();
-    expect(await ensureAdmitRekey(f.prisma, quiet, NOW)).toBe(true);
+    expect(await ensureAdmitRekey(f.db, quiet, NOW)).toBe(true);
     expect((f.tables.medCycleEvent as Array<{ source: string }>).map((e) => e.source).sort()).toEqual(['RMH', 'SDN']);
     expect((f.tables.medCycleCount as Array<{ source: string }>).map((e) => e.source).sort()).toEqual([
       'CYCLETRACK',
@@ -82,35 +82,35 @@ describe('ensureAdmitRekey', () => {
 
   it('runs at most once: later calls (even with fresh ADMIT rows and a fresh process) delete nothing', async () => {
     const f = seed();
-    await ensureAdmitRekey(f.prisma, quiet, NOW);
+    await ensureAdmitRekey(f.db, quiet, NOW);
     f.tables.medCycleEvent!.push({ id: 'n1', schoolId: 's1', source: 'ADMIT', dedupeHash: 'member1', program: 'REG' });
-    // the in-process memo is keyed by the prisma object; a new object models a restart and must read the flag
-    const restarted = Object.create(f.prisma) as typeof f.prisma;
+    // the in-process memo is keyed by the db object; a new object models a restart and must read the flag
+    const restarted = Object.create(f.db) as typeof f.db;
     expect(await ensureAdmitRekey(restarted, quiet, NOW)).toBe(true);
-    expect(await ensureAdmitRekey(f.prisma, quiet, NOW)).toBe(true);
+    expect(await ensureAdmitRekey(f.db, quiet, NOW)).toBe(true);
     expect((f.tables.medCycleEvent as Array<{ source: string }>).filter((e) => e.source === 'ADMIT')).toHaveLength(1);
     expect(rekeyRuns(f)).toHaveLength(1);
   });
 
   it('concurrent callers share one attempt', async () => {
     const f = seed();
-    const [a, b] = await Promise.all([ensureAdmitRekey(f.prisma, quiet, NOW), ensureAdmitRekey(f.prisma, quiet, NOW)]);
+    const [a, b] = await Promise.all([ensureAdmitRekey(f.db, quiet, NOW), ensureAdmitRekey(f.db, quiet, NOW)]);
     expect([a, b]).toEqual([true, true]);
     expect(rekeyRuns(f)).toHaveLength(1);
   });
 
   it('a failed attempt records FAILED, reports false, and is retried by the next call', async () => {
     const f = seed();
-    const real = f.prisma.medCycleCount.deleteMany;
+    const real = f.db.medCycleCount.deleteMany;
     let fail = true;
-    f.prisma.medCycleCount.deleteMany = (async (a: never) => {
+    f.db.medCycleCount.deleteMany = (async (a: never) => {
       if (fail) throw new Error('boom');
       return real(a);
     }) as typeof real;
-    expect(await ensureAdmitRekey(f.prisma, quiet, NOW)).toBe(false);
+    expect(await ensureAdmitRekey(f.db, quiet, NOW)).toBe(false);
     expect(rekeyRuns(f)[0]).toMatchObject({ status: 'FAILED' });
     fail = false;
-    expect(await ensureAdmitRekey(f.prisma, quiet, NOW)).toBe(true);
+    expect(await ensureAdmitRekey(f.db, quiet, NOW)).toBe(true);
     expect(rekeyRuns(f).map((r) => r.status)).toEqual(['FAILED', 'OK']);
     expect((f.tables.medCycleCount as Array<{ source: string }>).some((c) => c.source === 'ADMIT')).toBe(false);
   });
@@ -118,7 +118,7 @@ describe('ensureAdmitRekey', () => {
   it('closes a stale RUNNING row of a killed attempt', async () => {
     const f = seed();
     f.tables.medSourceRun!.push({ id: 'old', source: 'ADMIT', job: ADMIT_REKEY_JOB, status: 'RUNNING' });
-    await ensureAdmitRekey(f.prisma, quiet, NOW);
+    await ensureAdmitRekey(f.db, quiet, NOW);
     expect(rekeyRuns(f).map((r) => r.status)).toEqual(['FAILED', 'OK']);
   });
 });

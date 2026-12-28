@@ -18,7 +18,7 @@ function sourceFilesTouchingMutes(): string[] {
   return out
     .split('\n')
     .filter(Boolean)
-    .filter((f) => !f.includes('__tests__/') && !f.endsWith('.test.ts') && !f.startsWith('prisma/'));
+    .filter((f) => !f.includes('__tests__/') && !f.endsWith('.test.ts') && !f.startsWith('lib/db/schema/'));
 }
 
 describe('MUTE_READ_PATHS', () => {

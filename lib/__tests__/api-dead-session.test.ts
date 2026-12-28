@@ -22,15 +22,15 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const make = (): unknown =>
     new Proxy(function () {}, {
       get: (_t, prop) => (prop === 'then' ? undefined : make()),
       apply: async () => [],
     });
   return {
-    prisma: make(),
-    prismaRead: make(),
+    db: make(),
+    dbRead: make(),
   };
 });
 

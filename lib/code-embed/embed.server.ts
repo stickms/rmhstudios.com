@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadThread } from '@/lib/feed/audience.server';
 import { isLocked } from '@/lib/feed/map-feed-item.server';
 import { isExpired } from '@/lib/posts-plus/constants';
@@ -14,7 +14,7 @@ export async function getPostEmbed(
   postId: string,
   viewerId: string | null,
 ): Promise<CodeEmbed | null> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id: postId },
     select: {
       id: true,

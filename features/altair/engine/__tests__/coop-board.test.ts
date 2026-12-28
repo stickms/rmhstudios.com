@@ -12,8 +12,8 @@ const h = vi.hoisted(() => ({
   groupBy: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     altairCoopProfile: { findMany: h.coopFindMany, findUnique: h.coopFindUnique },
     altairMatchPlayer: { groupBy: h.groupBy },
   }),

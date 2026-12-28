@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
   calls: [] as string[],
 }));
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -44,7 +44,7 @@ const prismaMock = vi.hoisted(() => {
     { get: (t, key: string) => (key in t ? t[key] : model(key)) },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: dbMock }));
 vi.mock('@/lib/storage/s3.server', () => ({
   deleteObject: async (key: string) => {
     h.calls.push('deleteObject');
@@ -60,7 +60,7 @@ import { cardSoundErasureOps, deleteMemberCardSoundObjects } from '@/lib/study/c
 describe('anonymizeAccount (card sounds)', () => {
   it('nulls the six sound columns on the member’s cards and keeps the cards', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const op = tx.find(
       (o) => o.model === 'flashcard' && o.method === 'updateMany' && JSON.stringify(o.args).includes('Sound'),
     );

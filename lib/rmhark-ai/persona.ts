@@ -3,7 +3,7 @@
  *
  * Pure data + utilities used by both the server-side generator
  * (lib/rmhark-ai/generate.server.ts) and the bot-worker. No `process.env`,
- * no Prisma, no network — safe to import anywhere.
+ * no database, no network — safe to import anywhere.
  *
  * A bot's identity is rolled from several independent axes (theme, voice,
  * temperament, posting habits, quirks…) so the feed reads like a believable

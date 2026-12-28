@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
 import { isLocked } from '@/lib/feed/map-feed-item.server';
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/api/v1/me/bookmarks')({
             // Bookmarks are saves with entityType 'rmhark' (migration
             // 20260803210000). `saved_item` is polymorphic, so the posts come
             // from a second query keyed by id rather than a relation include.
-            const rows = await prisma.savedItem.findMany({
+            const rows = await db.savedItem.findMany({
               where: {
                 userId,
                 entityType: 'rmhark',
@@ -37,7 +37,7 @@ export const Route = createFileRoute('/api/v1/me/bookmarks')({
               take: limit,
               select: { createdAt: true, entityId: true },
             });
-            const posts = await prisma.rMHark.findMany({
+            const posts = await db.rMHark.findMany({
               // A bookmark is not a standing right to read (private now, deleted, blocked author,
               // private community): same visibility rule as the web bookmarks list.
               where: { id: { in: rows.map((r) => r.entityId) }, ...(await viewerVisiblePostWhere(userId)) },

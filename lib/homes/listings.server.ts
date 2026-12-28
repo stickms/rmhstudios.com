@@ -6,8 +6,8 @@
  * providers, scraping, or generated data.
  */
 
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { resolveCenter } from './geo.server';
 import { haversineKm } from './distance';
 import { notifyWatchersOfNewListing } from './watches.server';
@@ -35,9 +35,9 @@ const authorSelect = {
   image: true,
   handle: true,
   username: true,
-} satisfies Prisma.UserSelect;
+} satisfies Db.Select<'user'>;
 
-type ListingRow = Prisma.HomeListingGetPayload<{
+type ListingRow = Db.Payload<'homeListing', {
   include: { author: { select: typeof authorSelect }; favorites: true };
 }>;
 
@@ -102,7 +102,7 @@ function includeFor(viewerId: string | null) {
   return {
     author: { select: authorSelect },
     favorites: viewerId ? { where: { userId: viewerId } } : { where: { userId: '' } },
-  } satisfies Prisma.HomeListingInclude;
+  } satisfies Db.Include<'homeListing'>;
 }
 
 /** Degrees of latitude per km (longitude scaled by cos(lat) at call site). */
@@ -133,11 +133,11 @@ export async function browseListings(
   }
 
   // s12-16 member-reports: a listing a moderator removed is never browsed (its status is REMOVED too).
-  const where: Prisma.HomeListingWhereInput = { status: 'ACTIVE', moderatedAt: null };
+  const where: Db.Where<'homeListing'> = { status: 'ACTIVE', moderatedAt: null };
   if (filters.listingType !== 'any') where.listingType = filters.listingType;
   if (filters.propertyTypes.length) where.propertyType = { in: filters.propertyTypes };
   if (filters.minPrice != null || filters.maxPrice != null) {
-    const pc: Prisma.IntFilter = {};
+    const pc: Db.IntFilter = {};
     if (filters.minPrice != null) pc.gte = Math.round(filters.minPrice * 100);
     if (filters.maxPrice != null) pc.lte = Math.round(filters.maxPrice * 100);
     where.priceCents = pc;
@@ -153,14 +153,14 @@ export async function browseListings(
     where.lng = { gte: box.minLng, lte: box.maxLng };
   }
 
-  const orderBy: Prisma.HomeListingOrderByWithRelationInput =
+  const orderBy: Db.OrderBy<'homeListing'> =
     filters.sort === 'price_asc'
       ? { priceCents: 'asc' }
       : filters.sort === 'price_desc'
         ? { priceCents: 'desc' }
         : { createdAt: 'desc' };
 
-  const rows = await prisma.homeListing.findMany({
+  const rows = await db.homeListing.findMany({
     where,
     orderBy,
     take: CANDIDATE_LIMIT,
@@ -192,7 +192,7 @@ export async function getListing(
   viewerId: string | null,
   countView = true,
 ): Promise<Listing | null> {
-  const row = await prisma.homeListing.findUnique({
+  const row = await db.homeListing.findUnique({
     where: { id },
     include: includeFor(viewerId),
   });
@@ -201,14 +201,14 @@ export async function getListing(
 
   // Count a view unless the owner is looking at their own listing.
   if (countView && viewerId !== row.authorId) {
-    prisma.homeListing
+    db.homeListing
       .update({ where: { id }, data: { viewsCount: { increment: 1 } } })
       .catch(() => {});
   }
   return (await toDTOs([row], viewerId))[0] ?? null;
 }
 
-export function toCreateData(input: ListingInput): Prisma.HomeListingUncheckedCreateInput {
+export function toCreateData(input: ListingInput): Db.Create<'homeListing'> {
   const images = input.images.slice(0, 12);
   return {
     authorId: '', // set by caller
@@ -243,7 +243,7 @@ export async function createListing(
 ): Promise<{ id: string }> {
   const data = toCreateData(input);
   data.authorId = authorId;
-  const row = await prisma.homeListing.create({ data, select: { id: true } });
+  const row = await db.homeListing.create({ data, select: { id: true } });
   // Notify anyone whose watch matches this new listing (fire-and-forget).
   void notifyWatchersOfNewListing(row.id);
   return row;
@@ -266,7 +266,7 @@ export function carryAlts(images: readonly string[], oldImages: readonly string[
 
 /** The author of a listing, or `null` for a missing one or a scraped listing (no author). */
 export async function listingAuthorId(id: string): Promise<string | null> {
-  const row = await prisma.homeListing.findUnique({ where: { id }, select: { authorId: true } });
+  const row = await db.homeListing.findUnique({ where: { id }, select: { authorId: true } });
   return row?.authorId ?? null;
 }
 
@@ -280,7 +280,7 @@ export async function updateListing(
   void _drop;
   // Read the old price, write the edit and record the change in one transaction (under a per-listing lock, so
   // two edits cannot both compare against the same old price). Notices go out after it commits.
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     await lockKey(tx, `home-price:${id}`);
     const before = await tx.homeListing.findFirst({
       where: { id, authorId },
@@ -326,13 +326,13 @@ export async function setListingStatus(
   authorId: string,
   status: ListingStatus,
 ): Promise<boolean | 'moderated'> {
-  const res = await prisma.homeListing.updateMany({
+  const res = await db.homeListing.updateMany({
     where: { id, authorId, ...(status === 'REMOVED' ? {} : { moderatedAt: null }) },
     data: { status },
   });
   if (res.count > 0) return true;
   if (status !== 'REMOVED') {
-    const removed = await prisma.homeListing.findFirst({
+    const removed = await db.homeListing.findFirst({
       where: { id, authorId, moderatedAt: { not: null } },
       select: { id: true },
     });
@@ -348,7 +348,7 @@ export async function setListingStatus(
  * call did it.
  */
 export async function moderateListing(listingId: string, now: Date = new Date()): Promise<boolean> {
-  const done = await prisma.homeListing.updateMany({
+  const done = await db.homeListing.updateMany({
     where: { id: listingId, moderatedAt: null },
     data: { moderatedAt: now, status: 'REMOVED' },
   });
@@ -360,7 +360,7 @@ export async function moderateListing(listingId: string, now: Date = new Date())
  * down. Anything else is `null`.
  */
 export async function listingReportAuthor(listingId: string): Promise<string | null> {
-  const row = await prisma.homeListing.findUnique({
+  const row = await db.homeListing.findUnique({
     where: { id: listingId },
     select: { authorId: true, moderatedAt: true },
   });
@@ -370,7 +370,7 @@ export async function listingReportAuthor(listingId: string): Promise<string | n
 /** Listing titles, for an admin reading a report (whatever the listing's state). */
 export async function listingReportTitles(ids: readonly string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
-  const rows = await prisma.homeListing.findMany({
+  const rows = await db.homeListing.findMany({
     where: { id: { in: [...ids] } },
     select: { id: true, title: true },
   });
@@ -378,13 +378,13 @@ export async function listingReportTitles(ids: readonly string[]): Promise<Map<s
 }
 
 export async function deleteListing(id: string, authorId: string): Promise<boolean> {
-  const res = await prisma.homeListing.deleteMany({ where: { id, authorId } });
+  const res = await db.homeListing.deleteMany({ where: { id, authorId } });
   return res.count > 0;
 }
 
 /** The caller's own listings (any status), newest first. */
 export async function listMine(authorId: string): Promise<Listing[]> {
-  const rows = await prisma.homeListing.findMany({
+  const rows = await db.homeListing.findMany({
     where: { authorId },
     orderBy: { createdAt: 'desc' },
     take: 200,
@@ -396,7 +396,7 @@ export async function listMine(authorId: string): Promise<Listing[]> {
 // ─── Favorites ───────────────────────────────────────────────────────────────
 
 export async function listFavorites(userId: string): Promise<Listing[]> {
-  const favs = await prisma.homeFavorite.findMany({
+  const favs = await db.homeFavorite.findMany({
     // A listing a moderator removed (s12-16) drops out of everyone's saved list.
     where: { userId, listing: { moderatedAt: null } },
     orderBy: { createdAt: 'desc' },
@@ -410,12 +410,12 @@ export async function listFavorites(userId: string): Promise<Listing[]> {
 }
 
 export async function favorite(userId: string, listingId: string): Promise<boolean> {
-  const exists = await prisma.homeListing.findUnique({
+  const exists = await db.homeListing.findUnique({
     where: { id: listingId, moderatedAt: null },
     select: { id: true },
   });
   if (!exists) return false;
-  await prisma.homeFavorite.upsert({
+  await db.homeFavorite.upsert({
     where: { userId_listingId: { userId, listingId } },
     create: { userId, listingId },
     update: {},
@@ -424,7 +424,7 @@ export async function favorite(userId: string, listingId: string): Promise<boole
 }
 
 export async function unfavorite(userId: string, listingId: string): Promise<void> {
-  await prisma.homeFavorite.deleteMany({ where: { userId, listingId } });
+  await db.homeFavorite.deleteMany({ where: { userId, listingId } });
 }
 
 /**
@@ -432,7 +432,7 @@ export async function unfavorite(userId: string, listingId: string): Promise<voi
  * not saved it. The `where` names the caller, so one member cannot write another's note.
  */
 export async function setFavoriteNote(userId: string, listingId: string, note: string | null): Promise<boolean> {
-  const res = await prisma.homeFavorite.updateMany({
+  const res = await db.homeFavorite.updateMany({
     where: { userId, listingId },
     data: { note: note == null ? null : normalizeNote(note) },
   });
@@ -454,7 +454,7 @@ export interface FavoriteComparison {
 export async function compareFavorites(userId: string, ids: readonly string[]): Promise<FavoriteComparison> {
   const wanted = [...new Set(ids)].slice(0, MAX_COMPARE);
   if (wanted.length === 0) return { listings: [], notes: {}, changes: {}, missing: 0 };
-  const favs = await prisma.homeFavorite.findMany({
+  const favs = await db.homeFavorite.findMany({
     where: { userId, listingId: { in: wanted }, listing: { moderatedAt: null } },
     take: MAX_COMPARE,
     include: { listing: { include: includeFor(userId) } },

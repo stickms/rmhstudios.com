@@ -6,7 +6,7 @@
  * (for example a followed-feed kind) is one more entry in this list, and the
  * select, the list query and mark-all-as-read all pick it up from here.
  */
-import type { NotificationType } from '@prisma/client';
+import type { NotificationType } from '@/lib/db/schema/tables';
 
 /** The most ids one inbox request may touch (a group's rows, a dismiss batch, the unread snapshot). */
 export const MAX_NOTIFICATION_BATCH = 100;

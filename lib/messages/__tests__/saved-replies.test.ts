@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Saved replies (s05-13): the 50-reply cap under the lock, ownership (another
  * member's id is a 404 and is never touched), reorder scoping and the body
- * limit. Prisma is a small in-memory fake.
+ * limit. The database is a small in-memory fake.
  */
 
 interface Row {
@@ -30,7 +30,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   type Where = { id?: string; userId?: string };
   const match = (r: Row, w: Where = {}) =>
     (w.id === undefined || r.id === w.id) && (w.userId === undefined || r.userId === w.userId);
@@ -78,7 +78,7 @@ vi.mock('@/lib/prisma.server', () => {
     savedReply,
     $transaction: async (fn: (tx: unknown) => unknown) => fn(client),
   };
-  return { prisma: client };
+  return { db: client };
 });
 
 import {

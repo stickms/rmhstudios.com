@@ -1,7 +1,7 @@
 /**
  * Shared guards for the communities-plus API routes (server-only).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canModerate, type CommunityRole } from '@/lib/communities/access.server';
 
 export interface CommunityCtxP06 {
@@ -17,7 +17,7 @@ export async function communityWithRole(
   slug: string,
   userId: string | null,
 ): Promise<CommunityCtxP06 | null> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: { slug },
     select: {
       id: true,

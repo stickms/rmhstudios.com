@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   row: null as Record<string, unknown> | null,
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $executeRaw: vi.fn(async () => 0),
     homeListing: {
@@ -25,7 +25,7 @@ vi.mock('@/lib/prisma.server', () => {
     homeListingPriceChange: { create: vi.fn(async () => ({})) },
   };
   return {
-    prisma: {
+    db: {
       $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx),
       homeListing: {
         create: vi.fn(async (a: { data: Record<string, unknown> }) => {

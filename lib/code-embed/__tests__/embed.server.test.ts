@@ -12,8 +12,8 @@ const h = vi.hoisted(() => ({
   selects: [] as Record<string, unknown>[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findUnique: async (args: { select: Record<string, unknown> & { unlocks?: { where: { userId: string } } } }) => {
         h.selects.push(args.select);

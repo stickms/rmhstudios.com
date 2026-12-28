@@ -10,7 +10,7 @@
  * per batch. A retried job therefore notifies nobody twice.
  */
 import { notice, noticeColumns, type NoticePreview } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { games } from '@/lib/catalog';
 import { isOffSite } from '@/lib/games/library';
@@ -69,7 +69,7 @@ export async function listPatchNotes(
   nextCursor: string | null;
 }> {
   const at = decodeUpdatesCursor(cursor);
-  const rows = await prisma.gamePatchNote.findMany({
+  const rows = await db.gamePatchNote.findMany({
     where: {
       gameId,
       ...(at
@@ -110,7 +110,7 @@ export async function listPatchNotes(
 
 /** The newest `n` notes (the game page's Updates section). */
 export async function latestPatchNotes(gameId: string, n: number): Promise<PatchNoteItem[]> {
-  const rows = await prisma.gamePatchNote.findMany({
+  const rows = await db.gamePatchNote.findMany({
     where: {
       gameId,
     },
@@ -132,13 +132,13 @@ export async function latestPatchNotes(gameId: string, n: number): Promise<Patch
 
 export async function getFollowState(userId: string | null, gameId: string): Promise<FollowState> {
   const [followers, mine] = await Promise.all([
-    prisma.gameFollow.count({
+    db.gameFollow.count({
       where: {
         gameId,
       },
     }),
     userId
-      ? prisma.gameFollow.findUnique({
+      ? db.gameFollow.findUnique({
           where: {
             userId_gameId: {
               userId,
@@ -159,7 +159,7 @@ export async function getFollowState(userId: string | null, gameId: string): Pro
 
 /** Follow a game. Writes only the caller's row; following twice is one row. */
 export async function followGame(userId: string, gameId: string): Promise<FollowState> {
-  await prisma.gameFollow.upsert({
+  await db.gameFollow.upsert({
     where: {
       userId_gameId: {
         userId,
@@ -176,7 +176,7 @@ export async function followGame(userId: string, gameId: string): Promise<Follow
 }
 
 export async function unfollowGame(userId: string, gameId: string): Promise<FollowState> {
-  await prisma.gameFollow.deleteMany({
+  await db.gameFollow.deleteMany({
     where: {
       userId,
       gameId,
@@ -187,7 +187,7 @@ export async function unfollowGame(userId: string, gameId: string): Promise<Foll
 
 /** The games a member follows, most recently followed first. */
 export async function listFollowedGameIds(userId: string): Promise<string[]> {
-  const rows = await prisma.gameFollow.findMany({
+  const rows = await db.gameFollow.findMany({
     where: {
       userId,
     },
@@ -208,7 +208,7 @@ export async function exportGameFollows(userId: string): Promise<
     followedAt: string;
   }[]
 > {
-  const rows = await prisma.gameFollow.findMany({
+  const rows = await db.gameFollow.findMany({
     where: {
       userId,
     },
@@ -239,7 +239,7 @@ export async function editPatchNote(
   gameId: string;
   note: PatchNoteItem;
 } | null> {
-  const existing = await prisma.gamePatchNote.findUnique({
+  const existing = await db.gamePatchNote.findUnique({
     where: {
       id,
     },
@@ -248,7 +248,7 @@ export async function editPatchNote(
     },
   });
   if (!existing) return null;
-  const row = await prisma.gamePatchNote.update({
+  const row = await db.gamePatchNote.update({
     where: {
       id,
     },
@@ -264,7 +264,7 @@ export async function editPatchNote(
 
 /** Delete a note; the game id it belonged to, or null for an unknown id. */
 export async function deletePatchNote(id: string): Promise<string | null> {
-  const existing = await prisma.gamePatchNote.findUnique({
+  const existing = await db.gamePatchNote.findUnique({
     where: {
       id,
     },
@@ -273,7 +273,7 @@ export async function deletePatchNote(id: string): Promise<string | null> {
     },
   });
   if (!existing) return null;
-  await prisma.gamePatchNote.deleteMany({
+  await db.gamePatchNote.deleteMany({
     where: {
       id,
     },
@@ -285,7 +285,7 @@ export async function deletePatchNote(id: string): Promise<string | null> {
 /** The newest note of a game, cached for the launch prompt. */
 export function latestForLaunch(gameId: string) {
   return cached(latestPatchNoteKey(gameId), 300_000, () =>
-    prisma.gamePatchNote
+    db.gamePatchNote
       .findFirst({
         where: {
           gameId,
@@ -316,7 +316,7 @@ async function describeJob(job: FanoutJob): Promise<{
   const game = games.find((g) => g.id === job.gameId);
   if (!game) return null;
   if (job.kind === 'update') {
-    const note = await prisma.gamePatchNote.findUnique({
+    const note = await db.gamePatchNote.findUnique({
       where: {
         id: job.noteId,
       },
@@ -336,7 +336,7 @@ async function describeJob(job: FanoutJob): Promise<{
     };
   }
   // A guide a moderator removed tells nobody (s14-08).
-  const guide = await prisma.gameGuide.findUnique({
+  const guide = await db.gameGuide.findUnique({
     where: {
       id: job.guideId,
       moderatedAt: null,
@@ -368,7 +368,7 @@ export async function fanOutGameUpdate(job: FanoutJob): Promise<number> {
   let written = 0;
   let after: string | undefined;
   for (;;) {
-    const followers = await prisma.gameFollow.findMany({
+    const followers = await db.gameFollow.findMany({
       where: {
         gameId: job.gameId,
         ...(after
@@ -403,7 +403,7 @@ export async function fanOutGameUpdate(job: FanoutJob): Promise<number> {
     }
 
     const [muted, already] = await Promise.all([
-      prisma.notificationPreference.findMany({
+      db.notificationPreference.findMany({
         where: {
           userId: {
             in: ids,
@@ -414,7 +414,7 @@ export async function fanOutGameUpdate(job: FanoutJob): Promise<number> {
           userId: true,
         },
       }),
-      prisma.notification.findMany({
+      db.notification.findMany({
         where: {
           userId: {
             in: ids,
@@ -431,7 +431,7 @@ export async function fanOutGameUpdate(job: FanoutJob): Promise<number> {
     const skip = new Set([...muted, ...already].map((r) => r.userId));
     const recipients = ids.filter((id) => !skip.has(id));
     if (recipients.length > 0) {
-      await prisma.notification.createMany({
+      await db.notification.createMany({
         data: recipients.map((userId) => ({
           userId,
           // The guide's author, so the inbox can name them and a later block can find the row.

@@ -23,10 +23,10 @@ vi.mock('@/lib/rmhbox/human-keyboard/data-loader', () => {
 
 const h = vi.hoisted(() => ({ packs: [] as Array<Record<string, unknown>>, fail: false, asked: [] as unknown[] }));
 
-vi.mock('../../../prisma-client', async () => {
+vi.mock('../../../db-client', async () => {
   const { shapeChecked } = await import('../../../../../lib/db/query-shape');
   return {
-    getPrismaClient: () =>
+    getDb: () =>
       shapeChecked({
         rmhboxPack: {
           findFirst: vi.fn(async (args: { where: Record<string, unknown> }) => {

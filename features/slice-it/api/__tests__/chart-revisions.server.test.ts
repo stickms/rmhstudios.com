@@ -19,7 +19,7 @@ vi.mock('@/lib/api/handler.server', () => ({ defineHandler: (_options: unknown, 
 vi.mock('@/lib/api/implement.server', () => ({
   implement: (_contract: unknown, _options: unknown, fn: unknown) => fn,
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     chart: {
       update: async ({ data }: { data: Record<string, unknown> }) => ({
@@ -45,7 +45,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       chart: { findUnique: async () => h.chart },
       chartRevision: {
         findFirst: async (args: { where: Record<string, unknown>; select: Record<string, unknown> }) => {

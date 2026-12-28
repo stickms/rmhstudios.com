@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Community post alerts: the enqueue, the fan-out job (who is told, who never is, the claim, the collapse) and the
- * setting. Prisma is a small in-memory fake that evaluates exactly the `where` shapes the module uses, so a changed
+ * setting. The database is a small in-memory fake that evaluates exactly the `where` shapes the module uses, so a changed
  * query shows up here as a changed result.
  */
 
@@ -29,7 +29,7 @@ interface Note {
 const NOW = new Date('2026-11-25T12:00:00Z');
 const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60_000);
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   post: null as null | {
     id: string;
     userId: string;
@@ -57,17 +57,17 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/jobs/boss.server', () => ({
-  getBoss: async () => db.boss,
+  getBoss: async () => tx.boss,
 }));
 vi.mock('@/lib/notifications.server', () => ({
   createNotification: vi.fn(async (input: Record<string, unknown>) => {
-    db.created.push(input);
+    tx.created.push(input);
   }),
 }));
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   // The durable run (s08-05): the in-memory fake lives in lib/fanout/__tests__.
   const { createFanoutRunFake } = await import('@/lib/fanout/__tests__/fake-fanout-run');
-  const fanout = createFanoutRunFake(db.fanoutRuns as never);
+  const fanout = createFanoutRunFake(tx.fanoutRuns as never);
   const inSet = (
     v: unknown,
     w:
@@ -87,11 +87,11 @@ vi.mock('@/lib/prisma.server', async () => {
     return true;
   };
   return {
-    prisma: {
+    db: {
       fanoutRun: fanout.fanoutRun,
       rMHark: {
         findFirst: async () => {
-          const p = db.post;
+          const p = tx.post;
           if (!p || p.deletedAt || p.communityId === null) return null;
           return {
             id: p.id,
@@ -101,7 +101,7 @@ vi.mock('@/lib/prisma.server', async () => {
               id: p.userId,
               name: 'Ada',
               handle: 'ada',
-              bannedUntil: db.authorBannedUntil,
+              bannedUntil: tx.authorBannedUntil,
               profile: null,
             },
             community: {
@@ -120,8 +120,8 @@ vi.mock('@/lib/prisma.server', async () => {
         }) => {
           let count = 0;
           for (const d of data)
-            if (!db.claims.has(d.postId)) {
-              db.claims.add(d.postId);
+            if (!tx.claims.has(d.postId)) {
+              tx.claims.add(d.postId);
               count++;
             }
           return {
@@ -135,7 +135,7 @@ vi.mock('@/lib/prisma.server', async () => {
             postId: string;
           };
         }) => {
-          db.claims.delete(where.postId);
+          tx.claims.delete(where.postId);
           return {
             count: 1,
           };
@@ -143,7 +143,7 @@ vi.mock('@/lib/prisma.server', async () => {
       },
       communityMember: {
         findMany: async ({ where, take }: { where: Record<string, never>; take: number }) =>
-          db.members
+          tx.members
             .filter(
               (m) =>
                 m.communityId === (where as Record<string, string>).communityId &&
@@ -169,12 +169,12 @@ vi.mock('@/lib/prisma.server', async () => {
           };
         }) => {
           const k = where.communityId_userId;
-          const m = db.members.find((x) => x.communityId === k.communityId && x.userId === k.userId);
+          const m = tx.members.find((x) => x.communityId === k.communityId && x.userId === k.userId);
           return m
             ? {
                 postAlerts: m.postAlerts,
                 community: {
-                  memberCount: db.memberCount,
+                  memberCount: tx.memberCount,
                 },
               }
             : null;
@@ -191,7 +191,7 @@ vi.mock('@/lib/prisma.server', async () => {
             postAlerts: string;
           };
         }) => {
-          const hit = db.members.filter((m) => m.communityId === where.communityId && m.userId === where.userId);
+          const hit = tx.members.filter((m) => m.communityId === where.communityId && m.userId === where.userId);
           for (const m of hit) m.postAlerts = data.postAlerts;
           return {
             count: hit.length,
@@ -199,7 +199,7 @@ vi.mock('@/lib/prisma.server', async () => {
         },
       },
       userBlock: {
-        findMany: async () => db.blocks,
+        findMany: async () => tx.blocks,
       },
       userMute: {
         findMany: async ({
@@ -211,7 +211,7 @@ vi.mock('@/lib/prisma.server', async () => {
               in: string[];
             };
           };
-        }) => db.mutes.filter((m) => m.mutedId === where.mutedId && where.muterId.in.includes(m.muterId)),
+        }) => tx.mutes.filter((m) => m.mutedId === where.mutedId && where.muterId.in.includes(m.muterId)),
       },
       notification: {
         findMany: async ({
@@ -230,7 +230,7 @@ vi.mock('@/lib/prisma.server', async () => {
             };
           };
         }) =>
-          db.notes.filter(
+          tx.notes.filter(
             (n) =>
               where.userId.in.includes(n.userId) &&
               n.type === where.type &&
@@ -252,7 +252,7 @@ vi.mock('@/lib/prisma.server', async () => {
             preview: string;
           };
         }) => {
-          for (const n of db.notes) if (where.id.in.includes(n.id)) n.preview = data.preview;
+          for (const n of tx.notes) if (where.id.in.includes(n.id)) n.preview = data.preview;
           return {
             count: where.id.in.length,
           };
@@ -280,25 +280,25 @@ const member = (userId: string, over: Partial<Member> = {}): Member => ({
   joinedAt: 0,
   ...over,
 });
-const told = () => db.created.map((c) => c.userId);
+const told = () => tx.created.map((c) => c.userId);
 
 beforeEach(() => {
-  db.post = {
+  tx.post = {
     id: 'p1',
     userId: 'author',
     communityId: 'c1',
     deletedAt: null,
   };
-  db.authorBannedUntil = null;
-  db.members = [];
-  db.blocks = [];
-  db.mutes = [];
-  db.notes = [];
-  db.fanoutRuns.length = 0;
-  db.claims = new Set();
-  db.memberCount = 10;
-  db.created = [];
-  db.boss = {
+  tx.authorBannedUntil = null;
+  tx.members = [];
+  tx.blocks = [];
+  tx.mutes = [];
+  tx.notes = [];
+  tx.fanoutRuns.length = 0;
+  tx.claims = new Set();
+  tx.memberCount = 10;
+  tx.created = [];
+  tx.boss = {
     send: vi.fn(async () => 'job-id'),
   };
   vi.mocked(createNotification).mockClear();
@@ -308,8 +308,8 @@ describe('enqueuePostAlert', () => {
   it('sends one job keyed by the post id, so a second enqueue of the same post is one job', async () => {
     await enqueuePostAlert('p1');
     await enqueuePostAlert('p1');
-    expect(db.boss!.send).toHaveBeenCalledTimes(2);
-    for (const call of db.boss!.send.mock.calls) {
+    expect(tx.boss!.send).toHaveBeenCalledTimes(2);
+    for (const call of tx.boss!.send.mock.calls) {
       expect(call[0]).toBe(POST_ALERT_QUEUE);
       expect(call[1]).toEqual({
         postId: 'p1',
@@ -321,7 +321,7 @@ describe('enqueuePostAlert', () => {
   });
 
   it('never throws when the queue is down', async () => {
-    db.boss = null;
+    tx.boss = null;
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     await expect(enqueuePostAlert('p1')).resolves.toBeUndefined();
     expect(error).toHaveBeenCalled();
@@ -331,7 +331,7 @@ describe('enqueuePostAlert', () => {
 
 describe('runPostAlertFanout', () => {
   it('notifies only members with alerts on, as a SYSTEM community_post notification linking to the post', async () => {
-    db.members = [
+    tx.members = [
       member('a'),
       member('b', {
         postAlerts: 'off',
@@ -344,7 +344,7 @@ describe('runPostAlertFanout', () => {
       notified: 2,
       collapsed: 0,
     });
-    expect(db.created[0]).toMatchObject({
+    expect(tx.created[0]).toMatchObject({
       type: 'SYSTEM',
       entityType: 'community_post',
       entityId: 'c1',
@@ -354,13 +354,13 @@ describe('runPostAlertFanout', () => {
   });
 
   it('never alerts the author of the post', async () => {
-    db.members = [member('author'), member('a')];
+    tx.members = [member('author'), member('a')];
     await runPostAlertFanout('p1', NOW);
     expect(told()).toEqual(['a']);
   });
 
   it('skips members blocked by the author, members who blocked the author, members who muted the author and banned members', async () => {
-    db.members = [
+    tx.members = [
       member('blocked'),
       member('blocker'),
       member('muter'),
@@ -368,9 +368,9 @@ describe('runPostAlertFanout', () => {
       member('past'),
       member('ok'),
     ];
-    db.members.find((m) => m.userId === 'banned')!.bannedUntil = new Date(NOW.getTime() + 86_400_000);
-    db.members.find((m) => m.userId === 'past')!.bannedUntil = minutesAgo(5);
-    db.blocks = [
+    tx.members.find((m) => m.userId === 'banned')!.bannedUntil = new Date(NOW.getTime() + 86_400_000);
+    tx.members.find((m) => m.userId === 'past')!.bannedUntil = minutesAgo(5);
+    tx.blocks = [
       {
         blockerId: 'author',
         blockedId: 'blocked',
@@ -380,7 +380,7 @@ describe('runPostAlertFanout', () => {
         blockedId: 'author',
       },
     ];
-    db.mutes = [
+    tx.mutes = [
       {
         muterId: 'muter',
         mutedId: 'author',
@@ -391,64 +391,64 @@ describe('runPostAlertFanout', () => {
   });
 
   it('alerts nobody for a deleted or removed post, or one in no community', async () => {
-    db.members = [member('a')];
-    db.post!.deletedAt = minutesAgo(1);
+    tx.members = [member('a')];
+    tx.post!.deletedAt = minutesAgo(1);
     expect(await runPostAlertFanout('p1', NOW)).toEqual({
       notified: 0,
       collapsed: 0,
     });
-    db.post!.deletedAt = null;
-    db.post!.communityId = null;
+    tx.post!.deletedAt = null;
+    tx.post!.communityId = null;
     await runPostAlertFanout('p1', NOW);
-    db.post = null;
+    tx.post = null;
     await runPostAlertFanout('p1', NOW);
-    expect(db.created).toEqual([]);
-    expect(db.claims.size).toBe(0);
+    expect(tx.created).toEqual([]);
+    expect(tx.claims.size).toBe(0);
   });
 
   it('alerts nobody for a post whose author is banned', async () => {
-    db.members = [member('a')];
-    db.authorBannedUntil = new Date(NOW.getTime() + 1000);
+    tx.members = [member('a')];
+    tx.authorBannedUntil = new Date(NOW.getTime() + 1000);
     await runPostAlertFanout('p1', NOW);
-    expect(db.created).toEqual([]);
+    expect(tx.created).toEqual([]);
   });
 
   it('alerts on approval, not on creation: a held post (soft-deleted) alerts nobody until it is released', async () => {
-    db.members = [member('a')];
-    db.post!.deletedAt = minutesAgo(10); // held
+    tx.members = [member('a')];
+    tx.post!.deletedAt = minutesAgo(10); // held
     await runPostAlertFanout('p1', NOW);
-    expect(db.created).toEqual([]);
-    db.post!.deletedAt = null; // a moderator approved it, which enqueues a new job
+    expect(tx.created).toEqual([]);
+    tx.post!.deletedAt = null; // a moderator approved it, which enqueues a new job
     await runPostAlertFanout('p1', NOW);
     expect(told()).toEqual(['a']);
   });
 
   it('is claimed once: a re-run of the same post alerts nobody', async () => {
-    db.members = [member('a'), member('b')];
+    tx.members = [member('a'), member('b')];
     await runPostAlertFanout('p1', NOW);
-    db.created = [];
+    tx.created = [];
     const again = await runPostAlertFanout('p1', NOW);
     expect(again).toEqual({
       notified: 0,
       collapsed: 0,
     });
-    expect(db.created).toEqual([]);
+    expect(tx.created).toEqual([]);
   });
 
   it('gives the lease back when it fails part-way, so the retry can finish', async () => {
-    db.members = [member('a'), member('b')];
+    tx.members = [member('a'), member('b')];
     vi.mocked(createNotification).mockRejectedValueOnce(new Error('boom'));
     await expect(runPostAlertFanout('p1', NOW)).rejects.toThrow('boom');
     // The run stays RUNNING with its lease released (the post's compatibility claim row stays too).
-    expect(db.fanoutRuns).toHaveLength(1);
-    expect(db.fanoutRuns[0]).toMatchObject({ status: 'RUNNING' });
+    expect(tx.fanoutRuns).toHaveLength(1);
+    expect(tx.fanoutRuns[0]).toMatchObject({ status: 'RUNNING' });
     await runPostAlertFanout('p1', NOW);
     expect(told()).toContain('b');
-    expect(db.fanoutRuns[0]).toMatchObject({ status: 'DONE' });
+    expect(tx.fanoutRuns[0]).toMatchObject({ status: 'DONE' });
   });
 
   it('collapses a burst: a recent unread alert for the community is reworded, not duplicated', async () => {
-    db.members = [member('a'), member('b'), member('c'), member('d')];
+    tx.members = [member('a'), member('b'), member('c'), member('d')];
     const note = (id: string, userId: string, over: Partial<Note> = {}): Note => ({
       id,
       userId,
@@ -460,7 +460,7 @@ describe('runPostAlertFanout', () => {
       preview: 'Ada posted in Quiet Group',
       ...over,
     });
-    db.notes = [
+    tx.notes = [
       note('n-a', 'a'), // unread, 10 minutes ago: collapses
       note('n-b', 'b', {
         read: true,
@@ -478,29 +478,29 @@ describe('runPostAlertFanout', () => {
       notified: 3,
       collapsed: 1,
     });
-    expect(db.notes.find((n) => n.id === 'n-a')!.preview).toBe('New posts in Quiet Group');
-    expect(db.notes.find((n) => n.id === 'n-b')!.preview).toBe('Ada posted in Quiet Group');
+    expect(tx.notes.find((n) => n.id === 'n-a')!.preview).toBe('New posts in Quiet Group');
+    expect(tx.notes.find((n) => n.id === 'n-b')!.preview).toBe('Ada posted in Quiet Group');
   });
 
   it('a burst of five posts in ten minutes leaves each member one unread alert', async () => {
-    db.members = [member('a')];
+    tx.members = [member('a')];
     // Each notification the (mocked) createNotification would write lands in the fake table.
     vi.mocked(createNotification).mockImplementation(async (input) => {
-      db.created.push(input as unknown as Record<string, unknown>);
-      db.notes.push({
-        id: `n${db.notes.length}`,
+      tx.created.push(input as unknown as Record<string, unknown>);
+      tx.notes.push({
+        id: `n${tx.notes.length}`,
         userId: input.userId,
         type: 'SYSTEM',
         entityType: 'community_post',
         entityId: input.entityId as string,
         link: input.link as string,
         read: false,
-        createdAt: minutesAgo(10 - db.notes.length * 2),
+        createdAt: minutesAgo(10 - tx.notes.length * 2),
         preview: noticeFallbackText(input.preview as never) as string,
       });
     });
     for (let i = 1; i <= 5; i++) {
-      db.post = {
+      tx.post = {
         id: `p${i}`,
         userId: 'author',
         communityId: 'c1',
@@ -508,15 +508,15 @@ describe('runPostAlertFanout', () => {
       };
       await runPostAlertFanout(`p${i}`, new Date(NOW.getTime() - (5 - i) * 2 * 60_000));
     }
-    expect(db.notes.filter((n) => !n.read)).toHaveLength(1);
-    expect(db.notes[0]!.preview).toBe('New posts in Quiet Group');
+    expect(tx.notes.filter((n) => !n.read)).toHaveLength(1);
+    expect(tx.notes[0]!.preview).toBe('New posts in Quiet Group');
     vi.mocked(createNotification).mockImplementation(async (input) => {
-      db.created.push(input as unknown as Record<string, unknown>);
+      tx.created.push(input as unknown as Record<string, unknown>);
     });
   });
 
   it('reads at most 5 000 opted-in members, in batches of 500', async () => {
-    db.members = Array.from(
+    tx.members = Array.from(
       {
         length: 5200,
       },
@@ -527,16 +527,16 @@ describe('runPostAlertFanout', () => {
   });
 
   it('survives a worker killed mid-send: the 1 200 members each get exactly one alert after the restart', async () => {
-    db.members = Array.from({ length: 1200 }, (_, i) => member(`u${String(i).padStart(5, '0')}`));
+    tx.members = Array.from({ length: 1200 }, (_, i) => member(`u${String(i).padStart(5, '0')}`));
     // Every notification written is also a stored row, as in production, so the resumed batch can see who was told.
     let calls = 0;
     const original = vi.mocked(createNotification).getMockImplementation();
     vi.mocked(createNotification).mockImplementation(async (input: CreateNotificationInput) => {
       // The worker dies in the middle of the second batch, after 200 of its 500 members were told.
       if (++calls === 700) throw new Error('killed');
-      db.created.push({ ...input });
-      db.notes.push({
-        id: `n${db.notes.length}`,
+      tx.created.push({ ...input });
+      tx.notes.push({
+        id: `n${tx.notes.length}`,
         userId: input.userId as string,
         type: 'SYSTEM',
         entityType: 'community_post',
@@ -549,7 +549,7 @@ describe('runPostAlertFanout', () => {
     });
     // A member of the community was told about ANOTHER post of it in the same window (and read it): that alert is not
     // this post's, so the resumed run must still tell them about this one.
-    db.notes.push({
+    tx.notes.push({
       id: 'other',
       userId: 'u00900',
       type: 'SYSTEM',
@@ -561,35 +561,35 @@ describe('runPostAlertFanout', () => {
       preview: 'x',
     } as never);
     await expect(runPostAlertFanout('p1', NOW)).rejects.toThrow('killed');
-    expect(db.fanoutRuns[0]).toMatchObject({ status: 'RUNNING', cursor: 'u00499', sent: 500 });
+    expect(tx.fanoutRuns[0]).toMatchObject({ status: 'RUNNING', cursor: 'u00499', sent: 500 });
     // The restart (or the reclaim sweep) runs the job again.
     const result = await runPostAlertFanout('p1', NOW);
-    const told = db.created.map((c) => c.userId as string);
+    const told = tx.created.map((c) => c.userId as string);
     expect(new Set(told).size).toBe(1200);
     expect(told).toHaveLength(1200);
     expect(told).toContain('u00900');
     expect(result.collapsed).toBe(0);
-    expect(db.fanoutRuns[0]).toMatchObject({ status: 'DONE', sent: 1200 });
+    expect(tx.fanoutRuns[0]).toMatchObject({ status: 'DONE', sent: 1200 });
     // Nobody had their alert reworded as a burst: the 200 already told were skipped, not collapsed.
-    expect(db.notes.every((n) => !n.preview.startsWith('New posts'))).toBe(true);
+    expect(tx.notes.every((n) => !n.preview.startsWith('New posts'))).toBe(true);
     if (original) vi.mocked(createNotification).mockImplementation(original);
   });
 });
 
 describe('the setting', () => {
   it('requires membership: a non-member writes nothing and reads nothing', async () => {
-    db.members = [
+    tx.members = [
       member('a', {
         postAlerts: 'off',
       }),
     ];
     expect(await setPostAlerts('c1', 'stranger', 'all')).toBeNull();
     expect(await getPostAlerts('c1', 'stranger')).toBeNull();
-    expect(db.members.map((m) => m.postAlerts)).toEqual(['off']);
+    expect(tx.members.map((m) => m.postAlerts)).toEqual(['off']);
   });
 
   it('turns alerts on and off for the caller only and says when the community is too large', async () => {
-    db.members = [
+    tx.members = [
       member('a', {
         postAlerts: 'off',
       }),
@@ -601,8 +601,8 @@ describe('the setting', () => {
       level: 'all',
       tooLarge: false,
     });
-    expect(db.members.map((m) => m.postAlerts)).toEqual(['all', 'off']);
-    db.memberCount = 5001;
+    expect(tx.members.map((m) => m.postAlerts)).toEqual(['all', 'off']);
+    tx.memberCount = 5001;
     expect(await setPostAlerts('c1', 'a', 'off')).toEqual({
       level: 'off',
       tooLarge: true,
@@ -610,8 +610,8 @@ describe('the setting', () => {
   });
 
   it('exports the communities a member asked to be alerted for', async () => {
-    const { prisma } = await import('@/lib/prisma.server');
-    const spy = vi.spyOn(prisma.communityMember, 'findMany').mockResolvedValueOnce([
+    const { db } = await import('@/lib/db.server');
+    const spy = vi.spyOn(db.communityMember, 'findMany').mockResolvedValueOnce([
       {
         communityId: 'c1',
         community: {

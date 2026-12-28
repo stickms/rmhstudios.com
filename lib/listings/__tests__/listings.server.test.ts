@@ -14,7 +14,7 @@ const listing = {
   deleteMany: vi.fn(),
   findMany: vi.fn(),
 };
-vi.mock('@/lib/prisma.server', () => ({ prisma: { listing } }));
+vi.mock('@/lib/db.server', () => ({ db: { listing } }));
 
 const core = await import('@/lib/listings/listings.server');
 

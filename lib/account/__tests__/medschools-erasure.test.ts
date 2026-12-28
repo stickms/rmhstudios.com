@@ -4,11 +4,11 @@
  * their milestones made go with them, leaving other members' contributions exactly as they were.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '@features/medschools/scrape/test-support';
+import { createFakeDb } from '@features/medschools/scrape/test-support';
 
-const holder = vi.hoisted(() => ({ fake: null as null | { prisma: Record<string, unknown> } }));
+const holder = vi.hoisted(() => ({ fake: null as null | { db: Record<string, unknown> } }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   // Models the fake knows are served by it; everything else (the other features' erasure steps) reads as empty.
   const generic = new Proxy(
     {},
@@ -23,11 +23,11 @@ vi.mock('@/lib/prisma.server', () => {
               : { count: 0 },
     },
   );
-  const prisma = new Proxy(
+  const db = new Proxy(
     {},
     {
       get: (_t, key: string) => {
-        const f = holder.fake!.prisma;
+        const f = holder.fake!.db;
         if (key === '$transaction') {
           return (arg: unknown) =>
             typeof arg === 'function'
@@ -39,7 +39,7 @@ vi.mock('@/lib/prisma.server', () => {
       },
     },
   );
-  return { prisma };
+  return { db };
 });
 
 import { anonymizeAccount, scheduleDeletion } from '@/lib/account/deletion.server';
@@ -52,14 +52,14 @@ import { putStatsBody } from '@features/medschools/api/stats-schemas';
 const SECRET = 'unit-test-secret-0123456789';
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const OLD = new Date('2026-01-01T00:00:00.000Z');
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 
 const rmhEvents = () => f.tables.medCycleEvent.filter((e) => (e as { source: string }).source === 'RMH');
 const rmhCounts = () =>
   f.tables.medCycleCount.filter(
     (e) => (e as { source: string; count: number }).source === 'RMH' && (e as { count: number }).count > 0,
   );
-const audit = () => auditRmh(f.prisma as never, SECRET);
+const audit = () => auditRmh(f.db as never, SECRET);
 const ZERO = { orphanEvents: 0, mismatchedCells: 0, missingEvents: 0 };
 
 /** u1: two cycles (2027 shared, 2026 not), three applications, six milestones, two lists, prefs. u2 shares one cell. */
@@ -110,7 +110,7 @@ async function seed() {
 
 beforeEach(() => {
   process.env.MEDSCHOOLS_DEDUPE_SECRET = SECRET;
-  f = createFakePrisma();
+  f = createFakeDb();
   holder.fake = f as never;
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -149,10 +149,10 @@ describe('anonymizeAccount with a sharing tracker', () => {
 
   it('a failed sweep leaves the account whole and a re-run finishes', async () => {
     await seed();
-    const real = (f.prisma as unknown as { medCycleEvent: { deleteMany: (a: never) => Promise<unknown> } })
-      .medCycleEvent.deleteMany;
+    const real = (f.db as unknown as { medCycleEvent: { deleteMany: (a: never) => Promise<unknown> } }).medCycleEvent
+      .deleteMany;
     let armed = true;
-    (f.prisma as unknown as { medCycleEvent: Record<string, unknown> }).medCycleEvent.deleteMany = async (a: never) => {
+    (f.db as unknown as { medCycleEvent: Record<string, unknown> }).medCycleEvent.deleteMany = async (a: never) => {
       if (armed) {
         armed = false;
         throw new Error('injected');
@@ -187,7 +187,16 @@ describe('Q&A limit requests (phase 6, R19)', () => {
   it("erases the member's requests, nulls the admin reference on others', and leaves other members' requests", async () => {
     await seed();
     f.tables.user.push({ id: 'adm', createdAt: OLD, banReason: null, deletionScheduledAt: null });
-    const base = { note: '', adminNote: '', createdAt: OLD, decidedAt: null, decidedBy: null, revokedAt: null, revokedBy: null, revokeNote: '' };
+    const base = {
+      note: '',
+      adminNote: '',
+      createdAt: OLD,
+      decidedAt: null,
+      decidedBy: null,
+      revokedAt: null,
+      revokedBy: null,
+      revokeNote: '',
+    };
     f.tables.medQaLimitRequest.push(
       { id: 'q1', userId: 'u1', status: 'APPROVED', ...base, note: 'for my MCAT prep', decidedBy: 'adm' },
       { id: 'q2', userId: 'u1', status: 'DECLINED', ...base },
@@ -199,7 +208,12 @@ describe('Q&A limit requests (phase 6, R19)', () => {
     await anonymizeAccount('u1');
     expect(f.tables.medQaLimitRequest.map((r) => (r as { id: string }).id)).toEqual(['q3', 'q4', 'q5']);
     expect(f.tables.medQaLimitRequest[0]).toMatchObject({ id: 'q3', decidedBy: null, status: 'APPROVED' });
-    expect(f.tables.medQaLimitRequest[2]).toMatchObject({ id: 'q5', decidedBy: 'adm', revokedBy: null, status: 'REVOKED' });
+    expect(f.tables.medQaLimitRequest[2]).toMatchObject({
+      id: 'q5',
+      decidedBy: 'adm',
+      revokedBy: null,
+      status: 'REVOKED',
+    });
   });
 });
 

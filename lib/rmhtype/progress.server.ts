@@ -7,8 +7,8 @@
  * {@link MAX_CHART_POINTS} days. Daily medians are bucketed in SQL in the viewer's
  * (validated) time zone, so a run at 11 pm local counts on its own day.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import {
   MAX_RUN_ROWS,
   RANGE_DAYS,
@@ -29,7 +29,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The match-side filter for a mode: `solo` is one-player runs, `races` is the rest. */
-function matchFilter(mode: ProgressMode): Prisma.RmhTypeMatchWhereInput {
+function matchFilter(mode: ProgressMode): Db.Where<'rmhTypeMatch'> {
   if (mode === 'solo')
     return {
       isSolo: true,
@@ -83,7 +83,7 @@ export async function getProgress(
 
   const [rows, dailyRows, bestRows] = await Promise.all([
     // The range and the one before it, for the summary and the change figure.
-    prisma.rmhTypeMatchPlayer.findMany({
+    db.rmhTypeMatchPlayer.findMany({
       where: {
         userId,
         ...(scanFrom
@@ -105,7 +105,7 @@ export async function getProgress(
       },
       take: MAX_RUN_ROWS,
     }),
-    prisma.$queryRaw<DailyRow[]>`
+    db.$queryRaw<DailyRow[]>`
       WITH runs AS (
         SELECT p."createdAt" AS at, p.wpm, p.accuracy
         FROM "rmhtype_match_player" p
@@ -124,7 +124,7 @@ export async function getProgress(
       GROUP BY 1
       ORDER BY 1 ASC
     `,
-    prisma.$queryRaw<BestRow[]>`
+    db.$queryRaw<BestRow[]>`
       WITH runs AS (
         SELECT p."createdAt" AS at, p.wpm, p.accuracy, m."passageLength", m.difficulty
         FROM "rmhtype_match_player" p
@@ -192,7 +192,7 @@ export async function getRuns(
   nextCursor: string | null;
 }> {
   const parsed = cursor ? parseRunCursor(cursor) : null;
-  const after: Prisma.RmhTypeMatchPlayerWhereInput = parsed
+  const after: Db.Where<'rmhTypeMatchPlayer'> = parsed
     ? parsed.id
       ? {
           OR: [
@@ -216,7 +216,7 @@ export async function getRuns(
         }
     : {};
 
-  const rows = await prisma.rmhTypeMatchPlayer.findMany({
+  const rows = await db.rmhTypeMatchPlayer.findMany({
     where: {
       userId,
       match: matchFilter(mode),

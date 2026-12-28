@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateNotificationPrefs } from '@/lib/notifications.server';
 import { getNotificationMatrix } from '@/lib/settings/prefs.server';
 import { notifPrefsSchema } from '@/lib/notify/categories-schema';
@@ -35,7 +35,7 @@ export const route = apiRoute('/api/preferences/notifications', {
         ...(body.quietEnd !== undefined ? { quietEnd: body.quietEnd } : {}),
         ...(body.tz !== undefined ? { tz: body.tz } : {}),
       };
-      const row = await prisma.notificationPreference.upsert({
+      const row = await db.notificationPreference.upsert({
         where: { userId: session.user.id },
         create: { userId: session.user.id, ...data },
         update: data,

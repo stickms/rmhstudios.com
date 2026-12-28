@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The cross-deck queue, suspension and the grade transaction, against a recording Prisma stub. What these hold:
+// The cross-deck queue, suspension and the grade transaction, against a recording database stub. What these hold:
 // the queue's where/order (readable decks only, suspended out, deck order), the 20-new and 200-card caps with the
 // cursor, every count skipping suspended cards, the eighth lapse suspending INSIDE the grade transaction,
 // unsuspending a leech resetting lapses to 4, and a lapse needing repetitions > 0.
@@ -58,7 +58,7 @@ const h = vi.hoisted(() => {
   // The access rule's two reads, for a card of a deck the member does not own: the deck, and an editor row (none).
   const flashcardDeck = { findUnique: vi.fn(async (_a: unknown) => ({ userId: 'someone-else' })) };
   const deckEditor = { findUnique: vi.fn(async (_a: unknown) => null) };
-  const prisma = {
+  const db = {
     flashcardDeck,
     deckEditor,
     flashcardReview,
@@ -70,10 +70,8 @@ const h = vi.hoisted(() => {
       })),
     },
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
-      state.raw.push({
-        sql: strings.join('?'),
-        values,
-      });
+      const { renderSql } = await import('@/lib/db/render-sql');
+      state.raw.push(renderSql(strings, ...values));
       return [
         {
           deckId: 'd1',
@@ -98,14 +96,14 @@ const h = vi.hoisted(() => {
   };
   return {
     state,
-    prisma,
+    db,
     flashcardReview,
     flashcard,
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 vi.mock('@/lib/study/reminders.server', () => ({
   markReviewed: vi.fn(async () => {}),

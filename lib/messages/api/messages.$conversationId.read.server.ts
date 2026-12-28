@@ -2,7 +2,7 @@ import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { markConversationReadApi } from '@/lib/messages/message-actions.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findDm } from '@/lib/chat/chat.server';
 import { notifyUser } from '@/lib/message-events';
 import { redisDel } from '@/lib/redis.server';
@@ -32,7 +32,7 @@ export const route = apiRoute('/api/messages/$conversationId/read', {
       return Response.json({ ...refusalBody('CONVERSATION_NOT_FOUND') }, { status: 404 });
     }
 
-    const marked = await prisma.chatMessage.updateMany({
+    const marked = await db.chatMessage.updateMany({
       where: {
         chatId: conversationId,
         senderId: { not: userId },

@@ -7,8 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 const rows = vi.hoisted(() => ({ scheduled: [] as unknown[] }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     flashcardReview: { findMany: vi.fn(async () => rows.scheduled), count: vi.fn(async () => 0) },
     flashcard: { findMany: vi.fn(async () => [] as unknown[]), count: vi.fn(async () => 0) },
     $queryRaw: vi.fn(async () => [] as unknown[]),
@@ -100,8 +100,8 @@ describe('reviewQueue and sounds', () => {
   });
 
   it('a never-reviewed card of the member’s own deck carries its sound too (the new-card query reads the deck owner)', async () => {
-    const { prisma } = await import('@/lib/prisma.server');
-    const findMany = prisma.flashcard.findMany as unknown as ReturnType<typeof vi.fn>;
+    const { db } = await import('@/lib/db.server');
+    const findMany = db.flashcard.findMany as unknown as ReturnType<typeof vi.fn>;
     rows.scheduled = [];
     findMany.mockImplementationOnce(async (args: { select: { deck: { select: Record<string, true> } } }) => {
       // What the real query returns is exactly what it selects: no `userId` selected, none on the row.

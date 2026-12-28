@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateCachedPrefix, peekL1, putL1 } from '@/lib/cached.server';
 import {
   NEW_DOMAIN_MS,
@@ -32,11 +32,11 @@ export async function classifyHosts(rawHosts: string[]): Promise<Record<string, 
 
   const candidates = [...new Set(todo.flatMap(hostAndParents))];
   const [rules, seen] = await Promise.all([
-    prisma.linkDomainRule.findMany({
+    db.linkDomainRule.findMany({
       where: { domain: { in: candidates } },
       select: { domain: true, kind: true },
     }),
-    prisma.seenLinkDomain.findMany({
+    db.seenLinkDomain.findMany({
       where: { domain: { in: todo } },
       select: { domain: true, firstSeenAt: true },
     }),
@@ -81,7 +81,7 @@ export async function recordLinkDomains(text: string): Promise<void> {
       if (hosts.size >= MAX_RECORDED_HOSTS) break;
     }
     if (hosts.size === 0) return;
-    await prisma.seenLinkDomain.createMany({
+    await db.seenLinkDomain.createMany({
       data: [...hosts].map((domain) => ({ domain })),
       skipDuplicates: true,
     });
@@ -91,7 +91,7 @@ export async function recordLinkDomains(text: string): Promise<void> {
 }
 
 export const listLinkRules = () =>
-  prisma.linkDomainRule.findMany({ orderBy: { createdAt: 'desc' }, take: 500 });
+  db.linkDomainRule.findMany({ orderBy: { createdAt: 'desc' }, take: 500 });
 
 export async function upsertLinkRule(
   domain: string,
@@ -101,7 +101,7 @@ export async function upsertLinkRule(
 ): Promise<boolean> {
   const d = normalizeHost(domain);
   if (!d) return false;
-  await prisma.linkDomainRule.upsert({
+  await db.linkDomainRule.upsert({
     where: { domain: d },
     create: { domain: d, kind, note, addedById },
     update: { kind, note, addedById },
@@ -111,7 +111,7 @@ export async function upsertLinkRule(
 }
 
 export async function deleteLinkRule(domain: string): Promise<boolean> {
-  const { count } = await prisma.linkDomainRule.deleteMany({ where: { domain } });
+  const { count } = await db.linkDomainRule.deleteMany({ where: { domain } });
   void invalidateCachedPrefix('linkrisk:');
   return count > 0;
 }

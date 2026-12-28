@@ -98,9 +98,9 @@ function fakeClient() {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const client = fakeClient();
-  return { prisma: { ...client, $transaction: async (fn: (tx: unknown) => unknown) => fn(client) } };
+  return { db: { ...client, $transaction: async (fn: (tx: unknown) => unknown) => fn(client) } };
 });
 
 import { hideMusicContent } from '@/lib/rmhmusic/learn/moderation.server';

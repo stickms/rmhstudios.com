@@ -10,7 +10,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/developer/webhooks')({
-  head: () => noindexHead('Webhooks'),
+  head: () => noindexHead('Webhooks', 'Send signed events from RMH Studios to your own server, inspect each delivery and rotate the secret.'),
   component: WebhooksPage,
 });
 

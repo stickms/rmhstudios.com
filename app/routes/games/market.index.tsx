@@ -12,7 +12,7 @@ const fetchMarket = createServerFn({ method: 'GET' }).handler(async () => {
 });
 
 export const Route = createFileRoute('/games/market/')({
-  head: () => noindexHead('Community Market'),
+  head: () => noindexHead('Community Market', 'Buy and sell trading cards with RMH coins. A 10% fee is burned on every sale.'),
   loader: () => fetchMarket(),
   component: MarketRoute,
   pendingComponent: gamePagePending('MarketPending'),

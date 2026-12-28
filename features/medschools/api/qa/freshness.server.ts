@@ -4,7 +4,7 @@
  * `updatedAt`, a forecast's `computedAt`. These are non-person columns; no count and no tracker row is read here.
  */
 import { cached } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { SchoolDirEntry } from '../../engine/qa/route';
 import type { Stamps } from '../../engine/qa/facts';
 
@@ -17,22 +17,22 @@ const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() 
  */
 export async function stampsFor(slug: string): Promise<Stamps> {
   const [runs, profiles, question, forecast] = await Promise.all([
-    prisma.medSourceRun.findMany({
+    db.medSourceRun.findMany({
       where: { status: 'OK', finishedAt: { not: null } },
       orderBy: { finishedAt: 'desc' },
       distinct: ['source'],
       select: { source: true, finishedAt: true },
     }),
-    prisma.medInterviewProfile.findMany({
+    db.medInterviewProfile.findMany({
       where: { school: { slug } },
       select: { source: true, fetchedAt: true },
     }),
-    prisma.medInterviewQuestion.findFirst({
+    db.medInterviewQuestion.findFirst({
       where: { school: { slug } },
       orderBy: { updatedAt: 'desc' },
       select: { updatedAt: true },
     }),
-    prisma.medForecast.findFirst({
+    db.medForecast.findFirst({
       where: { school: { slug } },
       orderBy: { computedAt: 'desc' },
       select: { computedAt: true },
@@ -51,7 +51,7 @@ export function schoolDirectory(): Promise<SchoolDirEntry[]> {
     'medschools:qa:directory',
     DIRECTORY_TTL_MS,
     async () => {
-      const rows = await prisma.medSchool.findMany({
+      const rows = await db.medSchool.findMany({
         where: { active: true },
         orderBy: { name: 'asc' },
         select: { slug: true, name: true, shortName: true, state: true, interviewFormat: true },

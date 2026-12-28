@@ -22,7 +22,7 @@ const m = vi.hoisted(() => {
       communityId: null,
     },
     comment: { userId: 'owner', content: 'spam reply', deletedAt: null as Date | null, deletedByAdmin: false },
-    prisma: {
+    db: {
       rMHark: { findUnique: vi.fn(), update: vi.fn() },
       rMHarkComment: { findUnique: vi.fn(), updateMany: vi.fn(async () => ({ count: 1 })) },
       $transaction: vi.fn(async (fn: (t: unknown) => Promise<unknown>) => fn(tx)),
@@ -34,7 +34,7 @@ const m = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: m.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: m.db }));
 vi.mock('@/lib/admin-audit.server', () => ({ logAdminAction: m.logAdminAction }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: m.createNotification }));
 vi.mock('@/lib/feed-sse', () => ({ feedEventBus: { publishPostEngagement: m.publishPostEngagement } }));
@@ -58,8 +58,8 @@ beforeEach(() => {
   m.post.deletedByAdmin = false;
   m.comment.deletedAt = null;
   m.comment.deletedByAdmin = false;
-  m.prisma.rMHark.findUnique.mockImplementation(async () => ({ ...m.post }));
-  m.prisma.rMHarkComment.findUnique.mockImplementation(async () => ({ ...m.comment }));
+  m.db.rMHark.findUnique.mockImplementation(async () => ({ ...m.post }));
+  m.db.rMHarkComment.findUnique.mockImplementation(async () => ({ ...m.comment }));
 });
 
 const base = { adminId: 'admin', reason: 'Spam wave', action: 'remove' as const };
@@ -105,7 +105,7 @@ describe('moderateContent with sweep: { id }', () => {
 
   it('removes and restores a reply with no per-item notice or audit row', async () => {
     await moderateContent({ ...base, entityType: 'comment', entityId: 'c1', sweep: { id: 'sw1' } });
-    expect(m.prisma.rMHarkComment.updateMany).toHaveBeenCalledWith(
+    expect(m.db.rMHarkComment.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ deletedBy: 'moderator', deletedByAdmin: true }) }),
     );
     m.comment.deletedAt = new Date();
@@ -123,7 +123,7 @@ describe('moderateContent with sweep: { id }', () => {
   });
 
   it('still refuses what it refused before: content that is not there, and an already removed item', async () => {
-    m.prisma.rMHarkComment.findUnique.mockResolvedValueOnce(null);
+    m.db.rMHarkComment.findUnique.mockResolvedValueOnce(null);
     await expect(
       moderateContent({ ...base, entityType: 'comment', entityId: 'gone', sweep: { id: 'sw1' } }),
     ).rejects.toMatchObject({ status: 404 });

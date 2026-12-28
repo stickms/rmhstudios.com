@@ -1,24 +1,24 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { defineHandler, refuseIfBanned } from '@/lib/api/handler.server';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import {
   listUserResumes,
   uploadResume,
-  type ResumePrisma,
+  type ResumeDb,
 } from '@/lib/rmhladder/resume/service.server';
 import { RESUME_MAX_BYTES } from '@/lib/rmhladder/resume/schemas';
 import { resumeSubsystemReadiness } from '@/lib/rmhladder/resume/readiness.server';
 import { readRequestBodyLimited, RequestBodyTooLargeError } from '@/lib/http-body.server';
 
-const resumePrisma = prisma as unknown as ResumePrisma;
+const resumeDb = db as unknown as ResumeDb;
 
 export const Route = createFileRoute('/api/rmhladder/resume/')({
   server: {
     handlers: {
       GET: defineHandler({}, async ({ session }) => {
-        return Response.json({ resumes: await listUserResumes(resumePrisma, session.user.id) });
+        return Response.json({ resumes: await listUserResumes(resumeDb, session.user.id) });
       }),
 
       POST: async ({ request }) => {
@@ -71,7 +71,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/')({
             return Response.json({ error: 'Choose a PDF or DOCX resume.' }, { status: 400 });
           if (file.size > RESUME_MAX_BYTES)
             return Response.json({ error: 'Resume exceeds the 10 MiB limit.' }, { status: 413 });
-          const result = await uploadResume(resumePrisma, {
+          const result = await uploadResume(resumeDb, {
             userId: session.user.id,
             resumeId:
               typeof form.get('resumeId') === 'string' ? String(form.get('resumeId')) : undefined,
@@ -88,7 +88,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/')({
                     : ''),
             },
           });
-          await prisma.ladderUserPrefs.upsert({
+          await db.ladderUserPrefs.upsert({
             where: { userId: session.user.id },
             create: { userId: session.user.id },
             update: {},

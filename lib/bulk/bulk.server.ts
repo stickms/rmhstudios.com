@@ -41,7 +41,7 @@
  * `.server.ts`: never import from a component.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordTombstones } from '@/lib/sync/tombstones.server';
 import { unfollowUser } from '@/lib/social/engagement.server';
 import { adjustNotifUnread } from '@/lib/notifications.server';
@@ -69,7 +69,7 @@ export const MAX_RECLAIMS = 5;
 /* -------------------------------------------------------------------------- */
 
 /**
- * Exact count for a filter. Cast at the Prisma boundary: `buildWhere` returns a
+ * Exact count for a filter. Cast at the database boundary: `buildWhere` returns a
  * structural shape on purpose (so `lib/bulk/types.ts` needs no generated client)
  * and this is the one place that shape meets the typed query.
  */
@@ -77,19 +77,19 @@ async function countMatches(kind: BulkKind, userId: string, filter: BulkFilter, 
   const where = buildWhere(kind, userId, filter, now) as never;
   switch (kind) {
     case 'delete-posts':
-      return prisma.rMHark.count({ where });
+      return db.rMHark.count({ where });
     case 'delete-comments':
-      return prisma.rMHarkComment.count({ where });
+      return db.rMHarkComment.count({ where });
     case 'unfollow':
-      return prisma.follow.count({ where });
+      return db.follow.count({ where });
     case 'clear-history':
-      return prisma.historyEntry.count({ where });
+      return db.historyEntry.count({ where });
     case 'clear-bookmarks':
-      return prisma.savedItem.count({ where });
+      return db.savedItem.count({ where });
     case 'unlike-posts':
-      return prisma.rMHarkLike.count({ where });
+      return db.rMHarkLike.count({ where });
     case 'delete-reposts':
-      return prisma.rMHarkRepost.count({ where });
+      return db.rMHarkRepost.count({ where });
   }
 }
 
@@ -103,7 +103,7 @@ async function sampleMatches(
   const take = BULK_SAMPLE_SIZE;
 
   if (kind === 'delete-posts') {
-    const rows = await prisma.rMHark.findMany({
+    const rows = await db.rMHark.findMany({
       where,
       take,
       orderBy: { createdAt: 'asc' },
@@ -116,7 +116,7 @@ async function sampleMatches(
     }));
   }
   if (kind === 'delete-comments') {
-    const rows = await prisma.rMHarkComment.findMany({
+    const rows = await db.rMHarkComment.findMany({
       where,
       take,
       orderBy: { createdAt: 'asc' },
@@ -129,7 +129,7 @@ async function sampleMatches(
     }));
   }
   if (kind === 'unfollow') {
-    const rows = await prisma.follow.findMany({
+    const rows = await db.follow.findMany({
       where,
       take,
       orderBy: { createdAt: 'asc' },
@@ -146,7 +146,7 @@ async function sampleMatches(
     }));
   }
   if (kind === 'clear-history') {
-    const rows = await prisma.historyEntry.findMany({
+    const rows = await db.historyEntry.findMany({
       where,
       take,
       orderBy: { updatedAt: 'asc' },
@@ -166,8 +166,8 @@ async function sampleMatches(
     } as const;
     const rows =
       kind === 'unlike-posts'
-        ? await prisma.rMHarkLike.findMany({ where, take, orderBy: { createdAt: 'asc' }, select })
-        : await prisma.rMHarkRepost.findMany({ where, take, orderBy: { createdAt: 'asc' }, select });
+        ? await db.rMHarkLike.findMany({ where, take, orderBy: { createdAt: 'asc' }, select })
+        : await db.rMHarkRepost.findMany({ where, take, orderBy: { createdAt: 'asc' }, select });
     return rows.map((r) => ({
       id: r.id,
       label: excerptOf(r.rmhark?.content ?? '') || '(post)',
@@ -176,14 +176,14 @@ async function sampleMatches(
   }
   // Bookmarks are `SavedItem` rows (entityType 'rmhark'). The table is
   // polymorphic, so there is no relation to the post: its text is fetched by id.
-  const rows = await prisma.savedItem.findMany({
+  const rows = await db.savedItem.findMany({
     where,
     take,
     orderBy: { createdAt: 'asc' },
     select: { id: true, entityId: true, createdAt: true },
   });
   const posts = rows.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         where: { id: { in: rows.map((r) => r.entityId) } },
         select: { id: true, content: true },
       })
@@ -282,7 +282,7 @@ export async function createBulkOperation(
   rawFilter: BulkFilter,
   now: Date = new Date(),
 ): Promise<CreateResult> {
-  const active = await prisma.bulkOperation.findFirst({
+  const active = await db.bulkOperation.findFirst({
     where: { userId, status: { in: ['PENDING', 'RUNNING'] } },
     orderBy: { createdAt: 'desc' },
     select: SELECT,
@@ -293,7 +293,7 @@ export async function createBulkOperation(
 
   const filter = normalizeFilter(kind, rawFilter);
   const total = await countMatches(kind, userId, filter, now);
-  const row = await prisma.bulkOperation.create({
+  const row = await db.bulkOperation.create({
     data: { userId, kind, filter, status: 'PENDING', total, processed: 0 },
     select: SELECT,
   });
@@ -301,7 +301,7 @@ export async function createBulkOperation(
 }
 
 export async function listBulkOperations(userId: string, take = 20): Promise<BulkOperationView[]> {
-  const rows = await prisma.bulkOperation.findMany({
+  const rows = await db.bulkOperation.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take,
@@ -314,7 +314,7 @@ export async function getBulkOperation(
   userId: string,
   id: string,
 ): Promise<BulkOperationView | null> {
-  const row = await prisma.bulkOperation.findFirst({ where: { id, userId }, select: SELECT });
+  const row = await db.bulkOperation.findFirst({ where: { id, userId }, select: SELECT });
   return row ? toBulkView(row) : null;
 }
 
@@ -324,7 +324,7 @@ export async function getBulkOperation(
  * that is not, and cannot be, one transaction.
  */
 export async function cancelBulkOperation(userId: string, id: string): Promise<boolean> {
-  const { count } = await prisma.bulkOperation.updateMany({
+  const { count } = await db.bulkOperation.updateMany({
     where: { id, userId, status: { in: ['PENDING', 'RUNNING'] } },
     data: { status: 'CANCELLED', finishedAt: new Date() },
   });
@@ -363,19 +363,19 @@ async function nextChunk(
 
   switch (kind) {
     case 'delete-posts':
-      return prisma.rMHark.findMany({ ...args, select: { id: true } });
+      return db.rMHark.findMany({ ...args, select: { id: true } });
     case 'delete-comments':
-      return prisma.rMHarkComment.findMany({ ...args, select: { id: true } });
+      return db.rMHarkComment.findMany({ ...args, select: { id: true } });
     case 'unfollow':
-      return prisma.follow.findMany({ ...args, select: { id: true, followingId: true } });
+      return db.follow.findMany({ ...args, select: { id: true, followingId: true } });
     case 'clear-history':
-      return prisma.historyEntry.findMany({ ...args, select: { id: true } });
+      return db.historyEntry.findMany({ ...args, select: { id: true } });
     case 'clear-bookmarks':
-      return prisma.savedItem.findMany({ ...args, select: { id: true } });
+      return db.savedItem.findMany({ ...args, select: { id: true } });
     case 'unlike-posts':
-      return prisma.rMHarkLike.findMany({ ...args, select: { id: true, rmheetId: true } });
+      return db.rMHarkLike.findMany({ ...args, select: { id: true, rmheetId: true } });
     case 'delete-reposts':
-      return prisma.rMHarkRepost.findMany({ ...args, select: { id: true, rmheetId: true } });
+      return db.rMHarkRepost.findMany({ ...args, select: { id: true, rmheetId: true } });
   }
 }
 
@@ -412,14 +412,14 @@ async function applyChunk(kind: BulkKind, userId: string, rows: ChunkRow[]): Pro
       return done;
     }
     case 'clear-history': {
-      const { count } = await prisma.historyEntry.deleteMany({
+      const { count } = await db.historyEntry.deleteMany({
         where: { userId, id: { in: rows.map((r) => r.id) } },
       });
       return count;
     }
     case 'clear-bookmarks': {
       const where = { userId, entityType: 'rmhark', id: { in: rows.map((r) => r.id) } };
-      return prisma.$transaction(async (tx) => {
+      return db.$transaction(async (tx) => {
         const posts = await tx.savedItem.findMany({ where, select: { entityId: true } });
         const { count } = await tx.savedItem.deleteMany({ where });
         if (count > 0) {
@@ -474,7 +474,7 @@ async function removeEngagementChunk(
   const isLike = kind === 'unlike-posts';
   const lastId = rows[rows.length - 1].id;
   try {
-    const done = await prisma.$transaction(
+    const done = await db.$transaction(
       async (tx) => {
         const perPost = new Map<string, number>();
         let changed = 0;
@@ -548,12 +548,12 @@ async function processChunk(
   // The work is done and cannot be rolled back, so its count is recorded even when
   // the operation was cancelled meanwhile: the CAS accepts RUNNING and CANCELLED, and
   // refuses only a lease someone else holds.
-  const progress = await prisma.bulkOperation.updateMany({
+  const progress = await db.bulkOperation.updateMany({
     where: { id, status: { in: ['RUNNING', 'CANCELLED'] }, heartbeatAt: lease },
     data: { heartbeatAt: beat, processed: { increment: changed }, cursorId: rows[rows.length - 1].id },
   });
   if (progress.count === 0) return { held: false };
-  const current = await prisma.bulkOperation.findUnique({ where: { id }, select: { status: true } });
+  const current = await db.bulkOperation.findUnique({ where: { id }, select: { status: true } });
   return { held: current?.status === 'RUNNING' };
 }
 
@@ -566,7 +566,7 @@ async function processChunk(
  */
 async function claimLease(id: string, now: Date): Promise<Date | null> {
   const beat = new Date();
-  const { count } = await prisma.bulkOperation.updateMany({
+  const { count } = await db.bulkOperation.updateMany({
     where: {
       id,
       OR: [
@@ -607,7 +607,7 @@ export async function runBulkOperation(id: string, now: Date = new Date()): Prom
   let lease = await claimLease(id, now);
   if (!lease) return;
 
-  const row = await prisma.bulkOperation.findUnique({ where: { id }, select: SELECT });
+  const row = await db.bulkOperation.findUnique({ where: { id }, select: SELECT });
   if (!row) return;
 
   const view = toBulkView(row);
@@ -627,7 +627,7 @@ export async function runBulkOperation(id: string, now: Date = new Date()): Prom
       const outcome = await processChunk(kind, userId, id, chunk, lease, beat);
       if (!outcome.held) {
         // Cancelled, or another runner owns it now. Make sure a cancelled run has its end time.
-        await prisma.bulkOperation.updateMany({
+        await db.bulkOperation.updateMany({
           where: { id, status: { in: ['CANCELLED', 'DONE', 'FAILED'] }, finishedAt: null },
           data: { finishedAt: new Date() },
         });
@@ -637,7 +637,7 @@ export async function runBulkOperation(id: string, now: Date = new Date()): Prom
       afterId = chunk[chunk.length - 1].id;
     }
 
-    await prisma.bulkOperation.updateMany({
+    await db.bulkOperation.updateMany({
       where: { id, status: 'RUNNING', heartbeatAt: lease },
       data: { status: 'DONE', finishedAt: new Date() },
     });
@@ -646,7 +646,7 @@ export async function runBulkOperation(id: string, now: Date = new Date()): Prom
     // the column width and carries no stack.
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[bulk] operation ${id} failed:`, error);
-    await prisma.bulkOperation
+    await db.bulkOperation
       .updateMany({
         where: { id, status: 'RUNNING', heartbeatAt: lease },
         data: { status: 'FAILED', error: message.slice(0, 300), finishedAt: new Date() },
@@ -679,7 +679,7 @@ export async function reclaimStalledOperations(
   take = 20,
 ): Promise<string[]> {
   const expired = expiredLeaseWhere(now);
-  const rows = await prisma.bulkOperation.findMany({
+  const rows = await db.bulkOperation.findMany({
     where: expired,
     orderBy: { createdAt: 'asc' },
     take,
@@ -696,7 +696,7 @@ export async function reclaimStalledOperations(
     }
     const seen = { id: r.id, reclaims: r.reclaims, claimedAt: r.claimedAt, reclaimedAt: r.reclaimedAt, ...expired };
     if (verdict === 'fail') {
-      await prisma.bulkOperation.updateMany({
+      await db.bulkOperation.updateMany({
         where: seen,
         data: {
           status: 'FAILED',
@@ -706,7 +706,7 @@ export async function reclaimStalledOperations(
       });
       continue;
     }
-    const { count } = await prisma.bulkOperation.updateMany({
+    const { count } = await db.bulkOperation.updateMany({
       where: seen,
       data: { reclaims: { increment: 1 }, reclaimedAt: now },
     });
@@ -717,5 +717,5 @@ export async function reclaimStalledOperations(
 
 /** Account deletion: the member's operations go (anonymisation never fires the cascade). A live run stops at its next chunk. */
 export function bulkErasureOps(userId: string) {
-  return [prisma.bulkOperation.deleteMany({ where: { userId } })];
+  return [db.bulkOperation.deleteMany({ where: { userId } })];
 }

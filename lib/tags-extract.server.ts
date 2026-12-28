@@ -3,17 +3,17 @@
  *
  * Replaces the old "scan rmheet.content with ILIKE '%#tag%'" approach: hashtags
  * are parsed once at write time and stored in the normalized hashtag /
- * post_hashtag tables (see prisma/schema/), which trending and tag feeds
+ * post_hashtag tables (see db/schema/), which trending and tag feeds
  * read via indexed lookups.
  *
  * Call `linkPostHashtags(tx, postId, content)` inside the post-create
  * transaction, and `unlinkPostHashtags(tx, postId)` when a post is deleted.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 /** Hashtags in a `.$transaction` accept either the client or a tx client. */
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 // A tag is '#', then 1–64 letters/numbers/underscores (Unicode-aware).
 const TAG_RE = /#([\p{L}\p{N}_]{1,64})/gu;

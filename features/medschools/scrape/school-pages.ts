@@ -19,7 +19,7 @@ import { SCHOOL_SLUG_RE } from '../engine/school-slug';
 import { cycleYearOf } from '../engine/cycle';
 import type { NormalizedPrompt } from '../engine/secondaries/types';
 import { recordCheck, recordPrompts, sanitizeSourceRef } from './secondaries-store';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 /** Sites that are NOT a school's own page: a secondary page here would break the "official page" claim. */
 const THIRD_PARTY_HOSTS = [
@@ -149,7 +149,7 @@ export function promptsOf(entry: SchoolPageEntry): NormalizedPrompt[] {
 }
 
 export async function importSchoolPages(
-  prisma: MedPrisma,
+  db: MedDb,
   file: SchoolPagesFile,
   log: Pick<Logger, 'info' | 'warn'>,
 ): Promise<ImportSummary> {
@@ -162,7 +162,7 @@ export async function importSchoolPages(
     checks: 0,
     policies: 0,
   };
-  const schools = await prisma.medSchool.findMany({ select: { id: true, slug: true } });
+  const schools = await db.medSchool.findMany({ select: { id: true, slug: true } });
   const idOf = new Map(schools.map((s) => [s.slug, s.id]));
 
   for (const entry of file.schools) {
@@ -177,12 +177,12 @@ export async function importSchoolPages(
     const prompts = promptsOf(entry);
     if (prompts.length > 0) {
       const siteCycle = Math.max(...prompts.map((p) => p.cycleYear));
-      const r = await recordPrompts(prisma, { schoolId, source: 'SCHOOL', now, prompts, siteCycle });
+      const r = await recordPrompts(db, { schoolId, source: 'SCHOOL', now, prompts, siteCycle });
       out.prompts += r.prompts;
       out.created += r.created;
       out.rejected += r.rejected;
     }
-    await recordCheck(prisma, {
+    await recordCheck(db, {
       schoolId,
       source: 'SCHOOL',
       now,
@@ -198,9 +198,9 @@ export async function importSchoolPages(
       if (rolling === null || ev === null || url === null) continue;
       const data = { rolling, evidence: ev, url, checkedOn: now, source: 'SCHOOL' as const };
       // A policy checked or corrected after the file's day is newer than the file: leave it.
-      const [current] = await prisma.medSchoolAdmissionsPolicy.findMany({ where: { schoolId, program: p } });
+      const [current] = await db.medSchoolAdmissionsPolicy.findMany({ where: { schoolId, program: p } });
       if (current && current.checkedOn.getTime() > now.getTime()) continue;
-      await prisma.medSchoolAdmissionsPolicy.upsert({
+      await db.medSchoolAdmissionsPolicy.upsert({
         where: { schoolId_program: { schoolId, program: p } },
         create: { schoolId, program: p, ...data },
         update: data,
@@ -236,7 +236,7 @@ export function schoolPagesHash(raw: unknown): string {
  * keeps it from re-reading every school in the file on every restart. No operator step is needed after a deploy.
  */
 export async function ensureSchoolPagesImported(
-  prisma: MedPrisma,
+  db: MedDb,
   raw: unknown,
   log: Pick<Logger, 'info' | 'warn' | 'error'>,
   now: () => Date = () => new Date(),
@@ -247,18 +247,18 @@ export async function ensureSchoolPagesImported(
     return 'invalid';
   }
   const hash = schoolPagesHash(raw);
-  const last = await prisma.medSourceRun.findFirst({
+  const last = await db.medSourceRun.findFirst({
     where: { source: 'RMH', job: SCHOOL_PAGES_JOB, status: 'OK' },
     orderBy: { startedAt: 'desc' },
   });
   const lastHash = (last?.stats as { hash?: unknown } | null | undefined)?.hash;
   if (lastHash === hash) return 'current';
-  const run = await prisma.medSourceRun.create({
+  const run = await db.medSourceRun.create({
     data: { source: 'RMH', job: SCHOOL_PAGES_JOB, trigger: 'BOOTSTRAP', status: 'RUNNING' },
   });
   try {
-    const sum = await importSchoolPages(prisma, parsed.data, log);
-    await prisma.medSourceRun.update({
+    const sum = await importSchoolPages(db, parsed.data, log);
+    await db.medSourceRun.update({
       where: { id: run.id },
       data: { status: 'OK', finishedAt: now(), stats: { hash, ...sum } },
     });
@@ -268,7 +268,7 @@ export async function ensureSchoolPagesImported(
     return 'imported';
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
-    await prisma.medSourceRun
+    await db.medSourceRun
       .update({ where: { id: run.id }, data: { status: 'FAILED', finishedAt: now(), error } })
       .catch(() => undefined);
     log.error(`School pages: import failed: ${error}`);

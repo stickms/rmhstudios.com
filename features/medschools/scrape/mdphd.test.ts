@@ -13,7 +13,7 @@ import {
   type MdPhdProgramsFile,
   type MstpFile,
 } from './mdphd';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 import programsShipped from '../../../data/medschools/mdphd-programs.json';
 import mstpShipped from '../../../data/medschools/mstp-t32.json';
 import type { MedSchoolFactRow } from './types';
@@ -194,7 +194,7 @@ const mstp = (over: Partial<MstpFile> = {}): MstpFile => ({
 });
 
 const setup = (slugs = ['alpha', 'beta', 'gamma', 'delta', 'omega']) => {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool = slugs.map((s) => ({ id: `id-${s}`, slug: s }));
   return fake;
 };
@@ -244,7 +244,7 @@ describe('the validators', () => {
 describe('importMdPhd', () => {
   it('writes the program, timeline and MSTP rows: PHD, cycle 0, each with its own source', async () => {
     const fake = setup();
-    const sum = await importMdPhd(fake.prisma, programs(), mstp(), log);
+    const sum = await importMdPhd(fake.db, programs(), mstp(), log);
     expect(sum).toMatchObject({ schools: 4, missingSchools: [], removed: 0 });
     expect(of(fake, 'alpha')).toEqual([
       'MDPHD_PROGRAM:SCHOOL_PAGE:YES',
@@ -274,13 +274,13 @@ describe('importMdPhd', () => {
 
   it('is idempotent, and removes what the files drop', async () => {
     const fake = setup();
-    await importMdPhd(fake.prisma, programs(), mstp(), log);
+    await importMdPhd(fake.db, programs(), mstp(), log);
     const before = JSON.stringify(facts(fake));
-    await importMdPhd(fake.prisma, programs(), mstp(), log);
+    await importMdPhd(fake.db, programs(), mstp(), log);
     expect(JSON.stringify(facts(fake))).toBe(before);
     const fewer = programs();
     fewer.schools[0]!.timeline = null;
-    const sum = await importMdPhd(fake.prisma, fewer, mstp({ grants: [mstp().grants[0]!] }), log);
+    const sum = await importMdPhd(fake.db, fewer, mstp({ grants: [mstp().grants[0]!] }), log);
     // alpha's timeline, and delta's program and grant rows
     expect(sum.removed).toBe(3);
     expect(of(fake, 'alpha')).toEqual(['MDPHD_PROGRAM:SCHOOL_PAGE:YES', 'MSTP_T32:NIH_REPORTER:LISTED']);
@@ -312,8 +312,8 @@ describe('importMdPhd', () => {
       other('admit-phd', 'MDPHD_PROGRAM', 'ADMIT', 'PHD'),
       other('profile', 'MSTP_T32', 'SCHOOL_PROFILE', 'PHD'),
     ];
-    await importMdPhd(fake.prisma, programs(), mstp(), log);
-    await importMdPhd(fake.prisma, programs({ schools: [] as never }), mstp({ grants: [] as never }), log);
+    await importMdPhd(fake.db, programs(), mstp(), log);
+    await importMdPhd(fake.db, programs({ schools: [] as never }), mstp({ grants: [] as never }), log);
     expect(
       facts(fake)
         .map((r) => r.id)
@@ -323,11 +323,11 @@ describe('importMdPhd', () => {
 
   it('removes nothing while a slug is unknown to the registry', async () => {
     const fake = setup();
-    await importMdPhd(fake.prisma, programs(), mstp(), log);
+    await importMdPhd(fake.db, programs(), mstp(), log);
     const n = facts(fake).length;
     fake.tables.medSchool = (fake.tables.medSchool as { slug: string }[]).filter((s) => s.slug !== 'delta');
     // gamma left the file, but delta is unknown: nothing is removed until the registry and the files agree.
-    const sum = await importMdPhd(fake.prisma, programs({ schools: programs().schools.slice(0, 2) }), mstp(), log);
+    const sum = await importMdPhd(fake.db, programs({ schools: programs().schools.slice(0, 2) }), mstp(), log);
     expect(sum.missingSchools).toEqual(['delta']);
     expect(sum.removed).toBe(0);
     expect(facts(fake).length).toBe(n);
@@ -340,17 +340,17 @@ describe('ensureMdPhdImported (worker bootstrap)', () => {
 
   it('imports a pair once per hash; a restart with the same files does nothing', async () => {
     const fake = setup();
-    expect(await ensureMdPhdImported(fake.prisma, programs(), mstp(), log)).toBe('imported');
+    expect(await ensureMdPhdImported(fake.db, programs(), mstp(), log)).toBe('imported');
     expect(runs(fake).map((r) => r.status)).toEqual(['OK']);
-    expect(await ensureMdPhdImported(fake.prisma, programs(), mstp(), log)).toBe('current');
+    expect(await ensureMdPhdImported(fake.db, programs(), mstp(), log)).toBe('current');
     expect(runs(fake)).toHaveLength(1);
-    expect(await ensureMdPhdImported(fake.prisma, programs(), mstp({ fetchedOn: '2026-12-01' }), log)).toBe('imported');
+    expect(await ensureMdPhdImported(fake.db, programs(), mstp({ fetchedOn: '2026-12-01' }), log)).toBe('imported');
     expect(runs(fake)).toHaveLength(2);
   });
 
   it('an invalid file imports nothing and records no run', async () => {
     const fake = setup();
-    expect(await ensureMdPhdImported(fake.prisma, { schools: 'nope' }, mstp(), log)).toBe('invalid');
+    expect(await ensureMdPhdImported(fake.db, { schools: 'nope' }, mstp(), log)).toBe('invalid');
     expect(runs(fake)).toHaveLength(0);
     expect(facts(fake)).toHaveLength(0);
   });
@@ -358,11 +358,11 @@ describe('ensureMdPhdImported (worker bootstrap)', () => {
   it('the shipped files are valid and import (a slice: the fake database is quadratic)', async () => {
     const p = mdphdProgramsFileSchema.parse(programsShipped);
     const m = mstpFileSchema.parse(mstpShipped);
-    const fake = createFakePrisma();
+    const fake = createFakeDb();
     fake.tables.medSchool = registry.map((s) => ({ id: `id-${s.slug}`, slug: s.slug }));
     const slice = { ...p, schools: p.schools.slice(0, 10) };
     const grants = { ...m, grants: m.grants.filter((g) => slice.schools.some((s) => s.slug === g.slug)) };
-    expect(await ensureMdPhdImported(fake.prisma, slice, grants, log)).toBe('imported');
+    expect(await ensureMdPhdImported(fake.db, slice, grants, log)).toBe('imported');
     expect(facts(fake).length).toBe(mdphdRows(slice, grants).length);
   });
 });

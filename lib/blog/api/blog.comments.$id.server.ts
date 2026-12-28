@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { deleteBlogCommentApi } from '@/lib/blog/blog-comments.contract';
 import { canDeleteComment } from '@/lib/blog/blog-comments.server';
 
@@ -12,7 +12,7 @@ export const route = apiRoute('/api/blog/comments/$id', {
       rateLimit: 'write',
     },
     async ({ params, userId, isAdmin }) => {
-      const comment = await prisma.blogComment.findFirst({
+      const comment = await db.blogComment.findFirst({
         where: {
           id: params.id,
           deletedAt: null,
@@ -42,7 +42,7 @@ export const route = apiRoute('/api/blog/comments/$id', {
           },
         );
       }
-      await prisma.blogComment.update({
+      await db.blogComment.update({
         where: {
           id: comment.id,
         },

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { placePlinkoBetApi } from '@/lib/coins.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { creditCoins, debitCoins, getBalance } from '@/lib/economy/ledger.server';
 import { betSchema } from '@/lib/coins-schema';
 import { simulatePlinko } from '@/lib/plinko';
@@ -23,7 +23,7 @@ export const route = apiRoute('/api/coins/bet', {
         const plinkoResult = simulatePlinko(seed);
         const won = plinkoResult.landedBin === bin;
 
-        const result = await prisma.$transaction(async (tx) => {
+        const result = await db.$transaction(async (tx) => {
           // Ensure the profile row exists, then settle the bet with an atomic
           // conditional update instead of writing an absolute balance. Requiring
           // `coins >= amount` in the WHERE clause enforces "must hold the full stake"

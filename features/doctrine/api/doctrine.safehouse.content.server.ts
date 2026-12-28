@@ -2,7 +2,7 @@ import { pageSize } from '@/lib/pagination';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { getSafehouseContentApi } from '@features/doctrine/engine/doctrine.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getUserTier, checkTierAccess } from '@features/doctrine/engine/tiers';
 import { aggregateReactions, calculateDivisiveness } from '@features/doctrine/engine/divisiveness';
 import type { TierId } from '@features/doctrine/engine/types';
@@ -24,7 +24,7 @@ export const route = apiRoute('/api/doctrine/safehouse/content', {
         else if (checkTierAccess(userTier, 'INSIDER')) tierFilter.push('PUBLIC', 'INSIDER');
         else tierFilter.push('PUBLIC');
 
-        const content = await prisma.doctrineSafehouseContent.findMany({
+        const content = await db.doctrineSafehouseContent.findMany({
           where: {
             minTier: { in: tierFilter },
             publishedAt: { not: null },
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/doctrine/safehouse/content', {
 
         // Log access
         if (items.length > 0) {
-          await prisma.doctrineAccessLog.createMany({
+          await db.doctrineAccessLog.createMany({
             data: items.map((item) => ({
               userId: session.user.id,
               contentId: item.id,

@@ -15,10 +15,10 @@ import {
 import { SourceHaltedError, type PoliteHost } from './http';
 import { ingestSchoolPage } from './ingest-page';
 import { brief, pickWalkTargets } from './run-support';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export interface CycletrackDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: PoliteHost;
   shouldStop(): boolean;
   log: Logger;
@@ -48,14 +48,14 @@ export async function runCycletrack(
     trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP';
   },
 ): Promise<RunSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const t0 = now().getTime();
 
   try {
     // The queue is exclusive and the tick guarded, so an older RUNNING row is a killed predecessor.
     for (let n = 0; n < 50; n++) {
-      const stale = await prisma.medSourceRun.findFirst({
+      const stale = await db.medSourceRun.findFirst({
         where: {
           source: 'CYCLETRACK',
           job: 'cycletrack',
@@ -63,7 +63,7 @@ export async function runCycletrack(
         },
       });
       if (!stale) break;
-      await prisma.medSourceRun.update({
+      await db.medSourceRun.update({
         where: {
           id: stale.id,
         },
@@ -82,7 +82,7 @@ export async function runCycletrack(
     id: string;
   };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: {
         source: 'CYCLETRACK',
         job: 'cycletrack',
@@ -123,7 +123,7 @@ export async function runCycletrack(
   let error: string | null = null;
 
   try {
-    const prev = await prisma.medSourceRun.findFirst({
+    const prev = await db.medSourceRun.findFirst({
       where: {
         source: 'CYCLETRACK',
         job: 'cycletrack',
@@ -140,12 +140,12 @@ export async function runCycletrack(
     } | null;
     const completedStamp = typeof prevStats?.completedStamp === 'string' ? prevStats.completedStamp : null;
 
-    const aliases = await prisma.medSchoolAlias.findMany({
+    const aliases = await db.medSchoolAlias.findMany({
       where: {
         source: 'CYCLETRACK',
       },
     });
-    const activeSchools = await prisma.medSchool.findMany({
+    const activeSchools = await db.medSchool.findMany({
       where: {
         active: true,
       },
@@ -230,7 +230,7 @@ export async function runCycletrack(
           for (const row of parsed.rows) {
             const schoolId = keyToSchool.get(row.key);
             if (schoolId === undefined) {
-              await prisma.medSchoolAliasMiss.upsert({
+              await db.medSchoolAliasMiss.upsert({
                 where: {
                   source_sourceKey: {
                     source: 'CYCLETRACK',
@@ -262,7 +262,7 @@ export async function runCycletrack(
                 firstInterviewOn: toDbDate(d.interviewOn),
                 firstAcceptanceOn: toDbDate(d.acceptanceOn),
               };
-              await prisma.medSchoolStats.upsert({
+              await db.medSchoolStats.upsert({
                 where: {
                   schoolId_program_cycleYear_source_residence: {
                     schoolId,
@@ -302,7 +302,7 @@ export async function runCycletrack(
           const page = probed.has(i) ? probed.get(i)! : await fetchPage(target.sourceKey);
           if (page === null) continue;
           try {
-            const r = await ingestSchoolPage(prisma, target.schoolId, page);
+            const r = await ingestSchoolPage(db, target.schoolId, page);
             summary.created += r.created;
             summary.updated += r.updated;
             summary.deleted += r.deleted;
@@ -369,7 +369,7 @@ export async function runCycletrack(
     skippedUnchanged: summary.skippedUnchanged,
   });
   try {
-    await prisma.medSourceRun.update({
+    await db.medSourceRun.update({
       where: {
         id: run.id,
       },

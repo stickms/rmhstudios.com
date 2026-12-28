@@ -488,7 +488,7 @@ pnpm run build:frontend   # → .output/</code></pre>
   (which include native packages like
   <code>@napi-rs/canvas</code>
   and
-  <code>@resvg/resvg-js</code>) and runs in the source tree, so Bazel cannot guarantee the byte-for-byte reproducibility
+  <code>@takumi-rs/core</code>) and runs in the source tree, so Bazel cannot guarantee the byte-for-byte reproducibility
   it gives the Go side. The team accepts that trade deliberately: the JS ecosystem's native-dependency reality makes a
   fully hermetic frontend expensive, and the frontend is a leaf with no Bazel consumers downstream.
 </p>

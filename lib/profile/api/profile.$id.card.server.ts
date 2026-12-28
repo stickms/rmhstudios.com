@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUserDisplay, userDisplaySelect } from '@/lib/user-display';
 import { renderProfileCard } from '@/lib/og/profile-card.server';
 import { SITE_URL } from '@/lib/seo';
@@ -17,7 +17,7 @@ export const route = apiRoute('/api/profile/$id/card', {
   GET: defineHandler(
     {
       auth: 'none',
-      // Rendering is CPU work (satori + resvg), so the bucket is tight.
+      // Rendering is CPU work (layout and paint), so the bucket is tight.
       rateLimit: { limit: 20, windowMs: 60_000, prefix: 'profile-card' },
       query,
       etag: false,
@@ -30,8 +30,8 @@ export const route = apiRoute('/api/profile/$id/card', {
         profile: { select: { displayName: true, customImage: true, bio: true } },
       };
       const user =
-        (await prisma.user.findUnique({ where: { handle: id }, select })) ??
-        (await prisma.user.findUnique({ where: { id }, select }));
+        (await db.user.findUnique({ where: { handle: id }, select })) ??
+        (await db.user.findUnique({ where: { id }, select }));
       // An account in its deletion grace period is hidden at once, like its profile page.
       if (!user || user.deletionScheduledAt) return new Response('Not found', { status: 404 });
 

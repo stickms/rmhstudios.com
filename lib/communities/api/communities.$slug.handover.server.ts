@@ -5,7 +5,7 @@ import { offerHandoverBody } from '@/lib/communities/handover-schema';
 import { refusalMessage, refusalStatus } from '@/lib/communities/handover';
 import { getCommunityBySlug } from '@/lib/communities/access.server';
 import { cancelHandover, getHandoverStatus, offerHandover } from '@/lib/communities/handover.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * GET    /api/communities/$slug/handover — the viewer's side of the ownership handover: the owner gets the
@@ -29,7 +29,7 @@ export const route = apiRoute('/api/communities/$slug/handover', {
     C.offerHandoverApi,
     { rateLimit: 'write', body: offerHandoverBody },
     async ({ params, session, body }) => {
-      const found = await prisma.community.findUnique({
+      const found = await db.community.findUnique({
         where: { slug: params.slug },
         select: { id: true, slug: true, name: true },
       });
@@ -49,7 +49,7 @@ export const route = apiRoute('/api/communities/$slug/handover', {
     },
   ),
   DELETE: implement(C.cancelHandoverApi, { rateLimit: 'write' }, async ({ params, session }) => {
-    const found = await prisma.community.findUnique({
+    const found = await db.community.findUnique({
       where: { slug: params.slug },
       select: { id: true, slug: true, name: true },
     });

@@ -9,7 +9,7 @@
  */
 import { refusalBeside } from '@/lib/errors/codes';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBoss } from '@/lib/jobs/boss.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -90,7 +90,7 @@ const eventSelect = {
 } as const;
 
 async function loadEvent(eventId: string) {
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: eventSelect });
+  const event = await db.event.findUnique({ where: { id: eventId }, select: eventSelect });
   if (!event) throw new UpdateError('NOT_FOUND');
   return event;
 }
@@ -145,7 +145,7 @@ async function authorsOf(ids: readonly (string | null)[]): Promise<Map<string, N
   const wanted = [...new Set(ids.filter((x): x is string => !!x))];
   const out = new Map<string, NonNullable<EventUpdateDTO['author']>>();
   if (wanted.length === 0) return out;
-  const users = await prisma.user.findMany({ where: { id: { in: wanted } }, select: userDisplaySelect });
+  const users = await db.user.findMany({ where: { id: { in: wanted } }, select: userDisplaySelect });
   for (const u of Array.isArray(users) ? users : []) {
     const r = resolveUser(u);
     out.set(r.id, { id: r.id, name: r.name, handle: r.handle });
@@ -160,9 +160,9 @@ export async function listUpdates(
   isAdmin: boolean,
   now: Date = new Date(),
 ): Promise<EventUpdateDTO[] | null> {
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: eventSelect });
+  const event = await db.event.findUnique({ where: { id: eventId }, select: eventSelect });
   if (!event || !(await canViewEvent(event, viewerId))) return null;
-  const rows = await prisma.eventUpdate.findMany({
+  const rows = await db.eventUpdate.findMany({
     where: { eventId, deletedAt: null },
     orderBy: { createdAt: 'desc' },
     take: UPDATES_SHOWN,
@@ -183,7 +183,7 @@ export async function postUpdate(
 ): Promise<EventUpdateDTO> {
   const event = await loadEvent(eventId);
   await assertManager(event, actorId, isAdmin);
-  const created = await prisma.$transaction(async (tx) => {
+  const created = await db.$transaction(async (tx) => {
     await lockKey(tx, `event-update:${eventId}`);
     const fresh = await tx.event.findUnique({ where: { id: eventId }, select: { canceledAt: true } });
     if (!fresh) throw new UpdateError('NOT_FOUND');
@@ -218,20 +218,20 @@ export async function deleteUpdate(
   isAdmin: boolean,
   now: Date = new Date(),
 ): Promise<void> {
-  const row = await prisma.eventUpdate.findFirst({
+  const row = await db.eventUpdate.findFirst({
     where: { id: updateId, eventId, deletedAt: null },
     select: { id: true, authorId: true, createdAt: true },
   });
   if (!row) throw new UpdateError('NOT_FOUND');
   if (!isAdmin && row.authorId !== actorId) throw new UpdateError('FORBIDDEN');
   if (!canDeleteUpdate(row.createdAt, now)) throw new UpdateError('TOO_LATE');
-  await prisma.eventUpdate.updateMany({ where: { id: updateId, deletedAt: null }, data: { deletedAt: now } });
+  await db.eventUpdate.updateMany({ where: { id: updateId, deletedAt: null }, data: { deletedAt: now } });
 }
 
 /** Everyone an update would reach, before blocks: the audience of that date (or series) minus the author. */
 async function audienceFor(event: LoadedEvent, target: Date | null): Promise<string[]> {
   const recurring = !!seriesOf(event);
-  const rows = await prisma.rsvp.findMany({
+  const rows = await db.rsvp.findMany({
     where: {
       eventId: event.id,
       ...(recurring && target
@@ -248,7 +248,7 @@ async function audienceFor(event: LoadedEvent, target: Date | null): Promise<str
 async function blockedWith(authorId: string, ids: readonly string[], now: Date = new Date()): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const [blocks, banned] = await Promise.all([
-    prisma.userBlock.findMany({
+    db.userBlock.findMany({
       where: {
         OR: [
           { blockerId: authorId, blockedId: { in: [...ids] } },
@@ -257,7 +257,7 @@ async function blockedWith(authorId: string, ids: readonly string[], now: Date =
       },
       select: { blockerId: true, blockedId: true },
     }),
-    prisma.user.findMany({ where: { id: { in: [...ids] }, bannedUntil: { gt: now } }, select: { id: true } }),
+    db.user.findMany({ where: { id: { in: [...ids] }, bannedUntil: { gt: now } }, select: { id: true } }),
   ]);
   const out = new Set(
     (Array.isArray(blocks) ? blocks : []).map((b) => (b.blockerId === authorId ? b.blockedId : b.blockerId)),
@@ -302,15 +302,15 @@ export async function enqueueUpdateFanout(updateId: string): Promise<void> {
  * people the run has notified (0 when the run is held by another runner or already finished).
  */
 export async function runEventUpdateFanout(updateId: string, now: Date = new Date()): Promise<number> {
-  const update = await prisma.eventUpdate.findFirst({
+  const update = await db.eventUpdate.findFirst({
     where: { id: updateId, deletedAt: null },
     select: { id: true, eventId: true, occurrenceAt: true, authorId: true, body: true },
   });
   if (!update?.authorId) return 0;
   const authorId = update.authorId;
-  const event = await prisma.event.findUnique({ where: { id: update.eventId }, select: eventSelect });
+  const event = await db.event.findUnique({ where: { id: update.eventId }, select: eventSelect });
   if (!event || event.canceledAt) return 0;
-  await prisma.eventUpdate.updateMany({
+  await db.eventUpdate.updateMany({
     where: { id: updateId, notifiedAt: null, deletedAt: null },
     data: { notifiedAt: now },
   });
@@ -371,7 +371,7 @@ export async function latestUpdatesFor(
 ): Promise<Map<string, { body: string; createdAt: Date }[]>> {
   const out = new Map<string, { body: string; createdAt: Date }[]>();
   if (eventIds.length === 0) return out;
-  const rows = await prisma.eventUpdate.findMany({
+  const rows = await db.eventUpdate.findMany({
     where: { eventId: { in: [...eventIds] }, deletedAt: null },
     orderBy: { createdAt: 'desc' },
     take: 20 * eventIds.length,
@@ -384,7 +384,7 @@ export async function latestUpdatesFor(
   }
   // Only a feed whose owner can see the event carries its updates (a private event they lost access to does not).
   if (out.size > 0) {
-    const events = await prisma.event.findMany({ where: { id: { in: [...out.keys()] } }, select: eventSelect });
+    const events = await db.event.findMany({ where: { id: { in: [...out.keys()] } }, select: eventSelect });
     for (const e of Array.isArray(events) ? events : []) {
       if (!(await canViewEvent(e, viewerId))) out.delete(e.id);
     }
@@ -394,12 +394,12 @@ export async function latestUpdatesFor(
 
 /** Account erasure: an update is event content and stays; where the member wrote it the author is nulled. */
 export function eventUpdateErasureOps(userId: string) {
-  return [prisma.eventUpdate.updateMany({ where: { authorId: userId }, data: { authorId: null } })];
+  return [db.eventUpdate.updateMany({ where: { authorId: userId }, data: { authorId: null } })];
 }
 
 /** The updates the member wrote, for the account export. */
 export async function exportEventUpdates(userId: string) {
-  const rows = await prisma.eventUpdate.findMany({
+  const rows = await db.eventUpdate.findMany({
     where: { authorId: userId },
     orderBy: { createdAt: 'asc' },
     take: 1000,

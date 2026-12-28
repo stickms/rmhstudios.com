@@ -6,7 +6,7 @@
  * games use heterogeneous player models, so a generic gate needs
  * reportGameResult adoption. v1 allows one review per signed-in user per game.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { enqueueGameUpdateFanout } from '@/lib/arcade/updates-jobs.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { games } from '@/lib/catalog';
@@ -54,12 +54,12 @@ export async function getRatingAgg(gameId: string): Promise<RatingAgg> {
     async () => {
       const [res, byStars] = await Promise.all([
         // A review a moderator removed counts for nothing (s14-08).
-        prisma.gameReview.aggregate({
+        db.gameReview.aggregate({
           where: { gameId, moderatedAt: null },
           _avg: { stars: true },
           _count: { _all: true },
         }),
-        prisma.gameReview.groupBy({
+        db.gameReview.groupBy({
           by: ['stars'],
           where: { gameId, stars: { gte: 4 }, moderatedAt: null },
           _count: { _all: true },
@@ -78,7 +78,7 @@ export async function getRatingAgg(gameId: string): Promise<RatingAgg> {
 
 /** Ratings for many games at once (games directory badges). */
 export async function getRatingAggs(gameIds: string[]): Promise<Record<string, RatingAgg>> {
-  const rows = await prisma.gameReview.groupBy({
+  const rows = await db.gameReview.groupBy({
     by: ['gameId'],
     where: { gameId: { in: gameIds }, moderatedAt: null },
     _avg: { stars: true },
@@ -100,7 +100,7 @@ export async function listReviews(
   sort: 'helpful' | 'recent' = 'helpful',
 ): Promise<ReviewView[]> {
   // Other members see only reviews no moderator removed; the author also sees their own, marked removed (s14-08).
-  const reviews = await prisma.gameReview.findMany({
+  const reviews = await db.gameReview.findMany({
     where: { gameId, OR: [{ moderatedAt: null }, ...(viewerId ? [{ userId: viewerId }] : [])] },
     orderBy: { createdAt: 'desc' },
     take: 100,
@@ -120,19 +120,19 @@ export async function listReviews(
   const authorIds = [...new Set(reviews.map((r) => r.userId))];
   const [plays, followed, awardRows] = await Promise.all([
     viewerId && authorIds.length
-      ? prisma.gamePlaytime.findMany({
+      ? db.gamePlaytime.findMany({
           where: { gameId, userId: { in: authorIds } },
           select: { userId: true, totalSeconds: true, user: { select: { playtimePrivacy: true } } },
         })
       : Promise.resolve([]),
     viewerId && authorIds.length
-      ? prisma.follow.findMany({
+      ? db.follow.findMany({
           where: { followerId: viewerId, followingId: { in: authorIds } },
           select: { followingId: true },
         })
       : Promise.resolve([]),
     ids.length
-      ? prisma.contentAward.groupBy({
+      ? db.contentAward.groupBy({
           by: ['entityId', 'awardId'],
           where: { entityType: 'review', entityId: { in: ids }, hidden: false },
           _count: { awardId: true },
@@ -191,12 +191,12 @@ export async function upsertReview(
 ): Promise<void> {
   if (!isValidGame(gameId)) throw new GameMetaError('UNKNOWN_GAME');
   // A removed review cannot be edited; the stamp is never written here, so no write can lift it either.
-  const existing = await prisma.gameReview.findUnique({
+  const existing = await db.gameReview.findUnique({
     where: { userId_gameId: { userId, gameId } },
     select: { moderatedAt: true },
   });
   if (existing?.moderatedAt) throw new GameMetaError(GAME_CONTENT_REMOVED);
-  await prisma.gameReview.upsert({
+  await db.gameReview.upsert({
     where: { userId_gameId: { userId, gameId } },
     create: { userId, gameId, stars: data.stars, body: data.body ?? null },
     update: { stars: data.stars, body: data.body ?? null },
@@ -206,9 +206,9 @@ export async function upsertReview(
 
 export async function deleteReview(userId: string, gameId: string): Promise<void> {
   // A removed review stays: deleting it and writing again would bring it back (s14-08).
-  const res = await prisma.gameReview.deleteMany({ where: { userId, gameId, moderatedAt: null } });
+  const res = await db.gameReview.deleteMany({ where: { userId, gameId, moderatedAt: null } });
   if (res.count === 0) {
-    const removed = await prisma.gameReview.findUnique({
+    const removed = await db.gameReview.findUnique({
       where: { userId_gameId: { userId, gameId } },
       select: { moderatedAt: true },
     });
@@ -222,14 +222,14 @@ export async function voteReview(
   reviewId: string,
   helpful: boolean,
 ): Promise<void> {
-  const review = await prisma.gameReview.findUnique({
+  const review = await db.gameReview.findUnique({
     where: { id: reviewId },
     select: { userId: true, moderatedAt: true },
   });
   // A removed review is gone to everyone else, so there is nothing to vote on.
   if (!review || review.moderatedAt) throw new GameMetaError('NOT_FOUND');
   if (review.userId === userId) throw new GameMetaError('OWN_REVIEW');
-  await prisma.gameReviewVote.upsert({
+  await db.gameReviewVote.upsert({
     where: { reviewId_userId: { reviewId, userId } },
     create: { reviewId, userId, helpful },
     update: { helpful },
@@ -237,13 +237,13 @@ export async function voteReview(
 }
 
 export async function unvoteReview(userId: string, reviewId: string): Promise<void> {
-  await prisma.gameReviewVote.deleteMany({ where: { reviewId, userId } });
+  await db.gameReviewVote.deleteMany({ where: { reviewId, userId } });
 }
 
 // ── Guides ──────────────────────────────────────────────────────────────────
 
 export async function listGuides(gameId: string, viewerId: string | null): Promise<GuideSummary[]> {
-  const guides = await prisma.gameGuide.findMany({
+  const guides = await db.gameGuide.findMany({
     where: {
       gameId,
       // Published guides no moderator removed, and the viewer's own (a removed one marked as such), s14-08.
@@ -281,11 +281,11 @@ export async function listGuides(gameId: string, viewerId: string | null): Promi
  * authors resolved, to call `.length` on them, is the expensive way to count.
  */
 export async function countPublishedGuides(gameId: string): Promise<number> {
-  return prisma.gameGuide.count({ where: { gameId, published: true, moderatedAt: null } });
+  return db.gameGuide.count({ where: { gameId, published: true, moderatedAt: null } });
 }
 
 export async function getGuide(id: string, viewerId: string | null) {
-  const guide = await prisma.gameGuide.findUnique({
+  const guide = await db.gameGuide.findUnique({
     where: { id },
     select: {
       id: true,
@@ -323,7 +323,7 @@ export async function createGuide(
   data: { gameId: string; title: string; body: string },
 ): Promise<string> {
   if (!isValidGame(data.gameId)) throw new GameMetaError('UNKNOWN_GAME');
-  const guide = await prisma.gameGuide.create({
+  const guide = await db.gameGuide.create({
     data: { authorId, gameId: data.gameId, title: data.title, body: data.body },
     select: { id: true },
   });
@@ -337,7 +337,7 @@ export async function updateGuide(
   id: string,
   data: { title?: string; body?: string; note?: string },
 ): Promise<void> {
-  const guide = await prisma.gameGuide.findUnique({
+  const guide = await db.gameGuide.findUnique({
     where: { id },
     select: { authorId: true, body: true, moderatedAt: true },
   });
@@ -346,7 +346,7 @@ export async function updateGuide(
   // A removed guide cannot be edited, restored from its history or rewritten into a new version (s14-08).
   if (guide.moderatedAt) throw new GameMetaError(GAME_CONTENT_REMOVED);
 
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     // On a changed body, snapshot the previous revision (bounded to MAX_REVISIONS).
     if (data.body !== undefined && data.body !== guide.body) {
       await tx.gameGuideRevision.create({
@@ -375,9 +375,9 @@ export async function updateGuide(
 
 export async function deleteGuide(authorId: string, id: string): Promise<void> {
   // A removed guide stays, so the takedown cannot be undone by deleting it (s14-08).
-  const res = await prisma.gameGuide.deleteMany({ where: { id, authorId, moderatedAt: null } });
+  const res = await db.gameGuide.deleteMany({ where: { id, authorId, moderatedAt: null } });
   if (res.count === 0) {
-    const removed = await prisma.gameGuide.findFirst({ where: { id, authorId }, select: { moderatedAt: true } });
+    const removed = await db.gameGuide.findFirst({ where: { id, authorId }, select: { moderatedAt: true } });
     throw new GameMetaError(removed?.moderatedAt ? GAME_CONTENT_REMOVED : 'NOT_FOUND');
   }
 }
@@ -387,12 +387,12 @@ export async function publishGuide(
   id: string,
   published: boolean,
 ): Promise<void> {
-  const before = await prisma.gameGuide.findFirst({
+  const before = await db.gameGuide.findFirst({
     where: { id, authorId },
     select: { gameId: true, published: true, moderatedAt: true },
   });
   if (before?.moderatedAt) throw new GameMetaError(GAME_CONTENT_REMOVED);
-  const res = await prisma.gameGuide.updateMany({ where: { id, authorId, moderatedAt: null }, data: { published } });
+  const res = await db.gameGuide.updateMany({ where: { id, authorId, moderatedAt: null }, data: { published } });
   if (res.count === 0 || !before) throw new GameMetaError('NOT_FOUND');
   // A guide becoming public is news to the game's followers (its author is left out by the fan-out). Only the
   // change from draft to published counts, and the fan-out never notifies one guide twice. An author past the daily

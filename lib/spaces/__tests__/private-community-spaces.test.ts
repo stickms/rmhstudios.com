@@ -15,8 +15,8 @@ const h = vi.hoisted(() => ({
   listWhere: null as unknown,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     community: {
       findUnique: async ({ where }: { where: { id: string } }) => h.communities.get(where.id) ?? null,
     },

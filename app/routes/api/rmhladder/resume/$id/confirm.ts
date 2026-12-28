@@ -2,12 +2,12 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { refuseIfBanned } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { candidateProfileSchema } from '@/lib/rmhladder/resume/schemas';
-import { confirmResumeProfile, type ResumePrisma } from '@/lib/rmhladder/resume/service.server';
+import { confirmResumeProfile, type ResumeDb } from '@/lib/rmhladder/resume/service.server';
 
-const resumePrisma = prisma as unknown as ResumePrisma;
+const resumeDb = db as unknown as ResumeDb;
 const bodySchema = z.object({
   versionId: z.string().trim().min(1).max(100),
   profile: candidateProfileSchema,
@@ -39,7 +39,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id/confirm')({
               { status: 400 },
             );
           return Response.json(
-            await confirmResumeProfile(resumePrisma, {
+            await confirmResumeProfile(resumeDb, {
               userId: session.user.id,
               resumeId: params.id,
               versionId: parsed.data.versionId,

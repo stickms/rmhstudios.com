@@ -5,7 +5,7 @@
  */
 import { cycleYearOf } from '../engine/cycle';
 import type { MedProgram } from '../engine/types';
-import type { MedPrisma } from './types';
+import type { MedDb } from './types';
 
 /**
  * Process-level breaker for profile capture: when a run ends with the configured fields refused (`extrasDisabled`), no
@@ -35,7 +35,7 @@ export function profileCycleYear(history: readonly { cycleYear: number }[], now:
   return history.length > 0 ? Math.max(...history.map((h) => h.cycleYear)) : cycleYearOf(now, 'SECONDARY');
 }
 
-export async function commitPersonProfile(prisma: MedPrisma, row: PersonProfileInput, now: Date): Promise<void> {
+export async function commitPersonProfile(db: MedDb, row: PersonProfileInput, now: Date): Promise<void> {
   const data = {
     program: row.program,
     cycleYear: row.cycleYear,
@@ -44,7 +44,7 @@ export async function commitPersonProfile(prisma: MedPrisma, row: PersonProfileI
     profile: row.profile,
     fetchedAt: now,
   };
-  await prisma.medAdmitPersonProfile.upsert({
+  await db.medAdmitPersonProfile.upsert({
     where: { personHash: row.personHash },
     create: { personHash: row.personHash, ...data },
     update: data,

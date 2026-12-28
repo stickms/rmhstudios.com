@@ -10,7 +10,7 @@
 import { refusalBody, type ErrorCode } from '@/lib/errors/codes';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userChipSelect } from '@/lib/user-display';
 import {
   CHALLENGE_TTL_MS,
@@ -50,7 +50,7 @@ const asMember = (id: string, m: MemberName): ChallengeMember => ({ id, name: na
 
 /** Every member in a block with `userId`, either way: they appear in none of the member's lists. */
 async function blockedWith(userId: string, among?: readonly string[]): Promise<Set<string>> {
-  const rows = await prisma.userBlock.findMany({
+  const rows = await db.userBlock.findMany({
     where: {
       OR: [
         { blockerId: userId, ...(among ? { blockedId: { in: [...among] } } : {}) },
@@ -67,7 +67,7 @@ async function blockedWith(userId: string, among?: readonly string[]): Promise<S
 
 /** Whether each follows the other. */
 async function areMutuals(a: string, b: string): Promise<boolean> {
-  const edges = await prisma.follow.count({
+  const edges = await db.follow.count({
     where: {
       OR: [
         { followerId: a, followingId: b },
@@ -94,9 +94,9 @@ export async function sendChallenge(
   if (opponentId === challengerId) return refuse(400, 'INVALID_INPUT');
 
   const [opponent, me, optedOut] = await Promise.all([
-    prisma.user.findUnique({ where: { id: opponentId }, select: MEMBER_STATE }),
-    prisma.user.findUnique({ where: { id: challengerId }, select: MEMBER_STATE }),
-    prisma.rmhTypeChallengeOptOut.findUnique({ where: { userId: opponentId }, select: { userId: true } }),
+    db.user.findUnique({ where: { id: opponentId }, select: MEMBER_STATE }),
+    db.user.findUnique({ where: { id: challengerId }, select: MEMBER_STATE }),
+    db.rmhTypeChallengeOptOut.findUnique({ where: { userId: opponentId }, select: { userId: true } }),
   ]);
   if (!me) return refuse(404, 'NOT_FOUND');
   const unavailable = refuse(403, 'TYPE_CHALLENGE_UNAVAILABLE');
@@ -105,13 +105,13 @@ export async function sendChallenge(
   if ((await blockedWith(challengerId, [opponentId])).has(opponentId)) return unavailable;
   if (!(await areMutuals(challengerId, opponentId))) return unavailable;
 
-  const ghost = await prisma.rmhTypeGhost.findUnique({
+  const ghost = await db.rmhTypeGhost.findUnique({
     where: { userId_passageId: { userId: challengerId, passageId } },
     select: { wpm: true, timeMs: true, samples: true },
   });
   if (!ghost) return refuse(409, 'TYPE_CHALLENGE_NO_RUN');
   // The ghost keeps no accuracy (only that it was at least 90% when kept): read the run it came from, else the floor.
-  const source = await prisma.rmhTypeMatchPlayer.findFirst({
+  const source = await db.rmhTypeMatchPlayer.findFirst({
     where: { userId: challengerId, wpm: ghost.wpm, match: { passageId, isSolo: true } },
     orderBy: { createdAt: 'desc' },
     select: { accuracy: true },
@@ -124,7 +124,7 @@ export async function sendChallenge(
   };
   if (!isChallengeSnapshot(snapshot, passageId)) return refuse(409, 'TYPE_CHALLENGE_NO_RUN');
 
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     await lockKey(tx, `type-challenges:${challengerId}`);
     const open = { status: { in: ['pending', 'racing'] }, expiresAt: { gt: now } };
     const [total, toThem] = await Promise.all([
@@ -199,7 +199,7 @@ export async function declineChallenge(
   challengeId: string,
   now: Date = new Date(),
 ): Promise<ChallengeResult> {
-  const { count } = await prisma.rmhTypeChallenge.updateMany({
+  const { count } = await db.rmhTypeChallenge.updateMany({
     where: { id: challengeId, opponentId: userId, status: 'pending' },
     data: { status: 'declined', settledAt: now },
   });
@@ -278,20 +278,20 @@ function toRow(userId: string, r: RowData): ChallengeRow {
 export async function listChallenges(userId: string, now: Date = new Date()): Promise<ChallengesView> {
   const open = [{ status: 'pending', expiresAt: { gt: now } }, { status: 'racing' }];
   const [optOut, received, sent, settled, blocked] = await Promise.all([
-    prisma.rmhTypeChallengeOptOut.findUnique({ where: { userId }, select: { userId: true } }),
-    prisma.rmhTypeChallenge.findMany({
+    db.rmhTypeChallengeOptOut.findUnique({ where: { userId }, select: { userId: true } }),
+    db.rmhTypeChallenge.findMany({
       where: { opponentId: userId, OR: open },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       take: MAX_OPEN_CHALLENGES * 5,
       select: ROW_SELECT,
     }),
-    prisma.rmhTypeChallenge.findMany({
+    db.rmhTypeChallenge.findMany({
       where: { challengerId: userId, OR: open },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       take: MAX_OPEN_CHALLENGES,
       select: ROW_SELECT,
     }),
-    prisma.rmhTypeChallenge.findMany({
+    db.rmhTypeChallenge.findMany({
       where: { status: 'done', OR: [{ challengerId: userId }, { opponentId: userId }] },
       orderBy: [{ settledAt: 'desc' }, { id: 'asc' }],
       take: SETTLED_LIST_LIMIT,
@@ -308,9 +308,9 @@ export async function listChallenges(userId: string, now: Date = new Date()): Pr
 
 /** The switch: a row means challenges are off, no row means on (the default). */
 export async function setChallengesEnabled(userId: string, enabled: boolean): Promise<boolean> {
-  if (enabled) await prisma.rmhTypeChallengeOptOut.deleteMany({ where: { userId } });
+  if (enabled) await db.rmhTypeChallengeOptOut.deleteMany({ where: { userId } });
   else {
-    await prisma.rmhTypeChallengeOptOut.upsert({ where: { userId }, create: { userId }, update: {} });
+    await db.rmhTypeChallengeOptOut.upsert({ where: { userId }, create: { userId }, update: {} });
   }
   return enabled;
 }
@@ -320,7 +320,7 @@ export async function setChallengesEnabled(userId: string, enabled: boolean): Pr
  * challenges off. The caller's own mutuals only, never anyone else's follow list.
  */
 export async function listMutuals(userId: string, now: Date = new Date()): Promise<ChallengeMember[]> {
-  const rows = await prisma.user.findMany({
+  const rows = await db.user.findMany({
     where: {
       id: { not: userId },
       deletionScheduledAt: null,
@@ -344,7 +344,7 @@ export async function listMutuals(userId: string, now: Date = new Date()): Promi
 /** The caller's own bests that can be sent: a ghost on a curated passage, fastest first. */
 export async function listChallengeableRuns(userId: string): Promise<ChallengeableRun[]> {
   const ids = [...PASSAGES.map((p) => p.id), ...CODE_SNIPPETS.map((s) => `code-${s.id}`)];
-  const rows = await prisma.rmhTypeGhost.findMany({
+  const rows = await db.rmhTypeGhost.findMany({
     where: { userId, passageId: { in: ids } },
     orderBy: [{ wpm: 'desc' }, { passageId: 'asc' }],
     take: 100,
@@ -363,7 +363,7 @@ export async function listChallengeableRuns(userId: string): Promise<Challengeab
  * figures, the other side's speed (which the member was shown) and the handle of the other member. No curves.
  */
 export async function exportTypeChallenges(userId: string) {
-  const rows = await prisma.rmhTypeChallenge.findMany({
+  const rows = await db.rmhTypeChallenge.findMany({
     where: { OR: [{ challengerId: userId }, { opponentId: userId }] },
     orderBy: { createdAt: 'asc' },
     take: 2000,
@@ -386,7 +386,7 @@ export async function exportTypeChallenges(userId: string) {
       opponent: { select: { handle: true } },
     },
   });
-  const optOut = await prisma.rmhTypeChallengeOptOut.findUnique({ where: { userId }, select: { createdAt: true } });
+  const optOut = await db.rmhTypeChallengeOptOut.findUnique({ where: { userId }, select: { createdAt: true } });
   return {
     challengesOn: !optOut,
     challenges: (Array.isArray(rows) ? rows : []).map((r) => {

@@ -4,7 +4,7 @@
  *
  * They keep the app's own look, as the full-screen apps do on the site (L8; the elections card is the precedent): the
  * cream paper ground with the painterly wash (`public/images/medschools/wash-light.webp`, composited once onto the
- * ground with sharp, since satori draws no CSS background image of a WebP with alpha), DM Sans 400/500/600, ink-navy
+ * ground with sharp, since Takumi draws no CSS background image of a WebP with alpha), DM Sans 400/500/600, ink-navy
  * text, paper tiles with the app's 24px radius, and the status colours for a decision. Light only: an unfurl is one
  * image.
  *
@@ -14,15 +14,15 @@
  * as "reported interview invites" (never "applicants"), and the newest public event the index row shows. A figure the
  * page does not have is left out; nothing is invented. Fixed words and those fields only, never text from a request.
  *
- * The palette below restates `features/medschools/ui/medschools/palette.css` (light) by hand, because satori cannot
+ * The palette below restates `features/medschools/ui/medschools/palette.css` (light) by hand, because a card cannot
  * read CSS custom properties; `lib/og/__tests__/med-school-card.test.ts` holds them equal.
  */
 
 import React from 'react';
 import sharp from 'sharp';
-import satori from '@/lib/og/satori.server';
+import { renderCard } from '@/lib/og/card.server';
 import { lruL1 } from '@/lib/cached.server';
-import { dedupeOgRender, svgToPng } from './render.server';
+import { dedupeOgRender } from './render.server';
 import { dmSansFontFaces, OG_FONT_DM_SANS } from './fonts.server';
 import { loadOgImage, readImageSource } from './media.server';
 import { truncate } from './shared.server';
@@ -276,8 +276,7 @@ async function renderPng(key: string, build: () => Promise<React.ReactElement>):
   const hit = pngCache.get<Buffer>(key);
   if (hit) return hit;
   return dedupeOgRender(`med:${key}`, async () => {
-    const svg = await satori(await build(), { width: W, height: H, fonts: dmSansFontFaces() });
-    const png = await svgToPng(svg, W);
+    const png = await renderCard(await build(), { width: W, height: H, fonts: dmSansFontFaces() });
     pngCache.set(key, png, PNG_KEEP_MS, png.byteLength);
     return png;
   });

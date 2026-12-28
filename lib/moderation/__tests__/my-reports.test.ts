@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Your reports (s03-16): ownership, what leaves the server, and the once-only outcome notification. Prisma is a
+ * Your reports (s03-16): ownership, what leaves the server, and the once-only outcome notification. The database is a
  * small in-memory stand-in for `contentReport`; nothing here touches a database.
  */
 
@@ -59,8 +59,8 @@ function matches(r: Row, w: Where): boolean {
   return true;
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     contentReport: {
       findMany: vi.fn(async (args: { where: Where; select?: Record<string, true>; take?: number }) => {
         h.findManyArgs.push(args);

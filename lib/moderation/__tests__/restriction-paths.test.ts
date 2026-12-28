@@ -81,7 +81,7 @@ describe('restriction enforcement paths', () => {
       if (check === -1 || handlerStart === -1 || check < handlerStart) continue;
       const between = src.slice(handlerStart, check);
       expect(between, `${e.path}: a write runs before the timeout check`).not.toMatch(
-        /\bprisma\.\w+\.(create|createMany|upsert)\(/,
+        /\bdb\.\w+\.(create|createMany|upsert)\(/,
       );
     }
   });
@@ -101,7 +101,7 @@ describe('restriction enforcement paths', () => {
 });
 
 describe('writers of member text', () => {
-  // Whitespace (a line break) may sit between the model, the method and the paren: `prisma.groupCallMessage
+  // Whitespace (a line break) may sit between the model, the method and the paren: `db.groupCallMessage
   // .create({` is a write too, and the strict form once let one go unlisted.
   const writes = (model: string) =>
     new RegExp(`\\.${model}\\s*\\.(?:create|createMany|createManyAndReturn|upsert)\\s*\\(`);

@@ -19,7 +19,7 @@ import { REMOVABLE_REPORT_ENTITY_TYPES, REPORT_ENTITY_TYPES } from '@/lib/modera
 type Row = Record<string, unknown>;
 const h = vi.hoisted(() => ({ users: [] as Row[], reports: [] as Row[], locks: [] as string[], notified: 0 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const client = {
     // The dedupe check and the insert run under an advisory lock on the (reporter, accused) pair.
@@ -48,7 +48,7 @@ vi.mock('@/lib/prisma.server', async () => {
       },
     },
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 vi.mock('@/lib/api/handler.server', () => ({
   defineHandler: (_o: unknown, fn: unknown) => fn,

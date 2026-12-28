@@ -8,7 +8,7 @@
 
 import OpenAI from 'openai';
 import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getStreak } from '@/lib/streak.server';
 import { DAY_MS, SLOT_HOURS, sortMarks, WEEK_DAYS, type MarkKind, type Marks } from '@/lib/wrapped/marks';
 import { markRows } from '@/lib/wrapped/marks.server';
@@ -48,14 +48,14 @@ export async function generateWeeklyRecap(userId: string): Promise<WeeklyRecap> 
   const [rows, posts, likesReceived, commentsReceived, newFollowers, achievements, topPost, streak] =
     await Promise.all([
       markRows(userId, weekBefore, now, start, SLOT_HOURS * 3600),
-      prisma.rMHark.count({ where: { userId, deletedAt: null, createdAt: { gte: start } } }),
-      prisma.rMHarkLike.count({ where: { rmhark: { userId }, createdAt: { gte: start } } }),
-      prisma.rMHarkComment.count({
+      db.rMHark.count({ where: { userId, deletedAt: null, createdAt: { gte: start } } }),
+      db.rMHarkLike.count({ where: { rmhark: { userId }, createdAt: { gte: start } } }),
+      db.rMHarkComment.count({
         where: { rmhark: { userId }, createdAt: { gte: start }, NOT: { userId } },
       }),
-      prisma.follow.count({ where: { followingId: userId, createdAt: { gte: start } } }),
-      prisma.userAchievement.count({ where: { userId, unlockedAt: { gte: start } } }),
-      prisma.rMHark.findFirst({
+      db.follow.count({ where: { followingId: userId, createdAt: { gte: start } } }),
+      db.userAchievement.count({ where: { userId, unlockedAt: { gte: start } } }),
+      db.rMHark.findFirst({
         where: { userId, deletedAt: null, createdAt: { gte: start } },
         orderBy: { likeCount: 'desc' },
         select: { id: true, content: true, likeCount: true },

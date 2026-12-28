@@ -26,15 +26,15 @@ const h = vi.hoisted(() => {
     raw.push(op);
     return op;
   };
-  const prismaMock = new Proxy(
+  const dbMock = new Proxy(
     { $transaction: vi.fn(async (ops: unknown[]) => ops), $executeRaw: executeRaw } as Record<string, unknown>,
     { get: (t, key: string) => (key in t ? t[key] : key === 'media' ? media : model(key)) },
   );
   const deleteObject = vi.fn(async (_k: string) => undefined);
-  return { prismaMock, deleteObject, media };
+  return { dbMock, deleteObject, media };
 });
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: h.dbMock }));
 vi.mock('@/lib/storage/s3.server', () => ({ deleteObject: h.deleteObject }));
 vi.mock('@/lib/storage/cdn.server', () => ({ purgeFromCdn: vi.fn(async () => undefined) }));
 vi.mock('@/lib/email/send.server', () => ({ sendEmail: vi.fn(async () => undefined) }));
@@ -92,7 +92,7 @@ describe('followsErasureOps', () => {
   });
 
   it('skips the raw counters against a client without $executeRaw (test proxies)', () => {
-    const saved = h.prismaMock.$executeRaw;
+    const saved = h.dbMock.$executeRaw;
     expect(counterOps(U)).toHaveLength(2);
     expect(saved).toBeTypeOf('function');
   });
@@ -183,7 +183,7 @@ describe('listing photo objects', () => {
     const free = url(`${U}-8-8.webp`);
     const empty = vi.fn(async () => []);
     const fake = {
-      prisma: new Proxy(
+      db: new Proxy(
         {},
         {
           get: (_t, model: string) => ({
@@ -201,7 +201,7 @@ describe('listing photo objects', () => {
 
 describe('anonymizeAccount (follows)', () => {
   it('runs the operations inside the transaction and leaves the owner tables alone', async () => {
-    const fn = h.prismaMock.$transaction as ReturnType<typeof vi.fn>;
+    const fn = h.dbMock.$transaction as ReturnType<typeof vi.fn>;
     fn.mockClear();
     await anonymizeAccount(U);
     const all = fn.mock.calls[0]![0] as Op[];

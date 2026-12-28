@@ -4,7 +4,7 @@
  * module only reads rows.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { listCuratedBuilds } from '@/lib/builds/curated';
 import { ACHIEVEMENTS } from '@/lib/achievements/catalog';
 import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
@@ -31,7 +31,7 @@ export async function getNowPlayingFor(
 ): Promise<NowPlaying | null> {
   const setting = isPlaytimePrivacy(owner.playtimePrivacy) ? owner.playtimePrivacy : 'private';
   if (!canViewPlaytime(setting, { viewerId, ownerId: owner.id, viewerFollowsOwner })) return null;
-  const row = await prisma.gamePlaytime.findFirst({
+  const row = await db.gamePlaytime.findFirst({
     where: { userId: owner.id, lastHeartbeatAt: { gte: windowStart() } },
     orderBy: { lastHeartbeatAt: 'desc' },
     select: { gameId: true },
@@ -49,7 +49,7 @@ export async function getNowPlayingFor(
  * posts, as on their profile) but shows no achievements or badges, which are board standing.
  */
 export async function getFriendActivity(viewerId: string): Promise<FriendActivity> {
-  const follows = await prisma.follow.findMany({
+  const follows = await db.follow.findMany({
     where: {
       followerId: viewerId,
       following: {
@@ -89,37 +89,37 @@ export async function getFriendActivity(viewerId: string): Promise<FriendActivit
   const since = new Date(Date.now() - FEED_DAYS * DAY_MS);
   const playedSince = new Date(Date.now() - PLAYED_DAYS * DAY_MS);
   const [achievements, badges, reviews, threads, played, live] = await Promise.all([
-    prisma.userAchievement.findMany({
+    db.userAchievement.findMany({
       where: { userId: { in: standingIds }, unlockedAt: { gte: since } },
       orderBy: { unlockedAt: 'desc' },
       take: 40,
       select: { userId: true, achievementId: true, unlockedAt: true },
     }),
-    prisma.gameBadge.findMany({
+    db.gameBadge.findMany({
       where: { userId: { in: standingIds }, craftedAt: { gte: since } },
       orderBy: { craftedAt: 'desc' },
       take: 40,
       select: { userId: true, gameId: true, foil: true, level: true, craftedAt: true },
     }),
-    prisma.gameReview.findMany({
+    db.gameReview.findMany({
       // A review a moderator removed is not news (s14-08).
       where: { userId: { in: ids }, createdAt: { gte: since }, moderatedAt: null },
       orderBy: { createdAt: 'desc' },
       take: 40,
       select: { userId: true, gameId: true, stars: true, createdAt: true },
     }),
-    prisma.gameThread.findMany({
+    db.gameThread.findMany({
       where: { authorId: { in: ids }, createdAt: { gte: since } },
       orderBy: { createdAt: 'desc' },
       take: 40,
       select: { id: true, authorId: true, gameId: true, title: true, createdAt: true },
     }),
-    prisma.gamePlaytimeDay.findMany({
+    db.gamePlaytimeDay.findMany({
       where: { userId: { in: ids }, day: { gte: playedSince } },
       take: 600,
       select: { userId: true, gameId: true, day: true, seconds: true },
     }),
-    prisma.gamePlaytime.findMany({
+    db.gamePlaytime.findMany({
       where: { userId: { in: ids }, lastHeartbeatAt: { gte: windowStart() } },
       orderBy: { lastHeartbeatAt: 'desc' },
       select: { userId: true, gameId: true },

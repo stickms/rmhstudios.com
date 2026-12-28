@@ -1,5 +1,5 @@
 /**
- * Pure decision logic for bot direct messages — no Prisma, no I/O, no DeepSeek.
+ * Pure decision logic for bot direct messages — no database, no I/O, no DeepSeek.
  * Side-effect-free so it is unit-testable and reused by the bot-worker dmTick.
  */
 

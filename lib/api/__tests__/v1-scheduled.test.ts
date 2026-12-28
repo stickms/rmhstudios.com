@@ -1,6 +1,6 @@
 /**
  * `/api/v1/me/scheduled*`, driven through the real developer-API wrapper and the real shared create and update path
- * (lib/scheduled/create.server.ts) with Prisma and the community and publish modules mocked: scopes per route (a
+ * (lib/scheduled/create.server.ts) with the database and the community and publish modules mocked: scopes per route (a
  * `communityId` without `write:communities` is refused), the community gate running on create, patch and publish with a
  * held or flagged outcome refused as `422 automod_held`, capsules listed but never created or changed, the
  * `scheduledAt` window, `held` reasons, publish delegating to `publishScheduledPost`, the key owner's rows only,
@@ -40,7 +40,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({ lockKey: vi.fn(async () => {})
 vi.mock('@/lib/communities/bans.server', () => ({ activeSanction: vi.fn(async () => h.sanction.current) }));
 vi.mock('@/lib/communities/settings.server', () => ({ getCommunitySettings: vi.fn(async () => h.settings.current) }));
 vi.mock('@/lib/feed/alt-text.server', () => ({ altTextViolation: vi.fn(async () => null) }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const scheduledPost = {
     findUnique: vi.fn(async ({ where }: { where: { id: string } }) => h.rows.get(where.id) ?? null),
     findMany: vi.fn(async () => [...h.rows.values()].filter((r) => r.publishedId === null)),
@@ -66,7 +66,7 @@ vi.mock('@/lib/prisma.server', () => {
     deleteMany: vi.fn(async ({ where }: { where: { id: string } }) => ({ count: h.rows.delete(where.id) ? 1 : 0 })),
   };
   return {
-    prisma: {
+    db: {
       $transaction: vi.fn(async (fn: (t: { scheduledPost: typeof scheduledPost }) => unknown) => fn({ scheduledPost })),
       scheduledPost,
       media: {

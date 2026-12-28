@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseThreadTitle } from '../engine/sdn-title';
-import { NEEDLES, assertNoLeak, createFakeHost, createFakePrisma, httpStatusRoute } from './test-support';
+import { NEEDLES, assertNoLeak, createFakeHost, createFakeDb, httpStatusRoute } from './test-support';
 import { runSdnLive, sdnBackfillOwed, type SdnForumsFile, type SdnLiveDeps } from './run-sdn-live';
 import type { SdnAi } from './sdn/extract';
 
@@ -100,7 +100,7 @@ function setup(
     allow?: boolean;
   } = {},
 ) {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool!.push(
     {
       id: 's1',
@@ -183,7 +183,7 @@ function setup(
   const run = (trigger: 'CRON' | 'MANUAL' = 'MANUAL') =>
     runSdnLive(
       {
-        prisma: fake.prisma,
+        db: fake.db,
         host: fh.host,
         ai,
         budget: {
@@ -238,7 +238,7 @@ describe('runSdnLive: off-peak and minimum interval', () => {
     expect(r.status).toBe('OK');
     expect(s.requested).toEqual([]);
     expect(s.calls.n).toBe(0);
-    expect(await sdnBackfillOwed(s.prisma, s.clock.t, true)).toBe(false);
+    expect(await sdnBackfillOwed(s.db, s.clock.t, true)).toBe(false);
     const row = s.tables.medSourceRun!.find((x) => x.id === r.runId)!;
     expect((row.stats as Record<string, unknown>).outcome).toBe('paused-peak');
   });
@@ -528,7 +528,7 @@ describe('runSdnLive', () => {
   it('a quiet tick does no repair read of stored events', async () => {
     const s = setup(feedRoutes([A]));
     await s.run();
-    const spy = vi.spyOn(s.prisma.medCycleEvent, 'findMany');
+    const spy = vi.spyOn(s.db.medCycleEvent, 'findMany');
     const r = await s.run();
     expect(r.status).toBe('OK');
     expect(spy).not.toHaveBeenCalled();
@@ -686,7 +686,7 @@ describe('runSdnLive and the backfill set', () => {
 
 describe('sdnBackfillOwed', () => {
   const owed = async (stats: unknown | null, now = NOW, ai = true) => {
-    const { prisma, tables } = createFakePrisma();
+    const { db, tables } = createFakeDb();
     if (stats !== null)
       tables.medSourceRun!.push({
         source: 'SDN',
@@ -694,7 +694,7 @@ describe('sdnBackfillOwed', () => {
         stats,
         startedAt: now,
       });
-    return sdnBackfillOwed(prisma, now, ai);
+    return sdnBackfillOwed(db, now, ai);
   };
   it('is true with no run, false without AI, done, or paused this month', async () => {
     expect(await owed(null)).toBe(true);

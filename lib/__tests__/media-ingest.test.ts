@@ -25,8 +25,8 @@ const { putObject, mediaCreate } = vi.hoisted(() => ({
 vi.mock('@/lib/storage/s3.server', () => ({
   putObject,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     media: {
       create: mediaCreate,
     },

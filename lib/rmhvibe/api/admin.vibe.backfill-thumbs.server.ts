@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { backfillVibeThumbsApi } from '@/lib/rmhvibe/vibe-admin.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 
 /**
@@ -19,7 +19,7 @@ export const route = apiRoute('/api/admin/vibe/backfill-thumbs', {
   POST: implement(backfillVibeThumbsApi, { auth: 'admin' }, async ({ userId }) => {
     // Only "ready" pages have real HTML to screenshot — never the empty
     // "generating" placeholders or failed rows.
-    const { count } = await prisma.vibePage.updateMany({
+    const { count } = await db.vibePage.updateMany({
       where: { status: 'ready' },
       data: { thumbnailStale: true },
     });

@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { games } from '@/lib/catalog';
 import { FINISH_STATUSES } from '@/lib/arcade/backlog';
@@ -13,7 +13,7 @@ export interface CompletionStats {
 /** Median completion time from finished entries; one grouped read, cached. */
 export function completionStats(gameId: string): Promise<CompletionStats> {
   return cached(`arcade:median:${gameId}`, 300_000, async () => {
-    const rows = await prisma.$queryRaw<{ median: number | null; n: bigint }[]>`
+    const rows = await db.$queryRaw<{ median: number | null; n: bigint }[]>`
       SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY "finishMinutes") AS median,
              COUNT(*) AS n
       FROM game_play_status

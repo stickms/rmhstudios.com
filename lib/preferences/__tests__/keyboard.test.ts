@@ -12,8 +12,8 @@ const upsert = vi.hoisted(() =>
   vi.fn(async (args: { create: { singleKeys: string; overrides: unknown } }) => args.create),
 );
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     keyboardPreference: {
       findUnique: vi.fn(async () => row.current),
       upsert,

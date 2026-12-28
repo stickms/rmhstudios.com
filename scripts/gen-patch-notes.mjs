@@ -143,7 +143,10 @@ export function commitType(subject) {
  */
 export function plainTitle(subject) {
   let t = subject.replace(/\s*\(#\d+\)\s*$/, '').replace(/^[a-z-]+(?:\([^)]*\))?!?:\s*/i, '');
-  t = t.replace(/[`*_#]/g, '').replace(/\s+/g, ' ').trim();
+  t = t
+    .replace(/[`*_#]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!t) t = 'Site update';
   t = t.charAt(0).toUpperCase() + t.slice(1);
   return t.length > TITLE_CHARS ? `${t.slice(0, TITLE_CHARS - 1).trimEnd()}…` : t;
@@ -198,10 +201,10 @@ const TECHNICAL = [
   /`/,
   /https?:\/\//i,
   /\b[\w.-]+\/[\w.-]+\/[\w./-]+/, // a path (a single slash is often "Day/Night")
-  /\.(?:tsx?|jsx?|mjs|cjs|css|sql|sh|prisma|json|md|ya?ml|go)\b/i,
+  /\.(?:tsx?|jsx?|mjs|cjs|css|sql|sh|db|json|md|ya?ml|go)\b/i,
   /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/, // ENV_NAMES
   /\b\w+\(\)/, // calls
-  /\b(?:refactor|endpoint|migration|schema|vitest|typescript|webpack|vite|prisma|regex|codebase|repo)\b/i,
+  /\b(?:refactor|endpoint|migration|schema|vitest|typescript|webpack|vite|db|regex|codebase|repo)\b/i,
 ];
 
 /** @param {string} s */
@@ -316,7 +319,10 @@ export async function generateNote(commit, releases, ai) {
     text = String(json?.choices?.[0]?.message?.content ?? '');
   } catch (err) {
     const name = err instanceof Error ? err.name : '';
-    return fallback(name === 'TimeoutError' || name === 'AbortError' ? 'DeepSeek timed out' : 'DeepSeek call failed', usage);
+    return fallback(
+      name === 'TimeoutError' || name === 'AbortError' ? 'DeepSeek timed out' : 'DeepSeek call failed',
+      usage,
+    );
   }
   const parsed = parseAiNote(text);
   if (!parsed) return fallback('the answer did not pass the checks', usage);
@@ -395,13 +401,22 @@ function pgNotesDb(client) {
       return (r.rowCount ?? 0) > 0;
     },
     async insert(row) {
-      // `id` is a cuid in Prisma; any unique text works for the column, and a time-sortable one keeps the order.
+      // `id` is a cuid elsewhere; any unique text works for the column, and a time-sortable one keeps the order.
       const id = `pn${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
       const r = await client.query(
         `INSERT INTO release_note (id, version, title, body, "authorId", "publishedAt", "createdAt", "commitSha", "prNumber", "catalogIds")
          VALUES ($1, $2, $3, $4, NULL, $5, now(), $6, $7, $8)
          ON CONFLICT ("commitSha") DO NOTHING`,
-        [id, `#${row.prNumber}`, row.title, row.body, row.published ? new Date() : null, row.sha, row.prNumber, row.catalogIds],
+        [
+          id,
+          `#${row.prNumber}`,
+          row.title,
+          row.body,
+          row.published ? new Date() : null,
+          row.sha,
+          row.prNumber,
+          row.catalogIds,
+        ],
       );
       return (r.rowCount ?? 0) > 0;
     },

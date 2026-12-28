@@ -1,7 +1,7 @@
 /**
  * Written feedback on jam entries, the pure half (s06-07): the length limits, who may read and flag it, the
  * notification batching window, the payload shape (anonymity is applied here, on the server, before anything is
- * sent) and the refusal codes. Client-safe: no Prisma, no server imports.
+ * sent) and the refusal codes. Client-safe: no database, no server imports.
  */
 
 /** Feedback is 20 to 1 000 characters once trimmed; an empty box means "no feedback". */

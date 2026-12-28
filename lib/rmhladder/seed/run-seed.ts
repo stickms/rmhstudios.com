@@ -11,7 +11,7 @@ import { MANUAL_EARLY_CAREER_URLS, SEED_COMPANIES } from './companies';
 
 type AnyRow = Record<string, unknown>;
 
-export interface SeedPrisma {
+export interface SeedDb {
   ladderCompany: {
     upsert(args: { where: AnyRow; update: AnyRow; create: AnyRow }): Promise<{
       id: string;
@@ -50,7 +50,7 @@ export const WORKDAY_SOURCES: Record<
   },
 };
 
-export async function seedLadder(prisma: SeedPrisma): Promise<{
+export async function seedLadder(db: SeedDb): Promise<{
   companies: number;
   sources: number;
   rules: number;
@@ -58,7 +58,7 @@ export async function seedLadder(prisma: SeedPrisma): Promise<{
   let companies = 0;
   for (const c of SEED_COMPANIES) {
     const normalizedName = normalizeCompanyName(c.name);
-    const company = await prisma.ladderCompany.upsert({
+    const company = await db.ladderCompany.upsert({
       where: {
         normalizedName,
       },
@@ -79,7 +79,7 @@ export async function seedLadder(prisma: SeedPrisma): Promise<{
     });
     companies++;
     for (const platform of API_PLATFORMS) {
-      await prisma.ladderSource.upsert({
+      await db.ladderSource.upsert({
         where: {
           companyId_platform_slug: {
             companyId: company.id,
@@ -98,7 +98,7 @@ export async function seedLadder(prisma: SeedPrisma): Promise<{
     }
     const workday = WORKDAY_SOURCES[c.name];
     if (workday) {
-      await prisma.ladderSource.upsert({
+      await db.ladderSource.upsert({
         where: {
           companyId_platform_slug: {
             companyId: company.id,
@@ -123,14 +123,14 @@ export async function seedLadder(prisma: SeedPrisma): Promise<{
     }
     const manualUrl = MANUAL_EARLY_CAREER_URLS[c.name];
     if (manualUrl) {
-      const existing = await prisma.ladderSource.findFirst({
+      const existing = await db.ladderSource.findFirst({
         where: {
           companyId: company.id,
           platform: 'manual',
         },
       });
       if (!existing) {
-        await prisma.ladderSource.create({
+        await db.ladderSource.create({
           data: {
             companyId: company.id,
             platform: 'manual',
@@ -142,7 +142,7 @@ export async function seedLadder(prisma: SeedPrisma): Promise<{
     }
   }
   for (const rule of DEFAULT_RELEVANCE_RULES) {
-    await prisma.ladderRelevanceRule.upsert({
+    await db.ladderRelevanceRule.upsert({
       where: {
         key: rule.key,
       },
@@ -150,7 +150,7 @@ export async function seedLadder(prisma: SeedPrisma): Promise<{
       create: rule,
     });
   }
-  const sources = await prisma.ladderSource.count();
+  const sources = await db.ladderSource.count();
   return {
     companies,
     sources,

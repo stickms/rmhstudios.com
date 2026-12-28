@@ -51,7 +51,7 @@ export const Route = createFileRoute('/login')({
     error: typeof search.error === 'string' ? search.error.slice(0, 80) : undefined,
   }),
   head: () => ({
-    meta: [{ title: 'Login | RMH' }],
+    meta: [{ title: 'Login | RMH' }, { name: 'description', content: 'Sign in to RMH Studios, or make an account to post, play and save your progress.' }],
   }),
   // Which provider buttons to draw depends on which providers this deploy has
   // credentials for (lib/auth/provider-config.server.ts).

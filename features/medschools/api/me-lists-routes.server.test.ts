@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   putPrefs: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('./lists.server', () => ({
   listLists: mocks.listLists,

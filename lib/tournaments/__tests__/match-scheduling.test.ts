@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful Prisma fake is untyped by nature. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful database fake is untyped by nature. */
 /**
  * Match times and deadlines (s07-06) through the real start, settle and
- * scheduling code, against an in-memory Prisma fake that also runs the real
+ * scheduling code, against an in-memory database fake that also runs the real
  * escrow helpers: deadlines stamped on every ready path, propose / accept /
  * replace, the 409 on a replaced proposal, who may do what, the host's set, the
  * award (only after the deadline, never over an open claim, through
@@ -11,8 +11,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const createNotification = vi.hoisted(() => vi.fn(async (_input: unknown) => {}));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('@/lib/notifications.server', () => ({
   createNotification,

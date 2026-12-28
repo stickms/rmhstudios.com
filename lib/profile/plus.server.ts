@@ -7,7 +7,7 @@
  * the profile payload carries three small scalars (`pronouns`, `timezone`,
  * `pronunciationUrl`), and the rest is fetched by the module that shows it.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { utcDayString, visitorHash } from '@/lib/profile/visitor-hash.server';
 import { getObject, putObject, deleteObject } from '@/lib/storage/s3.server';
 import { isSafeFilename } from '@/lib/storage/keys';
@@ -44,7 +44,7 @@ export async function setProfileModules(
   userId: string,
   changes: Partial<Record<ModuleKind, boolean>>,
 ): Promise<void> {
-  const row = await prisma.profileLayout.findUnique({
+  const row = await db.profileLayout.findUnique({
     where: { userId },
     select: { modules: true },
   });
@@ -54,7 +54,7 @@ export async function setProfileModules(
     next = withModule(next, kind, present);
   }
   if (next.length === current.length && next.every((m, i) => m.kind === current[i]?.kind)) return;
-  await prisma.profileLayout.upsert({
+  await db.profileLayout.upsert({
     where: { userId },
     create: { userId, modules: next },
     update: { modules: next },
@@ -66,7 +66,7 @@ export async function profileHasModules(
   userId: string,
   kinds: ModuleKind[],
 ): Promise<Set<ModuleKind>> {
-  const row = await prisma.profileLayout.findUnique({
+  const row = await db.profileLayout.findUnique({
     where: { userId },
     select: { modules: true },
   });
@@ -79,7 +79,7 @@ export async function profileHasModules(
 /* -------------------------------------------------------------------------- */
 
 export async function getPlusView(userId: string): Promise<ProfilePlusView> {
-  const row = await prisma.profilePlus.findUnique({
+  const row = await db.profilePlus.findUnique({
     where: { userId },
     select: {
       pronouns: true,
@@ -115,7 +115,7 @@ export async function updatePlus(
   const timezone = blankToNull(input.timezone);
   const nowText = blankToNull(input.nowText);
 
-  const existing = await prisma.profilePlus.findUnique({
+  const existing = await db.profilePlus.findUnique({
     where: { userId },
     select: { nowText: true },
   });
@@ -128,7 +128,7 @@ export async function updatePlus(
     ...(nowChanged ? { nowUpdatedAt: nowText ? now : null } : {}),
     ...(input.counterEnabled !== undefined ? { counterEnabled: input.counterEnabled } : {}),
   };
-  await prisma.profilePlus.upsert({
+  await db.profilePlus.upsert({
     where: { userId },
     create: { userId, ...data },
     update: data,
@@ -174,12 +174,12 @@ export async function savePronunciation(
   const key = `${PRONUNCIATION_PREFIX}${userId}-${unique}.${AUDIO_CONTAINER_EXT[container]}`;
   await putObject(key, buffer, AUDIO_CONTAINER_TYPE[container]);
 
-  const previous = await prisma.profilePlus.findUnique({
+  const previous = await db.profilePlus.findUnique({
     where: { userId },
     select: { pronunciationKey: true },
   });
   const rounded = Math.round(durationMs);
-  await prisma.profilePlus.upsert({
+  await db.profilePlus.upsert({
     where: { userId },
     create: { userId, pronunciationKey: key, pronunciationMs: rounded },
     update: { pronunciationKey: key, pronunciationMs: rounded },
@@ -193,12 +193,12 @@ export async function savePronunciation(
 }
 
 export async function removePronunciation(userId: string): Promise<void> {
-  const row = await prisma.profilePlus.findUnique({
+  const row = await db.profilePlus.findUnique({
     where: { userId },
     select: { pronunciationKey: true },
   });
   if (!row?.pronunciationKey) return;
-  await prisma.profilePlus.update({
+  await db.profilePlus.update({
     where: { userId },
     data: { pronunciationKey: null, pronunciationMs: null },
   });
@@ -208,7 +208,7 @@ export async function removePronunciation(userId: string): Promise<void> {
 export async function readPronunciation(
   userId: string,
 ): Promise<{ body: Buffer; contentType: string } | null> {
-  const row = await prisma.profilePlus.findUnique({
+  const row = await db.profilePlus.findUnique({
     where: { userId },
     select: { pronunciationKey: true },
   });
@@ -248,7 +248,7 @@ export async function recordProfileVisit(
 ): Promise<{ count: number } | null> {
   const day = utcDayString(now);
   const visitor = visitorHash(visitorKey, profileId, day);
-  const rows = await prisma.$queryRaw<{ visitCount: number }[]>`
+  const rows = await db.$queryRaw<{ visitCount: number }[]>`
     WITH ins AS (
       INSERT INTO profile_visit_day ("profileId", "day", "visitor")
       SELECT ${profileId}::text, ${day}::date, ${visitor}::text
@@ -267,7 +267,7 @@ export async function recordProfileVisit(
 
 /** Current counter without recording (the owner viewing their own page). */
 export async function readVisitCount(profileId: string): Promise<number | null> {
-  const row = await prisma.profilePlus.findUnique({
+  const row = await db.profilePlus.findUnique({
     where: { userId: profileId },
     select: { counterEnabled: true, visitCount: true },
   });
@@ -277,6 +277,6 @@ export async function readVisitCount(profileId: string): Promise<number | null> 
 /** Drop dedupe rows from before yesterday. Run daily by the jobs worker. */
 export async function sweepProfileVisits(now: Date = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
-  const res = await prisma.profileVisitDay.deleteMany({ where: { day: { lt: cutoff } } });
+  const res = await db.profileVisitDay.deleteMany({ where: { day: { lt: cutoff } } });
   return res.count;
 }

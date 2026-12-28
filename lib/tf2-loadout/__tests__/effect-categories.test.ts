@@ -5,8 +5,8 @@ import { withSupportedOptions } from '../rules';
 import { validateSlots } from '../loadout.server';
 import { validateActions } from '../ai-core';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 vi.mock('../catalog.server', () => ({
   getCatalogObject: async () => null,

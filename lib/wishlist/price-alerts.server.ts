@@ -12,7 +12,7 @@
  * between claim and send loses one alert, which is the right way round for a
  * notification: a missed nudge is cheap, a spammed member is not.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { getShopItem } from '@/lib/shop/catalog';
 import { featuredIdsForDate } from '@/lib/shop/daily-shop.server';
@@ -38,7 +38,7 @@ export async function runWishlistAlerts(now: Date = new Date()): Promise<AlertSw
 
   let cursor: string | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const entries = await prisma.wishlistEntry.findMany({
+    const entries = await db.wishlistEntry.findMany({
       where: { entityType: { in: ['shop_item', 'market_cosmetic'] } },
       orderBy: { id: 'asc' },
       take: PAGE,
@@ -64,7 +64,7 @@ export async function runWishlistAlerts(now: Date = new Date()): Promise<AlertSw
     const marketMin = await lowestCosmeticPrices(marketIds);
 
     // Ownership: one query over the page's (user, item) cross product.
-    const inv = await prisma.userInventory.findMany({
+    const inv = await db.userInventory.findMany({
       where: {
         userId: { in: [...new Set(entries.map((e) => e.userId))] },
         itemId: { in: [...new Set(entries.map((e) => e.entityId))] },
@@ -95,14 +95,14 @@ export async function runWishlistAlerts(now: Date = new Date()): Promise<AlertSw
 
       work.push(async () => {
         if (!decision) {
-          await prisma.wishlistEntry.update({
+          await db.wishlistEntry.update({
             where: { id: e.id },
             data: { lastSeenPrice: currentPrice },
           });
           res.priceUpdates += 1;
           return;
         }
-        const claim = await prisma.wishlistEntry.updateMany({
+        const claim = await db.wishlistEntry.updateMany({
           where: {
             id: e.id,
             OR: [{ lastAlertKey: null }, { lastAlertKey: { not: decision.key } }],

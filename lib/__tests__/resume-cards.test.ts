@@ -12,11 +12,11 @@ import { join } from 'node:path';
  *  2. **Empty means invisible** — a labelled, permanently empty box is the
  *     worst thing a brand-new account can be shown.
  *
- * `resume.server.ts` imports Prisma at module scope, so it is mocked; every
+ * `resume.server.ts` imports the database at module scope, so it is mocked; every
  * function under test here is pure and never reaches for it.
  */
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 
 import {
   rankResumeCards,

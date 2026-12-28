@@ -22,8 +22,8 @@ const h = vi.hoisted(() => ({
   beforeRemove: null as null | ((id: string) => void),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({}, { get: (_t, key) => (h.db as Record<string | symbol, unknown>)[key] }),
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({}, { get: (_t, key) => (h.db as Record<string | symbol, unknown>)[key] }),
 }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: vi.fn(async (_tx: unknown, key: string) => {

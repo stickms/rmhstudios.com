@@ -11,7 +11,7 @@
  * Board privacy: `leaderboardHiddenUserIds()` is applied again here so the filter is visible at the read, and so
  * the viewer is the only member allowed back in.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { scopeFilter } from '@/lib/game/leaderboard-scope.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
@@ -84,7 +84,7 @@ export async function followingBoard(
   dateKey: string,
 ): Promise<FollowingBoardEntry[]> {
   const audience = await friendsAudience(viewerId);
-  const rows = await prisma.dailyPuzzleScore.findMany({
+  const rows = await db.dailyPuzzleScore.findMany({
     where: { gameMode, dateKey, ...listedWhere(viewerId, audience, new Date()) },
     orderBy: orderByForMode(gameMode),
     take: FOLLOWING_BOARD_MAX,
@@ -109,7 +109,7 @@ export async function followingBoard(
  */
 export async function followingSummary(viewerId: string, dateKey: string): Promise<FollowingSummaryMode[]> {
   const audience = await friendsAudience(viewerId);
-  const rows = await prisma.dailyPuzzleScore.findMany({
+  const rows = await db.dailyPuzzleScore.findMany({
     where: { dateKey, gameMode: { in: [...DAILY_MODES] }, ...listedWhere(viewerId, audience, new Date()) },
     take: SUMMARY_ROW_CAP,
     select: { gameMode: true, ...ROW_SELECT },

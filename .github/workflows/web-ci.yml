@@ -144,7 +144,7 @@ jobs:
       - name: Extract the checked build
         run: tar -xf checked-frontend.tar
       - name: Migrate database
-        run: pnpm exec prisma migrate deploy
+        run: node scripts/db/migrate.mjs
       - name: Use the runner's Chrome
         uses: ./.github/actions/use-system-chrome
       - name: Start the built server
@@ -176,8 +176,8 @@ jobs:
     env:
       BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
     steps:
-      # The script runs `git diff base HEAD -- prisma/migrations`, a two-tree diff
-      # that needs those two commits' trees and the new migration files, nothing
+      # The script compares the blob ids in the base and HEAD trees, which
+      # needs those two commits' trees and the new migration files, nothing
       # else. A plain depth-1 checkout still fetched the whole 19k-file tree and
       # took 7m49s in one run while the same fetch took 20-60s in sibling jobs
       # (server-side pack generation), so fetch trees only (blobless) and
@@ -188,7 +188,7 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             .github/scripts
-            prisma/migrations
+            drizzle
       - name: Fetch the base commit
         run: git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA"
       - name: New migrations must stay rollback-compatible (expand/contract)

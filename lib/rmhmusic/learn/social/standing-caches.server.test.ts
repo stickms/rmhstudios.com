@@ -27,7 +27,7 @@ vi.mock('@/lib/admin-audit.server', () => ({
 vi.mock('@/lib/rate-limit.server', () => ({
   withRateLimitAsync: async () => null,
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   // Any other model or method answers a harmless empty value.
   const any = (): unknown =>
     new Proxy(() => {}, {
@@ -37,7 +37,7 @@ vi.mock('@/lib/prisma.server', () => {
           count: 0,
         }),
     });
-  const prisma = new Proxy(
+  const db = new Proxy(
     {
       user: {
         findUnique: h.findUnique,
@@ -57,7 +57,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   );
   return {
-    prisma,
+    db,
   };
 });
 

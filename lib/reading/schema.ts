@@ -1,6 +1,6 @@
 /**
  * Reading package (L1–L8, Y2) — shared zod schemas and wire types.
- * Client-safe: no Prisma, no server imports.
+ * Client-safe: no database, no server imports.
  */
 
 import { z } from 'zod';

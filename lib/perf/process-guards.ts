@@ -108,7 +108,7 @@ interface ErrorEmitter {
  * exception and the process dies. The pool discards the broken client and
  * reconnects on the next checkout, so logging + counting is the whole fix.
  *
- * Also safe on a pool handed to `PrismaPg`: the adapter attaches its own
+ * Also safe on a pool handed to `DbPg`: the adapter attaches its own
  * listener (so it never crashed) but swallows the error silently — this adds the
  * count, which is what makes a flapping database visible.
  */

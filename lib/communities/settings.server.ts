@@ -3,7 +3,7 @@
  * threshold). Server-only. Cached briefly because the gate reads them on every
  * post/comment in a community; mutations bust the local entry.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import {
@@ -28,7 +28,7 @@ export async function getCommunitySettings(communityId: string): Promise<Communi
     key(communityId),
     TTL_MS,
     async () => {
-      const row = await prisma.community.findUnique({
+      const row = await db.community.findUnique({
         where: { id: communityId },
         select: {
           verificationLevel: true,
@@ -64,7 +64,7 @@ export async function updateCommunitySettings(
   },
   actorId: string,
 ): Promise<CommunitySettings | null> {
-  const found = await prisma.$transaction(async (tx) => {
+  const found = await db.$transaction(async (tx) => {
     const row = await tx.community.findUnique({
       where: { id: communityId },
       select: {

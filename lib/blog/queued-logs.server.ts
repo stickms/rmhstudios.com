@@ -4,8 +4,8 @@
  * Schedule button. Create-only: an existing slug is never touched, and a create that loses a race to another
  * worker is a no-op.
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { saveRevision } from '@/lib/blog/publication.server';
 import { QUEUED_LOGS, type QueuedLog } from '@/lib/blog/queued-logs';
 
@@ -15,12 +15,15 @@ export function activeQueuedLogs(logs: readonly QueuedLog[], now: Date): QueuedL
 }
 
 /** Returns the slugs it created. */
-export async function createQueuedLogs(now: Date = new Date(), logs: readonly QueuedLog[] = QUEUED_LOGS): Promise<string[]> {
+export async function createQueuedLogs(
+  now: Date = new Date(),
+  logs: readonly QueuedLog[] = QUEUED_LOGS,
+): Promise<string[]> {
   const active = activeQueuedLogs(logs, now);
   if (active.length === 0) return [];
 
   // bounded: one row per queued entry still in its window, a handful
-  const existing = await prisma.blogPost.findMany({
+  const existing = await db.blogPost.findMany({
     where: { slug: { in: active.map((log) => log.slug) } },
     select: { slug: true },
   });
@@ -31,7 +34,7 @@ export async function createQueuedLogs(now: Date = new Date(), logs: readonly Qu
     if (have.has(log.slug)) continue;
     const { slug, title, description, content } = log;
     try {
-      await prisma.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         const row = await tx.blogPost.create({
           data: {
             slug,
@@ -57,7 +60,7 @@ export async function createQueuedLogs(now: Date = new Date(), logs: readonly Qu
       created.push(slug);
     } catch (error) {
       // Another worker created it first.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') continue;
+      if (error instanceof Db.DbError && error.code === 'P2002') continue;
       throw error;
     }
   }

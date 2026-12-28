@@ -1,6 +1,6 @@
 /**
  * s08-09 recurring community threads. The endpoints are driven through their registered handlers and the cron
- * through `runDueRecurringThreads`, with a faked Prisma (stateful for templates) and faked gates.
+ * through `runDueRecurringThreads`, with a faked the database (stateful for templates) and faked gates.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -49,7 +49,7 @@ vi.mock('@/lib/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const rows = () => h.threads as unknown as Row[];
   const eq = (a: unknown, b: unknown) =>
     a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
@@ -75,7 +75,7 @@ vi.mock('@/lib/prisma.server', () => {
       handle: r.createdById,
     },
   });
-  const prisma: Record<string, unknown> = {
+  const db: Record<string, unknown> = {
     community: {
       findUnique: async ({
         where,
@@ -236,9 +236,9 @@ vi.mock('@/lib/prisma.server', () => {
       },
     },
   };
-  prisma.$transaction = async (fn: (tx: unknown) => unknown) => fn(prisma);
+  db.$transaction = async (fn: (tx: unknown) => unknown) => fn(db);
   return {
-    prisma,
+    db,
   };
 });
 vi.mock('@/lib/db/advisory-lock.server', () => ({

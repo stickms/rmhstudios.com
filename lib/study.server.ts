@@ -1,5 +1,5 @@
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { documentTitles, hrefFor } from '@/lib/reading/highlights.server';
 import type { ReadingDocKind } from '@/lib/reading/schema';
 import { isCardKind, isReviewable, noteIdOf, type CardKind } from '@/lib/study/card-types';
@@ -86,13 +86,13 @@ export interface DecksList {
 export async function listDecks(userId: string | null, tz?: string): Promise<DecksList> {
   const [mine, popular, folders, sharedRows, invitations] = await Promise.all([
     userId
-      ? prisma.flashcardDeck.findMany({
+      ? db.flashcardDeck.findMany({
           where: { userId },
           orderBy: { updatedAt: 'desc' },
           select: { id: true, title: true, description: true, isPublic: true, cardCount: true, folderId: true, newPerDay: true },
         })
       : Promise.resolve([]),
-    prisma.flashcardDeck.findMany({
+    db.flashcardDeck.findMany({
       // A public deck the viewer edits is in "Shared with you", not here.
       where: {
         isPublic: true,
@@ -104,7 +104,7 @@ export async function listDecks(userId: string | null, tz?: string): Promise<Dec
     }),
     userId ? listFolders(userId) : Promise.resolve([] as DeckFolderSummary[]),
     userId
-      ? prisma.flashcardDeck.findMany({
+      ? db.flashcardDeck.findMany({
           where: { userId: { not: userId }, editors: { some: activeEditorWhere(userId) } },
           orderBy: { updatedAt: 'desc' },
           take: 200,
@@ -183,13 +183,13 @@ export async function listMarketplaceDecks(
   sort: DeckSort = DEFAULT_DECK_SORT,
 ): Promise<MarketplaceList> {
   const q = query?.trim();
-  // "Best rated" orders by an expression Prisma cannot: the ids come from one raw query, the rows from Prisma.
+  // "Best rated" orders by an expression the query layer cannot: the ids come from one raw query, the rows from the database.
   let ratedIds: string[] | null = null;
   if (sort === 'rated') {
-    const rows = await prisma.$queryRaw<{ id: string }[]>(ratedOrderQuery(q ? likePattern(q) : null, MARKETPLACE_LIMIT));
+    const rows = await db.$queryRaw<{ id: string }[]>(ratedOrderQuery(q ? likePattern(q) : null, MARKETPLACE_LIMIT));
     ratedIds = rows.map((r) => r.id);
   }
-  const found = await prisma.flashcardDeck.findMany({
+  const found = await db.flashcardDeck.findMany({
     where: {
       ...(ratedIds ? { id: { in: ratedIds } } : {}),
       isPublic: true,
@@ -228,7 +228,7 @@ export async function listMarketplaceDecks(
   // Which of these has the viewer already cloned?
   let clonedSet = new Set<string>();
   if (viewerId) {
-    const cloned = await prisma.flashcardDeck.findMany({
+    const cloned = await db.flashcardDeck.findMany({
       where: { userId: viewerId, clonedFromId: { in: decks.map((d) => d.id) } },
       select: { clonedFromId: true },
     });
@@ -240,7 +240,7 @@ export async function listMarketplaceDecks(
   // One preview per deck: its first card with a picture (the front's when both sides have one).
   const previews = new Map<string, { front: string; image: CardImage }>();
   if (decks.length > 0) {
-    const pictured = await prisma.flashcard.findMany({
+    const pictured = await db.flashcard.findMany({
       where: {
         deckId: { in: decks.map((d) => d.id) },
         ...AUTHORED_WHERE,
@@ -290,7 +290,7 @@ export type CloneResult =
  * Copies are private by default. Rejects private/own/oversized cases.
  */
 export async function cloneDeck(userId: string, sourceId: string): Promise<CloneResult> {
-  const source = await prisma.flashcardDeck.findUnique({
+  const source = await db.flashcardDeck.findUnique({
     where: { id: sourceId },
     select: {
       id: true,
@@ -315,16 +315,16 @@ export async function cloneDeck(userId: string, sourceId: string): Promise<Clone
   if (source.userId === userId) return { ok: false, ...refusalBody('STUDY_DECK_OWN'), status: 400 };
 
   // Idempotent: don't create duplicate clones of the same source.
-  const existing = await prisma.flashcardDeck.findFirst({
+  const existing = await db.flashcardDeck.findFirst({
     where: { userId, clonedFromId: sourceId },
     select: { id: true },
   });
   if (existing) return { ok: true, id: existing.id, alreadyOwned: true };
 
-  const count = await prisma.flashcardDeck.count({ where: { userId } });
+  const count = await db.flashcardDeck.count({ where: { userId } });
   if (count >= MAX_DECKS) return { ok: false, ...refusalBody('STUDY_DECK_LIMIT'), status: 400 };
 
-  const deck = await prisma.$transaction(async (tx) => {
+  const deck = await db.$transaction(async (tx) => {
     // The source's lock, then the check again: the one above ran before this transaction, so two clicks at once would
     // both have passed it. Only a copy that is really created counts toward the source's `copyCount` (s12-08).
     await lockKey(tx, deckRatingLockKey(sourceId));
@@ -554,7 +554,7 @@ export async function getDeck(deckId: string, viewer: { id: string | null }): Pr
   // One role decides everything below; a pending invitee has none and reads only the invitation.
   const role = viewer.id ? await deckRole(viewer.id, deckId) : null;
   const invitation = viewer.id && role === null ? await invitationTo(viewer.id, deckId) : null;
-  const preview = await prisma.flashcardDeck.findUnique({
+  const preview = await db.flashcardDeck.findUnique({
     where: { id: deckId },
     select: { isPublic: true, moderatedAt: true },
   });
@@ -562,7 +562,7 @@ export async function getDeck(deckId: string, viewer: { id: string | null }): Pr
   // s12-16 member-reports: a deck a moderator took down is 404 to anyone but its owner and editors.
   if (preview.moderatedAt && role === null) return null;
   if (!preview.isPublic && role === null) return invitation ? invitationOnly(invitation) : null;
-  const deck = await prisma.flashcardDeck.findUnique({
+  const deck = await db.flashcardDeck.findUnique({
     where: { id: deckId },
     select: {
       id: true, title: true, description: true, isPublic: true, moderatedAt: true, userId: true, cardCount: true,
@@ -601,11 +601,11 @@ export async function getDeck(deckId: string, viewer: { id: string | null }): Pr
     const ids = reviewable.map((c) => c.id);
     // A suspended card has a review row but is not due: only active rows schedule, suspended ones are read apart.
     const [active, suspended] = await Promise.all([
-      prisma.flashcardReview.findMany({
+      db.flashcardReview.findMany({
         where: { userId: viewer.id, cardId: { in: ids }, ...ACTIVE_REVIEW_WHERE },
         select: { cardId: true, dueAt: true },
       }),
-      prisma.flashcardReview.findMany({
+      db.flashcardReview.findMany({
         where: { userId: viewer.id, cardId: { in: ids }, suspendedAt: { not: null } },
         select: { cardId: true, suspendReason: true },
       }),
@@ -637,7 +637,7 @@ export async function getDeck(deckId: string, viewer: { id: string | null }): Pr
   // An editor edits the deck directly, so it offers them no suggestion either.
   if (viewer.id && role === null && deck.isPublic && deck.acceptsSuggestions) suggestDeckId = deck.id;
   if (viewer.id && isOwner && deck.clonedFromId) {
-    const origin = await prisma.flashcardDeck.findUnique({
+    const origin = await db.flashcardDeck.findUnique({
       where: { id: deck.clonedFromId },
       select: { userId: true, acceptsSuggestions: true },
     });
@@ -715,12 +715,12 @@ export async function getDeck(deckId: string, viewer: { id: string | null }): Pr
 export async function getTestCards(deckId: string, viewerId: string | null = null): Promise<TestCard[]> {
   // The caller has checked the viewer may read the deck; this checks again, so no route can hand a pending invitee
   // (or a removed editor) the cards of a private deck.
-  const gate = await prisma.flashcardDeck.findUnique({
+  const gate = await db.flashcardDeck.findUnique({
     where: { id: deckId },
     select: { id: true, isPublic: true, userId: true },
   });
   if (!gate || !(viewerId ? await canReadDeck(viewerId, gate) : gate.isPublic)) return [];
-  const rows = await prisma.flashcard.findMany({
+  const rows = await db.flashcard.findMany({
     where: { deckId, ...REVIEWABLE_WHERE },
     orderBy: CARD_ORDER,
     select: {

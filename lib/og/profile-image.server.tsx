@@ -1,5 +1,5 @@
 /**
- * Open Graph card for a user profile — 1200×630, satori → resvg → PNG.
+ * Open Graph card for a user profile — 1200×630, drawn as a PNG (`./card.server`).
  *
  * The card is the profile: avatar, name, handle, bio, and the two figures the
  * page leads with. Chrome comes from `chrome.server`, so this file only says
@@ -11,15 +11,15 @@
 
 import React from 'react';
 import { plural } from '@/lib/core/format';
-import satori from '@/lib/og/satori.server';
-import { dedupeOgRender, svgToPng } from './render.server';
+import { renderCard } from '@/lib/og/card.server';
+import { dedupeOgRender } from './render.server';
 import {
   INK,
   MUTED,
   SCALE,
   fetchAvatarDataUri,
   loadFonts,
-  satoriFonts,
+  cardFonts,
   cardText,
   truncate as sharedTruncate,
 } from '@/lib/og/shared.server';
@@ -35,7 +35,7 @@ import {
   type Stat,
 } from '@/lib/og/chrome.server';
 
-/** This card strips emoji before truncating (satori renders them as tofu). */
+/** This card strips emoji before truncating (Takumi renders them as tofu). */
 function truncate(s: string, n: number): string {
   return sharedTruncate(cardText(s), n);
 }
@@ -198,11 +198,10 @@ async function renderProfileOgImageUncached(data: ProfileOgData): Promise<Buffer
     ) : null,
   });
 
-  const svg = await satori(element, {
+  const png = await renderCard(element, {
     ...LANDSCAPE,
-    fonts: satoriFonts(),
+    fonts: cardFonts(),
   });
-  const png = await svgToPng(svg, LANDSCAPE.width);
 
   if (pngCache.size >= PNG_MAX) {
     const oldest = pngCache.keys().next().value;

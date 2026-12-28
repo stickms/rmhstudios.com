@@ -23,12 +23,12 @@
  * The deadline is bounded by Docker's stop grace: the `socket` service sets no
  * `stop_grace_period`, so it gets the 10s default and is SIGKILLed after that
  * (`config.SHUTDOWN_TIMEOUT_MS` force-exits at the same 10s). Refunds get the
- * first half; closing Prisma and the auth pool gets the rest.
+ * first half; closing the database and the auth pool gets the rest.
  */
 
 import { createHash, randomUUID } from 'crypto';
 import { creditCoinsOn } from '../../../lib/economy/ledger-core';
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+import { getDb } from '../../../server/socket-server/db-client';
 import { logger } from '../../../server/socket-server/logger';
 
 export type CasinoGame = 'blackjack' | 'roulette' | 'baccarat' | 'holdem';
@@ -120,7 +120,7 @@ async function creditClaim(claim: StakeClaim, idempotencyKey: string): Promise<v
     idempotencyKey,
   };
   try {
-    await creditCoinsOn(getPrismaClient(), claim.userId, claim.amount, opts);
+    await creditCoinsOn(getDb(), claim.userId, claim.amount, opts);
   } catch (first) {
     // One retry. The key makes it safe even if the first attempt committed and
     // only its acknowledgement was lost: the ledger reports a replay instead.
@@ -130,7 +130,7 @@ async function creditClaim(claim: StakeClaim, idempotencyKey: string): Promise<v
       idempotencyKey,
       error: String(first),
     });
-    await creditCoinsOn(getPrismaClient(), claim.userId, claim.amount, opts);
+    await creditCoinsOn(getDb(), claim.userId, claim.amount, opts);
   }
 }
 

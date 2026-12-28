@@ -18,8 +18,8 @@ const db = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     tf2HudUserBlob: {
       count: async () => 0,
       upsert: db.userBlobUpsert,

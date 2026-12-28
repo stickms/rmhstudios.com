@@ -1,15 +1,15 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cleanShowcase, badgeKey } from '@/lib/games/showcase';
 import { cleanLook, unlocksFromBadges, type Unlocks } from '@/lib/games/customize';
 
 /** What the member owns, as the sets `cleanShowcase` checks against. */
 async function owned(userId: string) {
   const [ach, badges] = await Promise.all([
-    prisma.userAchievement.findMany({
+    db.userAchievement.findMany({
       where: { userId, unlockedAt: { not: null } },
       select: { achievementId: true },
     }),
-    prisma.gameBadge.findMany({ where: { userId }, select: { gameId: true, foil: true } }),
+    db.gameBadge.findMany({ where: { userId }, select: { gameId: true, foil: true } }),
   ]);
   return {
     achievements: new Set(ach.map((a) => a.achievementId)),
@@ -23,7 +23,7 @@ export async function saveShowcase(
   input: { achievements: unknown[]; badges: unknown[] },
 ): Promise<{ achievements: string[]; badges: string[] }> {
   const clean = cleanShowcase(input, await owned(userId));
-  await prisma.gameProfileShowcase.upsert({
+  await db.gameProfileShowcase.upsert({
     where: { userId },
     create: { userId, achievementIds: clean.achievements, badges: clean.badges },
     update: { achievementIds: clean.achievements, badges: clean.badges },
@@ -32,7 +32,7 @@ export async function saveShowcase(
 }
 
 export async function getShowcase(userId: string): Promise<{ achievements: string[]; badges: string[] }> {
-  const row = await prisma.gameProfileShowcase.findUnique({
+  const row = await db.gameProfileShowcase.findUnique({
     where: { userId },
     select: { achievementIds: true, badges: true },
   });
@@ -41,7 +41,7 @@ export async function getShowcase(userId: string): Promise<{ achievements: strin
 
 /** What the member's badges unlock: backgrounds, frames, emoticon titles. */
 export async function getUnlocks(userId: string): Promise<Unlocks> {
-  const badges = await prisma.gameBadge.findMany({
+  const badges = await db.gameBadge.findMany({
     where: { userId },
     select: { gameId: true, foil: true, level: true },
   });
@@ -54,7 +54,7 @@ export async function saveLook(
   input: { background: unknown; frame: unknown },
 ): Promise<{ background: string | null; frame: string | null }> {
   const clean = cleanLook(input, await getUnlocks(userId));
-  await prisma.gameProfileShowcase.upsert({
+  await db.gameProfileShowcase.upsert({
     where: { userId },
     create: { userId, background: clean.background, frame: clean.frame },
     update: { background: clean.background, frame: clean.frame },
@@ -63,7 +63,7 @@ export async function saveLook(
 }
 
 export async function getLook(userId: string): Promise<{ background: string | null; frame: string | null }> {
-  const row = await prisma.gameProfileShowcase.findUnique({
+  const row = await db.gameProfileShowcase.findUnique({
     where: { userId },
     select: { background: true, frame: true },
   });

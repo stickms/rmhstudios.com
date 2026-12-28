@@ -6,7 +6,7 @@
  */
 import type { MedProgram } from '../../engine/types';
 import { rollupEventCounts, type TouchedCell } from '../rollup-events';
-import type { MedPrisma } from '../types';
+import type { MedDb } from '../types';
 
 /** More than this and the oldest cells are dropped (a roll-up that keeps failing means the database is down). */
 export const MAX_PENDING_CELLS = 1000;
@@ -53,8 +53,8 @@ export function addPendingCells(pending: Map<string, TouchedCell>, cells: Touche
  * run's stats on success. A run still in flight owns its own cells, so it is left alone. Returns the rows written
  * (0 when nothing was pending) and never throws on a failed roll-up: it reports `failed` instead.
  */
-export async function repairBackfillRollups(prisma: MedPrisma): Promise<{ rolledUp: number; failed: boolean }> {
-  const recent = await prisma.medSourceRun.findMany({
+export async function repairBackfillRollups(db: MedDb): Promise<{ rolledUp: number; failed: boolean }> {
+  const recent = await db.medSourceRun.findMany({
     where: { source: 'SDN', job: 'sdn-backfill' },
     orderBy: { startedAt: 'desc' },
     take: 20,
@@ -66,11 +66,11 @@ export async function repairBackfillRollups(prisma: MedPrisma): Promise<{ rolled
   if (cells.length === 0) return { rolledUp: 0, failed: false };
   let rolledUp: number;
   try {
-    rolledUp = await rollupEventCounts(prisma, { source: 'SDN', touched: cells });
+    rolledUp = await rollupEventCounts(db, { source: 'SDN', touched: cells });
   } catch {
     return { rolledUp: 0, failed: true };
   }
-  await prisma.medSourceRun.update({
+  await db.medSourceRun.update({
     where: { id: latest.id },
     data: { stats: { ...(latest.stats as Record<string, unknown>), rollupPending: [] } },
   });

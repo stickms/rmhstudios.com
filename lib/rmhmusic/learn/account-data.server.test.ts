@@ -1,6 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { modelsOf } from '@/lib/db/schema-facts';
+import * as musicTables from '@/lib/db/schema/rmhmusic';
 
 /**
  * Owner decision Q4 (Phase 6): EVERY RMH Music table joins the account data export and the
@@ -17,7 +19,7 @@ type Op = {
   args: unknown;
 };
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -59,8 +61,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -68,19 +70,11 @@ import { exportMusicData, musicErasureOps } from './account-data.server';
 
 const root = join(__dirname, '..', '..', '..');
 
-/** Every RMH Music model in the schema, as its Prisma client delegate name. */
-function musicModels(): string[] {
-  const dir = join(root, 'prisma', 'schema');
-  const names = new Set<string>();
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.prisma'))) {
-    const src = readFileSync(join(dir, file), 'utf8');
-    for (const m of src.matchAll(/^model (\w+) \{/gm)) {
-      const name = m[1]!;
-      if (file === 'rmhmusic.prisma' || /^Music/.test(name)) names.add(name[0]!.toLowerCase() + name.slice(1));
-    }
-  }
-  return [...names].sort();
-}
+/** Every RMH Music model in the schema, by its accessor: the music file's tables, and any `music…` table elsewhere. */
+const musicModels = (): string[] =>
+  modelsOf()
+    .filter((model) => model in musicTables || /^music/.test(model))
+    .sort();
 
 describe('RMH Music account data — every table, both ways', () => {
   it('finds the music tables in the schema', () => {
@@ -103,13 +97,13 @@ describe('RMH Music account data — every table, both ways', () => {
     for (const o of ops) expect(scopes, `${o.model} erase is not scoped to the account`).toContainEqual(o.args);
 
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const inTx = tx.filter((o) => o.method === 'deleteMany').map((o) => o.model);
     for (const m of musicModels()) expect(inTx, `${m} is not in anonymizeAccount`).toContain(m);
   });
 
   it('the data export reads every music table for the account', async () => {
-    const reads = prismaMock.reads as string[];
+    const reads = dbMock.reads as string[];
     reads.length = 0;
     const data = await exportMusicData('user-1');
     for (const m of musicModels()) {

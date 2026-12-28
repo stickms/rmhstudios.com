@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { gameTitleOf } from '@/lib/webhooks/game-events';
 import { encodePersonalBestCursor, type ApiPersonalBest } from '@/lib/api/personal-bests-serializers';
 
@@ -19,7 +19,7 @@ export async function loadPersonalBests(
   data: ApiPersonalBest[];
   nextCursor: string | null;
 }> {
-  const rows = await prisma.gamePersonalBest.findMany({
+  const rows = await db.gamePersonalBest.findMany({
     where: {
       userId,
       // One game never pages; otherwise resume after the cursor's game id.

@@ -15,7 +15,7 @@
  * warm cache makes the per-page author cost approach zero DB work.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cachedMany, invalidateCached } from '@/lib/cached.server';
 import { hashTagged } from '@/lib/redis.server';
 import { userDisplaySelect, resolveUser, type ResolvedUser } from '@/lib/user-display';
@@ -65,7 +65,7 @@ export async function getUserDisplayMap(
         const id = idByKey.get(key);
         return id ? [id] : [];
       });
-      const rows = await prisma.user.findMany({
+      const rows = await db.user.findMany({
         where: { id: { in: missingIds } },
         select: userDisplaySelect,
       });

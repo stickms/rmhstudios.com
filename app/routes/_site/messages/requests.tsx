@@ -9,7 +9,7 @@ import { RequestsList } from '@/components/messages/RequestsList';
 
 export const Route = createFileRoute('/_site/messages/requests')({
   head: () => ({
-    meta: [{ title: 'Message requests | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Message requests | RMH Studios' }, { name: 'description', content: 'First messages from people who cannot message you directly, to accept or decline.' }, { name: 'robots', content: 'noindex' }],
   }),
   component: RequestsPage,
 });

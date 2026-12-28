@@ -1,7 +1,7 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export async function blockedEitherWay(a: string, b: string): Promise<boolean> {
-  const hit = await prisma.userBlock.findFirst({
+  const hit = await db.userBlock.findFirst({
     where: {
       OR: [
         { blockerId: a, blockedId: b },

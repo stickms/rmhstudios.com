@@ -8,7 +8,7 @@ import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/settings/device')({
-  head: () => noindexHead('This device'),
+  head: () => noindexHead('This device', 'What RMH Studios keeps on this device, from cached files to Studio projects and samples.'),
   component: DevicePage,
 });
 

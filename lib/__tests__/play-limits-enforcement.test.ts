@@ -32,7 +32,7 @@ function db(row: Record<string, unknown> | null, stakedToday = 0) {
   };
 }
 
-/** The double is structural, not a real Prisma client; the cast is the point. */
+/** The double is structural, not a real database client; the cast is the point. */
 type FakeDb = ReturnType<typeof db>;
 const asDb = (d: FakeDb) => d as unknown as Parameters<typeof assertPlayAllowedOn>[0];
 
@@ -140,7 +140,7 @@ describe('assertPlayAllowedOn', () => {
 
 describe('debitCoinsOn only consults limits for a WAGER', () => {
   /**
-   * Rather than stand up a Prisma double deep enough to run a real debit, this
+   * Rather than stand up a database double deep enough to run a real debit, this
    * asserts the branch directly against the module's source: the guard must be
    * called, and must be called behind a `type === 'WAGER'` test. A future edit
    * that widens it to every debit fails here, which is the regression worth

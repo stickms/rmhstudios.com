@@ -9,7 +9,7 @@
  * prompt was refused, who is currently making noise. None of it crosses the
  * wire and none of it is authoritative.
  *
- * Plain module (no `.server`, no `node:*`, no Prisma), same as
+ * Plain module (no `.server`, no `node:*`, no database), same as
  * `lib/spaces/types.ts` and `lib/party/types.ts`.
  */
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { tableOf } from '@/lib/db/schema-facts';
 import {
   FEEDBACK_MAX,
   FEEDBACK_MIN,
@@ -92,12 +93,11 @@ describe('read paths', () => {
     for (const p of JAM_FEEDBACK_READ_PATHS) expect(() => readFileSync(p, 'utf8')).not.toThrow();
     const server = readFileSync('lib/competitive/jam-feedback.server.ts', 'utf8');
     // The list read applies the team gate before reading any row.
-    expect(server.indexOf('mayListFeedback(viewer)')).toBeLessThan(server.indexOf('prisma.gameJamFeedback.findMany'));
+    expect(server.indexOf('mayListFeedback(viewer)')).toBeLessThan(server.indexOf('db.gameJamFeedback.findMany'));
   });
   it('the SQL table and columns this feature relies on are the real ones', () => {
-    const schema = readFileSync('prisma/schema/competitive.prisma', 'utf8');
-    expect(schema).toContain('@@map("game_jam_feedback")');
-    const sql = readFileSync('prisma/migrations/20261126020100_s06_jam_feedback/migration.sql', 'utf8');
+    expect(tableOf('gameJamFeedback')).toBe('game_jam_feedback');
+    const sql = readFileSync('drizzle/20261126020100_s06_jam_feedback/migration.sql', 'utf8');
     expect(sql).toContain('CREATE TABLE "game_jam_feedback"');
     expect(sql).toContain('"feedbackNotifiedAt"');
   });

@@ -17,7 +17,7 @@
  *  4. An insufficient balance rolls back the claim and the card.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cardFields, claimListing, closeListing } from '@/lib/listings/listings.server';
 import { InsufficientFundsError, transferCoins, getBalance } from '@/lib/economy/ledger.server';
 import { isAppError } from '@/lib/errors/codes';
@@ -89,8 +89,8 @@ export async function listCard(input: CardRef & { sellerId: string; priceCoins: 
 
   // The account gates, read outside the transaction (as the shop market does).
   const [user, profile] = await Promise.all([
-    prisma.user.findUnique({ where: { id: sellerId }, select: { createdAt: true } }),
-    prisma.userProfile.findUnique({ where: { userId: sellerId }, select: { xp: true } }),
+    db.user.findUnique({ where: { id: sellerId }, select: { createdAt: true } }),
+    db.userProfile.findUnique({ where: { userId: sellerId }, select: { xp: true } }),
   ]);
   if (!user) throw new MarketError('NOT_FOUND', 'Seller not found', 404);
   const ageDays = (Date.now() - user.createdAt.getTime()) / 86_400_000;
@@ -106,7 +106,7 @@ export async function listCard(input: CardRef & { sellerId: string; priceCoins: 
     throw new MarketError('LEVEL_TOO_LOW', `You must be level ${MIN_SELLER_LEVEL}+ to sell`, 403);
   }
 
-  const recent = await prisma.listing.findMany({
+  const recent = await db.listing.findMany({
     where: {
       kind: 'CARD',
       gameId: input.gameId,
@@ -128,7 +128,7 @@ export async function listCard(input: CardRef & { sellerId: string; priceCoins: 
   }
   if (verdict !== 'ok') throw new MarketError('BAD_PRICE', 'Price is outside the allowed range');
 
-  const listing = await prisma.$transaction(async (tx) => {
+  const listing = await db.$transaction(async (tx) => {
     await lockCards(tx, sellerId);
     // The post-recovery hold covers cards: a held account listing a card cheaply into an alt's buy order is a transfer
     // of value like a gift. Throws AppError('RECOVERY_HOLD') before the card leaves the stack.
@@ -176,7 +176,7 @@ export interface BuyResult {
   proceeds: number;
 }
 
-type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
 type Settled = { result: BuyResult; sellerId: string; gameId: string; cardIndex: number };
 
@@ -245,7 +245,7 @@ async function tellSeller(sale: Settled, buyerId: string, listingId: string) {
 }
 
 export async function buyCard({ buyerId, listingId }: { buyerId: string; listingId: string }): Promise<BuyResult> {
-  const sale = await prisma.$transaction(async (tx) => {
+  const sale = await db.$transaction(async (tx) => {
     // The buyer's stack changes (they receive the card), so take their card lock.
     await lockCards(tx, buyerId);
     return settleSale(tx, buyerId, listingId);
@@ -265,10 +265,10 @@ export const MAX_OPEN_ORDERS = 20;
  * order or listing is gone, the bidder cannot afford it, or the listing is above the bid.
  */
 async function fillOrder(orderId: string, listingId: string): Promise<boolean> {
-  const order = await prisma.cardBuyOrder.findUnique({ where: { id: orderId } });
+  const order = await db.cardBuyOrder.findUnique({ where: { id: orderId } });
   if (!order || order.status !== 'OPEN') return false;
   try {
-    const sale = await prisma.$transaction(async (tx) => {
+    const sale = await db.$transaction(async (tx) => {
       await lockCards(tx, order.buyerId);
       const claim = await tx.cardBuyOrder.updateMany({
         where: { id: orderId, status: 'OPEN' },
@@ -310,12 +310,12 @@ export async function placeBuyOrder(
   if ((await getBalance(buyerId)) < priceCoins) {
     throw new MarketError('INSUFFICIENT_COINS', 'Not enough coins', 402);
   }
-  if ((await prisma.cardBuyOrder.count({ where: { buyerId, status: 'OPEN' } })) >= MAX_OPEN_ORDERS) {
+  if ((await db.cardBuyOrder.count({ where: { buyerId, status: 'OPEN' } })) >= MAX_OPEN_ORDERS) {
     throw new MarketError('TOO_MANY_ORDERS', `You can have at most ${MAX_OPEN_ORDERS} open orders`);
   }
   let order: { id: string };
   try {
-    order = await prisma.cardBuyOrder.create({
+    order = await db.cardBuyOrder.create({
       data: {
         buyerId,
         gameId: input.gameId,
@@ -332,7 +332,7 @@ export async function placeBuyOrder(
   }
 
   // Fill straight away against the cheapest listing at or under the bid.
-  const listings = await prisma.listing.findMany({
+  const listings = await db.listing.findMany({
     where: {
       kind: 'CARD',
       gameId: input.gameId,
@@ -353,7 +353,7 @@ export async function placeBuyOrder(
 }
 
 export async function cancelBuyOrder({ buyerId, orderId }: { buyerId: string; orderId: string }): Promise<void> {
-  const res = await prisma.cardBuyOrder.updateMany({
+  const res = await db.cardBuyOrder.updateMany({
     where: { id: orderId, buyerId, status: 'OPEN' },
     data: { status: 'CANCELED', closedAt: new Date() },
   });
@@ -369,7 +369,7 @@ async function matchBidsForListing(listing: {
   foil: boolean;
   priceCoins: number;
 }): Promise<void> {
-  const orders = await prisma.cardBuyOrder.findMany({
+  const orders = await db.cardBuyOrder.findMany({
     where: {
       gameId: listing.gameId,
       cardIndex: listing.cardIndex,
@@ -389,7 +389,7 @@ async function matchBidsForListing(listing: {
 
 /** Take a listing down and return the escrowed card. */
 export async function cancelCard({ sellerId, listingId }: { sellerId: string; listingId: string }): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lockCards(tx, sellerId);
     const closed = await closeListing(tx, 'CARD', { id: listingId, sellerId, status: 'ACTIVE' });
     if (!closed) {
@@ -409,7 +409,7 @@ export async function cancelCard({ sellerId, listingId }: { sellerId: string; li
 /** Everything on sale, grouped per card, plus the viewer's own listings. */
 export async function getMarket(viewerId: string | null, gameId?: string): Promise<MarketData> {
   const titles = new Map(listCuratedBuilds().map((b) => [b.id, b]));
-  const rows = await prisma.listing.findMany({
+  const rows = await db.listing.findMany({
     where: { kind: 'CARD', status: 'ACTIVE', ...(gameId ? { gameId } : {}) },
     orderBy: [{ priceCoins: 'asc' }, { createdAt: 'asc' }],
     take: BROWSE_LIMIT,
@@ -483,31 +483,31 @@ export async function getCardMarket(viewerId: string | null, card: CardRef): Pro
   const since = new Date(Date.now() - THIRTY_DAYS_MS);
 
   const [listings, orders, sold, myOrder, held] = await Promise.all([
-    prisma.listing.findMany({
+    db.listing.findMany({
       where: { kind: 'CARD', ...key, status: 'ACTIVE' },
       orderBy: [{ priceCoins: 'asc' }, { createdAt: 'asc' }],
       take: 20,
       select: { id: true, sellerId: true, priceCoins: true },
     }),
-    prisma.cardBuyOrder.findMany({
+    db.cardBuyOrder.findMany({
       where: { ...key, status: 'OPEN' },
       orderBy: [{ priceCoins: 'desc' }, { createdAt: 'asc' }],
       take: 10,
       select: { buyerId: true, priceCoins: true },
     }),
-    prisma.listing.findMany({
+    db.listing.findMany({
       where: { kind: 'CARD', ...key, status: 'SOLD', closedAt: { gte: since } },
       select: { priceCoins: true, closedAt: true },
       take: 2000,
     }),
     viewerId
-      ? prisma.cardBuyOrder.findFirst({
+      ? db.cardBuyOrder.findFirst({
           where: { ...key, buyerId: viewerId, status: 'OPEN' },
           select: { id: true, priceCoins: true },
         })
       : Promise.resolve(null),
     viewerId
-      ? prisma.userCard.findUnique({
+      ? db.userCard.findUnique({
           where: { userId_gameId_cardIndex_foil: { userId: viewerId, ...key } },
           select: { count: true },
         })

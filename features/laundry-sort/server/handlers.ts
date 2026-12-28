@@ -28,7 +28,7 @@ import type { Server, Socket } from 'socket.io';
 import { generateRoomCode, sanitizeUserName } from '../../../server/socket-server/utils';
 import { checkRateLimit } from '../../../server/socket-server/rate-limit';
 import { logger } from '../../../server/socket-server/logger';
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+import { getDb } from '../../../server/socket-server/db-client';
 import {
   registerPartyGame,
   PARTY_ROOM_GRACE_MS,
@@ -607,14 +607,14 @@ export async function persistVersusResults(standings: FinalStanding[]): Promise<
   // A win is a first place nobody shares: two seats tied on the top score (two colluding accounts sending the same
   // number) both place first, and neither has beaten the other.
   const firsts = standings.filter((s) => s.place === 1).length;
-  const prisma = getPrismaClient();
+  const db = getDb();
 
   // One read covering every player in the match, then the per-player writes in
   // parallel. Each row is keyed by a distinct userId and nothing here reads
   // another player's row, so the previous read-then-write-per-player sequence
   // was purely serial latency (2 round-trips x lobby size) against a 5-connection
   // pool. Failures stay per-player: one bad row can't lose the rest.
-  const existingRows = await prisma.laundryPlayer.findMany({
+  const existingRows = await db.laundryPlayer.findMany({
     where: {
       userId: {
         in: real.map((s) => s.userId as string),
@@ -629,7 +629,7 @@ export async function persistVersusResults(standings: FinalStanding[]): Promise<
       try {
         const existing = existingByUser.get(s.userId as string);
         if (existing) {
-          await prisma.laundryPlayer.update({
+          await db.laundryPlayer.update({
             where: {
               id: existing.id,
             },
@@ -655,7 +655,7 @@ export async function persistVersusResults(standings: FinalStanding[]): Promise<
         // rather than losing the result.
         const base = sanitizeUserName(s.name);
         try {
-          await prisma.laundryPlayer.create({
+          await db.laundryPlayer.create({
             data: {
               userId: s.userId,
               username: base,
@@ -668,7 +668,7 @@ export async function persistVersusResults(standings: FinalStanding[]): Promise<
             },
           });
         } catch {
-          await prisma.laundryPlayer.create({
+          await db.laundryPlayer.create({
             data: {
               userId: s.userId,
               username: `${base}-${s.userId.slice(0, 6)}`.slice(0, 32),

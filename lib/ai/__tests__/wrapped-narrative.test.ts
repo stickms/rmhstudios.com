@@ -14,8 +14,8 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 // Redis is optional everywhere in this repo, and `redisGetJSON` returns null
 // when it is not configured — which is precisely the "no precomputed

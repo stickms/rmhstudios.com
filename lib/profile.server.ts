@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cachedMiss, invalidateCached } from '@/lib/cached.server';
 import { hashTagged } from '@/lib/redis.server';
 import { resolveUserDisplay } from '@/lib/user-display';
@@ -213,12 +213,12 @@ export async function getProfile(
     : {};
 
   const user = await cachedMiss(profileMissKey(id), async () => {
-    const byHandle = await prisma.user.findUnique({
+    const byHandle = await db.user.findUnique({
       where: { handle: id },
       select: { ...profileSelect, ...followerFilter },
     });
     if (byHandle) return byHandle;
-    return prisma.user.findUnique({
+    return db.user.findUnique({
       where: { id },
       select: { ...profileSelect, ...followerFilter },
     });
@@ -241,7 +241,7 @@ export async function getProfile(
   const [cosmetics, tipAgg, membership, onlineIds] = await Promise.all([
     getEquippedCosmetics(user.id),
     wantsTipGoal
-      ? prisma.coinTransaction.aggregate({
+      ? db.coinTransaction.aggregate({
           where: {
             recipientId: user.id,
             type: 'TIP',
@@ -277,11 +277,11 @@ export async function getProfile(
   const [viewerMute, viewerBlock] =
     viewerId && !isOwnProfile
       ? await Promise.all([
-          prisma.userMute.findFirst({
+          db.userMute.findFirst({
             where: { muterId: viewerId, mutedId: user.id, ...activeMuteWhere(new Date()) },
             select: { id: true },
           }),
-          prisma.userBlock.findUnique({
+          db.userBlock.findUnique({
             where: { blockerId_blockedId: { blockerId: viewerId, blockedId: user.id } },
             select: { id: true },
           }),
@@ -388,7 +388,7 @@ async function resolveProfilePresence(p: {
     const needsBack =
       !p.isOwnProfile && !!p.viewerId && p.isFollowing && p.visibility === 'mutuals';
     const back = needsBack
-      ? await prisma.follow.findFirst({
+      ? await db.follow.findFirst({
           where: { followerId: p.userId, followingId: p.viewerId as string },
           select: { id: true },
         })

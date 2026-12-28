@@ -37,7 +37,7 @@ import type { Server, Socket } from 'socket.io';
 import { generateRoomCode, sanitizeString, sanitizeUserName } from '../../../server/socket-server/utils';
 import { checkRateLimit } from '../../../server/socket-server/rate-limit';
 import { logger } from '../../../server/socket-server/logger';
-import { getPrismaClient } from '../../../server/socket-server/prisma-client';
+import { getDb } from '../../../server/socket-server/db-client';
 import {
   registerPartyGame,
   verifyPartyTicket,
@@ -1615,14 +1615,14 @@ export function viewForSeatForTest(code: string, socketId: string): GameView | n
 async function persistResults(standings: FinalStanding[]): Promise<void> {
   const real = standings.filter((row) => row.userId);
   if (real.length === 0) return;
-  const prisma = getPrismaClient();
+  const db = getDb();
 
   // One read covering every player in the match, then the per-player writes in
   // parallel. Rows are keyed by distinct userIds and none of them reads another
   // player's row, so the old read-then-write-per-player sequence was pure serial
   // latency. Per-player error handling is unchanged — one failed row still can't
   // take the others down.
-  const existingRows = await prisma.gabrielsHornPlayer.findMany({
+  const existingRows = await db.gabrielsHornPlayer.findMany({
     where: {
       userId: {
         in: real.map((row) => row.userId as string),
@@ -1639,7 +1639,7 @@ async function persistResults(standings: FinalStanding[]): Promise<void> {
       try {
         const existing = existingByUser.get(row.userId as string);
         if (existing) {
-          await prisma.gabrielsHornPlayer.update({
+          await db.gabrielsHornPlayer.update({
             where: {
               id: existing.id,
             },
@@ -1675,14 +1675,14 @@ async function persistResults(standings: FinalStanding[]): Promise<void> {
           bestHand: row.handCount,
         };
         try {
-          await prisma.gabrielsHornPlayer.create({
+          await db.gabrielsHornPlayer.create({
             data: {
               ...data,
               username: base,
             },
           });
         } catch {
-          await prisma.gabrielsHornPlayer.create({
+          await db.gabrielsHornPlayer.create({
             data: {
               ...data,
               username: `${base}-${row.userId.slice(0, 6)}`.slice(0, 32),
@@ -1702,7 +1702,7 @@ async function persistResults(standings: FinalStanding[]): Promise<void> {
 
 /** R11: fold this game's tallies into each member's career row. */
 async function persistTableRead(standings: FinalStanding[], rows: TableReadRow[]): Promise<void> {
-  const prisma = getPrismaClient();
+  const db = getDb();
   const bySocket = new Map(rows.map((row) => [row.socketId, row]));
   await Promise.all(
     standings
@@ -1720,7 +1720,7 @@ async function persistTableRead(standings: FinalStanding[], rows: TableReadRow[]
           truthClaimMs: r.truthClaimMs,
         };
         try {
-          await prisma.gabrielsHornTableRead.upsert({
+          await db.gabrielsHornTableRead.upsert({
             where: {
               userId: s.userId,
             },

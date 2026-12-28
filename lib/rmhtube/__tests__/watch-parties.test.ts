@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Scheduled watch parties (s03-09): ownership, the reminder job's once-only claims, link-only privacy, the
- * host limits and what the hub needs to find a scheduled room. Prisma is replaced by a small in-memory fake
+ * host limits and what the hub needs to find a scheduled room. The database is replaced by a small in-memory fake
  * that implements exactly the calls parties.server.ts makes.
  */
 
@@ -111,8 +111,8 @@ function decorate(row: Room) {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     // Interactive transactions run against the same in-memory store (`this` is this object).
     $transaction: async function (this: unknown, fn: (tx: unknown) => unknown) {
       return fn(this);
@@ -145,10 +145,9 @@ vi.mock('@/lib/prisma.server', () => ({
           queue: queue ? [queue.create] : [],
         } as unknown as Room;
         if (db.rooms.some((r) => r.id === row.id)) {
-          const { Prisma } = await import('@prisma/client');
-          throw new Prisma.PrismaClientKnownRequestError('dup', {
+          const { Db } = await import('@/lib/db');
+          throw new Db.DbError('dup', {
             code: 'P2002',
-            clientVersion: 'test',
           });
         }
         db.rooms.push(row);

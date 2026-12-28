@@ -17,7 +17,7 @@ const h = vi.hoisted(() => {
     });
   /** 400 taps, one every 0.4 s, on the day's chart. */
   const notes = Array.from({ length: 400 }, (_, i) => ({ id: `c${i}`, time: i * 0.4, lane: i % 2, type: 'TAP' }));
-  const prismaMock = {
+  const dbMock = {
     chart: {
       findMany: stub('chart.findMany', () => [
         {
@@ -35,11 +35,11 @@ const h = vi.hoisted(() => {
       count: stub('sliceDailyEntry.count', () => 0),
     },
   };
-  return { calls, prismaMock, getSession: vi.fn(), reported: [] as unknown[] };
+  return { calls, dbMock, getSession: vi.fn(), reported: [] as unknown[] };
 });
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: (...a: unknown[]) => h.getSession(...a) } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prismaMock }));
+vi.mock('@/lib/db.server', () => ({ db: h.dbMock }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('@/lib/game/results.server', () => ({
   reportGameResult: async (_userId: string, result: unknown) => {

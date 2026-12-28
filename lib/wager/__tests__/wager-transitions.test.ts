@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * write (a stale `findUnique`).
  */
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn(async () => {}) }));
 vi.mock('@/lib/user-display', () => ({ userDisplaySelect: {}, resolveUser: (u: unknown) => u }));
 

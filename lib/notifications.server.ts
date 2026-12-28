@@ -8,7 +8,7 @@ import { pageSize } from '@/lib/pagination';
  * action (you should never fail a "like" because a notification insert failed).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { sendPushToUser, pushTitleFor, pushActionsFor } from '@/lib/push/send.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { redisEnabled, redisGetJSON, redisSetJSON, redisIncrBy, redisRateLimit } from '@/lib/redis.server';
@@ -24,7 +24,8 @@ import {
 import { holdNotification } from '@/lib/notify/held.server';
 import { getConversationPref, shouldDeliver } from '@/lib/notify/conversation-prefs.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
-import { Prisma, type NotificationType } from '@prisma/client';
+import { Db } from '@/lib/db';
+import type { NotificationType } from '@/lib/db/schema/tables';
 import { noticeFallbackText, type NoticePreview } from '@/lib/notifications/notice-keys';
 
 /**
@@ -42,7 +43,7 @@ const notifUnreadKey = (userId: string) => `notif:unread:${userId}`;
 
 /**
  * Read a user's unread-notification count from the Redis counter, falling back
- * to `prisma.notification.count` when Redis is unavailable or the counter is
+ * to `db.notification.count` when Redis is unavailable or the counter is
  * unset (lazily initializing + caching it on that first miss).
  */
 export async function getUnreadNotificationCount(userId: string): Promise<number> {
@@ -50,11 +51,11 @@ export async function getUnreadNotificationCount(userId: string): Promise<number
     const key = notifUnreadKey(userId);
     const cached = await redisGetJSON<number>(key);
     if (typeof cached === 'number' && cached >= 0) return cached;
-    const count = await prisma.notification.count({ where: { userId, read: false } });
+    const count = await db.notification.count({ where: { userId, read: false } });
     await redisSetJSON(key, count, NOTIF_UNREAD_TTL_MS);
     return count;
   }
-  return prisma.notification.count({ where: { userId, read: false } });
+  return db.notification.count({ where: { userId, read: false } });
 }
 
 /** Nudge a *warm* unread counter by `delta`, clamped at 0. No-op without Redis
@@ -104,7 +105,7 @@ export async function listNotifications(
   } = {},
 ): Promise<{ items: NotificationListItem[]; nextCursor: string | null }> {
   const limit = pageSize(opts.limit);
-  const rows = await prisma.notification.findMany({
+  const rows = await db.notification.findMany({
     where: {
       userId,
       ...(opts.types ? { type: { in: opts.types } } : {}),
@@ -267,7 +268,7 @@ function isUnmutable(input: CreateNotificationInput): boolean {
  */
 function loadPrefs(userId: string): Promise<RecipientPrefs | null> {
   return cachedNullable(prefKey(userId), PREF_TTL_MS, () =>
-    prisma.notificationPreference.findUnique({
+    db.notificationPreference.findUnique({
       where: { userId },
       select: {
         likes: true,
@@ -393,7 +394,7 @@ export async function deliverNotification(input: CreateNotificationInput): Promi
     if (isMuted(input, prefs)) return false;
 
     if (input.dedupeUnread) {
-      const existing = await prisma.notification.findFirst({
+      const existing = await db.notification.findFirst({
         where: {
           userId: input.userId,
           ...(input.dedupeAnyActor ? {} : { actorId: input.actorId ?? null }),
@@ -407,7 +408,7 @@ export async function deliverNotification(input: CreateNotificationInput): Promi
       if (existing) {
         // Refresh its timestamp so it surfaces to the top again. Deduped
         // refreshes deliberately do NOT re-push — the device was already told.
-        await prisma.notification.update({
+        await db.notification.update({
           where: { id: existing.id },
           data: {
             createdAt: new Date(),
@@ -417,7 +418,7 @@ export async function deliverNotification(input: CreateNotificationInput): Promi
             ...(previewText !== null
               ? previewKey
                 ? { previewKey, previewParams }
-                : { previewKey: null, previewParams: Prisma.DbNull }
+                : { previewKey: null, previewParams: Db.DbNull }
               : {}),
           },
         });
@@ -425,7 +426,7 @@ export async function deliverNotification(input: CreateNotificationInput): Promi
       }
     }
 
-    const created = await prisma.notification.create({
+    const created = await db.notification.create({
       select: { id: true },
       data: {
         userId: input.userId,
@@ -495,7 +496,7 @@ export async function removeNotification(input: {
   entityId: string;
 }): Promise<void> {
   try {
-    const res = await prisma.notification.deleteMany({
+    const res = await db.notification.deleteMany({
       where: {
         userId: input.userId,
         actorId: input.actorId,

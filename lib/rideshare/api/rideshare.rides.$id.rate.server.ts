@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { rateRideBody } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { refuse } from '@/lib/rideshare/safety.server';
 
 export const route = apiRoute('/api/rideshare/rides/$id/rate', {
@@ -18,7 +18,7 @@ export const route = apiRoute('/api/rideshare/rides/$id/rate', {
 
       const rating = body.rating;
 
-      const ride = await prisma.ride.findUnique({
+      const ride = await db.ride.findUnique({
         where: { id: params.id },
         select: {
           id: true,
@@ -48,7 +48,7 @@ export const route = apiRoute('/api/rideshare/rides/$id/rate', {
         // Record the rider's rating and roll it into the driver's aggregate. Compare-and-set on the unrated ride, so
         // parallel requests that all passed the check above add one rating to the aggregate, not one each.
         const driverId = ride.driverId;
-        const applied = await prisma.$transaction(async (tx) => {
+        const applied = await db.$transaction(async (tx) => {
           const r = await tx.ride.updateMany({
             where: { id: ride.id, riderId: userId, status: 'COMPLETED', ratingByRider: null },
             data: { ratingByRider: rating },
@@ -69,7 +69,7 @@ export const route = apiRoute('/api/rideshare/rides/$id/rate', {
         if (ride.ratingByDriver != null) {
           return refuse('CONFLICT');
         }
-        const r = await prisma.ride.updateMany({
+        const r = await db.ride.updateMany({
           where: { id: ride.id, driverId: userId, status: 'COMPLETED', ratingByDriver: null },
           data: { ratingByDriver: rating },
         });

@@ -10,7 +10,7 @@ const created: {
   data: Record<string, unknown>;
 }[] = [];
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     altairSoloRun: {
       updateMany: vi.fn(async () => ({
@@ -27,7 +27,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       altairMetaProgress: {
         findUnique: vi.fn(async () => ({
           upgrades: {},

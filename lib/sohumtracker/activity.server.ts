@@ -19,7 +19,7 @@
  * tracker writing a row every second.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 // The shared timezone helpers: generic, dependency-free and client-safe.
 // Re-deriving "what local day is it" here would be a second implementation of
 // the one piece of arithmetic this repo has already got wrong once.
@@ -69,7 +69,7 @@ function secondsBetween(from: Date, to: Date): number {
 /**
  * Coerce a stored JSON array into 24 numbers.
  *
- * `hourlyMessages` is `Json`, so Prisma's type for it is "anything". A chart
+ * `hourlyMessages` is `Json`, so the query layer's type for it is "anything". A chart
  * handed a short array silently draws fewer bars, so the length is enforced here
  * rather than at three call sites.
  */
@@ -85,7 +85,7 @@ function asHourly(value: unknown): number[] | null {
 /**
  * Coerce the stored `activities` JSON into the DTO, dropping anything malformed.
  *
- * The column is `Json`, so Prisma types it as "anything" — and it is written by
+ * The column is `Json`, so database types it as "anything" — and it is written by
  * a different process in a different language. Validating here rather than
  * trusting the shape keeps a bad row from rendering as `undefined` on the card.
  */
@@ -130,7 +130,7 @@ function avatarUrl(discordId: string, hash: string | null): string | null {
   return `https://cdn.discordapp.com/avatars/${discordId}/${hash}.${extension}?size=128`;
 }
 
-/** The Prisma selection for a day row, shared so the mapper cannot drift. */
+/** The database selection for a day row, shared so the mapper cannot drift. */
 const DAY_SELECT = {
   dateKey: true,
   voiceSec: true,
@@ -330,7 +330,7 @@ export function trackingTodayKey(now: Date = new Date()): string {
  */
 export async function getLive(now: Date = new Date()): Promise<WatchLiveDTO> {
   const [live, voice, clients, lastMessage] = await Promise.all([
-    prisma.discordWatchLive.findUnique({
+    db.discordWatchLive.findUnique({
       where: { discordId: SUBJECT_DISCORD_ID },
       select: {
         status: true,
@@ -343,7 +343,7 @@ export async function getLive(now: Date = new Date()): Promise<WatchLiveDTO> {
         customEmoji: true,
       },
     }),
-    prisma.discordWatchVoiceSession.findFirst({
+    db.discordWatchVoiceSession.findFirst({
       where: { discordId: SUBJECT_DISCORD_ID, leftAt: null },
       orderBy: { joinedAt: 'desc' },
       select: {
@@ -362,12 +362,12 @@ export async function getLive(now: Date = new Date()): Promise<WatchLiveDTO> {
     // separate row from `discordWatchLive` because that one is a level and this
     // is an interval — and the card wants the interval's client set, which is
     // the same thing the day totals are built from.
-    prisma.discordWatchStatusSession.findFirst({
+    db.discordWatchStatusSession.findFirst({
       where: { discordId: SUBJECT_DISCORD_ID, endedAt: null },
       orderBy: { startedAt: 'desc' },
       select: { desktop: true, mobile: true, web: true },
     }),
-    prisma.discordWatchMessage.findFirst({
+    db.discordWatchMessage.findFirst({
       where: { discordId: SUBJECT_DISCORD_ID },
       orderBy: { sentAt: 'desc' },
       select: { sentAt: true, channelName: true },
@@ -568,7 +568,7 @@ export async function getWatchState(options: WatchStateOptions = {}): Promise<Wa
   const fromKey = shiftDateKey(todayKey, -(span - 1));
 
   const [rows, summaries, live] = await Promise.all([
-    prisma.discordWatchDay.findMany({
+    db.discordWatchDay.findMany({
       where: { discordId: SUBJECT_DISCORD_ID, dateKey: { gte: fromKey, lte: todayKey } },
       orderBy: { dateKey: 'asc' },
       select: DAY_SELECT,
@@ -576,7 +576,7 @@ export async function getWatchState(options: WatchStateOptions = {}): Promise<Wa
     // All three periods in one query: they live in one table and the page shows
     // them side by side, so splitting this into three round trips would buy
     // nothing but latency.
-    prisma.discordWatchSummary.findMany({
+    db.discordWatchSummary.findMany({
       where: {
         discordId: SUBJECT_DISCORD_ID,
         OR: [
@@ -662,11 +662,11 @@ export async function getDaySnapshot(
     // `updatedAt` rides along on the day row rather than being fetched
     // separately: it is only wanted for the OG card's content cache key, and a
     // second round trip for one timestamp is a round trip too many.
-    prisma.discordWatchDay.findUnique({
+    db.discordWatchDay.findUnique({
       where: { discordId_dateKey: { discordId: SUBJECT_DISCORD_ID, dateKey } },
       select: { ...DAY_SELECT, updatedAt: true },
     }),
-    prisma.discordWatchSummary.findMany({
+    db.discordWatchSummary.findMany({
       where: {
         discordId: SUBJECT_DISCORD_ID,
         OR: [
@@ -754,7 +754,7 @@ export async function getPeriodSnapshot(
   const lastKey = bounds.lastKey > todayKey ? todayKey : bounds.lastKey;
 
   const [rows, summaryRow] = await Promise.all([
-    prisma.discordWatchDay.findMany({
+    db.discordWatchDay.findMany({
       where: {
         discordId: SUBJECT_DISCORD_ID,
         dateKey: { gte: bounds.firstKey, lte: lastKey },
@@ -762,7 +762,7 @@ export async function getPeriodSnapshot(
       orderBy: { dateKey: 'asc' },
       select: { ...DAY_SELECT, updatedAt: true },
     }),
-    prisma.discordWatchSummary.findFirst({
+    db.discordWatchSummary.findFirst({
       where: { discordId: SUBJECT_DISCORD_ID, period, periodKey },
       select: {
         period: true,

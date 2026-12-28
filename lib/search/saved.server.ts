@@ -5,7 +5,7 @@
  * is the feed's `notify`. CRUD only; nothing sweeps saved searches for new
  * results yet (keyword alerts are the push path, `lib/discovery/alerts.server.ts`).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { MAX_SAVED_SEARCHES, type SavedSearchView } from '@/lib/search/saved';
 
@@ -45,7 +45,7 @@ export async function listSaved(userId: string): Promise<SavedSearchView[]> {
     key,
     SAVED_TTL_MS,
     async () => {
-      const rows = await prisma.customFeed.findMany({
+      const rows = await db.customFeed.findMany({
         where: { ownerId: userId, kind: 'search' },
         orderBy: { createdAt: 'desc' },
         take: MAX_SAVED_SEARCHES,
@@ -63,9 +63,9 @@ export async function createSaved(
   types: string[] = [],
   alerts = false,
 ): Promise<SavedSearchView> {
-  const count = await prisma.customFeed.count({ where: { ownerId: userId, kind: 'search' } });
+  const count = await db.customFeed.count({ where: { ownerId: userId, kind: 'search' } });
   if (count >= MAX_SAVED_SEARCHES) throw new SavedSearchError('LIMIT');
-  const row = await prisma.customFeed.create({
+  const row = await db.customFeed.create({
     data: {
       ownerId: userId,
       kind: 'search',
@@ -83,7 +83,7 @@ export async function createSaved(
 }
 
 export async function updateSaved(userId: string, id: string, alerts: boolean): Promise<void> {
-  const res = await prisma.customFeed.updateMany({
+  const res = await db.customFeed.updateMany({
     where: { id, ownerId: userId, kind: 'search' },
     data: { notify: alerts },
   });
@@ -92,6 +92,6 @@ export async function updateSaved(userId: string, id: string, alerts: boolean): 
 }
 
 export async function deleteSaved(userId: string, id: string): Promise<void> {
-  await prisma.customFeed.deleteMany({ where: { id, ownerId: userId, kind: 'search' } });
+  await db.customFeed.deleteMany({ where: { id, ownerId: userId, kind: 'search' } });
   void invalidateCached(savedCacheKey(userId));
 }

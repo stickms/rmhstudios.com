@@ -1,6 +1,6 @@
 /**
  * The Activity's iframe has no site session: it authenticates the KV store with its Discord
- * access token as a bearer. Prisma and the verifier are mocked; the handlers run for real.
+ * access token as a bearer. The database and the verifier are mocked; the handlers run for real.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -29,8 +29,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 vi.mock('@/lib/rate-limit.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rate-limit.server')>()),

@@ -2,7 +2,7 @@
  * Reading subscriptions — the parts that touch a member's data and mail: the fan-out is idempotent and loses
  * nothing when a batch fails, one item notifies a member once however many follows match it, the daily email goes
  * only to members who turned it on, subscriptions are owner-only and capped, and the `logs` unsubscribe token
- * opens nothing else. Prisma is faked in memory; no database.
+ * opens nothing else. The database is faked in memory; no database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -297,8 +297,8 @@ const fake = vi.hoisted(() => {
   return client;
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     ...fake,
     $transaction: async (fn: (tx: typeof fake) => Promise<unknown>) => fn(fake),
   },

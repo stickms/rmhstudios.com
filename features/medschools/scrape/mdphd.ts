@@ -29,7 +29,7 @@ import {
   type MdPhdKind,
   type MdPhdSource,
 } from '../engine/mdphd';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const slug = z.string().regex(SCHOOL_SLUG_RE);
@@ -151,7 +151,7 @@ export interface MdPhdRow {
   source: MdPhdSource;
   valueText: string | null;
   valueNum: number | null;
-  /** Always an object (never a JSON null, which Prisma would need a sentinel for). */
+  /** Always an object (never a JSON null, which the query layer would need a sentinel for). */
   valueJson: Record<string, unknown>;
   note: string | null;
   sourceUrl: string;
@@ -257,14 +257,14 @@ export interface MdPhdImportSummary {
 const dayDate = (d: string): Date => new Date(`${d}T00:00:00.000Z`);
 
 export async function importMdPhd(
-  prisma: MedPrisma,
+  db: MedDb,
   programs: MdPhdProgramsFile,
   mstp: MstpFile,
   log: Pick<Logger, 'info' | 'warn'>,
 ): Promise<MdPhdImportSummary> {
   const out: MdPhdImportSummary = { schools: 0, missingSchools: [], facts: 0, removed: 0 };
   const rows = mdphdRows(programs, mstp);
-  const schools = await prisma.medSchool.findMany({ select: { id: true, slug: true } });
+  const schools = await db.medSchool.findMany({ select: { id: true, slug: true } });
   const idOf = new Map(schools.map((s) => [s.slug, s.id]));
   const keep = new Set<string>();
   const seenSchools = new Set<string>();
@@ -290,7 +290,7 @@ export async function importMdPhd(
       page: null,
       checkedOn: dayDate(r.checkedOn),
     };
-    const saved = await prisma.medSchoolFact.upsert({
+    const saved = await db.medSchoolFact.upsert({
       where: {
         schoolId_program_cycleYear_kind_source: {
           schoolId,
@@ -308,13 +308,13 @@ export async function importMdPhd(
   }
   out.schools = seenSchools.size;
   // Only this import's kinds and sources: the AAMC and Admit rows, and any other source, are never read or removed.
-  const existing = await prisma.medSchoolFact.findMany({
+  const existing = await db.medSchoolFact.findMany({
     where: { kind: { in: [...MDPHD_KINDS] }, source: { in: [...MDPHD_SOURCES] } },
     select: { id: true },
   });
   const stale = existing.filter((r) => !keep.has(r.id)).map((r) => r.id);
   if (stale.length > 0 && out.missingSchools.length === 0) {
-    const r = await prisma.medSchoolFact.deleteMany({ where: { id: { in: stale } } });
+    const r = await db.medSchoolFact.deleteMany({ where: { id: { in: stale } } });
     out.removed = r.count;
   }
   log.info(`mdphd: schools=${out.schools} facts=${out.facts} removed=${out.removed}`);
@@ -341,7 +341,7 @@ export function mdphdHash(programs: unknown, mstp: unknown): string {
  * is harmless; this only keeps it from re-reading the files on every restart.
  */
 export async function ensureMdPhdImported(
-  prisma: MedPrisma,
+  db: MedDb,
   programsRaw: unknown,
   mstpRaw: unknown,
   log: Pick<Logger, 'info' | 'warn' | 'error'>,
@@ -355,18 +355,18 @@ export async function ensureMdPhdImported(
     return 'invalid';
   }
   const hash = mdphdHash(programsRaw, mstpRaw);
-  const last = await prisma.medSourceRun.findFirst({
+  const last = await db.medSourceRun.findFirst({
     where: { source: 'RMH', job: MDPHD_JOB, status: 'OK' },
     orderBy: { startedAt: 'desc' },
   });
   const lastHash = (last?.stats as { hash?: unknown } | null | undefined)?.hash;
   if (lastHash === hash) return 'current';
-  const run = await prisma.medSourceRun.create({
+  const run = await db.medSourceRun.create({
     data: { source: 'RMH', job: MDPHD_JOB, trigger: 'BOOTSTRAP', status: 'RUNNING' },
   });
   try {
-    const sum = await importMdPhd(prisma, programs.data, mstp.data, log);
-    await prisma.medSourceRun.update({
+    const sum = await importMdPhd(db, programs.data, mstp.data, log);
+    await db.medSourceRun.update({
       where: { id: run.id },
       data: { status: 'OK', finishedAt: now(), stats: { hash, ...sum } },
     });
@@ -374,7 +374,7 @@ export async function ensureMdPhdImported(
     return 'imported';
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
-    await prisma.medSourceRun
+    await db.medSourceRun
       .update({ where: { id: run.id }, data: { status: 'FAILED', finishedAt: now(), error } })
       .catch(() => undefined);
     log.error(`MD-PhD: import failed: ${error}`);

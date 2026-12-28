@@ -98,10 +98,10 @@ function makeTx(held: Array<() => void>) {
   };
 }
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       calcGraph,
       calcNotebook,
       $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {

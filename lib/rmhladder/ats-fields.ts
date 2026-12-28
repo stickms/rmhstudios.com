@@ -17,7 +17,7 @@
  * 3), explicitly out of scope here. The user presses the final button on the
  * employer's site, every time.
  *
- * Client-safe: pure data plus one assembly function, no Prisma, no network.
+ * Client-safe: pure data plus one assembly function, no database, no network.
  */
 
 import type { AnswerBank, EssayAnswer } from './answer-bank';
@@ -27,7 +27,7 @@ import type { AnswerBank, EssayAnswer } from './answer-bank';
 /* -------------------------------------------------------------------------- */
 
 /** Mirrors the `LadderPlatform` enum. Kept as a local union so this module
- *  stays importable from client code without pulling in the Prisma client. */
+ *  stays importable from client code without pulling in the database client. */
 export type AtsPlatform = 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'workday' | 'manual' | 'generic';
 
 export const ATS_PLATFORMS: readonly AtsPlatform[] = [

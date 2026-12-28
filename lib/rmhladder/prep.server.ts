@@ -48,7 +48,7 @@
  */
 
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { configuredLadderAiProvider, ladderAiProviderConfigured } from './ai/provider.server';
 import type { LadderAiProvider } from './ai/provider.server';
 import { matchStories, type StarStory } from './answer-bank';
@@ -251,7 +251,7 @@ export interface GeneratePrepInput {
 export async function generatePrepSheet(input: GeneratePrepInput): Promise<PrepSheet> {
   const { userId, applicationId, now = new Date() } = input;
 
-  const application = await prisma.ladderApplication.findFirst({
+  const application = await db.ladderApplication.findFirst({
     // Scoped by userId in the WHERE, not checked after the fetch: an
     // application id is a cuid another user could hold, and this row carries
     // their cover letter.

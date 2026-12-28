@@ -81,114 +81,42 @@ export function isAiCardPath(path: string): boolean {
   return path === AI_CARD_BASE || path.startsWith(`${AI_CARD_BASE}/`);
 }
 
+/**
+ * `path` or `path=file`, for a card file that is not named after its path. One string and not a list of pairs, because
+ * most rows would say the same word twice and this ships in the client entry.
+ */
+const cardRows = (rows: string, pathPrefix: string, filePrefix = '') =>
+  rows.split(/\s+/).map((row) => {
+    const [path, file = path] = row.split('=');
+    return [pathPrefix + path, filePrefix + file] as const;
+  });
+
 /** `[path prefix, card file]`, in `STATIC_CARDS` order. */
 export const STATIC_CARD_INDEX: readonly (readonly [string, string])[] = [
   ['/', 'default'],
-  ['/games', 'games'],
-  ['/apps', 'apps'],
-  ['/blog', 'blog'],
-  ['/elections', 'elections'],
-  ['/news', 'news'],
-  ['/news/stories', 'news-stories'],
-  ['/rmhladder', 'rmhladder'],
-  ['/library', 'library'],
-  ['/daily', 'daily'],
-  ['/market', 'market'],
-  ['/store', 'pricing'],
-  ['/leaderboard', 'leaderboard'],
-  ['/rmh-capital', 'rmh-capital'],
-  ['/rmh-datacenter', 'rmh-datacenter'],
-  ['/rmh-research', 'rmh-research'],
-  ['/rmh-pmc', 'rmh-pmc'],
-  ['/deeplink', 'deeplink'],
-  ['/ventures', 'ventures'],
-  ['/med', 'med'],
-  ['/med/live', 'med-live'],
-  ['/deadlock', 'deadlock'],
-  ['/communities', 'communities'],
-  ['/groups', 'groups'],
-  ['/create/builds', 'user-builds'],
-  ['/create/personas', 'personas'],
-  ['/create', 'create'],
-  ['/create/builds', 'user-builds'],
-  ['/builds', 'user-builds'],
-  ['/developer', 'developer'],
-  ['/rmh-research/psychology', 'psychology'],
-  ['/site-history', 'site-history'],
-  ['/progress', 'progress'],
-  ['/arcade', 'arcade'],
-  ['/compete', 'compete'],
-  ['/connections', 'connections'],
-  ['/lights-out/boards', 'lights-out-boards'],
-  ['/quotes', 'quotes'],
-  ['/rmhbox-packs', 'rmhbox-packs'],
-  ['/kaikaidebtcounter', 'kaikaidebtcounter'],
-  ['/explore', 'explore'],
-  ['/sections', 'sections'],
-  ['/strategies', 'strategies'],
-  ['/controller', 'controller'],
-  ['/help', 'help'],
-  ['/roadmap', 'roadmap'],
-  ['/jams', 'jams'],
-  ['/rings', 'rings'],
-  ['/rmh-cars', 'cars'],
-  ['/rmh-fashion', 'fashion'],
-  ['/rebar-rutabaga', 'rebar-rutabaga'],
-  ['/services', 'services'],
-  ['/homes/rent-split', 'rent-split'],
-  ['/homes', 'homes'],
-  ['/rmh-cars/rideshare', 'rideshare'],
-  ['/tf2/play', 'tf2-play'],
-  ['/tf2/workshop', 'tf2-workshop'],
-  ['/tf2/loadout', 'tf2-loadout'],
-  ['/tf2/hud-editor', 'tf2-hud-editor'],
-  ['/tf2', 'tf2'],
-  ['/predictions', 'predictions'],
-  ['/qotd', 'qotd'],
-  ['/tools', 'tools'],
-  ['/photo-of-the-day', 'photo-of-the-day'],
-  ['/calendar', 'calendar'],
-  ['/when', 'when'],
-  ['/canvas', 'canvas'],
-  ['/museum', 'museum'],
-  ['/emoji-packs', 'emoji-packs'],
-  ['/study', 'study'],
-  ['/slice-it', 'slice-it'],
-  ['/rmhbox', 'rmhbox'],
-  ['/rmhcalculator', 'rmhcalculator'],
-  ['/dunesday', 'dunesday'],
-  ['/design', 'design'],
-  ['/adaptive-intelligence', 'adaptive-intelligence'],
-  ['/adaptive-intelligence/fly', 'ai-fly'],
-  ['/adaptive-intelligence/lab', 'ai-lab'],
-  ['/adaptive-intelligence/models', 'ai-models'],
-  ['/adaptive-intelligence/models/lif', 'ai-model-lif'],
-  ['/adaptive-intelligence/models/izhikevich', 'ai-model-izhikevich'],
-  ['/adaptive-intelligence/models/hodgkin-huxley', 'ai-model-hodgkin-huxley'],
-  ['/adaptive-intelligence/models/multicompartment', 'ai-model-multicompartment'],
-  ['/adaptive-intelligence/models/rate', 'ai-model-rate'],
-  ['/adaptive-intelligence/simulations', 'ai-simulations'],
-  ['/adaptive-intelligence/simulations/brunel-2000', 'ai-sim-brunel-2000'],
-  ['/adaptive-intelligence/simulations/potjans-diesmann', 'ai-sim-potjans-diesmann'],
-  ['/adaptive-intelligence/simulations/c-elegans', 'ai-sim-c-elegans'],
-  ['/adaptive-intelligence/simulations/hh-dt-study', 'ai-sim-hh-dt-study'],
-  ['/adaptive-intelligence/simulations/neuromorphic-port', 'ai-sim-neuromorphic-port'],
-  ['/adaptive-intelligence/emulator', 'ai-emulator'],
-  ['/adaptive-intelligence/method', 'ai-method'],
-  ['/adaptive-intelligence/ledger', 'ai-ledger'],
-  ['/adaptive-intelligence/compute', 'ai-compute'],
-  ['/adaptive-intelligence/neuromorphic', 'ai-neuromorphic'],
-  ['/adaptive-intelligence/ethics', 'ai-ethics'],
-  ['/adaptive-intelligence/open-problems', 'ai-open-problems'],
-  ['/adaptive-intelligence/careers', 'ai-careers'],
-  ['/adaptive-intelligence/contact', 'ai-contact'],
-  ['/adaptive-intelligence/credits', 'ai-credits'],
-  ['/credits', 'credits'],
-  ['/terms', 'legal'],
-  ['/privacy', 'legal'],
-  ['/cookies', 'legal'],
-  ['/copyright', 'legal'],
-  ['/security', 'legal'],
+  ...cardRows(
+    `games apps blog elections news news/stories=news-stories rmhladder library daily market store=pricing leaderboard
+  rmh-capital rmh-datacenter rmh-research rmh-pmc deeplink ventures med med/live=med-live deadlock communities groups
+  create/builds=user-builds create/personas=personas create create/builds=user-builds builds=user-builds developer
+  rmh-research/psychology=psychology site-history progress arcade compete connections
+  lights-out/boards=lights-out-boards quotes rmhbox-packs kaikaidebtcounter explore sections strategies controller
+  help roadmap jams rings rmh-cars=cars rmh-fashion=fashion rebar-rutabaga services homes/rent-split=rent-split homes
+  rmh-cars/rideshare=rideshare tf2/play=tf2-play tf2/workshop=tf2-workshop tf2/loadout=tf2-loadout
+  tf2/hud-editor=tf2-hud-editor tf2 predictions qotd tools photo-of-the-day calendar when canvas museum emoji-packs
+  study slice-it rmhbox rmhcalculator dunesday design adaptive-intelligence`,
+    '/',
+  ),
+  ...cardRows(
+    `fly lab models models/lif=model-lif models/izhikevich=model-izhikevich models/hodgkin-huxley=model-hodgkin-huxley
+  models/multicompartment=model-multicompartment models/rate=model-rate simulations
+  simulations/brunel-2000=sim-brunel-2000 simulations/potjans-diesmann=sim-potjans-diesmann
+  simulations/c-elegans=sim-c-elegans simulations/hh-dt-study=sim-hh-dt-study
+  simulations/neuromorphic-port=sim-neuromorphic-port emulator method ledger compute neuromorphic ethics open-problems
+  careers contact credits`,
+    `${AI_CARD_BASE}/`,
+    'ai-',
+  ),
+  ...cardRows('credits', '/'),
 ];
 
 /** By section card file or dynamic card kind; everything else is `OG_CARD_VERSION`. */
@@ -214,12 +142,15 @@ export function cardVersionFor(fileOrKind: string): string {
 /** Longest path first, so the most specific match wins. */
 const BY_LENGTH = [...STATIC_CARD_INDEX].sort((a, b) => b[0].length - a[0].length);
 
+const cleanPath = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+
 /**
- * The card file a path should share, or null when nothing matches. `/` is
- * exact-matched: without that, every path would "match" the home card by prefix.
+ * The card of the section a path is in, or null when nothing matches. A page only uses it as its own when it is that
+ * section's front page (`cardImageForPath`); the rest is what a page's card falls back to. `/` is exact-matched:
+ * without that, every path would "match" the home card by prefix.
  */
 export function staticCardFileFor(path: string): string | null {
-  const clean = path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  const clean = cleanPath(path);
   if (clean === '/') return BY_LENGTH.find(([p]) => p === '/')?.[1] ?? null;
   return BY_LENGTH.find(([p]) => p !== '/' && (clean === p || clean.startsWith(`${p}/`)))?.[1] ?? null;
 }
@@ -232,4 +163,34 @@ export function staticCardImageFor(file: string): string {
   return file === 'default'
     ? `/images/og/default.png?v=${OG_CARD_VERSION}`
     : `/api/og/section/${file}?v=${cardVersionFor(file)}`;
+}
+
+/** `/games/store/altair` as one segment of a URL. `~` is in no page path and needs no escaping. */
+const PATH_JOIN = '~';
+
+/** The card drawn from a page's own title, description and picture (`/api/og/page/$path`). */
+function pageCardPath(path: string): string {
+  return `/api/og/page/${encodeURIComponent(path.slice(1).replaceAll('/', PATH_JOIN))}?v=${cardVersionFor(staticCardFileFor(path) ?? '')}`;
+}
+
+const isPagePath = (path: string) =>
+  /^\/[\w@][\w./@-]*$/.test(path) && !path.includes('..') && !/^\/(?:api|_)/.test(path) && path.length <= 300;
+
+/** The page a card URL is about, or null when it is not a page's path. The inverse of `pageCardPath`. */
+export function pagePathOf(segment: string): string | null {
+  const path = `/${segment.replaceAll(PATH_JOIN, '/')}`;
+  return isPagePath(path) ? path : null;
+}
+
+/**
+ * The card a page unfurls with when it names none: the home page's file, a section's own card on its front page, and on
+ * every other page the card drawn from that page. No two pages share one.
+ */
+export function cardImageForPath(path: string): string {
+  const clean = cleanPath(path);
+  const section = STATIC_CARD_INDEX.find(([p]) => p === clean)?.[1];
+  if (section) return staticCardImageFor(section);
+  // A path the card route would refuse (an identifier with escapes in it) keeps its section's card.
+  if (!isPagePath(clean)) return staticCardImageFor(staticCardFileFor(clean) ?? 'default');
+  return pageCardPath(clean);
 }

@@ -1,5 +1,5 @@
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Erasure of the models that hold a member's id in a plain column (sprint 14 18). Account deletion anonymises the
@@ -8,7 +8,7 @@ import { prisma } from '@/lib/prisma.server';
  * every one; the operations below are the ones that were missing. The rest are carried out where they always were
  * (`deletion.server.ts`, `erasure-games.server.ts`, `events/updates.server.ts`, …) and named in that registry.
  *
- * Prisma operations only, one statement per table, each filtered on the member's id in the column the registry names
+ * Database operations only, one statement per table, each filtered on the member's id in the column the registry names
  * and never on another member's row, so the order is free and a second run matches nothing.
  *
  * - A column that is optional is set to `null`.
@@ -18,43 +18,43 @@ import { prisma } from '@/lib/prisma.server';
 export function plainColumnErasureOps(userId: string) {
   return [
     // The security record stays; nothing in it names the member (the title, text and status are the report).
-    prisma.securityReport.updateMany({
+    db.securityReport.updateMany({
       where: { userId },
       data: { userId: null, reporterName: null, reporterEmail: null, ipHash: null },
     }),
 
     // The member's own "removed from this chat" marks.
-    prisma.chatRemoval.deleteMany({ where: { userId } }),
+    db.chatRemoval.deleteMany({ where: { userId } }),
 
     // Who first reported a Doctrine incident.
-    prisma.doctrineIncident.updateMany({ where: { firstReporterId: userId }, data: { firstReporterId: null } }),
+    db.doctrineIncident.updateMany({ where: { firstReporterId: userId }, data: { firstReporterId: null } }),
 
     // The winner of a match; the other players' rows and the "Deleted user" name on the member's own row are
     // `gameProgressErasureOps`.
-    prisma.rMHboxMatch.updateMany({ where: { winnerUserId: userId }, data: { winnerUserId: null } }),
-    prisma.rmhTypeMatch.updateMany({ where: { winnerUserId: userId }, data: { winnerUserId: null } }),
+    db.rMHboxMatch.updateMany({ where: { winnerUserId: userId }, data: { winnerUserId: null } }),
+    db.rmhTypeMatch.updateMany({ where: { winnerUserId: userId }, data: { winnerUserId: null } }),
 
     // Content that moderators and staff made and the site keeps: required columns take the deleted-user id.
-    prisma.communityChallenge.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
-    prisma.communityCensus.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
-    prisma.modMacro.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
-    prisma.communityGoal.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
-    prisma.canvasEvent.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
-    prisma.studioChallenge.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
-    prisma.linkDomainRule.updateMany({ where: { addedById: userId }, data: { addedById: DELETED_USER_ID } }),
+    db.communityChallenge.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
+    db.communityCensus.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
+    db.modMacro.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
+    db.communityGoal.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
+    db.canvasEvent.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
+    db.studioChallenge.updateMany({ where: { createdById: userId }, data: { createdById: DELETED_USER_ID } }),
+    db.linkDomainRule.updateMany({ where: { addedById: userId }, data: { addedById: DELETED_USER_ID } }),
 
     // The same, where the column is optional.
-    prisma.targetedNotice.updateMany({ where: { createdById: userId }, data: { createdById: null } }),
-    prisma.ladderReviewTask.updateMany({ where: { resolvedById: userId }, data: { resolvedById: null } }),
-    prisma.botWorkerSettings.updateMany({ where: { updatedById: userId }, data: { updatedById: null } }),
-    prisma.deadlockStackMember.updateMany({ where: { addedById: userId }, data: { addedById: null } }),
-    prisma.deadlockSettings.updateMany({ where: { updatedById: userId }, data: { updatedById: null } }),
+    db.targetedNotice.updateMany({ where: { createdById: userId }, data: { createdById: null } }),
+    db.ladderReviewTask.updateMany({ where: { resolvedById: userId }, data: { resolvedById: null } }),
+    db.botWorkerSettings.updateMany({ where: { updatedById: userId }, data: { updatedById: null } }),
+    db.deadlockStackMember.updateMany({ where: { addedById: userId }, data: { addedById: null } }),
+    db.deadlockSettings.updateMany({ where: { updatedById: userId }, data: { updatedById: null } }),
 
     // RMexcHange: the play-money account stays and names nobody; the per-day volume behind the fee tier goes.
-    prisma.exchangeAccount.updateMany({ where: { userId }, data: { userId: null } }),
-    prisma.exchangeVolumeDaily.deleteMany({ where: { userId } }),
+    db.exchangeAccount.updateMany({ where: { userId }, data: { userId: null } }),
+    db.exchangeVolumeDaily.deleteMany({ where: { userId } }),
     // The member's shared trade cards (figures about their own trading); the posts stay as posts do.
-    prisma.exchangeTradeShare.deleteMany({ where: { userId } }),
+    db.exchangeTradeShare.deleteMany({ where: { userId } }),
   ];
 }
 
@@ -71,7 +71,7 @@ export function securityReportEmailErasureOps(accountEmail: string | null) {
   const email = accountEmail?.trim();
   if (!email) return [];
   return [
-    prisma.securityReport.updateMany({
+    db.securityReport.updateMany({
       where: { userId: null, reporterEmail: { equals: email, mode: 'insensitive' } },
       data: { reporterName: null, reporterEmail: null, ipHash: null },
     }),

@@ -3,7 +3,7 @@ import { shapeChecked } from '@/lib/db/query-shape';
 import { REMOVABLE_REPORT_ENTITY_TYPES } from '@/lib/moderation/report-schema';
 import { REVERSIBLE_REMOVAL_TYPES } from '@/lib/moderation/removal-reviews';
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 import { restoreRemovedItem } from '@/lib/moderation/removal-restore.server';
 
 /**

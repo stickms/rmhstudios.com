@@ -9,7 +9,7 @@
  * Server-only.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { DIFFICULTIES, type Difficulty } from './constants';
 
@@ -57,8 +57,8 @@ export async function sliceItShowcaseStats(userId: string): Promise<SliceItShowc
     CACHE_TTL_MS,
     async () => {
       const [player, groups] = await Promise.all([
-        prisma.player.findUnique({ where: { userId }, select: { skillRating: true } }),
-        prisma.songLeaderboard.groupBy({
+        db.player.findUnique({ where: { userId }, select: { skillRating: true } }),
+        db.songLeaderboard.groupBy({
           by: ['difficulty', 'cleared', 'isFullCombo', 'isPerfect'],
           where: { userId },
           _count: { _all: true },

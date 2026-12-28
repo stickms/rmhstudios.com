@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({
 vi.mock('../qa/budget.server', () => ({ admitQuestion: m.admitQuestion }));
 vi.mock('../stats.server', () => ({ statsForBuilder: m.statsForBuilder }));
 vi.mock('./candidates.server', () => ({ readPublicSchools: m.readPublicSchools }));
-// The real runner imports the provider (and Prisma); the tests pass their own.
+// The real runner imports the provider (and the database); the tests pass their own.
 vi.mock('../qa/runner.server', () => ({ aiBuilderRunner: {} }));
 
 import { AppError } from '@/lib/errors/codes';

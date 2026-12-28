@@ -42,8 +42,8 @@ vi.mock('@/lib/moderation.server', () => ({
   getHiddenAuthorIds: async () => h.blocked,
   getBlockedAuthorIds: async () => h.blocked,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rMHark: {
       findUnique: async (args: { select: { unlocks?: { where: { userId: string } } } }) => {
         if (!h.post) return null;

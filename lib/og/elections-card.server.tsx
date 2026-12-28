@@ -3,15 +3,14 @@
  * rounded frame split into cells (a heavy grotesque headline, a purple sticker, two stat cells), purple and
  * black party numbers. Fixed words and our own numbers only.
  *
- * Satori renders it (no CSS grid, every multi-child box is `display:flex`), through the same font and
- * rasteriser plumbing as every other card. Only numbers and our own fixed words are ever drawn — never
+ * It goes through the same font and renderer plumbing (every multi-child box is `display:flex`) as every other card. Only numbers and our own fixed words are ever drawn — never
  * text taken from a request (see lib/og/api/og.elections.server.ts).
  */
 
 import React from 'react';
-import satori from '@/lib/og/satori.server';
-import { dedupeOgRender, svgToPng } from './render.server';
-import { loadFonts, satoriFonts } from './shared.server';
+import { renderCard } from '@/lib/og/card.server';
+import { dedupeOgRender } from './render.server';
+import { loadFonts, cardFonts } from './shared.server';
 import type { CardStat } from '@/lib/elections/card-stats';
 import { HOST_PORTRAIT } from './elections-portrait';
 
@@ -71,6 +70,7 @@ function statCell(s: CardStat, i: number): React.ReactElement {
           fontWeight: 700,
           lineHeight: 0.9,
           letterSpacing: -3,
+          whiteSpace: 'nowrap',
         }}
       >
         {s.tone === 'result' && s.dem != null && s.gop != null ? (
@@ -290,12 +290,11 @@ async function render(d: ElectionsCardData): Promise<Buffer> {
   const hit = cache.get(d.cacheKey);
   if (hit && Date.now() - hit.at < (d.ttlMs ?? 60_000)) return hit.png;
   await loadFonts();
-  const svg = await satori(element(d), {
+  const png = await renderCard(element(d), {
     width: W,
     height: H,
-    fonts: satoriFonts(),
+    fonts: cardFonts(),
   });
-  const png = await svgToPng(svg, W);
   if (cache.size >= MAX) cache.delete(cache.keys().next().value as string);
   cache.set(d.cacheKey, {
     png,

@@ -11,7 +11,7 @@
  * poll). The members write is stricter than the site's `addMember`: handles that resolve to nobody, to a deleted or
  * banned account, or to a member blocked in either direction are skipped and reported, never added.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { feedSourceSelect, readFeedPage, readableByOthers, toFeedSource } from '@/lib/feeds/feeds.server';
 import { ListError, replaceListMembers } from '@/lib/lists/lists.server';
 import { MAX_MEMBERS } from '@/lib/lists/constants';
@@ -98,7 +98,7 @@ export async function listMyFeeds(
 ) {
   const cur = opts.cursor ? decodeFeedsCursor(opts.cursor) : null;
   if (opts.cursor && !cur) return 'invalid_cursor' as const;
-  const rows = await prisma.customFeed.findMany({
+  const rows = await db.customFeed.findMany({
     where: {
       ownerId: userId,
       ...(opts.kind ? { kind: opts.kind } : {}),
@@ -118,11 +118,11 @@ export async function listMyFeeds(
 
 /** One of the key owner's feeds with its people's handles, or null (missing or not theirs: another member's is a 404). */
 export async function getMyFeed(userId: string, id: string) {
-  const row = await prisma.customFeed.findFirst({ where: { id, ownerId: userId }, select: feedRowSelect });
+  const row = await db.customFeed.findFirst({ where: { id, ownerId: userId }, select: feedRowSelect });
   if (!row) return null;
   let members: string[] = [];
   if (row.kind === 'list' || row.kind === 'feed') {
-    const rows = await prisma.customFeedMember.findMany({
+    const rows = await db.customFeedMember.findMany({
       where: { feedId: id },
       orderBy: { addedAt: 'desc' },
       take: MAX_MEMBERS,
@@ -143,7 +143,7 @@ export async function getFeedPostsForKey(
   id: string,
   opts: { limit: number; cursor?: string | undefined },
 ): Promise<FeedPostsResult> {
-  const row = await prisma.customFeed.findUnique({
+  const row = await db.customFeed.findUnique({
     where: { id },
     select: { ...feedSourceSelect, ownerId: true, isPublic: true, visibility: true },
   });
@@ -161,7 +161,7 @@ export async function getFeedPostsForKey(
     pageSize: opts.limit,
   });
   if (!page.length) return { ok: true, data: [], nextCursor: null };
-  const posts = await prisma.rMHark.findMany({
+  const posts = await db.rMHark.findMany({
     where: { id: { in: page.map((p) => p.id) }, deletedAt: null },
     select: {
       id: true,
@@ -210,7 +210,7 @@ export async function replaceMembersForKey(
   listId: string,
   rawHandles: string[],
 ): Promise<ReplaceMembersResult> {
-  const own = await prisma.customFeed.findFirst({
+  const own = await db.customFeed.findFirst({
     where: { id: listId, ownerId: userId, kind: 'list' },
     select: { id: true },
   });
@@ -228,7 +228,7 @@ export async function replaceMembersForKey(
 
   const [users, blocked] = await Promise.all([
     handles.length
-      ? prisma.user.findMany({
+      ? db.user.findMany({
           where: { handle: { in: handles, mode: 'insensitive' } },
           select: { id: true, handle: true, banReason: true, bannedUntil: true, deletionScheduledAt: true },
         })

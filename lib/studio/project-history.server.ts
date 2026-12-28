@@ -10,8 +10,8 @@
  *   `restoreVersion` (which saves) lives there.
  * - Worst case a member stores `MAX_VERSION_BYTES_PER_MEMBER` (20 MB) of versions.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { overflowByBytes, MAX_VERSIONS_PER_PROJECT, shouldCapture, trackCountOf } from '@/lib/studio/project-history';
 import type { ProjectVersion, ProjectVersionSummary } from '@/lib/studio/project-history.contract';
 import type { StudioProjectData } from '@/lib/studio/projects.contract';
@@ -58,11 +58,7 @@ export interface ReplacedVersion {
 }
 
 /** Keep the version a save is replacing, unless the 10-minute window says it is too close to the last kept one. */
-export async function captureVersion(
-  tx: Prisma.TransactionClient,
-  replaced: ReplacedVersion,
-  isRestore: boolean,
-): Promise<string | null> {
+export async function captureVersion(tx: Db.Tx, replaced: ReplacedVersion, isRestore: boolean): Promise<string | null> {
   const newest = await tx.studioProjectRevision.findFirst({
     where: { projectId: replaced.projectId },
     orderBy: { savedAt: 'desc' },
@@ -75,7 +71,7 @@ export async function captureVersion(
       userId: replaced.userId,
       revision: replaced.revision,
       name: replaced.name,
-      data: replaced.data as Prisma.InputJsonValue,
+      data: replaced.data as Db.InputJsonValue,
       sizeBytes: replaced.sizeBytes,
       trackCount: trackCountOf(replaced.data),
       savedAt: replaced.savedAt,
@@ -91,7 +87,7 @@ export async function captureVersion(
  * repeated); the caps are then enforced on the rest.
  */
 export async function trimVersions(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   userId: string,
   projectId: string,
   protectIds: readonly string[] = [],
@@ -127,9 +123,9 @@ export async function trimVersions(
 
 /** The project's versions, newest first, without their JSON; null when the member has no such project. */
 export async function listVersions(userId: string, projectId: string): Promise<ProjectVersionSummary[] | null> {
-  const project = await prisma.studioProject.findFirst({ where: { id: projectId, userId }, select: { id: true } });
+  const project = await db.studioProject.findFirst({ where: { id: projectId, userId }, select: { id: true } });
   if (!project) return null;
-  const rows = await prisma.studioProjectRevision.findMany({
+  const rows = await db.studioProjectRevision.findMany({
     where: { projectId, userId },
     orderBy: { revision: 'desc' },
     select: SUMMARY_SELECT,
@@ -139,7 +135,7 @@ export async function listVersions(userId: string, projectId: string): Promise<P
 
 /** One version with its JSON, or null (also for another member's version or project). */
 export async function getVersion(userId: string, projectId: string, versionId: string): Promise<ProjectVersion | null> {
-  const row = await prisma.studioProjectRevision.findFirst({
+  const row = await db.studioProjectRevision.findFirst({
     where: { id: versionId, projectId, userId },
     select: { ...SUMMARY_SELECT, data: true },
   });
@@ -150,7 +146,7 @@ export async function getVersion(userId: string, projectId: string, versionId: s
 
 /** Erasure: every version the member has (the cascade from project deletion never fires on an anonymised account). */
 export function studioHistoryErasureOps(userId: string) {
-  return [prisma.studioProjectRevision.deleteMany({ where: { userId } })];
+  return [db.studioProjectRevision.deleteMany({ where: { userId } })];
 }
 
 export interface StudioHistoryExport {
@@ -162,7 +158,7 @@ export interface StudioHistoryExport {
 
 /** Account export: each project's versions as metadata only (the current data is already exported). */
 export async function exportStudioHistory(userId: string): Promise<StudioHistoryExport[]> {
-  const rows = await prisma.studioProjectRevision.findMany({
+  const rows = await db.studioProjectRevision.findMany({
     where: { userId },
     orderBy: [{ projectId: 'asc' }, { revision: 'asc' }],
     select: { projectId: true, revision: true, savedAt: true, sizeBytes: true },

@@ -27,8 +27,8 @@ vi.mock('@/lib/auth', () => ({
 vi.mock('@/lib/rate-limit.server', () => ({
   withRateLimitAsync: async () => null,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     blogPost: {
       findFirst: m.postFind,
     },

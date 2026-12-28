@@ -2,11 +2,11 @@
  * Bot-worker admin settings + activity stats for /admin/bots.
  *
  * The settings row is read by the bot-worker (jobs worker) on every tick
- * (lib/rmhark-ai/bot-worker.server.ts `prismaBotRepo.loadSettings`), so saving here is
+ * (lib/rmhark-ai/bot-worker.server.ts `dbBotRepo.loadSettings`), so saving here is
  * how an admin retunes the pool and posting rate without a deploy.
  */
 
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { db, dbRead } from '@/lib/db.server';
 import { DM_KIND } from '@/lib/chat/chat.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import {
@@ -51,7 +51,7 @@ export interface BotActivityStats {
 }
 
 export async function getBotWorkerSettings(): Promise<BotWorkerSettingsView> {
-  const row = await prisma.botWorkerSettings.findUnique({ where: { id: SETTINGS_ID } });
+  const row = await db.botWorkerSettings.findUnique({ where: { id: SETTINGS_ID } });
   if (!row) return { ...DEFAULT_BOT_SETTINGS, saved: false, updatedAt: null };
   return {
     targetBotCount: row.targetBotCount,
@@ -68,7 +68,7 @@ export async function saveBotWorkerSettings(
   adminId: string,
   input: BotWorkerSettingsInput,
 ): Promise<BotWorkerSettingsView> {
-  await prisma.botWorkerSettings.upsert({
+  await db.botWorkerSettings.upsert({
     where: { id: SETTINGS_ID },
     create: { id: SETTINGS_ID, ...input, updatedById: adminId },
     update: { ...input, updatedById: adminId },
@@ -99,14 +99,14 @@ export async function getBotActivityStats(settings: BotWorkerSettingsInput): Pro
     botComments24h,
     botDms24h,
   ] = await Promise.all([
-    prismaRead.user.findMany({ where: { isBot: true }, select: { botPersona: true, botLastPostAt: true } }),
-    prismaRead.user.count({ where: { isBot: true, createdAt: { gte: since24h } } }),
-    prismaRead.rMHark.count({ where: { ...botPost, createdAt: { gte: since24h } } }),
-    prismaRead.rMHark.count({ where: { ...botPost, createdAt: { gte: since7d } } }),
-    prismaRead.rMHark.count({ where: botPost }),
-    prismaRead.rMHark.count({ where: { deletedAt: null, user: { isBot: false }, createdAt: { gte: since24h } } }),
-    prismaRead.rMHarkComment.count({ where: { deletedAt: null, user: { isBot: true }, createdAt: { gte: since24h } } }),
-    prismaRead.chatMessage.count({
+    dbRead.user.findMany({ where: { isBot: true }, select: { botPersona: true, botLastPostAt: true } }),
+    dbRead.user.count({ where: { isBot: true, createdAt: { gte: since24h } } }),
+    dbRead.rMHark.count({ where: { ...botPost, createdAt: { gte: since24h } } }),
+    dbRead.rMHark.count({ where: { ...botPost, createdAt: { gte: since7d } } }),
+    dbRead.rMHark.count({ where: botPost }),
+    dbRead.rMHark.count({ where: { deletedAt: null, user: { isBot: false }, createdAt: { gte: since24h } } }),
+    dbRead.rMHarkComment.count({ where: { deletedAt: null, user: { isBot: true }, createdAt: { gte: since24h } } }),
+    dbRead.chatMessage.count({
       where: { sender: { isBot: true }, chat: { kind: DM_KIND }, createdAt: { gte: since24h } },
     }),
   ]);

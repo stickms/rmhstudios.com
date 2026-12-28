@@ -4,7 +4,7 @@
  * `less_author` demotion in ranking is a follow-up; the signal is recorded and
  * surfaced now.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import type { FeedSignalKind, FeedSignalsView } from '@/lib/feed/signals';
 
@@ -16,7 +16,7 @@ export async function recordSignal(
   kind: FeedSignalKind,
   targetId: string,
 ): Promise<void> {
-  await prisma.feedSignal.upsert({
+  await db.feedSignal.upsert({
     where: { userId_kind_targetId: { userId, kind, targetId } },
     create: { userId, kind, targetId },
     update: {},
@@ -29,7 +29,7 @@ export async function removeSignal(
   kind: FeedSignalKind,
   targetId: string,
 ): Promise<void> {
-  await prisma.feedSignal.deleteMany({ where: { userId, kind, targetId } });
+  await db.feedSignal.deleteMany({ where: { userId, kind, targetId } });
   void invalidateCached(key(userId));
 }
 
@@ -40,7 +40,7 @@ export async function getSignals(userId: string | null): Promise<FeedSignalsView
     key(userId),
     CACHE_TTL,
     async () => {
-      const rows = await prisma.feedSignal.findMany({
+      const rows = await db.feedSignal.findMany({
         where: { userId },
         select: { kind: true, targetId: true },
       });

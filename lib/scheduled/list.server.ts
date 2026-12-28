@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { publishDueForUser } from '@/lib/scheduled/publish.server';
 
 export interface ScheduledRow {
@@ -32,7 +32,7 @@ export async function listScheduled(
 ): Promise<{ drafts: ScheduledRow[]; scheduled: ScheduledRow[] }> {
   await publishDueForUser(userId);
 
-  const rows = await prisma.scheduledPost.findMany({
+  const rows = await db.scheduledPost.findMany({
     // Time capsules (Z7) have their own list; they would only be noise here.
     where: { userId, publishedId: null, isCapsule: false },
     orderBy: [{ scheduledAt: 'asc' }, { updatedAt: 'desc' }],
@@ -41,7 +41,7 @@ export async function listScheduled(
   // One query for every listed draft's refusal notices, newest first; the first per draft is the one that counts.
   const notices =
     rows.length > 0
-      ? await prisma.notification.findMany({
+      ? await db.notification.findMany({
           where: {
             userId,
             type: 'SYSTEM',

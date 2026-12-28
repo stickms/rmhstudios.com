@@ -1,15 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '@/lib/auth';
 import { refuseIfBanned } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import {
   deleteResume,
   downloadResume,
-  type ResumePrisma,
+  type ResumeDb,
 } from '@/lib/rmhladder/resume/service.server';
 
-const resumePrisma = prisma as unknown as ResumePrisma;
+const resumeDb = db as unknown as ResumeDb;
 
 function safeDownloadName(filename: string): string {
   return filename.replace(/["\\\r\n]/g, '_').slice(0, 255) || 'resume.pdf';
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id')({
         try {
           const session = await auth.api.getSession({ headers: request.headers });
           if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-          const file = await downloadResume(resumePrisma, session.user.id, params.id);
+          const file = await downloadResume(resumeDb, session.user.id, params.id);
           return new Response(new Uint8Array(file.body), {
             headers: {
               'Content-Type': file.mimeType,
@@ -62,7 +62,7 @@ export const Route = createFileRoute('/api/rmhladder/resume/$id')({
               { error: 'Too many requests.' },
               { status: 429, headers: { 'Retry-After': String(retryAfter) } },
             );
-          return Response.json(await deleteResume(resumePrisma, session.user.id, params.id));
+          return Response.json(await deleteResume(resumeDb, session.user.id, params.id));
         } catch (error) {
           const message = error instanceof Error ? error.message : '';
           if (!/not found/i.test(message))

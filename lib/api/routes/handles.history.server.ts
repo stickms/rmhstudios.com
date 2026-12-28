@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler, badRequest, notFound } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getPreviouslyKnownAs } from '@/lib/handles/history.server';
 
 /**
@@ -25,7 +25,7 @@ export const route = apiRoute('/api/handles/history', {
   GET: defineHandler({ auth: 'none', rateLimit: 'read', query: querySchema }, async ({ query }) => {
     if (!query.handle && !query.userId) return badRequest('handle or userId required');
 
-    const user = await prisma.user.findFirst({
+    const user = await db.user.findFirst({
       where: query.userId ? { id: query.userId } : { handle: query.handle?.toLowerCase() ?? '' },
       select: { id: true, handle: true },
     });

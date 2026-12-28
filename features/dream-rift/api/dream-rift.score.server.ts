@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import { consumeAssistRun } from '@/lib/game/assist-run.server';
 
@@ -31,7 +31,7 @@ async function deriveUniqueUsername(
       .slice(0, 24);
   const base = clean(handle) || clean(name) || 'Dreamer';
   const candidate = base.length >= 2 ? base : 'Dreamer';
-  const existing = await prisma.dreamRiftPlayer.findUnique({
+  const existing = await db.dreamRiftPlayer.findUnique({
     where: { username: candidate },
     select: { id: true },
   });
@@ -72,12 +72,12 @@ export const route = apiRoute('/api/dream-rift/score', {
         const assisted = await consumeAssistRun(userId, 'dream-rift', { keepClaim: true, settleClaim: true });
         const ranked = !assisted;
 
-        const existingProfile = await prisma.dreamRiftPlayer.findUnique({
+        const existingProfile = await db.dreamRiftPlayer.findUnique({
           where: { userId },
         });
 
         const applyToProfile = async (profile: NonNullable<typeof existingProfile>) => {
-          await prisma.dreamRiftPlayer.update({
+          await db.dreamRiftPlayer.update({
             where: { id: profile.id },
             data: {
               ...(ranked
@@ -101,14 +101,14 @@ export const route = apiRoute('/api/dream-rift/score', {
 
         // First submission for this account: derive a unique display name from the
         // user's handle/name (the leaderboard otherwise renders the linked account).
-        const account = await prisma.user.findUnique({
+        const account = await db.user.findUnique({
           where: { id: userId },
           select: { handle: true, name: true },
         });
         const username = await deriveUniqueUsername(account?.handle, account?.name, userId);
 
         try {
-          await prisma.dreamRiftPlayer.create({
+          await db.dreamRiftPlayer.create({
             data: {
               userId,
               username,
@@ -123,7 +123,7 @@ export const route = apiRoute('/api/dream-rift/score', {
           // Two submissions for a brand-new account can race (the results screen can post
           // twice): the loser trips the unique constraint. It is a retry, not a failure.
           if ((createError as { code?: string })?.code !== 'P2002') throw createError;
-          const raced = await prisma.dreamRiftPlayer.findUnique({ where: { userId } });
+          const raced = await db.dreamRiftPlayer.findUnique({ where: { userId } });
           if (!raced) throw createError;
           return applyToProfile(raced);
         }

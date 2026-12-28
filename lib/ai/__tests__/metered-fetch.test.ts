@@ -3,9 +3,9 @@
 // money-path (docs/testing.md criteria).
 import { describe, expect, it, vi } from 'vitest';
 
-// provider.server imports Prisma, which throws at import without a DATABASE_URL.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+// provider.server imports the database, which throws at import without a DATABASE_URL.
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import { requestFacts, usageFromStream } from '../metered-fetch.server';

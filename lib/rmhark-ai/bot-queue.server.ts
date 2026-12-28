@@ -9,8 +9,8 @@
  * atomic, so overlapping ticks cannot publish one row twice.
  */
 
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 
 export interface QueuedCommentInput {
   botId: string;
@@ -72,7 +72,7 @@ export interface BotQueueRepo {
 }
 
 async function createComments(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   queuedPostId: bigint,
   parentId: bigint | null,
   comments: QueuedCommentInput[],
@@ -94,9 +94,9 @@ async function createComments(
   }
 }
 
-export const prismaBotQueueRepo: BotQueueRepo = {
+export const dbBotQueueRepo: BotQueueRepo = {
   async pendingCounts(now) {
-    const rows = await prisma.botQueuedPost.groupBy({
+    const rows = await db.botQueuedPost.groupBy({
       by: ['botId'],
       where: {
         publishedAt: null,
@@ -112,7 +112,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
   },
 
   async deleteExpired(now) {
-    const res = await prisma.botQueuedPost.deleteMany({
+    const res = await db.botQueuedPost.deleteMany({
       where: {
         publishedAt: null,
         expiresAt: {
@@ -124,7 +124,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
   },
 
   async enqueue(p) {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const post = await tx.botQueuedPost.create({
         data: {
           botId: p.botId,
@@ -146,7 +146,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
     const at = now.toISOString();
     // One statement: the row lock + SKIP LOCKED means a concurrent tick takes the next
     // row (or none), never the same one.
-    const rows = await prisma.$queryRaw<
+    const rows = await db.$queryRaw<
       {
         id: bigint;
         content: string;
@@ -168,7 +168,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
   },
 
   async unclaim(id) {
-    await prisma.botQueuedPost.updateMany({
+    await db.botQueuedPost.updateMany({
       where: {
         id,
         publishedPostId: null,
@@ -180,8 +180,8 @@ export const prismaBotQueueRepo: BotQueueRepo = {
   },
 
   async markPublished(id, postId, at) {
-    await prisma.$transaction([
-      prisma.botQueuedPost.update({
+    await db.$transaction([
+      db.botQueuedPost.update({
         where: {
           id,
         },
@@ -190,7 +190,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
           publishedAt: at,
         },
       }),
-      prisma.$executeRaw`
+      db.$executeRaw`
         UPDATE "bot_queued_comment"
         SET "publishAt" = ${at.toISOString()}::timestamp + ("delayMs" * INTERVAL '1 millisecond')
         WHERE "queuedPostId" = ${id} AND "parentId" IS NULL AND "discardedAt" IS NULL`,
@@ -198,7 +198,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
   },
 
   async dueComments(now, limit) {
-    const rows = await prisma.botQueuedComment.findMany({
+    const rows = await db.botQueuedComment.findMany({
       where: {
         publishAt: {
           lte: now,
@@ -245,7 +245,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
   },
 
   async publishComment(c, at) {
-    return prisma.$transaction(async (tx) => {
+    return db.$transaction(async (tx) => {
       const comment = await tx.rMHarkComment.create({
         data: {
           rmheetId: c.postId,
@@ -294,7 +294,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
   },
 
   async discardSubtree(id, at) {
-    await prisma.$executeRaw`
+    await db.$executeRaw`
       WITH RECURSIVE sub AS (
         SELECT "id" FROM "bot_queued_comment" WHERE "id" = ${id}
         UNION ALL
@@ -305,7 +305,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
   },
 
   async humanRepliedTo(commentId) {
-    const n = await prisma.rMHarkComment.count({
+    const n = await db.rMHarkComment.count({
       where: {
         parentId: commentId,
         user: {
@@ -318,7 +318,7 @@ export const prismaBotQueueRepo: BotQueueRepo = {
 
   async scriptedPostIds(postIds) {
     if (postIds.length === 0) return new Set();
-    const rows = await prisma.botQueuedPost.findMany({
+    const rows = await db.botQueuedPost.findMany({
       where: {
         publishedPostId: {
           in: postIds,

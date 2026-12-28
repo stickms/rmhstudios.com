@@ -6,7 +6,7 @@
  * is rate-limited per hour, and a member can hold at most MAX_RECIPES.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBoss } from '@/lib/jobs/boss.server';
 import { safeFetch } from '@/lib/ssrf-guard.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -61,7 +61,7 @@ export function recipeOptions() {
 }
 
 export async function listRecipes(userId: string): Promise<RecipeView[]> {
-  const rows = await prisma.devRecipe.findMany({
+  const rows = await db.devRecipe.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     take: MAX_RECIPES,
@@ -90,7 +90,7 @@ export async function createRecipe(
     return { ok: false, status: 400, error: 'Unknown game' };
   if (input.trigger === 'price_below' && !getShopItem(input.itemId!))
     return { ok: false, status: 400, error: 'Unknown item' };
-  if ((await prisma.devRecipe.count({ where: { userId } })) >= MAX_RECIPES)
+  if ((await db.devRecipe.count({ where: { userId } })) >= MAX_RECIPES)
     return { ok: false, status: 400, error: `You can have at most ${MAX_RECIPES} recipes.` };
 
   const triggerConfig =
@@ -100,7 +100,7 @@ export async function createRecipe(
         ? { itemId: input.itemId, maxPrice: input.maxPrice }
         : {};
   const actionConfig = input.action === 'discord_webhook' ? { url: input.discordUrl } : {};
-  const row = await prisma.devRecipe.create({
+  const row = await db.devRecipe.create({
     data: {
       userId,
       name: input.name,
@@ -119,7 +119,7 @@ export async function setRecipeEnabled(
   id: string,
   enabled: boolean,
 ): Promise<boolean> {
-  const r = await prisma.devRecipe.updateMany({
+  const r = await db.devRecipe.updateMany({
     where: { id, userId },
     // Re-enabling restarts the cursor so a paused recipe doesn't replay history.
     data: enabled ? { enabled, lastCheckedAt: new Date(), lastError: null } : { enabled },
@@ -128,7 +128,7 @@ export async function setRecipeEnabled(
 }
 
 export async function deleteRecipe(userId: string, id: string): Promise<boolean> {
-  return (await prisma.devRecipe.deleteMany({ where: { id, userId } })).count > 0;
+  return (await db.devRecipe.deleteMany({ where: { id, userId } })).count > 0;
 }
 
 interface RecipeRow {
@@ -181,14 +181,14 @@ async function fire(r: RecipeRow, message: string): Promise<void> {
     tooSoon ||
     !rateLimit(r.id, { limit: HOURLY_CAP, windowMs: 3_600_000, prefix: 'recipe' }).allowed
   ) {
-    await prisma.devRecipe.update({
+    await db.devRecipe.update({
       where: { id: r.id },
       data: { lastError: 'Rate limited — event skipped' },
     });
     return;
   }
   const err = await deliver(r, message);
-  await prisma.devRecipe.update({
+  await db.devRecipe.update({
     where: { id: r.id },
     data: err
       ? {
@@ -202,7 +202,7 @@ async function fire(r: RecipeRow, message: string): Promise<void> {
 
 /** Polled triggers (new follower, market price). Bounded: 200 recipes per run. */
 export async function runPolledRecipes(): Promise<number> {
-  const recipes = await prisma.devRecipe.findMany({
+  const recipes = await db.devRecipe.findMany({
     where: { enabled: true, trigger: { in: ['new_follower', 'price_below'] } },
     orderBy: { lastCheckedAt: 'asc' },
     take: 200,
@@ -215,7 +215,7 @@ export async function runPolledRecipes(): Promise<number> {
     let message: string | null = null;
     try {
       if (r.trigger === 'new_follower') {
-        const rows = await prisma.follow.findMany({
+        const rows = await db.follow.findMany({
           where: { followingId: r.userId, createdAt: { gt: since } },
           orderBy: { createdAt: 'desc' },
           take: 4,
@@ -248,7 +248,7 @@ export async function runPolledRecipes(): Promise<number> {
       console.error('[recipes] run failed', r.id, (e as Error).message);
     }
     if (message || checkedAt.getTime() - since.getTime() > 3_600_000) {
-      await prisma.devRecipe
+      await db.devRecipe
         .update({ where: { id: r.id }, data: { lastCheckedAt: checkedAt } })
         .catch(() => {});
     }
@@ -264,7 +264,7 @@ interface RecipeEvent {
 }
 
 async function handleRecipeEvent(e: RecipeEvent): Promise<void> {
-  const recipes = await prisma.devRecipe.findMany({
+  const recipes = await db.devRecipe.findMany({
     where: { userId: e.userId, trigger: e.trigger, enabled: true },
     take: MAX_RECIPES,
   });
@@ -284,7 +284,7 @@ export async function emitPersonalBest(
   score: number,
 ): Promise<void> {
   try {
-    const any = await prisma.devRecipe.findFirst({
+    const any = await db.devRecipe.findFirst({
       where: { userId, trigger: 'new_pb', enabled: true },
       select: { id: true },
     });

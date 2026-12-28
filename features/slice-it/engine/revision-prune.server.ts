@@ -12,7 +12,7 @@
  * The table has no `@@map`, so its name is `"ChartRevision"`; columns are quoted camelCase.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { dayOf } from '@/lib/calendar/tz';
 
 export const REVISION_PRUNE_QUEUE = 'slice-it.revision-prune';
@@ -69,7 +69,7 @@ export function autosaveIdsToDelete(rows: readonly AutosaveRow[], now: Date): bi
 
 /** Chart ids after `after` that hold more autosaves than the newest-30 rule keeps, a page at a time. */
 async function chartsOverTheLimit(after: string | null): Promise<string[]> {
-  const rows = await prisma.$queryRaw<{ chartId: string }[]>`
+  const rows = await db.$queryRaw<{ chartId: string }[]>`
     SELECT "chartId"
       FROM "ChartRevision"
      WHERE "kind" = 'autosave'
@@ -89,7 +89,7 @@ export async function pruneChartRevisions(
   batch: number = REVISION_DELETE_BATCH,
 ): Promise<number> {
   // Metadata only: `notes` is up to ~90 KB a row and the decision needs none of it.
-  const rows = await prisma.$queryRaw<AutosaveRow[]>`
+  const rows = await db.$queryRaw<AutosaveRow[]>`
     SELECT "id", "createdAt"
       FROM "ChartRevision"
      WHERE "chartId" = ${chartId}::uuid
@@ -102,7 +102,7 @@ export async function pruneChartRevisions(
     // Decimal strings, the array shape the repo binds everywhere else (`::text[]`), cast on the database side.
     const ids = doomed.slice(i, i + batch).map(String);
     deleted += Number(
-      await prisma.$executeRaw`
+      await db.$executeRaw`
         DELETE FROM "ChartRevision"
          WHERE "id" = ANY(${ids}::text[]::bigint[])
            AND "chartId" = ${chartId}::uuid

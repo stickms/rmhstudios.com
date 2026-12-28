@@ -393,9 +393,9 @@ if list '^app/routes/(_site/)?[^/]*\.tsx$' | grep -q .; then
   done
 fi
 
-if has '^prisma/schema/.*\.prisma$' && ! has '^prisma/migrations/'; then
-  warn "prisma/schema/ changed with no migration in this commit."
-  printf '%s    → `pnpm db:push` is dev-only; production runs `prisma migrate deploy`.%s\n' "$dim" "$off"
+if has '^lib/db/schema/.*\.ts$' && ! has '^drizzle/'; then
+  warn "lib/db/schema/ changed with no migration in this commit."
+  printf '%s    → `pnpm db:migration <name>` writes one, `pnpm db:verify` proves the two agree.%s\n' "$dim" "$off"
 fi
 
 if has '\.go$' && ! has '(^|/)BUILD\.bazel$'; then

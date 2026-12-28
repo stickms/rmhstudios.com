@@ -19,7 +19,7 @@
  * Safe to run on prod and re-runnable anytime.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { captureVibeThumbnail, closeVibeBrowser } from '@/lib/rmhvibe/vibe-screenshot.server';
 import { savedTweakValues, TWEAK_SOURCE_SELECT } from '@/lib/rmhvibe/thumbnail-worker.server';
 
@@ -48,7 +48,7 @@ async function main() {
         thumbnailUrl: null,
       };
 
-  const pages = await prisma.vibePage.findMany({
+  const pages = await db.vibePage.findMany({
     where,
     select: {
       slug: true,
@@ -82,7 +82,7 @@ async function main() {
     process.stdout.write(`  [${i + 1}/${pages.length}] ${page.slug} … `);
     const url = await captureVibeThumbnail(page.slug, page.html, savedTweakValues(page));
     if (url) {
-      await prisma.vibePage.update({
+      await db.vibePage.update({
         where: {
           slug: page.slug,
         },
@@ -109,5 +109,5 @@ main()
   })
   .finally(async () => {
     await closeVibeBrowser();
-    await prisma.$disconnect();
+    await db.$disconnect();
   });

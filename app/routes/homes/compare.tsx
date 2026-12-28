@@ -37,7 +37,7 @@ export interface CompareSearch {
 
 export const Route = createFileRoute('/homes/compare')({
   head: () => ({
-    meta: [{ title: 'RMHHomes — Compare saved homes' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Compare saved homes | RMHHomes' }, { name: 'description', content: 'Saved homes side by side, with price, size and the straight-line distance to a place you choose.' }, { name: 'robots', content: 'noindex' }],
     links: [{ rel: 'stylesheet', href: compareCss }],
   }),
   validateSearch: (search: Record<string, unknown>): CompareSearch =>

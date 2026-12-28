@@ -11,7 +11,7 @@ type Op = {
   args: unknown;
 };
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -32,8 +32,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -41,11 +41,11 @@ import { DELETED_USER_ID } from '@/lib/account/deleted-user';
 import { DELETED_ACCOUNT_BAN_REASON, isDeletedAccount } from '@/lib/account-lifecycle';
 import { canEditVibe } from '@/lib/rmhvibe/ownership';
 
-const tx = () => (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as Op[];
+const tx = () => (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as Op[];
 
 describe('deleted account vibes', () => {
   it('reassigns owned vibe pages to the Deleted user and deletes user-scope vibe state', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount('user-1');
     const ops = tx();
     expect(ops.find((o) => o.model === 'vibePage' && o.method === 'updateMany')?.args).toEqual({
@@ -65,9 +65,9 @@ describe('deleted account vibes', () => {
   });
 
   it('never anonymises the Deleted user itself', async () => {
-    (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+    (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
     await anonymizeAccount(DELETED_USER_ID);
-    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    expect(dbMock.$transaction).not.toHaveBeenCalled();
   });
 
   it('is a tombstone for every tombstone-aware check, even without a ban reason', () => {

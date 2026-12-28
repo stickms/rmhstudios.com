@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateNotificationPrefs } from '@/lib/notifications.server';
 import { verifyUnsubToken, type UnsubList } from '@/lib/email/unsubscribe';
 
@@ -148,19 +148,19 @@ export const Route = createFileRoute('/api/email/unsubscribe')({
           const name = NAMES[list];
           const column = COLUMNS[list];
           if (column) {
-            await prisma.notificationPreference.upsert({
+            await db.notificationPreference.upsert({
               where: { userId },
               create: { userId, [column]: false },
               update: { [column]: false },
             });
             invalidateNotificationPrefs(userId);
           } else if (list === 'research') {
-            await prisma.researchWatch.updateMany({
+            await db.researchWatch.updateMany({
               where: { userId, email: true },
               data: { email: false },
             });
           } else {
-            await prisma.readingSubscription.updateMany({
+            await db.readingSubscription.updateMany({
               where: { userId, email: true },
               data: { email: false },
             });

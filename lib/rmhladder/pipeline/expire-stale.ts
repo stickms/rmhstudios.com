@@ -24,7 +24,7 @@ export function decideAgeExpiry(args: {
 
 const EXPIRE_CHUNK = 500;
 
-export interface ExpireStalePrisma {
+export interface ExpireStaleDb {
   ladderJob: {
     findMany(args: { where: Record<string, unknown>; select?: Record<string, unknown> }): Promise<
       Array<{
@@ -58,7 +58,7 @@ export interface ExpireStalePrisma {
  * health — no circuit breaker needed at this horizon.
  */
 export async function expireStaleJobs(
-  prisma: ExpireStalePrisma,
+  db: ExpireStaleDb,
   opts: {
     now: Date;
     maxAgeMs: number;
@@ -67,7 +67,7 @@ export async function expireStaleJobs(
   expired: number;
 }> {
   const cutoff = new Date(opts.now.getTime() - opts.maxAgeMs);
-  const candidates = await prisma.ladderJob.findMany({
+  const candidates = await db.ladderJob.findMany({
     where: {
       ...catalogJobWhere(),
       status: 'active',
@@ -109,7 +109,7 @@ export async function expireStaleJobs(
   const evidence = `Age backstop: not seen on any board for over ${Math.round(opts.maxAgeMs / (24 * 60 * 60 * 1_000))} days.`;
   for (let i = 0; i < staleIds.length; i += EXPIRE_CHUNK) {
     const ids = staleIds.slice(i, i + EXPIRE_CHUNK);
-    await prisma.ladderJob.updateMany({
+    await db.ladderJob.updateMany({
       where: {
         id: {
           in: ids,
@@ -120,7 +120,7 @@ export async function expireStaleJobs(
         lastCheckedAt: opts.now,
       },
     });
-    await prisma.ladderVerification.createMany({
+    await db.ladderVerification.createMany({
       data: ids.map((jobId) => ({
         jobId,
         status: 'expired',

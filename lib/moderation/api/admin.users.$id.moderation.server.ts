@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getAdminUserModerationApi } from '@/lib/moderation/admin-moderation.contract';
 import { listRestrictions } from '@/lib/moderation/restrictions.server';
 
@@ -14,7 +14,7 @@ export const route = apiRoute('/api/admin/users/$id/moderation', {
     },
     async ({ params }) => {
       const [user, strikes, restrictions] = await Promise.all([
-        prisma.user.findUnique({
+        db.user.findUnique({
           where: {
             id: params.id,
           },
@@ -23,7 +23,7 @@ export const route = apiRoute('/api/admin/users/$id/moderation', {
             banReason: true,
           },
         }),
-        prisma.userStrike.findMany({
+        db.userStrike.findMany({
           where: {
             userId: params.id,
           },

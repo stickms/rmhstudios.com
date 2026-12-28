@@ -5,8 +5,8 @@
  * database around them.
  */
 
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { AppError } from '@/lib/errors/codes';
 import {
   COVERS_PER_SEATING,
@@ -47,7 +47,7 @@ export async function getAvailability(now: Date = new Date()): Promise<Availabil
   const dates = bookableDates(now);
 
   const rows = dates.length
-    ? await prisma.rebarReservation.groupBy({
+    ? await db.rebarReservation.groupBy({
         by: ['serviceDate', 'seating'],
         where: { serviceDate: { in: dates }, status: 'booked' },
         _sum: { partySize: true },
@@ -112,7 +112,7 @@ export async function book(
   const email = input.email.trim().toLowerCase();
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       const agg = await tx.rebarReservation.aggregate({
         where: { serviceDate: input.serviceDate, seating: input.seating, status: 'booked' },
         _sum: { partySize: true },
@@ -140,7 +140,7 @@ export async function book(
     // P2002 here can only be the partial unique index: this guest already holds
     // a live table for that service. A duplicate submission is the common cause
     // and "you already have this" is the honest answer to it.
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+    if (err instanceof Db.DbError && err.code === 'P2002') {
       throw new AppError('CONFLICT', { reason: 'already-booked' });
     }
     throw err;
@@ -149,7 +149,7 @@ export async function book(
 
 /** A member's own bookings, newest first. */
 export async function listForUser(userId: string): Promise<BookingResult[]> {
-  return prisma.rebarReservation.findMany({
+  return db.rebarReservation.findMany({
     where: { userId, status: 'booked' },
     orderBy: { createdAt: 'desc' },
     take: 20,
@@ -165,7 +165,7 @@ export async function listForUser(userId: string): Promise<BookingResult[]> {
  * by a different request in between.
  */
 export async function cancel(id: string, userId: string): Promise<boolean> {
-  const { count } = await prisma.rebarReservation.updateMany({
+  const { count } = await db.rebarReservation.updateMany({
     where: { id, userId, status: 'booked' },
     data: { status: 'cancelled', cancelledAt: new Date() },
   });

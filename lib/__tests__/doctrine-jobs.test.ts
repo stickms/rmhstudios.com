@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import { mulberry32 } from '../core/rng';
@@ -191,7 +191,7 @@ describe('checkSahurActivation', () => {
   });
   it('caches the timezone list for 10 minutes', async () => {
     resetTimezoneCache();
-    const prisma = (await import('@/lib/prisma.server')).prisma as unknown as {
+    const db = (await import('@/lib/db.server')).db as unknown as {
       $queryRaw?: unknown;
     };
     const q = vi.fn(async () => [
@@ -199,7 +199,7 @@ describe('checkSahurActivation', () => {
         doctrineTimezone: 'America/New_York',
       },
     ]);
-    prisma.$queryRaw = q;
+    db.$queryRaw = q;
     const sink = {
       sessionExists: async () => true,
       createSession: async () => undefined,

@@ -26,12 +26,12 @@ import { rebarSitemapRoutes } from '@/lib/rebar-rutabaga/course-ids';
 import { electionsSitemapRoutes } from '@/lib/elections/sitemap';
 import { ladderSitemapRoutes } from '@/lib/rmhladder/sitemap';
 import { fashionSitemapRoutes } from '@/lib/fashion/sitemap';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { discoverableCommunityWhere } from '@/lib/communities/discovery';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { cachedSWR } from '@/lib/cached.server';
 import { catalogJobWhere } from '@/lib/rmhladder/own-jobs';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import {
   catalogRoutes,
@@ -73,7 +73,7 @@ interface Section {
   /** Upper bound on rows; anything beyond it is dropped (and logged). */
   cap: number;
   /**
-   * Fetch a chunk as several small queries instead of one. Prisma decodes a
+   * Fetch a chunk as several small queries instead of one. The database decodes a
    * result set synchronously, ~140ms of blocked event loop for 40k rows of
    * `posts`; at this size it is ~18ms per query and the loop breathes between.
    */
@@ -104,7 +104,7 @@ interface Section {
  * adjacent reason: they post on a schedule, and submitting a few thousand
  * machine-written profiles is a bad signal to send about the whole domain.
  */
-function indexableUserWhere(): Prisma.UserWhereInput {
+function indexableUserWhere(): Db.Where<'user'> {
   return {
     handle: { not: null },
     postCount: { gt: 0 },
@@ -128,7 +128,7 @@ async function usersSlice(
   after: UserCursor | null,
 ): Promise<{ entries: SitemapEntry[]; cursor: UserCursor | null }> {
   const base = indexableUserWhere();
-  const rows = await prisma.user.findMany({
+  const rows = await db.user.findMany({
     where: after
       ? {
           AND: [
@@ -207,12 +207,12 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
     cap: CAPS.content,
     count: async () => {
       const [blog, news, docs, albums, guides, wiki] = await Promise.all([
-        prisma.blogPost.count({ where: publishedLogWhere(new Date()) }),
-        prisma.newsArticle.count({ where: { status: 'PUBLISHED', origin: 'EDITORIAL' } }),
-        prisma.libraryDocument.count({ where: { hidden: false, reported: false } }),
-        prisma.album.count(),
-        prisma.gameGuide.count({ where: { published: true, moderatedAt: null } }),
-        prisma.communityPage.count({ where: { community: discoverableCommunityWhere({ isPrivate: false }) } }),
+        db.blogPost.count({ where: publishedLogWhere(new Date()) }),
+        db.newsArticle.count({ where: { status: 'PUBLISHED', origin: 'EDITORIAL' } }),
+        db.libraryDocument.count({ where: { hidden: false, reported: false } }),
+        db.album.count(),
+        db.gameGuide.count({ where: { published: true, moderatedAt: null } }),
+        db.communityPage.count({ where: { community: discoverableCommunityWhere({ isPrivate: false }) } }),
       ]);
       return blog + news + docs + albums + guides + wiki;
     },
@@ -221,38 +221,38 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
       // in the low thousands, and interleaving them by date would cost a union
       // query for no crawler-visible benefit.
       const [blog, news, docs, albums, guides, wiki] = await Promise.all([
-        prisma.blogPost.findMany({
+        db.blogPost.findMany({
           where: publishedLogWhere(new Date()),
           select: { slug: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
           take: CAPS.content,
         }),
         // Wire headlines (RMH News) are `noindex`: the story is the publisher's, so only editorial articles are listed.
-        prisma.newsArticle.findMany({
+        db.newsArticle.findMany({
           where: { status: 'PUBLISHED', origin: 'EDITORIAL' },
           select: { slug: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
           take: CAPS.content,
         }),
-        prisma.libraryDocument.findMany({
+        db.libraryDocument.findMany({
           where: { hidden: false, reported: false },
           select: { slug: true, createdAt: true },
           orderBy: { createdAt: 'desc' },
           take: CAPS.content,
         }),
-        prisma.album.findMany({
+        db.album.findMany({
           select: { slug: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
           take: CAPS.content,
         }),
-        prisma.gameGuide.findMany({
+        db.gameGuide.findMany({
           where: { published: true, moderatedAt: null },
           select: { id: true, gameId: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
           take: CAPS.content,
         }),
         // A private community's pages are for its members and never listed (s09-04).
-        prisma.communityPage.findMany({
+        db.communityPage.findMany({
           where: { community: discoverableCommunityWhere({ isPrivate: false }) },
           select: { slug: true, updatedAt: true, community: { select: { slug: true } } },
           orderBy: { updatedAt: 'desc' },
@@ -312,17 +312,17 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
     cap: CAPS.builds,
     count: async () => {
       const [builds, vibes] = await Promise.all([
-        prisma.userBuild.count({ where: { visibility: 'PUBLIC' } }),
-        prisma.vibePage.count({ where: { status: 'ready' } }),
+        db.userBuild.count({ where: { visibility: 'PUBLIC' } }),
+        db.vibePage.count({ where: { status: 'ready' } }),
       ]);
       return builds + vibes;
     },
     page: async (skip, take) => {
-      const buildCount = await prisma.userBuild.count({ where: { visibility: 'PUBLIC' } });
+      const buildCount = await db.userBuild.count({ where: { visibility: 'PUBLIC' } });
       const entries: SitemapEntry[] = [];
 
       if (skip < buildCount) {
-        const rows = await prisma.userBuild.findMany({
+        const rows = await db.userBuild.findMany({
           where: { visibility: 'PUBLIC' },
           select: { slug: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
@@ -340,7 +340,7 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
       }
 
       if (entries.length < take) {
-        const rows = await prisma.vibePage.findMany({
+        const rows = await db.vibePage.findMany({
           where: { status: 'ready' },
           select: { slug: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
@@ -365,7 +365,7 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   users: {
     cap: CAPS.users,
     batch: SUB_PAGE,
-    count: () => prisma.user.count({ where: indexableUserWhere() }),
+    count: () => db.user.count({ where: indexableUserWhere() }),
     page: async (skip, take) => (await usersSlice(skip, take, null)).entries,
     pageAfter: (cursor, skip, take) => usersSlice(skip, take, cursor as UserCursor | null),
   },
@@ -374,12 +374,9 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   posts: {
     cap: CAPS.posts,
     batch: SUB_PAGE,
-    count: () => prisma.rMHark.count({ where: indexablePostWhere() }),
+    count: () => db.rMHark.count({ where: indexablePostWhere() }),
     page: async (skip, take) => {
-      const rows = await prisma.rMHark.findMany({
-        // One joined query instead of post page + user IN (...) round trip: 22%
-        // faster at offset 120k, 10% at offset 0 (scripts/perf-ws6/sitemap-query-bench.mts).
-        relationLoadStrategy: 'join',
+      const rows = await db.rMHark.findMany({
         where: indexablePostWhere(),
         select: {
           id: true,
@@ -404,34 +401,34 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
     cap: CAPS.community,
     count: async () => {
       const [communities, personas, decks, tournaments] = await Promise.all([
-        prisma.community.count({ where: discoverableCommunityWhere({ isPrivate: false }) }),
-        prisma.aiPersona.count({ where: { isPublic: true } }),
-        prisma.flashcardDeck.count({ where: { isPublic: true } }),
-        prisma.tournament.count({ where: { visibility: 'public' } }),
+        db.community.count({ where: discoverableCommunityWhere({ isPrivate: false }) }),
+        db.aiPersona.count({ where: { isPublic: true } }),
+        db.flashcardDeck.count({ where: { isPublic: true } }),
+        db.tournament.count({ where: { visibility: 'public' } }),
       ]);
       return communities + personas + decks + tournaments;
     },
     page: async (skip, take) => {
       const [communities, personas, decks, tournaments] = await Promise.all([
-        prisma.community.findMany({
+        db.community.findMany({
           where: discoverableCommunityWhere({ isPrivate: false }),
           select: { slug: true, createdAt: true },
           orderBy: { createdAt: 'desc' },
           take: CAPS.community,
         }),
-        prisma.aiPersona.findMany({
+        db.aiPersona.findMany({
           where: { isPublic: true },
           select: { id: true, updatedAt: true },
           orderBy: { chatCount: 'desc' },
           take: CAPS.community,
         }),
-        prisma.flashcardDeck.findMany({
+        db.flashcardDeck.findMany({
           where: { isPublic: true },
           select: { id: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
           take: CAPS.community,
         }),
-        prisma.tournament.findMany({
+        db.tournament.findMany({
           where: { visibility: 'public' },
           select: { id: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
@@ -472,9 +469,9 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   /** Active home listings. */
   homes: {
     cap: CAPS.homes,
-    count: () => prisma.homeListing.count({ where: { status: 'ACTIVE' } }),
+    count: () => db.homeListing.count({ where: { status: 'ACTIVE' } }),
     page: async (skip, take) => {
-      const rows = await prisma.homeListing.findMany({
+      const rows = await db.homeListing.findMany({
         where: { status: 'ACTIVE' },
         select: { id: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
@@ -500,9 +497,9 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
    */
   jobs: {
     cap: CAPS.jobs,
-    count: () => prisma.ladderJob.count({ where: ladderJobWhere() }),
+    count: () => db.ladderJob.count({ where: ladderJobWhere() }),
     page: async (skip, take) => {
-      const rows = await prisma.ladderJob.findMany({
+      const rows = await db.ladderJob.findMany({
         where: ladderJobWhere(),
         select: {
           id: true,
@@ -535,9 +532,9 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   /** Active med schools: a few hundred rows at most, so one page. */
   medschools: {
     cap: CAPS.medschools,
-    count: () => prisma.medSchool.count({ where: { active: true } }),
+    count: () => db.medSchool.count({ where: { active: true } }),
     page: async (skip, take) => {
-      const rows = await prisma.medSchool.findMany({
+      const rows = await db.medSchool.findMany({
         where: { active: true },
         select: { slug: true, updatedAt: true },
         orderBy: { slug: 'asc' },
@@ -554,7 +551,7 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   },
 };
 
-function ladderJobWhere(): Prisma.LadderJobWhereInput {
+function ladderJobWhere(): Db.Where<'ladderJob'> {
   return {
     // A member's own job is never a public page, so it is never in the sitemap.
     ...catalogJobWhere(),

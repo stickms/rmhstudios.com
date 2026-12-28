@@ -1,6 +1,6 @@
 /**
  * Event co-hosts, the pure half (s05-05): the cap, who may do what, the refusal codes and the shaping of
- * the "Hosted by A with B and C" line. Client-safe: no Prisma, no server imports.
+ * the "Hosted by A with B and C" line. Client-safe: no database, no server imports.
  */
 
 /** At most this many co-hosts (invited and accepted together) per event. */

@@ -1,5 +1,5 @@
 /** GET /api/developer/keys, shared with the /developer route loader (redesign audit B4). */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getUserTier, hasApiAccess } from '@/lib/entitlements';
 import { ALL_SCOPES } from '@/lib/api/scopes';
 import { tierMinuteLimit } from '@/lib/api/tier-limits';
@@ -10,7 +10,7 @@ export async function listDeveloperKeysView(userId: string) {
   // Independent reads: the tier lookup doesn't gate the key list.
   const [tier, keys] = await Promise.all([
     getUserTier(userId),
-    prisma.developerApiKey.findMany({
+    db.developerApiKey.findMany({
       where: { userId, revokedAt: null },
       orderBy: { createdAt: 'desc' },
       select: {

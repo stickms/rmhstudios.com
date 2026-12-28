@@ -5,7 +5,7 @@
  * timelines (lib/news-wire/discussion.ts).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createLogger } from '@/server/shared/logger';
 import { ensureDiscussionPost, ensureNewsUser } from './discussion.server';
 import { choosePick, feedPickPolicy, pickIsDue, type PickCandidate } from './feed-pick';
@@ -24,7 +24,7 @@ export async function runFeedPick(now = new Date()): Promise<FeedPickResult> {
   const policy = feedPickPolicy();
   if (policy.perDay <= 0) return { picked: false, reason: 'off' };
 
-  const recentRows = await prisma.newsArticle.findMany({
+  const recentRows = await db.newsArticle.findMany({
     where: { featuredAt: { not: null } },
     orderBy: { featuredAt: 'desc' },
     take: Math.max(policy.perDay, 3),
@@ -33,7 +33,7 @@ export async function runFeedPick(now = new Date()): Promise<FeedPickResult> {
   const recentDates = recentRows.flatMap((r) => (r.featuredAt ? [r.featuredAt] : []));
   if (!pickIsDue(policy, recentDates, now)) return { picked: false, reason: 'not-due' };
 
-  const rows = await prisma.newsArticle.findMany({
+  const rows = await db.newsArticle.findMany({
     where: {
       status: 'PUBLISHED',
       featuredAt: null,
@@ -56,7 +56,7 @@ export async function runFeedPick(now = new Date()): Promise<FeedPickResult> {
 
   const postIds = rows.flatMap((r) => (r.postId ? [r.postId] : []));
   const posts = postIds.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         where: { id: { in: postIds }, deletedAt: null },
         select: { id: true, commentCount: true, repostCount: true, likeCount: true },
       })
@@ -87,7 +87,7 @@ export async function runFeedPick(now = new Date()): Promise<FeedPickResult> {
   if (!row) return { picked: false, reason: 'no-candidate' };
 
   // Claim the pick first, so two workers can never feature two stories in one slot.
-  const claimed = await prisma.newsArticle.updateMany({
+  const claimed = await db.newsArticle.updateMany({
     where: { id: row.id, featuredAt: null },
     data: { featuredAt: now, featured: true },
   });
@@ -97,9 +97,9 @@ export async function runFeedPick(now = new Date()): Promise<FeedPickResult> {
   if (!discussion?.postId) return { picked: false, reason: 'closed' };
   const user = await ensureNewsUser();
   try {
-    await prisma.$transaction([
-      prisma.rMHarkRepost.create({ data: { rmheetId: discussion.postId, userId: user.id, createdAt: now } }),
-      prisma.rMHark.update({ where: { id: discussion.postId }, data: { repostCount: { increment: 1 } } }),
+    await db.$transaction([
+      db.rMHarkRepost.create({ data: { rmheetId: discussion.postId, userId: user.id, createdAt: now } }),
+      db.rMHark.update({ where: { id: discussion.postId }, data: { repostCount: { increment: 1 } } }),
     ]);
   } catch {
     // Already reposted (an earlier run that died after the repost): the story is in the feed either way.

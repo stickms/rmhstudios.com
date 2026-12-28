@@ -1,5 +1,5 @@
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { activeEditorSql } from '@/lib/study/deck-access.server';
 import type { DeckStatsRow, StudyStats } from '@/lib/study/stats.contract';
 import {
@@ -54,24 +54,24 @@ export async function getStudyStats(
   const since = new Date(now.getTime() - (HEATMAP_DAYS + 1) * 86_400_000);
   const since30 = new Date(now.getTime() - 30 * 86_400_000);
   const forecastEnd = new Date(now.getTime() + (FORECAST_DAYS + 1) * 86_400_000);
-  const logDeck = options.deckId ? Prisma.sql`AND "deckId" = ${options.deckId}` : Prisma.empty;
-  const cardDeck = options.deckId ? Prisma.sql`AND c."deckId" = ${options.deckId}` : Prisma.empty;
+  const logDeck = options.deckId ? Db.sql`AND "deckId" = ${options.deckId}` : Db.empty;
+  const cardDeck = options.deckId ? Db.sql`AND c."deckId" = ${options.deckId}` : Db.empty;
 
   const [dayRows, first, retentionRows, dueRows, deckRows, lastRows] = await Promise.all([
-    prisma.$queryRaw<DayRow[]>`
+    db.$queryRaw<DayRow[]>`
       SELECT to_char((("reviewedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}::text)::date, 'YYYY-MM-DD') AS day,
              count(*)::int AS n
       FROM flashcard_review_log
       WHERE "userId" = ${userId} AND "reviewedAt" >= ${since} ${logDeck}
       GROUP BY 1`,
-    prisma.flashcardReviewLog.findFirst({
+    db.flashcardReviewLog.findFirst({
       where: { userId, ...(options.deckId ? { deckId: options.deckId } : {}) },
       orderBy: { reviewedAt: 'asc' },
       select: { reviewedAt: true },
     }),
     // Retention of cards that were already young or mature BEFORE the review: the previous
     // log row's resulting interval. A card's first review has no previous row and is skipped.
-    prisma.$queryRaw<RetentionRow[]>`
+    db.$queryRaw<RetentionRow[]>`
       SELECT CASE WHEN prev >= 21 THEN 'mature' ELSE 'young' END AS kind,
              count(*)::int AS total,
              (count(*) FILTER (WHERE grade >= ${PASS_GRADE}))::int AS passed
@@ -83,7 +83,7 @@ export async function getStudyStats(
       ) x
       WHERE "reviewedAt" >= ${since30} AND prev >= 1
       GROUP BY 1`,
-    prisma.$queryRaw<DayRow[]>`
+    db.$queryRaw<DayRow[]>`
       SELECT to_char(((r."dueAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}::text)::date, 'YYYY-MM-DD') AS day,
              count(*)::int AS n
       FROM flashcard_review r
@@ -91,7 +91,7 @@ export async function getStudyStats(
       WHERE r."userId" = ${userId} AND r."suspendedAt" IS NULL AND r."dueAt" < ${forecastEnd} ${cardDeck}
       GROUP BY 1`,
     // Decks the member owns, edits or has studied (and may still see), with each card's state.
-    prisma.$queryRaw<DeckRow[]>`
+    db.$queryRaw<DeckRow[]>`
       SELECT d.id, d.title,
              count(c.id)::int AS cards,
              (count(*) FILTER (WHERE r.id IS NULL))::int AS new_cards,
@@ -110,7 +110,7 @@ export async function getStudyStats(
                         WHERE x."userId" = ${userId} AND xc."deckId" = d.id))
       GROUP BY d.id, d.title
       ORDER BY d.title`,
-    prisma.$queryRaw<{ deckId: string; last: Date }[]>`
+    db.$queryRaw<{ deckId: string; last: Date }[]>`
       SELECT "deckId", max("reviewedAt") AS last
       FROM flashcard_review_log
       WHERE "userId" = ${userId}
@@ -160,7 +160,7 @@ export async function getStudyStats(
 
 /** The member's review history, for `GET /api/account/export`. */
 export async function exportStudyStatsData(userId: string) {
-  const rows = await prisma.flashcardReviewLog.findMany({
+  const rows = await db.flashcardReviewLog.findMany({
     where: { userId },
     orderBy: { id: 'asc' },
     take: EXPORT_CAP,

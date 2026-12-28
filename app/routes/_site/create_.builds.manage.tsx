@@ -22,7 +22,7 @@ import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 export const Route = createFileRoute('/_site/create_/builds/manage')({
   // `noindex`: one account's own builds (and `Disallow`ed in robots.txt).
   head: () => ({
-    meta: [{ title: 'Manage builds | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Manage builds | RMH Studios' }, { name: 'description', content: 'Edit, update or delete the builds you have published on RMH Studios.' }, { name: 'robots', content: 'noindex' }],
   }),
   component: ManageBuildsPage,
 });

@@ -14,7 +14,7 @@
 // no worse. Imports are RELATIVE (not `@/` aliased) because Nitro plugin modules
 // don't reliably resolve the tsconfig path aliases; they still resolve to the
 // same absolute files as the request handlers, so the warmed singletons
-// (the cached() L1, the Prisma pool) are the ones requests read.
+// (the cached() L1, the database pool) are the ones requests read.
 
 /**
  * The pages rendered once at boot (anonymous, in-process). `/` is the one that matters: it loads the router, the route
@@ -62,11 +62,11 @@ export default function warmupPlugin(nitroApp?: { fetch?: AppFetch }) {
 }
 
 async function warm(fetchApp?: AppFetch): Promise<void> {
-  // 1. Open the Prisma pg pool now, so the first DB-touching request doesn't pay
+  // 1. Open the database pg pool now, so the first DB-touching request doesn't pay
   //    the TCP + TLS + auth handshake (the pool otherwise connects lazily).
   try {
-    const { prisma } = await import('../../lib/prisma.server');
-    await prisma.$connect();
+    const { db } = await import('../../lib/db.server');
+    await db.$connect();
   } catch {
     // The pool still opens lazily on the first real query.
   }

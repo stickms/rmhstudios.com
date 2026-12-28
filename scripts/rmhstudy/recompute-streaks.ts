@@ -12,13 +12,13 @@
  *   pnpm exec tsx scripts/rmhstudy/recompute-streaks.ts --dry-run   # report what would change
  *   pnpm exec tsx scripts/rmhstudy/recompute-streaks.ts             # write it
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recomputeStreaks } from '@/lib/rmhstudy/recompute-streaks.server';
 
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
   if (dryRun) console.log('[rmhstudy-streaks] dry run: nothing will be written\n');
-  const result = await recomputeStreaks(prisma, {
+  const result = await recomputeStreaks(db, {
     dryRun,
     onChange: (profile, next) => {
       console.log(

@@ -38,7 +38,15 @@ import { changedPaths, goAnswer, goRelevant } from '../../.github/scripts/go-cha
 
 const root = resolve(import.meta.dirname, '../..');
 const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
-type Step = { name?: string; id?: string; if?: string; run?: string; uses?: string; env?: Record<string, string>; with?: Record<string, unknown> };
+type Step = {
+  name?: string;
+  id?: string;
+  if?: string;
+  run?: string;
+  uses?: string;
+  env?: Record<string, string>;
+  with?: Record<string, unknown>;
+};
 type Job = {
   if?: string;
   needs?: string | string[];
@@ -49,7 +57,12 @@ type Job = {
   uses?: string;
   'timeout-minutes'?: number;
 };
-type Workflow = { on: unknown; permissions?: Record<string, string> | string; concurrency?: { group?: string; 'cancel-in-progress'?: boolean }; jobs: Record<string, Job> };
+type Workflow = {
+  on: unknown;
+  permissions?: Record<string, string> | string;
+  concurrency?: { group?: string; 'cancel-in-progress'?: boolean };
+  jobs: Record<string, Job>;
+};
 const workflow = (file: string) => YAML.parse(read(file)) as Workflow;
 
 const sha = 'a'.repeat(40);
@@ -83,7 +96,13 @@ function evidence(overrides: Record<string, unknown> = {}) {
     tree,
     repository,
     pulls: [
-      { number: 7, merged_at: '2026-12-08T00:00:00Z', merge_commit_sha: sha, base: { ref: 'main' }, head: { sha: head, repo: { full_name: repository } } },
+      {
+        number: 7,
+        merged_at: '2026-12-08T00:00:00Z',
+        merge_commit_sha: sha,
+        base: { ref: 'main' },
+        head: { sha: head, repo: { full_name: repository } },
+      },
     ],
     statuses: statuses(),
     images: {
@@ -99,7 +118,6 @@ function evidence(overrides: Record<string, unknown> = {}) {
 }
 
 describe('the promotion decision', () => {
-
   it('promotes when every piece of evidence names this tree, and hands over the digests the statuses name', () => {
     expect(decidePromotion(evidence())).toEqual({
       promoted: true,
@@ -131,13 +149,37 @@ describe('the promotion decision', () => {
       { pulls: [{ ...evidence().pulls[0], head: { sha: head, repo: { full_name: 'someone/fork' } } }] },
       'no same-repository pull request',
     ],
-    ['an open pull request that contains the commit', { pulls: [{ ...evidence().pulls[0], merged_at: null }] }, 'no same-repository'],
-    ['a pull request merged as another commit', { pulls: [{ ...evidence().pulls[0], merge_commit_sha: 'e'.repeat(40) }] }, 'no same-repository'],
+    [
+      'an open pull request that contains the commit',
+      { pulls: [{ ...evidence().pulls[0], merged_at: null }] },
+      'no same-repository',
+    ],
+    [
+      'a pull request merged as another commit',
+      { pulls: [{ ...evidence().pulls[0], merge_commit_sha: 'e'.repeat(40) }] },
+      'no same-repository',
+    ],
     ['no web-ci status', { statuses: statuses().slice(1) }, 'has no ci/verified-tree success'],
-    ['a web-ci status for another tree', { statuses: replaceStatus(0, { ...statuses()[0], description: `tree ${'f'.repeat(40)}` }) }, 'has no ci/verified-tree'],
-    ['a failed web-ci status', { statuses: replaceStatus(0, { ...statuses()[0], state: 'failure' }) }, 'has no ci/verified-tree'],
-    ['a web-ci status someone else posted', { statuses: replaceStatus(0, { ...statuses()[0], creator: { login: 'mallory' } }) }, 'has no ci/verified-tree'],
-    ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) }, 'no ci/candidate-full status'],
+    [
+      'a web-ci status for another tree',
+      { statuses: replaceStatus(0, { ...statuses()[0], description: `tree ${'f'.repeat(40)}` }) },
+      'has no ci/verified-tree',
+    ],
+    [
+      'a failed web-ci status',
+      { statuses: replaceStatus(0, { ...statuses()[0], state: 'failure' }) },
+      'has no ci/verified-tree',
+    ],
+    [
+      'a web-ci status someone else posted',
+      { statuses: replaceStatus(0, { ...statuses()[0], creator: { login: 'mallory' } }) },
+      'has no ci/verified-tree',
+    ],
+    [
+      'a missing candidate status',
+      { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) },
+      'no ci/candidate-full status',
+    ],
     [
       'a newest set that mixes two runs',
       { statuses: [{ ...candidateStatus('exchange', digest('9'), { target_url: runUrl(2) }), id: 9 }, ...statuses()] },
@@ -148,20 +190,41 @@ describe('the promotion decision', () => {
       { statuses: [candidateStatus('web', digest('9'), { target_url: runUrl(1, 2) }), ...statuses()] },
       'come from different runs',
     ],
-    ['a candidate status that names no run', { statuses: replaceStatus(2, candidateStatus('full', digest('2'), { target_url: null })) }, 'ci/candidate-full names no run'],
+    [
+      'a candidate status that names no run',
+      { statuses: replaceStatus(2, candidateStatus('full', digest('2'), { target_url: null })) },
+      'ci/candidate-full names no run',
+    ],
     [
       'a malformed newest status beside a good older one',
-      { statuses: [{ ...candidateStatus('web', 'sha256:short'), id: 20 }, ...statuses().map((st, i) => ({ ...st, id: i + 1 }))] },
+      {
+        statuses: [
+          { ...candidateStatus('web', 'sha256:short'), id: 20 },
+          ...statuses().map((st, i) => ({ ...st, id: i + 1 })),
+        ],
+      },
       'ci/candidate-web has a malformed description',
     ],
-    ['a malformed candidate status', { statuses: replaceStatus(1, candidateStatus('web', 'sha256:short')) }, 'ci/candidate-web has a malformed description'],
-    ['a candidate status with no description', { statuses: replaceStatus(1, candidateStatus('web', '', { description: null })) }, 'malformed'],
+    [
+      'a malformed candidate status',
+      { statuses: replaceStatus(1, candidateStatus('web', 'sha256:short')) },
+      'ci/candidate-web has a malformed description',
+    ],
+    [
+      'a candidate status with no description',
+      { statuses: replaceStatus(1, candidateStatus('web', '', { description: null })) },
+      'malformed',
+    ],
     [
       'a candidate status with trailing text',
       { statuses: replaceStatus(1, candidateStatus('web', `${digest('1')} extra`)) },
       'malformed',
     ],
-    ['a candidate status from another login', { statuses: replaceStatus(2, candidateStatus('full', digest('2'), { creator: { login: 'mallory' } })) }, 'posted by mallory'],
+    [
+      'a candidate status from another login',
+      { statuses: replaceStatus(2, candidateStatus('full', digest('2'), { creator: { login: 'mallory' } })) },
+      'posted by mallory',
+    ],
     [
       'a forged candidate status beside the real one',
       { statuses: [...statuses(), candidateStatus('web', digest('1'), { creator: { login: 'mallory' } })] },
@@ -169,19 +232,44 @@ describe('the promotion decision', () => {
     ],
     [
       'a candidate status naming another tree',
-      { statuses: replaceStatus(3, { ...candidateStatus('exchange', digest('3')), description: `tree ${'f'.repeat(40)} ${digest('3')}` }) },
+      {
+        statuses: replaceStatus(3, {
+          ...candidateStatus('exchange', digest('3')),
+          description: `tree ${'f'.repeat(40)} ${digest('3')}`,
+        }),
+      },
       `names tree ${'f'.repeat(40)}`,
     ],
-    ['a failed candidate status', { statuses: replaceStatus(1, candidateStatus('web', digest('1'), { state: 'failure' })) }, 'ci/candidate-web is failure'],
-    ['a digest the registry does not have', { images: { ...evidence().images, exchange: {} } }, `exchange ${digest('3')} is not in the registry`],
+    [
+      'a failed candidate status',
+      { statuses: replaceStatus(1, candidateStatus('web', digest('1'), { state: 'failure' })) },
+      'ci/candidate-web is failure',
+    ],
+    [
+      'a digest the registry does not have',
+      { images: { ...evidence().images, exchange: {} } },
+      `exchange ${digest('3')} is not in the registry`,
+    ],
     [
       'a registry image at another digest',
       { images: { ...evidence().images, web: { ...evidence().images.web, digest: digest('8') } } },
       `web ${digest('1')} is not in the registry`,
     ],
-    ['gzip layers when main builds zstd', { images: { ...evidence().images, full: { ...evidence().images.full, compression: 'gzip' } } }, 'full has gzip layers, main builds zstd'],
-    ['zstd layers after the rollback to gzip', { expectedCompression: 'gzip' }, 'web has zstd layers, main builds gzip'],
-    ['mixed layers', { images: { ...evidence().images, exchange: { ...evidence().images.exchange, compression: 'mixed' } } }, 'exchange has mixed layers'],
+    [
+      'gzip layers when main builds zstd',
+      { images: { ...evidence().images, full: { ...evidence().images.full, compression: 'gzip' } } },
+      'full has gzip layers, main builds zstd',
+    ],
+    [
+      'zstd layers after the rollback to gzip',
+      { expectedCompression: 'gzip' },
+      'web has zstd layers, main builds gzip',
+    ],
+    [
+      'mixed layers',
+      { images: { ...evidence().images, exchange: { ...evidence().images.exchange, compression: 'mixed' } } },
+      'exchange has mixed layers',
+    ],
     ['an unknown expected compression', { expectedCompression: 'brotli' }, 'brotli is not zstd or gzip'],
     ['an unset expected compression', { expectedCompression: null }, '(unset) is not zstd or gzip'],
     ['catalogs that moved since the build', { catalogsHead: 'e'.repeat(40) }, 'web was built with catalogs'],
@@ -210,7 +298,10 @@ describe('the promotion decision', () => {
       full: { digest: digest('5'), catalogs, compression: 'zstd' },
       exchange: { digest: digest('6'), compression: 'zstd' },
     };
-    for (const list of [[...newer.reverse(), ...older], [...older, ...newer]])
+    for (const list of [
+      [...newer.reverse(), ...older],
+      [...older, ...newer],
+    ])
       expect(decidePromotion(evidence({ statuses: list, images }))).toMatchObject({
         promoted: true,
         digests: { web: digest('4'), full: digest('5'), exchange: digest('6') },
@@ -221,7 +312,10 @@ describe('the promotion decision', () => {
   });
 
   it('still refuses a foreign status that is older than the bot’s', () => {
-    const list = [...statuses().map((st, i) => ({ ...st, id: i + 10 })), { ...candidateStatus('exchange', digest('3'), { creator: { login: 'mallory' } }), id: 1 }];
+    const list = [
+      ...statuses().map((st, i) => ({ ...st, id: i + 10 })),
+      { ...candidateStatus('exchange', digest('3'), { creator: { login: 'mallory' } }), id: 1 },
+    ];
     expect(decidePromotion(evidence({ statuses: list })).reason).toContain('posted by mallory');
   });
 
@@ -237,9 +331,13 @@ describe('the promotion decision', () => {
 
   it.each([
     ['a direct push', { pulls: [] }, true],
-    ['no web-ci status', { statuses: statuses().slice(1) },false],
-    ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) },false],
-    ['a candidate status naming another tree', { tree: 'f'.repeat(40) },false],
+    ['no web-ci status', { statuses: statuses().slice(1) }, false],
+    [
+      'a missing candidate status',
+      { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) },
+      false,
+    ],
+    ['a candidate status naming another tree', { tree: 'f'.repeat(40) }, false],
     ['a digest the registry does not have', { images: { ...evidence().images, exchange: {} } }, false],
     ['catalogs that moved since the build', { catalogsHead: 'e'.repeat(40) }, false],
     ['catalogs that are unknown', { catalogsHead: null }, false],
@@ -251,7 +349,9 @@ describe('the promotion decision', () => {
   });
 
   it('reads the digests from the statuses alone', () => {
-    expect(candidateDigests(statuses(), tree)).toEqual({ digests: { web: digest('1'), full: digest('2'), exchange: digest('3') } });
+    expect(candidateDigests(statuses(), tree)).toEqual({
+      digests: { web: digest('1'), full: digest('2'), exchange: digest('3') },
+    });
     expect(candidateDigests(statuses(), 'f'.repeat(40))).toEqual({
       code: 'candidate-tree',
       reason: `ci/candidate-web names tree ${tree}, not ${'f'.repeat(40)}`,
@@ -270,11 +370,28 @@ describe('counting promotion’s answers', () => {
     [{ pulls: [evidence().pulls[0], { ...evidence().pulls[0], number: 8 }] }, 'many-pulls'],
     [{ statuses: statuses().slice(1) }, 'not-vouched'],
     [{ statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) }, 'candidate-missing'],
-    [{ statuses: [...statuses(), candidateStatus('web', digest('1'), { creator: { login: 'mallory' } })] }, 'candidate-foreign'],
-    [{ statuses: statuses().map((s, i) => (i === 1 ? candidateStatus('web', digest('1'), { state: 'pending' }) : s)) }, 'candidate-state'],
-    [{ statuses: statuses().map((s, i) => (i === 1 ? candidateStatus('web', 'sha256:short') : s)) }, 'candidate-malformed'],
-    [{ statuses: statuses().map((s, i) => (i === 2 ? candidateStatus('full', digest('2'), { target_url: null }) : s)) }, 'candidate-no-run'],
-    [{ statuses: [{ ...candidateStatus('exchange', digest('9'), { target_url: runUrl(2) }), id: 9 }, ...statuses()] }, 'candidate-mixed-runs'],
+    [
+      { statuses: [...statuses(), candidateStatus('web', digest('1'), { creator: { login: 'mallory' } })] },
+      'candidate-foreign',
+    ],
+    [
+      { statuses: statuses().map((s, i) => (i === 1 ? candidateStatus('web', digest('1'), { state: 'pending' }) : s)) },
+      'candidate-state',
+    ],
+    [
+      { statuses: statuses().map((s, i) => (i === 1 ? candidateStatus('web', 'sha256:short') : s)) },
+      'candidate-malformed',
+    ],
+    [
+      {
+        statuses: statuses().map((s, i) => (i === 2 ? candidateStatus('full', digest('2'), { target_url: null }) : s)),
+      },
+      'candidate-no-run',
+    ],
+    [
+      { statuses: [{ ...candidateStatus('exchange', digest('9'), { target_url: runUrl(2) }), id: 9 }, ...statuses()] },
+      'candidate-mixed-runs',
+    ],
     [{ images: { ...evidence().images, exchange: {} } }, 'not-in-registry'],
     [{ expectedCompression: null }, 'compression-unknown'],
     [{ expectedCompression: 'gzip' }, 'compression'],
@@ -298,10 +415,14 @@ describe('counting promotion’s answers', () => {
   // release-completion drops the merged pull request's pre-merge prefetch, also when main rebuilt its images.
   it('names the merged pull request whatever the answer, once it is known', () => {
     expect(outputLines({ ...decidePromotion(evidence()), tree })).toContain('pull_request=7');
-    expect(outputLines({ ...decidePromotion(evidence({ catalogsHead: 'e'.repeat(40) })), tree })).toContain('pull_request=7');
+    expect(outputLines({ ...decidePromotion(evidence({ catalogsHead: 'e'.repeat(40) })), tree })).toContain(
+      'pull_request=7',
+    );
     expect(outputLines({ ...decidePromotion(evidence({ statuses: [] })), tree })).toContain('pull_request=7');
     expect(outputLines({ ...decidePromotion(evidence({ pulls: [] })), tree })).toContain('pull_request=');
-    expect(outputLines({ ...decidePromotion(evidence({ eventName: 'workflow_dispatch' })), tree })).toContain('pull_request=');
+    expect(outputLines({ ...decidePromotion(evidence({ eventName: 'workflow_dispatch' })), tree })).toContain(
+      'pull_request=',
+    );
   });
 
   it('keeps the answer as a notice annotation dora-metrics can read back, and a summary row', () => {
@@ -311,12 +432,19 @@ describe('counting promotion’s answers', () => {
     );
     expect(report.summary).toContain('| false | false | `catalogs-unknown` |');
     // A reason with a newline stays one workflow command.
-    expect(reportLines({ promoted: false, certain: false, code: 'error', reason: 'a\nb' }).annotation).toContain('reason=a%0Ab');
+    expect(reportLines({ promoted: false, certain: false, code: 'error', reason: 'a\nb' }).annotation).toContain(
+      'reason=a%0Ab',
+    );
   });
 
   it('prints the notice from the command line', () => {
     const result = spawnSync(process.execPath, [resolve(root, '.github/scripts/promotion.mjs')], {
-      env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha },
+      env: {
+        PATH: process.env.PATH,
+        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_SHA: sha,
+      },
       encoding: 'utf8',
     });
     expect(result.status).toBe(0);
@@ -358,7 +486,8 @@ function registry() {
 }
 
 describe('reading an image from the registry by digest', () => {
-  const respond = (body: unknown, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+  const respond = (body: unknown, status = 200) =>
+    new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
 
   function serve(objects: Map<string, string>, urls: string[] = []) {
     return (async (url: string) => {
@@ -372,7 +501,10 @@ describe('reading an image from the registry by digest', () => {
 
   it('follows an index to the arm64 manifest and reads its annotation, layers and labels', async () => {
     const { objects, put, image } = registry();
-    const platform = image({ 'io.rmh.public-config-hash': 'hash', 'io.rmh.static-asset-versions': '{}' }, { 'io.rmh.catalogs-commit': catalogs });
+    const platform = image(
+      { 'io.rmh.public-config-hash': 'hash', 'io.rmh.static-asset-versions': '{}' },
+      { 'io.rmh.catalogs-commit': catalogs },
+    );
     const index = put({
       manifests: [
         { digest: platform, platform: { os: 'linux', architecture: 'arm64' } },
@@ -396,19 +528,29 @@ describe('reading an image from the registry by digest', () => {
     const urls: string[] = [];
     expect(await readImage('ghcr.io/owner/app', digest('4'), 'token', serve(new Map(), urls))).toEqual({});
     expect(await readImage('ghcr.io/owner/app', 'latest', 'token', serve(new Map(), urls))).toEqual({});
-    expect(urls.filter((url) => url.includes('/manifests/'))).toEqual([`https://ghcr.io/v2/owner/app/manifests/${digest('4')}`]);
+    expect(urls.filter((url) => url.includes('/manifests/'))).toEqual([
+      `https://ghcr.io/v2/owner/app/manifests/${digest('4')}`,
+    ]);
   });
 
   it('refuses a registry answer whose bytes do not hash to the digest asked for', async () => {
     const { objects, image } = registry();
     const real = image({});
     objects.set(digest('6'), objects.get(real)!);
-    await expect(readImage('ghcr.io/owner/app', digest('6'), 'token', serve(objects))).rejects.toThrow('the registry answered');
+    await expect(readImage('ghcr.io/owner/app', digest('6'), 'token', serve(objects))).rejects.toThrow(
+      'the registry answered',
+    );
   });
 
   it('reads the Chromium refresh month the web image’s RUN history records', () => {
     const run = (args: string) => ({ created_by: `RUN ${args} /bin/sh -c apk add --no-cache chromium # buildkit` });
-    expect(chromiumRefresh([{ created_by: 'COPY . /app' }, run('|1 CHROMIUM_REFRESH=2026-12'), run('|1 CHROMIUM_REFRESH=2026-12')])).toBe('2026-12');
+    expect(
+      chromiumRefresh([
+        { created_by: 'COPY . /app' },
+        run('|1 CHROMIUM_REFRESH=2026-12'),
+        run('|1 CHROMIUM_REFRESH=2026-12'),
+      ]),
+    ).toBe('2026-12');
     expect(chromiumRefresh([run('|2 OTHER=x CHROMIUM_REFRESH=2027-01')])).toBe('2027-01');
     // full and exchange take no such argument; two months, or none, is no answer.
     expect(chromiumRefresh([{ created_by: 'RUN /bin/sh -c make' }])).toBeUndefined();
@@ -426,7 +568,9 @@ describe('reading an image from the registry by digest', () => {
       if (url.endsWith('/manifests/broken')) return respond({}, 500);
       return respond({}, 404);
     }) as typeof fetch;
-    expect(await readTag('ghcr.io/owner/app', sha, 'token', fetchTag)).toBe(`sha256:${createHash('sha256').update(manifest).digest('hex')}`);
+    expect(await readTag('ghcr.io/owner/app', sha, 'token', fetchTag)).toBe(
+      `sha256:${createHash('sha256').update(manifest).digest('hex')}`,
+    );
     expect(await readTag('ghcr.io/owner/app', 'missing', 'token', fetchTag)).toBeNull();
     await expect(readTag('ghcr.io/owner/app', 'broken', 'token', fetchTag)).rejects.toThrow('HTTP 500');
     const before = urls.length;
@@ -448,7 +592,12 @@ describe('reading an image from the registry by digest', () => {
   it('answers promoted=false without the network on a manual run, and never fails', () => {
     const result = spawnSync(process.execPath, ['.github/scripts/promotion.mjs'], {
       cwd: root,
-      env: { PATH: process.env.PATH ?? '', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha },
+      env: {
+        PATH: process.env.PATH ?? '',
+        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_SHA: sha,
+      },
       encoding: 'utf8',
     });
     expect(result.status).toBe(0);
@@ -477,19 +626,30 @@ describe('gathering the evidence', () => {
     } = {},
   ) {
     const { objects, image } = registry();
-    const layers = [{ mediaType: `application/vnd.oci.image.layer.v1.tar+${opts.compression ?? 'zstd'}`, digest: digest('5') }];
+    const layers = [
+      { mediaType: `application/vnd.oci.image.layer.v1.tar+${opts.compression ?? 'zstd'}`, digest: digest('5') },
+    ];
     const named = {
-      web: image({ 'io.rmh.public-config-hash': 'hash', 'io.rmh.static-asset-versions': '{}' }, { 'io.rmh.catalogs-commit': catalogs }, layers),
+      web: image(
+        { 'io.rmh.public-config-hash': 'hash', 'io.rmh.static-asset-versions': '{}' },
+        { 'io.rmh.catalogs-commit': catalogs },
+        layers,
+      ),
       full: image({}, { 'io.rmh.catalogs-commit': catalogs }, layers),
       exchange: image({ exchange: 'yes' }, {}, layers),
     };
     // An untested image someone with packages: write tagged as this tree's.
-    const tagged = image({ 'io.rmh.public-config-hash': 'hash', untested: 'yes' }, { 'io.rmh.catalogs-commit': catalogs });
+    const tagged = image(
+      { 'io.rmh.public-config-hash': 'hash', untested: 'yes' },
+      { 'io.rmh.catalogs-commit': catalogs },
+    );
     const status = (name: 'web' | 'full' | 'exchange') => candidateStatus(name, named[name]);
     const clock = { t: 0, sleeps: [] as number[] };
     const finished = () => clock.t >= (opts.finishAt ?? 0);
     const list = () => [
-      ...(opts.unvouched ? [] : [{ context: STATUS_CONTEXT, state: 'success', description: `tree ${tree}`, creator: bot }]),
+      ...(opts.unvouched
+        ? []
+        : [{ context: STATUS_CONTEXT, state: 'success', description: `tree ${tree}`, creator: bot }]),
       ...(finished() && !opts.failed && !opts.forkRun ? [status('web'), status('full'), status('exchange')] : []),
       ...(opts.forge ? [candidateStatus('web', tagged, { creator: { login: 'mallory' } })] : []),
     ];
@@ -497,9 +657,11 @@ describe('gathering the evidence', () => {
     const runsUrl = `https://api.github.com/repos/${repository}/actions/workflows/candidate-image.yml/runs?head_sha=${head}&event=pull_request&per_page=100`;
     const fake = (async (url: string) => {
       urls.push(url);
-      const json = (body: unknown, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+      const json = (body: unknown, status = 200) =>
+        new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
       if (url === `https://api.github.com/repos/${repository}/commits/${sha}/pulls`) return json(evidence().pulls);
-      if (url === `https://api.github.com/repos/${repository}/commits/${head}/statuses?per_page=100&page=1`) return json(list());
+      if (url === `https://api.github.com/repos/${repository}/commits/${head}/statuses?per_page=100&page=1`)
+        return json(list());
       if (url === runsUrl)
         return json({
           workflow_runs: opts.noRun
@@ -514,7 +676,8 @@ describe('gathering the evidence', () => {
                   },
                 ],
         });
-      if (url === `https://api.github.com/repos/${repository}/git/ref/heads/i18n/catalogs`) return json({ object: { sha: catalogs } });
+      if (url === `https://api.github.com/repos/${repository}/git/ref/heads/i18n/catalogs`)
+        return json({ object: { sha: catalogs } });
       if (url.includes('/token?')) return json({ token: 't' });
       if (url.includes(`/manifests/tree-`)) return json(objects.get(tagged)!);
       const d = /\/(?:manifests|blobs)\/(sha256:[0-9a-f]{64})$/.exec(url)?.[1];
@@ -552,7 +715,8 @@ describe('gathering the evidence', () => {
     expect(result).toMatchObject({ promoted: true, tree, digests: named, staticAssetVersions: '{}' });
     expect(Object.values(result.digests ?? {})).not.toContain(tagged);
     expect(urls.some((url) => url.includes('tree-'))).toBe(false);
-    for (const name of ['web', 'full', 'exchange'] as const) expect(urls.some((url) => url.endsWith(`/manifests/${named[name]}`))).toBe(true);
+    for (const name of ['web', 'full', 'exchange'] as const)
+      expect(urls.some((url) => url.endsWith(`/manifests/${named[name]}`))).toBe(true);
   });
 
   it('refuses when someone else posted a candidate status, before reading the registry', async () => {
@@ -747,7 +911,14 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   const testStep = (name: string) => test.steps!.find((s) => s.name === name || s.id === name)!;
 
   it('keeps the required check’s job id, and asks for writes only at job level', () => {
-    expect(Object.keys(candidate.jobs)).toEqual(['seed', 'build', 'build-local', 'test', 'candidate-image', 'tree-tags']);
+    expect(Object.keys(candidate.jobs)).toEqual([
+      'seed',
+      'build',
+      'build-local',
+      'test',
+      'candidate-image',
+      'tree-tags',
+    ]);
     expect(candidate.permissions).toEqual({ contents: 'read' });
     expect(candidate.jobs.seed!.permissions).toEqual({ contents: 'read' });
     // actions: read lets build and test read this run's jobs and artifacts (the waits that replaced `needs:`).
@@ -793,10 +964,14 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     // build starts with seed and waits for the artifact at most a minute (then encodes cold).
     expect(build.needs).toBeUndefined();
     const wait = buildStep('seed-wait');
-    expect(wait.run).toBe('node scripts/ci/await-run-artifact.mjs --job seed --artifact variants-seed --timeout 60 --poll 10');
+    expect(wait.run).toBe(
+      'node scripts/ci/await-run-artifact.mjs --job seed --artifact variants-seed --timeout 60 --poll 10',
+    );
     expect(wait.env).toEqual({ GH_TOKEN: '${{ github.token }}' });
     const restore = seed.steps!.find((s) => s.uses?.startsWith('actions/cache/restore@'))!;
-    const deployRestore = workflow('.github/workflows/deploy.yml').jobs.build!.steps!.find((s) => s.id === 'variants-seed')!;
+    const deployRestore = workflow('.github/workflows/deploy.yml').jobs.build!.steps!.find(
+      (s) => s.id === 'variants-seed',
+    )!;
     expect(restore.with).toEqual(deployRestore.with);
     const upload = seed.steps!.find((s) => s.id === 'upload')!;
     expect(upload.uses).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
@@ -812,7 +987,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const steps = build.steps!;
     expect(steps.indexOf(wait)).toBeLessThan(steps.indexOf(fetchSeed));
     expect(steps.indexOf(fetchSeed)).toBeLessThan(steps.indexOf(buildStep('Log in to GHCR')));
-    expect(buildStep('images').env?.VARIANTS_SEED).toBe("${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}");
+    expect(buildStep('images').env?.VARIANTS_SEED).toBe(
+      "${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}",
+    );
   });
 
   /** setup-buildx took 7-12 s after the checkout; the builder needs neither the repository nor the credentials. */
@@ -823,7 +1000,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(steps.indexOf(start)).toBe(0);
     expect(start.if).toBeUndefined();
     expect(start.run).toContain('install -d -m 700 "$DOCKER_CONFIG"');
-    expect(start.run).toMatch(/nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap/);
+    expect(start.run).toMatch(
+      /nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap/,
+    );
     expect(steps.filter((s) => s.uses?.startsWith('docker/setup-buildx-action@'))).toEqual([]);
     expect(start.run).toContain('echo "$!" > "$RUNNER_TEMP/buildx.pid"');
     // Collected before the seed's wait and the login, with a foreground create only once the background one has
@@ -855,17 +1034,36 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   it('checks out only what the build reads, and the tests’ files again before a fork’s tests', () => {
     const checkout = build.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!;
     const sparse = String(checkout.with?.['sparse-checkout']).trim().split('\n');
-    expect(sparse).toEqual(['/*', '!/docs/', '/docs/*/build/package.json', '!/data/balatro/', '!/data/balatro-mp/', '!/testing/', '!/deploy/', '!/*.md', '/README.md']);
+    expect(sparse).toEqual([
+      '/*',
+      '!/docs/',
+      '/docs/*/build/package.json',
+      '!/data/balatro/',
+      '!/data/balatro-mp/',
+      '!/testing/',
+      '!/deploy/',
+      '!/*.md',
+      '/README.md',
+    ]);
     const dockerignore = read('.dockerignore').split('\n');
-    for (const excluded of ['docs', 'data/balatro/', 'data/balatro-mp/', 'testing', 'deploy', '*.md', '!README.md']) expect(dockerignore).toContain(excluded);
+    for (const excluded of ['docs', 'data/balatro/', 'data/balatro-mp/', 'testing', 'deploy', '*.md', '!README.md'])
+      expect(dockerignore).toContain(excluded);
     // static-asset-versions.mjs reads the dockerignored public/music and public/sprites: they stay.
     expect(sparse.some((line) => line.startsWith('!/public'))).toBe(false);
     const widen = buildStep("Check out the test files for the fork's tests");
     expect(widen.if).toBe("steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'false'");
     expect(widen.run).toBe("git sparse-checkout set --no-cone '/*' '!/docs/' '/docs/*/build/package.json'");
-    expect(build.steps!.indexOf(widen) + 1).toBe(build.steps!.indexOf(build.steps!.find((s) => s.uses === './.github/actions/candidate-test')!));
+    expect(build.steps!.indexOf(widen) + 1).toBe(
+      build.steps!.indexOf(build.steps!.find((s) => s.uses === './.github/actions/candidate-test')!),
+    );
     const testCheckout = test.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!;
-    expect(String(testCheckout.with?.['sparse-checkout']).trim().split('\n')).toEqual(['/*', '!/docs/', '/docs/*/build/package.json', '!/public/', '!/data/balatro/']);
+    expect(String(testCheckout.with?.['sparse-checkout']).trim().split('\n')).toEqual([
+      '/*',
+      '!/docs/',
+      '/docs/*/build/package.json',
+      '!/public/',
+      '!/data/balatro/',
+    ]);
   });
 
   it('runs host scripts in build that import nothing outside node builtins and the repository', () => {
@@ -882,7 +1080,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const visit = (script: string) => {
       if (seen.has(script)) return;
       seen.add(script);
-      const specifiers = [...read(script).matchAll(/(?:^import\s[^'"]*|\bimport\(|\brequire\()\s*['"]([^'"]+)['"]/gm)].map((m) => m[1]!);
+      const specifiers = [
+        ...read(script).matchAll(/(?:^import\s[^'"]*|\bimport\(|\brequire\()\s*['"]([^'"]+)['"]/gm),
+      ].map((m) => m[1]!);
       expect(specifiers.length, script).toBeGreaterThan(0);
       for (const specifier of specifiers) {
         expect(specifier, `${script} imports ${specifier}`).toMatch(/^(node:|\.\.?\/)/);
@@ -895,7 +1095,10 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const shells = [...runs(build).matchAll(/\bbash (\S+\.sh)/g)].map((m) => m[1]!);
     expect(shells).toEqual(['scripts/i18n-pull.sh']);
     for (const script of shells) {
-      const commands = read(script).split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
+      const commands = read(script)
+        .split('\n')
+        .filter((line) => !/^\s*#/.test(line))
+        .join('\n');
       expect(commands, script).not.toMatch(DEPENDENCY_CODE);
     }
   });
@@ -922,7 +1125,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const bake = buildStep('images');
     const reuse = buildStep('reuse');
     const deployBuild = workflow('.github/workflows/deploy.yml').jobs.build!.steps!.find((s) => s.id === 'images')!;
-    for (const name of Object.keys(deployBuild.env!).filter((key) => /^(VITE_|BETTER_AUTH|COMPOSE|DATABASE_URL|IMAGE_COMPRESSION)/.test(key))) {
+    for (const name of Object.keys(deployBuild.env!).filter((key) =>
+      /^(VITE_|BETTER_AUTH|COMPOSE|DATABASE_URL|IMAGE_COMPRESSION)/.test(key),
+    )) {
       expect(bake.env?.[name], name).toBe(deployBuild.env![name]);
       // The reuse decision computes the config hash the bake would, from the same variables.
       expect(reuse.env?.[name], `reuse ${name}`).toBe(deployBuild.env![name]);
@@ -961,12 +1166,20 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const reuse = buildStep('reuse');
     expect(reuse.if).toBe("steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'");
     expect(reuse.run).toBe('node scripts/ci/reuse-base-images.mjs');
-    expect(reuse.env).toMatchObject({ GHCR_TOKEN: '${{ github.token }}', BASE_SHA: '${{ github.event.pull_request.base.sha }}' });
+    expect(reuse.env).toMatchObject({
+      GHCR_TOKEN: '${{ github.token }}',
+      BASE_SHA: '${{ github.event.pull_request.base.sha }}',
+    });
     expect(reuse.env?.DOCKER_CONFIG).toBeUndefined();
     const images = buildStep('images');
-    expect(images.env).toMatchObject({ REUSE: '${{ steps.reuse.outputs.reuse }}', REUSE_WEB: '${{ steps.reuse.outputs.web }}' });
+    expect(images.env).toMatchObject({
+      REUSE: '${{ steps.reuse.outputs.reuse }}',
+      REUSE_WEB: '${{ steps.reuse.outputs.web }}',
+    });
     expect(images.run).toContain('if [ "$PUSH" = true ] && [ "$REUSE" = true ]; then');
-    expect(images.run).toContain('docker buildx imagetools create --prefer-index=false -t "${image}:${CANDIDATE_TAG}" "${image}@${digest}"');
+    expect(images.run).toContain(
+      'docker buildx imagetools create --prefer-index=false -t "${image}:${CANDIDATE_TAG}" "${image}@${digest}"',
+    );
     // The reused digests are build's outputs like built ones: test tests them and the statuses name them.
     expect(images.run).toContain('echo "${name}=${digest}" >> "$GITHUB_OUTPUT"');
   });
@@ -974,11 +1187,16 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   it('copies exactly the checked base digests, and builds when the decision is not a yes', () => {
     const run = buildStep('images').run!;
     const bin = mkdtempSync(resolve(tmpdir(), 'fake-docker-'));
-    writeFileSync(resolve(bin, 'docker'), '#!/bin/sh\nprintf "%s|" "$@" >> "$(dirname "$0")/calls"; echo >> "$(dirname "$0")/calls"\n', { mode: 0o755 });
+    writeFileSync(
+      resolve(bin, 'docker'),
+      '#!/bin/sh\nprintf "%s|" "$@" >> "$(dirname "$0")/calls"; echo >> "$(dirname "$0")/calls"\n',
+      { mode: 0o755 },
+    );
     writeFileSync(resolve(bin, 'node'), '#!/bin/sh\necho "{}"\n', { mode: 0o755 });
     mkdirSync(resolve(bin, 'locales'));
     writeFileSync(resolve(bin, 'locales/.catalogs-commit'), catalogs);
-    const calls = () => (existsSync(resolve(bin, 'calls')) ? readFileSync(resolve(bin, 'calls'), 'utf8').trim().split('\n') : []);
+    const calls = () =>
+      existsSync(resolve(bin, 'calls')) ? readFileSync(resolve(bin, 'calls'), 'utf8').trim().split('\n') : [];
     const output = resolve(bin, 'output');
     const env = {
       PATH: `${bin}:/usr/bin:/bin`,
@@ -994,7 +1212,8 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       REUSE_FULL: digest('2'),
       REUSE_EXCHANGE: digest('3'),
     };
-    const exec = (overrides: Record<string, string>) => spawnSync('/bin/bash', ['-c', run], { env: { ...env, ...overrides }, encoding: 'utf8', cwd: bin }).status;
+    const exec = (overrides: Record<string, string>) =>
+      spawnSync('/bin/bash', ['-c', run], { env: { ...env, ...overrides }, encoding: 'utf8', cwd: bin }).status;
     expect(exec({ REUSE_FULL: 'sha256:x; rm -rf /' })).toBe(1);
     expect(calls()).toEqual([]);
     expect(exec({})).toBe(0);
@@ -1037,7 +1256,10 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(steps[deps]!.if).toBe(eager);
     // The pulls by digest need the login whichever way.
     expect(testStep('Log in to GHCR to pull').if).toBeUndefined();
-    expect(testStep("Fetch the build's digests").with).toEqual({ name: 'candidate-digests', path: '${{ runner.temp }}/candidate-digests' });
+    expect(testStep("Fetch the build's digests").with).toEqual({
+      name: 'candidate-digests',
+      path: '${{ runner.temp }}/candidate-digests',
+    });
     const run = steps.find((s) => s.uses === './.github/actions/candidate-test')!;
     expect(run.if).toBe("steps.digests.outputs.tested == 'true'");
     expect(run.with).toEqual({
@@ -1056,14 +1278,19 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     });
     // build hands the same values over as a file, after its credentials are gone.
     const write = buildStep('Write the candidate digests for the test job');
-    expect(build.steps!.indexOf(write)).toBeGreaterThan(build.steps!.indexOf(buildStep('Remove the registry credentials')));
+    expect(build.steps!.indexOf(write)).toBeGreaterThan(
+      build.steps!.indexOf(buildStep('Remove the registry credentials')),
+    );
     expect(write.env).toEqual({
       TREE: '${{ steps.classify.outputs.tree }}',
       WEB: '${{ steps.images.outputs.web }}',
       FULL: '${{ steps.images.outputs.full }}',
       EXCHANGE: '${{ steps.images.outputs.exchange }}',
     });
-    expect(buildStep('Hand the candidate digests to the test job').with).toMatchObject({ name: 'candidate-digests', overwrite: true });
+    expect(buildStep('Hand the candidate digests to the test job').with).toMatchObject({
+      name: 'candidate-digests',
+      overwrite: true,
+    });
   });
 
   it('waits for build as long as build may run, and keeps the digests long enough for a re-run of test alone', () => {
@@ -1073,10 +1300,14 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(flag('--job-timeout')).toBe(build['timeout-minutes']! * 60);
     expect(flag('--timeout')).toBeLessThanOrEqual(flag('--job-timeout'));
     // The job outlasts that wait plus its setup and the tests (about fifteen minutes).
-    expect(test['timeout-minutes']! * 60).toBeGreaterThanOrEqual(flag('--job-timeout') + JOB_TIMEOUT_GRACE_SECONDS + 15 * 60);
+    expect(test['timeout-minutes']! * 60).toBeGreaterThanOrEqual(
+      flag('--job-timeout') + JOB_TIMEOUT_GRACE_SECONDS + 15 * 60,
+    );
     // Polled gently: the repository's tokens share 1,000 API requests an hour.
     expect(flag('--poll')).toBeGreaterThanOrEqual(30);
-    expect(Number(buildStep('Hand the candidate digests to the test job').with?.['retention-days'])).toBeGreaterThanOrEqual(7);
+    expect(
+      Number(buildStep('Hand the candidate digests to the test job').with?.['retention-days']),
+    ).toBeGreaterThanOrEqual(7);
   });
 
   /** The test job's reading of the artifact, run with the wait's outputs and a digests file. */
@@ -1114,7 +1345,10 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     });
     expect(readDigests({}, { ...digestsFile, tree: 'e'.repeat(40) }).status).toBe(1);
     expect(readDigests({}, { ...digestsFile, full: 'latest' }).status).toBe(1);
-    expect(readDigests({ FOUND: 'false', FINISHED: 'true', CONCLUSION: 'success' })).toEqual({ status: 0, output: 'tested=false\n' });
+    expect(readDigests({ FOUND: 'false', FINISHED: 'true', CONCLUSION: 'success' })).toEqual({
+      status: 0,
+      output: 'tested=false\n',
+    });
     // The wait ran out: a failure, never a pass.
     expect(readDigests({ FOUND: 'false', FINISHED: 'false' }).status).toBe(1);
   });
@@ -1126,8 +1360,14 @@ describe('candidate-image.yml: build, test, then the required check', () => {
    */
   it('fails when build failed or its digests expired, so a re-run of the failed jobs re-runs test', () => {
     for (const conclusion of ['failure', 'cancelled', 'timed_out', 'unknown', ''])
-      expect(readDigests({ FOUND: 'false', FINISHED: 'true', CONCLUSION: conclusion }), conclusion).toEqual({ status: 1, output: '' });
-    expect(readDigests({ FOUND: 'false', FINISHED: 'true', CONCLUSION: 'success', EXPIRED: 'true' })).toEqual({ status: 1, output: '' });
+      expect(readDigests({ FOUND: 'false', FINISHED: 'true', CONCLUSION: conclusion }), conclusion).toEqual({
+        status: 1,
+        output: '',
+      });
+    expect(readDigests({ FOUND: 'false', FINISHED: 'true', CONCLUSION: 'success', EXPIRED: 'true' })).toEqual({
+      status: 1,
+      output: '',
+    });
     const wait = testStep('wait');
     expect(testStep('digests').env).toMatchObject({
       CONCLUSION: `\${{ steps.${wait.id}.outputs.conclusion }}`,
@@ -1136,7 +1376,9 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   });
 
   it('shares one test definition: the smoke, the exchange check and the integration suite against the digests', () => {
-    const action = YAML.parse(read('.github/actions/candidate-test/action.yml')) as { runs: { using: string; steps: Step[] } };
+    const action = YAML.parse(read('.github/actions/candidate-test/action.yml')) as {
+      runs: { using: string; steps: Step[] };
+    };
     expect(action.runs.using).toBe('composite');
     const steps = action.runs.steps;
     const at = (pred: (s: Step) => boolean) => steps.findIndex(pred);
@@ -1168,8 +1410,16 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(usesSteps(final).filter(Boolean)).toEqual([]);
     expect(runs(final)).not.toContain('${{');
     expect(runs(final)).not.toMatch(DEPENDENCY_CODE);
-    expect(Object.entries(candidate.jobs).filter(([, job]) => hasWrite(job.permissions, 'statuses')).map(([id]) => id)).toEqual(['candidate-image']);
-    expect(Object.entries(candidate.jobs).filter(([, job]) => hasWrite(job.permissions, 'packages')).map(([id]) => id)).toEqual(['build', 'tree-tags']);
+    expect(
+      Object.entries(candidate.jobs)
+        .filter(([, job]) => hasWrite(job.permissions, 'statuses'))
+        .map(([id]) => id),
+    ).toEqual(['candidate-image']);
+    expect(
+      Object.entries(candidate.jobs)
+        .filter(([, job]) => hasWrite(job.permissions, 'packages'))
+        .map(([id]) => id),
+    ).toEqual(['build', 'tree-tags']);
   });
 
   it('tags the tree only after the required check passed, in a job without a checkout or repository code', () => {
@@ -1194,12 +1444,24 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       FULL: '${{ needs.build.outputs.full }}',
       EXCHANGE: '${{ needs.build.outputs.exchange }}',
     });
-    expect(post.run).toContain('-f state=success -f context="ci/candidate-${name}" -f description="tree ${TREE} ${digest}"');
+    expect(post.run).toContain(
+      '-f state=success -f context="ci/candidate-${name}" -f description="tree ${TREE} ${digest}"',
+    );
     // The run attempt, which promotion uses to keep one attempt's set together.
-    expect(post.env?.TARGET_URL).toBe('${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}');
-    for (const pattern of ['[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]', '[[ "$TREE" =~ ^[0-9a-f]{40}$ ]]', '[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]'])
+    expect(post.env?.TARGET_URL).toBe(
+      '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}',
+    );
+    for (const pattern of [
+      '[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]',
+      '[[ "$TREE" =~ ^[0-9a-f]{40}$ ]]',
+      '[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]',
+    ])
       expect(post.run).toContain(pattern);
-    expect(Object.values(CANDIDATE_CONTEXTS)).toEqual(['ci/candidate-web', 'ci/candidate-full', 'ci/candidate-exchange']);
+    expect(Object.values(CANDIDATE_CONTEXTS)).toEqual([
+      'ci/candidate-web',
+      'ci/candidate-full',
+      'ci/candidate-exchange',
+    ]);
     // 'tree <40> sha256:<64>' fits a commit status description (140 characters).
     expect(`tree ${tree} ${digest('1')}`.length).toBeLessThanOrEqual(140);
   });
@@ -1207,10 +1469,23 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   it('checks every value before posting any status', () => {
     const post = final.steps!.find((s) => s.name === 'Post the tested digests on the head commit')!.run!;
     const bin = mkdtempSync(resolve(tmpdir(), 'fake-gh-'));
-    writeFileSync(resolve(bin, 'gh'), '#!/bin/sh\nprintf "%s|" "$@" >> "$(dirname "$0")/calls"; echo >> "$(dirname "$0")/calls"\n', { mode: 0o755 });
-    const calls = () => (existsSync(resolve(bin, 'calls')) ? readFileSync(resolve(bin, 'calls'), 'utf8').trim().split('\n') : []);
-    const env = { PATH: `${bin}:/usr/bin:/bin`, GITHUB_REPOSITORY: 'o/r', GITHUB_STEP_SUMMARY: '/dev/null', TARGET_URL: 'u', HEAD_SHA: head, TREE: tree };
-    const run = (digests: Record<string, string>) => spawnSync('/bin/bash', ['-c', post], { env: { ...env, ...digests }, encoding: 'utf8' }).status;
+    writeFileSync(
+      resolve(bin, 'gh'),
+      '#!/bin/sh\nprintf "%s|" "$@" >> "$(dirname "$0")/calls"; echo >> "$(dirname "$0")/calls"\n',
+      { mode: 0o755 },
+    );
+    const calls = () =>
+      existsSync(resolve(bin, 'calls')) ? readFileSync(resolve(bin, 'calls'), 'utf8').trim().split('\n') : [];
+    const env = {
+      PATH: `${bin}:/usr/bin:/bin`,
+      GITHUB_REPOSITORY: 'o/r',
+      GITHUB_STEP_SUMMARY: '/dev/null',
+      TARGET_URL: 'u',
+      HEAD_SHA: head,
+      TREE: tree,
+    };
+    const run = (digests: Record<string, string>) =>
+      spawnSync('/bin/bash', ['-c', post], { env: { ...env, ...digests }, encoding: 'utf8' }).status;
     expect(run({ WEB: digest('1'), FULL: 'sha256:x; rm -rf /', EXCHANGE: digest('3') })).toBe(1);
     expect(calls()).toEqual([]);
     expect(run({ WEB: digest('1'), FULL: digest('2'), EXCHANGE: digest('3') })).toBe(0);
@@ -1226,9 +1501,24 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   function verdict(env: Record<string, string>) {
     const run = final.steps!.find((s) => s.name === 'Require the build and its tests')!.run!;
     const built = { TREE: tree, WEB: digest('1'), FULL: digest('2'), EXCHANGE: digest('3') };
-    const tested = { TESTED: 'true', TESTED_TREE: tree, TESTED_WEB: digest('1'), TESTED_FULL: digest('2'), TESTED_EXCHANGE: digest('3') };
+    const tested = {
+      TESTED: 'true',
+      TESTED_TREE: tree,
+      TESTED_WEB: digest('1'),
+      TESTED_FULL: digest('2'),
+      TESTED_EXCHANGE: digest('3'),
+    };
     return spawnSync('/bin/bash', ['-c', run], {
-      env: { PATH: '/usr/bin:/bin', BUILD_RESULT: 'success', TEST_RESULT: 'success', CANDIDATE: 'true', PUSH: 'true', ...built, ...tested, ...env },
+      env: {
+        PATH: '/usr/bin:/bin',
+        BUILD_RESULT: 'success',
+        TEST_RESULT: 'success',
+        CANDIDATE: 'true',
+        PUSH: 'true',
+        ...built,
+        ...tested,
+        ...env,
+      },
       encoding: 'utf8',
     }).status;
   }
@@ -1296,7 +1586,10 @@ describe('no pull_request job that runs dependency code can write packages or st
     for (const id of writers) {
       const [file, job] = id.split(':') as [string, string];
       const steps = workflow(`.github/workflows/${file}`).jobs[job]!.steps ?? [];
-      expect(steps.filter((s) => s.uses?.startsWith('actions/cache')).map((s) => s.name ?? s.uses), id).toEqual([]);
+      expect(
+        steps.filter((s) => s.uses?.startsWith('actions/cache')).map((s) => s.name ?? s.uses),
+        id,
+      ).toEqual([]);
       // A local action could restore one inside; the only one a writer uses runs on a fork, whose token is read-only.
       for (const step of steps.filter((s) => s.uses?.startsWith('./')))
         expect(step.if, `${id} ${step.uses}`).toContain("steps.classify.outputs.push == 'false'");
@@ -1310,7 +1603,9 @@ describe('no pull_request job that runs dependency code can write packages or st
   it('runs no action in a pull_request job with a write token on a pull request Dependabot opened', () => {
     const guard = "github.event.pull_request.user.login != 'dependabot[bot]'";
     const writing = (permissions: Job['permissions']) =>
-      permissions === undefined || permissions === 'write-all' || (typeof permissions === 'object' && Object.values(permissions).includes('write'));
+      permissions === undefined ||
+      permissions === 'write-all' ||
+      (typeof permissions === 'object' && Object.values(permissions).includes('write'));
     const guarded: string[] = [];
     for (const file of files) {
       const wf = workflow(`.github/workflows/${file}`);
@@ -1328,7 +1623,9 @@ describe('no pull_request job that runs dependency code can write packages or st
   // A freshly published release (a hijacked action tag, a malicious npm or Go patch) is not proposed the day it
   // appears: the cooldown gives the ecosystem time to notice and pull it first.
   it('holds every Dependabot ecosystem back for a cooldown', () => {
-    const config = YAML.parse(read('.github/dependabot.yml')) as { updates: { 'package-ecosystem': string; cooldown?: { 'default-days'?: number } }[] };
+    const config = YAML.parse(read('.github/dependabot.yml')) as {
+      updates: { 'package-ecosystem': string; cooldown?: { 'default-days'?: number } }[];
+    };
     for (const update of config.updates)
       expect(update.cooldown?.['default-days'] ?? 0, update['package-ecosystem']).toBeGreaterThanOrEqual(7);
     expect(config.updates.map((u) => u['package-ecosystem'])).toContain('github-actions');
@@ -1362,12 +1659,21 @@ describe('main ships promoted images through the same gate', () => {
 
   it('decides in the changes job, with read-only permissions and main’s layer compression', () => {
     const changes = deploy.jobs.changes!;
-    expect(changes.permissions).toEqual({ actions: 'read', contents: 'read', packages: 'read', 'pull-requests': 'read', statuses: 'read' });
+    expect(changes.permissions).toEqual({
+      actions: 'read',
+      contents: 'read',
+      packages: 'read',
+      'pull-requests': 'read',
+      statuses: 'read',
+    });
     expect(promotionStep.run).toBe('node .github/scripts/promotion.mjs');
     expect(promotionStep.env?.IMAGE_COMPRESSION).toBe("${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}");
-    expect(promotionStep.env?.IMAGE_COMPRESSION).toBe(deploy.jobs.build!.steps!.find((s) => s.id === 'images')!.env?.IMAGE_COMPRESSION);
+    expect(promotionStep.env?.IMAGE_COMPRESSION).toBe(
+      deploy.jobs.build!.steps!.find((s) => s.id === 'images')!.env?.IMAGE_COMPRESSION,
+    );
     expect(changes.outputs?.promoted).toBe("${{ steps.promotion.outputs.promoted == 'true' }}");
-    for (const name of ['web', 'full', 'exchange']) expect(changes.outputs?.[`promoted_${name}`]).toBe(`\${{ steps.promotion.outputs.${name} }}`);
+    for (const name of ['web', 'full', 'exchange'])
+      expect(changes.outputs?.[`promoted_${name}`]).toBe(`\${{ steps.promotion.outputs.${name} }}`);
   });
 
   it('skips the pull request’s checks on main only when promoted, and leaves the full run to its own workflow', () => {
@@ -1393,7 +1699,9 @@ describe('main ships promoted images through the same gate', () => {
     // changes holds the webhook secrets in that step only, and runs no dependency code or cache.
     expect(usesSteps(deploy.jobs.changes!).filter((u) => u && !u.startsWith('actions/checkout@'))).toEqual([]);
     expect(runs(deploy.jobs.changes!)).not.toMatch(DEPENDENCY_CODE);
-    expect(steps.filter((s) => JSON.stringify(s).includes('secrets.')).map((s) => s.name)).toEqual(['Ask the VPS to prefetch the promoted images']);
+    expect(steps.filter((s) => JSON.stringify(s).includes('secrets.')).map((s) => s.name)).toEqual([
+      'Ask the VPS to prefetch the promoted images',
+    ]);
   });
 
   it('keeps the build job’s prefetch for the unpromoted path, before the smoke', () => {
@@ -1409,10 +1717,14 @@ describe('main ships promoted images through the same gate', () => {
 
   it('builds, syncs and gates only an unpromoted push; a promoted one skips the build entirely', () => {
     expect(deploy.jobs.build!.if).toContain("needs.changes.outputs.promoted != 'true'");
-    expect(deploy.jobs['deploy-gate']!.if).toBe("always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted != 'true'");
+    expect(deploy.jobs['deploy-gate']!.if).toBe(
+      "always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted != 'true'",
+    );
     expect(deploy.jobs.build!.steps!.some((s) => s.id === 'promote')).toBe(false);
     expect(runs(deploy.jobs.build!)).not.toContain('imagetools create');
-    const retags = deploy.jobs['release-promoted']!.steps!.filter((s) => /^\s*docker buildx imagetools create/m.test(s.run ?? ''));
+    const retags = deploy.jobs['release-promoted']!.steps!.filter((s) =>
+      /^\s*docker buildx imagetools create/m.test(s.run ?? ''),
+    );
     expect(retags.map((s) => s.id)).toEqual(['promote']);
     // The full asset sync runs for a promoted push only when the CDN lacks a namespace's completion marker.
     expect(deploy.jobs.assets!.if).toBe(
@@ -1422,9 +1734,14 @@ describe('main ships promoted images through the same gate', () => {
     const probe = deploy.jobs.changes!.steps!.find((s) => s.id === 'assets')!;
     expect(probe.if).toBe("steps.promotion.outputs.promoted == 'true'");
     expect(probe.run).toBe('node .github/scripts/asset-markers.mjs probe');
-    expect(probe.env).toEqual({ CDN_BASE: '${{ vars.PROD_VITE_CDN_BASE_URL }}', STATIC_ASSET_VERSIONS: '${{ steps.promotion.outputs.static_asset_versions }}' });
+    expect(probe.env).toEqual({
+      CDN_BASE: '${{ vars.PROD_VITE_CDN_BASE_URL }}',
+      STATIC_ASSET_VERSIONS: '${{ steps.promotion.outputs.static_asset_versions }}',
+    });
     expect(deploy.jobs.changes!.outputs?.assets_published).toBe("${{ steps.assets.outputs.published == 'true' }}");
-    expect(deploy.jobs.changes!.outputs?.static_asset_versions).toBe('${{ steps.promotion.outputs.static_asset_versions }}');
+    expect(deploy.jobs.changes!.outputs?.static_asset_versions).toBe(
+      '${{ steps.promotion.outputs.static_asset_versions }}',
+    );
     expect(deploy.jobs.changes!.outputs?.pull_request).toBe('${{ steps.promotion.outputs.pull_request }}');
   });
 
@@ -1433,7 +1750,9 @@ describe('main ships promoted images through the same gate', () => {
   it('counts a release as shipped when the host took it or may have, never when it refused it', () => {
     for (const name of ['deploy-gate', 'release-promoted']) {
       const job = deploy.jobs[name]!;
-      expect(job.outputs?.shipped, name).toBe("${{ steps.decide.outputs.state == 'ship' && (steps.trigger.outcome == 'success' || steps.trigger.outputs.delivery == 'unknown') }}");
+      expect(job.outputs?.shipped, name).toBe(
+        "${{ steps.decide.outputs.state == 'ship' && (steps.trigger.outcome == 'success' || steps.trigger.outputs.delivery == 'unknown') }}",
+      );
       const trigger = job.steps!.find((s) => s.run === 'node .github/scripts/release-webhook.mjs trigger')!;
       expect(trigger.id, name).toBe('trigger');
     }
@@ -1448,20 +1767,34 @@ describe('main ships promoted images through the same gate', () => {
       expect(job.needs).toEqual(['changes', 'go-test', 'assets']);
       expect(job.if).toBe("always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted == 'true'");
       expect(job.permissions).toEqual({ contents: 'read', packages: 'write', actions: 'read' });
-      expect(job.outputs?.shipped).toBe("${{ steps.decide.outputs.state == 'ship' && (steps.trigger.outcome == 'success' || steps.trigger.outputs.delivery == 'unknown') }}");
+      expect(job.outputs?.shipped).toBe(
+        "${{ steps.decide.outputs.state == 'ship' && (steps.trigger.outcome == 'success' || steps.trigger.outputs.delivery == 'unknown') }}",
+      );
       expect(job.outputs?.discord_msg_id).toBe('${{ steps.discord_out.outputs.id }}');
     });
 
     // It holds the deploy secrets and a packages: write token, so nothing in it may run a package or restore a cache.
     it('runs no dependency code, restores no cache and uses no local action', () => {
       expect(runs(job)).not.toMatch(DEPENDENCY_CODE);
-      expect(usesSteps(job).filter((u) => u.startsWith('actions/cache') || u.startsWith('./') || u.includes('setup-deps'))).toEqual([]);
-      expect(usesSteps(job).filter(Boolean).map((u) => u.split('@')[0])).toEqual(['actions/checkout', 'actions/upload-artifact']);
+      expect(
+        usesSteps(job).filter((u) => u.startsWith('actions/cache') || u.startsWith('./') || u.includes('setup-deps')),
+      ).toEqual([]);
+      expect(
+        usesSteps(job)
+          .filter(Boolean)
+          .map((u) => u.split('@')[0]),
+      ).toEqual(['actions/checkout', 'actions/upload-artifact']);
       const checkout = steps[0]!;
       expect(checkout.uses).toMatch(/^actions\/checkout@/);
-      expect(checkout.with).toMatchObject({ 'persist-credentials': false, filter: 'blob:none', 'sparse-checkout': '.github/scripts' });
+      expect(checkout.with).toMatchObject({
+        'persist-credentials': false,
+        filter: 'blob:none',
+        'sparse-checkout': '.github/scripts',
+      });
       for (const step of steps.filter((s) => s.run?.startsWith('node ')))
-        expect(step.run, step.name).toMatch(/^node \.github\/scripts\/(release-webhook|asset-markers)\.mjs (trigger|recheck)$/);
+        expect(step.run, step.name).toMatch(
+          /^node \.github\/scripts\/(release-webhook|asset-markers)\.mjs (trigger|recheck)$/,
+        );
     });
 
     it('checks the variables, posts to Discord, checks the assets, triggers, then retags, in that order', () => {
@@ -1477,12 +1810,18 @@ describe('main ships promoted images through the same gate', () => {
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(steps[at('Discord — release started')]!.run).toContain('discord-notify.sh post');
       expect(steps[at('Check the promoted assets on the CDN')]!.if).toBe("needs.assets.result == 'skipped'");
-      expect(steps[at('Check the promoted assets on the CDN')]!.run).toBe('node .github/scripts/asset-markers.mjs recheck');
-      expect(steps[at('Check the promoted assets on the CDN')]!.env?.STATIC_ASSET_VERSIONS).toBe('${{ needs.changes.outputs.static_asset_versions }}');
+      expect(steps[at('Check the promoted assets on the CDN')]!.run).toBe(
+        'node .github/scripts/asset-markers.mjs recheck',
+      );
+      expect(steps[at('Check the promoted assets on the CDN')]!.env?.STATIC_ASSET_VERSIONS).toBe(
+        '${{ needs.changes.outputs.static_asset_versions }}',
+      );
       // Nothing after the gate step runs when the gate failed: no step between it and the trigger says always(),
       // except the one that only exports the Discord message id and the one that reports the failed gate.
       const gateFailed = 'Gate failed — CI or the assets blocked the deploy';
-      for (const step of steps.slice(at('decide') + 1, at('trigger') + 1).filter((s) => s.if && s.id !== 'discord_out' && s.name !== gateFailed))
+      for (const step of steps
+        .slice(at('decide') + 1, at('trigger') + 1)
+        .filter((s) => s.if && s.id !== 'discord_out' && s.name !== gateFailed))
         expect(step.if, step.name).not.toMatch(/always\(\)|failure\(\)|cancelled\(\)/);
       expect(steps[at('Export Discord message id')]!.if).toBe('always()');
       // The decision step fails on a blocked push (the checklist's Images row follows it), and only then reports.
@@ -1501,7 +1840,9 @@ describe('main ships promoted images through the same gate', () => {
         DISCORD_MSG_ID: '${{ steps.discord_out.outputs.id }}',
       });
       // The same handoff the gate makes for a built release.
-      const gateTrigger = deploy.jobs['deploy-gate']!.steps!.find((s) => s.run === 'node .github/scripts/release-webhook.mjs trigger')!;
+      const gateTrigger = deploy.jobs['deploy-gate']!.steps!.find(
+        (s) => s.run === 'node .github/scripts/release-webhook.mjs trigger',
+      )!;
       expect(Object.keys(trigger.env!).sort()).toEqual(Object.keys(gateTrigger.env!).sort());
     });
 
@@ -1516,9 +1857,12 @@ describe('main ships promoted images through the same gate', () => {
         EXCHANGE: '${{ needs.changes.outputs.promoted_exchange }}',
       });
       expect(promote.run).toContain('[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]');
-      expect(promote.run).toContain('docker buildx imagetools create --prefer-index=false -t "$1:${GIT_SHA}" -t "$1:latest" "$1@$2" && return 0');
+      expect(promote.run).toContain(
+        'docker buildx imagetools create --prefer-index=false -t "$1:${GIT_SHA}" -t "$1:latest" "$1@$2" && return 0',
+      );
       expect(promote.run).toContain('for attempt in 1 2 3; do');
-      for (const image of ['WEB', 'FULL', 'EXCHANGE']) expect(promote.run).toContain(`retag "\${IMAGE_${image}}" "\${${image}}"`);
+      for (const image of ['WEB', 'FULL', 'EXCHANGE'])
+        expect(promote.run).toContain(`retag "\${IMAGE_${image}}" "\${${image}}"`);
       expect(promote.run).toContain('trap \'rm -rf "$DOCKER_CONFIG"\' EXIT');
       expect(promote.run).not.toContain('tree-');
       expect(steps[at('Retain candidate image digests')]!.if).toBe("steps.promote.outcome == 'success'");
@@ -1539,29 +1883,39 @@ describe('main ships promoted images through the same gate', () => {
     it('is waited on by release-completion and followed by the cache maintenance, as the gate is', () => {
       const completion = deploy.jobs['release-completion']!;
       expect(completion.needs).toEqual(['changes', 'deploy-gate', 'release-promoted']);
-      expect(completion.if).toContain("(needs.deploy-gate.outputs.shipped == 'true' || needs.release-promoted.outputs.shipped == 'true')");
+      expect(completion.if).toContain(
+        "(needs.deploy-gate.outputs.shipped == 'true' || needs.release-promoted.outputs.shipped == 'true')",
+      );
       expect(completion.if).toContain("vars.DEPLOY_WAIT_FOR_RELEASE != 'false'");
       expect(completion.if).toMatch(/^!cancelled\(\)/);
       // Once the release ran, the merged pull request's pre-merge prefetch goes, also when main rebuilt its images.
-      const drop = completion.steps!.find((s) => s.run === 'node .github/scripts/release-webhook.mjs drop-prefetch')! as Step & {
+      const drop = completion.steps!.find(
+        (s) => s.run === 'node .github/scripts/release-webhook.mjs drop-prefetch',
+      )! as Step & {
         'continue-on-error'?: boolean;
       };
       expect(completion.steps!.indexOf(drop)).toBe(completion.steps!.length - 1);
       // After the bake (the host refuses the drop while a deploy holds the lock), and on a run a newer push cancelled.
-      expect(drop.if).toBe("${{ always() && steps.wait.outcome != 'skipped' && needs.changes.outputs.pull_request != '' }}");
+      expect(drop.if).toBe(
+        "${{ always() && steps.wait.outcome != 'skipped' && needs.changes.outputs.pull_request != '' }}",
+      );
       expect(drop['continue-on-error']).toBe(true);
       expect(drop.env?.PR_NUMBER).toBe('${{ needs.changes.outputs.pull_request }}');
       expect(runs(completion)).not.toMatch(DEPENDENCY_CODE);
       const maintenance = deploy.jobs['cache-maintenance']!;
       expect(maintenance.needs).toEqual(['build', 'release-promoted']);
-      expect(maintenance.if).toContain("(needs.build.result == 'success' || needs.release-promoted.result == 'success')");
+      expect(maintenance.if).toContain(
+        "(needs.build.result == 'success' || needs.release-promoted.result == 'success')",
+      );
     });
   });
 });
 
 /** release-promoted's decision script, run with the needs' results. */
 function promotedGate(env: Record<string, string>) {
-  const run = workflow('.github/workflows/deploy.yml').jobs['release-promoted']!.steps!.find((s) => s.id === 'decide')!.run!;
+  const run = workflow('.github/workflows/deploy.yml').jobs['release-promoted']!.steps!.find(
+    (s) => s.id === 'decide',
+  )!.run!;
   const result = spawnSync('/bin/bash', ['-c', run], {
     env: {
       PATH: '/usr/bin:/bin',
@@ -1602,26 +1956,32 @@ describe('the Discord checklist on a promoted push', () => {
     conclusion,
     steps: steps.map(([step, c]) => ({ name: step, status: 'completed', conclusion: c })),
   });
-  it.skipIf(spawnSync('jq', ['--version']).error !== undefined)('shows the Images row red when release-promoted blocked the push', () => {
-    const blocked = checklist([
-      job('go-test / go-test', 'failure', [['build + test (bazel)', 'failure']]),
-      job('release-promoted', 'failure', [['Decide whether this push ships', 'failure']]),
-    ]);
-    expect(blocked.fields[0]!.value).toContain('❌ Images promoted (tested on the pull request)');
-    expect(blocked.state).toBe('failure');
-    const shipped = checklist([
-      job('go-test / go-test', 'success', [['build + test (bazel)', 'success']]),
-      job('release-promoted', 'success', [['Decide whether this push ships', 'success']]),
-    ]);
-    expect(shipped.fields[0]!.value).toContain('✅ Images promoted (tested on the pull request)');
-  });
+  it.skipIf(spawnSync('jq', ['--version']).error !== undefined)(
+    'shows the Images row red when release-promoted blocked the push',
+    () => {
+      const blocked = checklist([
+        job('go-test / go-test', 'failure', [['build + test (bazel)', 'failure']]),
+        job('release-promoted', 'failure', [['Decide whether this push ships', 'failure']]),
+      ]);
+      expect(blocked.fields[0]!.value).toContain('❌ Images promoted (tested on the pull request)');
+      expect(blocked.state).toBe('failure');
+      const shipped = checklist([
+        job('go-test / go-test', 'success', [['build + test (bazel)', 'success']]),
+        job('release-promoted', 'success', [['Decide whether this push ships', 'success']]),
+      ]);
+      expect(shipped.fields[0]!.value).toContain('✅ Images promoted (tested on the pull request)');
+    },
+  );
   // go-test is a reusable-workflow call (go-test.yml), so its check run is named "<caller> / <job>".
-  it.skipIf(spawnSync('jq', ['--version']).error !== undefined)('finds the Go tests under their reusable-workflow name', () => {
-    const skipped = checklist([job('go-test / go-test', 'success', [['build + test (bazel)', 'skipped']])]);
-    expect(skipped.fields[0]!.value).toContain('✅ Go tests (no changes)');
-    const failed = checklist([job('go-test / go-test', 'failure', [['build + test (bazel)', 'failure']])]);
-    expect(failed.fields[0]!.value).toContain('❌ Go tests');
-  });
+  it.skipIf(spawnSync('jq', ['--version']).error !== undefined)(
+    'finds the Go tests under their reusable-workflow name',
+    () => {
+      const skipped = checklist([job('go-test / go-test', 'success', [['build + test (bazel)', 'skipped']])]);
+      expect(skipped.fields[0]!.value).toContain('✅ Go tests (no changes)');
+      const failed = checklist([job('go-test / go-test', 'failure', [['build + test (bazel)', 'failure']])]);
+      expect(failed.fields[0]!.value).toContain('❌ Go tests');
+    },
+  );
 });
 
 describe('release-promoted’s gate', () => {
@@ -1694,13 +2054,19 @@ describe('go-test on a push that touches no Go', () => {
   });
 
   // Each is read by `bazelisk test //go-services/...`, or picks the Bazel that runs it.
-  it.each(['bazel/defs.bzl', 'BUILD.bazel', '.bazeliskrc', '.bazelversion', '.bazelrc', '.bazelignore', 'MODULE.bazel', 'scripts/preflight.sh'])(
-    'runs the tests when a push changes %s',
-    (file) => {
-      mkdirSync(resolve(repo, posix.dirname(file)), { recursive: true });
-      expect(answer(file, head())).toBe('go=true');
-    },
-  );
+  it.each([
+    'bazel/defs.bzl',
+    'BUILD.bazel',
+    '.bazeliskrc',
+    '.bazelversion',
+    '.bazelrc',
+    '.bazelignore',
+    'MODULE.bazel',
+    'scripts/preflight.sh',
+  ])('runs the tests when a push changes %s', (file) => {
+    mkdirSync(resolve(repo, posix.dirname(file)), { recursive: true });
+    expect(answer(file, head())).toBe('go=true');
+  });
 
   it.each([
     ['no before', ''],
@@ -1738,7 +2104,16 @@ describe('go-test on a push that touches no Go', () => {
     ])
       expect(goRelevant(path), path).toBe(true);
     // deploy.yml only calls go-test.yml: a push that edits its other jobs does not wait for Bazel.
-    for (const path of ['README.md', 'package.json', 'pnpm-lock.yaml', 'app/routes/index.tsx', 'docs/bazel.md', 'scripts/frontend-build.sh', 'lib/bazelish.ts', '.github/workflows/deploy.yml'])
+    for (const path of [
+      'README.md',
+      'package.json',
+      'pnpm-lock.yaml',
+      'app/routes/index.tsx',
+      'docs/bazel.md',
+      'scripts/frontend-build.sh',
+      'lib/bazelish.ts',
+      '.github/workflows/deploy.yml',
+    ])
       expect(goRelevant(path), path).toBe(false);
     expect(goAnswer(null)).toBe(true);
     expect(goAnswer([])).toBe(false);
@@ -1755,14 +2130,19 @@ describe('go-test on a push that touches no Go', () => {
   it('keeps every label the Go packages and their rules name inside what counts', () => {
     const files = (dir: string): string[] =>
       readdirSync(resolve(root, dir), { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? files(`${dir}/${e.name}`) : /^(BUILD(\.bazel)?|.*\.bzl)$/.test(e.name) ? [`${dir}/${e.name}`] : [],
+        e.isDirectory()
+          ? files(`${dir}/${e.name}`)
+          : /^(BUILD(\.bazel)?|.*\.bzl)$/.test(e.name)
+            ? [`${dir}/${e.name}`]
+            : [],
       );
     const sources = [...files('go-services'), ...files('bazel')];
     expect(sources).toContain('go-services/images/BUILD.bazel');
     for (const file of sources)
       for (const [, pkg] of read(file).matchAll(/"\/\/([^:"]*)[:"]/g)) {
         if (pkg === 'visibility') continue; // //visibility:public is Bazel's own, not a package
-        const inside = pkg === 'go-services' || pkg === 'bazel' || pkg!.startsWith('go-services/') || pkg!.startsWith('bazel/');
+        const inside =
+          pkg === 'go-services' || pkg === 'bazel' || pkg!.startsWith('go-services/') || pkg!.startsWith('bazel/');
         expect(inside && goRelevant(`${pkg}/BUILD.bazel`), `${file} names //${pkg}`).toBe(true);
       }
   });
@@ -1783,7 +2163,10 @@ describe('go-test on a push that touches no Go', () => {
     expect(caller.if).toBeUndefined();
     expect(caller.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', statuses: 'read' });
     expect(caller.secrets).toEqual({ BAZEL_REMOTE_CACHE: '${{ secrets.BAZEL_REMOTE_CACHE }}' });
-    expect(changed.env).toEqual({ BEFORE: '${{ inputs.base || github.event.before }}', GH_TOKEN: '${{ github.token }}' });
+    expect(changed.env).toEqual({
+      BEFORE: '${{ inputs.base || github.event.before }}',
+      GH_TOKEN: '${{ github.token }}',
+    });
   });
 
   // The second checkout is what Bazel reads, the same set go-changes.mjs counts (root files, go-services/, bazel/,
@@ -1793,16 +2176,26 @@ describe('go-test on a push that touches no Go', () => {
     const sparse = String(checkout.with?.['sparse-checkout']).trim().split('\n');
     expect(checkout.with?.['sparse-checkout-cone-mode']).toBe(false);
     expect(sparse).toEqual(['/*', '!/*/', '/go-services/', '/bazel/', '/tools/', 'BUILD', 'BUILD.bazel', '*.bzl']);
-    for (const path of ['go-services/cmd/status/main.go', 'bazel/defs.bzl', 'MODULE.bazel', '.bazelversion', 'tools/bazel', 'x/y/BUILD.bazel'])
+    for (const path of [
+      'go-services/cmd/status/main.go',
+      'bazel/defs.bzl',
+      'MODULE.bazel',
+      '.bazelversion',
+      'tools/bazel',
+      'x/y/BUILD.bazel',
+    ])
       expect(goRelevant(path), path).toBe(true);
     expect(steps.some((s) => s.run?.includes('./scripts/preflight.sh'))).toBe(false);
-    expect(steps.find((s) => s.name === 'bootstrap bazelisk')!.run).toBe('command -v bazelisk > /dev/null || npm install -g @bazel/bazelisk');
+    expect(steps.find((s) => s.name === 'bootstrap bazelisk')!.run).toBe(
+      'command -v bazelisk > /dev/null || npm install -g @bazel/bazelisk',
+    );
   });
 
   it('skips the checkout, the cache and Bazel only on go=false, and the job still succeeds either way', () => {
     const after = steps.slice(steps.indexOf(changed) + 1);
     expect(after.length).toBeGreaterThanOrEqual(5);
-    for (const step of after) expect(step.if, step.name ?? step.uses).toMatch(/^steps\.changed\.outputs\.go != 'false'/);
+    for (const step of after)
+      expect(step.if, step.name ?? step.uses).toMatch(/^steps\.changed\.outputs\.go != 'false'/);
     expect(changed.run).toContain('--filter=blob:none');
     expect(steps[0]!.with).toMatchObject({ filter: 'blob:none', 'sparse-checkout': '.github/scripts' });
   });
@@ -1825,8 +2218,11 @@ describe('ci-after-promotion.yml runs the whole suite after a promoted push', ()
     expect(changes.permissions).toMatchObject({ actions: 'read' });
     // The longest wait the variable can ask for, plus the rest of the job, fits in both jobs' timeouts.
     expect(MAX_WAIT_SECONDS).toBeGreaterThanOrEqual(DEFAULT_WAIT_SECONDS);
-    for (const job of [decide, changes]) expect(job['timeout-minutes']! * 60).toBeGreaterThanOrEqual(MAX_WAIT_SECONDS + 300);
-    expect(changes.steps!.find((s) => s.id === 'promotion')!.env?.PROMOTION_WAIT_SECONDS).toBe('${{ vars.DEPLOY_PROMOTION_WAIT_SECONDS }}');
+    for (const job of [decide, changes])
+      expect(job['timeout-minutes']! * 60).toBeGreaterThanOrEqual(MAX_WAIT_SECONDS + 300);
+    expect(changes.steps!.find((s) => s.id === 'promotion')!.env?.PROMOTION_WAIT_SECONDS).toBe(
+      '${{ vars.DEPLOY_PROMOTION_WAIT_SECONDS }}',
+    );
     for (const id of ['classify', 'promotion']) {
       const mine = decide.steps!.find((s) => s.id === id)!;
       const theirs = changes.steps!.find((s) => s.id === id)!;
@@ -1857,7 +2253,19 @@ function gate(env: Record<string, string>) {
   const steps = workflow('.github/workflows/deploy.yml').jobs['deploy-gate']!.steps!;
   const run = steps.find((s) => s.id === 'decide')!.run!;
   const result = spawnSync('/bin/bash', ['-c', run], {
-    env: { PATH: '/usr/bin:/bin', GITHUB_OUTPUT: '/dev/null', CHANGES: 'success', CANDIDATE: 'true', PROMOTED: 'false', CI_RESULT: 'success', INTEGRATION: 'success', GO: 'success', BUILD: 'success', ASSETS: 'success', ...env },
+    env: {
+      PATH: '/usr/bin:/bin',
+      GITHUB_OUTPUT: '/dev/null',
+      CHANGES: 'success',
+      CANDIDATE: 'true',
+      PROMOTED: 'false',
+      CI_RESULT: 'success',
+      INTEGRATION: 'success',
+      GO: 'success',
+      BUILD: 'success',
+      ASSETS: 'success',
+      ...env,
+    },
     encoding: 'utf8',
   });
   return /Gate state: (\w+)/.exec(result.stdout)?.[1];
@@ -1905,7 +2313,13 @@ esac
       { mode: 0o755 },
     );
     return spawnSync('bash', [resolve(root, 'scripts/ci/candidate-smoke.sh'), 'prepare'], {
-      env: { PATH: `${dir}:/usr/bin:/bin`, PG_CONTAINER_WAIT_SECONDS: '4', IMAGE_WEB: 'ghcr.io/o/app', IMAGE_FULL: 'ghcr.io/o/app-full', GIT_SHA: 'candidate-0123456789ab' },
+      env: {
+        PATH: `${dir}:/usr/bin:/bin`,
+        PG_CONTAINER_WAIT_SECONDS: '4',
+        IMAGE_WEB: 'ghcr.io/o/app',
+        IMAGE_FULL: 'ghcr.io/o/app-full',
+        GIT_SHA: 'candidate-0123456789ab',
+      },
       encoding: 'utf8',
     });
   }
@@ -1945,9 +2359,19 @@ describe('the candidate checks, side by side', () => {
       resolve(dir, 'smoke.sh'),
       `echo "smoke ports $SMOKE_PG_PORT $SMOKE_PORT"; sleep 0.3; echo "smoke done" >> "${dir}/order"; exit ${behaviour.smoke ?? 0}\n`,
     );
-    writeFileSync(resolve(dir, 'integration.sh'), `echo "integration ran"; echo "integration done" >> "${dir}/order"; exit ${behaviour.integration ?? 0}\n`);
-    const refusal = behaviour.exchange === 'starts' ? 'echo listening; exit 0' : "echo 'error: RMX_INTERNAL_SECRET is required' >&2; exit 1";
-    writeFileSync(resolve(dir, 'docker'), `#!/bin/bash\ncase "$1" in run) ${refusal} ;; image) echo 'exchange image: 1MB' ;; esac\n`, { mode: 0o755 });
+    writeFileSync(
+      resolve(dir, 'integration.sh'),
+      `echo "integration ran"; echo "integration done" >> "${dir}/order"; exit ${behaviour.integration ?? 0}\n`,
+    );
+    const refusal =
+      behaviour.exchange === 'starts'
+        ? 'echo listening; exit 0'
+        : "echo 'error: RMX_INTERNAL_SECRET is required' >&2; exit 1";
+    writeFileSync(
+      resolve(dir, 'docker'),
+      `#!/bin/bash\ncase "$1" in run) ${refusal} ;; image) echo 'exchange image: 1MB' ;; esac\n`,
+      { mode: 0o755 },
+    );
     const result = spawnSync('bash', [resolve(root, 'scripts/ci/candidate-tests.sh')], {
       env: {
         PATH: `${dir}:/usr/bin:/bin`,
@@ -1991,7 +2415,12 @@ describe('the candidate checks, side by side', () => {
     const dir = mkdtempSync(resolve(tmpdir(), 'rmh-candidate-pg-'));
     writeFileSync(resolve(dir, 'docker'), `#!/bin/bash\necho "$@" >> "${dir}/calls"; echo 0123abcd\n`, { mode: 0o755 });
     const result = spawnSync('bash', [resolve(root, 'scripts/ci/candidate-tests.sh'), 'prepare'], {
-      env: { PATH: `${dir}:/usr/bin:/bin`, IMAGE_WEB: 'ghcr.io/o/app', IMAGE_FULL: 'ghcr.io/o/app-full', GIT_SHA: 'candidate-0123456789ab' },
+      env: {
+        PATH: `${dir}:/usr/bin:/bin`,
+        IMAGE_WEB: 'ghcr.io/o/app',
+        IMAGE_FULL: 'ghcr.io/o/app-full',
+        GIT_SHA: 'candidate-0123456789ab',
+      },
       encoding: 'utf8',
     });
     expect(result.status).toBe(0);
@@ -2018,7 +2447,7 @@ describe('the candidate checks, side by side', () => {
 describe('the integration database migrated ahead with main’s image', () => {
   const script = resolve(root, 'scripts/ci/integration-against-image.sh');
   const sum = (text: string) => createHash('sha256').update(text).digest('hex');
-  const local = { 'a/migration.sql': 'create table a();\n', 'b/migration.sql': 'create table b();\n', 'migration_lock.toml': 'provider = "postgresql"\n' };
+  const local = { 'a/migration.sql': 'create table a();\n', 'b/migration.sql': 'create table b();\n' };
 
   function setup(image: Record<string, string>) {
     const dir = mkdtempSync(resolve(tmpdir(), 'rmh-integration-prepare-'));
@@ -2054,12 +2483,21 @@ describe('the integration database migrated ahead with main’s image', () => {
     );
     writeFileSync(resolve(dir, 'curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
     writeFileSync(resolve(dir, 'pnpm'), `#!/bin/bash\necho "suite ran $*" >> "${dir}/calls"\n`, { mode: 0o755 });
-    const baseEnv = { PATH: `${dir}:/usr/bin:/bin`, RUNNER_TEMP: dir, INTEGRATION_STATE_DIR: dir, MIGRATIONS_DIR: resolve(dir, 'migrations') };
+    const baseEnv = {
+      PATH: `${dir}:/usr/bin:/bin`,
+      RUNNER_TEMP: dir,
+      INTEGRATION_STATE_DIR: dir,
+      MIGRATIONS_DIR: resolve(dir, 'migrations'),
+    };
     const run = (args: string[], env: Record<string, string> = {}) => {
       const result = spawnSync('bash', [script, ...args], { env: { ...baseEnv, ...env }, encoding: 'utf8' });
-      const calls = existsSync(resolve(dir, 'calls')) ? readFileSync(resolve(dir, 'calls'), 'utf8').trim().split('\n') : [];
+      const calls = existsSync(resolve(dir, 'calls'))
+        ? readFileSync(resolve(dir, 'calls'), 'utf8').trim().split('\n')
+        : [];
       writeFileSync(resolve(dir, 'calls'), '');
-      const state = existsSync(resolve(dir, 'integration-pg.state')) ? readFileSync(resolve(dir, 'integration-pg.state'), 'utf8').trim() : null;
+      const state = existsSync(resolve(dir, 'integration-pg.state'))
+        ? readFileSync(resolve(dir, 'integration-pg.state'), 'utf8').trim()
+        : null;
       return { ...result, calls, state };
     };
     return { dir, run, baseEnv };
@@ -2067,10 +2505,11 @@ describe('the integration database migrated ahead with main’s image', () => {
   const main = 'ghcr.io/o/app:latest';
   const candidate = { WEB_REF: 'ghcr.io/o/app@sha256:c' };
   const startsPostgres = (calls: string[]) => calls.some((call) => call.startsWith('run -d --name integration-pg '));
-  const migratesWith = (calls: string[], ref: string) => calls.some((call) => call.startsWith('run --rm') && call.includes(`${ref} node_modules/prisma/build/index.js migrate deploy`));
+  const migratesWith = (calls: string[], ref: string) =>
+    calls.some((call) => call.startsWith('run --rm') && call.includes(`${ref} scripts/db/migrate.mjs`));
 
   it('migrates with main’s image when its migrations are a subset of the checkout’s, and the run reuses that database', () => {
-    const { run } = setup({ 'a/migration.sql': local['a/migration.sql'], 'migration_lock.toml': local['migration_lock.toml'] });
+    const { run } = setup({ 'a/migration.sql': local['a/migration.sql'] });
     const prepared = run(['prepare', main]);
     expect(prepared.status).toBe(0);
     expect(startsPostgres(prepared.calls)).toBe(true);
@@ -2086,7 +2525,9 @@ describe('the integration database migrated ahead with main’s image', () => {
     expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
     const suite = tested.calls.findIndex((call) => call.startsWith('suite ran'));
     expect(suite).toBeGreaterThan(0);
-    expect(tested.calls.indexOf('rm -f integration-web integration-pg integration-prepare-migrate')).toBeGreaterThan(suite);
+    expect(tested.calls.indexOf('rm -f integration-web integration-pg integration-prepare-migrate')).toBeGreaterThan(
+      suite,
+    );
     // Nothing is left for a later run.
     expect(tested.state).toBeNull();
   });
@@ -2123,7 +2564,10 @@ describe('the integration database migrated ahead with main’s image', () => {
   /** A bash killed while it waits on a foreground command leaves that command running, and its EXIT trap never runs. */
   it('stops a prepare still running together with the docker run it was waiting on', async () => {
     const { dir, run, baseEnv } = setup(local);
-    const prepare = spawn('bash', [script, 'prepare', main], { env: { ...baseEnv, FAKE_PG_HANG: '1' }, stdio: 'ignore' });
+    const prepare = spawn('bash', [script, 'prepare', main], {
+      env: { ...baseEnv, FAKE_PG_HANG: '1' },
+      stdio: 'ignore',
+    });
     const exited = new Promise<NodeJS.Signals | null>((done) => prepare.on('exit', (_code, signal) => done(signal)));
     const pause = () => new Promise((done) => setTimeout(done, 50));
     const hung = resolve(dir, 'hung-docker');
@@ -2131,7 +2575,8 @@ describe('the integration database migrated ahead with main’s image', () => {
     const docker = Number(readFileSync(hung, 'utf8'));
     expect(docker).toBeGreaterThan(0);
     // A zombie still answers kill(pid, 0): read its state instead.
-    const alive = (pid: number) => existsSync(`/proc/${pid}`) && !/^\d+ \(.*\) Z/.test(readFileSync(`/proc/${pid}/stat`, 'utf8'));
+    const alive = (pid: number) =>
+      existsSync(`/proc/${pid}`) && !/^\d+ \(.*\) Z/.test(readFileSync(`/proc/${pid}/stat`, 'utf8'));
     expect(alive(docker)).toBe(true);
 
     try {
@@ -2161,7 +2606,9 @@ describe('the integration database migrated ahead with main’s image', () => {
   });
 
   it('is started by the test job while build builds, with main’s web image', () => {
-    const ready = workflow('.github/workflows/candidate-image.yml').jobs.test!.steps!.find((s) => s.name === "Get the smoke test's database and main's images ready")!;
+    const ready = workflow('.github/workflows/candidate-image.yml').jobs.test!.steps!.find(
+      (s) => s.name === "Get the smoke test's database and main's images ready",
+    )!;
     expect(ready.run).toContain('nohup bash scripts/ci/integration-against-image.sh prepare "${IMAGE_WEB}:latest"');
   });
 });

@@ -11,7 +11,7 @@ helper. It lives at the **repo root** (not `app/lib/`) and is imported as `@/lib
 A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matching `*.server.{ts,tsx,js,jsx}` with
 `undefined` stubs **in the client bundle only**. SSR/server builds get the real module.
 
-- Anything touching Prisma, `node:*`, `pg`, `ioredis`, S3, web-push, secrets, or heavy Node deps **must** be named
+- Anything touching the database, `node:*`, `pg`, `ioredis`, S3, web-push, secrets, or heavy Node deps **must** be named
   `*.server.ts`.
 - The import specifier must literally contain `.server` for stripping to work — no `index.server` barrel re-exports.
 - Client-safe pure logic, types, and zod schemas go in a plain file. The standard split is a pair: `coins.server.ts`
@@ -23,7 +23,7 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
 
 | Module                                     | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prisma.server.ts`                         | `prisma` singleton (`@prisma/adapter-pg`, pool via `DATABASE_POOL_SIZE`, default 10)                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `db.server.ts`                             | `db` singleton (Drizzle on a `pg` pool, `DATABASE_POOL_SIZE`, default 10)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `auth.ts`                                  | Better Auth server config: Discord/GitHub + email/password, the env-gated providers in `auth/provider-config.server.ts` and the Steam OpenID plugin `auth/steam.server.ts`, the account-consolidation plugin `auth/consolidation.server.ts` (recent-sign-in rule for changing sign-in methods, empty-account merge; design `docs/superpowers/specs/2026-11-16-account-consolidation-design.md`) (Google is disabled, accounts kept), passkey + Stripe + customSession plugins, custom user fields `username/handle/isAdmin/isVerified`, auto-handle on signup |
 | `auth-client.ts`                           | `authClient` for the browser. Not in the entry (`check-entry-composition` fails on it): import it from a page that signs in or manages an account, or with `await import()` at the action. The shell's session is `session/live-session.ts`                                                                                                                                                                                                                                                                                                                   |
 | `entitlements.ts`                          | `getUserTier(userId)`, tier ranks, `hasApiAccess/...` — resolves Stripe subscription + gift membership                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -56,7 +56,7 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   `staking/`, `gifting/`, `shop/`, `store/`, `storefront/`, `listings/` (the one `Listing` model behind the cosmetics
   market, the card market and storefront products; only it touches those tables), `wheel/`, `wrapped/`, `ranked/` (elo).
 - **Media:** `storage/`, `media/` (upload/attach/quota/sweep/policy), `image-optimize.ts`, `video-optimize.server.ts`,
-  `og/post-image.server.tsx` (satori/resvg OG cards), `library/`, `albums*.ts`.
+  `og/post-image.server.tsx` (OG cards, drawn by Takumi through `og/card.server.ts`), `library/`, `albums*.ts`.
 - **RMHLadder:** `rmhladder/` — job-discovery pipeline (`adapters/` for Ashby/Greenhouse/Lever/SmartRecruiters/generic,
   `classifiers/`, `pipeline/`, `scoring.ts`, `verification.ts`, `seed/`, `server/`). Driven by `server/ladder-worker` on
   a cron; **heavily unit-tested** — keep colocated `.test.ts` files passing.
@@ -151,20 +151,26 @@ Session `tier` is injected by the `customSession` plugin from `entitlements.ts`.
 `reflect-metadata` — it is installed at startup by the Nitro plugin `server/nitro/reflect-metadata.ts`; don't remove
 that plugin.
 
-## Database (Prisma)
+## Database (Drizzle)
 
-- `prisma/schema/`: 323 models, ~8900 lines. IDs are `String @id @default(cuid())`; models `@@map` to snake_case tables;
-  71 enums. Model families: auth/user, social feed (RMHark*), per-game player/match tables, economy (CoinTransaction,
-  inventory, quests), media/library, Stripe subscriptions, moderation, Ladder*, Doctrine\*, rideshare/homes, messaging.
+- `lib/db/schema/` is the source of truth, a file per domain, with every relation in `relations.ts`. IDs are
+  `text` with a `cuid()` default; the property is the camelCase field and the table name is snake_case.
+- `db.model.findMany({ where, select, include, … })` in `lib/db/query/` compiles each argument _shape_ once to one SQL
+  statement with Drizzle and reuses it, so select the columns you need and pass values, never build shapes from user
+  input. A statement that keeps coming back is prepared on its connection, except behind PgBouncer (`DATABASE_PREPARE=1`
+  or `0` overrides). `db.$drizzle` is Drizzle itself, for a query the model calls cannot express (window functions,
+  CTEs, `selectDistinctOn`); raw SQL is ``db.$queryRaw`…` ``, whose `${}` are always parameters.
+- Types come from the namespace `Db` of `@/lib/db` (`Db.Tx`, `Db.Where<'user'>`, `Db.Payload<'user', typeof args>`),
+  rows and enums by name from the same module. It is client-safe as `import type`.
 - **New-table PK policy (rewrite R0-T7):** existing tables keep their `cuid()` PKs (the keyset
   `(createdAt desc, id desc)` indexes make them scannable). For any NEW append-only / high-volume table, prefer a
   time-sortable key — UUIDv7/ULID or `BigInt` identity — for insert locality, so a second `(fk, createdAt)` index isn't
   needed just to scan it.
-- Workflow: `pnpm db:push` for local dev; real migrations via `pnpm db:migrate` (dev) / `pnpm db:migrate:prod` (deploy
-  runs this). `postinstall` and `pnpm db:generate` generate the client without the
-  `User` relations listed in `prisma/client-omitted-relations.txt` (nothing queried them; they made the client ~3x
-  bigger). Naming one in a query is a type error: delete its line and run `pnpm db:generate`. The database and
-  `prisma/schema` keep every relation.
+- Workflow: edit the schema, `pnpm db:migration <name>` writes `drizzle/<time>_<name>/migration.sql` from the difference,
+  read and correct it, `pnpm db:migrate` applies it. `scripts/db/migrate.mjs` runs a file with a `$$` body as one
+  transaction and any other statement by statement (so `CREATE INDEX CONCURRENTLY` works). `pnpm db:verify` builds one
+  database from the migrations and one from the schema and compares them; CI runs it. `pnpm db:studio` opens Drizzle
+  Studio.
 
 ## i18n pipeline
 
@@ -295,14 +301,14 @@ that plugin.
 
 `pnpm check:consistency` (repo `CLAUDE.md` → "The commit gate") runs before every commit. On top of what it checks:
 
-- [ ] **`.server` discipline:** anything touching Prisma, `node:*`, secrets or heavy Node deps is named `*.server.ts`,
+- [ ] **`.server` discipline:** anything touching the database, `node:*`, secrets or heavy Node deps is named `*.server.ts`,
       the specifier literally contains `.server`, and no client component imports it (it fails at _runtime_ with
       `undefined` exports, not at build time).
 - [ ] **One way to do each thing:** coins only through `awardCoins()`, user shapes through
       `userDisplaySelect`/`resolveUser`, user-supplied URLs through `safeFetch`, SSE through `createBus`, audio through
       `getAudioContext()`. A second path is the drift this directory exists to prevent.
-- [ ] **Schema changes carry a migration** (`pnpm db:migrate`) — `db:push` is dev-only, and deploys run
-      `prisma migrate deploy`. New high-volume tables take a time-sortable key (rewrite R0-T7).
+- [ ] **Schema changes carry a migration** (`pnpm db:migration <name>`); deploys run
+      `scripts/db/migrate.mjs`. New high-volume tables take a time-sortable key (rewrite R0-T7).
 - [ ] **i18n edits keep the registry honest:** a new `locales/en/<ns>.json` needs its `NAMESPACES` entry in
       `lib/i18n/config.ts` in the same commit, or nothing ever loads it.
 - [ ] **Colocated tests still pass** — `lib/rmhladder/` in particular is heavily unit-tested, and its suite is the

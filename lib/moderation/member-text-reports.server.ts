@@ -11,7 +11,7 @@
  * - `memberTextPreviews` / `memberTextTargets`: what a moderator reads in the queue, and what the reporter sees of
  *   their own report in Your reports.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBlockedAuthorIds, getHiddenAuthorIds } from '@/lib/moderation.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { isGuestbookMode } from '@/lib/guestbook/schema';
@@ -24,10 +24,10 @@ export type MemberTextReportType = (typeof MEMBER_TEXT_REPORT_TYPES)[number];
 /** The author of text a member may report, or `null` (missing, hidden by the owner, deleted). */
 export async function memberTextAuthor(type: MemberTextReportType, id: string): Promise<string | null> {
   if (type === 'guestbook-entry') {
-    const row = await prisma.guestbookEntry.findUnique({ where: { id }, select: { authorId: true, hiddenAt: true } });
+    const row = await db.guestbookEntry.findUnique({ where: { id }, select: { authorId: true, hiddenAt: true } });
     return row && !row.hiddenAt ? row.authorId : null;
   }
-  const row = await prisma.blogComment.findUnique({ where: { id }, select: { userId: true, deletedAt: true } });
+  const row = await db.blogComment.findUnique({ where: { id }, select: { userId: true, deletedAt: true } });
   return row && !row.deletedAt ? row.userId : null;
 }
 
@@ -40,27 +40,27 @@ export async function memberTextReadableBy(
 ): Promise<boolean> {
   const hidden = await getHiddenAuthorIds(reporterId);
   if (type === 'guestbook-entry') {
-    const entry = await prisma.guestbookEntry.findUnique({
+    const entry = await db.guestbookEntry.findUnique({
       where: { id },
       select: { ownerId: true, authorId: true, hiddenAt: true },
     });
     if (!entry || entry.hiddenAt || hidden.includes(entry.authorId)) return false;
     // The owner reads their own guestbook whatever its mode; a visitor needs it open and no block either way.
     if (entry.ownerId === reporterId) return true;
-    const profile = await prisma.userProfile.findUnique({
+    const profile = await db.userProfile.findUnique({
       where: { userId: entry.ownerId },
       select: { guestbookMode: true },
     });
     if (!isGuestbookMode(profile?.guestbookMode) || profile.guestbookMode === 'off') return false;
     return !(await getBlockedAuthorIds(reporterId)).includes(entry.ownerId);
   }
-  const comment = await prisma.blogComment.findUnique({
+  const comment = await db.blogComment.findUnique({
     where: { id },
     select: { postId: true, userId: true, deletedAt: true, user: { select: { bannedUntil: true } } },
   });
   if (!comment || comment.deletedAt || hidden.includes(comment.userId)) return false;
   if (comment.user.bannedUntil && comment.user.bannedUntil > now) return false;
-  const post = await prisma.blogPost.findFirst({
+  const post = await db.blogPost.findFirst({
     where: { id: comment.postId, announcement: true, ...publishedLogWhere(now) },
     select: { id: true },
   });
@@ -74,10 +74,10 @@ export async function takeDownMemberText(
   now: Date = new Date(),
 ): Promise<boolean> {
   if (type === 'guestbook-entry') {
-    const done = await prisma.guestbookEntry.deleteMany({ where: { id } });
+    const done = await db.guestbookEntry.deleteMany({ where: { id } });
     return done.count === 1;
   }
-  const done = await prisma.blogComment.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: now } });
+  const done = await db.blogComment.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: now } });
   return done.count === 1;
 }
 
@@ -89,7 +89,7 @@ export async function memberTextPreviews(
   const out = new Map<string, string>();
   if (!ids.length) return out;
   if (type === 'guestbook-entry') {
-    const rows = await prisma.guestbookEntry.findMany({
+    const rows = await db.guestbookEntry.findMany({
       where: { id: { in: [...ids] } },
       select: {
         id: true,
@@ -105,7 +105,7 @@ export async function memberTextPreviews(
     }
     return out;
   }
-  const rows = await prisma.blogComment.findMany({
+  const rows = await db.blogComment.findMany({
     where: { id: { in: [...ids] } },
     select: {
       id: true,
@@ -145,13 +145,13 @@ export async function memberTextTargets(
   const hidden = [...hiddenAuthorIds];
   const [entries, comments] = await Promise.all([
     entryIds.length
-      ? prisma.guestbookEntry.findMany({
+      ? db.guestbookEntry.findMany({
           where: { id: { in: [...entryIds] }, hiddenAt: null, authorId: { notIn: hidden }, ownerId: { notIn: hidden } },
           select: { id: true, body: true, ownerId: true },
         })
       : [],
     commentIds.length
-      ? prisma.blogComment.findMany({
+      ? db.blogComment.findMany({
           where: {
             id: { in: [...commentIds] },
             deletedAt: null,

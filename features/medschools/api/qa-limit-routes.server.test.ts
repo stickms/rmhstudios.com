@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   decide: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: mocks.rateLimit }));
 vi.mock('./qa-limit.server', () => ({
   getLimitRequestState: mocks.state,
@@ -98,7 +98,9 @@ describe('admin/medschools/qa-limit-requests', () => {
     mocks.session.mockResolvedValue({ user: { id: 'a1', isAdmin: true } });
     expect(await (await call(adminRoute, 'GET')).json()).toEqual({ pending: [], active: [], recent: [] });
     expect((await call(adminRoute, 'POST', { id: 'r1', action: 'delete' })).status).toBe(400);
-    expect((await call(adminRoute, 'POST', { id: 'r1', action: 'decline', adminNote: 'x'.repeat(501) })).status).toBe(400);
+    expect((await call(adminRoute, 'POST', { id: 'r1', action: 'decline', adminNote: 'x'.repeat(501) })).status).toBe(
+      400,
+    );
     const res = await call(adminRoute, 'POST', { id: 'r1', action: 'decline', adminNote: 'later' });
     expect(res.status).toBe(200);
     expect(mocks.decide).toHaveBeenCalledWith('a1', { id: 'r1', action: 'decline', adminNote: 'later' });

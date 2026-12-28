@@ -6,7 +6,7 @@ import figuresCss from '@/components/deeplink/styles/figures.css?url';
 import methodsCss from '@/components/deeplink/styles/methods.css?url';
 import refsCss from '@/components/deeplink/styles/refs.css?url';
 import { PAGE_HEADS, deeplinkTitle } from '@/lib/deeplink/site';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/deeplink/methods';
 
@@ -17,7 +17,6 @@ export const Route = createFileRoute('/deeplink/methods')({
       title: deeplinkTitle(PAGE_HEADS.methods.title),
       description: PAGE_HEADS.methods.description,
       path: PATH,
-      image: ogCardPath('section', 'deeplink'),
     }),
     links: [
       buildCanonical(PATH),

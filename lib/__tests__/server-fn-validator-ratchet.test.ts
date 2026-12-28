@@ -3,7 +3,7 @@
  *
  * A server function is its own HTTP endpoint, and a GET one takes its input as JSON the caller wrote. A validator such
  * as `.validator((id: string) => id)` checks nothing at run time (the type is erased), so an object like `{ "not": "" }`
- * reached a Prisma `where` as a filter: the list page disclosed the members of private lists that way, and the
+ * reached a database `where` as a filter: the list page disclosed the members of private lists that way, and the
  * community invite page answered "valid" without a real code. Validate the input instead, with
  * `stringParam` / `stringParams` from `@/lib/route/server-fn-input` or a parser of your own.
  *

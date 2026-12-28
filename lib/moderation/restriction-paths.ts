@@ -140,7 +140,7 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
   { path: 'lib/rmhbox/api/rmhbox.packs.server.ts', feature: 'comment' },
 ];
 
-/** The Prisma client accessors of rows that hold text one member wrote for others to read. */
+/** The database client accessors of rows that hold text one member wrote for others to read. */
 export const MEMBER_TEXT_MODELS: readonly string[] = [
   'achievementTip',
   'availabilityPoll',

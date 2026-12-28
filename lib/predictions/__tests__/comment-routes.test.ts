@@ -3,7 +3,7 @@
  * mutes shape it), pages with `nextCursor`, and reads a garbled cursor as the first page; `DELETE
  * /api/predictions/comments/$id` is 401 signed out, 404 for someone else's comment (the same as an unknown id), and
  * deletes the author's own. The handlers run through `implement()` with the real session, rate-limit and zod steps;
- * Prisma is a schema-checked fake.
+ * the database is a schema-checked fake.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { assertJsonSafe } from '@/lib/db/query-shape';
@@ -22,7 +22,7 @@ vi.mock('@/lib/moderation.server', () => ({
   getHiddenAuthorIds: vi.fn(async () => []),
   getBlockedAuthorIds: vi.fn(async () => []),
 }));
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const all = () => h.rows as Row[];
   type Where = { predictionId: string; OR?: Array<{ createdAt: Date | { lt: Date }; id?: { lt: string } }> };
@@ -70,7 +70,7 @@ vi.mock('@/lib/prisma.server', async () => {
     adminAuditLog: { create: vi.fn(async (a: { data: unknown }) => a.data) },
     $transaction: async (fn: (tx: unknown) => unknown) => fn(client),
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 import { route as listRoute } from '@/lib/predictions/api/predictions.$id.comments.server';

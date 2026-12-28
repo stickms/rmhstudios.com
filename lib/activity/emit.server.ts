@@ -52,8 +52,7 @@
  * two seconds of activity per deploy and losing none.
  */
 
-import type { $Enums } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   ACTIVITY_KIND_MAX,
   ACTIVITY_ENTITY_ID_MAX,
@@ -63,14 +62,16 @@ import {
   type ActivityVerb,
 } from './types';
 
+import type { ActivityVerb as StoredVerb } from '@/lib/db/schema/tables';
+
 /**
- * Compile-time proof that the client-safe union in `types.ts` and the generated
- * Prisma enum are the same set. If a verb is added to the schema and not here
+ * Compile-time proof that the client-safe union in `types.ts` and the
+ * database's enum are the same set. If a verb is added to the schema and not here
  * (or vice versa) this line stops compiling — which is the whole reason the
- * union may be re-declared without a Prisma import.
+ * union may be re-declared without importing the schema.
  */
-type _VerbsAgree = ActivityVerb extends $Enums.ActivityVerb
-  ? $Enums.ActivityVerb extends ActivityVerb
+type _VerbsAgree = ActivityVerb extends StoredVerb
+  ? StoredVerb extends ActivityVerb
     ? true
     : never
   : never;
@@ -247,7 +248,7 @@ export async function flushActivity(): Promise<number> {
     dropped = 0;
   }
 
-  const write = prisma.activity
+  const write = db.activity
     .createMany({
       data: batch.map((row) => ({
         userId: row.userId,

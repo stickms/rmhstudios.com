@@ -45,7 +45,7 @@ describe('documented compose sum', () => {
     expect(compose).not.toContain('GO_DB_POOL_SIZE=');
   });
 
-  it('sizes the medschools-worker metering pool (lib/prisma.server, pulled in by the AI provider) at 1 and counts it', () => {
+  it('sizes the medschools-worker metering pool (lib/db.server, pulled in by the AI provider) at 1 and counts it', () => {
     const compose = readFileSync(join(__dirname, '../../docker-compose.yml'), 'utf8');
     const block = /\n {2}medschools-worker:\n[\s\S]*?\n {4}command:/.exec(compose)?.[0] ?? '';
     expect(block).toContain('- DATABASE_POOL_SIZE=1');

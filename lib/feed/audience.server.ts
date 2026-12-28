@@ -6,11 +6,11 @@
  * (Creator Studio, §3) and the viewer holds an active membership of the author.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBlockedAuthorIds, getHiddenAuthorIds } from '@/lib/moderation.server';
 
 /**
- * A Prisma `where` fragment restricting rMHark queries to what `viewerId` may
+ * A database `where` fragment restricting rMHark queries to what `viewerId` may
  * see. `supportedCreatorIds` is the set of authors the viewer currently
  * supports (active CreatorMembership) — pass it to reveal SUPPORTERS-only posts
  * from those authors. When omitted, supporters-only posts are simply hidden
@@ -93,7 +93,7 @@ export function communityVisibleWhere(viewerId: string | null) {
 /** Whether `viewerId` may see posts of this community (membership of a private one). */
 async function communityReadable(communityId: string | null, viewerId: string | null): Promise<boolean> {
   if (!communityId) return true;
-  const c = await prisma.community.findUnique({
+  const c = await db.community.findUnique({
     where: { id: communityId },
     select: {
       isPrivate: true,
@@ -107,7 +107,7 @@ async function communityReadable(communityId: string | null, viewerId: string | 
 /** Active-creator ids the viewer currently supports (for `audienceWhere`). */
 export async function supportedCreatorIds(viewerId: string | null): Promise<string[]> {
   if (!viewerId) return [];
-  const rows = await prisma.creatorMembership.findMany({
+  const rows = await db.creatorMembership.findMany({
     where: { supporterId: viewerId, expiresAt: { gt: new Date() } },
     select: { creatorId: true },
   });
@@ -117,7 +117,7 @@ export async function supportedCreatorIds(viewerId: string | null): Promise<stri
 /** Owner ids whose close-friends circle the viewer is in (for `audienceWhere`). */
 export async function circleOwnerIds(viewerId: string | null): Promise<string[]> {
   if (!viewerId) return [];
-  const rows = await prisma.closeFriend.findMany({
+  const rows = await db.closeFriend.findMany({
     where: { memberId: viewerId },
     select: { ownerId: true },
   });
@@ -186,7 +186,7 @@ export async function canViewPost(
   if (post.userId === viewerId) return true;
   if (post.audience === 'PRIVATE') return false;
   if (post.audience === 'CIRCLE') {
-    const member = await prisma.closeFriend.findUnique({
+    const member = await db.closeFriend.findUnique({
       where: { ownerId_memberId: { ownerId: post.userId, memberId: viewerId } },
       select: { ownerId: true },
     });
@@ -194,14 +194,14 @@ export async function canViewPost(
   }
   if (post.audience === 'SUPPORTERS') {
     // Active membership of the author (any tier).
-    const membership = await prisma.creatorMembership.findUnique({
+    const membership = await db.creatorMembership.findUnique({
       where: { creatorId_supporterId: { creatorId: post.userId, supporterId: viewerId } },
       select: { expiresAt: true },
     });
     return !!membership && membership.expiresAt > new Date();
   }
   // FOLLOWERS — viewer must follow the author.
-  const follow = await prisma.follow.findUnique({
+  const follow = await db.follow.findUnique({
     where: { followerId_followingId: { followerId: viewerId, followingId: post.userId } },
     select: { id: true },
   });
@@ -239,7 +239,7 @@ export async function canReadThread(post: ThreadPost | null, viewerId: string | 
 
 /** `canReadThread` for a post id (one extra primary-key read). */
 export async function canReadPostThread(postId: string, viewerId: string | null): Promise<boolean> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id: postId },
     select: { userId: true, audience: true, deletedAt: true, communityId: true },
   });
@@ -252,7 +252,7 @@ export async function canReadPostThread(postId: string, viewerId: string | null)
  * `/rmharks/:id/comment/:commentId/like` carry both, and nothing ties them.
  */
 export async function canReadCommentThread(commentId: string, viewerId: string | null): Promise<boolean> {
-  const c = await prisma.rMHarkComment.findUnique({
+  const c = await db.rMHarkComment.findUnique({
     where: { id: commentId },
     select: {
       rmhark: { select: { userId: true, audience: true, deletedAt: true, communityId: true } },

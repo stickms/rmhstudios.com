@@ -1,5 +1,5 @@
 import { pageSize } from '@/lib/pagination';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { FeedItem, FeedPoll } from '@/lib/feed-types';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
@@ -81,7 +81,7 @@ export async function listBookmarks(
   const limit = pageSize(opts.limit);
   // Bookmarks live in `saved_item` (entityType 'rmhark') since the
   // 20260803210000 migration folded the old `rmheet_bookmark` table in. That
-  // table is polymorphic, so there is no Prisma relation to `include` — the
+  // table is polymorphic, so there is no database relation to `include` — the
   // posts are fetched by id in a second query and re-ordered to match.
   // A bookmark is not a standing right to read: a post that became PRIVATE, was
   // deleted, belongs to a private community the viewer left, or is by an author the
@@ -91,12 +91,12 @@ export async function listBookmarks(
   // past the bound the page returns short with a cursor at the last save scanned.
   const visible = await viewerVisiblePostWhere(viewerId);
   const batch = (limit + 1) * 2;
-  const live: { id: string; rmhark: Awaited<ReturnType<typeof prisma.rMHark.findMany>>[number] }[] =
+  const live: { id: string; rmhark: Awaited<ReturnType<typeof db.rMHark.findMany>>[number] }[] =
     [];
   let cursor = opts.cursor ?? null;
   let exhausted = false;
   for (let round = 0; round < BOOKMARK_SCAN_ROUNDS && live.length <= limit; round++) {
-    const saves = await prisma.savedItem.findMany({
+    const saves = await db.savedItem.findMany({
       where: { userId: viewerId, entityType: 'rmhark' },
       orderBy: { createdAt: 'desc' },
       take: batch,
@@ -104,7 +104,7 @@ export async function listBookmarks(
       select: { id: true, entityId: true },
     });
     if (saves.length > 0) {
-      const posts = await prisma.rMHark.findMany({
+      const posts = await db.rMHark.findMany({
         where: { id: { in: saves.map((s) => s.entityId) }, ...visible },
         include: rmharkInclude(viewerId),
       });

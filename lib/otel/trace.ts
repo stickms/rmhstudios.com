@@ -171,7 +171,7 @@ export function spanFromHeader(header: string | null | undefined): SpanContext {
  *
  * `span` is immutable — it is what goes on the wire. `timings` is deliberately
  * mutable and shared by reference, because the whole point is that a layer deep
- * inside a request (a Prisma extension, `cached()`) can add to it without
+ * inside a request (a database extension, `cached()`) can add to it without
  * threading a parameter through every frame between there and the response
  * hook that reads it.
  */
@@ -199,7 +199,7 @@ export function newScope(span: SpanContext): TraceScope {
  * The production build bundles this file more than once: Nitro bundles
  * `server/nitro/otel.ts` (the plugin that opens the scope) into
  * `.output/server/index.mjs`, while the TanStack Start app — every loader, API
- * handler, `cached()` and Prisma call that `mark()`s a phase — lives in the
+ * handler, `cached()` and database call that `mark()`s a phase — lives in the
  * separate `_ssr` bundle. Each bundle got its own `new AsyncLocalStorage()`, so
  * the plugin entered a scope no application code could see: Server-Timing
  * carried `total` and nothing else, in exactly the shipped configuration and
@@ -241,7 +241,7 @@ export function withTrace<T>(spanOrFn: SpanContext | (() => T), maybeFn?: () => 
  *
  * Returns the scope it entered, so a hook-shaped host can hold onto it for the
  * response side without a second lookup — the same shape as
- * `enterQueryBudget()` in `lib/prisma.server.ts`, and for the same reason: by
+ * `enterQueryBudget()` in `lib/db.server.ts`, and for the same reason: by
  * the time the response hook runs, the async context may no longer be ours.
  */
 export function enterTrace(span: SpanContext): TraceScope {

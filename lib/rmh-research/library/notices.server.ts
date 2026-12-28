@@ -9,7 +9,7 @@
  * "no notice".
  */
 import { cachedMany } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { crossrefNoticeBatch, crossrefNoticeRecord } from '../scholar/clients/crossref.server';
 import { SourceError } from '../scholar/net/http.server';
 import { bannerGroup, notInCrossref, noticesFromRecord, type NoticesResponse } from '../scholar/notices';
@@ -76,13 +76,13 @@ export async function readNotices(dois: readonly string[], readAt: string): Prom
 export async function noticesForMany(userId: string): Promise<LibraryNoticesResponse> {
   const readAt = new Date().toISOString();
   const [rows, withDoi] = await Promise.all([
-    prisma.researchSavedWork.findMany({
+    db.researchSavedWork.findMany({
       where: { userId, doi: { not: null } },
       orderBy: { updatedAt: 'desc' },
       select: { workId: true, doi: true, title: true },
       take: NOTICE_SEEDS,
     }),
-    prisma.researchSavedWork.count({ where: { userId, doi: { not: null } } }),
+    db.researchSavedWork.count({ where: { userId, doi: { not: null } } }),
   ]);
   const papers = rows.flatMap((r) => {
     const doi = normDoi(r.doi);

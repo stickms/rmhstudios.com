@@ -7,18 +7,16 @@ vi.mock('openai', () => ({
     chat = { completions: { create: h.create } };
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: { aiUsage: { create: h.usage } } }));
+vi.mock('@/lib/db.server', () => ({ db: { aiUsage: { create: h.usage } } }));
 
 import { runTask } from '@/lib/ai/provider.server';
 
 beforeEach(() => {
   process.env.DEEPSEEK_API_KEY = 'k';
-  h.create
-    .mockReset()
-    .mockResolvedValue({
-      choices: [{ message: { content: '{}' } }],
-      usage: { prompt_tokens: 1, completion_tokens: 1 },
-    });
+  h.create.mockReset().mockResolvedValue({
+    choices: [{ message: { content: '{}' } }],
+    usage: { prompt_tokens: 1, completion_tokens: 1 },
+  });
   h.usage.mockReset().mockResolvedValue({});
 });
 

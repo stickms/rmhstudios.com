@@ -13,7 +13,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -34,24 +34,24 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
 import { exportReadAlongs, readAlongErasureOps, readAlongHandoverTargets } from '@/lib/communities/read-along.server';
 
-const txOps = () => (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+const txOps = () => (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
 const swap = (models: Record<string, unknown>) => {
-  Object.assign(prismaMock as Record<string, unknown>, models);
+  Object.assign(dbMock as Record<string, unknown>, models);
   return () => {
-    for (const key of Object.keys(models)) delete (prismaMock as Record<string, unknown>)[key];
+    for (const key of Object.keys(models)) delete (dbMock as Record<string, unknown>)[key];
   };
 };
 const op = (model: string, method: string) => (args: unknown) => ({ model, method, args });
 
 beforeEach(() => {
-  (prismaMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
+  (dbMock.$transaction as ReturnType<typeof vi.fn>).mockClear();
 });
 
 describe('anonymizeAccount (read-alongs)', () => {

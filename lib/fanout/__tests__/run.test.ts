@@ -72,7 +72,7 @@ function matches(r: Run, where: Record<string, unknown>): boolean {
   return true;
 }
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   fanoutRun: {
     createMany: vi.fn(async ({ data }: { data: Partial<Run>[] }) => {
       let count = 0;
@@ -178,8 +178,8 @@ const prismaMock = vi.hoisted(() => ({
     ),
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { NO_WORKER_AFTER_MS } from '@/lib/jobs/lease';
@@ -264,7 +264,7 @@ describe('runFanout', () => {
 
   it('writes every progress update as a compare-and-set on the lease it holds', async () => {
     await runFanout(spec(), NOW);
-    const progress = prismaMock.fanoutRun.updateMany.mock.calls.filter(([a]) => 'cursor' in a.data);
+    const progress = dbMock.fanoutRun.updateMany.mock.calls.filter(([a]) => 'cursor' in a.data);
     expect(progress).toHaveLength(3);
     for (const [a] of progress) {
       expect(a.where).toMatchObject({
@@ -282,7 +282,7 @@ describe('runFanout', () => {
   });
 
   it('does nothing while another runner holds a live lease', async () => {
-    await prismaMock.fanoutRun.createMany({
+    await dbMock.fanoutRun.createMany({
       data: [
         {
           kind: 'post-alert',
@@ -314,7 +314,7 @@ describe('runFanout', () => {
   it('resumes from the cursor after the lease expired, and a resumed first batch skips members already told', async () => {
     const sentTo: string[] = [];
     // The first runner sent u00-u03 and u04-u05 of the second batch, then died before the second progress write.
-    await prismaMock.fanoutRun.createMany({
+    await dbMock.fanoutRun.createMany({
       data: [
         {
           kind: 'post-alert',
@@ -351,7 +351,7 @@ describe('runFanout', () => {
   });
 
   it('does not count a notification from before the run started as already told', async () => {
-    await prismaMock.fanoutRun.createMany({
+    await dbMock.fanoutRun.createMany({
       data: [
         {
           kind: 'post-alert',
@@ -421,7 +421,7 @@ describe('runFanout', () => {
 
 describe('reclaimStalledFanouts', () => {
   const stale = (over: Partial<Run> = {}) =>
-    prismaMock.fanoutRun.createMany({
+    dbMock.fanoutRun.createMany({
       data: [
         {
           kind: 'post-alert',

@@ -15,16 +15,16 @@
  * so the longer a display name is, the lower it scores for the same query. That
  * is precisely why long display names were effectively unfindable.
  *
- * Every corpus's candidate SCAN reads through `prismaRead`: search is an index
+ * Every corpus's candidate SCAN reads through `dbRead`: search is an index
  * over content that is never read back after a write in the same request, so
  * replica lag costs a result appearing a moment late. It must never cost a
  * just-hidden result appearing, so the final page of each corpus is re-checked
  * (deleted / audience / private community / hidden author / still published) on
- * the PRIMARY - a PK lookup of <= `limit` ids. (`prismaRead` is the primary until
+ * the PRIMARY - a PK lookup of <= `limit` ids. (`dbRead` is the primary until
  * `DATABASE_REPLICA_URL` is set.)
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { normalizeQuery, tokenize } from './normalize';
 
 /** Longest token list we will expand into SQL predicates. */
@@ -67,8 +67,8 @@ export function fuzzyTerms(raw: string): FuzzyTerms {
  * `rmh_search_norm(<column>)` — the folding used by both the indexes and every
  * query, so the planner can actually use those indexes.
  */
-export function norm(column: Prisma.Sql): Prisma.Sql {
-  return Prisma.sql`public.rmh_search_norm(${column})`;
+export function norm(column: Db.Sql): Db.Sql {
+  return Db.sql`public.rmh_search_norm(${column})`;
 }
 
 /**
@@ -85,42 +85,42 @@ export function norm(column: Prisma.Sql): Prisma.Sql {
  * tokens, so "ada lovelac" still reaches a row titled "Lovelace, Ada".
  */
 export function fuzzyColumn(
-  column: Prisma.Sql,
+  column: Db.Sql,
   terms: FuzzyTerms,
   opts: { perToken?: boolean; normalized?: boolean } = {},
-): Prisma.Sql {
+): Db.Sql {
   // `normalized`: the caller already holds rmh_search_norm(column) (computed once
   // per row), so use it as is. The default recomputes the fold per predicate.
   const col = opts.normalized ? column : norm(column);
-  const parts: Prisma.Sql[] = [
-    Prisma.sql`${col} LIKE ${terms.prefix}`,
-    Prisma.sql`${col} % ${terms.q}`,
-    Prisma.sql`${terms.q} <% ${col}`,
+  const parts: Db.Sql[] = [
+    Db.sql`${col} LIKE ${terms.prefix}`,
+    Db.sql`${col} % ${terms.q}`,
+    Db.sql`${terms.q} <% ${col}`,
   ];
   if (terms.q.length >= MIN_CONTAINS_LEN) {
-    parts.push(Prisma.sql`${col} LIKE ${terms.contains}`);
+    parts.push(Db.sql`${col} LIKE ${terms.contains}`);
   }
 
   if (opts.perToken && terms.tokens.length > 1) {
     for (const token of terms.tokens) {
-      parts.push(Prisma.sql`${col} LIKE ${token.prefix}`);
+      parts.push(Db.sql`${col} LIKE ${token.prefix}`);
       if (token.t.length >= MIN_CONTAINS_LEN) {
-        parts.push(Prisma.sql`${col} LIKE ${token.contains}`);
-        parts.push(Prisma.sql`${col} % ${token.t}`);
+        parts.push(Db.sql`${col} LIKE ${token.contains}`);
+        parts.push(Db.sql`${col} % ${token.t}`);
       }
     }
   }
 
-  return Prisma.sql`(${Prisma.join(parts, ' OR ')})`;
+  return Db.sql`(${Db.join(parts, ' OR ')})`;
 }
 
 /** OR the recall predicate across several columns. */
 export function fuzzyAny(
-  columns: Prisma.Sql[],
+  columns: Db.Sql[],
   terms: FuzzyTerms,
   opts: { perToken?: boolean; normalized?: boolean } = {},
-): Prisma.Sql {
-  return Prisma.sql`(${Prisma.join(
+): Db.Sql {
+  return Db.sql`(${Db.join(
     columns.map((c) => fuzzyColumn(c, terms, opts)),
     ' OR ',
   )})`;
@@ -132,17 +132,17 @@ export function fuzzyAny(
  * limit keeps are the plausible ones.
  */
 export function sqlRank(
-  columns: Prisma.Sql[],
+  columns: Db.Sql[],
   terms: FuzzyTerms,
   opts: { normalized?: boolean } = {},
-): Prisma.Sql {
+): Db.Sql {
   const parts = columns.flatMap((c) => {
     const col = opts.normalized ? c : norm(c);
     return [
-      Prisma.sql`COALESCE(similarity(${col}, ${terms.q}), 0)`,
-      Prisma.sql`COALESCE(word_similarity(${terms.q}, ${col}), 0)`,
-      Prisma.sql`(CASE WHEN ${col} LIKE ${terms.prefix} THEN 1.0 ELSE 0 END)`,
+      Db.sql`COALESCE(similarity(${col}, ${terms.q}), 0)`,
+      Db.sql`COALESCE(word_similarity(${terms.q}, ${col}), 0)`,
+      Db.sql`(CASE WHEN ${col} LIKE ${terms.prefix} THEN 1.0 ELSE 0 END)`,
     ];
   });
-  return Prisma.sql`GREATEST(${Prisma.join(parts, ', ')})`;
+  return Db.sql`GREATEST(${Db.join(parts, ', ')})`;
 }

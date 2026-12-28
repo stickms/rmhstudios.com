@@ -26,7 +26,7 @@ import {
   type ProfileKindId,
 } from '../engine/school-facts';
 import { isThirdPartyHost } from './school-pages';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -197,12 +197,12 @@ export interface ClassProfilesImportSummary {
 const dayDate = (d: string): Date => new Date(`${d}T00:00:00.000Z`);
 
 export async function importClassProfiles(
-  prisma: MedPrisma,
+  db: MedDb,
   file: ClassProfilesFile,
   log: Pick<Logger, 'info' | 'warn'>,
 ): Promise<ClassProfilesImportSummary> {
   const out: ClassProfilesImportSummary = { schools: 0, missingSchools: [], facts: 0, removed: 0 };
-  const schools = await prisma.medSchool.findMany({ select: { id: true, slug: true } });
+  const schools = await db.medSchool.findMany({ select: { id: true, slug: true } });
   const idOf = new Map(schools.map((s) => [s.slug, s.id]));
   const keep = new Set<string>();
   const seenSchools = new Set<string>();
@@ -228,7 +228,7 @@ export async function importClassProfiles(
       page: null,
       checkedOn: dayDate(r.checkedOn),
     };
-    const saved = await prisma.medSchoolFact.upsert({
+    const saved = await db.medSchoolFact.upsert({
       where: {
         schoolId_program_cycleYear_kind_source: {
           schoolId,
@@ -246,10 +246,10 @@ export async function importClassProfiles(
   }
   out.schools = seenSchools.size;
   // Only this import's source: every other source's rows are never read or removed.
-  const existing = await prisma.medSchoolFact.findMany({ where: { source: 'SCHOOL_PROFILE' }, select: { id: true } });
+  const existing = await db.medSchoolFact.findMany({ where: { source: 'SCHOOL_PROFILE' }, select: { id: true } });
   const stale = existing.filter((r) => !keep.has(r.id)).map((r) => r.id);
   if (stale.length > 0 && out.missingSchools.length === 0) {
-    const r = await prisma.medSchoolFact.deleteMany({ where: { id: { in: stale } } });
+    const r = await db.medSchoolFact.deleteMany({ where: { id: { in: stale } } });
     out.removed = r.count;
   }
   log.info(`class-profiles: schools=${out.schools} facts=${out.facts} removed=${out.removed}`);
@@ -276,7 +276,7 @@ export function classProfilesHash(raw: unknown): string {
  * status OK and the file's hash is the done flag). The import is idempotent, so a failed or repeated run is harmless.
  */
 export async function ensureClassProfilesImported(
-  prisma: MedPrisma,
+  db: MedDb,
   raw: unknown,
   log: Pick<Logger, 'info' | 'warn' | 'error'>,
   now: () => Date = () => new Date(),
@@ -287,18 +287,18 @@ export async function ensureClassProfilesImported(
     return 'invalid';
   }
   const hash = classProfilesHash(raw);
-  const last = await prisma.medSourceRun.findFirst({
+  const last = await db.medSourceRun.findFirst({
     where: { source: 'RMH', job: CLASS_PROFILES_JOB, status: 'OK' },
     orderBy: { startedAt: 'desc' },
   });
   const lastHash = (last?.stats as { hash?: unknown } | null | undefined)?.hash;
   if (lastHash === hash) return 'current';
-  const run = await prisma.medSourceRun.create({
+  const run = await db.medSourceRun.create({
     data: { source: 'RMH', job: CLASS_PROFILES_JOB, trigger: 'BOOTSTRAP', status: 'RUNNING' },
   });
   try {
-    const sum = await importClassProfiles(prisma, parsed.data, log);
-    await prisma.medSourceRun.update({
+    const sum = await importClassProfiles(db, parsed.data, log);
+    await db.medSourceRun.update({
       where: { id: run.id },
       data: { status: 'OK', finishedAt: now(), stats: { hash, ...sum } },
     });
@@ -306,7 +306,7 @@ export async function ensureClassProfilesImported(
     return 'imported';
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
-    await prisma.medSourceRun
+    await db.medSourceRun
       .update({ where: { id: run.id }, data: { status: 'FAILED', finishedAt: now(), error } })
       .catch(() => undefined);
     log.error(`Class profiles: import failed: ${error}`);

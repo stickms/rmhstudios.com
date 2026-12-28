@@ -17,9 +17,9 @@
  * `{generated, seed}` stub that the API then served as if it were a puzzle.
  * SAHUR_SPECIAL has no generator in the engine, so it keeps the stub.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { randomUUID } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { WEEKLY_DECAY_RATE } from './constants';
 import { generatePuzzle, getDifficulty, getSeedForDate } from './puzzle-engine';
 import { isSahurActive } from './temporal';
@@ -80,7 +80,7 @@ function isUniqueViolation(e: unknown): boolean {
 /** Create tomorrow's puzzles that do not exist yet. Returns the modes created. */
 export async function generateDailyPuzzles(
   now: Date = new Date(),
-  db: PuzzleDb = prisma as unknown as PuzzleDb,
+  client: PuzzleDb = db as unknown as PuzzleDb,
 ): Promise<string[]> {
   const dateStr = tomorrowKey(now);
   const date = new Date(`${dateStr}T00:00:00Z`);
@@ -88,7 +88,7 @@ export async function generateDailyPuzzles(
   const created: string[] = [];
 
   const exists = async (mode: string) =>
-    (await db.doctrinePuzzle.findUnique({ where: { mode_date: { mode, date } } })) != null;
+    (await client.doctrinePuzzle.findUnique({ where: { mode_date: { mode, date } } })) != null;
   const insert = async (
     mode: string,
     data: object,
@@ -97,7 +97,7 @@ export async function generateDailyPuzzles(
     isSahur: boolean,
   ) => {
     try {
-      await db.doctrinePuzzle.create({
+      await client.doctrinePuzzle.create({
         data: { mode, date, seed, data, difficulty, resetsAt, isSahur },
       });
       created.push(mode);
@@ -137,8 +137,8 @@ export function resetTimezoneCache(): void {
 }
 
 async function distinctTimezones(): Promise<string[]> {
-  const rows = await prisma.$queryRaw<{ doctrineTimezone: string }[]>(
-    Prisma.sql`SELECT DISTINCT "doctrineTimezone" FROM "user" WHERE "doctrineTimezone" IS NOT NULL`,
+  const rows = await db.$queryRaw<{ doctrineTimezone: string }[]>(
+    Db.sql`SELECT DISTINCT "doctrineTimezone" FROM "user" WHERE "doctrineTimezone" IS NOT NULL`,
   );
   return rows.map((r) => r.doctrineTimezone);
 }
@@ -167,14 +167,14 @@ export async function checkSahurActivation(
   const exists =
     deps.sessionExists ??
     (async (dateKey: string, timezone: string) =>
-      (await prisma.doctrineSahurSession.findUnique({
+      (await db.doctrineSahurSession.findUnique({
         where: { dateKey_timezone: { dateKey, timezone } },
         select: { id: true },
       })) != null);
   const create =
     deps.createSession ??
     (async (dateKey: string, timezone: string) => {
-      await prisma.doctrineSahurSession.create({ data: { dateKey, timezone } });
+      await db.doctrineSahurSession.create({ data: { dateKey, timezone } });
     });
 
   const today = now.toISOString().slice(0, 10);
@@ -196,7 +196,7 @@ export async function checkSahurActivation(
 // ─── Job 3: weekly reputation decay ─────────────────────────────────────────
 
 /** Excludes a reputation already decayed this ISO week (Postgres weeks start Monday). */
-const notDecayedThisWeek = Prisma.sql`NOT EXISTS (SELECT 1 FROM "doctrine_reputation_ledger" l
+const notDecayedThisWeek = Db.sql`NOT EXISTS (SELECT 1 FROM "doctrine_reputation_ledger" l
   WHERE l."reputationId" = r."id" AND l."action" = 'WEEKLY_DECAY'
   AND l."createdAt" >= date_trunc('week', now()))`;
 
@@ -208,18 +208,18 @@ const notDecayedThisWeek = Prisma.sql`NOT EXISTS (SELECT 1 FROM "doctrine_reputa
  */
 export async function applyReputationDecay(now: Date = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const reps = await prisma.$queryRaw<{ id: string; totalXp: number }[]>(
-    Prisma.sql`SELECT r."id", r."totalXp" FROM "doctrine_reputation" r
+  const reps = await db.$queryRaw<{ id: string; totalXp: number }[]>(
+    Db.sql`SELECT r."id", r."totalXp" FROM "doctrine_reputation" r
       WHERE r."lastActiveAt" < ${cutoff} AND r."totalXp" > 0 AND ${notDecayedThisWeek}`,
   );
   if (reps.length === 0) return 0;
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     // One row per rep: (id, new total, old total).
-    const values = Prisma.join(
-      reps.map((r) => Prisma.sql`(${r.id}, ${decayedXp(r.totalXp)}::int, ${r.totalXp}::int)`),
+    const values = Db.join(
+      reps.map((r) => Db.sql`(${r.id}, ${decayedXp(r.totalXp)}::int, ${r.totalXp}::int)`),
     );
-    const updated = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+    const updated = await tx.$queryRaw<{ id: string }[]>(Db.sql`
       UPDATE "doctrine_reputation" r SET "totalXp" = t.xp
       FROM (VALUES ${values}) AS t(id, xp, old)
       WHERE r."id" = t.id AND r."totalXp" = t.old AND ${notDecayedThisWeek}

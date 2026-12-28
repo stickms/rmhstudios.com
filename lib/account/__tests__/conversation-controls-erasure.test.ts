@@ -11,7 +11,7 @@ interface Op {
   args: unknown;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const model = (name: string) =>
     new Proxy(
       {},
@@ -32,8 +32,8 @@ const prismaMock = vi.hoisted(() => {
     },
   );
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
@@ -41,7 +41,7 @@ import { anonymizeAccount } from '@/lib/account/deletion.server';
 describe('anonymizeAccount (conversation controls)', () => {
   it('deletes the account’s per-conversation notification choices', async () => {
     await anonymizeAccount('user-1');
-    const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
+    const tx = (dbMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
     const op = tx.find((o) => o.model === 'conversationPref' && o.method === 'deleteMany');
     expect(op).toBeDefined();
     expect(op!.args).toEqual({

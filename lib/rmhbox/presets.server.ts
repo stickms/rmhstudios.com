@@ -3,8 +3,8 @@
  * Values are fitted to the minigame's settings schema on save and again on read, so a
  * stored preset is never trusted as-is (the schema may have changed since).
  */
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { MINIGAME_REGISTRY } from '@/lib/rmhbox/minigame-registry';
 import {
@@ -35,7 +35,7 @@ interface PresetRow {
   id: string;
   minigameId: string;
   name: string;
-  values: Prisma.JsonValue;
+  values: Db.JsonValue;
   isDefault: boolean;
   updatedAt: Date;
 }
@@ -63,7 +63,7 @@ export function toPreset(row: PresetRow): RmhboxPreset {
 const select = { id: true, minigameId: true, name: true, values: true, isDefault: true, updatedAt: true } as const;
 
 export async function listPresets(userId: string, minigameId?: string): Promise<RmhboxPreset[]> {
-  const rows = await prisma.rmhboxSettingsPreset.findMany({
+  const rows = await db.rmhboxSettingsPreset.findMany({
     where: { userId, ...(minigameId ? { minigameId } : {}) },
     orderBy: [{ minigameId: 'asc' }, { name: 'asc' }],
     select,
@@ -79,7 +79,7 @@ export async function createPreset(
   if (!schema) return fail('unknown-game');
   const values = normalizePresetValues(schema, input.values).values;
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `rmhbox-presets:${userId}`);
     const [total, inGame, same] = await Promise.all([
       tx.rmhboxSettingsPreset.count({ where: { userId } }),
@@ -103,7 +103,7 @@ export async function createPreset(
         userId,
         minigameId: input.minigameId,
         name: input.name,
-        values: values as Prisma.InputJsonObject,
+        values: values as Db.InputJsonObject,
         isDefault: input.isDefault ?? false,
       },
       select,
@@ -117,7 +117,7 @@ export async function updatePreset(
   id: string,
   input: { name?: string | undefined; values?: Record<string, unknown> | undefined; isDefault?: boolean | undefined },
 ): Promise<PresetResult<RmhboxPreset>> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `rmhbox-presets:${userId}`);
     const current = await tx.rmhboxSettingsPreset.findFirst({
       where: { id, userId },
@@ -125,7 +125,7 @@ export async function updatePreset(
     });
     if (!current) return fail('not-found');
 
-    const data: Prisma.RmhboxSettingsPresetUpdateInput = {};
+    const data: Db.Update<'rmhboxSettingsPreset'> = {};
     if (input.name !== undefined && input.name !== current.name) {
       const clash = await tx.rmhboxSettingsPreset.findUnique({
         where: { userId_minigameId_name: { userId, minigameId: current.minigameId, name: input.name } },
@@ -137,7 +137,7 @@ export async function updatePreset(
     if (input.values !== undefined) {
       const schema = schemaOf(current.minigameId);
       if (!schema) return fail('unknown-game');
-      data.values = normalizePresetValues(schema, input.values).values as Prisma.InputJsonObject;
+      data.values = normalizePresetValues(schema, input.values).values as Db.InputJsonObject;
     }
     if (input.isDefault !== undefined) {
       if (input.isDefault) {
@@ -154,13 +154,13 @@ export async function updatePreset(
 }
 
 export async function deletePreset(userId: string, id: string): Promise<boolean> {
-  const { count } = await prisma.rmhboxSettingsPreset.deleteMany({ where: { id, userId } });
+  const { count } = await db.rmhboxSettingsPreset.deleteMany({ where: { id, userId } });
   return count > 0;
 }
 
 /** The account export: the member's saved presets, values as stored. */
 export async function exportRmhboxPresets(userId: string) {
-  const rows = await prisma.rmhboxSettingsPreset.findMany({
+  const rows = await db.rmhboxSettingsPreset.findMany({
     where: { userId },
     orderBy: [{ minigameId: 'asc' }, { name: 'asc' }],
     select: { minigameId: true, name: true, values: true, isDefault: true, createdAt: true, updatedAt: true },

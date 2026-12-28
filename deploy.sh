@@ -1459,21 +1459,16 @@ DB_HOST=$(grep -oP '(?<=@)[^:/@]+(?=[:\/])' "$ENV_FILE" | head -1)
 DB_PORT=$(grep -oP '(?<=@)[^/]+' "$ENV_FILE" | head -1 | grep -oP ':\K[0-9]+')
 DB_PORT="${DB_PORT:-5432}"
 
-# The full check: one `prisma migrate deploy` container, which applies whatever is pending and
-# is a no-op ("No pending migrations to apply.") when the database is up to date. It used to be
-# `migrate status` first and `migrate deploy` only when something was pending: two container starts
-# from the web image, 33-36 s each while the host is still extracting the pull (webhook.log), when
-# deploy alone answers both questions. A function because a skipped check (below) can still need it
-# after the pool-sizing step.
+# The full check: one `scripts/db/migrate.mjs` container, which applies whatever is pending and
+# is a no-op ("Nothing to apply.") when the database is up to date. A function because a skipped
+# check (below) can still need it after the pool-sizing step.
 #
 # Its exit code is non-zero when the container did not start, when the database cannot be reached,
-# and when the migration state is wrong (a failed migration, P3009; one that failed now, P3018; a
-# lock_timeout). They are told apart by the output (migrate_failure_kind in deploy/migrate-policy.sh).
-# The first two are retried, MIGRATION_RETRIES times, as the old `migrate status` loop retried every
-# failure that had not reached the migrations, and then fail the release as "migration container did
-# not start" or "database not reachable". Any sign that a migration started, a migration-state error
-# and Prisma output nobody has classified fail it at once as "database migration failed", never
-# retried, because a failed migration can be partially applied.
+# and when a migration failed, now or on record. They are told apart by the output
+# (migrate_failure_kind in deploy/migrate-policy.sh). The first two are retried, MIGRATION_RETRIES
+# times, and then fail the release as "migration container did not start" or "database not
+# reachable". Any sign that a migration started fails it at once as "database migration failed",
+# never retried, because a failed migration can be partially applied.
 #
 # Migration lock safety (audit §1.7). Without a lock_timeout, a migration's ALTER/CREATE INDEX takes
 # an ACCESS EXCLUSIVE lock and — if the table is busy — can queue behind (and then block) ALL
@@ -1482,10 +1477,10 @@ DB_PORT="${DB_PORT:-5432}"
 # "database migration failed" and stops) instead of freezing the table indefinitely;
 # statement_timeout=0 leaves long-but-unblocked work (a legit big backfill) alone. PGOPTIONS passes
 # these as session GUCs to the migrate connection; scoped to THIS container via `-e` so it never
-# affects the running app. (If a future Prisma engine ignores PGOPTIONS, the equivalent is
+# affects the running app. (Should the runner stop honouring PGOPTIONS, the equivalent is
 # `?options=-c%20lock_timeout%3D5s` on the migrate DATABASE_URL.)
 run_migration_check() {
-    local i t0 output rc prisma_err kind
+    local i t0 output rc migrate_err kind
     local retries="${MIGRATION_RETRIES:-10}" delay="${MIGRATION_RETRY_DELAY_SECONDS:-5}"
     log "  host before the migration check: $(host_load_summary)"
     for i in $(seq 1 "$retries"); do
@@ -1493,10 +1488,10 @@ run_migration_check() {
         set +e
         output=$(dc run --rm --no-deps \
             -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=0' \
-            web sh -c 'node node_modules/prisma/build/index.js migrate deploy' 2>&1)
+            web node scripts/db/migrate.mjs 2>&1)
         rc=$?
         set -e
-        log "  migrate deploy attempt ${i} took $(( $(date +%s) - t0 ))s ($(host_load_summary))"
+        log "  migration attempt ${i} took $(( $(date +%s) - t0 ))s ($(host_load_summary))"
         if [ "$rc" -eq 0 ]; then
             # Preserve the complete output for the release log.
             printf '%s\n' "$output"
@@ -1505,7 +1500,7 @@ run_migration_check() {
         fi
         kind=failed
         if declare -F migrate_failure_kind > /dev/null; then kind=$(migrate_failure_kind "$output"); fi
-        if [ "$kind" != unreachable ] && [ "$kind" != no-prisma ]; then
+        if [ "$kind" != unreachable ] && [ "$kind" != no-start ]; then
             # A failed migration can be partially applied. Never automatically mark it
             # rolled back or replay DDL based on error-message matching. Inspect its
             # state and reconcile it through the migration recovery runbook.
@@ -1517,16 +1512,16 @@ run_migration_check() {
         if [ "$i" -eq "$retries" ]; then
             # sed, not grep -v: a container killed before it printed anything leaves no line to select, and a
             # failing grep would end the script here under pipefail before the report.
-            prisma_err=$(printf '%s\n' "$output" | sed -e '/^npm notice/d' -e '/^$/d' | tail -5)
-            if [ "$kind" = no-prisma ]; then
-                log "ERROR: The migration container did not start after ${retries} attempts (no output from Prisma)."
+            migrate_err=$(printf '%s\n' "$output" | sed -e '/^npm notice/d' -e '/^$/d' | tail -5)
+            if [ "$kind" = no-start ]; then
+                log "ERROR: The migration container did not start after ${retries} attempts (no output from the migration script)."
                 log "  Its output:"
             else
                 log "ERROR: Database not reachable after ${retries} attempts."
-                log "  Prisma output:"
+                log "  Its output:"
             fi
-            printf '%s\n' "$prisma_err" | while IFS= read -r line; do log "    $line"; done
-            if [ "$kind" = no-prisma ]; then
+            printf '%s\n' "$migrate_err" | while IFS= read -r line; do log "    $line"; done
+            if [ "$kind" = no-start ]; then
                 update_deploy_status fail "migration container did not start"
             else
                 log "  DB target: ${DB_HOST}:${DB_PORT}"
@@ -1534,8 +1529,8 @@ run_migration_check() {
             fi
             exit 1
         fi
-        if [ "$kind" = no-prisma ]; then
-            log "The migration container did not start (no output from Prisma), retrying in ${delay}s... ($i/$retries)"
+        if [ "$kind" = no-start ]; then
+            log "The migration container did not start (no output from the migration script), retrying in ${delay}s... ($i/$retries)"
             printf '%s\n' "$output" | sed -e '/^$/d' -e 's/^/    /' | tail -3
         else
             log "Database not reachable yet, retrying in ${delay}s... ($i/$retries)"
@@ -1566,7 +1561,7 @@ if declare -F migrate_check_skippable > /dev/null \
         "$(migrate_last_migrating_release "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" 2>/dev/null || true)" \
         "$GIT_SHA_FULL"; then
     MIGRATE_CHECK_SKIPPED=1
-    log "Skipping prisma migrate deploy: ${MIGRATE_POLICY_REASON}."
+    log "Skipping the migration check: ${MIGRATE_POLICY_REASON}."
     log "  (The pool-sizing step below must still reach the database, or the full check runs after all.)"
     stage_note "no migration changed: check skipped"
 else

@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf } from '@/lib/db/schema-facts';
 
 // s14-17: publishing asks the author's `post` timeout; these tests are not about it (restriction-paths and
 // scheduled-restricted.test.ts are), so nobody is timed out here.
@@ -19,7 +20,7 @@ const publishTx = vi.hoisted(() => ({
   rMHarkCreate: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([{ id: 'sp1' }]),
     rMHark: { create: (args: unknown) => publishTx.rMHarkCreate(args) },
@@ -29,7 +30,7 @@ vi.mock('@/lib/prisma.server', () => {
     scheduledPost: { update: vi.fn().mockResolvedValue({}) },
   };
   return {
-    prisma: {
+    db: {
       rMHark: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(1) },
       user: {
         findFirst: vi.fn().mockResolvedValue({ id: 'u1', name: 'A', handle: 'a' }),
@@ -51,7 +52,7 @@ vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn() }));
 vi.mock('@/lib/communities/bans.server', () => ({ activeSanction: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/communities/post-alerts.server', () => ({ enqueuePostAlert: vi.fn() }));
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   applyContentWarning,
   contentWarningNotice,
@@ -151,10 +152,10 @@ describe('the reason is validated', () => {
 });
 
 describe('RSS leaves the text out of a post with a reason', () => {
-  beforeEach(() => vi.mocked(prisma.rMHark.findMany).mockReset());
+  beforeEach(() => vi.mocked(db.rMHark.findMany).mockReset());
 
   it('a tag feed item carries the reason and none of the text', async () => {
-    vi.mocked(prisma.rMHark.findMany).mockResolvedValue([
+    vi.mocked(db.rMHark.findMany).mockResolvedValue([
       {
         id: 'p1',
         content: 'Paul walks into the desert and the secret ending is revealed',
@@ -178,7 +179,7 @@ describe('RSS leaves the text out of a post with a reason', () => {
   });
 
   it('a user feed does the same, and both feeds select the reason', async () => {
-    vi.mocked(prisma.rMHark.findMany).mockResolvedValue([
+    vi.mocked(db.rMHark.findMany).mockResolvedValue([
       {
         id: 'p1',
         content: 'graphic detail',
@@ -190,7 +191,7 @@ describe('RSS leaves the text out of a post with a reason', () => {
     const feed = await userFeedItems('a');
     expect(feed?.items[0]!.description).toBe('Content warning: Injury photo');
     expect(JSON.stringify(feed?.items)).not.toContain('graphic detail');
-    const args = vi.mocked(prisma.rMHark.findMany).mock.calls[0]![0] as { select: Record<string, boolean> };
+    const args = vi.mocked(db.rMHark.findMany).mock.calls[0]![0] as { select: Record<string, boolean> };
     expect(args.select.contentWarning).toBe(true);
   });
 
@@ -360,14 +361,19 @@ describe('a scheduled post carries the reason to the published post', () => {
 
 describe('the schema and the migration', () => {
   it('adds the reason to both tables and the preference, additively', () => {
-    const sql = read('prisma/migrations/20261126070000_s06_content_warnings/migration.sql');
+    const sql = read('drizzle/20261126070000_s06_content_warnings/migration.sql');
     expect(sql).toContain('ALTER TABLE "rmheet" ADD COLUMN     "contentWarning" VARCHAR(80)');
     expect(sql).toContain('ALTER TABLE "scheduled_post" ADD COLUMN     "contentWarning" VARCHAR(80)');
     expect(sql).toContain(
       'ALTER TABLE "user_profile" ADD COLUMN     "showContentWarnings" BOOLEAN NOT NULL DEFAULT false',
     );
     expect(sql).not.toMatch(/DROP|ALTER COLUMN|RENAME/i);
-    expect(read('prisma/schema/social.prisma')).toMatch(/contentWarning\s+String\?\s+@db\.VarChar\(80\)/);
-    expect(read('prisma/schema/profile.prisma')).toMatch(/showContentWarnings\s+Boolean\s+@default\(false\)/);
+    for (const model of ['rMHark', 'scheduledPost'])
+      expect(columnOf(model, 'contentWarning'), model).toMatchObject({ type: 'varchar(80)', nullable: true });
+    expect(columnOf('userProfile', 'showContentWarnings')).toMatchObject({
+      type: 'boolean',
+      nullable: false,
+      default: false,
+    });
   });
 });

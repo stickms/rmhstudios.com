@@ -1,9 +1,8 @@
 /**
- * The faces every satori-rendered image uses: Geist and Geist Mono, the same two
+ * The faces every rendered image uses: Geist and Geist Mono, the same two
  * families as the site and app tier (redesign E8).
  *
- * satori reads TTF / OTF / WOFF only; `@fontsource-variable` ships WOFF2 variable
- * files. `scripts/gen-og-fonts.py` pins static instances of the installed
+ * `@fontsource-variable` ships WOFF2 variable files. `scripts/gen-og-fonts.py` pins static instances of the installed
  * package's latin subset into `public/fonts/og/`, and they are read from disk here,
  * so rendering a card never touches the network (it used to fetch Inter from
  * fonts.gstatic.com and had a cooldown for when that failed).
@@ -67,7 +66,7 @@ function readFont(file: string): Buffer {
   throw new Error(`OG font ${file} not found (${String(lastErr)})`);
 }
 
-export interface SatoriFont {
+export interface CardFont {
   name: string;
   data: Buffer;
   weight: Weight;
@@ -75,8 +74,8 @@ export interface SatoriFont {
 }
 
 /** Geist at the given weights, and Geist Mono (400/700) when `mono` is set. */
-export function satoriFontFaces(opts: { weights: readonly Weight[]; mono?: boolean }): SatoriFont[] {
-  const faces: SatoriFont[] = opts.weights.map((weight) => ({
+export function cardFontFaces(opts: { weights: readonly Weight[]; mono?: boolean }): CardFont[] {
+  const faces: CardFont[] = opts.weights.map((weight) => ({
     name: OG_FONT_SANS,
     data: readFont(SANS_FILES[weight]),
     weight,
@@ -96,7 +95,7 @@ export function satoriFontFaces(opts: { weights: readonly Weight[]; mono?: boole
 }
 
 /** DM Sans 400/500/600 (static instances, `scripts/gen-og-fonts.py`): the RMH Med Schools cards. */
-export function dmSansFontFaces(): SatoriFont[] {
+export function dmSansFontFaces(): CardFont[] {
   return ([400, 500, 600] as const).map((weight) => ({
     name: OG_FONT_DM_SANS,
     data: readFont(DM_SANS_FILES[weight]),
@@ -114,7 +113,7 @@ export function imFellFontFaces(): { name: string; data: Buffer; weight: 400; st
 }
 
 /** Inter 400 and 600 (static instances of the vendored variable face): the Adaptive Intelligence cards. */
-export function interFontFaces(): SatoriFont[] {
+export function interFontFaces(): CardFont[] {
   return ([400, 600] as const).map((weight) => ({
     name: OG_FONT_INTER,
     data: readFont(`Inter-${weight}.ttf`),
@@ -126,7 +125,7 @@ export function interFontFaces(): SatoriFont[] {
 /** Literata 400 and 600: the RMH Research cards, set in the microsite's own face. */
 export const OG_FONT_LITERATA = 'Literata';
 
-export function researchFontFaces(): { name: string; data: Buffer; weight: 400 | 600; style: 'normal' | 'italic' }[] {
+export function researchFontFaces(): CardFont[] {
   return [
     { name: OG_FONT_LITERATA, data: readFont('Literata-400.ttf'), weight: 400, style: 'normal' },
     { name: OG_FONT_LITERATA, data: readFont('Literata-600.ttf'), weight: 600, style: 'normal' },
@@ -140,9 +139,9 @@ export const OG_FONT_VALVE_ORACLE = 'VALVE Oracle';
 /**
  * The game's own two faces (app/fonts/deadlock.css): VALVE Oracle for the RMHLOCK wordmark and headings, and VALVE
  * Pulp's small caps for every figure. Each file is one weight; it is registered at the weights the card asks
- * for, so satori never reaches for another face.
+ * for, so the renderer never reaches for another face.
  */
-export function deadlockFontFaces(): SatoriFont[] {
+export function deadlockFontFaces(): CardFont[] {
   const pulp = readFont('ValvePulp-700.ttf');
   const oracle = readFont('ValveOracle-600.ttf');
   return [

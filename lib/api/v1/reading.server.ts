@@ -9,8 +9,8 @@
  * those from the rendered text), so it is public without counting toward a "popular passage"; making it private
  * again removes whatever the site had counted for it.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { SITE_URL } from '@/lib/seo';
 import { rateLimit, RATE_LIMIT_POLICIES } from '@/lib/rate-limit';
@@ -85,19 +85,19 @@ async function liveDocumentTitles(rows: readonly DocRef[]): Promise<Map<string, 
   const lib = keysOf('library');
   const [blogRows, newsRows, libRows] = await Promise.all([
     blog.length
-      ? prisma.blogPost.findMany({
+      ? db.blogPost.findMany({
           where: { slug: { in: blog }, ...publishedLogWhere(new Date()) },
           select: { slug: true, title: true },
         })
       : [],
     news.length
-      ? prisma.newsArticle.findMany({
+      ? db.newsArticle.findMany({
           where: { slug: { in: news }, status: 'PUBLISHED' },
           select: { slug: true, title: true },
         })
       : [],
     lib.length
-      ? prisma.libraryDocument.findMany({
+      ? db.libraryDocument.findMany({
           where: { slug: { in: lib } },
           select: { slug: true, title: true, hidden: true },
         })
@@ -123,9 +123,12 @@ const HIGHLIGHT_SELECT = {
   updatedAt: true,
 } as const;
 
-type HighlightRow = Prisma.ReadingHighlightGetPayload<{
-  select: typeof HIGHLIGHT_SELECT;
-}>;
+type HighlightRow = Db.Payload<
+  'readingHighlight',
+  {
+    select: typeof HIGHLIGHT_SELECT;
+  }
+>;
 
 function toApiHighlight(r: HighlightRow, titles: Map<string, string>): ApiHighlight {
   const title = titles.get(`${r.docKind}:${r.docKey}`);
@@ -158,13 +161,13 @@ export async function listMyHighlightsForKey(
 
   const field = syncMode ? 'updatedAt' : 'createdAt';
   const dir = syncMode ? 'gt' : 'lt';
-  const and: Prisma.ReadingHighlightWhereInput[] = [];
+  const and: Db.Where<'readingHighlight'>[] = [];
   if (q.since !== undefined) and.push({ updatedAt: { gt: new Date(q.since) } });
   if (cursor)
     and.push({
       OR: [{ [field]: { [dir]: cursor.at } }, { [field]: cursor.at, id: { [dir]: cursor.id } }],
     });
-  const where: Prisma.ReadingHighlightWhereInput = {
+  const where: Db.Where<'readingHighlight'> = {
     userId,
     ...(q.kind ? { docKind: q.kind } : {}),
     ...(q.visibility ? { isPublic: q.visibility === 'public' } : {}),
@@ -172,7 +175,7 @@ export async function listMyHighlightsForKey(
     ...(and.length ? { AND: and } : {}),
   };
   const order = syncMode ? 'asc' : 'desc';
-  const rows = await prisma.readingHighlight.findMany({
+  const rows = await db.readingHighlight.findMany({
     where,
     orderBy: [{ [field]: order }, { id: order }],
     take: q.limit + 1,
@@ -205,7 +208,7 @@ export async function patchMyHighlight(
     ...(body.isPublic !== undefined ? { isPublic: body.isPublic } : {}),
   });
   if (!updated) return null;
-  const row = await prisma.readingHighlight.findFirst({
+  const row = await db.readingHighlight.findFirst({
     where: { id, userId },
     select: HIGHLIGHT_SELECT,
   });
@@ -249,7 +252,7 @@ export async function putMyShelf(userId: string, slug: string, body: PutShelfBod
   if (!result.ok) return null;
   let entry = result.entry;
   if (body.shelf === 'read' && body.finishedAt) {
-    const row = await prisma.readingShelfEntry.update({
+    const row = await db.readingShelfEntry.update({
       where: { userId_docSlug: { userId, docSlug: slug } },
       data: { finishedAt: new Date(body.finishedAt) },
       select: { finishedAt: true, updatedAt: true },

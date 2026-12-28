@@ -10,6 +10,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import {
   DISCOVERABLE_POST_SQL,
   DISCOVERY_EXEMPT_PATHS,
@@ -26,7 +27,7 @@ const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').re
 
 type Row = Record<string, unknown>;
 
-/** The subset of Prisma's `where` the readers use, evaluated against plain rows. */
+/** The subset of `where` the readers use, evaluated against plain rows. */
 function matches(row: Row | null | undefined, where: Record<string, unknown> | undefined): boolean {
   for (const [key, cond] of Object.entries(where ?? {})) {
     if (key === 'OR') {
@@ -71,8 +72,8 @@ const find =
   async (args: { where?: Record<string, unknown> } = {}) =>
     rows.filter((r) => matches(r, args.where));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     community: {
       findMany: async (args: { where?: Record<string, unknown> }) => find(db.communities)(args),
       count: async (args: { where?: Record<string, unknown> }) => (await find(db.communities)(args)).length,
@@ -202,14 +203,17 @@ describe('the discovery rule', () => {
   });
 
   it('the SQL form names the real table and column, and the schema declares them', () => {
-    const schema = src('prisma/schema/communities.prisma');
-    expect(schema).toMatch(/@@map\("community"\)/);
-    expect(schema).toMatch(/delistedAt\s+DateTime\?/);
-    expect(schema).toMatch(/delistedReason\s+String\?\s+@db\.VarChar\(300\)/);
-    expect(schema).toMatch(/delistedById\s+String\?/);
+    expect(tableOf('community')).toBe('community');
+    expect(columnOf('community', 'delistedAt')).toMatchObject({
+      column: 'delistedAt',
+      type: 'timestamp (3)',
+      nullable: true,
+    });
+    expect(columnOf('community', 'delistedReason')).toMatchObject({ type: 'varchar(300)', nullable: true });
+    expect(columnOf('community', 'delistedById')).toMatchObject({ type: 'text', nullable: true });
     expect(DISCOVERABLE_POST_SQL).toContain('FROM community WHERE "delistedAt" IS NOT NULL');
     expect(DISCOVERABLE_POST_SQL).toContain('"communityId"');
-    expect(src('prisma/migrations/20261130060200_s10_admin_communities/migration.sql')).toMatch(
+    expect(src('drizzle/20261130060200_s10_admin_communities/migration.sql')).toMatch(
       /ALTER TABLE "community" ADD COLUMN "delistedAt" TIMESTAMP\(3\)/,
     );
   });
@@ -221,7 +225,7 @@ describe('DISCOVERY_READ_PATHS is held by a source scan', () => {
       expect(existsSync(join(root, rel)), rel).toBe(true);
       // Comments and strings of prose do not count: only code that really calls or spreads the rule.
       const text = stripComments(src(rel));
-      const applies = /discoverableCommunityWhere\(|discoverablePostWhere\(|Prisma\.raw\(DISCOVERABLE_POST_SQL\)/.test(
+      const applies = /discoverableCommunityWhere\(|discoverablePostWhere\(|Db\.raw\(DISCOVERABLE_POST_SQL\)/.test(
         text,
       );
       expect(applies, `${rel} must apply the discovery rule`).toBe(true);

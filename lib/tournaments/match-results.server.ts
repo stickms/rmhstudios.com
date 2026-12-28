@@ -11,9 +11,9 @@
  * once, after that transaction, and is itself idempotent per match.
  */
 import { notice, type NoticePreview } from '@/lib/notifications/notice-keys';
-import type { Prisma, PrismaClient, TournamentMatch } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
@@ -31,8 +31,10 @@ import {
   wouldCompleteTournament,
 } from './match-results';
 
-type Db = PrismaClient;
-type Tx = Prisma.TransactionClient;
+type TournamentMatch = Db.Row<'tournamentMatch'>;
+
+type DbHandle = Db.Database;
+type Tx = Db.Tx;
 
 export const MATCH_CLAIM_QUEUE = 'tournament-match-claims';
 export const MATCH_CLAIM_CRON = '* * * * *';
@@ -178,7 +180,13 @@ type Pending = (() => Promise<Settlement>) | null;
  * caller runs the returned function after its transaction commits: it settles
  * once, and puts the claim back if `settleMatch` throws.
  */
-async function consumeClaim(db: Db, tx: Tx, l: Locked, source: string, winnerEntrantId: string): Promise<Pending> {
+async function consumeClaim(
+  client: DbHandle,
+  tx: Tx,
+  l: Locked,
+  source: string,
+  winnerEntrantId: string,
+): Promise<Pending> {
   const { match } = l;
   const cas = await tx.tournamentMatch.updateMany({
     where: {
@@ -203,10 +211,10 @@ async function consumeClaim(db: Db, tx: Tx, l: Locked, source: string, winnerEnt
           winnerEntrantId,
           source,
         },
-        db,
+        client,
       );
     } catch (error) {
-      await db.tournamentMatch.updateMany({
+      await client.tournamentMatch.updateMany({
         where: {
           id: match.id,
           claimedAt: null,
@@ -261,7 +269,7 @@ export async function claimResult(
      */
     refuseIfPays?: boolean;
   },
-  db: Db = prisma,
+  client: DbHandle = db,
 ): Promise<{
   status: ClaimResultStatus;
   settled: boolean;
@@ -279,7 +287,7 @@ export async function claimResult(
         locked: Locked;
         claimantId: string | null;
       };
-  const step: Step = await db.$transaction(async (tx) => {
+  const step: Step = await client.$transaction(async (tx) => {
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertOpen(l);
     const { match } = l;
@@ -334,7 +342,7 @@ export async function claimResult(
     }
     // confirm: the opponent reported the claimed winner.
     if (opts.refuseIfPays) await assertSettlementPaysNothing(tx, l);
-    const pending = await consumeClaim(db, tx, l, 'agreement', match.claimedWinnerId!);
+    const pending = await consumeClaim(client, tx, l, 'agreement', match.claimedWinnerId!);
     return {
       kind: 'settle',
       pending,
@@ -379,12 +387,12 @@ export async function confirmResult(
     /** As on `claimResult`: refuse, under the lock, a confirmation that would pay a prize. */
     refuseIfPays?: boolean;
   },
-  db: Db = prisma,
+  client: DbHandle = db,
 ): Promise<{
   settled: boolean;
   tournamentComplete: boolean;
 }> {
-  const out = await db.$transaction(async (tx) => {
+  const out = await client.$transaction(async (tx) => {
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertOpen(l);
     const state = claimState(l.match);
@@ -396,7 +404,7 @@ export async function confirmResult(
     }
     if (opts.refuseIfPays) await assertSettlementPaysNothing(tx, l);
     return {
-      pending: await consumeClaim(db, tx, l, 'agreement', state.claimedWinnerId!),
+      pending: await consumeClaim(client, tx, l, 'agreement', state.claimedWinnerId!),
       l,
     };
   });
@@ -410,9 +418,9 @@ export async function disputeResult(
     userId: string;
     note?: string;
   },
-  db: Db = prisma,
+  client: DbHandle = db,
 ): Promise<void> {
-  const l = await db.$transaction(async (tx) => {
+  const l = await client.$transaction(async (tx) => {
     const locked = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertOpen(locked);
     const state = claimState(locked.match);
@@ -454,9 +462,9 @@ export async function withdrawClaim(
     matchId: string;
     userId: string;
   },
-  db: Db = prisma,
+  client: DbHandle = db,
 ): Promise<void> {
-  await db.$transaction(async (tx) => {
+  await client.$transaction(async (tx) => {
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertOpen(l);
     const state = claimState(l.match);
@@ -490,12 +498,12 @@ export async function decideDispute(
     winnerEntrantId: string;
     note?: string;
   },
-  db: Db = prisma,
+  client: DbHandle = db,
 ): Promise<{
   settled: boolean;
   tournamentComplete: boolean;
 }> {
-  const out = await db.$transaction(async (tx) => {
+  const out = await client.$transaction(async (tx) => {
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
     assertOpen(l);
     const isHost = l.tournament.createdById === opts.byUserId;
@@ -538,10 +546,10 @@ export async function decideDispute(
         winnerEntrantId: opts.winnerEntrantId,
         source: 'admin',
       },
-      db,
+      client,
     );
   } catch (error) {
-    await db.tournamentMatch.updateMany({
+    await client.tournamentMatch.updateMany({
       where: {
         id: match.id,
         claimedAt: null,
@@ -586,15 +594,15 @@ export async function clearClaimAfterSettle(
     notify: boolean;
     actorId?: string;
   },
-  db: Db = prisma,
+  client: DbHandle = db,
 ): Promise<void> {
-  const before = await db.tournamentMatch.findUnique({
+  const before = await client.tournamentMatch.findUnique({
     where: {
       id: matchId,
     },
   });
   if (!before?.claimedAt) return;
-  await db.tournamentMatch.updateMany({
+  await client.tournamentMatch.updateMany({
     where: {
       id: matchId,
       claimedAt: {
@@ -607,7 +615,7 @@ export async function clearClaimAfterSettle(
   });
   if (!opts.notify) return;
   const [tournament, entrants] = await Promise.all([
-    db.tournament.findUnique({
+    client.tournament.findUnique({
       where: {
         id: before.tournamentId,
       },
@@ -616,7 +624,7 @@ export async function clearClaimAfterSettle(
         name: true,
       },
     }),
-    db.tournamentEntrant.findMany({
+    client.tournamentEntrant.findMany({
       where: {
         id: {
           in: [before.entrantAId, before.entrantBId].filter(Boolean) as string[],
@@ -682,19 +690,19 @@ async function completionInput(tx: Tx, l: Locked): Promise<CompletionInput> {
  * whose settlement would complete the tournament (payouts): those wait for the
  * opponent or the host. Returns how many matches it settled.
  */
-export async function settleUnansweredClaims(db: Db = prisma, now: Date = new Date()): Promise<number> {
+export async function settleUnansweredClaims(client: DbHandle = db, now: Date = new Date()): Promise<number> {
   const tried: string[] = [];
   let settled = 0;
   const settleOne = async (row: { id: string; tournamentId: string }): Promise<boolean> => {
     try {
-      const out = await db.$transaction(async (tx) => {
+      const out = await client.$transaction(async (tx) => {
         const l = await lockMatch(tx, row.tournamentId, row.id);
         if (l.tournament.status !== 'LIVE') return null;
         const decision = autoSettleDecision(claimState(l.match), await completionInput(tx, l), now);
         if (decision !== 'settle') return null;
         return {
           l,
-          pending: await consumeClaim(db, tx, l, 'unanswered', l.match.claimedWinnerId!),
+          pending: await consumeClaim(client, tx, l, 'unanswered', l.match.claimedWinnerId!),
         };
       });
       if (!out) return false;
@@ -712,7 +720,7 @@ export async function settleUnansweredClaims(db: Db = prisma, now: Date = new Da
     }
   };
   while (settled < JOB_BATCH && tried.length < JOB_SCAN_LIMIT) {
-    const due = await db.tournamentMatch.findMany({
+    const due = await client.tournamentMatch.findMany({
       where: {
         claimedAt: {
           lte: claimCutoff(now),
@@ -774,7 +782,7 @@ export async function registerMatchClaimCron(boss: PgBoss): Promise<void> {
 /** Match rows are tournament records and stay; where the member was the actor the reference (and their note) goes. */
 export function matchResultErasureOps(userId: string) {
   return [
-    prisma.tournamentMatch.updateMany({
+    db.tournamentMatch.updateMany({
       where: {
         claimedById: userId,
       },
@@ -782,7 +790,7 @@ export function matchResultErasureOps(userId: string) {
         claimedById: null,
       },
     }),
-    prisma.tournamentMatch.updateMany({
+    db.tournamentMatch.updateMany({
       where: {
         disputedById: userId,
       },
@@ -796,7 +804,7 @@ export function matchResultErasureOps(userId: string) {
 
 /** The results the member claimed or disputed, for the account export. */
 export async function exportMatchResults(userId: string) {
-  const rows = await prisma.tournamentMatch.findMany({
+  const rows = await db.tournamentMatch.findMany({
     where: {
       OR: [
         {

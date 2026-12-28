@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { forkVersecraftSeedApi } from '@/lib/versecraft/versecraft.contract';
 import { forkSeedSchema } from '@/lib/versecraft/seed-gallery';
 
@@ -10,7 +10,7 @@ export const route = apiRoute('/api/versecraft/seeds/fork', {
     forkVersecraftSeedApi,
     { auth: 'optional', rateLimit: 'write', body: forkSeedSchema },
     async ({ body }) => {
-      const row = await prisma.versecraftSeedListing
+      const row = await db.versecraftSeedListing
         .update({
           where: { id: body.listingId, moderatedAt: null },
           data: { forks: { increment: 1 } },

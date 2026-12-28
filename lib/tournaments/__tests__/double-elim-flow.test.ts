@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful Prisma fake is untyped by nature. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- a stateful database fake is untyped by nature. */
 /**
  * Double elimination through the real start, report and settle code, against an
- * in-memory Prisma fake that also runs the real escrow helpers: a 4-player run
+ * in-memory database fake that also runs the real escrow helpers: a 4-player run
  * where the winners champion takes the grand final, one where the losers
  * champion forces a bracket reset, placements and payouts for both, nobody is
  * eliminated by a winners-bracket loss, and an 8-player run (and 5 to 7 with
@@ -9,7 +9,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn(async () => {}) }));
 
 const { startTournament } = await import('@/lib/tournaments/tournament.server');

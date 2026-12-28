@@ -3,7 +3,7 @@
 // admin page (audited).
 
 import { logAdminAction } from '../admin-audit.server';
-import { prisma } from '../prisma.server';
+import { db } from '../db.server';
 import {
   METRIC_ALARMS,
   effectiveRules,
@@ -16,7 +16,7 @@ import {
 const LONGEST_WINDOW_MS = Math.max(...METRIC_ALARMS.map((r) => r.forMinutes)) * 60_000;
 
 export async function loadOverrides(): Promise<RuleOverride[]> {
-  return prisma.opsAlarmOverride.findMany();
+  return db.opsAlarmOverride.findMany();
 }
 
 /** Every rule (with overrides applied) evaluated against the latest minutes. */
@@ -24,7 +24,7 @@ export async function evaluateMetricAlarms(now = Date.now()): Promise<RuleEvalua
   const metrics = [...new Set(METRIC_ALARMS.map((r) => r.metric))];
   const [overrides, rows] = await Promise.all([
     loadOverrides(),
-    prisma.opsMetricMinute.findMany({
+    db.opsMetricMinute.findMany({
       where: { metric: { in: metrics }, at: { gte: new Date(now - LONGEST_WINDOW_MS) } },
       select: {
         at: true,
@@ -53,11 +53,11 @@ export async function setOverride(
   adminId: string,
 ): Promise<void> {
   if (change.threshold === null && !change.muted) {
-    await prisma.opsAlarmOverride.deleteMany({ where: { key } });
+    await db.opsAlarmOverride.deleteMany({ where: { key } });
     await logAdminAction(adminId, 'oncall.rule.reset', { targetType: 'alarm_rule', targetId: key });
     return;
   }
-  await prisma.opsAlarmOverride.upsert({
+  await db.opsAlarmOverride.upsert({
     where: { key },
     create: { key, threshold: change.threshold, muted: change.muted, updatedBy: adminId },
     update: { threshold: change.threshold, muted: change.muted, updatedBy: adminId },

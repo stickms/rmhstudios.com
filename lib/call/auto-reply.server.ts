@@ -20,7 +20,7 @@
  * the model).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { upsertDm } from '@/lib/chat/chat.server';
 import { aiChat, isAITextConfigured } from '@/lib/ai/text.server';
 import { getChatAccess } from '@/lib/chat-plus/access.server';
@@ -69,7 +69,7 @@ async function callerMayRing(
   privacyRaw: unknown,
 ): Promise<boolean> {
   const [block, mute, calleeFollows, callerFollows] = await Promise.all([
-    prisma.userBlock.findFirst({
+    db.userBlock.findFirst({
       where: {
         OR: [
           { blockerId: callerId, blockedId: calleeId },
@@ -78,15 +78,15 @@ async function callerMayRing(
       },
       select: { blockerId: true },
     }),
-    prisma.callMute.findFirst({
+    db.callMute.findFirst({
       where: { userId: calleeId, mutedUserId: callerId, until: { gt: new Date() } },
       select: { id: true },
     }),
-    prisma.follow.findFirst({
+    db.follow.findFirst({
       where: { followerId: calleeId, followingId: callerId },
       select: { followerId: true },
     }),
-    prisma.follow.findFirst({
+    db.follow.findFirst({
       where: { followerId: callerId, followingId: calleeId },
       select: { followerId: true },
     }),
@@ -108,7 +108,7 @@ export async function sendCallAutoReply(input: {
   const { callerId, calleeId, trigger } = input;
   if (callerId === calleeId) return { sent: false, reason: 'self' };
 
-  const prefs = await prisma.notificationPreference.findUnique({
+  const prefs = await db.notificationPreference.findUnique({
     where: { userId: calleeId },
     select: { callAnswerMode: true, callBusyNote: true, callPrivacy: true },
   });
@@ -132,7 +132,7 @@ export async function sendCallAutoReply(input: {
     const [one, two] = calleeId < callerId ? [calleeId, callerId] : [callerId, calleeId];
     const conversation = await upsertDm(one, two);
 
-    const recent = await prisma.chatMessage.findFirst({
+    const recent = await db.chatMessage.findFirst({
       where: {
         chatId: conversation.id,
         senderId: calleeId,

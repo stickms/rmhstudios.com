@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { tierForXp } from '@/lib/battlepass/season';
 import { getActiveSeason } from '@/lib/battlepass/active.server';
 
@@ -13,7 +13,7 @@ export const route = apiRoute('/api/battlepass', {
     let claimedFree: number[] = [];
     let claimedPaid: number[] = [];
     if (session) {
-      const sp = await prisma.userSeasonProgress.findUnique({
+      const sp = await db.userSeasonProgress.findUnique({
         where: { userId_seasonId: { userId: session.user.id, seasonId: season.id } },
         select: { seasonXp: true, premium: true, claimedFree: true, claimedPaid: true },
       });

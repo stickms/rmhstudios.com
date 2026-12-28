@@ -1,5 +1,5 @@
 import { cached } from '@/lib/cached.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { formatDateKey, getTodayEST } from '@/lib/daily-puzzles/seed';
 import { computeDailyStats, type DailyStats } from '@/lib/daily-puzzles/stats';
 
@@ -14,7 +14,7 @@ export const dailyStatsKey = (userId: string) => `daily-puzzles:stats:${userId}`
  */
 export function getDailyStats(userId: string): Promise<DailyStats> {
   return cached(dailyStatsKey(userId), TTL_MS, async () => {
-    const rows = await prisma.dailyPuzzleScore.findMany({
+    const rows = await db.dailyPuzzleScore.findMany({
       where: {
         userId,
       },

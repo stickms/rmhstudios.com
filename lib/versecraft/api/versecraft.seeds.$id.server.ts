@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { refusalBody } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { deleteVersecraftSeedApi } from '@/lib/versecraft/versecraft.contract';
 
 /**
@@ -15,7 +15,7 @@ import { deleteVersecraftSeedApi } from '@/lib/versecraft/versecraft.contract';
  */
 export const route = apiRoute('/api/versecraft/seeds/$id', {
   DELETE: implement(deleteVersecraftSeedApi, { rateLimit: 'write' }, async ({ userId, params }) => {
-    const outcome = await prisma.$transaction(async (tx) => {
+    const outcome = await db.$transaction(async (tx) => {
       await lockKey(tx, `versecraft-seed:${params.id}`);
       const listing = await tx.versecraftSeedListing.findUnique({
         where: { id: params.id },

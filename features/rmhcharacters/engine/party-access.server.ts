@@ -8,14 +8,14 @@
  * A block between two players hides each from the other inside the party (`hiddenFrom`): the other's line reads
  * "A player", with no summary or sheet state.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** The viewer may be at this party's table: not under a ban, and not blocked either way with its game master. */
 export async function partyAccess(userId: string, party: { ownerId: string }): Promise<boolean> {
-  const me = await prisma.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
+  const me = await db.user.findUnique({ where: { id: userId }, select: { bannedUntil: true } });
   if (!me || (me.bannedUntil && me.bannedUntil.getTime() > Date.now())) return false;
   if (party.ownerId === userId) return true;
-  const block = await prisma.userBlock.findFirst({
+  const block = await db.userBlock.findFirst({
     where: {
       OR: [
         { blockerId: userId, blockedId: party.ownerId },
@@ -32,7 +32,7 @@ export async function hiddenFrom(userId: string, others: readonly string[]): Pro
   const ids = [...new Set(others)].filter((id) => id !== userId);
   const out = new Set<string>();
   if (ids.length === 0) return out;
-  const rows = await prisma.userBlock.findMany({
+  const rows = await db.userBlock.findMany({
     where: {
       OR: [
         { blockerId: userId, blockedId: { in: ids } },

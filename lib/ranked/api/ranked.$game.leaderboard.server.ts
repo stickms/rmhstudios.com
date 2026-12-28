@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import { getRankedLadderApi } from '@/lib/ranked/ranked.contract';
-import { prismaRead } from '@/lib/prisma.server';
+import { dbRead } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { gameName, isRankedGame } from '@/lib/ranked/elo';
 import { tierForRating } from '@/lib/ranked/tiers';
@@ -47,7 +47,7 @@ export const route = apiRoute('/api/ranked/$game/leaderboard', {
 
       if (query.scope === 'lifetime') {
         const hidden = await leaderboardHiddenUserIds();
-        const rows = await prismaRead.eloRating.findMany({
+        const rows = await dbRead.eloRating.findMany({
           where: { game, ...userNotHiddenWhere(hidden) },
           orderBy: { rating: 'desc' },
           take: 100,
@@ -73,7 +73,7 @@ export const route = apiRoute('/api/ranked/$game/leaderboard', {
       // Resolve display names in one query rather than per row: the ladder
       // is already sorted and sliced, so this is a single `in` over ≤100
       // ids instead of 100 joins done for rows most of which were dropped.
-      const users = await prismaRead.user.findMany({
+      const users = await dbRead.user.findMany({
         where: { id: { in: ladder.entries.map((e) => e.userId) } },
         select: userDisplaySelect,
       });

@@ -3,10 +3,10 @@
  *
  * Client-safe: the page, the components, the API routes and the verifier all
  * import these, so there is exactly one spelling of a status, a metric and a
- * rejection reason. Nothing here touches Prisma.
+ * rejection reason. Nothing here touches the database.
  *
  * The DB columns are plain `VarChar`s rather than enums (see
- * `prisma/schema/` → `SpeedrunCategory` / `SpeedrunEntry`), so these
+ * `lib/db/schema` → `SpeedrunCategory` / `SpeedrunEntry`), so these
  * unions are the only place the allowed values are written down. Parse into
  * them at the boundary — {@link toSpeedrunStatus} — instead of casting.
  */

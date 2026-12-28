@@ -26,8 +26,8 @@
  */
 
 import React from 'react';
-import satori from '@/lib/og/satori.server';
-import { dedupeOgRender, svgToPng } from './render.server';
+import { renderCard } from '@/lib/og/card.server';
+import { dedupeOgRender } from './render.server';
 import {
   DIM,
   HAIRLINE_W,
@@ -37,7 +37,7 @@ import {
   SCALE,
   fetchAvatarDataUri,
   loadFonts,
-  satoriFonts,
+  cardFonts,
   cardText,
   truncate,
 } from '@/lib/og/shared.server';
@@ -161,7 +161,7 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
   const lead = clean(data.lead, 60);
   const stats = data.stats ?? [];
 
-  // The pane's content box. The rim comes off as well as the padding: satori
+  // The pane's content box. The rim comes off as well as the padding: Takumi
   // lays out border-box, and the art column is drawn at an exact width rather
   // than estimated, so 4px of overflow would be a picture hanging off the pane.
   const frame = frameMetrics(size.width, size.height, centred);
@@ -206,7 +206,9 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
   const leadLines = lead ? Math.min(2, Math.max(1, Math.ceil((lead.length * kickerSize * 0.82) / inner))) : 0;
   const leadBand = leadLines * 26 * SCALE;
   const subtitleSize = centred ? 32 * SCALE : 19 * SCALE;
-  const subtitleBand = subtitle ? subtitleSize * 2.9 : 0;
+  // Two lines, or as many as the subtitle takes beside a picture (about half an em a character).
+  const subtitleLines = Math.max(2, Math.ceil((subtitle.length * subtitleSize * 0.52) / inner));
+  const subtitleBand = subtitle ? subtitleSize * 1.45 * subtitleLines : 0;
   const bylineBand = data.byline ? 34 * SCALE : 0;
   const titleBox = paneHeight - leadBand - subtitleBand - bylineBand;
 
@@ -361,7 +363,7 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
       : textChildren,
   });
 
-  // The footer URL shares its row with the chips, and satori will happily run it
+  // The footer URL shares its row with the chips, and Takumi will happily run it
   // off the edge of the card. Measure the chips first (same rough advance the
   // text fitter uses) and drop the path when the two together won't fit — the
   // origin alone always does.
@@ -434,11 +436,10 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
     footerRight: !centred && stats.length ? url : null,
   });
 
-  const svg = await satori(element, {
+  const png = await renderCard(element, {
     ...size,
-    fonts: satoriFonts(),
+    fonts: cardFonts(),
   });
-  const png = await svgToPng(svg, size.width);
 
   // A gallery is kept like any other card: its caller picks one combination per time bucket (`pickGallery` in
   // og.section.$file), so the key repeats instead of changing on every request.

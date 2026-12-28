@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getSubtitleCuesApi } from '@/lib/rmhtube/subtitles.contract';
 import { readSubtitleCues } from '@/lib/rmhtube/subtitles.server';
 
@@ -22,7 +22,7 @@ export const route = apiRoute('/api/rmhtube/rooms/$roomId/items/$itemId/subtitle
     if (!roomId || !itemId || !subtitleId || roomId.length > 64 || itemId.length > 64 || subtitleId.length > 64) {
       return NOT_FOUND();
     }
-    const track = await readSubtitleCues(prisma, { roomId, itemId, subtitleId, userId });
+    const track = await readSubtitleCues(db, { roomId, itemId, subtitleId, userId });
     if (!track) return NOT_FOUND();
     return Response.json(track, { headers: { 'Cache-Control': 'private, no-store' } });
   }),

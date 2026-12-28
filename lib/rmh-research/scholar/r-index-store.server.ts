@@ -6,9 +6,9 @@
  * which returns the row's state with its progress. A finished measurement is kept for `FRESH_DAYS` and then measured
  * again on the next request. Nothing here is about a member: the row is a public cache keyed by an OpenAlex id.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { orFallback } from '@/lib/errors/settle';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { shortId } from './ids';
 import { admitJobStart, estimateRIndex, nextMidnightUtc } from './net/budget-policy';
 import { budgetSnapshot } from './net/budget.server';
@@ -35,7 +35,7 @@ const WAIT_SPREAD_MS = 15 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 const ERROR_CODES: readonly RIndexErrorCode[] = ['allowance', 'timeout', 'stopped', 'source'];
 
-type Row = Prisma.ResearchAuthorMetricGetPayload<object>;
+type Row = Db.Payload<'researchAuthorMetric', object>;
 
 /** Enqueue a run, now or after a time. Resolves false when there is no queue (local development). */
 export type EnqueueRIndex = (authorId: string, opts?: { startAfter?: Date }) => Promise<boolean>;
@@ -79,7 +79,7 @@ function waitingUntilOf(row: Row): number | null {
 export async function readRIndex(authorAddress: string): Promise<RIndexState | null> {
   const id = shortId(authorAddress);
   if (!id?.startsWith('A')) return null;
-  const row = await prisma.researchAuthorMetric.findUnique({ where: { authorId: id } });
+  const row = await db.researchAuthorMetric.findUnique({ where: { authorId: id } });
   return row ? asState(row) : null;
 }
 
@@ -97,7 +97,7 @@ export type StartResult =
 export async function startRIndex(authorAddress: string, now: Date, enqueue: EnqueueRIndex): Promise<StartResult> {
   const id = shortId(authorAddress);
   if (!id?.startsWith('A')) return { ok: false, reason: 'not-found' };
-  const existing = await prisma.researchAuthorMetric.findUnique({ where: { authorId: id } });
+  const existing = await db.researchAuthorMetric.findUnique({ where: { authorId: id } });
   if (existing) {
     const age = now.getTime() - (existing.computedAt?.getTime() ?? 0);
     const metric = (existing.state as RIndexState | null)?.metric;
@@ -111,7 +111,7 @@ export async function startRIndex(authorAddress: string, now: Date, enqueue: Enq
       return { ok: true, state: asState(existing), started: false };
     }
   }
-  const startedToday = await prisma.researchAuthorMetric.count({
+  const startedToday = await db.researchAuthorMetric.count({
     where: { requestedAt: { gte: new Date(now.getTime() - DAY) } },
   });
   if (startedToday >= DAILY_STARTS) return { ok: false, reason: 'busy' };
@@ -138,8 +138,8 @@ export async function startRIndex(authorAddress: string, now: Date, enqueue: Enq
     error: null,
     requestedAt: now,
   };
-  const withWait = waitingState ? { ...fields, state: waitingState as unknown as Prisma.InputJsonValue } : fields;
-  const row = await prisma.researchAuthorMetric.upsert({
+  const withWait = waitingState ? { ...fields, state: waitingState as unknown as Db.InputJsonValue } : fields;
+  const row = await db.researchAuthorMetric.upsert({
     where: { authorId: id },
     create: { authorId: id, ...withWait },
     update: withWait,
@@ -172,14 +172,14 @@ export async function runRIndex(authorId: string, year: number, opts: RunOptions
   let last: RIndexState | null = null;
   let resumed = false;
   try {
-    const before = await prisma.researchAuthorMetric.findUnique({ where: { authorId }, select: { state: true } });
+    const before = await db.researchAuthorMetric.findUnique({ where: { authorId }, select: { state: true } });
     const prior = (before?.state ?? null) as RIndexState | null;
     resumed = !!prior?.waitingUntil;
-    await prisma.researchAuthorMetric.update({
+    await db.researchAuthorMetric.update({
       where: { authorId },
       data: {
         status: 'running',
-        ...(prior ? { state: { ...prior, waitingUntil: null } as unknown as Prisma.InputJsonValue } : {}),
+        ...(prior ? { state: { ...prior, waitingUntil: null } as unknown as Db.InputJsonValue } : {}),
       },
     });
     const done = await measureResearcher(authorId, {
@@ -190,20 +190,20 @@ export async function runRIndex(authorId: string, year: number, opts: RunOptions
         const t = Date.now();
         if (t - lastWrite < PROGRESS_EVERY_MS) return;
         lastWrite = t;
-        await prisma.researchAuthorMetric.update({
+        await db.researchAuthorMetric.update({
           where: { authorId },
           data: {
             status: 'running',
             r: s.r,
             progressDone: s.progress.done,
             progressTotal: s.progress.total,
-            state: s as unknown as Prisma.InputJsonValue,
+            state: s as unknown as Db.InputJsonValue,
           },
         });
       },
     });
     const computedAt = new Date();
-    await prisma.researchAuthorMetric.update({
+    await db.researchAuthorMetric.update({
       where: { authorId },
       data: {
         status: 'done',
@@ -211,7 +211,7 @@ export async function runRIndex(authorId: string, year: number, opts: RunOptions
         h: done.h,
         progressDone: done.progress.done,
         progressTotal: done.progress.done,
-        state: { ...done, computedAt: computedAt.toISOString() } as unknown as Prisma.InputJsonValue,
+        state: { ...done, computedAt: computedAt.toISOString() } as unknown as Db.InputJsonValue,
         computedAt,
         error: null,
       },
@@ -223,14 +223,14 @@ export async function runRIndex(authorId: string, year: number, opts: RunOptions
       const at = waitingStart(err.until ?? nextMidnightUtc(Date.now()), authorId);
       const progress: RIndexState = last ?? emptyState(authorId, 'queued');
       await orFallback(
-        prisma.researchAuthorMetric.update({
+        db.researchAuthorMetric.update({
           where: { authorId },
           data: {
             status: 'queued',
             r: progress.r,
             progressDone: progress.progress.done,
             progressTotal: progress.progress.total,
-            state: { ...progress, status: 'queued', waitingUntil: at.toISOString() } as unknown as Prisma.InputJsonValue,
+            state: { ...progress, status: 'queued', waitingUntil: at.toISOString() } as unknown as Db.InputJsonValue,
             error: null,
           },
         }),
@@ -250,7 +250,7 @@ export async function runRIndex(authorId: string, year: number, opts: RunOptions
         : 'source';
     console.error(`[rmh-research] r-index for ${authorId} failed: ${code} (${err instanceof Error ? err.name : 'error'})`);
     await orFallback(
-      prisma.researchAuthorMetric.update({ where: { authorId }, data: { status: 'failed', error: code } }),
+      db.researchAuthorMetric.update({ where: { authorId }, data: { status: 'failed', error: code } }),
       null,
       { source: 'rmh-research:r-index-store' },
     );
@@ -265,10 +265,10 @@ export interface RegisterQuery {
 
 /** Every researcher the site has finished measuring, highest r-index first. */
 export async function listRegister(q: RegisterQuery): Promise<RegisterPage> {
-  const where: Prisma.ResearchAuthorMetricWhereInput = { status: 'done', ...(q.field ? { fieldId: q.field } : {}) };
+  const where: Db.Where<'researchAuthorMetric'> = { status: 'done', ...(q.field ? { fieldId: q.field } : {}) };
   const [total, rows] = await Promise.all([
-    prisma.researchAuthorMetric.count({ where }),
-    prisma.researchAuthorMetric.findMany({
+    db.researchAuthorMetric.count({ where }),
+    db.researchAuthorMetric.findMany({
       where,
       orderBy: [{ r: 'desc' }, { citations: 'desc' }],
       skip: (q.page - 1) * q.perPage,
@@ -310,7 +310,7 @@ export async function listRegister(q: RegisterQuery): Promise<RegisterPage> {
 export async function measuredR(ids: readonly string[]): Promise<Map<string, number>> {
   const wanted = [...new Set(ids.filter((id) => /^A\d{2,12}$/.test(id)))].slice(0, 50);
   if (!wanted.length) return new Map();
-  const rows = await prisma.researchAuthorMetric.findMany({
+  const rows = await db.researchAuthorMetric.findMany({
     where: { authorId: { in: wanted }, status: 'done' },
     select: { authorId: true, r: true },
     take: 50,

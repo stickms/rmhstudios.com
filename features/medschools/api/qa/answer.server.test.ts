@@ -13,7 +13,7 @@ vi.mock('./budget.server', () => ({ admitQuestion: m.admitQuestion }));
 vi.mock('./retrieve.server', () => ({ retrieve: m.retrieve }));
 vi.mock('./freshness.server', () => ({ schoolDirectory: m.schoolDirectory }));
 vi.mock('../chances.server', () => ({ getChances: m.getChances }));
-// The real runner imports the provider (and Prisma); the tests pass their own.
+// The real runner imports the provider (and the database); the tests pass their own.
 vi.mock('./runner.server', () => ({ aiRunner: {} }));
 
 import { MEDSCHOOLS_QA_ANSWER, systemFor } from '@/lib/ai/prompts';
@@ -474,11 +474,11 @@ describe('nothing is stored or logged', () => {
     });
   });
 
-  it('writes nothing: the module holds no Prisma import and no write call', () => {
+  it('writes nothing: the module holds no database import and no write call', () => {
     const src = readFileSync(join(__dirname, 'answer.server.ts'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/^\s*\/\/.*$/gm, '');
-    expect(src).not.toMatch(/prisma|\.(create|createMany|update|updateMany|upsert|deleteMany)\(|redis|cached\(/i);
+    expect(src).not.toMatch(/db|\.(create|createMany|update|updateMany|upsert|deleteMany)\(|redis|cached\(/i);
   });
 });
 

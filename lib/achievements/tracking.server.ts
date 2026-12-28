@@ -5,7 +5,7 @@
  * best-effort and may not fail the game action that triggered it.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getAchievement } from '@/lib/achievements/catalog';
 import { createNotification } from '@/lib/notifications.server';
 import { MAX_TRACKED, crossedThreshold, percent } from '@/lib/achievements/tracking';
@@ -17,7 +17,7 @@ export async function track(userId: string, achievementId: string): Promise<Trac
   const def = getAchievement(achievementId);
   if (!def || def.secret) return 'unknown';
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     // Serialise this member's tracks: the count below and the insert must not interleave with another request's, or
     // two at four would both pass and leave six.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`achievement-track:${userId}`}, 0))`;
@@ -69,7 +69,7 @@ export async function track(userId: string, achievementId: string): Promise<Trac
 }
 
 export async function untrack(userId: string, achievementId: string): Promise<void> {
-  await prisma.achievementTrack.deleteMany({
+  await db.achievementTrack.deleteMany({
     where: {
       userId,
       achievementId,
@@ -84,7 +84,7 @@ export async function listTracked(userId: string): Promise<{
   rarity: Record<string, number>;
 }> {
   const [rows, rarityRows] = await Promise.all([
-    prisma.achievementTrack.findMany({
+    db.achievementTrack.findMany({
       where: {
         userId,
       },
@@ -95,7 +95,7 @@ export async function listTracked(userId: string): Promise<{
         achievementId: true,
       },
     }),
-    prisma.achievementRarity.findMany({
+    db.achievementRarity.findMany({
       select: {
         achievementId: true,
         pct: true,
@@ -124,7 +124,7 @@ export async function onProgress(userId: string, achievementId: string, prev: nu
         achievementId,
       },
     };
-    const row = await prisma.achievementTrack.findUnique({
+    const row = await db.achievementTrack.findUnique({
       where: key,
       select: {
         notifiedPct: true,
@@ -133,7 +133,7 @@ export async function onProgress(userId: string, achievementId: string, prev: nu
     if (!row) return;
 
     if (next >= def.target) {
-      await prisma.achievementTrack.deleteMany({
+      await db.achievementTrack.deleteMany({
         where: {
           userId,
           achievementId,
@@ -144,7 +144,7 @@ export async function onProgress(userId: string, achievementId: string, prev: nu
     const milestone = crossedThreshold(percent(prev, def.target), percent(next, def.target));
     if (!milestone || milestone <= row.notifiedPct) return;
 
-    const claim = await prisma.achievementTrack.updateMany({
+    const claim = await db.achievementTrack.updateMany({
       where: {
         userId,
         achievementId,

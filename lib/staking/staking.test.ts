@@ -59,8 +59,8 @@ const tx = {
   },
 };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
     coinStake: {
       findUnique: async () => state.row,

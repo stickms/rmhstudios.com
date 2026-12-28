@@ -96,7 +96,7 @@ export function sweptSurfaces(): SweepSurfaceKey[] {
 /**
  * Every schema column that names a stored picture, sound or clip (a `String`, `String?` or `String[]` whose name ends
  * in image, images, imageUrl(s), thumbnailUrl, coverUrl, bannerUrl, mediaUrl(s), soundUrl or avatarUrl) is either named
- * as a field in a Prisma `where` inside `referencedUrls` (lib/media/sweep.server.ts, so the sweep keeps what it
+ * as a field in a database `where` inside `referencedUrls` (lib/media/sweep.server.ts, so the sweep keeps what it
  * points at) or listed here with a reason a reviewer can check. `lib/media/__tests__/sweep-reference-columns.test.ts`
  * reads the schema and fails a column that is in neither, an entry whose column is gone, and an entry the sweep now
  * names. Keyed `Model.field`. The sweep only ever deletes feed-space (`rmharks/`) and card-sound keys

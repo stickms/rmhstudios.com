@@ -15,8 +15,8 @@
  * with a quiz poll shows the question and the option texts; the poll's stored answer is never selected. No GIF or
  * image is put in an item (no media column is selected), so there is nothing to describe or to cover.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { SITE_URL } from '@/lib/seo';
 import type { RssItem } from '@/lib/rss';
 import { contentWarningOrNull } from '@/lib/feed/content-warning';
@@ -32,7 +32,7 @@ export const COMMUNITY_SLUG_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
  * The `where` of the feed: the shared strict public predicate, moved into this community, minus members who are
  * banned (site or community) or leaving. Pure, so a test can read it.
  */
-export function communityFeedWhere(communityId: string, now: Date): Prisma.RMHarkWhereInput {
+export function communityFeedWhere(communityId: string, now: Date): Db.Where<'rMHark'> {
   const { communityId: _outsideCommunities, ...strict } = PUBLIC_POST_WHERE;
   void _outsideCommunities;
   return {
@@ -63,9 +63,9 @@ const POST_SELECT = {
   unlockPrice: true,
   user: { select: { bannedUntil: true, deletionScheduledAt: true } },
   poll: { select: { question: true, options: { orderBy: { position: 'asc' }, select: { text: true } } } },
-} as const satisfies Prisma.RMHarkSelect;
+} as const satisfies Db.Select<'rMHark'>;
 
-type FeedRow = Prisma.RMHarkGetPayload<{ select: typeof POST_SELECT }>;
+type FeedRow = Db.Payload<'rMHark', { select: typeof POST_SELECT }>;
 
 /**
  * The query already excludes these; the same rules run again on the rows it returned so a change to the query can
@@ -110,13 +110,13 @@ export interface CommunityFeed {
 
 /** The feed of a public community, or null for a missing or private one (the route answers 404 for both). */
 export async function communityFeed(slug: string, now: Date = new Date()): Promise<CommunityFeed | null> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: { slug },
     select: { id: true, slug: true, name: true, description: true, isPrivate: true },
   });
   if (!community || community.isPrivate) return null;
 
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: communityFeedWhere(community.id, now),
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: COMMUNITY_FEED_LIMIT,

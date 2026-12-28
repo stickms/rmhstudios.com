@@ -3,8 +3,8 @@ import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { deletedReplyText } from '@/lib/moderation/removed-text';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { createCommentSchema } from '@/lib/rmhark-schema';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -34,7 +34,7 @@ const MAX_EXPANDED_PARENTS = 80;
 /** Page size for the lazy per-parent reply feed (`?parentId=&cursor=`). */
 const REPLY_PAGE = 20;
 
-/** Prisma `where` fragment for an ascending `(createdAt, id)` keyset — the order
+/** The database `where` fragment for an ascending `(createdAt, id)` keyset — the order
  *  replies are shown in (oldest-first), used by the `?parentId=` reply feed. */
 function ascKeysetWhere(cursor: FeedCursor | null): Record<string, unknown> {
   if (!cursor) return {};
@@ -80,7 +80,7 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
 
     type CommentRow = Awaited<ReturnType<typeof fetchComments>>[number];
     function fetchComments(where: Record<string, unknown>, take: number, desc: boolean) {
-      return prisma.rMHarkComment.findMany({
+      return db.rMHarkComment.findMany({
         where: { rmheetId: id, ...where },
         orderBy: [
           { createdAt: desc ? ('desc' as const) : ('asc' as const) },
@@ -134,7 +134,7 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
     // only when the viewer is the author with the switch on; this route declares no `cache:` and must stay uncached.
     const markSupporters = async (nodes: ResolvedComment[]) => {
       if (!userId || nodes.length === 0) return;
-      const post = await prisma.rMHark.findUnique({ where: { id }, select: { userId: true } });
+      const post = await db.rMHark.findUnique({ where: { id }, select: { userId: true } });
       if (!post || post.userId !== userId) return;
       const all: ResolvedComment[] = [];
       const walk = (list: ResolvedComment[]) => {
@@ -204,18 +204,18 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
       // (perf audit §2.5). A parent's deeper/truncated replies still load via
       // `?parentId=`. Only ids come from raw SQL, so the include isn't duplicated.
       const batchIds = batch.map((parent) => parent.id);
-      const cappedIdRows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      const cappedIdRows = await db.$queryRaw<{ id: string }[]>(Db.sql`
           SELECT id FROM (
             SELECT id, ROW_NUMBER() OVER (
               PARTITION BY "parentId" ORDER BY "createdAt" ASC, id ASC
             ) AS rn
             FROM "rmheet_comment"
-            WHERE "rmheetId" = ${id} AND "parentId" IN (${Prisma.join(batchIds)})
+            WHERE "rmheetId" = ${id} AND "parentId" IN (${Db.join(batchIds)})
           ) t WHERE t.rn <= ${REPLY_CAP_PER_PARENT}
         `);
       const cappedIds = cappedIdRows.map((r) => r.id);
       const replyRows = cappedIds.length
-        ? await prisma.rMHarkComment.findMany({
+        ? await db.rMHarkComment.findMany({
             where: { id: { in: cappedIds } },
             orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }],
             include: commentInclude,
@@ -319,7 +319,7 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
       if (prepared.kind === 'held') {
         // A held comment does not exist yet: the text waits in the mod queue
         // and is created (with its notifications) only if a mod approves it.
-        const author = await prisma.user.findUnique({
+        const author = await db.user.findUnique({
           where: { id: session.user.id },
           select: userDisplaySelect,
         });
@@ -409,7 +409,7 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
       // out-of-band, so a rare failure here must not fail the reply itself).
       // Scoped to this post, like the parent check in createComment.
       if (input.parentId) {
-        await prisma.rMHarkComment
+        await db.rMHarkComment
           .updateMany({
             where: { id: input.parentId, rmheetId: id },
             data: { replyCount: { increment: 1 } },

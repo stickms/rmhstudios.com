@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { addDays } from '../engine/stats/days';
 import { triangleCycle } from '../engine/stats/fixtures';
 import { FORECAST_CRON, FORECAST_MIN_INTERVAL_MS, fitSchool, runForecast } from './run-forecast';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 
 const log = { info: () => undefined, warn: () => undefined, error: () => undefined };
 const NOW = new Date('2027-01-15T06:40:00.000Z'); // asOf 2027-01-14, day 227 of the 2027 cycle
@@ -11,11 +11,11 @@ const shape = { startDay: 30, peakDay: 150, endDay: 330 };
 type Table = Record<string, unknown>[];
 
 function setup(rows: () => unknown[] = () => []) {
-  const f = createFakePrisma();
+  const f = createFakeDb();
   const queryRaw = vi.fn(async () => rows());
   let t = NOW;
   const run = (trigger: 'CRON' | 'MANUAL' = 'MANUAL', over: { shouldStop?: () => boolean } = {}) =>
-    runForecast({ prisma: f.prisma, db: { $queryRaw: queryRaw } as never, now: () => t, log, ...over }, { trigger });
+    runForecast({ db: f.db, sqlDb: { $queryRaw: queryRaw } as never, now: () => t, log, ...over }, { trigger });
   const school = (id: string, active = true) => (f.tables.medSchool as Table).push({ id, active });
   /** A season of one source: a triangle of `total` reports, cut at `until` (a date) when given. */
   const season = (o: {
@@ -140,13 +140,13 @@ describe('runForecast', () => {
     const s = setup();
     s.school('a');
     await s.run('CRON');
-    const reads = vi.spyOn(s.f.prisma.medCycleCount, 'findMany');
+    const reads = vi.spyOn(s.f.db.medCycleCount, 'findMany');
     s.at(new Date(NOW.getTime() + 3_600_000));
     expect(await s.run('CRON')).toMatchObject({ status: 'OK', outcome: 'skipped-min-interval' });
     expect(reads).not.toHaveBeenCalled();
     expect(await s.run('MANUAL')).toMatchObject({ outcome: 'ran' });
     const g = setup();
-    vi.spyOn(g.f.prisma.medSourceRun, 'findMany').mockRejectedValue(new Error('db down'));
+    vi.spyOn(g.f.db.medSourceRun, 'findMany').mockRejectedValue(new Error('db down'));
     expect(await g.run('CRON')).toMatchObject({ outcome: 'skipped-min-interval' });
   });
 

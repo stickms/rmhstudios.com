@@ -1,6 +1,6 @@
 /**
  * The vocabulary of the follow manager (/follows): which list, which filter, which sort, and the pure
- * helpers around them (query parsing, the page cursor, the id cap). Client-safe: no zod, no Prisma, so the
+ * helpers around them (query parsing, the page cursor, the id cap). Client-safe: no zod, no database, so the
  * page, the contract and the server share one definition of what a query means.
  *
  * Labels are not here on purpose. `pnpm i18n:extract` scans only `app/` and `components/`, so the

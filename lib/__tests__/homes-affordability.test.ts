@@ -1,7 +1,7 @@
 /**
  * RMHHomes — affordability arithmetic and straight-line distance.
  *
- * Everything under test here is pure: no DOM, no network, no Prisma. That is
+ * Everything under test here is pure: no DOM, no network, no database. That is
  * the point of the feature — the income figure never leaves the browser
  * precisely because nothing below needs a server to run.
  */

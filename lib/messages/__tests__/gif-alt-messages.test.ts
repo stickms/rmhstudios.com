@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * GIF descriptions in messages (sprint 06 #15): a direct and a group send store the description beside the GIF
  * (cleaned, never without a GIF), the body schemas take it and refuse one over the limit, a scheduled message keeps
- * it and carries it through to the message it becomes, and a forward keeps it. Prisma is a recording fake.
+ * it and carries it through to the message it becomes, and a forward keeps it. The database is a recording fake.
  */
 
 const h = vi.hoisted(() => ({
@@ -32,8 +32,8 @@ vi.mock('@/lib/messages/requests.server', () => ({
   clearStaleDraft: async () => {},
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: async () => ({
         requireAltText: h.require,
@@ -92,8 +92,8 @@ vi.mock('@/lib/prisma.server', () => ({
           }[],
     ) => {
       if (typeof arg === 'function') {
-        const { prisma } = await import('@/lib/prisma.server');
-        return arg(prisma);
+        const { db } = await import('@/lib/db.server');
+        return arg(db);
       }
       h.created(arg[0]);
       const d = arg[0]!.data!;

@@ -25,7 +25,7 @@ import {
   type EscrowRefundPlan,
   type EscrowTxRunner,
 } from '@/lib/economy/escrow-core';
-import type { Db } from '@/lib/economy/ledger-core';
+import type { DbHandle } from '@/lib/economy/ledger-core';
 
 interface Movement {
   key: string;
@@ -305,7 +305,7 @@ describe('readSettledKeys', () => {
           return rows;
         },
       },
-    } as unknown as Db;
+    } as unknown as DbHandle;
     return { db, calls };
   }
 

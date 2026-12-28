@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../scrape/test-support';
+import { createFakeDb } from '../scrape/test-support';
 import {
   addListToTrackerBody,
   createListBody,
@@ -8,10 +8,10 @@ import {
   saveListItemBody,
 } from './me-schemas';
 
-const fake = vi.hoisted(() => ({ current: null as null | { prisma: unknown } }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return fake.current?.prisma;
+const fake = vi.hoisted(() => ({ current: null as null | { db: unknown } }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return fake.current?.db;
   },
 }));
 
@@ -32,7 +32,7 @@ import { putPrefs } from './prefs.server';
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const OLD = new Date('2026-01-01T00:00:00.000Z');
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 
 const school = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -55,7 +55,7 @@ const must = <T>(v: T | string | null): T => {
 
 beforeEach(() => {
   process.env.MEDSCHOOLS_DEDUPE_SECRET = 'unit-test-secret-0123456789';
-  f = createFakePrisma();
+  f = createFakeDb();
   fake.current = f;
   f.tables.user.push({ id: 'a', createdAt: OLD }, { id: 'b', createdAt: OLD });
   f.tables.medSchool.push(school('x'), school('y'), school('z'), school('off', { active: false }));
@@ -126,7 +126,7 @@ describe('caps and concurrency', () => {
     const jitter = async () => {
       if (++n % 3 === 0) await new Promise((r) => setTimeout(r, 0));
     };
-    f = createFakePrisma({ jitter });
+    f = createFakeDb({ jitter });
     fake.current = f;
     f.tables.user.push({ id: 'a', createdAt: OLD });
     f.tables.medSchool.push(school('x'), school('y'));
@@ -152,7 +152,7 @@ describe('caps and concurrency', () => {
 
   it('two simultaneous first saves create one "My schools"', async () => {
     let n = 0;
-    f = createFakePrisma({
+    f = createFakeDb({
       jitter: async () => {
         if (++n % 2 === 0) await new Promise((r) => setTimeout(r, 0));
       },

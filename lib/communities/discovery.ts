@@ -5,7 +5,7 @@
  * nothing else changes. Its members, its page, its feed, its links and its notifications are as they were. The
  * state is `Community.delistedAt` (with a reason and the admin, kept for the moderators and the audit log).
  *
- * Pure and client-safe: no Prisma, no server imports. The two `where` builders are Prisma-shaped plain objects every
+ * Pure and client-safe: no database, no server imports. The two `where` builders are database-shaped plain objects every
  * reader below spreads in, so "discoverable" is written once.
  */
 
@@ -45,7 +45,7 @@ export function discoverablePostWhere(): {
 
 /**
  * The same rule as a SQL condition for a raw query over `rmheet` (table `community`, column `"delistedAt"`). It is a
- * fixed string with nothing bound, so it can be placed in a `Prisma.raw` fragment.
+ * fixed string with nothing bound, so it can be placed in a `Db.raw` fragment.
  */
 export const DISCOVERABLE_POST_SQL =
   '("communityId" IS NULL OR "communityId" NOT IN (SELECT id FROM community WHERE "delistedAt" IS NOT NULL))';

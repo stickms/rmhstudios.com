@@ -2,7 +2,7 @@
  * The pure parts of highlights: the view a row becomes, and the quote bank, every passage a member kept with its
  * paper's citation, as Markdown or CSV. No database and no network, so it is tested directly.
  */
-import type { ResearchHighlight } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { CiteRecord } from '../cite-record';
 import { formatCitation, type CiteStyle } from '../cite';
 import {
@@ -13,6 +13,8 @@ import {
   type HighlightTag,
   type HighlightView,
 } from '../highlights.contract';
+
+type ResearchHighlight = Db.Row<'researchHighlight'>;
 
 const asTag = (t: string): HighlightTag => ((HIGHLIGHT_TAGS as readonly string[]).includes(t) ? (t as HighlightTag) : 'none');
 const asOrigin = (o: string): HighlightOrigin =>

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Build comments (s06-14): the author's edit window and delete, the creator's hide and lock, admin delete, blocks and
- * bans on comment and reply, the list's deleted-text rule and the private-build gate. Prisma is mocked.
+ * bans on comment and reply, the list's deleted-text rule and the private-build gate. The database is mocked.
  */
 
 const db = vi.hoisted(() => {
@@ -36,8 +36,8 @@ const db = vi.hoisted(() => {
     $transaction: vi.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 const blocked = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/messages/send.server', () => ({

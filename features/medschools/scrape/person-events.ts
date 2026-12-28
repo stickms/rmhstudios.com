@@ -7,7 +7,7 @@
  */
 import { PERSON_EVENT_TYPES } from '../engine/flows';
 import type { MedEventType, MedProgram } from '../engine/types';
-import type { MedPrisma } from './types';
+import type { MedDb } from './types';
 
 export interface PersonCandidate {
   personHash: string;
@@ -26,7 +26,7 @@ const keyOf = (r: { personHash: string; schoolId: string; cycleYear: number; eve
   `${r.personHash}|${r.schoolId}|${r.cycleYear}|${r.eventType}`;
 
 /** Write the unseen interview and decision rows and move a stored one earlier; returns the number of rows created. */
-export async function commitPersonEvents(prisma: MedPrisma, rows: PersonCandidate[]): Promise<number> {
+export async function commitPersonEvents(db: MedDb, rows: PersonCandidate[]): Promise<number> {
   const merged = new Map<string, PersonCandidate>();
   for (const r of rows) {
     if (!PERSON_EVENT_TYPES.includes(r.eventType)) continue;
@@ -39,7 +39,7 @@ export async function commitPersonEvents(prisma: MedPrisma, rows: PersonCandidat
   const people = [...new Set([...merged.values()].map((r) => r.personHash))];
   const stored = new Map<string, { id: string; occurredAt: Date }>();
   for (let i = 0; i < people.length; i += CHUNK) {
-    const found = await prisma.medAdmitPersonEvent.findMany({
+    const found = await db.medAdmitPersonEvent.findMany({
       where: { personHash: { in: people.slice(i, i + CHUNK) }, eventType: { in: [...PERSON_EVENT_TYPES] } },
     });
     for (const f of found) stored.set(keyOf(f), { id: f.id, occurredAt: f.occurredAt });
@@ -53,11 +53,11 @@ export async function commitPersonEvents(prisma: MedPrisma, rows: PersonCandidat
       continue;
     }
     if (dayOf(r.occurredAt) < dayOf(prior.occurredAt)) {
-      await prisma.medAdmitPersonEvent.update({ where: { id: prior.id }, data: { occurredAt: r.occurredAt } });
+      await db.medAdmitPersonEvent.update({ where: { id: prior.id }, data: { occurredAt: r.occurredAt } });
     }
   }
   if (fresh.length === 0) return 0;
-  const res = await prisma.medAdmitPersonEvent.createMany({
+  const res = await db.medAdmitPersonEvent.createMany({
     data: fresh.map((r) => ({
       personHash: r.personHash,
       schoolId: r.schoolId,
@@ -72,8 +72,8 @@ export async function commitPersonEvents(prisma: MedPrisma, rows: PersonCandidat
 }
 
 /** Delete rows older than the kept cycle years; `currentCycleYear` is the cycle in progress. */
-export async function prunePersonEvents(prisma: MedPrisma, currentCycleYear: number): Promise<number> {
-  const res = await prisma.medAdmitPersonEvent.deleteMany({
+export async function prunePersonEvents(db: MedDb, currentCycleYear: number): Promise<number> {
+  const res = await db.medAdmitPersonEvent.deleteMany({
     where: { cycleYear: { lt: currentCycleYear - (PERSON_CYCLES_KEPT - 1) } },
   });
   return res.count;

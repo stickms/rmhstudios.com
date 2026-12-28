@@ -38,8 +38,8 @@ const model = (rows: () => Row[]) => ({
   }),
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     connectionsGrid: model(() => h.grids),
     flashcardDeck: model(() => h.decks),
     aiPersona: model(() => h.personas),

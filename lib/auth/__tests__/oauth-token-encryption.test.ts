@@ -1,6 +1,6 @@
 /**
  * Provider OAuth tokens are stored encrypted, so a database dump or nightly backup holds no working provider
- * credential. lib/auth.ts is too heavy to import here (Prisma, every plugin), so this pins the option in its source
+ * credential. lib/auth.ts is too heavy to import here (the database, every plugin), so this pins the option in its source
  * and checks, against the installed Better Auth, that the option is the one its token writer reads.
  */
 import { readFileSync } from 'node:fs';

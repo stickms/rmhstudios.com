@@ -7,8 +7,8 @@
  * units (a `groupBy` on the rollup, bounded by the window's seven days), then the keys themselves,
  * then per-(key, day) usage, refusals and webhook counts for just those ids.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { userChipSelect } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
@@ -38,8 +38,8 @@ export interface ApiKeysFilters {
   cursor?: string | undefined;
 }
 
-function baseWhere(f: ApiKeysFilters, now: Date): Prisma.DeveloperApiKeyWhereInput {
-  const and: Prisma.DeveloperApiKeyWhereInput[] = [
+function baseWhere(f: ApiKeysFilters, now: Date): Db.Where<'developerApiKey'> {
+  const and: Db.Where<'developerApiKey'>[] = [
     {
       revokedAt: null,
     },
@@ -97,7 +97,7 @@ function baseWhere(f: ApiKeysFilters, now: Date): Prisma.DeveloperApiKeyWhereInp
 
 /** Which key ids make up the page, in display order, and where the next page starts. */
 async function pageIds(
-  where: Prisma.DeveloperApiKeyWhereInput,
+  where: Db.Where<'developerApiKey'>,
   compactDays: string[],
   cursor: NonNullable<ReturnType<typeof decodeCursor>>,
 ): Promise<{
@@ -107,7 +107,7 @@ async function pageIds(
   const ids: string[] = [];
   let idleAfter: string | null = null;
   if (cursor.phase === 'ranked') {
-    const ranked = await prisma.apiUsageDaily.groupBy({
+    const ranked = await db.apiUsageDaily.groupBy({
       by: ['keyId'],
       where: {
         day: {
@@ -146,7 +146,7 @@ async function pageIds(
   }
   // Keys with no usage in the window follow the ranked ones, oldest first.
   const room = API_KEYS_PAGE_SIZE - ids.length;
-  const idle = await prisma.developerApiKey.findMany({
+  const idle = await db.developerApiKey.findMany({
     where: {
       AND: [
         where,
@@ -196,7 +196,7 @@ async function pageIds(
 export async function rowsForKeys(ids: string[], now: Date): Promise<AdminApiKeyRow[]> {
   if (ids.length === 0) return [];
   const days = windowDays(now);
-  const keys = await prisma.developerApiKey.findMany({
+  const keys = await db.developerApiKey.findMany({
     where: {
       id: {
         in: ids,
@@ -225,7 +225,7 @@ export async function rowsForKeys(ids: string[], now: Date): Promise<AdminApiKey
   });
   const ownerIds = [...new Set(keys.map((k) => k.userId))];
   const [usage, refusals, webhooks] = await Promise.all([
-    prisma.apiUsageDaily.groupBy({
+    db.apiUsageDaily.groupBy({
       by: ['keyId', 'day'],
       where: {
         keyId: {
@@ -242,7 +242,7 @@ export async function rowsForKeys(ids: string[], now: Date): Promise<AdminApiKey
         serverErrors: true,
       },
     }),
-    prisma.apiKeyRefusalDaily.groupBy({
+    db.apiKeyRefusalDaily.groupBy({
       by: ['keyId'],
       where: {
         keyId: {
@@ -256,7 +256,7 @@ export async function rowsForKeys(ids: string[], now: Date): Promise<AdminApiKey
         count: true,
       },
     }),
-    prisma.webhookEndpoint.groupBy({
+    db.webhookEndpoint.groupBy({
       by: ['userId', 'enabled'],
       where: {
         userId: {
@@ -422,7 +422,7 @@ export async function changeApiKey(
     preview: NoticePreview;
   } | null = null;
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const key = await tx.developerApiKey.findUnique({
         where: {
           id: keyId,

@@ -1,5 +1,5 @@
 /**
- * Shared plumbing for every satori-rendered OG card.
+ * Shared plumbing for every OG card.
  *
  * The five card renderers (`post-image`, `post-story`, `profile-image`,
  * `replay-image`, `stat-card`) each carried their own byte-identical copy of the
@@ -12,7 +12,7 @@
  */
 
 import { loadOgImage } from '@/lib/og/media.server';
-import { satoriFontFaces } from '@/lib/og/fonts.server';
+import { cardFontFaces } from '@/lib/og/fonts.server';
 
 /* -------------------------------------------------------------------------- */
 /* Fonts                                                                      */
@@ -24,12 +24,12 @@ import { satoriFontFaces } from '@/lib/og/fonts.server';
  * a missing file is a rejected render rather than an import-time crash.
  */
 export async function loadFonts(): Promise<void> {
-  satoriFontFaces({ weights: [400, 500, 600] });
+  cardFontFaces({ weights: [400, 500, 600] });
 }
 
-/** The satori `fonts` array. */
-export function satoriFonts() {
-  return satoriFontFaces({ weights: [400, 500, 600] });
+/** The `fonts` of a card. */
+export function cardFonts() {
+  return cardFontFaces({ weights: [400, 500, 600] });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -55,7 +55,7 @@ const AVATAR_PX = 128;
  * without a CDN, which is the one place nobody looks at an unfurl. Going
  * through `loadOgImage` reads those out of object storage directly and
  * normalises the result to a PNG at one known size, so the format the user
- * happened to upload (webp, avif) stops being resvg's problem.
+ * happened to upload (webp, avif) stops being the renderer's problem.
  */
 export async function fetchAvatarDataUri(url: string | null | undefined): Promise<string | null> {
   const image = await loadOgImage(url, {
@@ -75,7 +75,7 @@ export async function fetchAvatarDataUri(url: string | null | undefined): Promis
 
 /**
  * Member text as a card draws it. Emoji and non-Latin text used to be stripped
- * here because satori had no face for them; `satori.server` now loads Twemoji
+ * here because the renderer had no face for them; `card.server` now loads Twemoji
  * for emoji (`fallback-glyphs.server`; a script Geist lacks draws as a box), so this only collapses
  * runs of whitespace (a card line has no use for a blank line or a tab).
  */
@@ -102,7 +102,7 @@ export function truncate(s: string, n: number): string {
 
 /**
  * The card palette: the Day edition (design.md §2, `app/globals/tokens-themes.css`),
- * restated by hand because satori cannot read CSS custom properties. This is the
+ * restated by hand because a card has no stylesheet. This is the
  * one place in the codebase allowed to restate them; keep it in sync with the
  * `:root` block and `lib/__tests__/site-tokens.test.ts`.
  *

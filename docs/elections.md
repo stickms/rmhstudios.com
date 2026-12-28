@@ -141,7 +141,7 @@ member's Dem/GOP calls against the races as they are called (`scorePicks`), rank
 then earlier submission. **No coins are involved.** Maps freeze when the first polls close on a general election day
 (`firstCloseAt`), so nobody can edit after seeing results. Limits: 10 leagues per owner, 50 members each. The code is
 the invitation: anyone with it sees the league's name and size, only members see the board. Tables `election_league` /
-`election_league_member` (`prisma/migrations/20261103170000_election_leagues`); API under `/api/elections/leagues`.
+`election_league_member` (`drizzle/20261103170000_election_leagues`); API under `/api/elections/leagues`.
 
 ## Also on the page
 

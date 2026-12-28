@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // A review writes its history row in the same transaction as the SM-2 state, and the stats
 // queries only ever read the session user's rows. A tiny in-memory db with real rollback.
 
-interface Db {
+interface DbHandle {
   reviews: Record<string, unknown>[];
   logs: Record<string, unknown>[];
 }
-const db = vi.hoisted(() => ({ reviews: [], logs: [] }) as Db);
+const db = vi.hoisted(() => ({ reviews: [], logs: [] }) as DbHandle);
 const failLog = vi.hoisted(() => ({ on: false }));
 const exportRows = vi.hoisted(() => ({
   findMany: vi.fn(async (_args: unknown) => [
@@ -18,7 +18,7 @@ const queries = vi.hoisted(() => ({ values: [] as unknown[][] }));
 
 const reminderReset = vi.hoisted(() => ({ updateMany: vi.fn(async (_args: unknown) => ({ count: 0 })) }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     flashcardReview: {
       upsert: vi.fn(async ({ create }: { create: Record<string, unknown> }) => {
@@ -39,7 +39,7 @@ vi.mock('@/lib/prisma.server', () => {
     return [];
   });
   return {
-    prisma: {
+    db: {
       ...tx,
       flashcardReminder: reminderReset,
       $queryRaw: rawQuery,

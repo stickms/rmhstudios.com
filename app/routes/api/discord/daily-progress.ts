@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getClientIp } from '@/lib/rate-limit';
 import { bearerToken, verifyDiscordActivityToken } from '@/lib/discord/verify-activity-token.server';
 
@@ -58,7 +58,7 @@ export const Route = createFileRoute('/api/discord/daily-progress')({
           }
 
           try {
-            const progress = await prisma.discordDailyProgress.findUnique({
+            const progress = await db.discordDailyProgress.findUnique({
               where: { discordId_dateKey: { discordId, dateKey } },
             });
 
@@ -98,7 +98,7 @@ export const Route = createFileRoute('/api/discord/daily-progress')({
             }
 
             // Upsert, but only advance moves (never go backwards)
-            const existing = await prisma.discordDailyProgress.findUnique({
+            const existing = await db.discordDailyProgress.findUnique({
               where: { discordId_dateKey: { discordId, dateKey } },
               select: { moves: true, completed: true },
             });
@@ -113,7 +113,7 @@ export const Route = createFileRoute('/api/discord/daily-progress')({
               return Response.json({ success: true, skipped: 'stale' });
             }
 
-            await prisma.discordDailyProgress.upsert({
+            await db.discordDailyProgress.upsert({
               where: { discordId_dateKey: { discordId, dateKey } },
               update: {
                 gridJson: gridJson ?? '[]',

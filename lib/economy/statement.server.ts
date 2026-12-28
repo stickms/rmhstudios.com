@@ -14,7 +14,7 @@
  * balance is exact for every account regardless of that history: the balance is
  * what the member actually has, and every later movement is subtracted out.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached } from '@/lib/cached.server';
 import { userChipSelect } from '@/lib/user-display';
 import {
@@ -44,27 +44,27 @@ export async function getStatementSummary(
     async () => {
       const inRange = { gte: range.start, lt: range.end };
       const [credits, debits, creditsAfter, debitsAfter, profile] = await Promise.all([
-        prisma.coinTransaction.groupBy({
+        db.coinTransaction.groupBy({
           by: ['type'],
           where: { recipientId: userId, createdAt: inRange },
           _sum: { amount: true },
           _count: { _all: true },
         }),
-        prisma.coinTransaction.groupBy({
+        db.coinTransaction.groupBy({
           by: ['type'],
           where: { senderId: userId, createdAt: inRange },
           _sum: { amount: true },
           _count: { _all: true },
         }),
-        prisma.coinTransaction.aggregate({
+        db.coinTransaction.aggregate({
           where: { recipientId: userId, createdAt: { gte: range.end } },
           _sum: { amount: true },
         }),
-        prisma.coinTransaction.aggregate({
+        db.coinTransaction.aggregate({
           where: { senderId: userId, createdAt: { gte: range.end } },
           _sum: { amount: true },
         }),
-        prisma.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
+        db.userProfile.findUnique({ where: { userId }, select: { coins: true } }),
       ]);
 
       const groups: TypeTotal[] = [
@@ -104,7 +104,7 @@ export async function getStatementCsvRows(
   const range = monthRange(month, now);
   if (!range) return null;
 
-  const rows = await prisma.coinTransaction.findMany({
+  const rows = await db.coinTransaction.findMany({
     where: {
       createdAt: { gte: range.start, lt: range.end },
       OR: [{ recipientId: userId }, { senderId: userId }],
@@ -132,7 +132,7 @@ export async function getStatementCsvRows(
   const handles = new Map<string, string>();
   const ids = [...otherIds];
   for (let i = 0; i < ids.length; i += HANDLE_CHUNK) {
-    const users = await prisma.user.findMany({
+    const users = await db.user.findMany({
       where: { id: { in: ids.slice(i, i + HANDLE_CHUNK) } },
       select: userChipSelect,
     });

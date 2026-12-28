@@ -1,7 +1,7 @@
 /**
  * `/api/v1/me/highlights*`, `/api/v1/me/shelves*` and `/api/v1/me/reading-goal`, driven through the real
  * developer-API wrapper, the real v1 adapters and the site's real `updateHighlight`, `deleteHighlight`, `setShelf`
- * and `getGoalProgress` over a small in-memory Prisma stand-in. What this holds: scopes, owner-only rows, the
+ * and `getGoalProgress` over a small in-memory database stand-in. What this holds: scopes, owner-only rows, the
  * `since` keyset across equal timestamps, edits through the site functions (passage counters), the goal moving, the
  * 404s and `document: null`.
  */
@@ -103,7 +103,7 @@ function sorted(rows: Row[], orderBy: Row[] | undefined): Row[] {
   return out;
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const db = {
     $transaction: async (fn: (tx: unknown) => unknown) => fn(db),
     readingHighlight: {
@@ -197,7 +197,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
     readingPrefs: { findUnique: async () => null },
   };
-  return { prisma: db };
+  return { db };
 });
 
 const load = async (p: string) => handlersOf<TestHandler>((await import(p)).Route);

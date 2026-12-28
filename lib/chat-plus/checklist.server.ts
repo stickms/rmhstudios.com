@@ -8,8 +8,8 @@
  */
 
 import { refusalBody } from '@/lib/errors/codes';
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { type ChatAccess, publishChatUpdate } from '@/lib/chat-plus/access.server';
 import { postChatMessage, type PostedMessage } from '@/lib/chat-plus/post.server';
 import {
@@ -46,7 +46,7 @@ export async function createChecklist(
     senderId: access.viewerId,
     content: checklistFallback(input.title, input.items),
     kind: 'checklist',
-    meta: meta as unknown as Prisma.InputJsonValue,
+    meta: meta as unknown as Db.InputJsonValue,
   });
 }
 
@@ -62,7 +62,7 @@ export async function toggleChecklistItem(
   const path = ['items', String(index)];
   const now = new Date().toISOString();
 
-  const rows = await prisma.$queryRaw<{ meta: ChecklistMeta }[]>(Prisma.sql`
+  const rows = await db.$queryRaw<{ meta: ChecklistMeta }[]>(Db.sql`
     UPDATE "chat_message"
     SET "meta" = jsonb_set(
       "meta", ${path}::text[],

@@ -1,5 +1,5 @@
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { norm } from '@/lib/search/db.server';
 import { normalizeQuery } from '@/lib/search/normalize';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -16,28 +16,28 @@ export async function searchMentionUsers(q: string, viewerId: string | undefined
     // Match through rmh_search_norm() exactly like /api/search so the
     // *_norm_trgm_idx GIN indexes serve the substring predicate.
     const needle = `%${normalizeQuery(q).replace(/[\\%_]/g, '\\$&')}%`;
-    const viewerClause = viewerId ? Prisma.sql`AND "id" <> ${viewerId}` : Prisma.empty;
+    const viewerClause = viewerId ? Db.sql`AND "id" <> ${viewerId}` : Db.empty;
     // The LIMIT must keep the best candidates, not an arbitrary 50: order by the same signals the ranker
     // below uses (exact handle, then mutual > following > follower), with handle/id as a total-order tie-break.
     const viewerFollowScore = viewerId
-      ? Prisma.sql`(
+      ? Db.sql`(
           (CASE WHEN EXISTS (SELECT 1 FROM "follow" f WHERE f."followerId" = ${viewerId} AND f."followingId" = "user"."id") THEN 2 ELSE 0 END)
           + (CASE WHEN EXISTS (SELECT 1 FROM "follow" f WHERE f."followingId" = ${viewerId} AND f."followerId" = "user"."id") THEN 1 ELSE 0 END)
         ) DESC,`
-      : Prisma.empty;
-    const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      : Db.empty;
+    const rows = await db.$queryRaw<{ id: string }[]>(Db.sql`
       SELECT "id" FROM "user"
       WHERE "handle" IS NOT NULL ${viewerClause}
-        AND (${norm(Prisma.raw('"handle"'))} LIKE ${needle}
-          OR ${norm(Prisma.raw('"username"'))} LIKE ${needle}
-          OR ${norm(Prisma.raw('"name"'))} LIKE ${needle})
+        AND (${norm(Db.raw('"handle"'))} LIKE ${needle}
+          OR ${norm(Db.raw('"username"'))} LIKE ${needle}
+          OR ${norm(Db.raw('"name"'))} LIKE ${needle})
       ORDER BY
         (lower("handle") = ${q.toLowerCase()}) DESC,
         ${viewerFollowScore}
         "handle" ASC, "id" ASC
       LIMIT 50`);
     candidates = rows.length
-      ? await prisma.user.findMany({
+      ? await db.user.findMany({
           // An account in its deletion grace period is hidden at once, so it is never suggested.
           where: { id: { in: rows.map((r) => r.id) }, deletionScheduledAt: null },
           select: userDisplaySelect,
@@ -46,13 +46,13 @@ export async function searchMentionUsers(q: string, viewerId: string | undefined
   } else if (viewerId) {
     // No query yet: suggest the viewer's most recent follow edges in both directions.
     const [out, inc] = await Promise.all([
-      prisma.follow.findMany({
+      db.follow.findMany({
         where: { followerId: viewerId },
         select: { followingId: true },
         orderBy: { createdAt: 'desc' },
         take: DEFAULT_SUGGESTION_EDGES,
       }),
-      prisma.follow.findMany({
+      db.follow.findMany({
         where: { followingId: viewerId },
         select: { followerId: true },
         orderBy: { createdAt: 'desc' },
@@ -75,13 +75,13 @@ export async function searchMentionUsers(q: string, viewerId: string | undefined
       .filter((id) => id !== viewerId)
       .slice(0, 50);
     candidates = graphIds.length
-      ? await prisma.user.findMany({
+      ? await db.user.findMany({
           where: { id: { in: graphIds }, handle: { not: null }, deletionScheduledAt: null },
           select: userDisplaySelect,
         })
       : [];
   } else {
-    candidates = await prisma.user.findMany({
+    candidates = await db.user.findMany({
       where: { handle: { not: null }, deletionScheduledAt: null },
       select: userDisplaySelect,
       orderBy: [{ followerCount: 'desc' }, { id: 'asc' }],
@@ -93,7 +93,7 @@ export async function searchMentionUsers(q: string, viewerId: string | undefined
   const followerIds = new Set<string>();
   if (viewerId && candidates.length) {
     const ids = candidates.map((c) => c.id);
-    const edges = await prisma.follow.findMany({
+    const edges = await db.follow.findMany({
       where: {
         OR: [
           { followerId: viewerId, followingId: { in: ids } },

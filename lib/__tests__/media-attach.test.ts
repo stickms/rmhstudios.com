@@ -12,7 +12,7 @@ function deps(
   }>,
 ) {
   return {
-    prisma: {
+    db: {
       media: {
         findMany: vi.fn(async () => rows),
         updateMany: vi.fn(async () => ({
@@ -48,7 +48,7 @@ describe('resolveMediaForPost', () => {
       ok: true,
       urls: ['/api/feed/image/u1-1.png', '/api/feed/image/u1-2.png'],
     });
-    expect(d.prisma.media.updateMany).toHaveBeenCalledTimes(1);
+    expect(d.db.media.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('rejects more than 4 ids', async () => {
@@ -62,7 +62,7 @@ describe('resolveMediaForPost', () => {
       ok: false,
       error: expect.stringMatching(/at most 4/i),
     });
-    expect(d.prisma.media.findMany).not.toHaveBeenCalled();
+    expect(d.db.media.findMany).not.toHaveBeenCalled();
   });
 
   it('rejects a foreign-owned id', async () => {
@@ -103,7 +103,7 @@ describe('resolveMediaForPost', () => {
       postId: 'p1',
     });
     expect(res.ok).toBe(false);
-    expect(d.prisma.media.findMany).not.toHaveBeenCalled();
+    expect(d.db.media.findMany).not.toHaveBeenCalled();
   });
 
   it('rolls back its own flips when a concurrent attach took one of the rows', async () => {
@@ -122,7 +122,7 @@ describe('resolveMediaForPost', () => {
       },
     ]);
     // media_b was attached by someone else between the read and the flip.
-    d.prisma.media.updateMany.mockResolvedValueOnce({
+    d.db.media.updateMany.mockResolvedValueOnce({
       count: 1,
     });
     const res = await resolveMediaForPost(d, {
@@ -134,8 +134,8 @@ describe('resolveMediaForPost', () => {
       ok: false,
       error: expect.stringMatching(/already attached/i),
     });
-    expect(d.prisma.media.updateMany).toHaveBeenCalledTimes(2);
-    expect(d.prisma.media.updateMany).toHaveBeenLastCalledWith({
+    expect(d.db.media.updateMany).toHaveBeenCalledTimes(2);
+    expect(d.db.media.updateMany).toHaveBeenLastCalledWith({
       where: {
         id: {
           in: ['media_a', 'media_b'],
@@ -160,7 +160,7 @@ describe('resolveMediaForPost: an upload past the sweep threshold', () => {
     const d = deps([row(new Date(now.getTime() - ORPHAN_TTL_MS - 1))]);
     const res = await resolveMediaForPost(d, { userId: 'u1', mediaIds: ['media_a'], postId: 'p1', now });
     expect(res).toEqual({ ok: false, error: 'Media not found.' });
-    expect(d.prisma.media.updateMany).not.toHaveBeenCalled();
+    expect(d.db.media.updateMany).not.toHaveBeenCalled();
   });
 
   it('still attaches one exactly at the threshold', async () => {

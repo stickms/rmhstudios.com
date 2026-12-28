@@ -17,8 +17,8 @@ const db = {
   update: vi.fn(),
   deleteMany: vi.fn(),
 };
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rmhCharacter: {
       findUnique: (...a: unknown[]) => db.findUnique(...a),
       findMany: (...a: unknown[]) => db.findMany(...a),

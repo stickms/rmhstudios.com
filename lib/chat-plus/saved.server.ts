@@ -10,7 +10,7 @@
  * which pins it at the top as a separate row instead.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { DM_KIND, dmKeyOf, upsertDm } from '@/lib/chat/chat.server';
 import { conversationPreview } from '@/lib/messages/message-view';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
@@ -24,7 +24,7 @@ export interface SavedSummary {
 }
 
 export async function getSavedSummary(userId: string): Promise<SavedSummary | null> {
-  const conv = await prisma.chat.findFirst({
+  const conv = await db.chat.findFirst({
     where: { dmKey: dmKeyOf(userId, userId), kind: DM_KIND },
     select: {
       id: true,

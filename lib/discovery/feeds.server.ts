@@ -6,8 +6,8 @@
  * The post reader itself is `readFeedPage` in `lib/feeds/feeds.server.ts`,
  * shared with the list timeline.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
 import {
   feedMemberIds,
@@ -59,7 +59,7 @@ export interface FeedSummary {
 }
 
 function summary(
-  f: Prisma.CustomFeedGetPayload<{ select: typeof feedSelect }>,
+  f: Db.Payload<'customFeed', { select: typeof feedSelect }>,
   viewerId: string | null,
   subscribed: boolean,
 ): FeedSummary {
@@ -81,19 +81,19 @@ function summary(
 
 export async function listFeeds(userId: string) {
   const [mine, subs, popular] = await Promise.all([
-    prisma.customFeed.findMany({
+    db.customFeed.findMany({
       where: { ownerId: userId, kind: 'feed' },
       orderBy: { createdAt: 'desc' },
       take: MAX_FEEDS_PER_USER,
       select: feedSelect,
     }),
-    prisma.customFeedSubscription.findMany({
+    db.customFeedSubscription.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       take: 30,
       select: { feed: { select: feedSelect } },
     }),
-    prisma.customFeed.findMany({
+    db.customFeed.findMany({
       where: { isPublic: true },
       orderBy: [{ subscriberCount: 'desc' }, { createdAt: 'desc' }],
       take: 12,
@@ -115,7 +115,7 @@ export async function listFeeds(userId: string) {
 async function resolvePeople(people: string[]): Promise<string[]> {
   if (!people.length) return [];
   const clean = people.map((p) => p.replace(/^@/, ''));
-  const rows = await prisma.user.findMany({
+  const rows = await db.user.findMany({
     where: { OR: [{ handle: { in: clean, mode: 'insensitive' } }, { id: { in: clean } }] },
     select: { id: true },
     take: 20,
@@ -145,16 +145,16 @@ async function normalize(input: CustomFeedInput) {
 export async function createFeed(userId: string, input: CustomFeedInput) {
   const n = await normalize(input);
   if (!n.ok) return n;
-  const count = await prisma.customFeed.count({ where: { ownerId: userId, kind: 'feed' } });
+  const count = await db.customFeed.count({ where: { ownerId: userId, kind: 'feed' } });
   if (count >= MAX_FEEDS_PER_USER) {
     return fail(409, `You can have at most ${MAX_FEEDS_PER_USER} feeds`);
   }
-  const created = await prisma.customFeed.create({
+  const created = await db.customFeed.create({
     data: { ownerId: userId, kind: 'feed', ...n.data },
     select: { id: true },
   });
   if (n.people.length) await setFeedPeople(created.id, n.people);
-  const f = await prisma.customFeed.findUniqueOrThrow({
+  const f = await db.customFeed.findUniqueOrThrow({
     where: { id: created.id },
     select: feedSelect,
   });
@@ -165,7 +165,7 @@ export async function updateFeed(userId: string, id: string, input: CustomFeedIn
   const n = await normalize(input);
   if (!n.ok) return n;
   // Only a custom feed is edited by this form; the other kinds have their own.
-  const res = await prisma.customFeed.updateMany({
+  const res = await db.customFeed.updateMany({
     where: { id, ownerId: userId, kind: 'feed' },
     data: n.data,
   });
@@ -175,18 +175,18 @@ export async function updateFeed(userId: string, id: string, input: CustomFeedIn
 }
 
 export async function deleteFeed(userId: string, id: string) {
-  const res = await prisma.customFeed.deleteMany({ where: { id, ownerId: userId } });
+  const res = await db.customFeed.deleteMany({ where: { id, ownerId: userId } });
   return res.count ? { ok: true as const } : fail(404, 'Not found');
 }
 
 export async function setSubscribed(userId: string, id: string, on: boolean) {
-  const feed = await prisma.customFeed.findUnique({
+  const feed = await db.customFeed.findUnique({
     where: { id },
     select: { ownerId: true, isPublic: true },
   });
   // Subscribing is to published feeds only; a link-shared one is read, not followed.
   if (!feed || !feed.isPublic || feed.ownerId === userId) return fail(404, 'Not found');
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     if (on) {
       const r = await tx.customFeedSubscription.createMany({
         data: [{ feedId: id, userId }],
@@ -204,7 +204,7 @@ export async function setSubscribed(userId: string, id: string, on: boolean) {
 }
 
 export async function getFeedView(feedId: string, viewerId: string | null, cursor?: string) {
-  const feed = await prisma.customFeed.findUnique({
+  const feed = await db.customFeed.findUnique({
     where: { id: feedId },
     select: { ...feedSelect, owner: { select: userDisplaySelect } },
   });
@@ -215,7 +215,7 @@ export async function getFeedView(feedId: string, viewerId: string | null, curso
     pageSize: PAGE,
   });
   const rows = page.length
-    ? await prisma.rMHark.findMany({
+    ? await db.rMHark.findMany({
         where: { id: { in: page.map((p) => p.id) } },
         include: rmharkIncludeLite(viewerId),
       })
@@ -229,7 +229,7 @@ export async function getFeedView(feedId: string, viewerId: string | null, curso
   );
 
   const subscribed = viewerId
-    ? !!(await prisma.customFeedSubscription.findUnique({
+    ? !!(await db.customFeedSubscription.findUnique({
         where: { feedId_userId: { feedId, userId: viewerId } },
         select: { userId: true },
       }))
@@ -238,7 +238,7 @@ export async function getFeedView(feedId: string, viewerId: string | null, curso
   const memberIds = viewerId === feed.ownerId ? await feedMemberIds(feedId) : [];
   const people = memberIds.length
     ? (
-        await prisma.user.findMany({
+        await db.user.findMany({
           where: { id: { in: memberIds } },
           select: { id: true, handle: true },
         })

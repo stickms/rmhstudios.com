@@ -18,10 +18,10 @@ type Where = {
   OR?: Array<{ lastPostedAt: null | { lt: Date } }>;
 };
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const state = () => h.row as Record<string, unknown>;
   return {
-    prisma: {
+    db: {
       communityRecurringThread: {
         findFirst: vi.fn(async () => ({ ...state() })),
         updateMany: vi.fn(async (a: { where: Where; data: Record<string, unknown> }) => {
@@ -132,8 +132,8 @@ describe('postRecurringNow', () => {
   });
 
   it('is 404 for a thread of another community', async () => {
-    const { prisma } = await import('@/lib/prisma.server');
-    vi.mocked(prisma.communityRecurringThread.findFirst).mockResolvedValueOnce(null);
+    const { db } = await import('@/lib/db.server');
+    vi.mocked(db.communityRecurringThread.findFirst).mockResolvedValueOnce(null);
     await expect(postRecurringNow({ communityId: 'c2', id: 't1', now: NOW })).rejects.toMatchObject({ status: 404 });
   });
 });

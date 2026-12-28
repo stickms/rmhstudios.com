@@ -1,6 +1,6 @@
 /**
  * RMexcHange trader bots: the admin settings, their bounds and defaults, and the pure roster rules (who trades, which
- * skill tier, who must provide liquidity, who posts) (R14). No Prisma; client-safe, so /admin/bots validates with the
+ * skill tier, who must provide liquidity, who posts) (R14). No database; client-safe, so /admin/bots validates with the
  * same bounds.
  */
 

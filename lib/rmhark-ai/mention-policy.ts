@@ -1,5 +1,5 @@
 /**
- * Pure decision logic for bot @mention replies — no Prisma, no I/O, no DeepSeek.
+ * Pure decision logic for bot @mention replies — no database, no I/O, no DeepSeek.
  * Side-effect-free so it is unit-testable, mirroring dm-policy.ts.
  */
 

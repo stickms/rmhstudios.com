@@ -1,7 +1,7 @@
 /**
  * Incrementally sync the heavy static asset dirs to the public Cloudflare R2
- * bucket that fronts cdn.rmhstudios.com — using the AWS SDK (already a project
- * dependency), so it needs no rclone / host tooling. It runs in CI: the `assets` job in
+ * bucket that fronts cdn.rmhstudios.com — with the site's own S3 client, so it
+ * needs no rclone / host tooling and no installed package. It runs in CI: the `assets` job in
  * .github/workflows/deploy.yml, before the deploy webhook is sent.
  *
  * These assets (game music, 3D models, sprite sheets) used to be served straight
@@ -24,16 +24,11 @@
  * from the repository secrets; to run it by hand:
  *   set -a; . .env; set +a; PUBLIC_DIR=./public node scripts/sync-static-assets-to-r2.mjs
  */
-import {
-  S3Client,
-  ListObjectsV2Command,
-  PutObjectCommand,
-  DeleteObjectsCommand,
-} from '@aws-sdk/client-s3';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createS3Client } from '../lib/storage/s3-client.server.ts';
 import { assetMarkerBody, assetMarkerKey } from '../.github/scripts/asset-markers.mjs';
 import { staticAssetVersions, parseAssetVersions } from './static-asset-versions.mjs';
 
@@ -41,7 +36,7 @@ import { staticAssetVersions, parseAssetVersions } from './static-asset-versions
 // (unlike a shell, which strips them). Strip one matching pair so a quoted
 // env file (S3_REGION="auto") doesn't yield the literal '"auto"'. Also trim a
 // trailing slash + bucket segment some people paste from the R2 "S3 API" field
-// — the endpoint must be the bare account host; the SDK appends the bucket.
+// — the endpoint must be the bare account host; the client adds the bucket.
 const clean = (v) => (v == null ? v : v.trim().replace(/^(['"])([\s\S]*)\1$/, '$2'));
 
 // Dirs that moved off the Apache self-hosted CDN into R2.
@@ -104,45 +99,24 @@ async function pool(items, limit, worker) {
 }
 
 /**
- * Mirrors public/{music,models,sprites} into the bucket. `client` is anything with the S3Client's `send(command)`.
+ * Mirrors public/{music,models,sprites} into the bucket. `client` needs `list`, `put` and `deleteMany` of `lib/storage/s3-client.server.ts`.
  * `versions` (parsed STATIC_ASSET_VERSIONS) makes each namespace content-addressed and ends it with its completion
  * marker; a failed upload throws before that namespace's marker is written. Returns the counts.
  * @param {{
- *   client: { send: (command: any) => Promise<any> },
- *   bucket: string,
+ *   client: Pick<import('../lib/storage/s3-client.server').S3Client, 'list' | 'put' | 'deleteMany'>,
  *   publicDir: string,
  *   versions?: Record<string, string> | null,
  *   gc?: boolean,
  *   log?: (line: string) => void,
  * }} options
  */
-export async function syncStaticAssets({ client, bucket, publicDir, versions = null, gc = false, log = console.log }) {
+export async function syncStaticAssets({ client, publicDir, versions = null, gc = false, log = console.log }) {
   const versioned = versions !== null;
   // Long-lived, content-addressed media: cache hard at the edge. Matches the
   // Cache-Control the old Apache vhost set for public/.
   const cacheControl = versioned
     ? 'public, max-age=31536000, immutable'
     : 'public, max-age=86400, stale-while-revalidate=604800';
-
-  /** key (posix, public/-relative) -> { size, etag } for everything under prefix. */
-  async function listRemote(prefix) {
-    const map = new Map();
-    let token;
-    do {
-      const res = await client.send(
-        new ListObjectsV2Command({
-          Bucket: bucket,
-          Prefix: prefix,
-          ContinuationToken: token,
-        }),
-      );
-      for (const obj of res.Contents || []) {
-        map.set(obj.Key, { size: obj.Size, etag: (obj.ETag || '').replace(/"/g, '') });
-      }
-      token = res.IsTruncated ? res.NextContinuationToken : undefined;
-    } while (token);
-    return map;
-  }
 
   let uploaded = 0;
   let deleted = 0;
@@ -153,7 +127,7 @@ export async function syncStaticAssets({ client, bucket, publicDir, versions = n
     if (versioned && !versions[dir]) continue;
     const prefix = versioned ? `static/${versions[dir]}/${dir}/` : `${dir}/`;
     const root = path.join(publicDir, dir);
-    const remote = await listRemote(prefix);
+    const remote = new Map((await client.list(prefix)).map((object) => [object.key, object]));
     const localKeys = new Set();
 
     // Collect local files first so we know the full key set for this dir.
@@ -170,15 +144,7 @@ export async function syncStaticAssets({ client, bucket, publicDir, versions = n
         unchanged++;
         return;
       }
-      await client.send(
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: key,
-          Body: body,
-          ContentType: contentType(file),
-          CacheControl: cacheControl,
-        }),
-      );
+      await client.put(key, body, { 'content-type': contentType(file), 'cache-control': cacheControl });
       uploaded++;
       log(`[r2-sync] ↑ ${key}`);
     });
@@ -186,15 +152,10 @@ export async function syncStaticAssets({ client, bucket, publicDir, versions = n
     // Every file of this namespace is in the bucket now (the pool above throws on any failed upload): record it, last.
     if (versioned) {
       const marker = assetMarkerKey(versions[dir], dir);
-      await client.send(
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: marker,
-          Body: JSON.stringify(assetMarkerBody(versions[dir], dir, files.length)),
-          ContentType: 'application/json',
-          CacheControl: cacheControl,
-        }),
-      );
+      await client.put(marker, JSON.stringify(assetMarkerBody(versions[dir], dir, files.length)), {
+        'content-type': 'application/json',
+        'cache-control': cacheControl,
+      });
       markers++;
       log(`[r2-sync] ✓ ${marker} (${files.length} files)`);
     }
@@ -205,12 +166,7 @@ export async function syncStaticAssets({ client, bucket, publicDir, versions = n
     const stale = gc && !versioned ? [...remote.keys()].filter((k) => !localKeys.has(k)) : [];
     for (let i = 0; i < stale.length; i += 1000) {
       const batch = stale.slice(i, i + 1000);
-      await client.send(
-        new DeleteObjectsCommand({
-          Bucket: bucket,
-          Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
-        }),
-      );
+      await client.deleteMany(batch);
       deleted += batch.length;
       for (const k of batch) log(`[r2-sync] ✗ ${k}`);
     }
@@ -222,14 +178,14 @@ export async function syncStaticAssets({ client, bucket, publicDir, versions = n
 
 async function main() {
   // The R2 dashboard's "S3 API" field includes the bucket (…cloudflarestorage.com
-  // /rmh-media), but the SDK endpoint must be the bare account host — it appends
+  // /rmh-media), but the client wants the bare account host — it adds
   // the bucket itself. Normalize to origin so a pasted-with-bucket value works.
   let endpoint = clean(process.env.S3_ENDPOINT);
   if (endpoint) {
     try {
       endpoint = new URL(endpoint).origin;
     } catch {
-      /* malformed — leave as-is so the SDK throws a clear error */
+      /* malformed — leave as-is so the client throws a clear error */
     }
   }
   const accessKeyId = clean(process.env.S3_ACCESS_KEY_ID);
@@ -255,14 +211,16 @@ async function main() {
     throw new Error('Host assets do not match the candidate image; refusing publication');
   }
 
-  const client = new S3Client({
+  const client = createS3Client({
     endpoint,
     region: clean(process.env.S3_REGION) || 'auto',
+    bucket,
     // R2 uses virtual-hosted-style addressing (set S3_FORCE_PATH_STYLE=false).
-    forcePathStyle: forcePathStyle ? forcePathStyle !== 'false' : false,
-    credentials: { accessKeyId, secretAccessKey },
+    pathStyle: forcePathStyle ? forcePathStyle !== 'false' : false,
+    accessKeyId,
+    secretAccessKey,
   });
-  await syncStaticAssets({ client, bucket, publicDir, versions, gc: process.env.STATIC_ASSET_GC === '1' });
+  await syncStaticAssets({ client, publicDir, versions, gc: process.env.STATIC_ASSET_GC === '1' });
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {

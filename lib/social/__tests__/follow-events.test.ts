@@ -1,7 +1,7 @@
 /**
  * The follow log is written in the same transaction as the Follow change, never names an
- * unfollower to the creator, and goes with the account. Prisma is an in-memory fake whose
- * queries are lazy (as Prisma's are), so a batch `$transaction([...])` really is atomic here.
+ * unfollower to the creator, and goes with the account. The database is an in-memory fake whose
+ * queries are lazy (as the query layer's are), so a batch `$transaction([...])` really is atomic here.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf, type TestHandler } from '@/lib/__tests__/api-handlers-of';
@@ -98,9 +98,9 @@ vi.mock('@/lib/cached.server', async (importOriginal) => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const { state } = h;
-  /** A query that runs when awaited, once, like a PrismaPromise. */
+  /** A query that runs when awaited, once, like a DbPromise. */
   const lazy = <T>(run: () => T | Promise<T>): PromiseLike<T> => {
     let started: Promise<T> | undefined;
     return {
@@ -113,7 +113,7 @@ vi.mock('@/lib/prisma.server', () => {
   const clone = () => structuredClone(state);
   const restore = (snap: typeof state) => Object.assign(state, snap);
 
-  const prisma = {
+  const db = {
     user: {
       findUnique: ({
         where,
@@ -346,7 +346,7 @@ vi.mock('@/lib/prisma.server', () => {
     $transaction: async (arg: PromiseLike<unknown>[] | ((tx: unknown) => Promise<unknown>)) => {
       const snapshot = clone();
       try {
-        if (typeof arg === 'function') return await arg(prisma);
+        if (typeof arg === 'function') return await arg(db);
         const out: unknown[] = [];
         for (const query of arg) out.push(await query);
         return out;
@@ -384,7 +384,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 
@@ -395,7 +395,7 @@ const { route: blockRoute } = await import('@/lib/moderation/api/moderation.bloc
 const { route: audienceRoute } = await import('@/lib/social/api/analytics.audience.server');
 const { DELETED_USER_ID } = await import('@/lib/account/deleted-user');
 const { deleteFollowEventsFor } = await import('@/lib/social/follow-events.server');
-const { prisma } = await import('@/lib/prisma.server');
+const { db } = await import('@/lib/db.server');
 
 beforeEach(() => {
   h.state.follows = [];
@@ -624,7 +624,7 @@ describe('account deletion', () => {
       kind: 'follow',
       createdAt: new Date(),
     });
-    await prisma.$transaction([...deleteFollowEventsFor('fan')]);
+    await db.$transaction([...deleteFollowEventsFor('fan')]);
     // creator>fan (fan's own audience) is gone; fan>creator stays for the creator's history but
     // no longer names fan; unrelated rows are untouched.
     expect(h.state.events.map((e) => `${e.followerId}>${e.followingId}`)).toEqual([

@@ -5,7 +5,7 @@
  * with who gave them. This is an admin review queue, not a board: it ranks nothing, shows every runner (a member who
  * hides from leaderboards still has a run an admin must judge) and is reached only through admin-guarded callers.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { games } from '@/lib/catalog';
 import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
 import {
@@ -34,13 +34,13 @@ const rowSelect = {
 export async function listSpeedrunQueue(view: SpeedrunQueueView): Promise<SpeedrunQueueRow[]> {
   const rows =
     view === 'pending'
-      ? await prisma.speedrunEntry.findMany({
+      ? await db.speedrunEntry.findMany({
           where: { status: 'pending' },
           orderBy: { createdAt: 'asc' },
           take: SPEEDRUN_QUEUE_PAGE,
           select: rowSelect,
         })
-      : await prisma.speedrunEntry.findMany({
+      : await db.speedrunEntry.findMany({
           where: { status: { in: ['verified', 'rejected'] }, reviewedAt: { not: null } },
           orderBy: { reviewedAt: 'desc' },
           take: SPEEDRUN_DECIDED_LIMIT,
@@ -49,7 +49,7 @@ export async function listSpeedrunQueue(view: SpeedrunQueueView): Promise<Speedr
 
   const deciderIds = [...new Set(rows.map((r) => r.reviewedById).filter((id): id is string => id !== null))];
   const deciders = deciderIds.length
-    ? await prisma.user.findMany({ where: { id: { in: deciderIds } }, select: userDisplaySelect })
+    ? await db.user.findMany({ where: { id: { in: deciderIds } }, select: userDisplaySelect })
     : [];
   const names = new Map(deciders.map((u) => [u.id, resolveUserDisplay(u).name]));
 

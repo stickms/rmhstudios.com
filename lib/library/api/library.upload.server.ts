@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { uploadLibraryBookApi } from '@/lib/library/upload.contract';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { putObject, deleteObject, objectExists, s3Configured } from '@/lib/storage/s3.server';
 import { validateImageBuffer } from '@features/slice-it/engine/upload-validation';
 import { processLibraryUpload, type UploadDeps } from '@/lib/library/upload';
@@ -97,7 +97,7 @@ export const route = apiRoute('/api/library/upload', {
     const deps: UploadDeps = {
       putObject,
       createDoc: async (data) => {
-        await prisma.libraryDocument.create({
+        await db.libraryDocument.create({
           data: {
             id: data.id,
             slug: data.slug,
@@ -114,7 +114,7 @@ export const route = apiRoute('/api/library/upload', {
         });
         return { slug: data.slug };
       },
-      countUserDocs: (uid) => prisma.libraryDocument.count({ where: { uploadedByUserId: uid } }),
+      countUserDocs: (uid) => db.libraryDocument.count({ where: { uploadedByUserId: uid } }),
       slugExists: uploadSlugExists,
       newId: () => id,
       compress: compressPdfForStorage,
@@ -156,7 +156,7 @@ export const route = apiRoute('/api/library/upload', {
       (await objectExists(libraryFileKey(id, 'epub')).catch(() => false));
     if (!stored) {
       console.error(`Library upload ${id}: stored object not found after write — rolling back.`);
-      await prisma.libraryDocument.delete({ where: { id } }).catch(() => {});
+      await db.libraryDocument.delete({ where: { id } }).catch(() => {});
       await deleteObject(libraryCoverKey(id)).catch(() => {});
       return Response.json(
         { error: 'The file could not be stored. Please try again.' },

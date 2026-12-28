@@ -4,7 +4,7 @@ import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
 import { sendToConversationApi } from '@/lib/messages/message-actions.contract';
 import { sendToConversationBody } from '@/lib/messages/message-actions-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit.server';
 import { redisEnabled, redisGetJSON, redisIncrBy } from '@/lib/redis.server';
 import { readJsonLimited, RequestTooLargeError } from '@/lib/request-limits';
@@ -71,7 +71,7 @@ export const route = apiRoute('/api/messages/$conversationId', {
       .filter((m) => !m.read && m.senderId !== userId)
       .map((m) => m.id);
     if (unreadFromOther.length > 0)
-      void prisma.chatMessage
+      void db.chatMessage
         .updateMany({
           where: {
             chatId: conversationId,

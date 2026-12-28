@@ -26,7 +26,7 @@ import {
 } from '../../../lib/rmhvibe/room-events';
 import { config } from '../config';
 import { logger } from '../logger';
-import { getPrismaClient } from '../prisma-client';
+import { getDb } from '../db-client';
 import { createInstanceVerifier, type InstanceVerifier } from '../../shared/discord-instance';
 import { checkRateLimit } from '../rate-limit';
 import { sanitizeString } from '../utils';
@@ -243,7 +243,7 @@ export function registerVibeRoomHandlers(io: Server, socket: Socket): void {
     }
     if (slug !== null) {
       try {
-        const page = await getPrismaClient().vibePage.findUnique({
+        const page = await getDb().vibePage.findUnique({
           where: {
             slug,
           },

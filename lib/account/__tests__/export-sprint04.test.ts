@@ -36,8 +36,8 @@ const emptyModel = new Proxy(
   },
 );
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy(
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy(
     {},
     {
       get: (_t, model: string) => {

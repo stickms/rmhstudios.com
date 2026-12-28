@@ -38,7 +38,7 @@
  * mode does not grow its own currency.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { arcadeDayKey } from '@/lib/quests/arcade';
@@ -164,7 +164,7 @@ export interface DailyState {
  * nobody has verified is finishable.
  */
 async function eligibleCharts() {
-  return prisma.chart.findMany({
+  return db.chart.findMany({
     where: {
       status: { in: ['public', 'ranked'] },
       difficulty: { in: [...DAILY_DIFFICULTIES] },
@@ -226,7 +226,7 @@ export async function dailyBoard(
 ): Promise<DailyBoardRow[]> {
   // Hidden members are left out before the cut, so the next player moves up.
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prisma.sliceDailyEntry.findMany({
+  const rows = await db.sliceDailyEntry.findMany({
     where: { dayKey, ...userNotHiddenWhere(hidden) },
     orderBy: [{ score: 'desc' }, { id: 'asc' }],
     take: limit,
@@ -274,7 +274,7 @@ export async function getDailyState(userId: string | null): Promise<DailyState> 
   let myRank: number | null = null;
 
   if (userId) {
-    const mine = await prisma.sliceDailyEntry.findUnique({
+    const mine = await db.sliceDailyEntry.findUnique({
       where: { dayKey_userId: { dayKey, userId } },
       select: {
         score: true,
@@ -291,7 +291,7 @@ export async function getDailyState(userId: string | null): Promise<DailyState> 
     if (mine) {
       // Count only members still listed: a hidden member does not rank ahead of anyone.
       const hidden = await leaderboardHiddenUserIds();
-      const ahead = await prisma.sliceDailyEntry.count({
+      const ahead = await db.sliceDailyEntry.count({
         where: { dayKey, score: { gt: mine.score }, ...userNotHiddenWhere(hidden) },
       });
       myRank = ahead + 1;
@@ -363,9 +363,9 @@ async function checkDailyRun(
   // honest path can trip it.
   const [chart, song] = await Promise.all([
     selection.chartId
-      ? prisma.chart.findUnique({ where: { id: selection.chartId }, select: { notes: true } })
+      ? db.chart.findUnique({ where: { id: selection.chartId }, select: { notes: true } })
       : Promise.resolve(null),
-    prisma.song.findUnique({ where: { id: selection.songId }, select: { analysisData: true } }),
+    db.song.findUnique({ where: { id: selection.songId }, select: { analysisData: true } }),
   ]);
   const counts = [
     chart && Array.isArray(chart.notes) ? judgedEvents(chart.notes) : undefined,
@@ -425,7 +425,7 @@ export async function submitDailyEntry(
   }
 
   try {
-    await prisma.sliceDailyEntry.create({
+    await db.sliceDailyEntry.create({
       data: {
         dayKey,
         userId,
@@ -449,7 +449,7 @@ export async function submitDailyEntry(
   });
 
   const hidden = await leaderboardHiddenUserIds();
-  const ahead = await prisma.sliceDailyEntry.count({
+  const ahead = await db.sliceDailyEntry.count({
     where: { dayKey, score: { gt: submission.score }, ...userNotHiddenWhere(hidden) },
   });
   const rank = ahead + 1;
@@ -474,7 +474,7 @@ export async function submitDailyEntry(
 /**
  * Is this the unique-constraint violation?
  *
- * Structural rather than `instanceof PrismaClientKnownRequestError`: importing
+ * Structural rather than `instanceof DbError`: importing
  * that class pulls the generated client's runtime into every module that wants
  * to branch on an error code, and the code is the whole signal.
  */

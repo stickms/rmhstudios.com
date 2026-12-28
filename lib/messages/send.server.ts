@@ -14,7 +14,7 @@
  * sent without parsing an error string.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { findDm, findGroupMembership } from '@/lib/chat/chat.server';
 import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { getActiveBan } from '@/lib/admin-audit.server';
@@ -162,7 +162,7 @@ function gateFailure(reason: 'NONE' | 'FOLLOWERS' | 'pending' | 'incoming' | 'ca
 /** A block in either direction between two people (yourself never blocks). The one check every DM path shares. */
 export async function isBlockedPair(userId: string, otherId: string): Promise<boolean> {
   if (userId === otherId) return false;
-  const hit = await prisma.userBlock.findFirst({
+  const hit = await db.userBlock.findFirst({
     where: {
       OR: [
         { blockerId: userId, blockedId: otherId },
@@ -269,8 +269,8 @@ export async function sendDirectMessage(opts: SendDirectOptions): Promise<
     });
   }
 
-  const [message] = await prisma.$transaction([
-    prisma.chatMessage.create({
+  const [message] = await db.$transaction([
+    db.chatMessage.create({
       data: {
         chatId: conversationId,
         senderId: userId,
@@ -284,7 +284,7 @@ export async function sendDirectMessage(opts: SendDirectOptions): Promise<
         ...messageStamp(conversation.disappearAfterSec, input),
       },
     }),
-    prisma.chat.update({
+    db.chat.update({
       where: {
         id: conversationId,
       },
@@ -478,8 +478,8 @@ export async function sendGroupMessage(opts: SendGroupOptions): Promise<
   const altFailure = await guardImageAlts(userId, imageUrls, imageAlts);
   if (altFailure) return altFailure;
 
-  const [message] = await prisma.$transaction([
-    prisma.chatMessage.create({
+  const [message] = await db.$transaction([
+    db.chatMessage.create({
       data: {
         chatId: groupId,
         senderId: userId,
@@ -499,7 +499,7 @@ export async function sendGroupMessage(opts: SendGroupOptions): Promise<
       },
       select: groupMessageSelect,
     }),
-    prisma.chat.update({
+    db.chat.update({
       where: {
         id: groupId,
       },
@@ -507,7 +507,7 @@ export async function sendGroupMessage(opts: SendGroupOptions): Promise<
         lastMessageAt: new Date(),
       },
     }),
-    prisma.chatMember.update({
+    db.chatMember.update({
       where: {
         chatId_userId: {
           chatId: groupId,

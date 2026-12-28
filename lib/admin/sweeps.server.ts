@@ -20,8 +20,8 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -154,12 +154,12 @@ export function toSweepView(row: SweepRow): SweepView {
 }
 
 async function loadView(id: string): Promise<SweepView | null> {
-  const row = await prisma.moderationSweep.findUnique({ where: { id }, include: SWEEP_INCLUDE });
+  const row = await db.moderationSweep.findUnique({ where: { id }, include: SWEEP_INCLUDE });
   return row ? toSweepView(row) : null;
 }
 
 export async function listSweeps(opts: { subject?: string | undefined; take?: number } = {}): Promise<SweepView[]> {
-  const rows = await prisma.moderationSweep.findMany({
+  const rows = await db.moderationSweep.findMany({
     where: { status: { not: 'PREVIEW' }, ...(opts.subject ? { subjectId: opts.subject } : {}) },
     orderBy: { createdAt: 'desc' },
     take: opts.take ?? 50,
@@ -184,14 +184,14 @@ export function windowWhere(w: WindowSpec): { userId: string; createdAt: { gte: 
 }
 
 async function countKinds(
-  db: Prisma.TransactionClient | typeof prisma,
+  conn: Db.Tx | typeof db,
   w: WindowSpec,
   kinds: { includePosts: boolean; includeReplies: boolean },
 ): Promise<{ posts: number; replies: number }> {
   const where = windowWhere(w);
   const [posts, replies] = await Promise.all([
-    kinds.includePosts ? db.rMHark.count({ where }) : 0,
-    kinds.includeReplies ? db.rMHarkComment.count({ where }) : 0,
+    kinds.includePosts ? conn.rMHark.count({ where }) : 0,
+    kinds.includeReplies ? conn.rMHarkComment.count({ where }) : 0,
   ]);
   return { posts, replies };
 }
@@ -208,8 +208,8 @@ interface Subject {
   handle: string | null;
 }
 
-async function loadSubject(db: Prisma.TransactionClient | typeof prisma, id: string): Promise<Subject> {
-  const subject = await db.user.findUnique({
+async function loadSubject(conn: Db.Tx | typeof db, id: string): Promise<Subject> {
+  const subject = await conn.user.findUnique({
     where: { id },
     select: { id: true, isAdmin: true, createdAt: true, banReason: true, handle: true },
   });
@@ -229,7 +229,7 @@ export async function createSweepPreview(
   body: CreateBody,
   now: Date = new Date(),
 ): Promise<{ sweep: SweepView; preview: SweepPreview }> {
-  const subject = await loadSubject(prisma, body.subjectId);
+  const subject = await loadSubject(db, body.subjectId);
   const window = resolveWindow(
     {
       from: body.from ? new Date(body.from) : undefined,
@@ -242,11 +242,11 @@ export async function createSweepPreview(
   const spec: WindowSpec = { subjectId: subject.id, from: window.from, to: window.to };
   const kinds = { includePosts: body.includePosts, includeReplies: body.includeReplies };
   const where = windowWhere(spec);
-  const { posts, replies } = await countKinds(prisma, spec, kinds);
+  const { posts, replies } = await countKinds(db, spec, kinds);
 
   const [postRows, replyRows, engagedPosts, engagedReplies, strikes, activeStrikes] = await Promise.all([
     kinds.includePosts
-      ? prisma.rMHark.findMany({
+      ? db.rMHark.findMany({
           where,
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: SWEEP_SAMPLE_SIZE,
@@ -254,7 +254,7 @@ export async function createSweepPreview(
         })
       : [],
     kinds.includeReplies
-      ? prisma.rMHarkComment.findMany({
+      ? db.rMHarkComment.findMany({
           where,
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: SWEEP_SAMPLE_SIZE,
@@ -263,7 +263,7 @@ export async function createSweepPreview(
       : [],
     // Counters, not exact joins: a like counter above zero or a reply by someone else.
     kinds.includePosts
-      ? prisma.rMHark.count({
+      ? db.rMHark.count({
           where: {
             ...where,
             OR: [{ likeCount: { gt: 0 } }, { comments: { some: { userId: { not: subject.id }, deletedAt: null } } }],
@@ -271,14 +271,14 @@ export async function createSweepPreview(
         })
       : 0,
     kinds.includeReplies
-      ? prisma.rMHarkComment.count({
+      ? db.rMHarkComment.count({
           where: {
             ...where,
             OR: [{ likeCount: { gt: 0 } }, { replies: { some: { userId: { not: subject.id }, deletedAt: null } } }],
           },
         })
       : 0,
-    prisma.userStrike.count({ where: { userId: subject.id } }),
+    db.userStrike.count({ where: { userId: subject.id } }),
     countActiveStrikes(subject.id, now),
   ]);
 
@@ -300,7 +300,7 @@ export async function createSweepPreview(
     .slice(0, SWEEP_SAMPLE_SIZE)
     .map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
 
-  const row = await prisma.moderationSweep.create({
+  const row = await db.moderationSweep.create({
     data: {
       subjectId: subject.id,
       adminId,
@@ -349,7 +349,7 @@ export async function createSweepPreview(
  * with the same predicate the run uses). The caller then queues the run.
  */
 export async function confirmSweep(adminId: string, id: string, now: Date = new Date()): Promise<SweepView> {
-  await prisma.$transaction(
+  await db.$transaction(
     async (tx) => {
       const first = await tx.moderationSweep.findUnique({ where: { id } });
       // Somebody else's preview is not visible to this admin.
@@ -415,7 +415,7 @@ export async function confirmSweep(adminId: string, id: string, now: Date = new 
  * would republish under "Deleted user"). The undo runs in the same durable job.
  */
 export async function undoSweep(adminId: string, id: string, now: Date = new Date()): Promise<SweepView> {
-  await prisma.$transaction(
+  await db.$transaction(
     async (tx) => {
       const first = await tx.moderationSweep.findUnique({ where: { id } });
       if (!first) throw new SweepRefused('not-found');
@@ -467,7 +467,7 @@ class LeaseLost extends Error {}
  */
 async function claimLease(id: string, now: Date): Promise<Date | null> {
   const beat = new Date();
-  const { count } = await prisma.moderationSweep.updateMany({
+  const { count } = await db.moderationSweep.updateMany({
     where: {
       id,
       status: 'RUNNING',
@@ -502,7 +502,7 @@ async function nextBatch(row: SweepRow): Promise<PendingItem[]> {
       take: SWEEP_BATCH_SIZE,
       select: { id: true, createdAt: true },
     };
-    const rows = type === 'rmhark' ? await prisma.rMHark.findMany(args) : await prisma.rMHarkComment.findMany(args);
+    const rows = type === 'rmhark' ? await db.rMHark.findMany(args) : await db.rMHarkComment.findMany(args);
     if (rows.length > 0) return rows.map((r) => ({ type, id: r.id, createdAt: r.createdAt }));
   }
   return [];
@@ -514,8 +514,8 @@ async function itemState(
 ): Promise<{ deletedAt: Date | null; deletedBy: string | null } | null> {
   const select = { deletedAt: true, deletedBy: true } as const;
   return type === 'rmhark'
-    ? prisma.rMHark.findUnique({ where: { id }, select })
-    : prisma.rMHarkComment.findUnique({ where: { id }, select });
+    ? db.rMHark.findUnique({ where: { id }, select })
+    : db.rMHarkComment.findUnique({ where: { id }, select });
 }
 
 /**
@@ -548,7 +548,7 @@ function publishBatch(postIds: string[], at: Date): void {
 export async function runSweep(id: string, now: Date = new Date()): Promise<void> {
   let lease = await claimLease(id, now);
   if (!lease) return;
-  const first = await prisma.moderationSweep.findUnique({ where: { id }, include: SWEEP_INCLUDE });
+  const first = await db.moderationSweep.findUnique({ where: { id }, include: SWEEP_INCLUDE });
   if (!first) return;
   let row: SweepRow = first;
   try {
@@ -580,7 +580,7 @@ export async function runSweep(id: string, now: Date = new Date()): Promise<void
  * so a FAILED sweep holding only pending rows must not read "0 removed" and refuse undo.
  */
 async function removedOrPendingCount(sweepId: string): Promise<number> {
-  return prisma.moderationSweepItem.count({
+  return db.moderationSweepItem.count({
     where: { sweepId, OR: [{ undone: null }, { undone: PENDING_ITEM }] },
   });
 }
@@ -588,7 +588,7 @@ async function removedOrPendingCount(sweepId: string): Promise<number> {
 async function markFailed(row: SweepRow, lease: Date, message: string): Promise<void> {
   // An undo that fails keeps the count of the removal it was undoing.
   const removed = row.phase === 'undo' ? row.removedCount : await removedOrPendingCount(row.id);
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const { count } = await tx.moderationSweep.updateMany({
       where: { id: row.id, status: 'RUNNING', heartbeatAt: lease },
       data: { status: 'FAILED', error: message.slice(0, 300), finishedAt: new Date(), removedCount: removed },
@@ -619,7 +619,7 @@ function isOurRemoval(
 }
 
 async function dropPending(sweepId: string, type: string, id: string): Promise<void> {
-  await prisma.moderationSweepItem.deleteMany({
+  await db.moderationSweepItem.deleteMany({
     where: { sweepId, entityType: type, entityId: id, undone: PENDING_ITEM },
   });
 }
@@ -630,13 +630,13 @@ async function dropPending(sweepId: string, type: string, id: string): Promise<v
  * the row). Runs under the lease, before the removal continues and before an undo reads its items.
  */
 export async function settlePendingItems(sweepId: string): Promise<number> {
-  const pending = await prisma.moderationSweepItem.findMany({ where: { sweepId, undone: PENDING_ITEM } });
+  const pending = await db.moderationSweepItem.findMany({ where: { sweepId, undone: PENDING_ITEM } });
   let confirmed = 0;
   for (const item of Array.isArray(pending) ? pending : []) {
     const state = await itemState(item.entityType as SweepEntityType, item.entityId);
     // A sweep writes no per-item audit row, a moderator's own removal does: one since the row was written means the
     // removal is theirs, and undo must not restore it.
-    const theirs = await prisma.adminAuditLog.findFirst({
+    const theirs = await db.adminAuditLog.findFirst({
       where: {
         action: 'content.remove',
         targetType: item.entityType,
@@ -646,7 +646,7 @@ export async function settlePendingItems(sweepId: string): Promise<number> {
       select: { id: true },
     });
     if (!theirs && isOurRemoval(state, item.removedAt)) {
-      await prisma.moderationSweepItem.updateMany({
+      await db.moderationSweepItem.updateMany({
         where: { sweepId, entityType: item.entityType, entityId: item.entityId, undone: PENDING_ITEM },
         data: { removedAt: state.deletedAt, undone: null },
       });
@@ -672,7 +672,7 @@ async function removeBatch(
     // goes first instead, as `pending` with the time before the removal; once the removal is seen it is
     // confirmed with the exact `deletedAt`. A crash in between leaves the pending row, which `settlePending`
     // resolves against the content's state (removed by a moderator since: confirmed; else dropped).
-    await prisma.moderationSweepItem.createMany({
+    await db.moderationSweepItem.createMany({
       data: [{ sweepId: row.id, entityType: item.type, entityId: item.id, removedAt: before, undone: PENDING_ITEM }],
       skipDuplicates: true,
     });
@@ -701,7 +701,7 @@ async function removeBatch(
       await dropPending(row.id, item.type, item.id);
       continue;
     }
-    await prisma.moderationSweepItem.updateMany({
+    await db.moderationSweepItem.updateMany({
       where: { sweepId: row.id, entityType: item.type, entityId: item.id, undone: PENDING_ITEM },
       data: { removedAt: after.deletedAt, undone: null },
     });
@@ -709,8 +709,8 @@ async function removeBatch(
   }
   const last = batch[batch.length - 1]!;
   const beat = new Date();
-  const removed = await prisma.moderationSweepItem.count({ where: { sweepId: row.id, undone: null } });
-  const { count } = await prisma.moderationSweep.updateMany({
+  const removed = await db.moderationSweepItem.count({ where: { sweepId: row.id, undone: null } });
+  const { count } = await db.moderationSweep.updateMany({
     where: { id: row.id, status: 'RUNNING', phase: 'remove', heartbeatAt: lease },
     data: {
       heartbeatAt: beat,
@@ -727,10 +727,10 @@ async function removeBatch(
 
 /** The end of a run: DONE and the one audit row in one transaction, then the strike and the one notice. */
 async function finishRemoval(row: SweepRow, lease: Date): Promise<void> {
-  const removed = await prisma.moderationSweepItem.count({ where: { sweepId: row.id, undone: null } });
+  const removed = await db.moderationSweepItem.count({ where: { sweepId: row.id, undone: null } });
   const finishedAt = new Date();
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const { count } = await tx.moderationSweep.updateMany({
         where: { id: row.id, status: 'RUNNING', phase: 'remove', heartbeatAt: lease },
         data: { status: 'DONE', finishedAt, removedCount: removed },
@@ -759,7 +759,7 @@ async function finishRemoval(row: SweepRow, lease: Date): Promise<void> {
       entityId: row.id,
       notify: false,
     });
-    await prisma.moderationSweep.update({ where: { id: row.id }, data: { strikeId: strike.strikeId } });
+    await db.moderationSweep.update({ where: { id: row.id }, data: { strikeId: strike.strikeId } });
     struck = true;
   }
   await sendRemovalNotice(row, removed, struck);
@@ -771,7 +771,7 @@ async function finishRemoval(row: SweepRow, lease: Date): Promise<void> {
  */
 async function sendRemovalNotice(row: SweepRow, count: number, struck: boolean): Promise<void> {
   const groupKey = `moderation-sweep:${row.subjectId}`;
-  const unread = await prisma.notification.findFirst({
+  const unread = await db.notification.findFirst({
     where: {
       userId: row.subjectId,
       type: 'SYSTEM',
@@ -784,7 +784,7 @@ async function sendRemovalNotice(row: SweepRow, count: number, struck: boolean):
   });
   if (unread) {
     const previous = Number.parseInt(unread.preview ?? '', 10);
-    await prisma.notification.update({
+    await db.notification.update({
       where: { id: unread.id },
       data: {
         entityId: row.id,
@@ -812,7 +812,7 @@ async function runUndo(row: SweepRow, firstLease: Date): Promise<void> {
   let lease = firstLease;
   const adminId = row.undoneById ?? row.adminId;
   for (;;) {
-    const items = await prisma.moderationSweepItem.findMany({
+    const items = await db.moderationSweepItem.findMany({
       where: { sweepId: row.id, undone: null },
       orderBy: [{ entityType: 'asc' }, { entityId: 'asc' }],
       take: SWEEP_BATCH_SIZE,
@@ -838,14 +838,14 @@ async function runUndo(row: SweepRow, firstLease: Date): Promise<void> {
           if (!(error instanceof ModerationError)) throw error;
         }
       }
-      await prisma.moderationSweepItem.updateMany({
+      await db.moderationSweepItem.updateMany({
         where: { sweepId: row.id, entityType: item.entityType, entityId: item.entityId, undone: null },
         data: { undone: outcome },
       });
     }
     const beat = new Date();
-    const restored = await prisma.moderationSweepItem.count({ where: { sweepId: row.id, undone: 'restored' } });
-    const { count } = await prisma.moderationSweep.updateMany({
+    const restored = await db.moderationSweepItem.count({ where: { sweepId: row.id, undone: 'restored' } });
+    const { count } = await db.moderationSweep.updateMany({
       where: { id: row.id, status: 'RUNNING', phase: 'undo', heartbeatAt: lease },
       data: { heartbeatAt: beat, restoredCount: restored },
     });
@@ -856,9 +856,9 @@ async function runUndo(row: SweepRow, firstLease: Date): Promise<void> {
 }
 
 async function finishUndo(row: SweepRow, lease: Date, adminId: string): Promise<void> {
-  const restored = await prisma.moderationSweepItem.count({ where: { sweepId: row.id, undone: 'restored' } });
+  const restored = await db.moderationSweepItem.count({ where: { sweepId: row.id, undone: 'restored' } });
   try {
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const { count } = await tx.moderationSweep.updateMany({
         where: { id: row.id, status: 'RUNNING', phase: 'undo', heartbeatAt: lease },
         data: { status: 'UNDONE', undoneAt: new Date(), restoredCount: restored },
@@ -914,7 +914,7 @@ function expiredLeaseWhere(now: Date) {
  */
 export async function reclaimStalledSweeps(now: Date = new Date(), take = 20): Promise<string[]> {
   const expired = expiredLeaseWhere(now);
-  const rows = await prisma.moderationSweep.findMany({
+  const rows = await db.moderationSweep.findMany({
     where: expired,
     orderBy: { createdAt: 'asc' },
     take,
@@ -950,7 +950,7 @@ export async function reclaimStalledSweeps(now: Date = new Date(), take = 20): P
     const seen = { id: r.id, reclaims: r.reclaims, claimedAt: r.claimedAt, reclaimedAt: r.reclaimedAt, ...expired };
     if (verdict === 'fail') {
       const removed = r.phase === 'undo' ? r.removedCount : await removedOrPendingCount(r.id);
-      await prisma.moderationSweep.updateMany({
+      await db.moderationSweep.updateMany({
         where: seen,
         data: {
           removedCount: removed,
@@ -961,7 +961,7 @@ export async function reclaimStalledSweeps(now: Date = new Date(), take = 20): P
       });
       continue;
     }
-    const { count } = await prisma.moderationSweep.updateMany({
+    const { count } = await db.moderationSweep.updateMany({
       where: seen,
       data: { reclaims: { increment: 1 }, reclaimedAt: now },
     });

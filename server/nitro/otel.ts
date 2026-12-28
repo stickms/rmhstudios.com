@@ -76,14 +76,14 @@ const scopes = new WeakMap<object, TraceScope>();
 /**
  * The query-budget API, loaded lazily.
  *
- * `lib/prisma.server.ts` THROWS at module scope when DATABASE_URL is unset, and
+ * `lib/db.server.ts` THROWS at module scope when DATABASE_URL is unset, and
  * a Nitro plugin that throws at import time takes the whole worker down — so a
  * static import here would turn a missing env var into a boot loop instead of
  * the (already handled) first-query failure. Loaded asynchronously instead;
  * until it resolves, requests are traced but not budgeted. warmup.ts imports
  * the same module at boot, so the window is microseconds wide.
  */
-type BudgetApi = typeof import('../../lib/prisma.server');
+type BudgetApi = typeof import('../../lib/db.server');
 let budgetApi: BudgetApi | null = null;
 
 /** Budgets are keyed by event too, so the response hook reads the right one. */
@@ -110,7 +110,7 @@ function routeLabel(rawUrl: string | undefined, method: string | undefined): str
 /**
  * Bench-only response headers (docs/archive/2026/server-perf-2026-10-21/01-method.md §1.3).
  *
- * `x-rmh-queries: <n>` carries the request's Prisma operation count so the perf
+ * `x-rmh-queries: <n>` carries the request's database operation count so the perf
  * harness can read it without a log scrape. It is OFF unless
  * `RMH_PERF_HEADERS=1`, read per response so a test can flip it; production
  * never sets it. The value is a bare integer — no model names, no SQL, no ids.
@@ -124,7 +124,7 @@ export function perfHeadersEnabled(): boolean {
 }
 
 export default function otelPlugin(nitroApp: NitroAppLike): void {
-  void import('../../lib/prisma.server')
+  void import('../../lib/db.server')
     .then((mod) => {
       budgetApi = mod;
     })

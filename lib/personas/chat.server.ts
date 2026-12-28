@@ -6,7 +6,7 @@
 
 import OpenAI from 'openai';
 import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { meteredAiFetch } from '../ai/metered-fetch.server';
 
 const deepseek = new OpenAI({ fetch: meteredAiFetch('persona-chat'),
@@ -36,7 +36,7 @@ export async function generatePersonaReply(params: {
   const { personaId, userId, systemPrompt, personaName, userMessage } = params;
 
   // Persist the user's turn first.
-  await prisma.aiPersonaMessage.create({
+  await db.aiPersonaMessage.create({
     data: { personaId, userId, role: 'user', content: userMessage },
   });
 
@@ -45,7 +45,7 @@ export async function generatePersonaReply(params: {
     reply = `(${personaName} is resting — AI chat isn't configured right now.)`;
   } else {
     // Recent history for this conversation, oldest first.
-    const history = await prisma.aiPersonaMessage.findMany({
+    const history = await db.aiPersonaMessage.findMany({
       where: { personaId, userId },
       orderBy: { createdAt: 'desc' },
       take: HISTORY_LIMIT,
@@ -80,10 +80,10 @@ export async function generatePersonaReply(params: {
     }
   }
 
-  await prisma.aiPersonaMessage.create({
+  await db.aiPersonaMessage.create({
     data: { personaId, userId, role: 'assistant', content: reply },
   });
-  await prisma.aiPersona.update({ where: { id: personaId }, data: { chatCount: { increment: 1 } } });
+  await db.aiPersona.update({ where: { id: personaId }, data: { chatCount: { increment: 1 } } });
 
   return reply;
 }

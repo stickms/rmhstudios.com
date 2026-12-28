@@ -3,8 +3,8 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
 import { defineHandler } from '@/lib/api/handler.server';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { adminUserUpdateSchema } from '@/lib/admin/schemas';
 import { changeHandle } from '@/lib/handles/history.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
@@ -26,7 +26,7 @@ export const route = apiRoute('/api/admin/users', {
     // dashboard narrow to one population or the other.
     const accounts = searchParams.get('accounts');
 
-    const whereClause: Prisma.UserWhereInput = {
+    const whereClause: Db.Where<'user'> = {
       ...(search
         ? {
             OR: [
@@ -42,7 +42,7 @@ export const route = apiRoute('/api/admin/users', {
     };
 
     if (cursor) {
-      const cursorUser = await prisma.user.findUnique({
+      const cursorUser = await db.user.findUnique({
         where: { id: cursor },
         select: { createdAt: true },
       });
@@ -60,7 +60,7 @@ export const route = apiRoute('/api/admin/users', {
       }
     }
 
-    const users = await prisma.user.findMany({
+    const users = await db.user.findMany({
       where: whereClause,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
@@ -97,13 +97,13 @@ export const route = apiRoute('/api/admin/users', {
     const now = new Date();
     const [strikeCounts, restrictionCounts] = ids.length
       ? await Promise.all([
-          prisma.userStrike.groupBy({
+          db.userStrike.groupBy({
             by: ['userId'],
             // The one active-strike rule, widened from one user to the page.
             where: { ...activeStrikeWhere('', now), userId: { in: ids } },
             _count: { _all: true },
           }),
-          prisma.featureRestriction.groupBy({
+          db.featureRestriction.groupBy({
             by: ['userId'],
             where: { ...activeRestrictionWhere('', now), userId: { in: ids } },
             _count: { _all: true },
@@ -141,13 +141,13 @@ export const route = apiRoute('/api/admin/users', {
         return new Response('Cannot remove admin privileges from yourself', { status: 400 });
       }
 
-      const targetUser = await prisma.user.findUnique({
+      const targetUser = await db.user.findUnique({
         where: { id: userId },
         select: { isAdmin: true },
       });
       if (!targetUser) return Response.json({ error: 'User not found' }, { status: 404 });
 
-      const updateData: Prisma.UserUpdateInput = {};
+      const updateData: Db.Update<'user'> = {};
       if (typeof isVerified === 'boolean') updateData.isVerified = isVerified;
       if (typeof isAdmin === 'boolean') updateData.isAdmin = isAdmin;
 
@@ -172,7 +172,7 @@ export const route = apiRoute('/api/admin/users', {
         }
       }
 
-      const updatedUser = await prisma.user.update({
+      const updatedUser = await db.user.update({
         where: { id: userId },
         data: updateData,
         select: {

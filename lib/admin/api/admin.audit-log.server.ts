@@ -1,7 +1,7 @@
 import { pageSize } from '@/lib/pagination';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import {
   AUDIT_CSV_MAX_ROWS,
@@ -25,7 +25,7 @@ export const route = apiRoute('/api/admin/audit-log', {
     const where = buildAuditWhere(parseAuditFilters(url.searchParams));
 
     if (url.searchParams.get('format') === 'csv') {
-      const all = await prisma.adminAuditLog.findMany({
+      const all = await db.adminAuditLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
         take: AUDIT_CSV_MAX_ROWS,
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/admin/audit-log', {
       });
     }
 
-    const rows = await prisma.adminAuditLog.findMany({
+    const rows = await db.adminAuditLog.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       take: limit + 1,

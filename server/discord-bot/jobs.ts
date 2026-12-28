@@ -14,7 +14,7 @@
  * identity poll, summarizer) must be pg-boss crons (D4: one scheduler), and those ticks read the
  * gateway's in-memory state cache and share the tracker's mutex with the gateway handlers — so
  * the cron consumer and the gateway connection have to be the same process. `jobs` already carries
- * the Prisma pool and the DeepSeek and xAI clients the bot uses; its compose limits were raised by
+ * the database pool and the DeepSeek and xAI clients the bot uses; its compose limits were raised by
  * what the supervisor's bot needed.
  *
  * The Go tickers became:

@@ -69,7 +69,7 @@ jobs:
           createuser -s postgres
           createdb rmh
       - name: Migrate
-        run: pnpm exec prisma migrate deploy
+        run: node scripts/db/migrate.mjs
       - name: Build
         run: pnpm run build:frontend
 

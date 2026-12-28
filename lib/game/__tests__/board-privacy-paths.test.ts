@@ -121,6 +121,6 @@ describe('board privacy read paths', () => {
       .map((n) => n.split(/\s+as\s+/).pop() as string);
     const used = names.some((n) => [...src.matchAll(new RegExp(`\\b${n}\\b`, 'g'))].length >= 2);
     expect(used, `${path} imports ${via} but never uses it`).toBe(true);
-    expect(src).not.toMatch(/\b(prisma|prismaRead)\s*\./);
+    expect(src).not.toMatch(/\b(db|dbRead)\s*\./);
   });
 });

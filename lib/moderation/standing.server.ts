@@ -10,8 +10,8 @@
  * the ban threshold would silently drift.
  */
 
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { listRestrictions } from '@/lib/moderation/restrictions.server';
 import type { FeatureRestrictionView } from '@/lib/moderation/restrictions';
 
@@ -34,10 +34,10 @@ export const AUTO_BAN_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 export const APPEAL_WINDOW_DAYS = 30;
 
 /**
- * Prisma `where` fragment for strikes that still count against a user:
+ * the database `where` fragment for strikes that still count against a user:
  * unexpired AND not overturned on appeal.
  */
-export function activeStrikeWhere(userId: string, now = new Date()): Prisma.UserStrikeWhereInput {
+export function activeStrikeWhere(userId: string, now = new Date()): Db.Where<'userStrike'> {
   return {
     userId,
     appealStatus: { not: 'OVERTURNED' },
@@ -47,7 +47,7 @@ export function activeStrikeWhere(userId: string, now = new Date()): Prisma.User
 
 /** Count the strikes currently counting against a user. */
 export function countActiveStrikes(userId: string, now = new Date()): Promise<number> {
-  return prisma.userStrike.count({ where: activeStrikeWhere(userId, now) });
+  return db.userStrike.count({ where: activeStrikeWhere(userId, now) });
 }
 
 function levelFor(activeCount: number, banned: boolean): StandingLevel {
@@ -113,11 +113,11 @@ export async function getAccountStanding(userId: string): Promise<AccountStandin
   const now = nowDate.getTime();
 
   const [user, strikes, restrictions] = await Promise.all([
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: userId },
       select: { bannedUntil: true, banReason: true },
     }),
-    prisma.userStrike.findMany({
+    db.userStrike.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -162,7 +162,7 @@ export async function getAccountStanding(userId: string): Promise<AccountStandin
 
   const unseen = strikes.filter((s) => !s.acknowledgedAt).map((s) => s.id);
   if (unseen.length > 0) {
-    await prisma.userStrike
+    await db.userStrike
       .updateMany({ where: { id: { in: unseen } }, data: { acknowledgedAt: nowDate } })
       .catch(() => {});
   }

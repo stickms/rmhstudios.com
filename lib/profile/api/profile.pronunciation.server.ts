@@ -5,7 +5,7 @@ import { implement } from '@/lib/api/implement.server';
 import { uploadPronunciationApi } from '@/lib/profile/pronunciation.contract';
 import { PRONUNCIATION_MAX_BYTES, pronunciationUrl } from '@/lib/profile/plus';
 import { removePronunciation, savePronunciation } from '@/lib/profile/plus.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * POST /api/profile/pronunciation — upload the caller's name-pronunciation clip (P3).
@@ -52,7 +52,7 @@ export const route = apiRoute('/api/profile/pronunciation', {
         durationMs,
       );
       if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
-      const row = await prisma.profilePlus.findUnique({
+      const row = await db.profilePlus.findUnique({
         where: { userId },
         select: { pronunciationKey: true },
       });

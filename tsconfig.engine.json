@@ -5,7 +5,7 @@
   // (lib/tf2-game/net/session-token.ts, lib/tf2-game/client/game-profile.ts).
   //
   // Not here, although they live in these directories: the server side (`*.server.ts`, which
-  // includes every `api/` module) and the tests that reach it. Those import Prisma, storage and
+  // includes every `api/` module) and the tests that reach it. Those import the database, storage and
   // the API handler: tsconfig.lib.json lists the server modules in `files`, the endpoints under `api/`
   // are tsconfig.backend.json's, and tsconfig.tests.json lists those tests in `files`.
   // The three `components/` files are engine modules that only the engine and its UI import.

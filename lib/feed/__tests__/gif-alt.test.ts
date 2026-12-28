@@ -1,6 +1,6 @@
 /**
  * GIF descriptions (sprint 06 #15): a post's create, edit, schedule and publish carry `gifAlt`, a description over the
- * limit is refused, and describe-after-posting accepts the GIF's description for the author only. Prisma is an
+ * limit is refused, and describe-after-posting accepts the GIF's description for the author only. The database is an
  * in-memory fake; nothing here touches a database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -160,7 +160,7 @@ vi.mock('@/lib/communities/flairs.server', () => ({
 vi.mock('@/lib/communities/challenge.server', () => ({
   challengeEntryError: async () => null,
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $executeRaw: async () => 0,
     $queryRaw: async () => [
@@ -218,7 +218,7 @@ vi.mock('@/lib/prisma.server', () => {
   const run = async (arg: unknown) =>
     typeof arg === 'function' ? (arg as (t: typeof tx) => unknown)(tx) : Promise.all(arg as unknown[]);
   return {
-    prisma: {
+    db: {
       rMHark: {
         findUnique: async ({
           where,

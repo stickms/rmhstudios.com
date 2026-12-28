@@ -14,23 +14,23 @@ type Hook = (...args: unknown[]) => void;
 async function loadPlugin() {
   process.env.DATABASE_URL ||= 'postgresql://perf:perf@127.0.0.1:1/perf';
   const mod = await import('@/server/nitro/otel');
-  const prisma = await import('@/lib/prisma.server');
+  const db = await import('@/lib/db.server');
   const hooks = new Map<string, Hook>();
   mod.default({ hooks: { hook: (name, fn) => void hooks.set(name, fn as Hook) } });
   // The plugin loads the budget API asynchronously; let that settle.
   await new Promise((r) => setTimeout(r, 50));
-  return { hooks, prisma };
+  return { hooks, db };
 }
 
 /** One request through the plugin: n recorded queries, then the response hook. */
 async function runRequest(n: number): Promise<Headers> {
-  const { hooks, prisma } = await loadPlugin();
+  const { hooks, db } = await loadPlugin();
   const event = { req: { url: '/api/x/y', method: 'GET', headers: new Headers() } };
   const res = { headers: new Headers() };
   await new Promise<void>((resolve) => {
     setImmediate(() => {
       hooks.get('request')!(event);
-      for (let i = 0; i < n; i++) prisma.recordQuery('User', 'findFirst');
+      for (let i = 0; i < n; i++) db.recordQuery('User', 'findFirst');
       hooks.get('response')!(res, event);
       resolve();
     });

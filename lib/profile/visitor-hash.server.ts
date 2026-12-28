@@ -1,6 +1,6 @@
 /**
  * The visitor counter's dedupe key (P9). Server-only, and deliberately free of
- * Prisma so it can be unit-tested: this is the part that decides what is stored
+ * the database so it can be unit-tested: this is the part that decides what is stored
  * about a visitor.
  */
 import { hashIp } from '@/lib/hash-ip.server';

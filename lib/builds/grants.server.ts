@@ -7,7 +7,7 @@
  * check with branches is a check somebody eventually reads wrong.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { AppError } from '@/lib/errors/codes';
 import {
   consentList,
@@ -30,7 +30,7 @@ export async function recordManifest(
   }
   const manifest = manifestSchema.parse(raw);
 
-  await prisma.buildManifestRecord.upsert({
+  await db.buildManifestRecord.upsert({
     where: { versionId },
     create: { versionId, manifest, needsReview: needsHumanReview(manifest) },
     update: { manifest, needsReview: needsHumanReview(manifest), reviewedAt: null, reviewedBy: null },
@@ -50,7 +50,7 @@ export async function consentFor(versionId: string): Promise<{
   asks: Capability[];
   blocked: boolean;
 } | null> {
-  const row = await prisma.buildManifestRecord.findUnique({
+  const row = await db.buildManifestRecord.findUnique({
     where: { versionId },
     select: { manifest: true, needsReview: true, reviewedAt: true },
   });
@@ -96,7 +96,7 @@ export async function grant(
   const effective = granted.filter((c) => asked.has(c));
   const cap = Math.max(0, Math.min(Math.trunc(coinCap) || 0, 100_000));
 
-  await prisma.buildGrant.upsert({
+  await db.buildGrant.upsert({
     where: { userId_versionId: { userId, versionId } },
     create: { userId, buildId, versionId, capabilities: effective, coinCap: cap },
     update: { capabilities: effective, coinCap: cap, revokedAt: null },
@@ -106,7 +106,7 @@ export async function grant(
 
 /** Take it all back. The member's half of the contract. */
 export async function revoke(userId: string, versionId: string): Promise<boolean> {
-  const { count } = await prisma.buildGrant.updateMany({
+  const { count } = await db.buildGrant.updateMany({
     where: { userId, versionId, revokedAt: null },
     data: { revokedAt: new Date(), capabilities: [] },
   });
@@ -126,7 +126,7 @@ export async function hasCapability(
   versionId: string,
   capability: Capability,
 ): Promise<boolean> {
-  const row = await prisma.buildGrant.findUnique({
+  const row = await db.buildGrant.findUnique({
     where: { userId_versionId: { userId, versionId } },
     select: { capabilities: true, revokedAt: true },
   });
@@ -142,7 +142,7 @@ export async function hasCapability(
  * capability meaningless until somebody deliberately sets a number.
  */
 export async function coinCapFor(userId: string, versionId: string): Promise<number> {
-  const row = await prisma.buildGrant.findUnique({
+  const row = await db.buildGrant.findUnique({
     where: { userId_versionId: { userId, versionId } },
     select: { coinCap: true, revokedAt: true },
   });
@@ -152,7 +152,7 @@ export async function coinCapFor(userId: string, versionId: string): Promise<num
 
 /** Everything this member has granted, for a "connected builds" page. */
 export async function grantsForUser(userId: string) {
-  return prisma.buildGrant.findMany({
+  return db.buildGrant.findMany({
     where: { userId, revokedAt: null },
     orderBy: { grantedAt: 'desc' },
     take: 100,

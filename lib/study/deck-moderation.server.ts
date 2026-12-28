@@ -6,11 +6,11 @@
  * stamp stands, which is the one write the site PATCH and the developer API both call. Every reader of public decks
  * filters on `isPublic`, so a deck leaves the browse page, its page for others, copying and the profile at once.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Take a deck down. Idempotent: a deck already taken down keeps its first stamp. Returns whether this call did it. */
 export async function moderateDeck(deckId: string, now: Date = new Date()): Promise<boolean> {
-  const done = await prisma.flashcardDeck.updateMany({
+  const done = await db.flashcardDeck.updateMany({
     where: { id: deckId, moderatedAt: null },
     data: { moderatedAt: now, isPublic: false },
   });
@@ -22,7 +22,7 @@ export async function moderateDeck(deckId: string, now: Date = new Date()): Prom
  * been taken down. Anything else is `null`, so the report flow never confirms a private deck exists.
  */
 export async function deckReportAuthor(deckId: string): Promise<string | null> {
-  const row = await prisma.flashcardDeck.findUnique({
+  const row = await db.flashcardDeck.findUnique({
     where: { id: deckId },
     select: { isPublic: true, moderatedAt: true, userId: true },
   });
@@ -32,7 +32,7 @@ export async function deckReportAuthor(deckId: string): Promise<string | null> {
 /** Deck titles, for an admin reading a report (whatever the deck's state). */
 export async function deckReportTitles(ids: readonly string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
-  const rows = await prisma.flashcardDeck.findMany({
+  const rows = await db.flashcardDeck.findMany({
     where: { id: { in: [...ids] } },
     select: { id: true, title: true },
   });

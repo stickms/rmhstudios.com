@@ -14,9 +14,9 @@
  *     owner has bookmarked, or one they restored from the bin (`keepForever`).
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { softDeletePostAsAuthor } from '@/lib/trash/trash.server';
 import type { AutoDeleteMonths } from './constants';
 
@@ -24,7 +24,7 @@ import type { AutoDeleteMonths } from './constants';
 
 /** Inside the post-create transaction. */
 export async function recordExpiryTx(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   postId: string,
   userId: string,
   expiresAt: Date,
@@ -44,7 +44,7 @@ export interface SweepResult {
 export async function sweepExpiredPosts(now: Date = new Date()): Promise<SweepResult> {
   const result: SweepResult = { deleted: 0, skipped: 0 };
   for (let i = 0; i < EXPIRY_MAX_BATCHES; i++) {
-    const due = await prisma.postLifecycle.findMany({
+    const due = await db.postLifecycle.findMany({
       where: { expiresAt: { lte: now } },
       orderBy: { expiresAt: 'asc' },
       take: EXPIRY_BATCH,
@@ -62,7 +62,7 @@ export async function sweepExpiredPosts(now: Date = new Date()): Promise<SweepRe
       }
     }
     // The lifecycle row has done its job once the post is in the bin.
-    await prisma.postLifecycle.deleteMany({
+    await db.postLifecycle.deleteMany({
       where: { postId: { in: due.map((d) => d.postId) }, expiresAt: { lte: now } },
     });
     if (due.length < EXPIRY_BATCH) break;
@@ -78,7 +78,7 @@ export interface AutoDeleteSetting {
 }
 
 export async function getAutoDelete(userId: string): Promise<AutoDeleteSetting> {
-  const row = await prisma.postAutoDelete.findUnique({ where: { userId } });
+  const row = await db.postAutoDelete.findUnique({ where: { userId } });
   return {
     months: (row?.months as AutoDeleteMonths | undefined) ?? null,
     lastRunAt: row?.lastRunAt?.toISOString() ?? null,
@@ -87,10 +87,10 @@ export async function getAutoDelete(userId: string): Promise<AutoDeleteSetting> 
 
 export async function setAutoDelete(userId: string, months: AutoDeleteMonths | null) {
   if (months === null) {
-    await prisma.postAutoDelete.deleteMany({ where: { userId } });
+    await db.postAutoDelete.deleteMany({ where: { userId } });
     return;
   }
-  await prisma.postAutoDelete.upsert({
+  await db.postAutoDelete.upsert({
     where: { userId },
     create: { userId, months },
     // A changed window should be applied at the next run, not 20 hours after it.
@@ -114,7 +114,7 @@ export async function findAutoDeleteCandidates(
   cutoff: Date,
   limit: number,
 ): Promise<string[]> {
-  const rows = await prisma.$queryRaw<{ id: string }[]>`
+  const rows = await db.$queryRaw<{ id: string }[]>`
     SELECT p."id" FROM "rmheet" p
     WHERE p."userId" = ${userId}
       AND p."deletedAt" IS NULL
@@ -134,7 +134,7 @@ export async function findAutoDeleteCandidates(
 /** How many posts the setting would take right now (shown before the member opts in). */
 export async function countAutoDeleteCandidates(userId: string, months: number): Promise<number> {
   const cutoff = autoDeleteCutoff(months);
-  const rows = await prisma.$queryRaw<{ n: bigint }[]>`
+  const rows = await db.$queryRaw<{ n: bigint }[]>`
     SELECT COUNT(*) AS n FROM (
       SELECT p."id" FROM "rmheet" p
       WHERE p."userId" = ${userId}
@@ -163,7 +163,7 @@ export interface AutoDeleteRunResult {
 export async function runAutoDelete(now: Date = new Date()): Promise<AutoDeleteRunResult> {
   const started = Date.now();
   const result: AutoDeleteRunResult = { users: 0, deleted: 0 };
-  const settings = await prisma.postAutoDelete.findMany({
+  const settings = await db.postAutoDelete.findMany({
     where: {
       OR: [{ lastRunAt: null }, { lastRunAt: { lt: new Date(now.getTime() - 20 * 3_600_000) } }],
     },
@@ -189,7 +189,7 @@ export async function runAutoDelete(now: Date = new Date()): Promise<AutoDeleteR
     }
     // A backlog bigger than one run's budget keeps its place at the front of the
     // line (lastRunAt stays null) instead of waiting a full day for the rest.
-    await prisma.postAutoDelete.updateMany({
+    await db.postAutoDelete.updateMany({
       where: { userId: s.userId },
       data: { lastRunAt: drained ? now : null },
     });

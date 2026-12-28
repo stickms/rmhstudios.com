@@ -11,8 +11,8 @@
  *   `updateMany` (`reviewDecidedAt: null`) in a transaction with the restore and the audit row, so two admins deciding
  *   one review leave one winner and one notice. Reporters are not told.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
@@ -63,7 +63,7 @@ export async function recordContentRemoval(input: {
   let removalId: string;
   try {
     // Still down from an earlier removal (never asked about, or upheld): the author already knows.
-    const standing = await prisma.contentRemoval.findFirst({
+    const standing = await db.contentRemoval.findFirst({
       where: {
         entityType: input.entityType,
         entityId: input.entityId,
@@ -73,7 +73,7 @@ export async function recordContentRemoval(input: {
       select: { id: true },
     });
     if (standing) return 'standing';
-    const row = await prisma.contentRemoval.create({
+    const row = await db.contentRemoval.create({
       data: {
         reportId: input.reportId,
         entityType: input.entityType,
@@ -113,7 +113,7 @@ export async function recordContentRemoval(input: {
 /* ------------------------------ the author's list ------------------------------ */
 
 export async function listMyRemovals(userId: string, now: Date = new Date()): Promise<MyRemoval[]> {
-  const rows = await prisma.contentRemoval.findMany({
+  const rows = await db.contentRemoval.findMany({
     where: { authorId: userId },
     orderBy: { removedAt: 'desc' },
     take: MY_REMOVALS_LIMIT,
@@ -159,7 +159,7 @@ export async function requestRemovalReview(
   note: string | undefined,
   now: Date = new Date(),
 ): Promise<RequestReviewResult> {
-  const row = await prisma.contentRemoval.findUnique({
+  const row = await db.contentRemoval.findUnique({
     where: { id },
     select: { authorId: true, reversible: true, removedAt: true, reviewRequestedAt: true },
   });
@@ -167,7 +167,7 @@ export async function requestRemovalReview(
   if (row.reviewRequestedAt) return 'already_asked';
   if (!row.reversible || row.removedAt.getTime() < reviewCutoff(now).getTime()) return 'closed';
 
-  const done = await prisma.contentRemoval.updateMany({
+  const done = await db.contentRemoval.updateMany({
     where: {
       id,
       authorId: userId,
@@ -178,7 +178,7 @@ export async function requestRemovalReview(
     data: { reviewRequestedAt: now, reviewNote: note?.trim() || null },
   });
   if (done.count === 1) return 'asked';
-  const after = await prisma.contentRemoval.findUnique({ where: { id }, select: { reviewRequestedAt: true } });
+  const after = await db.contentRemoval.findUnique({ where: { id }, select: { reviewRequestedAt: true } });
   return after?.reviewRequestedAt ? 'already_asked' : 'closed';
 }
 
@@ -187,12 +187,12 @@ export async function requestRemovalReview(
 export async function listAdminRemovalReviews(
   status: 'pending' | 'decided',
 ): Promise<{ items: AdminRemovalReview[]; counts: { pending: number; decided: number } }> {
-  const where: Prisma.ContentRemovalWhereInput =
+  const where: Db.Where<'contentRemoval'> =
     status === 'pending'
       ? { reviewRequestedAt: { not: null }, reviewDecidedAt: null }
       : { reviewRequestedAt: { not: null }, reviewDecidedAt: { not: null } };
   const [rows, pending, decided] = await Promise.all([
-    prisma.contentRemoval.findMany({
+    db.contentRemoval.findMany({
       where,
       orderBy: status === 'pending' ? { reviewRequestedAt: 'asc' } : { reviewDecidedAt: 'desc' },
       take: ADMIN_REVIEWS_LIMIT,
@@ -208,8 +208,8 @@ export async function listAdminRemovalReviews(
         author: { select: userDisplaySelect },
       },
     }),
-    prisma.contentRemoval.count({ where: { reviewRequestedAt: { not: null }, reviewDecidedAt: null } }),
-    prisma.contentRemoval.count({ where: { reviewRequestedAt: { not: null }, reviewDecidedAt: { not: null } } }),
+    db.contentRemoval.count({ where: { reviewRequestedAt: { not: null }, reviewDecidedAt: null } }),
+    db.contentRemoval.count({ where: { reviewRequestedAt: { not: null }, reviewDecidedAt: { not: null } } }),
   ]);
   const titles = await removedItemTitles(rows.map((r) => ({ entityType: r.entityType, entityId: r.entityId })));
   const items: AdminRemovalReview[] = [];
@@ -245,7 +245,7 @@ export async function decideRemovalReview(
   action: RemovalReviewAction,
   now: Date = new Date(),
 ): Promise<DecideReviewResult> {
-  const row = await prisma.contentRemoval.findUnique({
+  const row = await db.contentRemoval.findUnique({
     where: { id },
     select: {
       authorId: true,
@@ -263,7 +263,7 @@ export async function decideRemovalReview(
   const restoring = action === 'restore';
   const outcome: RemovalReviewOutcome = restoring ? 'restored' : 'upheld';
 
-  const claimed = await prisma.$transaction(async (tx) => {
+  const claimed = await db.$transaction(async (tx) => {
     const done = await tx.contentRemoval.updateMany({
       where: { id, reviewRequestedAt: { not: null }, reviewDecidedAt: null },
       data: { reviewDecidedAt: now, reviewOutcome: outcome, reviewedById: adminId },

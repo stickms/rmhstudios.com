@@ -37,10 +37,10 @@
  * already read it as one. Visibility and rankedness are orthogonal: every public
  * chart starts unranked, and being ranked says nothing about who can see it. The
  * long version is in the migration header
- * (`prisma/migrations/20260806170000_slice_it_rating_and_ranked_pool/`).
+ * (`drizzle/20260806170000_slice_it_rating_and_ranked_pool/`).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { hasBlockingErrors, lintNotes, type LintNote } from '@features/slice-it/engine/beatmap/lint';
 import { DIFFICULTIES, type Difficulty } from './constants';
 import { rateAndStoreChart } from './rating.server';
@@ -148,8 +148,8 @@ export interface QualificationReport {
  */
 export async function clearRate(chartId: string): Promise<number | null> {
   const [total, cleared] = await Promise.all([
-    prisma.sliceRun.count({ where: { chartId } }),
-    prisma.sliceRun.count({ where: { chartId, cleared: true } }),
+    db.sliceRun.count({ where: { chartId } }),
+    db.sliceRun.count({ where: { chartId, cleared: true } }),
   ]);
   return total === 0 ? null : cleared / total;
 }
@@ -172,7 +172,7 @@ export async function clearRate(chartId: string): Promise<number | null> {
  * note list the linter walks in O(n).
  */
 export async function evaluateQualification(chartId: string): Promise<QualificationReport> {
-  const chart = await prisma.chart.findUnique({ where: { id: chartId }, select: GATE_SELECT });
+  const chart = await db.chart.findUnique({ where: { id: chartId }, select: GATE_SELECT });
 
   if (!chart) return emptyReport(chartId, 'not-found', DEFAULT_RANK_STATUS);
 
@@ -181,8 +181,8 @@ export async function evaluateQualification(chartId: string): Promise<Qualificat
   if (status === 'ranked') return emptyReport(chartId, 'wrong-state', status);
 
   const [plays, playerGroups, rate] = await Promise.all([
-    prisma.sliceRun.count({ where: { chartId } }),
-    prisma.sliceRun.groupBy({ by: ['userId'], where: { chartId } }),
+    db.sliceRun.count({ where: { chartId } }),
+    db.sliceRun.groupBy({ by: ['userId'], where: { chartId } }),
     clearRate(chartId),
   ]);
 
@@ -193,14 +193,14 @@ export async function evaluateQualification(chartId: string): Promise<Qualificat
     // CAS on the status this evaluation read: the stats above take a while,
     // and a moderator promoting (or demoting) the chart meanwhile must win —
     // an automatic transition never overwrites a human decision.
-    const moved = await prisma.chart.updateMany({
+    const moved = await db.chart.updateMany({
       where: { id: chart.id, rankStatus: chart.rankStatus },
       // `rankStatusBy` stays null: there is no actor. That null is how the audit
       // trail distinguishes an automatic transition from a moderator's decision.
       data: { rankStatus: next, rankStatusAt: new Date(), rankStatusBy: null },
     });
     if (moved.count === 0) {
-      const fresh = await prisma.chart.findUnique({
+      const fresh = await db.chart.findUnique({
         where: { id: chart.id },
         select: { rankStatus: true },
       });
@@ -321,16 +321,16 @@ export async function inspectCharts(chartIds: readonly string[]): Promise<Qualif
   if (ids.length === 0) return [];
 
   const [charts, playGroups, playerGroups, clearedGroups] = await Promise.all([
-    prisma.chart.findMany({ where: { id: { in: ids } }, select: GATE_SELECT }),
-    prisma.sliceRun.groupBy({
+    db.chart.findMany({ where: { id: { in: ids } }, select: GATE_SELECT }),
+    db.sliceRun.groupBy({
       by: ['chartId'],
       where: { chartId: { in: ids } },
       _count: { _all: true },
     }),
     // Grouping by the pair is how "distinct players" is counted without a raw
     // query; the row count per chart is the distinct count.
-    prisma.sliceRun.groupBy({ by: ['chartId', 'userId'], where: { chartId: { in: ids } } }),
-    prisma.sliceRun.groupBy({
+    db.sliceRun.groupBy({ by: ['chartId', 'userId'], where: { chartId: { in: ids } } }),
+    db.sliceRun.groupBy({
       by: ['chartId'],
       where: { chartId: { in: ids }, cleared: true },
       _count: { _all: true },
@@ -382,7 +382,7 @@ export async function inspectCharts(chartIds: readonly string[]): Promise<Qualif
  * `docs/_handoff/rating-requests.md` §2.
  */
 export async function promoteToRanked(chartId: string, moderatorId: string): Promise<boolean> {
-  const chart = await prisma.chart.findUnique({
+  const chart = await db.chart.findUnique({
     where: { id: chartId },
     select: { id: true, rankStatus: true },
   });
@@ -390,7 +390,7 @@ export async function promoteToRanked(chartId: string, moderatorId: string): Pro
 
   await rateAndStoreChart(chartId);
   // CAS: the automatic gate may have dropped it back to unranked meanwhile.
-  const moved = await prisma.chart.updateMany({
+  const moved = await db.chart.updateMany({
     where: { id: chartId, rankStatus: chart.rankStatus },
     data: { rankStatus: 'ranked', rankStatusAt: new Date(), rankStatusBy: moderatorId },
   });
@@ -411,13 +411,13 @@ export async function promoteToRanked(chartId: string, moderatorId: string): Pro
  * recompute. That is the same deferred sweep as promotion — same handoff note.
  */
 export async function demote(chartId: string, moderatorId: string): Promise<boolean> {
-  const chart = await prisma.chart.findUnique({
+  const chart = await db.chart.findUnique({
     where: { id: chartId },
     select: { id: true, rankStatus: true },
   });
   if (!chart || toRankStatus(chart.rankStatus) === 'unranked') return false;
 
-  const moved = await prisma.chart.updateMany({
+  const moved = await db.chart.updateMany({
     where: { id: chartId, rankStatus: chart.rankStatus },
     data: { rankStatus: 'unranked', rankStatusAt: new Date(), rankStatusBy: moderatorId },
   });
@@ -433,7 +433,7 @@ export async function demote(chartId: string, moderatorId: string): Promise<bool
  */
 export async function isRankedChart(chartId: string | null | undefined): Promise<boolean> {
   if (!chartId) return false;
-  const chart = await prisma.chart.findUnique({
+  const chart = await db.chart.findUnique({
     where: { id: chartId },
     select: { rankStatus: true },
   });

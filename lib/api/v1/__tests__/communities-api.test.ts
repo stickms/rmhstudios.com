@@ -105,7 +105,7 @@ vi.mock('@tanstack/react-router', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     rMHark: {
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
@@ -139,7 +139,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       ...tx,
       $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx),
       communityMember: {

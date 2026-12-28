@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * s14-10: the hub ends a running room when the web tier publishes its code on `rmhtube:room:closed` (every socket in it
  * is told `room:closed` with reason `moderator` and leaves), does it once, never loads or restores a moderated room, and
- * refuses `room:create` with a name moderated for that host in the last 30 days. The hub reads through its own Prisma
+ * refuses `room:create` with a name moderated for that host in the last 30 days. The hub reads through its own database
  * client and never calls the web tier.
  */
 
@@ -33,8 +33,8 @@ const matches = (row: Row, where: Row): boolean =>
     return value === cond;
   });
 
-vi.mock('../prisma-client', () => ({
-  getPrismaClient: () => ({
+vi.mock('../db-client', () => ({
+  getDb: () => ({
     rmhTubeRoom: {
       findUnique: async (args: { where: Row }) => {
         h.queries.push({ op: 'findUnique', args });
@@ -52,7 +52,7 @@ vi.mock('../prisma-client', () => ({
     },
     rmhTubeRoomMember: { upsert: async () => ({}) },
   }),
-  disconnectPrisma: () => Promise.resolve(),
+  disconnectDb: () => Promise.resolve(),
 }));
 
 import { RoomManager } from '../room-manager';

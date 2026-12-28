@@ -5,7 +5,7 @@ import { ListOrdered } from 'lucide-react';
 import { XpLedger } from '@features/doctrine/ui/reputation/xp-ledger';
 
 export const Route = createFileRoute('/strategies/profile/xp')({
-  head: () => noindexHead('Strategies XP Breakdown'),
+  head: () => noindexHead('Strategies XP Breakdown', 'Where your RMH Strategies XP came from, source by source.'),
   component: XpPage,
 });
 

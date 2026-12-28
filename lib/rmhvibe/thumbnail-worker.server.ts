@@ -32,7 +32,7 @@
  * panic) are structured `vibe_worker.run` log lines instead. There was no freshness limit for
  * this worker in the status service, so nothing there moved.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { parseTweakSpec, resolveTweakValues, type TweakValue } from '@/lib/rmhvibe/tweaks';
 
 export const VIBE_THUMB_QUEUE = 'vibe-worker.thumbnails';
@@ -88,9 +88,9 @@ export function savedTweakValues(row: {
   return spec.length ? resolveTweakValues(spec, row.tweakValues) : undefined;
 }
 
-export const prismaVibeThumbRepo: VibeThumbRepo = {
+export const dbVibeThumbRepo: VibeThumbRepo = {
   async selectStale(limit) {
-    const rows = await prisma.vibePage.findMany({
+    const rows = await db.vibePage.findMany({
       where: { thumbnailStale: true },
       orderBy: { updatedAt: 'asc' },
       take: limit,
@@ -108,14 +108,14 @@ export const prismaVibeThumbRepo: VibeThumbRepo = {
     });
   },
   async clearStale(id, thumbnailUrl, expectedUpdatedAt) {
-    const n = await prisma.$executeRaw`
+    const n = await db.$executeRaw`
       UPDATE "vibe_page"
          SET "thumbnailStale" = false, "thumbnailUrl" = ${thumbnailUrl}
        WHERE "id" = ${id} AND "updatedAt" = ${expectedUpdatedAt}`;
     return n > 0;
   },
   async setThumbnailUrl(id, thumbnailUrl) {
-    await prisma.$executeRaw`
+    await db.$executeRaw`
       UPDATE "vibe_page" SET "thumbnailUrl" = ${thumbnailUrl} WHERE "id" = ${id}`;
   },
 };
@@ -198,7 +198,7 @@ export async function renderStalePage(
 export async function processStaleBatch(
   deps: VibeThumbDeps = {},
 ): Promise<{ attempted: number; succeeded: number; outcome: VibeRunOutcome }> {
-  const repo = deps.repo ?? prismaVibeThumbRepo;
+  const repo = deps.repo ?? dbVibeThumbRepo;
   const capture = deps.capture ?? defaultVibeCapture;
   const log = deps.log ?? console;
 

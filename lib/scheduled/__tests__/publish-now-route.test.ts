@@ -11,8 +11,8 @@ vi.mock('@/lib/api/route.server', () => ({ apiRoute: (_p: string, handlers: unkn
 vi.mock('@/lib/moderation/restrictions.server', () => ({ restrictionResponse: async () => null }));
 vi.mock('@/lib/admin-audit.server', () => ({ getActiveBan: async () => null }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: () => ({ allowed: true }), getClientIp: () => '1.1.1.1' }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     scheduledPost: {
       findUnique: async () => ({ id: 'sp1', userId: 'u1', publishedId: h.publishedId, isCapsule: false }),
     },

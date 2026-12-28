@@ -8,8 +8,8 @@
  * so a stale page can never produce two owners. The transfer is logged in the same transaction.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { userChipSelect } from '@/lib/user-display';
 import { logModAction } from '@/lib/communities/modlog.server';
@@ -70,7 +70,7 @@ const offerSelect = {
   decidedAt: true,
   from: { select: userChipSelect },
   to: { select: userChipSelect },
-} as const satisfies Prisma.CommunityHandoverSelect;
+} as const satisfies Db.Select<'communityHandover'>;
 
 function toOfferDTO(row: OfferRow, now: Date): HandoverOfferDTO {
   return {
@@ -93,7 +93,7 @@ async function notifySafely(input: Parameters<typeof createNotification>[0]): Pr
 }
 
 /** True when either member blocks the other. Read inside the transaction that acts on the answer. */
-async function blockedEitherWay(tx: Prisma.TransactionClient, a: string, b: string): Promise<boolean> {
+async function blockedEitherWay(tx: Db.Tx, a: string, b: string): Promise<boolean> {
   const hit = await tx.userBlock.findFirst({
     where: {
       OR: [
@@ -106,7 +106,7 @@ async function blockedEitherWay(tx: Prisma.TransactionClient, a: string, b: stri
   return !!hit;
 }
 
-async function roleOf(tx: Prisma.TransactionClient, communityId: string, userId: string): Promise<HandoverRole | null> {
+async function roleOf(tx: Db.Tx, communityId: string, userId: string): Promise<HandoverRole | null> {
   const m = await tx.communityMember.findUnique({
     where: { communityId_userId: { communityId, userId } },
     select: { role: true },
@@ -114,7 +114,7 @@ async function roleOf(tx: Prisma.TransactionClient, communityId: string, userId:
   return (m?.role as HandoverRole | undefined) ?? null;
 }
 
-async function banFacts(tx: Prisma.TransactionClient, userId: string) {
+async function banFacts(tx: Db.Tx, userId: string) {
   return tx.user.findUnique({
     where: { id: userId },
     select: { id: true, bannedUntil: true, banReason: true },
@@ -133,18 +133,18 @@ export async function getHandoverStatus(
 ): Promise<HandoverStatusDTO> {
   if (userId === createdById) {
     const [latest, mods, blocks] = await Promise.all([
-      prisma.communityHandover.findFirst({
+      db.communityHandover.findFirst({
         where: { communityId, fromId: userId, status: 'pending' },
         orderBy: { createdAt: 'desc' },
         select: offerSelect,
       }),
-      prisma.communityMember.findMany({
+      db.communityMember.findMany({
         where: { communityId, role: 'MOD', user: { OR: [{ bannedUntil: null }, { bannedUntil: { lte: now } }] } },
         select: { user: { select: userChipSelect } },
         orderBy: { joinedAt: 'asc' },
         take: CANDIDATE_LIMIT,
       }),
-      prisma.userBlock.findMany({
+      db.userBlock.findMany({
         where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
         select: { blockerId: true, blockedId: true },
         take: 1000,
@@ -157,7 +157,7 @@ export async function getHandoverStatus(
       candidates: mods.map((m) => m.user).filter((u) => !blocked.has(u.id)),
     };
   }
-  const offered = await prisma.communityHandover.findFirst({
+  const offered = await db.communityHandover.findFirst({
     where: { communityId, toId: userId, status: 'pending', expiresAt: { gt: now } },
     orderBy: { createdAt: 'desc' },
     select: offerSelect,
@@ -175,7 +175,7 @@ export async function offerHandover(input: {
 }): Promise<HandoverResult<HandoverOfferDTO>> {
   const now = input.now ?? new Date();
   const { community } = input;
-  const result = await prisma.$transaction(async (tx): Promise<HandoverResult<HandoverOfferDTO>> => {
+  const result = await db.$transaction(async (tx): Promise<HandoverResult<HandoverOfferDTO>> => {
     await lockKey(tx, lockName(community.id));
     const current = await tx.community.findUnique({
       where: { id: community.id },
@@ -243,7 +243,7 @@ export async function cancelHandover(input: {
 }): Promise<HandoverResult<null>> {
   const now = input.now ?? new Date();
   const { community } = input;
-  const result = await prisma.$transaction(async (tx): Promise<HandoverResult<{ toId: string; ownerName: string }>> => {
+  const result = await db.$transaction(async (tx): Promise<HandoverResult<{ toId: string; ownerName: string }>> => {
     await lockKey(tx, lockName(community.id));
     const current = await tx.community.findUnique({
       where: { id: community.id },
@@ -289,7 +289,7 @@ export async function respondHandover(input: {
 }): Promise<HandoverResult<null>> {
   const now = input.now ?? new Date();
   const { community, userId } = input;
-  const result = await prisma.$transaction(async (tx): Promise<HandoverResult<{ fromId: string; toName: string }>> => {
+  const result = await db.$transaction(async (tx): Promise<HandoverResult<{ fromId: string; toName: string }>> => {
     await lockKey(tx, lockName(community.id));
     const current = await tx.community.findUnique({
       where: { id: community.id },
@@ -381,7 +381,7 @@ export async function assignOwnerAsAdmin(input: {
 }): Promise<HandoverResult<null>> {
   const now = input.now ?? new Date();
   const { community } = input;
-  const result = await prisma.$transaction(async (tx): Promise<HandoverResult<null>> => {
+  const result = await db.$transaction(async (tx): Promise<HandoverResult<null>> => {
     await lockKey(tx, lockName(community.id));
     const current = await tx.community.findUnique({
       where: { id: community.id },
@@ -445,13 +445,13 @@ export async function assignOwnerAsAdmin(input: {
 
 /** The communities a user created, each with whether its owner is gone and the moderators who could take over. */
 export async function listOwnedCommunities(userId: string, now = new Date()): Promise<OwnedCommunityDTO[]> {
-  const owner = await prisma.user.findUnique({
+  const owner = await db.user.findUnique({
     where: { id: userId },
     select: { id: true, bannedUntil: true, banReason: true },
   });
   if (!owner) return [];
   const orphan = orphanReason(owner, now);
-  const communities = await prisma.community.findMany({
+  const communities = await db.community.findMany({
     where: { createdById: userId },
     orderBy: { createdAt: 'asc' },
     take: 50,

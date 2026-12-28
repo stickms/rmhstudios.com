@@ -4,7 +4,7 @@ import type { GridShape } from '@/lib/lights-out/shapes';
 import { encodeCells } from '@/lib/lights-out/boards';
 
 /**
- * The board server module against an in-memory stand-in for Prisma (the main suite never touches a database): the
+ * The board server module against an in-memory stand-in for the database (the main suite never touches a database): the
  * caps run under the per-member lock, a solve is recorded only from a sequence the server replayed, a member's best
  * only falls, and what each reader may see is what the queries ask for.
  */
@@ -146,13 +146,13 @@ function fakeDb() {
   return { lightsOutBoard: board, lightsOutBoardPlay: play, user };
 }
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   current: null as unknown as ReturnType<typeof fakeDb> & Record<string, unknown>,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return prismaMock.current;
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return dbMock.current;
   },
 }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({
@@ -204,7 +204,7 @@ beforeEach(() => {
   h.boardFindMany.mockReset();
   h.playFindMany.mockReset();
   const db = fakeDb();
-  prismaMock.current = {
+  dbMock.current = {
     ...db,
     $transaction: async (fn: (tx: typeof db) => unknown) => fn(db),
   };

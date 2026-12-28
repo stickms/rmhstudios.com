@@ -10,23 +10,11 @@ import { useState, useEffect, useRef } from 'react';
 import { createFileRoute, redirect, useNavigate, useRouter } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
-import {
-  fetchJobsSchema,
-  setJobActionSchema,
-} from '@/lib/rmhladder/server-fn-schemas.server';
+import { fetchJobsSchema, setJobActionSchema } from '@/lib/rmhladder/server-fn-schemas.server';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma.server';
-import {
-  listJobs,
-  type QueriesPrisma,
-  type ListJobsFilters,
-  type JobRow,
-} from '@/lib/rmhladder/server/queries';
-import {
-  setJobAction,
-  type ActionsPrisma,
-  type JobActionValue,
-} from '@/lib/rmhladder/server/actions';
+import { db } from '@/lib/db.server';
+import { listJobs, type QueriesDb, type ListJobsFilters, type JobRow } from '@/lib/rmhladder/server/queries';
+import { setJobAction, type ActionsDb, type JobActionValue } from '@/lib/rmhladder/server/actions';
 import { ArrivalStrip } from '@/components/rmhladder/jobs/ArrivalStrip';
 import { FilterRail } from '@/components/rmhladder/jobs/FilterRail';
 import { LedgerTable } from '@/components/rmhladder/jobs/LedgerTable';
@@ -43,18 +31,18 @@ import { useTranslation } from 'react-i18next';
 
 // ── Server functions ─────────────────────────────────────────────────────────
 
-// Cast the Prisma client to the structural interfaces used by the query layer.
+// Cast the database client to the structural interfaces used by the query layer.
 // The real client satisfies the interface at runtime; TypeScript's strict
 // function-parameter variance makes a direct assignment fail.
-const queriesPrisma = prisma as unknown as QueriesPrisma;
-const actionsPrisma = prisma as unknown as ActionsPrisma;
+const queriesDb = db as unknown as QueriesDb;
+const actionsDb = db as unknown as ActionsDb;
 
 const fetchJobs = createServerFn({ method: 'GET' })
   .validator((input: unknown) => fetchJobsSchema.parse(input))
   .handler(async ({ data: filters }) => {
     const request = getRequest();
     const session = await auth.api.getSession({ headers: request.headers });
-    const result = await listJobs(queriesPrisma, session?.user?.id ?? null, filters);
+    const result = await listJobs(queriesDb, session?.user?.id ?? null, filters);
     return { ...result, isAuthenticated: Boolean(session?.user) };
   });
 
@@ -64,26 +52,29 @@ const doSetJobAction = createServerFn({ method: 'POST' })
     const request = getRequest();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session?.user) throw redirect({ to: '/login', search: { callbackURL: '/rmhladder/jobs' } });
-    return setJobAction(actionsPrisma, session.user.id, data.jobId, data.action);
+    return setJobAction(actionsDb, session.user.id, data.jobId, data.action);
   });
 
 // ── Route definition ─────────────────────────────────────────────────────────
 
 const VALID_PRESETS: ReadonlyArray<string> = [
-  'new', 'finance', 'consulting', 'tech', 'expiring', 'remote', 'saved', 'ignored',
+  'new',
+  'finance',
+  'consulting',
+  'tech',
+  'expiring',
+  'remote',
+  'saved',
+  'ignored',
 ];
 const VALID_SORTS: ReadonlyArray<string> = ['relevance', 'posted', 'deadline', 'pay'];
 
 function asPreset(v: unknown): ListJobsFilters['preset'] {
-  return typeof v === 'string' && VALID_PRESETS.includes(v)
-    ? (v as NonNullable<ListJobsFilters['preset']>)
-    : undefined;
+  return typeof v === 'string' && VALID_PRESETS.includes(v) ? (v as NonNullable<ListJobsFilters['preset']>) : undefined;
 }
 
 function asSort(v: unknown): ListJobsFilters['sort'] {
-  return typeof v === 'string' && VALID_SORTS.includes(v)
-    ? (v as NonNullable<ListJobsFilters['sort']>)
-    : undefined;
+  return typeof v === 'string' && VALID_SORTS.includes(v) ? (v as NonNullable<ListJobsFilters['sort']>) : undefined;
 }
 
 function asMinPay(v: unknown): number | undefined {
@@ -103,19 +94,15 @@ export const Route = createFileRoute('/rmhladder/jobs/')({
       description: 'Search verified internships, new-grad programs, and early-career roles from official sources.',
       path: '/rmhladder/jobs',
     }),
-    links: [
-      buildCanonical('/rmhladder/jobs'),
-      preloadFont(serifLatin),
-      { rel: 'stylesheet', href: ledgerCss },
-    ],
+    links: [buildCanonical('/rmhladder/jobs'), preloadFont(serifLatin), { rel: 'stylesheet', href: ledgerCss }],
   }),
   validateSearch: (search: Record<string, unknown>): ListJobsFilters => ({
-    preset:       asPreset(search.preset),
-    q:            typeof search.q === 'string' && search.q ? search.q : undefined,
-    cities:       asStrings(search.cities),
+    preset: asPreset(search.preset),
+    q: typeof search.q === 'string' && search.q ? search.q : undefined,
+    cities: asStrings(search.cities),
     programTypes: asStrings(search.programTypes),
-    sort:         asSort(search.sort),
-    minPay:       asMinPay(search.minPay),
+    sort: asSort(search.sort),
+    minPay: asMinPay(search.minPay),
   }),
   // Make the validated search params available to the loader as deps
   loaderDeps: ({ search }) => search,
@@ -128,14 +115,14 @@ export const Route = createFileRoute('/rmhladder/jobs/')({
 function JobsPage() {
   const { t } = useTranslation(['c-rmhladder', 'site']);
   const fmt = useLocaleFormat();
-  const loaderData  = Route.useLoaderData();
-  const search      = Route.useSearch();
-  const navigate    = useNavigate({ from: '/rmhladder/jobs/' });
-  const router      = useRouter();
+  const loaderData = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: '/rmhladder/jobs/' });
+  const router = useRouter();
 
   // Accumulated rows — resets when loaderData changes (filter → loader reruns)
-  const [rows, setRows]               = useState<JobRow[]>(() => loaderData.rows);
-  const [nextCursor, setNextCursor]   = useState<string | null>(() => loaderData.nextCursor);
+  const [rows, setRows] = useState<JobRow[]>(() => loaderData.rows);
+  const [nextCursor, setNextCursor] = useState<string | null>(() => loaderData.nextCursor);
   const [loadingMore, setLoadingMore] = useState(false);
   // The week picked on the arrival strip (a quick filter over the loaded rows), by its Monday; null is every week.
   const [week, setWeek] = useState<number | null>(null);
@@ -177,11 +164,13 @@ function JobsPage() {
       if ((action === 'ignored' && search.preset !== 'ignored') || (action === null && search.preset === 'ignored')) {
         return prev.filter((row) => (row.id as string) !== jobId);
       }
-      return prev.map((r) => (r.id as string) === jobId
-        ? action === 'applied'
-          ? { ...r, applicationStatus: 'applied' }
-          : { ...r, userAction: action }
-        : r);
+      return prev.map((r) =>
+        (r.id as string) === jobId
+          ? action === 'applied'
+            ? { ...r, applicationStatus: 'applied' }
+            : { ...r, userAction: action }
+          : r,
+      );
     });
     // Revalidate so fresh loader data is ready on next filter change
     await router.invalidate();
@@ -224,11 +213,16 @@ function JobsPage() {
           {loaderData.isAuthenticated ? <SaveSearchDialog filters={search} /> : null}
         </FilterRail>
 
-        <section className="lxl-main" aria-label={t('ladder.jobPostings', { ns: 'site', defaultValue: 'Job postings' })}>
+        <section
+          className="lxl-main"
+          aria-label={t('ladder.jobPostings', { ns: 'site', defaultValue: 'Job postings' })}
+        >
           {shown.length === 0 ? (
             <EmptyState
               title={t('jobs.empty', { defaultValue: 'No verified jobs match' })}
-              description={t('jobs.emptyHint', { defaultValue: 'Try removing a filter or choosing a broader program type.' })}
+              description={t('jobs.emptyHint', {
+                defaultValue: 'Try removing a filter or choosing a broader program type.',
+              })}
             />
           ) : (
             <>

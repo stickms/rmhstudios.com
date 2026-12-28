@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, indexesOf } from '@/lib/db/schema-facts';
 
 const state = vi.hoisted(() => ({
   card: null as null | Record<string, unknown>,
@@ -17,8 +18,8 @@ vi.mock('@/lib/study/deck-access.server', () => ({
   canReadDeck: vi.fn(async () => state.readable),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     flashcard: { findUnique: vi.fn(async () => state.card) },
     flashcardReview: {
       findUnique: vi.fn(async ({ where }: { where: { userId_cardId: { userId: string; cardId: string } } }) => {
@@ -55,11 +56,11 @@ vi.mock('@/lib/prisma.server', () => {
       ),
     },
   };
-  return { prisma };
+  return { db };
 });
 
 import { cardHistory, startCardOver } from '@/lib/study/card-history.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const ROOT = join(__dirname, '..', '..', '..');
 const basic = { id: 'c1', deckId: 'd1', kind: 'basic', sourceId: null, deck: { isPublic: false, userId: 'owner' } };
@@ -112,7 +113,7 @@ describe('cardHistory', () => {
     expect(res?.reviews.map((r) => r.grade)).toEqual([0, 2]);
     expect(res?.total).toBe(2);
     expect(res).toMatchObject({ state: 'learning', lapses: 1, easeFactor: 2.3, resetAt: null });
-    expect(vi.mocked(prisma.flashcardReviewLog.findMany).mock.calls[0]?.[0]).toMatchObject({
+    expect(vi.mocked(db.flashcardReviewLog.findMany).mock.calls[0]?.[0]).toMatchObject({
       where: { userId: 'me', cardId: 'c1' },
       take: 100,
     });
@@ -187,12 +188,12 @@ describe('startCardOver', () => {
     state.readable = true;
     state.card = { ...basic, kind: 'occlusion', sourceId: null };
     expect(await startCardOver('me', 'c1')).toBe(false);
-    expect(prisma.flashcardReview.upsert).not.toHaveBeenCalled();
+    expect(db.flashcardReview.upsert).not.toHaveBeenCalled();
   });
 
   it("only ever writes the caller's own row", async () => {
     await startCardOver('me', 'c1');
-    expect(vi.mocked(prisma.flashcardReview.upsert).mock.calls[0]?.[0]).toMatchObject({
+    expect(vi.mocked(db.flashcardReview.upsert).mock.calls[0]?.[0]).toMatchObject({
       where: { userId_cardId: { userId: 'me', cardId: 'c1' } },
     });
   });
@@ -204,21 +205,30 @@ describe('the index and the column', () => {
   const name = 'flashcard_review_log_userId_cardId_reviewedAt_idx';
 
   it('declares them in the schema', () => {
-    const schema = read('prisma/schema/rmhstudy.prisma');
-    expect(schema).toMatch(/resetAt\s+DateTime\?/);
-    expect(schema).toContain('@@index([userId, cardId, reviewedAt])');
+    expect(columnOf('flashcardReview', 'resetAt')).toMatchObject({
+      column: 'resetAt',
+      type: 'timestamp (3)',
+      nullable: true,
+    });
+    expect(indexesOf('flashcardReviewLog')).toContainEqual({
+      name,
+      columns: ['userId', 'cardId', 'reviewedAt'],
+      desc: [],
+      unique: false,
+      where: undefined,
+    });
   });
 
   it('builds the index alone and CONCURRENTLY, then repairs an invalid one', () => {
-    const build = strip(read('prisma/migrations/20261202030201_s12_card_history_index/migration.sql'));
+    const build = strip(read('drizzle/20261202030201_s12_card_history_index/migration.sql'));
     expect(build.match(/;/g)).toHaveLength(1);
     expect(build).toContain('CREATE INDEX CONCURRENTLY');
     expect(build).toContain(`"${name}"`);
     expect(build).toContain('"flashcard_review_log" ("userId", "cardId", "reviewedAt")');
-    const ensure = read('prisma/migrations/20261202030202_s12_card_history_index_ensure_valid/migration.sql');
+    const ensure = read('drizzle/20261202030202_s12_card_history_index_ensure_valid/migration.sql');
     expect(ensure).toContain('indisvalid');
     expect(ensure).toContain(name);
-    expect(strip(read('prisma/migrations/20261202030200_s12_card_history/migration.sql'))).toContain(
+    expect(strip(read('drizzle/20261202030200_s12_card_history/migration.sql'))).toContain(
       'ALTER TABLE "flashcard_review" ADD COLUMN IF NOT EXISTS "resetAt"',
     );
   });

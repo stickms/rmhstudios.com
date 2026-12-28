@@ -22,8 +22,8 @@ const h = vi.hoisted(() => ({
   revision: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     community: {
       findUnique: async ({ where }: { where: { id?: string; slug?: string } }) =>
         where.id === 'gone' ? null : { id: 'c1', slug: 'club', name: 'Club', icon: null, isPrivate: h.isPrivate },

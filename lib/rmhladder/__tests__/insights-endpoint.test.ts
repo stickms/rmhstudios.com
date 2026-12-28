@@ -1,6 +1,6 @@
 /**
  * Search insights are a member's own data: the endpoint reads only the caller's applications and
- * events, answers 401 when signed out, and validates its query. Prisma is mocked; the handler is
+ * events, answers 401 when signed out, and validates its query. The database is mocked; the handler is
  * driven directly.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,8 +30,8 @@ vi.mock('@/lib/rate-limit.server', async (orig) => ({
     allowed: true,
   })),
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     ladderApplication: {
       findMany: vi.fn(
         async ({

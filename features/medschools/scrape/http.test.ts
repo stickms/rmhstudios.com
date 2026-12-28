@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BudgetExhaustedError, createPoliteHost, SourceHaltedError, type PoliteHostDeps } from './http';
 import { createDailyBudget } from './request-budget';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 import { MEDSCHOOLS_USER_AGENT, SOURCES } from './sources';
 
 type Handler = (url: string, init: RequestInit, n: number) => Response | Promise<Response> | Error;
@@ -399,10 +399,10 @@ describe('jitter and the daily budget (fake clock)', () => {
   });
 
   it('every attempt spends the budget; when it is spent the session halts and no request is made', async () => {
-    const fake = createFakePrisma();
+    const fake = createFakeDb();
     let t = Date.UTC(2026, 10, 23, 3, 0, 0);
     const budget = createDailyBudget(
-      fake.prisma,
+      fake.db,
       'ADMIT',
       () => 3,
       () => new Date(t),
@@ -423,9 +423,9 @@ describe('jitter and the daily budget (fake clock)', () => {
   });
 
   it('retries spend the budget too', async () => {
-    const fake = createFakePrisma();
+    const fake = createFakeDb();
     const budget = createDailyBudget(
-      fake.prisma,
+      fake.db,
       'ADMIT',
       () => 3,
       () => new Date(Date.UTC(2026, 10, 23)),

@@ -3,7 +3,7 @@
  *
  * A draft or scheduled Log must be invisible everywhere the public can look: the page, RSS, the sitemap, search,
  * the digest, the sidebar, the developer API, OG cards, takeaways, highlights, comments, announcements and the
- * subscription fan-out. One helper is the only way to say "live", and this gate fails any `prisma.blogPost` read
+ * subscription fan-out. One helper is the only way to say "live", and this gate fails any `db.blogPost` read
  * outside the admin module and the publication modules that does not use it, so a reader added next year cannot
  * quietly publish a draft.
  */
@@ -44,8 +44,8 @@ const READERS = [
   'lib/reading/subscriptions.server.ts',
 ];
 
-// `prisma.blogPost.findMany(`, `db.blogPost\n  .findFirst(`, `.count(`… on any client name.
-const READ = /\b(?:prisma|prismaRead|db|tx)\s*\.\s*blogPost\s*\.\s*(?:find\w*|count|aggregate|groupBy)\s*\(/g;
+// `db.blogPost.findMany(`, `db.blogPost\n  .findFirst(`, `.count(`… on any client name.
+const READ = /\b(?:db|dbRead|db|tx)\s*\.\s*blogPost\s*\.\s*(?:find\w*|count|aggregate|groupBy)\s*\(/g;
 
 /** The text of the call: from its opening parenthesis to the matching close. */
 function callBody(src: string, open: number): string {
@@ -65,7 +65,7 @@ function sources(): string[] {
 }
 
 describe('Log readers use publishedLogWhere', () => {
-  it('no prisma.blogPost read outside the admin and publication modules lacks the filter', () => {
+  it('no db.blogPost read outside the admin and publication modules lacks the filter', () => {
     const offenders: string[] = [];
     for (const file of sources()) {
       if (ALLOWED.has(file)) continue;
@@ -92,7 +92,8 @@ describe('Log readers use publishedLogWhere', () => {
     for (const file of sources()) {
       const src = readFileSync(resolve(ROOT, file), 'utf8');
       if (!/FROM\s+"blog_post"|table:\s*'blog_post'/.test(src)) continue;
-      if (!/status = 'published' AND "publishedAt" <= now\(\) AND "newsroomOnly" = false/.test(src)) offenders.push(file);
+      if (!/status = 'published' AND "publishedAt" <= now\(\) AND "newsroomOnly" = false/.test(src))
+        offenders.push(file);
     }
     expect(offenders).toEqual([]);
   });

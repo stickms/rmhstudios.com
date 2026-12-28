@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { adminPredictionQueueApi } from '@/lib/predictions/predictions.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { serializeMarket } from '@/lib/predictions/predictions.server';
 
 /**
@@ -10,7 +10,7 @@ import { serializeMarket } from '@/lib/predictions/predictions.server';
  */
 export const route = apiRoute('/api/admin/predictions', {
   GET: implement(adminPredictionQueueApi, { auth: 'admin' }, async () => {
-    const rows = await prisma.prediction.findMany({
+    const rows = await db.prediction.findMany({
       where: { status: { in: ['PENDING', 'OPEN'] } },
       orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
       take: 200,

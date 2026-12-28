@@ -14,7 +14,7 @@
  * mapped by `feed-entries.ts`.
  */
 import { randomBytes } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { SITE_URL } from '@/lib/seo';
 import { calendarFeedICS, type ICSEvent } from '@/lib/events-ics';
@@ -35,13 +35,13 @@ const newToken = () => randomBytes(24).toString('base64url');
 export const feedUrl = (token: string) => `${SITE_URL}/api/calendar/${token}.ics`;
 
 async function ensureFeed(userId: string) {
-  const existing = await prisma.calendarFeed.findUnique({ where: { userId } });
+  const existing = await db.calendarFeed.findUnique({ where: { userId } });
   if (existing) return existing;
   try {
-    return await prisma.calendarFeed.create({ data: { userId, token: newToken() } });
+    return await db.calendarFeed.create({ data: { userId, token: newToken() } });
   } catch {
     // Lost a create race: the other request's row is the one.
-    return prisma.calendarFeed.findUniqueOrThrow({ where: { userId } });
+    return db.calendarFeed.findUniqueOrThrow({ where: { userId } });
   }
 }
 
@@ -57,11 +57,11 @@ const optInWhere = (now: Date) => ({
 export async function getFeedView(userId: string): Promise<CalendarFeedView> {
   const now = new Date();
   const [feed, candidates] = await Promise.all([
-    prisma.calendarFeed.findUnique({ where: { userId } }),
-    prisma.event.findMany({ where: optInWhere(now), orderBy: { startsAt: 'asc' }, take: 60 }),
+    db.calendarFeed.findUnique({ where: { userId } }),
+    db.event.findMany({ where: optInWhere(now), orderBy: { startsAt: 'asc' }, take: 60 }),
   ]);
   const optIns = candidates.length
-    ? await prisma.rsvp.findMany({
+    ? await db.rsvp.findMany({
         where: {
           userId,
           eventId: { in: candidates.map((c) => c.id) },
@@ -105,20 +105,20 @@ export async function updateFeed(
     data.rotatedAt = new Date();
   }
   if (Object.keys(data).length) {
-    await prisma.calendarFeed.update({ where: { userId }, data });
+    await db.calendarFeed.update({ where: { userId }, data });
     void invalidateCached(`calendar-feed:${feed.token}`);
   }
   if (patch.slotIds) {
     // Adding a slot to the feed is a standing 'going' answer to its event;
     // the set replaces the member's answers to platform slots and nothing else.
-    const valid = await prisma.event.findMany({
+    const valid = await db.event.findMany({
       where: { id: { in: patch.slotIds }, owner: 'PLATFORM', visibility: 'PUBLIC' },
       select: { id: true },
       take: 100,
     });
     const ids = valid.map((v) => v.id);
-    await prisma.$transaction([
-      prisma.rsvp.deleteMany({
+    await db.$transaction([
+      db.rsvp.deleteMany({
         where: {
           userId,
           occurrenceAt: WHOLE_EVENT,
@@ -126,7 +126,7 @@ export async function updateFeed(
           eventId: { notIn: ids },
         },
       }),
-      prisma.rsvp.createMany({
+      db.rsvp.createMany({
         data: ids.map((eventId) => ({
           eventId,
           userId,
@@ -149,7 +149,7 @@ export async function buildFeedForToken(token: string): Promise<string | null> {
     key,
     FEED_CACHE_MS,
     async () => {
-      const feed = await prisma.calendarFeed.findUnique({ where: { token } });
+      const feed = await db.calendarFeed.findUnique({ where: { token } });
       if (!feed || !feed.enabled) return null;
       const ics = await buildFeed(feed.userId);
       return ics;
@@ -166,12 +166,12 @@ async function buildFeed(userId: string): Promise<string> {
 
   const [mine, entrants, matches, ladder] = await Promise.all([
     myEventInputs(userId, from, to),
-    prisma.tournamentEntrant.findMany({
+    db.tournamentEntrant.findMany({
       where: { userId, tournament: { startsAt: { gte: from, lte: to } } },
       take: 100,
       select: { tournament: { select: { id: true, name: true, gameId: true, startsAt: true } } },
     }),
-    prisma.studyBuddyMatch.findMany({
+    db.studyBuddyMatch.findMany({
       where: { OR: [{ userAId: userId }, { userBId: userId }], startsAt: { gte: from, lte: to } },
       take: 50,
       select: { id: true, subject: true, startsAt: true, endsAt: true, roomCode: true },

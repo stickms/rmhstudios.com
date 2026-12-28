@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
-import babel from '@rolldown/plugin-babel';
-import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import react from '@vitejs/plugin-react';
+import { transform as compileReact } from 'oxc-transform-react';
 import { nitro } from 'nitro/vite';
 // `.server` stubbing, the compile-time constants, the quiet logger and the rolldown
 // checks are shared with the island build (vite.islands.config.ts, redesign audit B1).
@@ -31,16 +31,35 @@ const REPO_ROOT = fileURLToPath(new URL('./', import.meta.url));
  * with its own before/after (docs/archive/2026/react-compiler-pilot-2026-11-18.md).
  */
 const REACT_COMPILER_DIRS = ['components/steam/'];
-function scopedReactCompiler() {
-  const preset = reactCompilerPreset();
-  preset.rolldown.filter = {
-    ...preset.rolldown.filter,
-    id: {
-      include: REACT_COMPILER_DIRS.map((dir) => new RegExp(`/${dir}.*\\.tsx?$`)),
-      exclude: [/\.test\.tsx?$/],
+/**
+ * The compiler's Rust port. `react({ compiler: true })` runs the same thing, but it takes over the transform of every
+ * file and turns fast refresh off outside the ones it compiles. This compiles only these directories, for the browser,
+ * and leaves JSX and refresh to the plugins after it.
+ */
+function scopedReactCompiler(): Plugin {
+  return {
+    name: 'rmh:react-compiler',
+    enforce: 'pre',
+    applyToEnvironment: (environment) => environment.config.consumer === 'client',
+    config: () => ({ optimizeDeps: { include: ['react/compiler-runtime'] } }),
+    transform: {
+      filter: {
+        id: {
+          include: REACT_COMPILER_DIRS.map((dir) => new RegExp(`/${dir}.*\\.tsx?$`)),
+          exclude: [/\.test\.tsx?$/],
+        },
+      },
+      async handler(source, id) {
+        const { code, map, errors, fatal } = await compileReact(id, source, {
+          jsx: 'preserve',
+          reactCompiler: true,
+          sourcemap: true,
+        });
+        if (fatal) this.error(errors.map((error) => error.codeframe ?? error.message).join('\n'));
+        return { code, map };
+      },
     },
   };
-  return preset;
 }
 const logger = quietLogger();
 
@@ -105,7 +124,6 @@ function tailwindClientOnly(): Plugin[] {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function onwarn(warning: any, warn: any) {
-  if (warning.code === 'UNRESOLVED_IMPORT' && warning.exporter?.includes('.prisma/client')) return;
   // file-type (transitive dep of music-metadata) uses eval('require')('stream') — safe, Node-only fallback
   if (warning.code === 'EVAL' && warning.id?.includes('file-type')) return;
   warn(warning);
@@ -221,11 +239,16 @@ const clientChunkGroups = [
 // the request-count problem needs route-level chunk shaping, not a size floor.
 // Full numbers: docs/archive/2026/loading-audit-2026-08-11/06-backlog.md §7.
 
+/** `@spotify/basic-pitch` imports the whole of TensorFlow.js; it runs on the parts this file names. */
+const TFJS_FOR_BASIC_PITCH = {
+  '@tensorflow/tfjs': fileURLToPath(new URL('./lib/rmhmusic/audio/tfjs.ts', import.meta.url)),
+};
+
 export default defineConfig({
   customLogger: logger,
   resolve: {
     tsconfigPaths: true,
-    alias: { ...FRAMER_MOTION_INTERNALS, ...I18N_RUNTIME_ALIASES },
+    alias: { ...FRAMER_MOTION_INTERNALS, ...I18N_RUNTIME_ALIASES, ...TFJS_FOR_BASIC_PITCH },
   },
   server: {
     port: 7005,
@@ -276,7 +299,7 @@ export default defineConfig({
       // NOT: a loader in the page chunk could only start fetching once that chunk had arrived.
     }),
     react(),
-    babel({ presets: [scopedReactCompiler()] }),
+    scopedReactCompiler(),
     nitro({
       // Pre-compress static assets at build time so the origin serves gzip
       // directly (Nitro negotiates via Accept-Encoding). Cloudflare compresses at
@@ -393,15 +416,10 @@ export default defineConfig({
       // side effect isn't tree-shaken away — the startup plugin below relies on
       // it. traceDeps also copies it into .output/node_modules for runtime.
       traceDeps: [
-        '@prisma/client',
-        '.prisma',
-        '@resvg/resvg-js',
-        'satori',
-        // satori (>= 0.33) shapes text with harfbuzzjs, which reads `hb.wasm`
-        // from beside its own module at runtime. An import trace copies the .js
-        // and misses the .wasm, so every OG card 500s; the trailing `*` asks
-        // for a full-package trace instead.
-        'harfbuzzjs*',
+        'takumi-js',
+        // Its native renderer is a package per platform, required by a name built at runtime, which an import trace
+        // misses. The trailing `*` asks for a full-package trace instead.
+        '@takumi-rs/core*',
         'esbuild',
         'reflect-metadata',
       ],
@@ -416,7 +434,7 @@ export default defineConfig({
       //    signed-in page from the back/forward cache. Gated by the matching
       //    Cloudflare cache rule (deploy/apply-cloudflare-cache-rules.sh); a
       //    test keeps the two path lists in sync.
-      //  - warmup: per-worker cold-start warmup — opens the Prisma pool and
+      //  - warmup: per-worker cold-start warmup — opens the database pool and
       //    primes the anon homepage feed + sidebar caches so the first request
       //    after a deploy/restart doesn't pay the full cold cost.
       //  - drain: the mirror image of warmup — flushes the in-memory activity
@@ -523,7 +541,7 @@ export default defineConfig({
     // lib/maplibre.ts). The dep optimizer rewrites that to a `.vite/deps` path it
     // never emits, so the worker 404s and the map never loads; excluding it makes
     // Vite serve the real ESM, whose worker + shared siblings sit on disk.
-    exclude: ['@resvg/resvg-js', 'satori', 'maplibre-gl'],
+    exclude: ['takumi-js', '@takumi-rs/core', 'maplibre-gl'],
     // Vite 8's optimizer otherwise waits for the full static-import crawl to end
     // before committing optimized deps. With 130 eager routes the crawl never
     // settles, so optimized-dep requests (react.js, etc.) are held forever and
@@ -533,6 +551,6 @@ export default defineConfig({
   ssr: {
     // ssr.external only affects Vite's dev SSR bundling, NOT the Nitro production
     // server build. For production, traceDeps in the nitro() plugin config is used.
-    external: [...heavyExternals, ...ssrOnlyExternals, '@resvg/resvg-js', 'satori'],
+    external: [...heavyExternals, ...ssrOnlyExternals, 'takumi-js', '@takumi-rs/core'],
   },
 });

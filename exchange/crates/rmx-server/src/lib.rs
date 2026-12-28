@@ -1,6 +1,6 @@
 //! rmx-server: the RMexcHange exchange service (spec "rmx-server"). One engine thread ([`core::Actor`])
 //! owns the market; axum serves the internal HTTP API and the WebSocket stream; sqlx persists to the
-//! Prisma-defined `exchange_*` tables; restart = latest snapshot + journal replay.
+//! the `exchange_*` tables; restart = latest snapshot + journal replay.
 
 pub mod archive;
 pub mod core;

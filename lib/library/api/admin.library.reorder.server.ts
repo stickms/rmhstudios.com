@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { adminReorderBooksSchema } from '@/lib/library/admin-library-schema';
 import { adminLibraryReorderApi } from '@/lib/library/admin-library.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { isSafeLibraryId } from '@/lib/library/keys';
 
@@ -25,9 +25,9 @@ export const route = apiRoute('/api/admin/library/reorder', {
         return Response.json({ error: 'Invalid order.' }, { status: 400 });
       }
 
-      await prisma.$transaction(
+      await db.$transaction(
         ids.map((id, index) =>
-          prisma.libraryDocument.update({ where: { id }, data: { position: index } }),
+          db.libraryDocument.update({ where: { id }, data: { position: index } }),
         ),
       );
       await logAdminAction(userId, 'library.reorder', {

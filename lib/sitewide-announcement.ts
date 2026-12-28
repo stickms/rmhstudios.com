@@ -5,7 +5,7 @@
  * live one pops up once per visitor and is pinned at the top of the feed.
  * Design: docs/superpowers/specs/2026-11-12-sitewide-announcements-design.md
  *
- * This module is isomorphic: no prisma, no `.server` imports, and no zod — the
+ * This module is isomorphic: no db, no `.server` imports, and no zod — the
  * home feed imports it (`lib/__tests__/zod-off-hot-routes.test.ts`). The zod
  * schemas live in `./sitewide-announcement-schema.ts`.
  */

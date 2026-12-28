@@ -11,7 +11,7 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/settings/feedback')({
-  head: () => noindexHead('Your feedback'),
+  head: () => noindexHead('Your feedback', 'The bugs and barriers you reported to RMH Studios, with our answers.'),
   component: FeedbackRoute,
 });
 

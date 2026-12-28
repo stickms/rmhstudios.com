@@ -11,7 +11,7 @@ import { pageSize } from '@/lib/pagination';
  * envelope. What this file owns is ownership, moderation status and counts.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { createNotification } from '@/lib/notifications.server';
 import { resolveUser, userDisplaySelect, type ResolvedUser } from '@/lib/user-display';
@@ -91,7 +91,7 @@ function toSummary(row: PackRow, subscribed?: boolean): PackSummary {
  * pack wins a shortcode collision (`resolveCustomShortcodes`).
  */
 export async function listInstalledPacks(userId: string): Promise<InstalledPack[]> {
-  const subs = await prisma.emojiPackSubscription.findMany({
+  const subs = await db.emojiPackSubscription.findMany({
     where: { userId },
     orderBy: { position: 'asc' },
     select: {
@@ -116,7 +116,7 @@ export async function listInstalledPacks(userId: string): Promise<InstalledPack[
 
 /** A creator's own packs, including pending and private ones. */
 export async function listOwnedPacks(userId: string): Promise<PackSummary[]> {
-  const rows = await prisma.emojiPack.findMany({
+  const rows = await db.emojiPack.findMany({
     where: { ownerId: userId },
     orderBy: { createdAt: 'desc' },
     select: packSelect,
@@ -130,7 +130,7 @@ export async function browsePacks(
   opts: { query?: string; take?: number; cursor?: string } = {},
 ): Promise<PackSummary[]> {
   const take = pageSize(opts.take, 30, 60);
-  const rows = await prisma.emojiPack.findMany({
+  const rows = await db.emojiPack.findMany({
     where: {
       status: 'APPROVED',
       visibility: 'public',
@@ -153,7 +153,7 @@ export async function browsePacks(
   const installed = viewerId
     ? new Set(
         (
-          await prisma.emojiPackSubscription.findMany({
+          await db.emojiPackSubscription.findMany({
             where: { userId: viewerId, packId: { in: rows.map((r) => r.id) } },
             select: { packId: true },
           })
@@ -168,7 +168,7 @@ export async function getPackBySlug(
   slug: string,
   viewerId: string | null,
 ): Promise<InstalledPack | null> {
-  const pack = await prisma.emojiPack.findUnique({
+  const pack = await db.emojiPack.findUnique({
     where: { slug },
     select: { ...packSelect, items: { select: itemSelect, orderBy: { position: 'asc' } } },
   });
@@ -176,7 +176,7 @@ export async function getPackBySlug(
 
   const subscribed = viewerId
     ? Boolean(
-        await prisma.emojiPackSubscription.findUnique({
+        await db.emojiPackSubscription.findUnique({
           where: { packId_userId: { packId: pack.id, userId: viewerId } },
           select: { packId: true },
         }),
@@ -203,7 +203,7 @@ export async function createPack(
   userId: string,
   input: { name: string; description?: string; kind: string; visibility: string },
 ): Promise<PackSummary> {
-  const count = await prisma.emojiPack.count({ where: { ownerId: userId } });
+  const count = await db.emojiPack.count({ where: { ownerId: userId } });
   if (count >= MAX_PACKS_PER_USER) {
     throw new PackError(`You can have at most ${MAX_PACKS_PER_USER} packs.`);
   }
@@ -212,13 +212,13 @@ export async function createPack(
   const base = slugifyPackName(input.name);
   let slug = base;
   for (let attempt = 1; attempt <= 20; attempt++) {
-    const taken = await prisma.emojiPack.findUnique({ where: { slug }, select: { id: true } });
+    const taken = await db.emojiPack.findUnique({ where: { slug }, select: { id: true } });
     if (!taken) break;
     slug = `${base}-${attempt + 1}`.slice(0, 48);
     if (attempt === 20) throw new PackError('Could not allocate a slug for that name.');
   }
 
-  const row = await prisma.emojiPack.create({
+  const row = await db.emojiPack.create({
     data: {
       ownerId: userId,
       slug,
@@ -240,7 +240,7 @@ export async function createPack(
  * mutation therefore resolves slug → row first.
  */
 async function assertOwned(slug: string, userId: string) {
-  const pack = await prisma.emojiPack.findUnique({
+  const pack = await db.emojiPack.findUnique({
     where: { slug },
     select: { id: true, ownerId: true, itemCount: true, status: true },
   });
@@ -268,7 +268,7 @@ export async function addItem(
     throw new PackError(`A pack can hold at most ${MAX_ITEMS_PER_PACK} items.`);
   }
 
-  const media = await prisma.media.findUnique({
+  const media = await db.media.findUnique({
     where: { id: input.mediaId },
     select: { id: true, userId: true, url: true, status: true, contentType: true, createdAt: true },
   });
@@ -276,13 +276,13 @@ export async function addItem(
   if (media.status !== 'PENDING') throw new PackError('That upload is already in use.');
   if (mediaExpired(media)) throw new PackError('Media not found.', 404);
 
-  const clash = await prisma.emojiPackItem.findUnique({
+  const clash = await db.emojiPackItem.findUnique({
     where: { packId_name: { packId, name: input.name } },
     select: { id: true },
   });
   if (clash) throw new PackError(`":${input.name}:" is already used in this pack.`, 409);
 
-  const item = await prisma.$transaction(async (tx) => {
+  const item = await db.$transaction(async (tx) => {
     // CAS on PENDING: two racing addItem calls cannot both claim one upload.
     // No postId and no attachedAt — the media sweep's "post was hard-deleted"
     // branch keys on attachedAt, so pack images are never mistaken for it.
@@ -319,15 +319,15 @@ export async function addItem(
 
 export async function removeItem(userId: string, slug: string, itemId: string): Promise<void> {
   const { id: packId } = await assertOwned(slug, userId);
-  const item = await prisma.emojiPackItem.findUnique({
+  const item = await db.emojiPackItem.findUnique({
     where: { id: itemId },
     select: { id: true, packId: true },
   });
   if (!item || item.packId !== packId) throw new PackError('Item not found.', 404);
 
-  await prisma.$transaction([
-    prisma.emojiPackItem.delete({ where: { id: itemId } }),
-    prisma.emojiPack.update({
+  await db.$transaction([
+    db.emojiPackItem.delete({ where: { id: itemId } }),
+    db.emojiPack.update({
       where: { id: packId },
       data: { itemCount: { decrement: 1 } },
     }),
@@ -336,27 +336,27 @@ export async function removeItem(userId: string, slug: string, itemId: string): 
 
 /** Install a pack. Free for everyone — this is the half that is not gated. */
 export async function subscribe(userId: string, slug: string): Promise<void> {
-  const pack = await prisma.emojiPack.findUnique({
+  const pack = await db.emojiPack.findUnique({
     where: { slug },
     select: { id: true, ownerId: true, status: true, visibility: true },
   });
   if (!pack || !packUsableBy(pack, userId)) throw new PackError('Pack not found.', 404);
   const packId = pack.id;
 
-  const count = await prisma.emojiPackSubscription.count({ where: { userId } });
+  const count = await db.emojiPackSubscription.count({ where: { userId } });
   if (count >= MAX_SUBSCRIPTIONS) {
     throw new PackError(`You can install at most ${MAX_SUBSCRIPTIONS} packs.`);
   }
 
-  const existing = await prisma.emojiPackSubscription.findUnique({
+  const existing = await db.emojiPackSubscription.findUnique({
     where: { packId_userId: { packId, userId } },
     select: { packId: true },
   });
   if (existing) return; // idempotent
 
-  await prisma.$transaction([
-    prisma.emojiPackSubscription.create({ data: { packId, userId, position: count } }),
-    prisma.emojiPack.update({
+  await db.$transaction([
+    db.emojiPackSubscription.create({ data: { packId, userId, position: count } }),
+    db.emojiPack.update({
       where: { id: packId },
       data: { subscriberCount: { increment: 1 } },
     }),
@@ -364,18 +364,18 @@ export async function subscribe(userId: string, slug: string): Promise<void> {
 }
 
 export async function unsubscribe(userId: string, slug: string): Promise<void> {
-  const found = await prisma.emojiPack.findUnique({ where: { slug }, select: { id: true } });
+  const found = await db.emojiPack.findUnique({ where: { slug }, select: { id: true } });
   if (!found) return; // idempotent
   const packId = found.id;
-  const existing = await prisma.emojiPackSubscription.findUnique({
+  const existing = await db.emojiPackSubscription.findUnique({
     where: { packId_userId: { packId, userId } },
     select: { packId: true },
   });
   if (!existing) return; // idempotent
 
-  await prisma.$transaction([
-    prisma.emojiPackSubscription.delete({ where: { packId_userId: { packId, userId } } }),
-    prisma.emojiPack.update({
+  await db.$transaction([
+    db.emojiPackSubscription.delete({ where: { packId_userId: { packId, userId } } }),
+    db.emojiPack.update({
       where: { id: packId },
       data: { subscriberCount: { decrement: 1 } },
     }),
@@ -384,16 +384,16 @@ export async function unsubscribe(userId: string, slug: string): Promise<void> {
 
 /** Reorder installed packs — this is what shortcode precedence follows. */
 export async function reorderSubscriptions(userId: string, packIds: string[]): Promise<void> {
-  const owned = await prisma.emojiPackSubscription.findMany({
+  const owned = await db.emojiPackSubscription.findMany({
     where: { userId },
     select: { packId: true },
   });
   const known = new Set(owned.map((s) => s.packId));
   const ordered = packIds.filter((id) => known.has(id));
 
-  await prisma.$transaction(
+  await db.$transaction(
     ordered.map((packId, index) =>
-      prisma.emojiPackSubscription.update({
+      db.emojiPackSubscription.update({
         where: { packId_userId: { packId, userId } },
         data: { position: index },
       }),
@@ -438,7 +438,7 @@ const pendingQueueWhere = {
 
 /** The admin review queue: packs awaiting a decision, oldest edit first. */
 export async function listPendingPacks(opts: { take?: number } = {}): Promise<PendingPack[]> {
-  const rows = await prisma.emojiPack.findMany({
+  const rows = await db.emojiPack.findMany({
     where: pendingQueueWhere,
     orderBy: { updatedAt: 'asc' },
     take: pageSize(opts.take, 50, 100),
@@ -465,7 +465,7 @@ export async function listPendingPacks(opts: { take?: number } = {}): Promise<Pe
 
 /** Count for the admin review badge — the same filter as the queue itself. */
 export function countPendingPacks(): Promise<number> {
-  return prisma.emojiPack.count({ where: pendingQueueWhere });
+  return db.emojiPack.count({ where: pendingQueueWhere });
 }
 
 export type PackModerationAction = 'approve' | 'remove';
@@ -493,14 +493,14 @@ export async function moderatePack(
   reason?: string,
   version?: Date,
 ): Promise<{ applied: boolean; status: string }> {
-  const pack = await prisma.emojiPack.findFirst({
+  const pack = await db.emojiPack.findFirst({
     where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
     select: { id: true, slug: true, name: true, ownerId: true, status: true },
   });
   if (!pack) throw new PackError('Pack not found.', 404);
 
   const next = action === 'approve' ? 'APPROVED' : 'REMOVED';
-  const { count } = await prisma.emojiPack.updateMany({
+  const { count } = await db.emojiPack.updateMany({
     where: {
       id: pack.id,
       ...(action === 'approve'
@@ -512,7 +512,7 @@ export async function moderatePack(
   });
 
   if (count === 0) {
-    const current = await prisma.emojiPack.findUnique({
+    const current = await db.emojiPack.findUnique({
       where: { id: pack.id },
       select: { status: true },
     });

@@ -22,8 +22,8 @@ const db = vi.hoisted(() => ({
   lastWhere: null as unknown,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     userBuild: {
       findMany: async ({
         where,

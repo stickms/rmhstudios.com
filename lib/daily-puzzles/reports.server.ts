@@ -10,8 +10,8 @@
  * the scores and the row the admin saw, updates that row in place and records the admin action. The row is never
  * deleted, so the unique `[gameMode, dateKey]` never has a gap in which another writer could store a different puzzle.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -48,7 +48,7 @@ export async function fileReport(
     return { ok: false, code: 'INVALID_INPUT' };
   }
   // Only a member who finished it: a score row for the mode and day. Never before, so the entry cannot hint.
-  const played = await prisma.dailyPuzzleScore.findUnique({
+  const played = await db.dailyPuzzleScore.findUnique({
     where: { userId_gameMode_dateKey: { userId, gameMode, dateKey } },
     select: { id: true },
   });
@@ -62,7 +62,7 @@ export async function fileReport(
     ? { reviewedAt: review.reviewedAt, reviewOutcome: review.outcome, reviewNote: review.note }
     : {};
   // One upsert on the unique key, so two concurrent sends leave one row. A resend keeps whatever review the row has.
-  await prisma.dailyPuzzleReport.upsert({
+  await db.dailyPuzzleReport.upsert({
     where: { userId_gameMode_dateKey: { userId, gameMode, dateKey } },
     create: { userId, gameMode, dateKey, kind, note, ...reviewedColumns },
     update: { kind, note },
@@ -75,7 +75,7 @@ async function dayReview(
   mode: string,
   dateKey: string,
 ): Promise<{ outcome: ReviewOutcome; note: string | null; reviewedAt: Date } | null> {
-  const row = await prisma.dailyPuzzleReport.findFirst({
+  const row = await db.dailyPuzzleReport.findFirst({
     where: { gameMode: mode, dateKey, reviewedAt: { not: null } },
     orderBy: { reviewedAt: 'desc' },
     select: { reviewedAt: true, reviewOutcome: true, reviewNote: true },
@@ -107,7 +107,7 @@ export async function reviewReports(
     return { ok: false, code: 'INVALID_INPUT' };
   }
   const text = note?.trim() ? note.trim() : null;
-  const claimed = await prisma.$transaction(async (tx) => {
+  const claimed = await db.$transaction(async (tx) => {
     await lockKey(tx, `daily-puzzle-report:${mode}:${dateKey}`);
     const open = await tx.dailyPuzzleReport.findMany({
       where: { gameMode: mode, dateKey, reviewedAt: null },
@@ -184,10 +184,10 @@ interface ReportsOfDay {
 
 /** Reports for a mode on some days: counts by kind (`groupBy`) and each report with its member's handle. */
 export async function reportsFor(mode: DailyPuzzleMode, dateKeys: string[]): Promise<Map<string, ReportsOfDay>> {
-  const where = { gameMode: mode, dateKey: { in: dateKeys } } satisfies Prisma.DailyPuzzleReportWhereInput;
+  const where = { gameMode: mode, dateKey: { in: dateKeys } } satisfies Db.Where<'dailyPuzzleReport'>;
   const [grouped, rows] = await Promise.all([
-    prisma.dailyPuzzleReport.groupBy({ by: ['gameMode', 'dateKey', 'kind'], where, _count: { _all: true } }),
-    prisma.dailyPuzzleReport.findMany({
+    db.dailyPuzzleReport.groupBy({ by: ['gameMode', 'dateKey', 'kind'], where, _count: { _all: true } }),
+    db.dailyPuzzleReport.findMany({
       where,
       orderBy: { updatedAt: 'desc' },
       take: 500,
@@ -238,11 +238,11 @@ export async function adminDays(mode: DailyPuzzleMode, nowMs: number = Date.now(
   const today = puzzleDayOf(nowMs);
   const keys = adminDayKeys(today);
   const [rows, scores, reports] = await Promise.all([
-    prisma.dailyPuzzle.findMany({
+    db.dailyPuzzle.findMany({
       where: { gameMode: mode, dateKey: { in: keys } },
       select: { id: true, dateKey: true, source: true, data: true, createdAt: true },
     }),
-    prisma.dailyPuzzleScore.groupBy({
+    db.dailyPuzzleScore.groupBy({
       by: ['dateKey'],
       where: { gameMode: mode, dateKey: { in: keys } },
       _count: { _all: true },
@@ -293,7 +293,7 @@ export async function generateNow(
   nowMs: number = Date.now(),
 ): Promise<{ ok: true; created: boolean; source: string } | { ok: false; code: ErrorCode }> {
   if (!isAheadDay(dateKey, puzzleDayOf(nowMs))) return { ok: false, code: 'INVALID_INPUT' };
-  const existing = await prisma.dailyPuzzle.findUnique({
+  const existing = await db.dailyPuzzle.findUnique({
     where: { gameMode_dateKey: { gameMode: mode, dateKey } },
     select: { source: true },
   });
@@ -329,7 +329,7 @@ export async function replaceFuturePuzzle(
   const next = await generateForMode(mode, dateKey);
 
   // 2. One transaction under the day's lock re-checks everything, with the time read inside it.
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `daily-puzzle:${mode}:${dateKey}`);
     const timing = replaceTiming(dateKey, Date.now());
     if (timing === 'outside-window') return { ok: false as const, code: 'INVALID_INPUT' as const };
@@ -369,7 +369,7 @@ export async function exportPuzzleReports(userId: string): Promise<
     reviewNote: string | null;
   }[]
 > {
-  const rows = await prisma.dailyPuzzleReport.findMany({
+  const rows = await db.dailyPuzzleReport.findMany({
     where: { userId },
     orderBy: [{ dateKey: 'asc' }, { gameMode: 'asc' }],
     select: {
@@ -399,5 +399,5 @@ export async function exportPuzzleReports(userId: string): Promise<
 
 /** The member's reports go with the account (account deletion anonymises in place, so the cascade never fires). */
 export function puzzleReportErasureOps(userId: string) {
-  return [prisma.dailyPuzzleReport.deleteMany({ where: { userId } })];
+  return [db.dailyPuzzleReport.deleteMany({ where: { userId } })];
 }

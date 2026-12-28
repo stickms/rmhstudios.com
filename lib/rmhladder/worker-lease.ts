@@ -1,4 +1,4 @@
-export interface WorkerLeasePrisma {
+export interface WorkerLeaseDb {
   $queryRawUnsafe<T>(query: string, ...values: unknown[]): Promise<T>;
   $executeRawUnsafe(query: string, ...values: unknown[]): Promise<number>;
 }
@@ -9,13 +9,9 @@ export interface WorkerLease {
   ttlMs: number;
 }
 
-export async function acquireWorkerLease(
-  prisma: WorkerLeasePrisma,
-  lease: WorkerLease,
-  now = new Date(),
-): Promise<boolean> {
+export async function acquireWorkerLease(db: WorkerLeaseDb, lease: WorkerLease, now = new Date()): Promise<boolean> {
   const expiresAt = new Date(now.getTime() + lease.ttlMs);
-  const rows = await prisma.$queryRawUnsafe<
+  const rows = await db.$queryRawUnsafe<
     Array<{
       ownerId: string;
     }>
@@ -38,13 +34,9 @@ export async function acquireWorkerLease(
   return rows.some((row) => row.ownerId === lease.ownerId);
 }
 
-export async function heartbeatWorkerLease(
-  prisma: WorkerLeasePrisma,
-  lease: WorkerLease,
-  now = new Date(),
-): Promise<boolean> {
+export async function heartbeatWorkerLease(db: WorkerLeaseDb, lease: WorkerLease, now = new Date()): Promise<boolean> {
   const expiresAt = new Date(now.getTime() + lease.ttlMs);
-  const updated = await prisma.$executeRawUnsafe(
+  const updated = await db.$executeRawUnsafe(
     `UPDATE "ladder_worker_lease"
      SET "expiresAt" = $3, "heartbeatAt" = $4, "updatedAt" = $4
      WHERE "name" = $1 AND "ownerId" = $2`,
@@ -57,10 +49,10 @@ export async function heartbeatWorkerLease(
 }
 
 export async function releaseWorkerLease(
-  prisma: WorkerLeasePrisma,
+  db: WorkerLeaseDb,
   lease: Pick<WorkerLease, 'name' | 'ownerId'>,
 ): Promise<boolean> {
-  const deleted = await prisma.$executeRawUnsafe(
+  const deleted = await db.$executeRawUnsafe(
     `DELETE FROM "ladder_worker_lease" WHERE "name" = $1 AND "ownerId" = $2`,
     lease.name,
     lease.ownerId,

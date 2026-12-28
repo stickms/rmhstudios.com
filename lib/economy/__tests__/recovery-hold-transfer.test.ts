@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
  * any balance moves, and leaves the recipient side alone.
  */
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 
 import { isAppError } from '@/lib/errors/codes';
 import { debitCoinsOn, transferCoinsOn } from '@/lib/economy/ledger-core';
@@ -24,7 +24,11 @@ function makeDb(recoveries: Array<{ targetId: string; createdAt: Date }>) {
   const db = {
     adminAuditLog: {
       findFirst: vi.fn(
-        async ({ where }: { where: { action: string; targetType: string; targetId: string; createdAt: { gte: Date } } }) =>
+        async ({
+          where,
+        }: {
+          where: { action: string; targetType: string; targetId: string; createdAt: { gte: Date } };
+        }) =>
           recoveries
             .filter(
               (r) =>
@@ -43,7 +47,13 @@ function makeDb(recoveries: Array<{ targetId: string; createdAt: Date }>) {
         if (!profiles.has(where.userId)) profiles.set(where.userId, 10);
         return { userId: where.userId };
       },
-      updateMany: async ({ where, data }: { where: { userId: string; coins: { gte: number } }; data: { coins: { decrement: number } } }) => {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { userId: string; coins: { gte: number } };
+        data: { coins: { decrement: number } };
+      }) => {
         const coins = profiles.get(where.userId) ?? 0;
         if (coins < where.coins.gte) return { count: 0 };
         profiles.set(where.userId, coins - data.coins.decrement);

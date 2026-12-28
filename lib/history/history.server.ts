@@ -4,7 +4,7 @@
  * display shapes. Resume-position reads piggyback on the entity payload or the
  * dedicated getter.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { games } from '@/lib/catalog';
 import { getBook } from '@/lib/library/library.server';
 import type { HistoryEntityType } from '@/lib/history/constants';
@@ -27,7 +27,7 @@ export async function recordBeat(
   userId: string,
   input: { entityType: HistoryEntityType; entityId: string; position?: number; duration?: number },
 ): Promise<void> {
-  const profile = await prisma.userProfile.findUnique({
+  const profile = await db.userProfile.findUnique({
     where: { userId },
     select: { historyPaused: true },
   });
@@ -37,7 +37,7 @@ export async function recordBeat(
     position: input.position ?? null,
     duration: input.duration ?? null,
   };
-  await prisma.historyEntry.upsert({
+  await db.historyEntry.upsert({
     where: {
       userId_entityType_entityId: {
         userId,
@@ -55,7 +55,7 @@ export async function getPosition(
   entityType: HistoryEntityType,
   entityId: string,
 ): Promise<{ position: number | null; duration: number | null } | null> {
-  const row = await prisma.historyEntry.findUnique({
+  const row = await db.historyEntry.findUnique({
     where: { userId_entityType_entityId: { userId, entityType, entityId } },
     select: { position: true, duration: true },
   });
@@ -63,11 +63,11 @@ export async function getPosition(
 }
 
 export async function clearHistory(userId: string): Promise<void> {
-  await prisma.historyEntry.deleteMany({ where: { userId } });
+  await db.historyEntry.deleteMany({ where: { userId } });
 }
 
 export async function removeEntry(userId: string, id: string): Promise<void> {
-  await prisma.historyEntry.deleteMany({ where: { id, userId } });
+  await db.historyEntry.deleteMany({ where: { id, userId } });
 }
 
 const PAGE = 40;
@@ -81,7 +81,7 @@ export async function listHistory(
   userId: string,
   opts: { type?: HistoryEntityType; cursor?: string } = {},
 ): Promise<ListHistoryResult> {
-  const rows = await prisma.historyEntry.findMany({
+  const rows = await db.historyEntry.findMany({
     where: { userId, ...(opts.type ? { entityType: opts.type } : {}) },
     orderBy: { updatedAt: 'desc' },
     take: PAGE + 1,
@@ -114,7 +114,7 @@ async function hydrateHistory(rows: HistoryRow[]): Promise<HistoryView[]> {
   const songIds = rows.filter((r) => r.entityType === 'song').map((r) => r.entityId);
   const songMap = new Map<string, { title: string; artist: string; coverUrl: string | null }>();
   if (songIds.length) {
-    const songs = await prisma.song.findMany({
+    const songs = await db.song.findMany({
       where: { id: { in: songIds } },
       select: { id: true, title: true, artist: true, coverUrl: true },
     });

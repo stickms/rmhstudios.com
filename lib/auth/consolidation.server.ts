@@ -22,7 +22,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { deleteSessionCookie, expireCookie } from 'better-auth/cookies';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { userChipSelect } from '@/lib/user-display';
 import { findAccountHistory } from '@/lib/auth/account-history.server';
@@ -65,7 +65,7 @@ function toMillis(value: Date | string | number): number {
 
 async function eligibilityFor(userId: string) {
   const [accounts, history] = await Promise.all([
-    prisma.account.findMany({
+    db.account.findMany({
       where: {
         userId,
       },
@@ -138,7 +138,7 @@ export function consolidation() {
           }
 
           // One open intent per account: a new start replaces the old one.
-          await prisma.verification.deleteMany({
+          await db.verification.deleteMany({
             where: {
               identifier: {
                 startsWith: MERGE_INTENT_PREFIX,
@@ -156,7 +156,7 @@ export function consolidation() {
             createdAt: now,
             expiresAt: now + MERGE_INTENT_TTL_MS,
           };
-          await prisma.verification.create({
+          await db.verification.create({
             data: {
               identifier: `${MERGE_INTENT_PREFIX}${sha256(token)}`,
               value: JSON.stringify(intent),
@@ -176,7 +176,7 @@ export function consolidation() {
 
           // B is done: end every session it has, here and on other devices, so
           // nothing can be added to it while the merge is open.
-          await prisma.session.deleteMany({
+          await db.session.deleteMany({
             where: {
               userId: fromUserId,
             },
@@ -207,7 +207,7 @@ export function consolidation() {
               pending: null,
             });
 
-          const from = await prisma.user.findUnique({
+          const from = await db.user.findUnique({
             where: {
               id: intent.intent.fromUserId,
             },
@@ -264,7 +264,7 @@ export function consolidation() {
           const fromUserId = intent.fromUserId;
 
           // The intent is single-use from here on, whatever happens next.
-          await prisma.verification.deleteMany({
+          await db.verification.deleteMany({
             where: {
               identifier,
             },
@@ -280,7 +280,7 @@ export function consolidation() {
             });
           }
 
-          const moved = await prisma.$transaction(async (tx) => {
+          const moved = await db.$transaction(async (tx) => {
             // Lock B for the rest of the transaction.
             const locked = await tx.$queryRaw<
               Array<{
@@ -377,7 +377,7 @@ export function consolidation() {
         async (ctx) => {
           const stored = await readIntent(ctx);
           if (stored)
-            await prisma.verification.deleteMany({
+            await db.verification.deleteMany({
               where: {
                 identifier: stored.identifier,
               },
@@ -420,7 +420,7 @@ async function readIntent(ctx: CookieReader): Promise<{
   const token = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
   if (typeof token !== 'string' || token.length === 0) return null;
   const identifier = `${MERGE_INTENT_PREFIX}${sha256(token)}`;
-  const row = await prisma.verification.findFirst({
+  const row = await db.verification.findFirst({
     where: {
       identifier,
     },

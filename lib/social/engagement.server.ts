@@ -14,7 +14,7 @@ import { afterQotdAnswer } from '@/lib/posts-plus/qotd-checkin.server';
 import { recordTombstone } from '@/lib/sync/tombstones.server';
 import { normalizeExplanation, quizAnswerOptionId } from '@/lib/feed/quiz-poll';
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { feedEventBus } from '@/lib/feed-sse';
 import { createNotification, removeNotification } from '@/lib/notifications.server';
 import { notifyMentions } from '@/lib/feed/notify-mentions.server';
@@ -27,7 +27,7 @@ import { canReadThread } from '@/lib/feed/audience.server';
 import { countsHiddenFrom } from '@/lib/feed/quiet-counts';
 import { invalidateFollowingIds } from '@/lib/social/follow-graph.server';
 import { invalidateAudience, recordFollowEvent } from '@/lib/social/follow-events.server';
-import type { RMHarkAudience } from '@prisma/client';
+import type { RMHarkAudience } from '@/lib/db/schema/tables';
 
 function postLink(handle: string | null | undefined, userId: string, postId: string): string {
   return `/u/${handle ?? userId}/post/${postId}`;
@@ -64,7 +64,7 @@ async function applyPostLike(
   // The post row and the viewer's existing like are independent lookups — fetch
   // them together instead of serially on the highest-traffic write path.
   const [post, existing] = await Promise.all([
-    prisma.rMHark.findUnique({
+    db.rMHark.findUnique({
       where: { id: postId },
       select: {
         userId: true,
@@ -78,7 +78,7 @@ async function applyPostLike(
         user: { select: { handle: true, profile: { select: { hideCountsOnMine: true } } } },
       },
     }),
-    prisma.rMHarkLike.findUnique({ where: { rmheetId_userId: { rmheetId: postId, userId } } }),
+    db.rMHarkLike.findUnique({ where: { rmheetId_userId: { rmheetId: postId, userId } } }),
   ]);
   if (!post) return { ok: false, found: false, liked: false, likeCount: 0 };
   const liked = desired === 'toggle' ? !existing : desired;
@@ -99,9 +99,9 @@ async function applyPostLike(
     if (!(await canReadThread(post, userId))) {
       return { ok: false, found: false, liked: false, likeCount: 0 };
     }
-    const [, updated] = await prisma.$transaction([
-      prisma.rMHarkLike.create({ data: { rmheetId: postId, userId } }),
-      prisma.rMHark.update({
+    const [, updated] = await db.$transaction([
+      db.rMHarkLike.create({ data: { rmheetId: postId, userId } }),
+      db.rMHark.update({
         where: { id: postId },
         data: { likeCount: { increment: 1 } },
         select: { likeCount: true },
@@ -148,9 +148,9 @@ async function applyPostLike(
     return { ok: true, found: true, liked: true, likeCount: shownCount(updated.likeCount) };
   }
 
-  const [, updated] = await prisma.$transaction([
-    prisma.rMHarkLike.delete({ where: { id: existing!.id } }),
-    prisma.rMHark.update({
+  const [, updated] = await db.$transaction([
+    db.rMHarkLike.delete({ where: { id: existing!.id } }),
+    db.rMHark.update({
       where: { id: postId },
       data: { likeCount: { decrement: 1 } },
       select: { likeCount: true },
@@ -192,7 +192,7 @@ function createCommentRow(data: {
   userId: string;
   parentId: string | null;
 }) {
-  return prisma.rMHarkComment.create({ data, include: { user: { select: userDisplaySelect } } });
+  return db.rMHarkComment.create({ data, include: { user: { select: userDisplaySelect } } });
 }
 
 export interface CreateCommentResult {
@@ -220,7 +220,7 @@ export async function createComment(args: {
   // One read up front for both the existence guard AND the notification target
   // (author id + handle). Previously the same row was read three times per
   // comment: an existence check, a redundant count re-read, and this author read.
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id: postId },
     select: {
       id: true,
@@ -240,7 +240,7 @@ export async function createComment(args: {
   // reused below as the REPLY notification's target.
   let parent: { userId: string } | null = null;
   if (args.parentId) {
-    parent = await prisma.rMHarkComment.findFirst({
+    parent = await db.rMHarkComment.findFirst({
       where: { id: args.parentId, rmheetId: postId },
       select: { userId: true },
     });
@@ -249,9 +249,9 @@ export async function createComment(args: {
 
   // The transaction's update already returns the incremented count — capture it
   // instead of issuing a separate findUnique afterward.
-  const [comment, updated] = await prisma.$transaction([
+  const [comment, updated] = await db.$transaction([
     createCommentRow({ content, rmheetId: postId, userId, parentId: args.parentId ?? null }),
-    prisma.rMHark.update({
+    db.rMHark.update({
       where: { id: postId },
       data: { commentCount: { increment: 1 } },
       select: { commentCount: true },
@@ -361,7 +361,7 @@ export async function setBookmark(
   postId: string,
   bookmarked: boolean,
 ): Promise<BookmarkResult> {
-  const existing = await prisma.savedItem.findUnique({
+  const existing = await db.savedItem.findUnique({
     where: { userId_entityType_entityId: { userId, entityType: 'rmhark', entityId: postId } },
     select: { id: true },
   });
@@ -370,7 +370,7 @@ export async function setBookmark(
   if (!bookmarked && !existing) return { ok: true, found: true, bookmarked: false };
 
   if (bookmarked) {
-    const post = await prisma.rMHark.findUnique({
+    const post = await db.rMHark.findUnique({
       where: { id: postId },
       select: { userId: true, audience: true, communityId: true, deletedAt: true },
     });
@@ -380,7 +380,7 @@ export async function setBookmark(
     }
     // Not `addSave`: that upsert would move an already-saved post out of the
     // folder its owner filed it in. A bookmark press must never re-file.
-    await prisma.savedItem.create({
+    await db.savedItem.create({
       data: { userId, entityType: 'rmhark', entityId: postId, folderId: null },
     });
     void enqueueProgression({
@@ -392,7 +392,7 @@ export async function setBookmark(
     return { ok: true, found: true, bookmarked: true };
   }
 
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     const { count } = await tx.savedItem.deleteMany({ where: { id: existing!.id, userId } });
     if (count > 0) await recordTombstone(tx, userId, 'bookmark', postId);
   });
@@ -401,7 +401,7 @@ export async function setBookmark(
 
 /** Toggle a bookmark (used by the in-app web route). */
 export async function toggleBookmark(userId: string, postId: string): Promise<BookmarkResult> {
-  const existing = await prisma.savedItem.findUnique({
+  const existing = await db.savedItem.findUnique({
     where: { userId_entityType_entityId: { userId, entityType: 'rmhark', entityId: postId } },
     select: { id: true },
   });
@@ -431,10 +431,10 @@ async function applyFollow(args: {
   if (followerId === followingId)
     return { ok: false, found: true, following: false, selfFollow: true };
 
-  const target = await prisma.user.findUnique({ where: { id: followingId }, select: { id: true } });
+  const target = await db.user.findUnique({ where: { id: followingId }, select: { id: true } });
   if (!target) return { ok: false, found: false, following: false };
 
-  const existing = await prisma.follow.findUnique({
+  const existing = await db.follow.findUnique({
     where: { followerId_followingId: { followerId, followingId } },
     select: { id: true },
   });
@@ -445,7 +445,7 @@ async function applyFollow(args: {
   if (following) {
     // Blocking removes the follows both ways; a follow request must not put the edge back. Every gate that reads a
     // follow edge as consent (party invites, presence, followers-only posts) relies on that.
-    const block = await prisma.userBlock.findFirst({
+    const block = await db.userBlock.findFirst({
       where: {
         OR: [
           { blockerId: followerId, blockedId: followingId },
@@ -460,19 +460,19 @@ async function applyFollow(args: {
     // user's follower count, the follower's own following count, and the follow-log
     // event (so the audience view can never disagree with the graph). Reuse the
     // returned followerCount for achievement progress (avoids a follow.count).
-    const [, followedRow] = await prisma.$transaction([
-      prisma.follow.create({ data: { followerId, followingId } }),
-      prisma.user.update({
+    const [, followedRow] = await db.$transaction([
+      db.follow.create({ data: { followerId, followingId } }),
+      db.user.update({
         where: { id: followingId },
         data: { followerCount: { increment: 1 } },
         select: { followerCount: true },
       }),
-      prisma.user.update({
+      db.user.update({
         where: { id: followerId },
         data: { followingCount: { increment: 1 } },
         select: { id: true },
       }),
-      recordFollowEvent(prisma, { followerId, followingId, kind: 'follow' }),
+      recordFollowEvent(db, { followerId, followingId, kind: 'follow' }),
     ]);
     const { followerCount } = followedRow;
     invalidateAudience(followingId);
@@ -524,17 +524,17 @@ async function applyFollow(args: {
   // Remove the edge and keep both denormalized counters in sync (never below
   // zero), atomically: the followed user's follower count, the follower's
   // own following count, and the follow-log event.
-  await prisma.$transaction([
-    prisma.follow.delete({ where: { followerId_followingId: { followerId, followingId } } }),
-    prisma.user.updateMany({
+  await db.$transaction([
+    db.follow.delete({ where: { followerId_followingId: { followerId, followingId } } }),
+    db.user.updateMany({
       where: { id: followingId, followerCount: { gt: 0 } },
       data: { followerCount: { decrement: 1 } },
     }),
-    prisma.user.updateMany({
+    db.user.updateMany({
       where: { id: followerId, followingCount: { gt: 0 } },
       data: { followingCount: { decrement: 1 } },
     }),
-    recordFollowEvent(prisma, { followerId, followingId, kind: 'unfollow' }),
+    recordFollowEvent(db, { followerId, followingId, kind: 'unfollow' }),
   ]);
   invalidateFollowingIds(followerId);
   invalidateAudience(followingId);
@@ -578,7 +578,7 @@ export async function toggleFollow(args: {
 }): Promise<FollowResult> {
   if (args.followerId === args.followingId)
     return { ok: false, found: true, following: false, selfFollow: true };
-  const existing = await prisma.follow.findUnique({
+  const existing = await db.follow.findUnique({
     where: {
       followerId_followingId: { followerId: args.followerId, followingId: args.followingId },
     },
@@ -619,14 +619,14 @@ export async function createPost(args: {
   const content = args.content.trim();
   const mediaIds = args.mediaIds ?? [];
 
-  const post = await prisma.rMHark.create({
+  const post = await db.rMHark.create({
     data: { userId, content, audience: args.audience ?? 'PUBLIC' },
     select: { id: true, content: true, createdAt: true, audience: true },
   });
 
   if (args.poll) {
     const poll = args.poll;
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const made = await tx.rMHarkPoll.create({
         data: {
           rmheetId: post.id,
@@ -650,12 +650,12 @@ export async function createPost(args: {
   }
 
   if (mediaIds.length > 0) {
-    const attached = await resolveMediaForPost({ prisma }, { userId, mediaIds, postId: post.id });
+    const attached = await resolveMediaForPost({ db }, { userId, mediaIds, postId: post.id });
     if (!attached.ok) {
-      await prisma.rMHark.delete({ where: { id: post.id } }).catch(() => {});
+      await db.rMHark.delete({ where: { id: post.id } }).catch(() => {});
       return { ok: false, error: attached.error };
     }
-    await prisma.rMHark.update({ where: { id: post.id }, data: { imageUrls: attached.urls } });
+    await db.rMHark.update({ where: { id: post.id }, data: { imageUrls: attached.urls } });
   }
 
   void enqueueProgression({
@@ -676,14 +676,14 @@ export interface DeletePostResult {
 
 /** Soft-delete one of the user's own posts. */
 export async function deleteOwnPost(userId: string, postId: string): Promise<DeletePostResult> {
-  const post = await prisma.rMHark.findUnique({
+  const post = await db.rMHark.findUnique({
     where: { id: postId },
     select: { userId: true, deletedAt: true },
   });
   if (!post) return { ok: false, found: false };
   if (post.userId !== userId) return { ok: false, found: true, forbidden: true };
   if (!post.deletedAt) {
-    await prisma.rMHark.update({ where: { id: postId }, data: { deletedAt: new Date(), pinnedAt: null } });
+    await db.rMHark.update({ where: { id: postId }, data: { deletedAt: new Date(), pinnedAt: null } });
     void enqueueProgression({
       actorId: userId,
       webhook: { event: 'post.deleted', data: { postId } },

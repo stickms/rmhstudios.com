@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
 import { getChartApi, saveChartApi } from '@features/slice-it/engine/charts.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ERROR_CODES, refusalBody } from '@/lib/errors/codes';
 import type { Difficulty } from '@features/slice-it/engine/constants';
 import type { LintNote } from '@features/slice-it/engine/beatmap/lint';
@@ -52,7 +52,7 @@ const CHART_DTO_SELECT = {
 
 export const route = apiRoute('/api/slice-it/charts/$id', {
   GET: implement(getChartApi, { auth: 'optional', rateLimit: 'read' }, async ({ userId, params }) => {
-    const chart = await prisma.chart.findUnique({ where: { id: params.id } });
+    const chart = await db.chart.findUnique({ where: { id: params.id } });
     if (!chart) return Response.json({ error: 'Not found' }, { status: 404 });
     // A draft is the author's private working copy — §1.1 `status`.
     if (chart.status === 'draft' && chart.authorId !== userId) {
@@ -74,7 +74,7 @@ export const route = apiRoute('/api/slice-it/charts/$id', {
       rateLimit: { limit: 120, windowMs: 60_000, prefix: 'slice-chart-patch', scope: 'user' },
     },
     async ({ userId, params, body }) => {
-      const chart = await prisma.chart.findUnique({
+      const chart = await db.chart.findUnique({
         where: { id: params.id },
         select: {
           id: true,
@@ -123,7 +123,7 @@ export const route = apiRoute('/api/slice-it/charts/$id', {
         }
       }
 
-      const updated = await prisma.$transaction(async (tx) => {
+      const updated = await db.$transaction(async (tx) => {
         const row = await tx.chart.update({
           where: { id: chart.id },
           data: {
@@ -179,7 +179,7 @@ export const route = apiRoute('/api/slice-it/charts/$id', {
       rateLimit: { limit: 30, windowMs: 60_000, prefix: 'slice-chart-publish', scope: 'user' },
     },
     async ({ userId, params, body }) => {
-      const chart = await prisma.chart.findUnique({
+      const chart = await db.chart.findUnique({
         where: { id: params.id },
         select: {
           id: true,
@@ -233,7 +233,7 @@ export const route = apiRoute('/api/slice-it/charts/$id', {
         }
       }
 
-      const updated = await prisma.$transaction(async (tx) => {
+      const updated = await db.$transaction(async (tx) => {
         const row = await tx.chart.update({
           where: { id: chart.id },
           data: { status: body.status },
@@ -272,7 +272,7 @@ export const route = apiRoute('/api/slice-it/charts/$id', {
   DELETE: defineHandler(
     { rateLimit: { limit: 20, windowMs: 60_000, prefix: 'slice-chart-del', scope: 'user' } },
     async ({ userId, params }) => {
-      const chart = await prisma.chart.findUnique({
+      const chart = await db.chart.findUnique({
         where: { id: params.id },
         select: { id: true, authorId: true, status: true },
       });
@@ -285,7 +285,7 @@ export const route = apiRoute('/api/slice-it/charts/$id', {
       if (chart.status !== 'draft') {
         return Response.json({ error: 'Published charts cannot be deleted' }, { status: 409 });
       }
-      await prisma.chart.delete({ where: { id: chart.id } });
+      await db.chart.delete({ where: { id: chart.id } });
       return Response.json({ ok: true });
     },
   ),

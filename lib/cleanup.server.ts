@@ -14,16 +14,16 @@
  * Everything is done in bounded batches (raw `DELETE ... WHERE id IN (SELECT id
  * ... LIMIT n)`) rather than one giant `deleteMany`, so each statement holds row
  * locks only briefly and a huge backlog can never lock a hot table for the whole
- * purge. Prisma's `deleteMany` cannot `LIMIT`, so the batching is expressed in
- * raw SQL. Column names are camelCase (Prisma does not snake_case columns) and
+ * purge. The query layer's `deleteMany` cannot `LIMIT`, so the batching is expressed in
+ * raw SQL. Column names are camelCase (the query layer does not snake_case columns) and
  * therefore quoted; table names are the schema's `@@map` values.
  *
- * `.server.ts`: touches Prisma — never import from client code.
+ * `.server.ts`: touches the database — never import from client code.
  */
 
 // Structural cast, same idiom as lib/rmhladder/worker-lease.ts: narrow the
-// generated Prisma client to just the raw-exec method the batched deletes use.
-export interface CleanupPrisma {
+// generated database client to just the raw-exec method the batched deletes use.
+export interface CleanupDb {
   $executeRawUnsafe(query: string, ...values: unknown[]): Promise<number>;
 }
 
@@ -88,14 +88,14 @@ function daysAgo(now: Date, days: number): Date {
  * hit. Returns the total rows deleted.
  */
 async function deleteInBatches(
-  prisma: CleanupPrisma,
+  db: CleanupDb,
   sql: string,
   params: unknown[],
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
 ): Promise<number> {
   let total = 0;
   for (let batch = 0; batch < opts.maxBatches; batch += 1) {
-    const deleted = await prisma.$executeRawUnsafe(sql, ...params);
+    const deleted = await db.$executeRawUnsafe(sql, ...params);
     total += deleted;
     if (deleted < opts.batchSize) break;
   }
@@ -104,12 +104,12 @@ async function deleteInBatches(
 
 /** Purge Better Auth `session` rows whose `expiresAt` is in the past. */
 export async function purgeExpiredSessions(
-  prisma: CleanupPrisma,
+  db: CleanupDb,
   now: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
 ): Promise<number> {
   return deleteInBatches(
-    prisma,
+    db,
     `DELETE FROM "session"
      WHERE "id" IN (SELECT "id" FROM "session" WHERE "expiresAt" < $1 LIMIT $2)`,
     [now, opts.batchSize],
@@ -119,12 +119,12 @@ export async function purgeExpiredSessions(
 
 /** Purge Better Auth `verification` rows whose `expiresAt` is in the past. */
 export async function purgeExpiredVerifications(
-  prisma: CleanupPrisma,
+  db: CleanupDb,
   now: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
 ): Promise<number> {
   return deleteInBatches(
-    prisma,
+    db,
     `DELETE FROM "verification"
      WHERE "id" IN (SELECT "id" FROM "verification" WHERE "expiresAt" < $1 LIMIT $2)`,
     [now, opts.batchSize],
@@ -134,12 +134,12 @@ export async function purgeExpiredVerifications(
 
 /** Delete `notification` rows created before the retention cutoff. */
 export async function purgeOldNotifications(
-  prisma: CleanupPrisma,
+  db: CleanupDb,
   cutoff: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
 ): Promise<number> {
   return deleteInBatches(
-    prisma,
+    db,
     `DELETE FROM "notification"
      WHERE "id" IN (SELECT "id" FROM "notification" WHERE "createdAt" < $1 LIMIT $2)`,
     [cutoff, opts.batchSize],
@@ -153,13 +153,13 @@ export async function purgeOldNotifications(
  * smaller working set.
  */
 export async function capNotificationsPerUser(
-  prisma: CleanupPrisma,
+  db: CleanupDb,
   maxPerUser: number,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
 ): Promise<number> {
   if (maxPerUser <= 0) return 0;
   return deleteInBatches(
-    prisma,
+    db,
     `DELETE FROM "notification"
      WHERE "id" IN (
        SELECT "id" FROM (
@@ -180,12 +180,12 @@ export async function capNotificationsPerUser(
 
 /** Delete `rmheet_comment_view` rows created before the retention cutoff. */
 export async function purgeOldCommentViews(
-  prisma: CleanupPrisma,
+  db: CleanupDb,
   cutoff: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
 ): Promise<number> {
   return deleteInBatches(
-    prisma,
+    db,
     `DELETE FROM "rmheet_comment_view"
      WHERE "id" IN (SELECT "id" FROM "rmheet_comment_view" WHERE "createdAt" < $1 LIMIT $2)`,
     [cutoff, opts.batchSize],
@@ -201,12 +201,12 @@ export async function purgeOldCommentViews(
  * deletions (`deletedByAdmin = true`) are intentionally NOT swept.
  */
 export async function purgeSoftDeletedPosts(
-  prisma: CleanupPrisma,
+  db: CleanupDb,
   cutoff: Date,
   opts: Pick<CleanupOptions, 'batchSize' | 'maxBatches'>,
 ): Promise<number> {
   return deleteInBatches(
-    prisma,
+    db,
     `DELETE FROM "rmheet"
      WHERE "id" IN (
        SELECT "id" FROM "rmheet"
@@ -259,7 +259,7 @@ export function cleanupOptionsFromEnv(log: CleanupOptions['log']): CleanupOption
  * called on a schedule under a DB worker-lease so only one instance runs it.
  */
 export async function runCleanup(
-  prisma: CleanupPrisma,
+  db: CleanupDb,
   options: CleanupOptions,
   now: Date = new Date(),
 ): Promise<CleanupResult> {
@@ -287,23 +287,23 @@ export async function runCleanup(
   }
 
   result.expiredSessions = await step('expired sessions', () =>
-    purgeExpiredSessions(prisma, now, batchOpts),
+    purgeExpiredSessions(db, now, batchOpts),
   );
   result.expiredVerifications = await step('expired verifications', () =>
-    purgeExpiredVerifications(prisma, now, batchOpts),
+    purgeExpiredVerifications(db, now, batchOpts),
   );
   result.oldNotifications = await step('old notifications', () =>
-    purgeOldNotifications(prisma, daysAgo(now, options.notificationRetentionDays), batchOpts),
+    purgeOldNotifications(db, daysAgo(now, options.notificationRetentionDays), batchOpts),
   );
   result.cappedNotifications = await step('per-user notification cap', () =>
-    capNotificationsPerUser(prisma, options.notificationMaxPerUser, batchOpts),
+    capNotificationsPerUser(db, options.notificationMaxPerUser, batchOpts),
   );
   result.oldCommentViews = await step('old comment views', () =>
-    purgeOldCommentViews(prisma, daysAgo(now, options.commentViewRetentionDays), batchOpts),
+    purgeOldCommentViews(db, daysAgo(now, options.commentViewRetentionDays), batchOpts),
   );
   if (options.hardDeletePosts) {
     result.hardDeletedPosts = await step('soft-deleted posts', () =>
-      purgeSoftDeletedPosts(prisma, daysAgo(now, options.softDeleteGraceDays), batchOpts),
+      purgeSoftDeletedPosts(db, daysAgo(now, options.softDeleteGraceDays), batchOpts),
     );
   }
 

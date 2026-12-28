@@ -6,7 +6,7 @@
  * scan over the whole conversation.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { ChatAccess } from '@/lib/chat-plus/access.server';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
 import { extractLinks, flagsForTab } from '@/lib/chat-plus/flags';
@@ -63,7 +63,7 @@ async function fetchRows(
   };
   const flags = { in: flagsForTab(tab) };
   if (access.kind === 'dm') {
-    const rows = await prisma.chatMessage.findMany({
+    const rows = await db.chatMessage.findMany({
       where: {
         chatId: access.id,
         attachFlags: flags,
@@ -74,14 +74,14 @@ async function fetchRows(
     });
     if (rows.length === 0) return rows;
     // "Delete for me" must hide a message from this viewer's panel as well.
-    const hides = await prisma.directMessageHide.findMany({
+    const hides = await db.directMessageHide.findMany({
       where: { userId: access.viewerId, messageId: { in: rows.map((r) => r.id) } },
       select: { messageId: true },
     });
     const hidden = new Set(hides.map((h) => h.messageId));
     return hidden.size ? rows.filter((r) => !hidden.has(r.id)) : rows;
   }
-  return prisma.chatMessage.findMany({
+  return db.chatMessage.findMany({
     where: { chatId: access.id, attachFlags: flags, deletedAt: null, AND: [liveMessages()] },
     ...common,
   });

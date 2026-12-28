@@ -7,7 +7,7 @@
  * collection (their own are "official") and may add any book.
  */
 import OpenAI from 'openai';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import type { LibraryBook } from './library';
 import { mapDocToBook, type LibraryDocRow } from './merge';
@@ -80,7 +80,7 @@ export function isCollectionCoverConfigured(): boolean {
 async function resolveBooksBySlugs(slugs: string[]): Promise<Map<string, LibraryBook>> {
   const out = new Map<string, LibraryBook>();
   if (slugs.length === 0) return out;
-  const docs = await prisma.libraryDocument.findMany({
+  const docs = await db.libraryDocument.findMany({
     where: { slug: { in: slugs }, hidden: false },
     select: DOC_SELECT,
   });
@@ -122,7 +122,7 @@ function toView(
 
 /** All non-hidden collections, resolved for display, official first. */
 export async function listCollectionsView(viewer: Viewer): Promise<CollectionView[]> {
-  const rows = (await prisma.libraryCollection.findMany({
+  const rows = (await db.libraryCollection.findMany({
     where: { hidden: false },
     orderBy: [{ official: 'desc' }, { position: 'asc' }, { createdAt: 'desc' }],
     select: {
@@ -146,7 +146,7 @@ export async function listCollectionsView(viewer: Viewer): Promise<CollectionVie
 async function uniqueCollectionSlug(base: string): Promise<string> {
   const root = base || 'series';
   const taken = async (slug: string) =>
-    Boolean(await prisma.libraryCollection.findUnique({ where: { slug }, select: { id: true } }));
+    Boolean(await db.libraryCollection.findUnique({ where: { slug }, select: { id: true } }));
   if (!(await taken(root))) return root;
   for (let n = 2; n < 10000; n++) {
     const candidate = `${root}-${n}`;
@@ -165,7 +165,7 @@ export async function createCollection(
   if (!fields.ok) return { ok: false, status: 422, error: fields.error };
 
   if (!viewer.isAdmin) {
-    const count = await prisma.libraryCollection.count({ where: { ownerUserId: viewer.id } });
+    const count = await db.libraryCollection.count({ where: { ownerUserId: viewer.id } });
     if (count >= COLLECTION_USER_QUOTA) {
       return {
         ok: false,
@@ -178,9 +178,9 @@ export async function createCollection(
   // Independent reads; only the create below depends on both.
   const [slug, max] = await Promise.all([
     uniqueCollectionSlug(slugifyTitle(fields.title)),
-    prisma.libraryCollection.aggregate({ _max: { position: true } }),
+    db.libraryCollection.aggregate({ _max: { position: true } }),
   ]);
-  const created = await prisma.libraryCollection.create({
+  const created = await db.libraryCollection.create({
     data: {
       slug,
       title: fields.title,
@@ -198,7 +198,7 @@ export async function createCollection(
 /** A collection the viewer is allowed to manage, or an error. */
 async function requireManageable(viewer: Viewer, id: string) {
   if (!viewer) return { ok: false as const, status: 401, error: 'You must be signed in.' };
-  const row = await prisma.libraryCollection.findUnique({
+  const row = await db.libraryCollection.findUnique({
     where: { id },
     select: { id: true, ownerUserId: true },
   });
@@ -234,7 +234,7 @@ export async function updateCollection(
   }
   if (Object.keys(data).length === 0)
     return { ok: false, status: 400, error: 'Nothing to update.' };
-  const updated = await prisma.libraryCollection.update({
+  const updated = await db.libraryCollection.update({
     where: { id },
     data,
     select: { slug: true },
@@ -249,7 +249,7 @@ export async function deleteCollection(
 ): Promise<CollectionResult<true>> {
   const access = await requireManageable(viewer, id);
   if (!access.ok) return access;
-  await prisma.libraryCollection.delete({ where: { id } });
+  await db.libraryCollection.delete({ where: { id } });
   auditIfAdmin(viewer, 'library.collection.delete', id);
   return { ok: true, value: true };
 }
@@ -258,13 +258,13 @@ export async function deleteCollection(
 async function viewerOwnsBook(viewer: Viewer, bookSlug: string): Promise<boolean> {
   if (!viewer) return false;
   if (viewer.isAdmin) {
-    const doc = await prisma.libraryDocument.findUnique({
+    const doc = await db.libraryDocument.findUnique({
       where: { slug: bookSlug },
       select: { id: true },
     });
     return Boolean(doc);
   }
-  const doc = await prisma.libraryDocument.findUnique({
+  const doc = await db.libraryDocument.findUnique({
     where: { slug: bookSlug },
     select: { uploadedByUserId: true },
   });
@@ -281,7 +281,7 @@ export async function addItem(
   if (!(await viewerOwnsBook(viewer, bookSlug))) {
     return { ok: false, status: 403, error: 'You can only add your own books to a collection.' };
   }
-  const count = await prisma.libraryCollectionItem.count({ where: { collectionId: id } });
+  const count = await db.libraryCollectionItem.count({ where: { collectionId: id } });
   if (count >= COLLECTION_ITEM_CAP) {
     return {
       ok: false,
@@ -289,12 +289,12 @@ export async function addItem(
       error: `A collection can hold at most ${COLLECTION_ITEM_CAP} books.`,
     };
   }
-  const max = await prisma.libraryCollectionItem.aggregate({
+  const max = await db.libraryCollectionItem.aggregate({
     where: { collectionId: id },
     _max: { position: true },
   });
   // Idempotent: the (collectionId, bookSlug) unique constraint dedupes re-adds.
-  await prisma.libraryCollectionItem.upsert({
+  await db.libraryCollectionItem.upsert({
     where: { collectionId_bookSlug: { collectionId: id, bookSlug } },
     create: { collectionId: id, bookSlug, position: (max._max.position ?? 0) + 1 },
     update: {},
@@ -310,7 +310,7 @@ export async function removeItem(
 ): Promise<CollectionResult<true>> {
   const access = await requireManageable(viewer, id);
   if (!access.ok) return access;
-  await prisma.libraryCollectionItem
+  await db.libraryCollectionItem
     .delete({ where: { collectionId_bookSlug: { collectionId: id, bookSlug } } })
     .catch(() => {});
   auditIfAdmin(viewer, 'library.collection.remove-item', id, bookSlug);
@@ -325,9 +325,9 @@ export async function reorderItems(
 ): Promise<CollectionResult<true>> {
   const access = await requireManageable(viewer, id);
   if (!access.ok) return access;
-  await prisma.$transaction(
+  await db.$transaction(
     slugs.map((bookSlug, index) =>
-      prisma.libraryCollectionItem.updateMany({
+      db.libraryCollectionItem.updateMany({
         where: { collectionId: id, bookSlug },
         data: { position: index },
       }),
@@ -363,7 +363,7 @@ export async function generateCollectionCover(
   if (!isCollectionCoverConfigured()) {
     return { ok: false, status: 503, error: 'Cover generation is not configured.' };
   }
-  const row = await prisma.libraryCollection.findUnique({
+  const row = await db.libraryCollection.findUnique({
     where: { id },
     select: { title: true, description: true },
   });
@@ -395,7 +395,7 @@ export async function generateCollectionCover(
       ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
     const key = libraryCoverKey(id);
     await putObject(key, buffer, contentType);
-    await prisma.libraryCollection.update({ where: { id }, data: { coverKey: key } });
+    await db.libraryCollection.update({ where: { id }, data: { coverKey: key } });
     auditIfAdmin(viewer, 'library.collection.cover', id);
     return { ok: true, value: { coverUrl: libraryCoverUrl(id) } };
   } catch (err) {

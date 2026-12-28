@@ -16,7 +16,7 @@ import { pageSize } from '@/lib/pagination';
  * therefore has exactly one place it can be enforced.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
 import {
@@ -139,14 +139,14 @@ export async function listRequests(options: ListRequestsOptions = {}): Promise<R
   };
 
   const [rows, grouped] = await Promise.all([
-    prisma.featureRequest.findMany({
+    db.featureRequest.findMany({
       where,
       include: listInclude,
       orderBy: orderFor(sort),
       skip,
       take: limit + 1,
     }),
-    prisma.featureRequest.groupBy({
+    db.featureRequest.groupBy({
       by: ['status'],
       where: { mergedIntoId: null },
       _count: { _all: true },
@@ -177,7 +177,7 @@ export async function listRequests(options: ListRequestsOptions = {}): Promise<R
 /** Which of `requestIds` the viewer has voted on — one query, never an N+1. */
 async function votedIdsFor(viewerId: string | null, requestIds: string[]): Promise<Set<string>> {
   if (!viewerId || requestIds.length === 0) return new Set();
-  const rows = await prisma.featureRequestVote.findMany({
+  const rows = await db.featureRequestVote.findMany({
     where: { userId: viewerId, requestId: { in: requestIds } },
     select: { requestId: true },
   });
@@ -188,7 +188,7 @@ export async function getRequest(
   id: string,
   viewerId: string | null,
 ): Promise<FeatureRequestDTO | null> {
-  const row = await prisma.featureRequest.findUnique({ where: { id }, include: listInclude });
+  const row = await db.featureRequest.findUnique({ where: { id }, include: listInclude });
   if (!row) return null;
   const voted = await votedIdsFor(viewerId, [row.id]);
   return toDTO(row, voted.has(row.id));
@@ -211,7 +211,7 @@ export async function createRequest(
   const body = input.body.trim();
   if (!title || !body) throw new RequestBoardError('Title and description are required', 'INVALID');
 
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     const created = await tx.featureRequest.create({
       data: { authorId, title, body, voteCount: 1 },
     });
@@ -244,7 +244,7 @@ export async function toggleVote(
     throw new RequestBoardError('This request is closed to new votes', 'CONFLICT');
   }
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const existing = await tx.featureRequestVote.findUnique({
       where: { requestId_userId: { requestId: target.id, userId } },
       select: { userId: true },
@@ -283,7 +283,7 @@ const MAX_MERGE_HOPS = 10;
 async function resolveVoteTarget(
   requestId: string,
 ): Promise<{ id: string; status: RequestStatus; mergedIntoId: string | null }> {
-  const start = await prisma.featureRequest.findUnique({
+  const start = await db.featureRequest.findUnique({
     where: { id: requestId },
     select: { id: true, status: true, mergedIntoId: true },
   });
@@ -298,7 +298,7 @@ async function resolveVoteTarget(
   const seen = new Set<string>([current.id]);
   for (let hop = 0; hop < MAX_MERGE_HOPS && current.mergedIntoId; hop++) {
     if (seen.has(current.mergedIntoId)) break;
-    const next: MergeNode | null = await prisma.featureRequest.findUnique({
+    const next: MergeNode | null = await db.featureRequest.findUnique({
       where: { id: current.mergedIntoId },
       select: { id: true, status: true, mergedIntoId: true },
     });
@@ -327,7 +327,7 @@ export async function updateRequest(
   requestId: string,
   input: { status?: RequestStatus; officialNote?: string | null; mergedIntoId?: string | null },
 ): Promise<FeatureRequestDTO> {
-  const existing = await prisma.featureRequest.findUnique({
+  const existing = await db.featureRequest.findUnique({
     where: { id: requestId },
     select: { id: true, authorId: true, status: true, officialNote: true, title: true },
   });
@@ -348,7 +348,7 @@ export async function updateRequest(
     if (input.mergedIntoId === requestId) {
       throw new RequestBoardError('A request cannot be merged into itself', 'INVALID');
     }
-    const target = await prisma.featureRequest.findUnique({
+    const target = await db.featureRequest.findUnique({
       where: { id: input.mergedIntoId },
       select: { id: true, mergedIntoId: true },
     });
@@ -358,7 +358,7 @@ export async function updateRequest(
     }
   }
 
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     if (input.mergedIntoId) {
       await moveVotes(tx, requestId, input.mergedIntoId);
     }
@@ -395,7 +395,7 @@ export async function updateRequest(
  * whole batch, and a user who wanted the thing twice still gets one vote).
  */
 async function moveVotes(
-  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  tx: Parameters<Parameters<typeof db.$transaction>[0]>[0],
   fromId: string,
   toId: string,
 ): Promise<void> {

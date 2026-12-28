@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   deleteMilestone: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('./chances.server', () => ({ getChances: mocks.getChances }));
 vi.mock('./tracker.server', () => ({

@@ -3,10 +3,10 @@
  * the pure `scoring.ts` (`checkSongRun` re-scores the run from its per-note results; the client's
  * own score is never read); this file reads and writes rows. The best is kept by one atomic
  * `INSERT … ON CONFLICT DO UPDATE SET "bestScore" = GREATEST(…)`. A new row's id is a random UUID
- * (the column is text; Prisma's cuid default applies only to rows Prisma creates).
+ * (the column is text; the query layer's cuid default applies only to rows the query layer creates).
  */
 import { randomUUID } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { scoreToSong } from '@/lib/rmhmusic/score/melody';
 import { getSong, songTitles } from '@/lib/rmhmusic/songbook/songbook.server';
 import type { Song } from './score';
@@ -21,7 +21,7 @@ export async function loadPlayableSong(viewerId: string, id: string): Promise<So
 
 /** The learner's bests, for songs they can still see (a deleted or hidden song's bests stay out of sight). */
 export async function loadSongBests(userId: string): Promise<SongBest[]> {
-  const rows = await prisma.musicSongBest.findMany({
+  const rows = await db.musicSongBest.findMany({
     where: {
       userId,
     },
@@ -65,7 +65,7 @@ export async function saveSongRun(userId: string, songId: string, run: SongRunRe
   const mode = run.mode;
   // One statement, so two saves at once cannot both read the old best and the lower one win. The
   // table and column names are the migration's (20261115190000_music_song_best).
-  const rows = await prisma.$queryRaw<
+  const rows = await db.$queryRaw<
     {
       bestScore: number;
     }[]

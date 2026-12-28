@@ -37,10 +37,10 @@ const visible = (r: Row, where: Row): boolean => {
   return !banned;
 };
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       blogPost: { findFirst: vi.fn(async () => ({ id: 'bp1' })) },
       blogComment: {
         findMany: vi.fn(async ({ where }: { where: Row }) =>

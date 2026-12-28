@@ -11,7 +11,7 @@ import { createAdmitClient, AdmitResponseError } from './adapters/admit';
 import { importAdmitCurriculum } from './admit-curriculum';
 import type { PoliteHost } from './http';
 import { brief, closeStaleRuns, lastRealRunWithin } from './run-support';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 export const ADMIT_CURRICULUM_JOB = 'admit-curriculum';
 /** The cron is weekly; a non-manual run inside this window of a real run is skipped (a restart or a duplicate trigger). */
@@ -22,7 +22,7 @@ export const ADMIT_CURRICULUM_CRON = '25 2 * * 6';
 export const ADMIT_CURRICULUM_MAX_RUNTIME_MS = 5 * 60_000;
 
 export interface AdmitCurriculumDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   host: PoliteHost;
   shouldStop(): boolean;
   log: Logger;
@@ -47,8 +47,8 @@ export interface AdmitCurriculumSummary {
 }
 
 /** True until one run has finished OK or PARTIAL: the worker queues the first run at start. */
-export async function admitCurriculumOwed(prisma: MedPrisma): Promise<boolean> {
-  const rows = await prisma.medSourceRun.findMany({ where: { source: 'ADMIT', job: ADMIT_CURRICULUM_JOB } });
+export async function admitCurriculumOwed(db: MedDb): Promise<boolean> {
+  const rows = await db.medSourceRun.findMany({ where: { source: 'ADMIT', job: ADMIT_CURRICULUM_JOB } });
   return !rows.some((r) => r.status === 'OK' || r.status === 'PARTIAL');
 }
 
@@ -56,7 +56,7 @@ export async function runAdmitCurriculum(
   deps: AdmitCurriculumDeps,
   opts: { trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP' },
 ): Promise<AdmitCurriculumSummary> {
-  const { prisma, host, log } = deps;
+  const { db, host, log } = deps;
   const now = deps.now ?? (() => new Date());
   const maxRuntimeMs = deps.maxRuntimeMs ?? ADMIT_CURRICULUM_MAX_RUNTIME_MS;
   const t0 = now().getTime();
@@ -78,10 +78,10 @@ export async function runAdmitCurriculum(
     return summary;
   };
 
-  await closeStaleRuns(prisma, 'ADMIT', ADMIT_CURRICULUM_JOB, now, log);
+  await closeStaleRuns(db, 'ADMIT', ADMIT_CURRICULUM_JOB, now, log);
   let run: { id: string };
   try {
-    run = await prisma.medSourceRun.create({
+    run = await db.medSourceRun.create({
       data: { source: 'ADMIT', job: ADMIT_CURRICULUM_JOB, trigger: opts.trigger, status: 'RUNNING', startedAt: now() },
     });
   } catch (e) {
@@ -99,13 +99,7 @@ export async function runAdmitCurriculum(
     if (opts.trigger !== 'MANUAL') {
       recent = true; // a ledger read error fails closed: a background job spends unattended
       try {
-        recent = await lastRealRunWithin(
-          prisma,
-          'ADMIT',
-          ADMIT_CURRICULUM_JOB,
-          ADMIT_CURRICULUM_MIN_INTERVAL_MS,
-          now(),
-        );
+        recent = await lastRealRunWithin(db, 'ADMIT', ADMIT_CURRICULUM_JOB, ADMIT_CURRICULUM_MIN_INTERVAL_MS, now());
       } catch (e) {
         log.warn(`admit-curriculum: could not read the last run: ${brief(e)}`);
       }
@@ -117,7 +111,7 @@ export async function runAdmitCurriculum(
       const { schools, malformedRows } = await client.fetchCurriculum();
       summary.fetched = schools.length;
       summary.malformedRows = malformedRows;
-      const imported = await importAdmitCurriculum(prisma, schools, {
+      const imported = await importAdmitCurriculum(db, schools, {
         fetchedOn: now(),
         log,
         shouldStop: () => deps.shouldStop() || now().getTime() - t0 > maxRuntimeMs,
@@ -138,7 +132,7 @@ export async function runAdmitCurriculum(
   finish();
   const { runId: _id, status: _s, ...counters } = summary;
   try {
-    await prisma.medSourceRun.update({
+    await db.medSourceRun.update({
       where: { id: run.id },
       data: { status, finishedAt: now(), stats: counters, error },
     });

@@ -12,7 +12,7 @@
  *   item's state.
  * - `workshopTargets`: what the reporter sees of their own report in Your reports.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { notBannedWhere, type WorkshopReportType } from '@/lib/moderation/workshop-moderation';
 
@@ -20,28 +20,28 @@ import { notBannedWhere, type WorkshopReportType } from '@/lib/moderation/worksh
 export async function workshopReportAuthor(type: WorkshopReportType, id: string): Promise<string | null> {
   switch (type) {
     case 'tf2-hud': {
-      const row = await prisma.tf2Hud.findUnique({
+      const row = await db.tf2Hud.findUnique({
         where: { id },
         select: { ownerId: true, visibility: true, moderatedAt: true },
       });
       return row && row.visibility !== 'PRIVATE' && !row.moderatedAt ? row.ownerId : null;
     }
     case 'tf2-loadout': {
-      const row = await prisma.tf2Loadout.findUnique({
+      const row = await db.tf2Loadout.findUnique({
         where: { id },
         select: { ownerId: true, visibility: true, moderatedAt: true },
       });
       return row && row.visibility !== 'PRIVATE' && !row.moderatedAt ? row.ownerId : null;
     }
     case 'versecraft-seed': {
-      const row = await prisma.versecraftSeedListing.findUnique({
+      const row = await db.versecraftSeedListing.findUnique({
         where: { id },
         select: { authorId: true, moderatedAt: true },
       });
       return row && !row.moderatedAt ? row.authorId : null;
     }
     case 'deadlock-build': {
-      const row = await prisma.deadlockBuild.findUnique({
+      const row = await db.deadlockBuild.findUnique({
         where: { id },
         select: { ownerId: true, visibility: true, moderatedAt: true },
       });
@@ -58,28 +58,28 @@ export async function takeDownWorkshopItem(
 ): Promise<boolean> {
   switch (type) {
     case 'tf2-hud': {
-      const done = await prisma.tf2Hud.updateMany({
+      const done = await db.tf2Hud.updateMany({
         where: { id, moderatedAt: null },
         data: { moderatedAt: now, visibility: 'PRIVATE' },
       });
       return done.count === 1;
     }
     case 'tf2-loadout': {
-      const done = await prisma.tf2Loadout.updateMany({
+      const done = await db.tf2Loadout.updateMany({
         where: { id, moderatedAt: null },
         data: { moderatedAt: now, visibility: 'PRIVATE' },
       });
       return done.count === 1;
     }
     case 'versecraft-seed': {
-      const done = await prisma.versecraftSeedListing.updateMany({
+      const done = await db.versecraftSeedListing.updateMany({
         where: { id, moderatedAt: null },
         data: { moderatedAt: now },
       });
       return done.count === 1;
     }
     case 'deadlock-build': {
-      const done = await prisma.deadlockBuild.updateMany({
+      const done = await db.deadlockBuild.updateMany({
         where: { id, moderatedAt: null },
         data: { moderatedAt: now, visibility: 'PRIVATE' },
       });
@@ -114,25 +114,25 @@ export async function workshopPreviews(
   const buildIds = byType['deadlock-build'] ?? [];
   const [huds, loadouts, seeds, builds] = await Promise.all([
     hudIds.length
-      ? prisma.tf2Hud.findMany({
+      ? db.tf2Hud.findMany({
           where: { id: { in: [...hudIds] } },
           select: { id: true, title: true, description: true, visibility: true, owner: { select: userDisplaySelect } },
         })
       : [],
     loadoutIds.length
-      ? prisma.tf2Loadout.findMany({
+      ? db.tf2Loadout.findMany({
           where: { id: { in: [...loadoutIds] } },
           select: { id: true, title: true, description: true, visibility: true, owner: { select: userDisplaySelect } },
         })
       : [],
     seedIds.length
-      ? prisma.versecraftSeedListing.findMany({
+      ? db.versecraftSeedListing.findMany({
           where: { id: { in: [...seedIds] } },
           select: { id: true, title: true, author: { select: userDisplaySelect } },
         })
       : [],
     buildIds.length
-      ? prisma.deadlockBuild.findMany({
+      ? db.deadlockBuild.findMany({
           where: { id: { in: [...buildIds] } },
           select: { id: true, name: true, description: true, visibility: true, owner: { select: userDisplaySelect } },
         })
@@ -188,7 +188,7 @@ export async function workshopTargets(
   const hidden = [...hiddenAuthorIds];
   const [huds, loadouts, seeds, builds] = await Promise.all([
     hudIds.length
-      ? prisma.tf2Hud.findMany({
+      ? db.tf2Hud.findMany({
           where: {
             id: { in: [...hudIds] },
             moderatedAt: null,
@@ -200,7 +200,7 @@ export async function workshopTargets(
         })
       : [],
     loadoutIds.length
-      ? prisma.tf2Loadout.findMany({
+      ? db.tf2Loadout.findMany({
           where: {
             id: { in: [...loadoutIds] },
             moderatedAt: null,
@@ -212,13 +212,13 @@ export async function workshopTargets(
         })
       : [],
     seedIds.length
-      ? prisma.versecraftSeedListing.findMany({
+      ? db.versecraftSeedListing.findMany({
           where: { id: { in: [...seedIds] }, moderatedAt: null, authorId: { notIn: hidden }, author: notBanned },
           select: { id: true, title: true },
         })
       : [],
     buildIds.length
-      ? prisma.deadlockBuild.findMany({
+      ? db.deadlockBuild.findMany({
           where: {
             id: { in: [...buildIds] },
             moderatedAt: null,

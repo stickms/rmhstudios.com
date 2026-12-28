@@ -1,6 +1,6 @@
 /**
  * Blocks and bans in Rideshare (s13-15): a blocked pair is never newly matched, a block made mid-trip closes the chat
- * for both and leaves the trip, and a banned driver cannot accept. Prisma and the block read are faked.
+ * for both and leaves the trip, and a banned driver cannot accept. The database and the block read are faked.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +16,7 @@ import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
 const h = vi.hoisted(() => ({
   getSession: vi.fn(),
   blocked: vi.fn(async (_userId: string | null): Promise<string[]> => []),
-  prisma: {
+  db: {
     ride: {
       findUnique: vi.fn(),
       findMany: vi.fn(async (_args: unknown) => [] as unknown[]),
@@ -35,7 +35,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: h.getSession } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: h.db }));
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: h.blocked }));
 vi.mock('@/lib/rideshare/notify.server', () => ({
   notifyRider: vi.fn(),
@@ -80,9 +80,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.getSession.mockResolvedValue({ user: { id: 'driver', isAdmin: false } });
   h.blocked.mockImplementation(async () => []);
-  h.prisma.rideshareDriver.findUnique.mockResolvedValue({ status: 'APPROVED' });
-  h.prisma.user.findUnique.mockResolvedValue({ bannedUntil: null });
-  h.prisma.ride.updateMany.mockResolvedValue({ count: 1 });
+  h.db.rideshareDriver.findUnique.mockResolvedValue({ status: 'APPROVED' });
+  h.db.user.findUnique.mockResolvedValue({ bannedUntil: null });
+  h.db.ride.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe('the available list', () => {
@@ -95,7 +95,7 @@ describe('the available list', () => {
       'https://rmhstudios.com/api/rideshare/rides?scope=available',
     );
     expect(res.status).toBe(200);
-    const args = h.prisma.ride.findMany.mock.calls[0]![0] as { where: { riderId: { notIn: string[] } }; take: number };
+    const args = h.db.ride.findMany.mock.calls[0]![0] as { where: { riderId: { notIn: string[] } }; take: number };
     expect(args.where.riderId.notIn).toEqual(['blocked-rider', 'driver']);
     expect(args.take).toBe(50);
   });
@@ -114,7 +114,7 @@ describe('the available list', () => {
       'https://rmhstudios.com/api/rideshare/rides?scope=available',
     );
     expect(res.status).toBeGreaterThanOrEqual(500);
-    expect(h.prisma.ride.findMany).not.toHaveBeenCalled();
+    expect(h.db.ride.findMany).not.toHaveBeenCalled();
   });
 });
 
@@ -122,42 +122,42 @@ describe('accepting', () => {
   const ride = { id: 'r1', riderId: 'rider', driverId: null, status: 'REQUESTED', rideClass: 'RMH_X', tipCents: 0 };
 
   it('is refused for a blocked pair with RIDE_BLOCKED, whoever blocked whom', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue(ride);
+    h.db.ride.findUnique.mockResolvedValue(ride);
     h.blocked.mockResolvedValue(['rider']);
     const res = await call(await handler(ACTION, 'POST'), 'POST', { action: 'accept' });
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: 'RIDE_BLOCKED', error: 'You cannot ride with this member' });
-    expect(h.prisma.ride.updateMany).not.toHaveBeenCalled();
+    expect(h.db.ride.updateMany).not.toHaveBeenCalled();
   });
 
   it('is refused for a banned driver', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue(ride);
-    h.prisma.user.findUnique.mockResolvedValue({ bannedUntil: new Date(Date.now() + 86_400_000) });
+    h.db.ride.findUnique.mockResolvedValue(ride);
+    h.db.user.findUnique.mockResolvedValue({ bannedUntil: new Date(Date.now() + 86_400_000) });
     const res = await call(await handler(ACTION, 'POST'), 'POST', { action: 'accept' });
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: 'RIDE_DRIVER_NOT_APPROVED' });
-    expect(h.prisma.ride.updateMany).not.toHaveBeenCalled();
+    expect(h.db.ride.updateMany).not.toHaveBeenCalled();
   });
 
   it('lets a driver whose ban has ended accept', async () => {
-    h.prisma.ride.findUnique
+    h.db.ride.findUnique
       .mockResolvedValueOnce(ride)
       .mockResolvedValue({ id: 'r1', status: 'ACCEPTED', driverId: 'driver' });
-    h.prisma.user.findUnique.mockResolvedValue({ bannedUntil: new Date(Date.now() - 1000) });
+    h.db.user.findUnique.mockResolvedValue({ bannedUntil: new Date(Date.now() - 1000) });
     const res = await call(await handler(ACTION, 'POST'), 'POST', { action: 'accept' });
     expect(res.status).toBe(200);
-    expect(h.prisma.ride.updateMany).toHaveBeenCalledTimes(1);
+    expect(h.db.ride.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('is refused for a driver who is not approved', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue(ride);
-    h.prisma.rideshareDriver.findUnique.mockResolvedValue({ status: 'PENDING' });
+    h.db.ride.findUnique.mockResolvedValue(ride);
+    h.db.rideshareDriver.findUnique.mockResolvedValue({ status: 'PENDING' });
     const res = await call(await handler(ACTION, 'POST'), 'POST', { action: 'accept' });
     expect(await res.json()).toMatchObject({ code: 'RIDE_DRIVER_NOT_APPROVED' });
   });
 
   it("does not cancel a trip because of a block: cancelling is still only the member's own act", async () => {
-    h.prisma.ride.findUnique.mockResolvedValue({ ...ride, driverId: 'driver', status: 'IN_PROGRESS' });
+    h.db.ride.findUnique.mockResolvedValue({ ...ride, driverId: 'driver', status: 'IN_PROGRESS' });
     h.blocked.mockResolvedValue(['rider']);
     const res = await call(await handler(ACTION, 'POST'), 'POST', { action: 'complete' });
     // The trip carries on: the block is never read for start, complete or cancel.
@@ -170,7 +170,7 @@ describe('trip chat', () => {
   const ride = { id: 'r1', riderId: 'rider', driverId: 'driver', status: 'IN_PROGRESS' };
 
   it('sends while the trip is under way and nobody has blocked anyone', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue(ride);
+    h.db.ride.findUnique.mockResolvedValue(ride);
     const res = await call(await handler(MESSAGES, 'POST'), 'POST', { content: 'hi' });
     expect(res.status).toBe(200);
   });
@@ -178,23 +178,23 @@ describe('trip chat', () => {
   for (const sender of ['driver', 'rider']) {
     it(`a block closes chat for the ${sender} too, with the finished-trip code`, async () => {
       h.getSession.mockResolvedValue({ user: { id: sender, isAdmin: false } });
-      h.prisma.ride.findUnique.mockResolvedValue(ride);
+      h.db.ride.findUnique.mockResolvedValue(ride);
       h.blocked.mockResolvedValue([sender === 'driver' ? 'rider' : 'driver']);
       const res = await call(await handler(MESSAGES, 'POST'), 'POST', { content: 'hi' });
       expect(res.status).toBe(409);
       expect(await res.json()).toMatchObject({ code: 'RIDE_CHAT_CLOSED' });
-      expect(h.prisma.rideMessage.create).not.toHaveBeenCalled();
+      expect(h.db.rideMessage.create).not.toHaveBeenCalled();
     });
   }
 
   it('answers an ended trip with the same code, so a block cannot be told from an ended trip', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue({ ...ride, status: 'COMPLETED' });
+    h.db.ride.findUnique.mockResolvedValue({ ...ride, status: 'COMPLETED' });
     const res = await call(await handler(MESSAGES, 'POST'), 'POST', { content: 'hi' });
     expect(await res.json()).toMatchObject({ code: 'RIDE_CHAT_CLOSED' });
   });
 
   it('leaves the trip: the sync snapshot says chatClosed and still returns the trip', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue({
+    h.db.ride.findUnique.mockResolvedValue({
       ...ride,
       rider: { id: 'rider' },
       driver: { id: 'driver' },
@@ -213,7 +213,7 @@ describe('trip chat', () => {
   });
 
   it('sync says chat is open when nobody is blocked', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue({
+    h.db.ride.findUnique.mockResolvedValue({
       ...ride,
       rider: { id: 'rider' },
       driver: { id: 'driver' },
@@ -225,7 +225,7 @@ describe('trip chat', () => {
 
   it('a stranger cannot read or send', async () => {
     h.getSession.mockResolvedValue({ user: { id: 'stranger', isAdmin: false } });
-    h.prisma.ride.findUnique.mockResolvedValue(ride);
+    h.db.ride.findUnique.mockResolvedValue(ride);
     const res = await call(await handler(MESSAGES, 'POST'), 'POST', { content: 'hi' });
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: 'FORBIDDEN' });

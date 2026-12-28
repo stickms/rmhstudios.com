@@ -7,7 +7,7 @@
  */
 import { previewTextFor } from '@/lib/feed/content-warning';
 import { isLocked } from '@/lib/feed/map-feed-item.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
 import {
@@ -43,7 +43,7 @@ export async function getUserLists(
   ownerId: string,
   targetUserId?: string,
 ): Promise<(ListView & { containsTarget?: boolean })[]> {
-  const lists = await prisma.customFeed.findMany({
+  const lists = await db.customFeed.findMany({
     where: { ownerId, kind: 'list' },
     orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }],
     select: {
@@ -76,9 +76,9 @@ export async function createList(
   ownerId: string,
   data: { name: string; bio?: string; visibility?: 'PRIVATE' | 'UNLISTED' },
 ): Promise<ListView> {
-  const count = await prisma.customFeed.count({ where: { ownerId, kind: 'list' } });
+  const count = await db.customFeed.count({ where: { ownerId, kind: 'list' } });
   if (count >= MAX_LISTS) throw new ListError('LIST_LIMIT');
-  const list = await prisma.customFeed.create({
+  const list = await db.customFeed.create({
     data: {
       ownerId,
       kind: 'list',
@@ -112,13 +112,13 @@ export async function updateList(
   },
 ): Promise<void> {
   if (data.pinned === true) {
-    const pinnedCount = await prisma.customFeed.count({
+    const pinnedCount = await db.customFeed.count({
       where: { ownerId, kind: 'list', pinned: true, id: { not: listId } },
     });
     if (pinnedCount >= MAX_PINNED) throw new ListError('PIN_LIMIT');
   }
   const { bio, ...rest } = data;
-  const res = await prisma.customFeed.updateMany({
+  const res = await db.customFeed.updateMany({
     where: { id: listId, ownerId, kind: 'list' },
     data: { ...rest, ...(bio !== undefined ? { description: bio } : {}) },
   });
@@ -126,7 +126,7 @@ export async function updateList(
 }
 
 export async function deleteList(ownerId: string, listId: string): Promise<void> {
-  const res = await prisma.customFeed.deleteMany({ where: { id: listId, ownerId, kind: 'list' } });
+  const res = await db.customFeed.deleteMany({ where: { id: listId, ownerId, kind: 'list' } });
   if (res.count === 0) throw new ListError('NOT_FOUND');
 }
 
@@ -136,12 +136,12 @@ export async function deleteList(ownerId: string, listId: string): Promise<void>
  * for a refusal is the one `MEMBER_REFUSED`, so a refusal reveals nothing about which it was.
  */
 export async function addMember(ownerId: string, listId: string, userId: string): Promise<void> {
-  const list = await prisma.customFeed.findFirst({
+  const list = await db.customFeed.findFirst({
     where: { id: listId, ownerId, kind: 'list' },
     select: { id: true },
   });
   if (!list) throw new ListError('NOT_FOUND');
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lockKey(tx, listMembersLockKey(listId));
     const left = await tx.listLeave.findUnique({
       where: { feedId_userId: { feedId: listId, userId } },
@@ -178,14 +178,14 @@ export async function addMember(ownerId: string, listId: string, userId: string)
  * (blocks, bans, deleted accounts) is the caller's decision: this only stores the ids it is given.
  */
 export async function replaceListMembers(ownerId: string, listId: string, userIds: string[]): Promise<string[]> {
-  const list = await prisma.customFeed.findFirst({
+  const list = await db.customFeed.findFirst({
     where: { id: listId, ownerId, kind: 'list' },
     select: { id: true },
   });
   if (!list) throw new ListError('NOT_FOUND');
   const unique = [...new Set(userIds)];
   if (unique.length > MAX_MEMBERS) throw new ListError('MEMBER_LIMIT');
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, listMembersLockKey(listId));
     const left = unique.length
       ? await tx.listLeave.findMany({ where: { feedId: listId, userId: { in: unique } }, select: { userId: true } })
@@ -203,13 +203,13 @@ export async function replaceListMembers(ownerId: string, listId: string, userId
 /** Remove a member. The list owner may remove anyone; a member may remove themselves. */
 export async function removeMember(actorId: string, listId: string, userId: string): Promise<void> {
   if (typeof listId !== 'string' || typeof userId !== 'string') throw new ListError('NOT_FOUND');
-  const list = await prisma.customFeed.findUnique({
+  const list = await db.customFeed.findUnique({
     where: { id: listId },
     select: { id: true, kind: true, ownerId: true },
   });
   if (!list || list.kind !== 'list') throw new ListError('NOT_FOUND');
   if (list.ownerId !== actorId && userId !== actorId) throw new ListError('FORBIDDEN');
-  await prisma.customFeedMember.deleteMany({ where: { feedId: list.id, userId } });
+  await db.customFeedMember.deleteMany({ where: { feedId: list.id, userId } });
 }
 
 export interface ListDetail {
@@ -229,7 +229,7 @@ export async function getListDetail(
   viewerId: string | null,
 ): Promise<ListDetail | null> {
   if (typeof listId !== 'string') return null;
-  const list = await prisma.customFeed.findUnique({
+  const list = await db.customFeed.findUnique({
     where: { id: listId },
     select: {
       id: true,
@@ -247,7 +247,7 @@ export async function getListDetail(
   const isOwner = viewerId === list.ownerId;
   if (!isOwner && !readableByOthers(list)) return null;
 
-  const memberRows = await prisma.customFeedMember.findMany({
+  const memberRows = await db.customFeedMember.findMany({
     where: { feedId: list.id },
     orderBy: { addedAt: 'desc' },
     take: 200,
@@ -285,7 +285,7 @@ export async function listTimeline(
   listId: string,
   cursor?: string,
 ): Promise<{ items: ListTimelinePost[]; nextCursor: string | null }> {
-  const list = await prisma.customFeed.findUnique({
+  const list = await db.customFeed.findUnique({
     where: { id: listId },
     select: feedSourceSelect,
   });
@@ -295,7 +295,7 @@ export async function listTimeline(
     pageSize: TIMELINE_PAGE,
   });
   if (!page.length) return { items: [], nextCursor: null };
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: { id: { in: page.map((p) => p.id) } },
     select: {
       id: true,

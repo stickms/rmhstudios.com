@@ -4,7 +4,7 @@ import { clearResponseCache } from '@/lib/api/response-cache.server';
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), getRollingGuidance: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.session } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
 vi.mock('./rolling-guidance.server', () => ({ getRollingGuidance: mocks.getRollingGuidance }));
 

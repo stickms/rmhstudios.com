@@ -12,7 +12,7 @@
  * the product's id, which the copy kept).
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { transferCoins, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import type { StorefrontProductRow, StorefrontResult } from '@/lib/listings/views';
@@ -57,7 +57,7 @@ function toProductRow(l: ProductListing): StorefrontProductRow {
 
 /** How many products a creator has (live or taken down). */
 export function countProducts(creatorId: string): Promise<number> {
-  return prisma.listing.count({ where: { kind: 'PRODUCT', sellerId: creatorId } });
+  return db.listing.count({ where: { kind: 'PRODUCT', sellerId: creatorId } });
 }
 
 export async function createProduct(input: {
@@ -67,7 +67,7 @@ export async function createProduct(input: {
   price: number;
   deliverable: string | null;
 }): Promise<StorefrontProductRow> {
-  const row = await prisma.listing.create({
+  const row = await db.listing.create({
     data: {
       kind: 'PRODUCT',
       sellerId: input.creatorId,
@@ -83,7 +83,7 @@ export async function createProduct(input: {
 
 /** The product's creator, or null when no such product exists. */
 export async function productCreator(productId: string): Promise<string | null> {
-  const row = await prisma.listing.findUnique({
+  const row = await db.listing.findUnique({
     where: { id: productId, kind: 'PRODUCT' },
     select: { sellerId: true },
   });
@@ -100,7 +100,7 @@ export async function updateProduct(
     active?: boolean;
   },
 ): Promise<StorefrontProductRow> {
-  const row = await prisma.listing.update({
+  const row = await db.listing.update({
     where: { id: productId, kind: 'PRODUCT' },
     data: {
       ...(patch.title !== undefined ? { title: patch.title } : {}),
@@ -115,7 +115,7 @@ export async function updateProduct(
 
 /** Delete a product (its purchase records go with it, as they always did). */
 export async function deleteProduct(productId: string): Promise<void> {
-  await prisma.listing.delete({ where: { id: productId, kind: 'PRODUCT' } });
+  await db.listing.delete({ where: { id: productId, kind: 'PRODUCT' } });
 }
 
 // ─── Buy ────────────────────────────────────────────────────────────────────
@@ -134,7 +134,7 @@ export async function buyProduct(
   buyerId: string,
   expectedPrice?: number,
 ): Promise<{ deliverable: string | null; balance: number; creatorId: string }> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const row = await tx.listing.findUnique({
       where: { id: productId, kind: 'PRODUCT' },
       select: { id: true, sellerId: true, priceCoins: true, status: true, deliverable: true },
@@ -221,7 +221,7 @@ export async function buyProduct(
  * prefetched instead of fetched client-side on mount.
  */
 export async function listStorefront(userid: string, viewerId: string | null): Promise<StorefrontResult | null> {
-  const row = await prisma.user.findFirst({
+  const row = await db.user.findFirst({
     where: { OR: [{ id: userid }, { handle: userid }] },
     select: { ...userDisplaySelect, deletionScheduledAt: true },
   });
@@ -230,12 +230,10 @@ export async function listStorefront(userid: string, viewerId: string | null): P
 
   const isOwner = viewerId === creator.id;
   if (deletionScheduledAt && !isOwner) {
-    const viewer = viewerId
-      ? await prisma.user.findUnique({ where: { id: viewerId }, select: { isAdmin: true } })
-      : null;
+    const viewer = viewerId ? await db.user.findUnique({ where: { id: viewerId }, select: { isAdmin: true } }) : null;
     if (!viewer?.isAdmin) return null;
   }
-  const products = await prisma.listing.findMany({
+  const products = await db.listing.findMany({
     where: {
       kind: 'PRODUCT',
       sellerId: creator.id,
@@ -257,7 +255,7 @@ export async function listStorefront(userid: string, viewerId: string | null): P
   // Which products the viewer already owns.
   let ownedIds = new Set<string>();
   if (viewerId && !isOwner) {
-    const purchases = await prisma.listingPurchase.findMany({
+    const purchases = await db.listingPurchase.findMany({
       where: { buyerId: viewerId, listingId: { in: products.map((p) => p.id) } },
       select: { listingId: true },
     });
@@ -288,7 +286,7 @@ export async function listStorefront(userid: string, viewerId: string | null): P
 
 /** The newest products on sale across every storefront — the Store's Products tab. */
 export async function latestProducts(limit = 40) {
-  const rows = await prisma.listing.findMany({
+  const rows = await db.listing.findMany({
     where: { kind: 'PRODUCT', status: 'ACTIVE' },
     orderBy: { createdAt: 'desc' },
     take: Math.min(Math.max(limit, 1), 100),

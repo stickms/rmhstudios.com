@@ -99,7 +99,7 @@ describe('the stats never reach a public path', () => {
     const hits = sources.filter((f) => !allowed.has(f) && (STATS_MODELS.test(code(f)) || STATS_MODULE.test(code(f))));
     // The UI reads them only through the me/** contract, never a server module.
     expect(hits.filter((f) => !f.startsWith('features/medschools/ui/') && !f.startsWith('app/routes/med'))).toEqual([]);
-    for (const f of hits) expect(code(f), f).not.toMatch(/stats\.server['"]|prisma/);
+    for (const f of hits) expect(code(f), f).not.toMatch(/stats\.server['"]|db/);
   });
 
   it('no public reader or job imports them', () => {

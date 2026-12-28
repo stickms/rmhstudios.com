@@ -25,7 +25,7 @@
  * would make the shared gauge decorative — you would simply replay until the
  * gauge was full again.
  *
- * Pure and client-safe: no Prisma, no `Date.now`, no randomness. The state is a
+ * Pure and client-safe: no database, no `Date.now`, no randomness. The state is a
  * value the caller advances; nothing here reaches for the engine or the store,
  * so the reducer can be tested on its own.
  *

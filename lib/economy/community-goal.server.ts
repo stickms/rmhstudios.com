@@ -37,7 +37,7 @@
  * rolls back, debit and all.
  */
 import { notice, type NoticePreview } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { InsufficientFundsError } from '@/lib/economy/ledger.server';
 import {
@@ -99,7 +99,7 @@ export async function createCommunityGoal(
   if (!Number.isFinite(ms) || ms < MIN_DEADLINE_MS || ms > MAX_DEADLINE_MS) {
     throw new CommunityGoalError('BAD_DEADLINE');
   }
-  const row = await prisma.communityGoal.create({
+  const row = await db.communityGoal.create({
     data: {
       title: input.title,
       description: input.description,
@@ -121,12 +121,12 @@ export async function createCommunityGoal(
 
 /** Cancel an OPEN or FUNDED goal and return every pledge. */
 export async function cancelCommunityGoal(adminId: string, goalId: string): Promise<void> {
-  const claim = await prisma.communityGoal.updateMany({
+  const claim = await db.communityGoal.updateMany({
     where: { id: goalId, status: { in: ['OPEN', 'FUNDED'] } },
     data: { status: 'REFUNDING' },
   });
   if (claim.count === 0) {
-    const exists = await prisma.communityGoal.findUnique({
+    const exists = await db.communityGoal.findUnique({
       where: { id: goalId },
       select: { id: true },
     });
@@ -146,12 +146,12 @@ export async function fulfilCommunityGoal(
   goalId: string,
   now: Date = new Date(),
 ): Promise<void> {
-  const claim = await prisma.communityGoal.updateMany({
+  const claim = await db.communityGoal.updateMany({
     where: { id: goalId, status: 'FUNDED' },
     data: { status: 'FULFILLED', fulfilledAt: now },
   });
   if (claim.count === 0) {
-    const exists = await prisma.communityGoal.findUnique({
+    const exists = await db.communityGoal.findUnique({
       where: { id: goalId },
       select: { id: true },
     });
@@ -186,7 +186,7 @@ export async function pledgeToGoal(
 ): Promise<PledgeResult> {
   let result: PledgeResult;
   try {
-    result = await prisma.$transaction(async (tx) => {
+    result = await db.$transaction(async (tx) => {
       const goal = await tx.communityGoal.findUnique({
         where: { id: goalId },
         select: { id: true, status: true, deadline: true, targetCoins: true, raisedCoins: true },
@@ -282,11 +282,11 @@ export async function refundGoal(
   goalId: string,
   now: Date = new Date(),
 ): Promise<RefundGoalResult> {
-  const r = await refundEscrow(prisma, ledgerEscrow, {
+  const r = await refundEscrow(db, ledgerEscrow, {
     batchSize: REFUND_BATCH,
     stopWhenNoProgress: true,
     outstanding: (take) =>
-      prisma.communityGoalPledge.findMany({
+      db.communityGoalPledge.findMany({
         where: { goalId, refundedAt: null },
         select: { id: true, userId: true, coins: true },
         orderBy: { id: 'asc' },
@@ -307,11 +307,11 @@ export async function refundGoal(
       idempotencyKey: cgoalRefundRefId(p.id),
     }),
     remaining: () =>
-      prisma.communityGoalPledge.count({
+      db.communityGoalPledge.count({
         where: { goalId, refundedAt: null },
       }),
     markRefunded: async () => {
-      const marked = await prisma.communityGoal.updateMany({
+      const marked = await db.communityGoal.updateMany({
         where: { id: goalId, status: 'REFUNDING' },
         data: { status: 'REFUNDED', refundedAt: now },
       });
@@ -355,21 +355,21 @@ export async function sweepCommunityGoals(now: Date = new Date()): Promise<Sweep
     failed: 0,
   };
 
-  const due = await prisma.communityGoal.findMany({
+  const due = await db.communityGoal.findMany({
     where: { status: 'OPEN', deadline: { lte: now } },
     select: { id: true },
     orderBy: { deadline: 'asc' },
     take: 50,
   });
   for (const { id } of due) {
-    const claim = await prisma.communityGoal.updateMany({
+    const claim = await db.communityGoal.updateMany({
       where: { id, status: 'OPEN', deadline: { lte: now } },
       data: { status: 'REFUNDING' },
     });
     res.goalsClosed += claim.count;
   }
 
-  const refunding = await prisma.communityGoal.findMany({
+  const refunding = await db.communityGoal.findMany({
     where: { status: 'REFUNDING' },
     select: { id: true },
     orderBy: { deadline: 'asc' },
@@ -395,7 +395,7 @@ export async function sweepCommunityGoals(now: Date = new Date()): Promise<Sweep
 
 async function notifyPledgers(goalId: string, preview: NoticePreview): Promise<void> {
   try {
-    const rows = await prisma.communityGoalPledge.findMany({
+    const rows = await db.communityGoalPledge.findMany({
       where: { goalId },
       distinct: ['userId'],
       select: { userId: true },
@@ -438,12 +438,12 @@ export async function listCommunityGoals(viewerId: string | null): Promise<Commu
     LIST_KEY,
     LIST_TTL_MS,
     async () => {
-      const rows = await prisma.communityGoal.findMany({
+      const rows = await db.communityGoal.findMany({
         orderBy: { createdAt: 'desc' },
         take: 20,
       });
       const counts = rows.length
-        ? await prisma.$queryRaw<{ goalId: string; n: bigint }[]>`
+        ? await db.$queryRaw<{ goalId: string; n: bigint }[]>`
           SELECT "goalId", COUNT(DISTINCT "userId") AS n
           FROM community_goal_pledge
           WHERE "goalId" = ANY(${rows.map((r) => r.id)})
@@ -467,7 +467,7 @@ export async function listCommunityGoals(viewerId: string | null): Promise<Commu
 
   const mine = new Map<string, { pledged: number; refunded: number }>();
   if (viewerId && base.length > 0) {
-    const rows = await prisma.communityGoalPledge.findMany({
+    const rows = await db.communityGoalPledge.findMany({
       where: { userId: viewerId, goalId: { in: base.map((b) => b.id) } },
       select: { goalId: true, coins: true, refundedAt: true },
       take: 500,

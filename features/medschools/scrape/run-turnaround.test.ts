@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TURNAROUND_MAX_DAYS, TURNAROUND_MIN_MEMBERS } from '../engine/stats/constants';
 import { addDays } from '../engine/stats/days';
 import { buildTurnarounds, runTurnaround, worthRefreshing, type TurnaroundRow } from './run-turnaround';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 
 const log = { info: () => undefined, warn: () => undefined, error: () => undefined };
 const BASE = '2026-07-01';
@@ -79,13 +79,12 @@ describe('worthRefreshing', () => {
 
 describe('runTurnaround', () => {
   const setup = (rows: () => unknown[]) => {
-    const f = createFakePrisma();
-    const db = { $queryRaw: vi.fn(async () => rows()) } as never;
-    const run = () => runTurnaround({ prisma: f.prisma, db, asOf: '2026-11-22', log });
-    return { f, run, db };
+    const f = createFakeDb();
+    const sqlDb = { $queryRaw: vi.fn(async () => rows()) } as never;
+    const run = () => runTurnaround({ db: f.db, sqlDb, asOf: '2026-11-22', log });
+    return { f, run, sqlDb };
   };
-  const stored = (f: ReturnType<typeof createFakePrisma>) =>
-    f.tables.medSecondaryTurnaround as Record<string, unknown>[];
+  const stored = (f: ReturnType<typeof createFakeDb>) => f.tables.medSecondaryTurnaround as Record<string, unknown>[];
 
   it('stores counts and whole-day quantiles only: no member, date or application survives', async () => {
     const s = setup(() => members(23));
@@ -138,9 +137,9 @@ describe('runTurnaround', () => {
   });
 
   it('a failing query is a fixed message that carries nothing from the database', async () => {
-    const f = createFakePrisma();
-    const db = { $queryRaw: vi.fn(async () => Promise.reject(new Error('boom member-secret'))) } as never;
-    await expect(runTurnaround({ prisma: f.prisma, db, asOf: '2026-11-22', log })).rejects.toThrow(
+    const f = createFakeDb();
+    const sqlDb = { $queryRaw: vi.fn(async () => Promise.reject(new Error('boom member-secret'))) } as never;
+    await expect(runTurnaround({ db: f.db, sqlDb, asOf: '2026-11-22', log })).rejects.toThrow(
       /^turnaround query failed$/,
     );
   });

@@ -3,7 +3,7 @@
 # setup-buildx-cache.sh — one-time provisioning for the shared registry cache.
 #
 # The deploy (deploy.sh) can import/export the Docker BuildKit layer cache to a
-# registry so a fresh or disk-pressure-wiped host repopulates the deps/prisma/
+# registry so a fresh or disk-pressure-wiped host repopulates the deps/
 # vite stages from remote instead of rebuilding them cold. That requires a buildx
 # builder using the `docker-container` driver — the default `docker` driver
 # cannot export mode=max cache to a registry.

@@ -9,8 +9,8 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import { notBannedWhere, WORKSHOP_CONTENT_REMOVED } from '@/lib/moderation/workshop-moderation';
@@ -45,9 +45,9 @@ export class LoadoutError extends Error {
 const include = {
   owner: { select: userDisplaySelect },
   forkOf: { select: { id: true, slug: true, title: true, visibility: true } },
-} satisfies Prisma.Tf2LoadoutInclude;
+} satisfies Db.Include<'tf2Loadout'>;
 
-type Row = Prisma.Tf2LoadoutGetPayload<{ include: typeof include }>;
+type Row = Db.Payload<'tf2Loadout', { include: typeof include }>;
 
 /* ───────────────────────────── helpers ───────────────────────────── */
 
@@ -88,7 +88,7 @@ function canRead(
 
 async function likedSet(userId: string | null, ids: string[]): Promise<Set<string>> {
   if (!userId || ids.length === 0) return new Set();
-  const rows = await prisma.tf2LoadoutLike.findMany({
+  const rows = await db.tf2LoadoutLike.findMany({
     where: { userId, loadoutId: { in: ids } },
     select: { loadoutId: true },
   });
@@ -99,7 +99,7 @@ async function uniqueSlug(title: string): Promise<string> {
   const base = slugify(title).replace(/_/g, '-').slice(0, 40) || 'loadout';
   for (let i = 0; i < 5; i++) {
     const slug = `${base}-${randomBytes(3).toString('hex')}`;
-    if (!(await prisma.tf2Loadout.findUnique({ where: { slug }, select: { id: true } })))
+    if (!(await db.tf2Loadout.findUnique({ where: { slug }, select: { id: true } })))
       return slug;
   }
   return `${base}-${randomBytes(6).toString('hex')}`;
@@ -131,7 +131,7 @@ async function checked(tfClass: TfClass, slots: LoadoutSlots): Promise<void> {
 }
 
 async function assertQuota(userId: string): Promise<void> {
-  const n = await prisma.tf2Loadout.count({ where: { ownerId: userId } });
+  const n = await db.tf2Loadout.count({ where: { ownerId: userId } });
   if (n >= LOADOUT_LIMITS.maxPerUser) {
     throw new LoadoutError(
       `You can keep up to ${LOADOUT_LIMITS.maxPerUser} loadouts. Delete one to save another.`,
@@ -141,7 +141,7 @@ async function assertQuota(userId: string): Promise<void> {
 }
 
 async function findRow(idOrSlug: string): Promise<Row | null> {
-  return prisma.tf2Loadout.findFirst({
+  return db.tf2Loadout.findFirst({
     where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
     include,
   });
@@ -178,7 +178,7 @@ export async function listLoadouts(args: ListArgs): Promise<LoadoutListResponse>
   // The public list leaves out removed loadouts and those by banned authors and by members blocked either way; the
   // owner's own list keeps a removed loadout (marked).
   const hidden = args.mine ? [] : await getHiddenAuthorIds(args.userId);
-  const where: Prisma.Tf2LoadoutWhereInput = args.mine
+  const where: Db.Where<'tf2Loadout'> = args.mine
     ? { ownerId: args.userId! }
     : { visibility: 'PUBLIC', ownerId: { notIn: hidden }, owner: notBannedWhere(new Date()) };
   if (args.tfClass) where.tfClass = args.tfClass;
@@ -198,7 +198,7 @@ export async function listLoadouts(args: ListArgs): Promise<LoadoutListResponse>
       ...(itemIds.length ? [{ itemIds: { hasSome: itemIds } }] : []),
     ];
   }
-  const rows = await prisma.tf2Loadout.findMany({
+  const rows = await db.tf2Loadout.findMany({
     // The owner's own list keeps a removed loadout (marked); nobody else's does.
     where: { ...where, ...(args.mine ? {} : { moderatedAt: null }) },
     orderBy:
@@ -243,7 +243,7 @@ export async function createLoadout(a: CreateArgs): Promise<LoadoutDetail> {
   await checked(a.tfClass, a.slots);
   await assertQuota(a.userId);
   const slug = await uniqueSlug(a.title);
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     if (a.forkOfId) {
       await tx.tf2Loadout.update({
         where: { id: a.forkOfId },
@@ -257,7 +257,7 @@ export async function createLoadout(a: CreateArgs): Promise<LoadoutDetail> {
         title: a.title,
         description: a.description,
         tfClass: a.tfClass,
-        slots: a.slots as unknown as Prisma.InputJsonValue,
+        slots: a.slots as unknown as Db.InputJsonValue,
         itemIds: itemIdsOf(a.slots),
         visibility: a.visibility,
         forkOfId: a.forkOfId ?? null,
@@ -293,14 +293,14 @@ export async function updateLoadout(a: UpdateArgs): Promise<LoadoutDetail> {
   const slots = a.slots ?? (row.slots as unknown as LoadoutSlots);
   // Re-check whenever the class or the items change.
   if (a.slots !== undefined || a.tfClass !== undefined) await checked(tfClass, slots);
-  const updated = await prisma.tf2Loadout.update({
+  const updated = await db.tf2Loadout.update({
     where: { id: row.id },
     data: {
       ...(a.title !== undefined ? { title: a.title } : {}),
       ...(a.description !== undefined ? { description: a.description } : {}),
       ...(a.tfClass !== undefined ? { tfClass } : {}),
       ...(a.slots !== undefined
-        ? { slots: a.slots as unknown as Prisma.InputJsonValue, itemIds: itemIdsOf(a.slots) }
+        ? { slots: a.slots as unknown as Db.InputJsonValue, itemIds: itemIdsOf(a.slots) }
         : {}),
       ...(a.visibility !== undefined ? { visibility: a.visibility } : {}),
     },
@@ -312,7 +312,7 @@ export async function updateLoadout(a: UpdateArgs): Promise<LoadoutDetail> {
 
 export async function deleteLoadout(id: string, userId: string): Promise<void> {
   const row = await ownedRow(id, userId);
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     if (row.forkOfId) {
       await tx.tf2Loadout.updateMany({
         where: { id: row.forkOfId, forkCount: { gt: 0 } },
@@ -344,7 +344,7 @@ export async function toggleLike(
 ): Promise<{ liked: boolean; likeCount: number }> {
   const row = await readableRow(idOrSlug, userId);
   if (row.moderatedAt) throw new LoadoutError(WORKSHOP_CONTENT_REMOVED, 403);
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const key = { userId_loadoutId: { userId, loadoutId: row.id } };
     if (await tx.tf2LoadoutLike.findUnique({ where: key })) {
       await tx.tf2LoadoutLike.delete({ where: key });

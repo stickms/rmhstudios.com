@@ -42,8 +42,8 @@ vi.mock('@/lib/notifications.server', () => ({
 vi.mock('@/lib/communities/post-alerts.server', () => ({
   enqueuePostAlert: enqueue,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     communityModItem: {
       findUnique: async () => item.current,
     },

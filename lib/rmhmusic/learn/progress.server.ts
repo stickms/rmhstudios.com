@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { checkIn } from '@/lib/streak.server';
 import { awardXp } from '@/lib/xp/engine.server';
 import { isKnownLesson } from './content/path';
@@ -129,7 +129,7 @@ function toProfile(row: {
  * unique `userId`, read by the `/rmhmusic` layout route with its auth check. Never writes.
  */
 export async function getLearnerShape(userId: string): Promise<LearnerShape> {
-  const row = await prisma.musicLearnProfile.findUnique({
+  const row = await db.musicLearnProfile.findUnique({
     where: { userId },
     select: { instrument: true, voiceRange: true },
   });
@@ -138,7 +138,7 @@ export async function getLearnerShape(userId: string): Promise<LearnerShape> {
 
 /** The learner's profile, or the defaults when they have not saved one. Never writes. */
 export async function getProfile(userId: string): Promise<Profile> {
-  const row = await prisma.musicLearnProfile.findUnique({ where: { userId } });
+  const row = await db.musicLearnProfile.findUnique({ where: { userId } });
   return row ? toProfile(row) : { ...DEFAULT_PROFILE };
 }
 
@@ -159,7 +159,7 @@ export async function saveProfile(userId: string, input: ProfileInput): Promise<
     ...(input.retention !== undefined ? { retention: clampRetention(input.retention) } : {}),
     ...(input.newPerDay !== undefined ? { newPerDay: clampNewPerDay(input.newPerDay) } : {}),
   };
-  const row = await prisma.musicLearnProfile.upsert({
+  const row = await db.musicLearnProfile.upsert({
     where: { userId },
     create: { userId, ...data },
     update: data,
@@ -168,7 +168,7 @@ export async function saveProfile(userId: string, input: ProfileInput): Promise<
 }
 
 export async function listProgress(userId: string): Promise<LessonProgressRow[]> {
-  const rows = await prisma.musicLearnLessonProgress.findMany({
+  const rows = await db.musicLearnLessonProgress.findMany({
     where: { userId },
     orderBy: { lessonId: 'asc' },
     select: { lessonId: true, stars: true, bestScore: true, completedAt: true },
@@ -198,7 +198,7 @@ export async function completeLesson(
   if (!isKnownLesson(input.lessonId)) throw new UnknownLessonError(input.lessonId);
   const { lessonId } = input;
 
-  const { stars, xpAwarded } = await prisma.$transaction(async (tx) => {
+  const { stars, xpAwarded } = await db.$transaction(async (tx) => {
     await tx.musicLearnLessonProgress.createMany({
       data: [{ userId, lessonId }],
       skipDuplicates: true,

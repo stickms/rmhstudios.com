@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
   postCreate: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $queryRaw: vi.fn(async () => [{ id: 'sp1' }]),
     media: { findMany: vi.fn(async () => h.media), updateMany: h.mediaUpdate },
@@ -28,7 +28,7 @@ vi.mock('@/lib/prisma.server', () => {
     scheduledPost: { update: vi.fn(async () => ({})) },
   };
   return {
-    prisma: {
+    db: {
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       scheduledPost: { findUnique: vi.fn(async () => ({ publishedId: null })) },
       rMHark: { count: vi.fn(async () => 1) },

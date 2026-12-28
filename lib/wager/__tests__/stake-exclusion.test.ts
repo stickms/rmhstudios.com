@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- a small Prisma fake is untyped by nature. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- a small database fake is untyped by nature. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * must refuse before any coin moves.
  */
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn(async () => {}) }));
 vi.mock('@/lib/user-display', () => ({ userDisplaySelect: {}, resolveUser: (u: unknown) => u }));
 

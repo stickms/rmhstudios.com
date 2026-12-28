@@ -4,7 +4,7 @@
  * `lib/game/adapters.server.ts` is right that rewriting the existing bespoke
  * `*Player` tables into one shape would be a large, risky migration for no user
  * benefit. What it does not solve is the cost of the NEXT game: before this
- * module, "add a scored game" meant a Prisma model, a migration, a deploy, and a
+ * module, "add a scored game" meant a database model, a migration, a deploy, and a
  * hand-written adapter — four steps of ceremony before anyone could play. Every
  * one of those adapters then re-derived the same three decisions (keep the
  * personal best, count the plays, fall back to a display name), and each got a
@@ -23,8 +23,8 @@
  * "unknown game" meaning the same thing on this path as on the bespoke one.
  */
 
-import type { Prisma } from '@prisma/client';
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db, dbRead } from '@/lib/db.server';
 import { getGameScoreRules, type GameScoreRules } from '@/lib/game/registry';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -76,7 +76,7 @@ function requireRules(gameId: string): GameScoreRules {
  *
  * The clamp exists for the callers that are not that pipeline: a backfill
  * script, a worker replaying old runs, a bespoke route that grew its own path.
- * For those, the worst outcome should be a truncated number, not a Prisma
+ * For those, the worst outcome should be a truncated number, not a database
  * exception from an `int4` overflow or a negative "best" that no later run can
  * beat. Exported because it is the whole of the adapter's arithmetic and is
  * worth testing without a database.
@@ -104,7 +104,7 @@ function clamp(value: number, ceiling: number | undefined): number {
 }
 
 /** `desc` for a high-score game, `asc` for a time/stroke-count game. */
-function scoreOrder(rules: GameScoreRules): Prisma.SortOrder {
+function scoreOrder(rules: GameScoreRules): Db.SortOrder {
   return rules.direction === 'lower-is-better' ? 'asc' : 'desc';
 }
 
@@ -149,12 +149,12 @@ function toRows(rows: StatRow[], startRank: number): LeaderboardRow[] {
  *
  * Lives here rather than in the route because this module is the only place
  * that is allowed to know `GameStat` exists — the same rule that keeps every
- * bespoke Prisma model inside `adapters.server.ts`. The route passes a
+ * bespoke database model inside `adapters.server.ts`. The route passes a
  * where-fragment from `leaderboard-scope.server.ts` and gets rows back.
  */
 export async function genericLeaderboardRows(
   gameId: string,
-  opts: { where?: Prisma.GameStatWhereInput; skip?: number; take: number },
+  opts: { where?: Db.Where<'gameStat'>; skip?: number; take: number },
 ): Promise<LeaderboardRow[]> {
   const rules = requireRules(gameId);
   const skip = Math.max(0, Math.trunc(opts.skip ?? 0));
@@ -166,7 +166,7 @@ export async function genericLeaderboardRows(
   // Members who turned the leaderboard switch off, and banned ones, are left off. `AND` rather than a
   // spread, because a scope's own `userId: { in }` must not be overwritten (sprint 05 #01).
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prismaRead.gameStat.findMany({
+  const rows = await dbRead.gameStat.findMany({
     where: { gameId, ...(opts.where ?? {}), ...(hidden.size > 0 ? { AND: [userNotHiddenWhere(hidden)] } : {}) },
     // `updatedAt asc` breaks ties: whoever reached the score first outranks
     // whoever matched it later. Without a second key the order is whatever the
@@ -198,13 +198,13 @@ export function genericAdapter(gameId: string): GameAdapter {
       // `meta` is stamped with the record run, not the latest one: it exists to
       // describe the score on the board, and a later worse run would otherwise
       // relabel a record with the circumstances of a different game.
-      const meta = (ctx.meta ?? {}) as Prisma.InputJsonValue;
+      const meta = (ctx.meta ?? {}) as Db.InputJsonValue;
 
       // Ensure the row exists and accumulate what is safe to accumulate, then
       // raise each best with a CONDITIONAL update. Read-then-`Math.max` is the
       // trap `synapseStorm` documents: two overlapping submissions both read the
       // old best, the worse one lands last, and the player is silently demoted.
-      await prisma.gameStat.upsert({
+      await db.gameStat.upsert({
         where: { gameId_userId: { gameId, userId: ctx.userId } },
         create: {
           gameId,
@@ -224,7 +224,7 @@ export function genericAdapter(gameId: string): GameAdapter {
         select: { userId: true },
       });
 
-      await prisma.gameStat.updateMany({
+      await db.gameStat.updateMany({
         where: {
           gameId,
           userId: ctx.userId,
@@ -236,7 +236,7 @@ export function genericAdapter(gameId: string): GameAdapter {
       // Progress is its own personal best (deepest wave / furthest floor), which
       // is how every bespoke adapter treats it — the deepest run and the
       // highest-scoring run are not always the same run.
-      await prisma.gameStat.updateMany({
+      await db.gameStat.updateMany({
         where: { gameId, userId: ctx.userId, progress: { lt: progress } },
         data: { progress },
       });
@@ -249,7 +249,7 @@ export function genericAdapter(gameId: string): GameAdapter {
     lowerIsBetter,
 
     async personalBest(userId: string): Promise<number | null> {
-      const row = await prisma.gameStat.findUnique({
+      const row = await db.gameStat.findUnique({
         where: { gameId_userId: { gameId, userId } },
         select: { score: true },
       });
@@ -259,7 +259,7 @@ export function genericAdapter(gameId: string): GameAdapter {
     async rankOf(score: number): Promise<number> {
       // Listed players only, so a hidden member's own rank matches the board they are not on.
       const hidden = await leaderboardHiddenUserIds();
-      const better = await prisma.gameStat.count({
+      const better = await db.gameStat.count({
         where: { gameId, score: lowerIsBetter ? { lt: score } : { gt: score }, ...userNotHiddenWhere(hidden) },
       });
       return better + 1;

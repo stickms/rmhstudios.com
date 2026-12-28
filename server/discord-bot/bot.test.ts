@@ -4,8 +4,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../lib/prisma.server', () => ({
-  prisma: null,
+vi.mock('../../lib/db.server', () => ({
+  db: null,
 }));
 
 import { DiscordBot, commandsToRegister, intentsFor, loadBotConfig, mentionTarget } from './bot';

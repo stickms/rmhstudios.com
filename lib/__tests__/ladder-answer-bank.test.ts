@@ -2,7 +2,7 @@
  * RMHLadder — answer bank validation, ATS field ordering, packet assembly and
  * the deterministic story matcher.
  *
- * All pure and client-safe: nothing here touches Prisma or the model. The two
+ * All pure and client-safe: nothing here touches database or the model. The two
  * properties worth stating up front, because they are the ones a regression
  * would actually hurt someone with:
  *
@@ -12,12 +12,12 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-// `prep.server` pulls in the Prisma singleton, which throws at import time
+// `prep.server` pulls in the database singleton, which throws at import time
 // without a DATABASE_URL. Nothing tested from that module touches the database
 // — `reconcileStoryMatches` and `nextInterview` are the two pure pieces, kept
 // there because they exist to police what the model returns.
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import {

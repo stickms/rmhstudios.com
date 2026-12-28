@@ -115,7 +115,7 @@ flowchart LR
 
   end
 
-  PG[("PostgreSQL on host<br/>Prisma 7 · pgvector")]
+  PG[("PostgreSQL on host<br/>Drizzle · pgvector")]
 
   subgraph Ext["External services"]
     STRIPE["Stripe<br/>memberships"]
@@ -179,7 +179,7 @@ flowchart LR
     PR --> AUD["audit"]
     PR --> INT["integration<br/>built app + Postgres"]
     PR --> REV["senior-review<br/>(LLM)"]
-    PR -.->|path-filtered| OTHER["go · prisma · compose<br/>· epic workflows"]
+    PR -.->|path-filtered| OTHER["go · database · compose<br/>· epic workflows"]
   end
 
   PRCI -->|merge| MAIN["main"]
@@ -202,7 +202,7 @@ flowchart LR
   REL -->|"yes: HMAC webhook"| VPSD
 
   subgraph VPSD["VPS — deploy.sh (flock-serialized)"]
-    F["fetch + reset<br/>(self-restart if changed)"] --> P["pull images"] --> M["prisma migrate deploy"] --> S["start services<br/>(new web prepared beside them)"] --> SW["blue/green web flip"] --> SG["smoke gate"] --> H["health checks"] --> V["validated"] --> BK["rest of the 2-min bake"]
+    F["fetch + reset<br/>(self-restart if changed)"] --> P["pull images"] --> M["apply migrations"] --> S["start services<br/>(new web prepared beside them)"] --> SW["blue/green web flip"] --> SG["smoke gate"] --> H["health checks"] --> V["validated"] --> BK["rest of the 2-min bake"]
     BK -->|"3 failures / crash"| RB["↩️ auto-rollback<br/>to previous web"]
   end
 
@@ -259,7 +259,7 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      when it cannot, or when the env file, `docker-compose.yml` or `hotswap-web.sh` changed since it was created, or its
      database settings differ from the env file's)
    - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is triggered)
-   - one `prisma migrate deploy` container (a no-op when current; skipped outright when no migration changed since the
+   - one `scripts/db/migrate.mjs` container (a no-op when current; skipped outright when no migration changed since the
      last successful release, `deploy/migrate-policy.sh`); a container that did not start and a connection refused
      before any migration are retried, anything else fails the release at once
    - `docker compose up -d --scale web=0` — everything **except** web
@@ -324,7 +324,7 @@ the fleet was consolidated in the rewrite, and this table used to describe the ~
 | `senior-review.yml`                                             | LLM review gate on PRs (Claude Opus over the diff; fails on a FAIL verdict; short-circuits green for non-owner authors)                                                                                                                                                                                                                              |
 | `synthetic-perf.yml`                                            | Lighthouse runs against the deployed site, scored by `scripts/ci/synthetic-perf-report.mjs`                                                                                                                                                                                                                                                          |
 | `i18n-translate.yml`                                            | Manual (Actions → Run workflow): machine-translates missing and changed `en` keys into the 8 other shipped locales and commits them to the `i18n/catalogs` branch (no PR), then redeploys `main`. Image builds copy that branch in with `scripts/i18n-pull.sh` (`docs/translations.md`)                                                              |
-| `compose-validate.yml`, `prisma.yml`                            | Build/deploy guards — `docker compose config`, `prisma validate`, and migration drift                                                                                                                                                                                                                                       |
+| `compose-validate.yml`, `database.yml`                          | Build/deploy guards — `docker compose config`, `pnpm db:verify` (migrations and schema agree)                                                                                                                                                                                                                                       |
 
 Dependabot (`.github/dependabot.yml`) covers npm (root), gomod (`go-services/`), and github-actions weekly. Run at least
 `pnpm typecheck`, `pnpm lint`, and `pnpm test` locally before pushing — or just `pnpm check:consistency`, which runs the
@@ -361,9 +361,9 @@ changed-file subset of all three. Test suites and what gates them: [`testing.md`
 
 ## 7. Data & media
 
-- **PostgreSQL** via Prisma 7 (`@prisma/adapter-pg`) in Node and raw pgx in Go — one shared schema (`prisma/schema/`
-  (per-domain files), model count in `_generated/facts/prisma.json`). Go models mirror Prisma column
-  casing verbatim.
+- **PostgreSQL** via Drizzle (`lib/db`) in Node and raw pgx in Go — one shared schema (`lib/db/schema/`
+  (per-domain files), table count in `_generated/facts/database.json`). Go models mirror its column casing
+  verbatim.
 - **Media:** R2/S3 via `lib/storage/` (local-FS fallback for dev); MinIO provides the bucket locally; the Go `assets`
   service streams `/library /music /models /sprites` range-aware (main user path still goes through web/Apache under
   Compose).
@@ -419,7 +419,7 @@ changed-file subset of all three. Test suites and what gates them: [`testing.md`
 
 ## Feature flags
 
-`feature_flag` (Prisma `FeatureFlag`) holds runtime flags so deploy and release are separate: code ships dark, an admin
+`feature_flag` (model `FeatureFlag`) holds runtime flags so deploy and release are separate: code ships dark, an admin
 turns it on (optionally for a percentage of users), and turning it off is a row update, not a rollback or a migration
 question. Server code asks `isFeatureEnabled(key, userId)` (`lib/flags/flags.server.ts`, 15 s per-process cache, fails
 closed); clients read `GET /api/flags`. Admins manage flags with `GET/PUT/DELETE /api/admin/flags`. Percentage rollouts

@@ -64,6 +64,23 @@ export function headlineFigures(classes: readonly { stats: readonly HeadlineStat
 export const figureText = (f: HeadlineFigure): string => `${f.label} ${f.value}`;
 
 /**
+ * Schools whose name another school has too, and what tells them apart: the degree, or the campus. Their pages would
+ * otherwise share one title and one description (held to `data/medschools/schools.json` by the test).
+ */
+const SHARED_NAMES: Record<string, 'degree' | 'city'> = {
+  'Michigan State University': 'degree',
+  'Nova Southeastern University': 'degree',
+  'University of South Carolina': 'city',
+  'Western University of Health Sciences': 'city',
+};
+
+/** The school's name as its page's head says it: "Michigan State University (DO)" where the name alone is not enough. */
+export function schoolHeadName(school: { name: string; degree: string; city: string }): string {
+  const by = SHARED_NAMES[school.name];
+  return by ? `${school.name} (${school[by]})` : school.name;
+}
+
+/**
  * The school page's `<title>`: the school and the app. The app's name stands in for the site's (as the devlog's
  * "| RMH Studios Devlog" does); `og:site_name` still says RMH Studios.
  */
@@ -79,7 +96,9 @@ export function schoolDescription(name: string | null | undefined, figures: read
   const school = name ?? 'this school';
   const plain = figures.filter((f) => f.scope === null);
   if (plain.length === 0) {
-    return `Reported interview invites and decisions at ${school} by day, with secondaries and interview questions. Reported events, not applicants.`;
+    // A long name takes the room of the second clause: past 200 characters a preview cuts the honesty line off.
+    const rest = school.length > 60 ? '' : ', with secondaries and interview questions';
+    return `Reported interview invites and decisions at ${school} by day${rest}. Reported events, not applicants.`;
   }
   const list = plain.map((f) => lowerFirst(figureText(f))).join(', ');
   return `Reported interview invites and decisions at ${school} by day. Entering class: ${list}. Reported events, not applicants.`;

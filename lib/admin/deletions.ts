@@ -3,7 +3,7 @@
  * scheduled deletion counts as overdue. No database, no zod, so the page and the tests share it.
  *
  * Nothing here carries an e-mail address, an error message or a stack: a row has the member's id and handle, dates,
- * counts of what the deletion hold paused, and the last attempt's error NAME (a class or Prisma code).
+ * counts of what the deletion hold paused, and the last attempt's error NAME (a class or the database code).
  */
 
 /** A scheduled deletion is overdue once it fell due more than this long ago and is still not finished. */
@@ -82,7 +82,7 @@ export interface RetryErasureResult {
   errorName: string | null;
 }
 
-/** The error's class or Prisma code, never its message (a message can carry the data that made it fail). */
+/** The error's class or the database code, never its message (a message can carry the data that made it fail). */
 export function erasureErrorName(err: unknown): string {
   const code = typeof err === 'object' && err !== null ? (err as { code?: unknown }).code : undefined;
   if (typeof code === 'string' && /^P\d{4}$/.test(code)) return code;

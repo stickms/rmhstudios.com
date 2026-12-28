@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { userDisplaySelect } from '@/lib/user-display';
 
 /**
@@ -73,7 +73,7 @@ export function buildCardSelect(viewerId: string | null) {
           },
         }
       : {}),
-  } satisfies Prisma.UserBuildSelect;
+  } satisfies Db.Select<'userBuild'>;
 }
 
 /** The fields of a card row `cardGatedLinks` reads. */

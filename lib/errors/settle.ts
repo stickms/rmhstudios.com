@@ -11,7 +11,7 @@
  *    in the browser through `reportClientError` (rate-limited, de-duplicated), on the server as one
  *    `[settle:<source>]` log line.
  *
- * Client-safe: no Prisma, no `node:*`. The reporter is loaded lazily so a server render never pulls the browser
+ * Client-safe: no database, no `node:*`. The reporter is loaded lazily so a server render never pulls the browser
  * beacon module in.
  *
  * `lib/__tests__/swallowed-catch-ratchet.test.ts` stops new `.catch(() => null)` sites from appearing.

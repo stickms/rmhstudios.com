@@ -4,7 +4,7 @@ import type { SaveTx } from '@/lib/game-saves/snapshots.server';
 
 // A member's saves and their history. The rules under test: a snapshot is taken only past six hours, ten are kept,
 // another member's snapshot is a 404, a backup for the wrong game or over the size limit is refused, and a delete
-// leaves a snapshot behind. Prisma is replaced by a small in-memory fake that honours the where/orderBy/skip the
+// leaves a snapshot behind. The database is replaced by a small in-memory fake that honours the where/orderBy/skip the
 // module uses.
 
 interface SaveRow {
@@ -138,8 +138,8 @@ const fake = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: fake,
+vi.mock('@/lib/db.server', () => ({
+  db: fake,
 }));
 
 const { snapshotIfDue, snapshotBeforeWrite, restore, deleteSave, getSnapshot } =
@@ -191,7 +191,7 @@ beforeEach(() => {
   db.clock = 0;
 });
 
-// The fake implements only the calls these functions make, not Prisma's whole delegate types.
+// The fake implements only the calls these functions make, not the query layer's whole delegate types.
 const fakeTx = fake as unknown as SaveTx;
 
 describe('automatic snapshots', () => {

@@ -1,7 +1,7 @@
 /**
  * In-process RMHTube hub for integration tests: the real RoomManager,
  * SyncEngine, MediaQueue, ChatHandler and ReconnectionHandler on a real
- * socket.io server, with socket.io-client users. Only Prisma is stubbed (the
+ * socket.io server, with socket.io-client users. Only the database is stubbed (the
  * hub's writes are fire-and-forget, so a stub that resolves is behaviourally
  * identical for sync) and auth is a test middleware that trusts
  * `handshake.auth.userId`.
@@ -184,8 +184,8 @@ export async function roomWith(host: TestUser, ...others: TestUser[]): Promise<s
   return roomId;
 }
 
-/** Stub Prisma: every write resolves, every read finds nothing. */
-export function prismaStub(): unknown {
+/** Stub the database: every write resolves, every read finds nothing. */
+export function dbStub(): unknown {
   const model = new Proxy(
     {},
     {

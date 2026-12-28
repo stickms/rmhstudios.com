@@ -5,7 +5,7 @@
  * Reads are flat (prompts, then their observations): the in-memory test fake cannot evaluate nested relation filters.
  * Nothing here reads a session, a list or the tracker; the body is the same for every viewer and is cached publicly.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type {
   MedAdmissionsPolicyDto,
   MedPromptSourceId,
@@ -35,14 +35,14 @@ export async function getSchoolViews(
 ): Promise<Map<string, { view: ProgramView[]; prompts: StoredPrompt[] }>> {
   const out = new Map<string, { view: ProgramView[]; prompts: StoredPrompt[] }>();
   if (schoolIds.length === 0) return out;
-  const prompts = await prisma.medSecondaryPrompt.findMany({
+  const prompts = await db.medSecondaryPrompt.findMany({
     where: { schoolId: { in: [...schoolIds] } },
     select: { id: true, schoolId: true, program: true, text: true, themes: true },
   });
   const observations =
     prompts.length === 0
       ? []
-      : await prisma.medSecondaryObservation.findMany({
+      : await db.medSecondaryObservation.findMany({
           where: { promptId: { in: prompts.map((p) => p.id) } },
           select: {
             promptId: true,
@@ -57,7 +57,7 @@ export async function getSchoolViews(
         });
   // Which sources' pages were read this cycle, per school: only those can say a prompt is gone.
   const cycleStart = new Date(Date.UTC(currentCycle - 1, 5, 1));
-  const checks = await prisma.medSecondaryCheck.findMany({
+  const checks = await db.medSecondaryCheck.findMany({
     where: { schoolId: { in: [...schoolIds] }, status: 'OK', checkedAt: { gte: cycleStart } },
     select: { schoolId: true, source: true },
   });
@@ -88,7 +88,10 @@ export async function getSchoolViews(
   }
   for (const id of schoolIds) {
     const stored = bySchool.get(id) ?? [];
-    out.set(id, { view: buildSchoolView(stored, currentCycle, { readSources: readBy.get(id) ?? new Set() }), prompts: stored });
+    out.set(id, {
+      view: buildSchoolView(stored, currentCycle, { readSources: readBy.get(id) ?? new Set() }),
+      prompts: stored,
+    });
   }
   return out;
 }
@@ -127,7 +130,7 @@ export async function getSchoolSecondaries(
   now: Date = new Date(),
 ): Promise<MedSchoolSecondariesRes | null> {
   if (!SCHOOL_SLUG_RE.test(slug)) return null;
-  const school = await prisma.medSchool.findFirst({ where: { slug, active: true }, select: { id: true } });
+  const school = await db.medSchool.findFirst({ where: { slug, active: true }, select: { id: true } });
   if (!school) return null;
   // The prompts are stored under the secondary cycle (it rolls over on June 1); the site cycle follows interviews and
   // would show last cycle's prompts all summer, with this cycle's new ones in no tab.
@@ -136,19 +139,19 @@ export async function getSchoolSecondaries(
 
   const [views, checks, aliases, policies, turnarounds] = await Promise.all([
     getSchoolViews([school.id], cycleYear),
-    prisma.medSecondaryCheck.findMany({
+    db.medSecondaryCheck.findMany({
       where: { schoolId: school.id },
       select: { source: true, checkedAt: true, status: true },
     }),
-    prisma.medSchoolAlias.findMany({
+    db.medSchoolAlias.findMany({
       where: { schoolId: school.id, source: { in: ['ADMIT', 'SDN'] } },
       select: { source: true, sourceKey: true },
     }),
-    prisma.medSchoolAdmissionsPolicy.findMany({
+    db.medSchoolAdmissionsPolicy.findMany({
       where: { schoolId: school.id },
       select: { program: true, rolling: true, evidence: true, url: true, checkedOn: true },
     }),
-    prisma.medSecondaryTurnaround.findMany({
+    db.medSecondaryTurnaround.findMany({
       where: { schoolId: school.id },
       select: { program: true, members: true, p25Days: true, medianDays: true, p75Days: true, asOf: true },
     }),

@@ -24,10 +24,10 @@ vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null
 vi.mock('@/lib/moderation/restrictions.server', () => ({ restrictionResponse: vi.fn(async () => null) }));
 vi.mock('@/lib/moderation.server', () => ({ getHiddenAuthorIds: vi.fn(async () => []) }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn(async () => {}) }));
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   return {
-    prisma: shapeChecked({
+    db: shapeChecked({
       userProfile: { findUnique: vi.fn(async () => h.profile) },
       userBlock: { findFirst: vi.fn(async () => h.block) },
       follow: { findUnique: vi.fn(async () => h.follow) },

@@ -13,8 +13,8 @@ const w = vi.hoisted(() => ({
   blockLookupFails: false,
 }));
 
-vi.mock('../../prisma.server', () => ({
-  prisma: {
+vi.mock('../../db.server', () => ({
+  db: {
     rMHark: {
       findMany: async (a: { select: Record<string, unknown> }) =>
         a.select.hashtags

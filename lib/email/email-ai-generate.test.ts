@@ -47,8 +47,8 @@ vi.mock('@/lib/email/ai.server', () => ({
   draftEmailSubject: h.draftEmailSubject,
   draftEmailBody: h.draftEmailBody,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {},
+vi.mock('@/lib/db.server', () => ({
+  db: {},
 }));
 
 import { route as Route } from '@/lib/feed/api/rmharks.ai-generate.server';

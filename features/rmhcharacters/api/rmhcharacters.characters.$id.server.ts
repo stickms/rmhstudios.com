@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { normalizeCharacter } from '@features/rmhcharacters/engine/factory';
 import { characterIdParams, MAX_CHARACTERS, saveCharacterBody } from '@features/rmhcharacters/engine/characters-schema';
 import { deleteCharacterApi, saveCharacterApi } from '@features/rmhcharacters/engine/characters.contract';
@@ -35,18 +35,18 @@ export const route = apiRoute('/api/rmhcharacters/characters/$id', {
       if (JSON.stringify(data).length > MAX_SHEET_BYTES)
         return Response.json({ error: 'That character sheet is too large.' }, { status: 413 });
 
-      const existing = await prisma.rmhCharacter.findUnique({ where: { id }, select: { userId: true } });
+      const existing = await db.rmhCharacter.findUnique({ where: { id }, select: { userId: true } });
       if (existing && existing.userId !== userId)
         return Response.json({ error: 'That character id is taken.' }, { status: 409 });
       if (!existing) {
-        const count = await prisma.rmhCharacter.count({ where: { userId } });
+        const count = await db.rmhCharacter.count({ where: { userId } });
         if (count >= MAX_CHARACTERS)
           return Response.json({ error: `You can save up to ${MAX_CHARACTERS} characters.` }, { status: 422 });
       }
       const fields = { system: c.system, name: c.name.slice(0, 120), data: data as object };
       const row = existing
-        ? await prisma.rmhCharacter.update({ where: { id }, data: fields, select: { updatedAt: true } })
-        : await prisma.rmhCharacter.create({ data: { id, userId, ...fields }, select: { updatedAt: true } });
+        ? await db.rmhCharacter.update({ where: { id }, data: fields, select: { updatedAt: true } })
+        : await db.rmhCharacter.create({ data: { id, userId, ...fields }, select: { updatedAt: true } });
       return { updatedAt: row.updatedAt.getTime() };
     },
   ),
@@ -54,7 +54,7 @@ export const route = apiRoute('/api/rmhcharacters/characters/$id', {
     const p = characterIdParams.safeParse(params);
     if (!p.success) return Response.json({ error: 'Not found.' }, { status: 404 });
     // deleteMany scoped to the owner: another account's id simply matches nothing.
-    await prisma.rmhCharacter.deleteMany({ where: { id: p.data.id, userId } });
+    await db.rmhCharacter.deleteMany({ where: { id: p.data.id, userId } });
     return { ok: true as const };
   }),
 });

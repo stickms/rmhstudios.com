@@ -10,10 +10,10 @@ const h = vi.hoisted(() => ({
   fail: false,
 }));
 
-vi.mock('../prisma-client', async () => {
+vi.mock('../db-client', async () => {
   const { shapeChecked } = await import('../../../lib/db/query-shape');
   return {
-    getPrismaClient: () =>
+    getDb: () =>
       shapeChecked({
         featureRestriction: {
           findMany: async (args: { where: { userId: string } }) => {

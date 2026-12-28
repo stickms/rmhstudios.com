@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { patchScheduledSchema } from '@/lib/scheduled/scheduled-schema';
 import { discardScheduledApi, updateScheduledApi } from '@/lib/scheduled/scheduled.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { updateScheduledPost } from '@/lib/scheduled/create.server';
 
 export const route = apiRoute('/api/scheduled/$id', {
@@ -29,12 +29,12 @@ export const route = apiRoute('/api/scheduled/$id', {
     discardScheduledApi,
     { rateLimit: { policy: 'write', scope: 'user', prefix: 'mutation:scheduled/:id' } },
     async ({ params, session }) => {
-      const existing = await prisma.scheduledPost.findUnique({ where: { id: params.id } });
+      const existing = await db.scheduledPost.findUnique({ where: { id: params.id } });
       if (!existing || existing.userId !== session.user.id) {
         return Response.json({ error: 'Not found' }, { status: 404 });
       }
 
-      await prisma.scheduledPost.delete({ where: { id: params.id } });
+      await db.scheduledPost.delete({ where: { id: params.id } });
       return { success: true as const };
     },
   ),

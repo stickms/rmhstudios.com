@@ -3,7 +3,7 @@
  * the shapes they return are built by `games-serializers.server.ts`.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ACHIEVEMENTS, getAchievement } from '@/lib/achievements/catalog';
 import { achievementsForTitle } from '@/lib/games/achievement-groups';
 import { canViewPlaytime, isPlaytimePrivacy } from '@/lib/playtime/privacy';
@@ -21,7 +21,7 @@ import {
 /** A member's played titles with their last-7 and last-30-day minutes. */
 export async function loadPlaytime(userId: string, now: Date = new Date()): Promise<ApiPlaytime[]> {
   const [rows, days] = await Promise.all([
-    prisma.gamePlaytime.findMany({
+    db.gamePlaytime.findMany({
       where: {
         userId,
       },
@@ -31,7 +31,7 @@ export async function loadPlaytime(userId: string, now: Date = new Date()): Prom
         lastPlayedAt: true,
       },
     }),
-    prisma.gamePlaytimeDay.findMany({
+    db.gamePlaytimeDay.findMany({
       where: {
         userId,
         day: {
@@ -55,7 +55,7 @@ export async function loadPlaytimeDays(
   from: Date,
   to: Date,
 ): Promise<ApiPlaytimeDay[]> {
-  const rows = await prisma.gamePlaytimeDay.findMany({
+  const rows = await db.gamePlaytimeDay.findMany({
     where: {
       userId,
       gameId,
@@ -78,7 +78,7 @@ export async function loadPlaytimeDays(
  * decision is the site's own `canViewPlaytime`.
  */
 export async function resolveVisiblePlaytimeOwner(handle: string, viewerId: string): Promise<string | null> {
-  const owner = await prisma.user.findUnique({
+  const owner = await db.user.findUnique({
     where: {
       handle: handle.replace(/^@/, '').toLowerCase(),
     },
@@ -96,7 +96,7 @@ export async function resolveVisiblePlaytimeOwner(handle: string, viewerId: stri
     // unknown handle).
     if (owner.bannedUntil && owner.bannedUntil.getTime() > Date.now()) return null;
     if (owner.deletionScheduledAt) return null;
-    const blocked = await prisma.userBlock.findFirst({
+    const blocked = await db.userBlock.findFirst({
       where: {
         OR: [
           {
@@ -118,7 +118,7 @@ export async function resolveVisiblePlaytimeOwner(handle: string, viewerId: stri
   const setting = isPlaytimePrivacy(owner.playtimePrivacy) ? owner.playtimePrivacy : 'private';
   const follows =
     owner.id !== viewerId && setting === 'followers'
-      ? !!(await prisma.follow.findFirst({
+      ? !!(await db.follow.findFirst({
           where: {
             followerId: viewerId,
             followingId: owner.id,
@@ -168,7 +168,7 @@ export async function loadUnlockedAchievements(
       nextCursor: null,
     };
   const c = opts.cursor;
-  const rows = await prisma.userAchievement.findMany({
+  const rows = await db.userAchievement.findMany({
     where: {
       userId,
       achievementId: {
@@ -228,7 +228,7 @@ export async function loadUnlockedAchievements(
       : [],
   );
   const rarity = page.length
-    ? await prisma.achievementRarity.findMany({
+    ? await db.achievementRarity.findMany({
         where: {
           achievementId: {
             in: page.map((r) => r.achievementId),

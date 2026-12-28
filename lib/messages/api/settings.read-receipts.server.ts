@@ -3,7 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { getReadReceiptsApi, setReadReceiptsApi } from '@/lib/messages/read-receipts.contract';
 import { getAccountReceiptPrefs } from '@/lib/chat-plus/receipts.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 const body = z
   .object({
@@ -49,7 +49,7 @@ export const route = apiRoute('/api/settings/read-receipts', {
             }
           : {}),
       };
-      const row = await prisma.userProfile.upsert({
+      const row = await db.userProfile.upsert({
         where: {
           userId,
         },

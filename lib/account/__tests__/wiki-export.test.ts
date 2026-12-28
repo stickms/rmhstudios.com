@@ -25,8 +25,8 @@ const emptyModel = vi.hoisted(() => ({
   findUnique: async () => null,
   findFirst: async () => null,
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: new Proxy({ communityPageRevision: { findMany } } as Record<string, unknown>, {
+vi.mock('@/lib/db.server', () => ({
+  db: new Proxy({ communityPageRevision: { findMany } } as Record<string, unknown>, {
     get: (target, key: string) => target[key] ?? emptyModel,
   }),
 }));

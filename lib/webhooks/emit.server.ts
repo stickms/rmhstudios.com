@@ -14,7 +14,7 @@
  * `signatureHeader`.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { mapWithConcurrency } from '@/lib/async-pool';
 import { matchesEvent } from '@/lib/webhooks/events';
 import { activeSigningSecrets, signatureHeader } from '@/lib/webhooks/signature';
@@ -58,7 +58,7 @@ async function attemptDelivery(deliveryId: string, event: string, payload: unkno
   // Claim attempt N with a compare-and-swap on (PENDING, N-1 attempts). The
   // first attempt from emit and a drain pass (or two overlapping drains) race
   // for the same row; exactly one wins and sends, the rest see count 0.
-  const claimed = await prisma.webhookDelivery
+  const claimed = await db.webhookDelivery
     .updateMany({
       where: { id: deliveryId, status: 'PENDING', attempts: attemptNo - 1 },
       data: { attempts: attemptNo, nextAttemptAt: new Date(Date.now() + ATTEMPT_LEASE_MS) },
@@ -112,19 +112,19 @@ async function attemptDelivery(deliveryId: string, event: string, payload: unkno
   if (ok) {
     // Result writes are conditional on still owning attempt N, so they can
     // never overwrite a DELIVERED/FAILED row or a later attempt's outcome.
-    await prisma.$transaction([
-      prisma.webhookDelivery.updateMany({
+    await db.$transaction([
+      db.webhookDelivery.updateMany({
         where: { id: deliveryId, status: 'PENDING', attempts: attemptNo },
         data: { status: 'DELIVERED', responseStatus: status, deliveredAt: new Date(), error: null, durationMs },
       }),
-      prisma.webhookEndpoint.update({ where: { id: endpoint.id }, data: { failureCount: 0, lastDeliveryAt: new Date() } }),
+      db.webhookEndpoint.update({ where: { id: endpoint.id }, data: { failureCount: 0, lastDeliveryAt: new Date() } }),
     ]).catch((e) => console.error('[webhooks] mark delivered failed:', e));
     return;
   }
 
   const exhausted = attemptNo >= MAX_ATTEMPTS;
   const nextAttemptAt = new Date(Date.now() + backoffFor(attemptNo));
-  await prisma.webhookDelivery
+  await db.webhookDelivery
     .updateMany({
       where: { id: deliveryId, status: 'PENDING', attempts: attemptNo },
       data: {
@@ -138,7 +138,7 @@ async function attemptDelivery(deliveryId: string, event: string, payload: unkno
     .catch((e) => console.error('[webhooks] mark retry failed:', e));
 
   const newFailureCount = endpoint.failureCount + 1;
-  await prisma.webhookEndpoint
+  await db.webhookEndpoint
     .update({
       where: { id: endpoint.id },
       data: {
@@ -156,7 +156,7 @@ async function attemptDelivery(deliveryId: string, event: string, payload: unkno
  * lease. `redeliveryOfId` marks a manual redelivery of an earlier row.
  */
 function createDelivery(endpointId: string, event: string, payloadBase: object, redeliveryOfId?: string) {
-  return prisma.webhookDelivery.create({
+  return db.webhookDelivery.create({
     data: {
       endpointId,
       event,
@@ -184,7 +184,7 @@ export async function deliverToEndpoint(
   payload: object,
   opts: { redeliveryOfId?: string } = {},
 ): Promise<{ id: string } | null> {
-  const endpoint = await prisma.webhookEndpoint.findUnique({
+  const endpoint = await db.webhookEndpoint.findUnique({
     where: { id: endpointId },
     select: { ...ENDPOINT_SEND_SELECT, adminDisabledAt: true },
   });
@@ -202,7 +202,7 @@ export async function deliverToEndpoint(
  */
 export async function emitWebhookEvent(userId: string, event: string, data: unknown): Promise<void> {
   try {
-    const endpoints = await prisma.webhookEndpoint.findMany({
+    const endpoints = await db.webhookEndpoint.findMany({
       // An endpoint an admin switched off (s10-15) is skipped even if something wrote `enabled` back to true.
       where: { userId, enabled: true, adminDisabledAt: null },
       select: { ...ENDPOINT_SEND_SELECT, events: true },
@@ -231,7 +231,7 @@ const ENDPOINT_DELIVERY_CONCURRENCY = 6;
  * (lib/webhooks/jobs.server.ts). Returns the number of deliveries attempted.
  */
 export async function deliverDuePending(max = 50): Promise<number> {
-  const due = await prisma.webhookDelivery.findMany({
+  const due = await db.webhookDelivery.findMany({
     where: { status: 'PENDING', nextAttemptAt: { lte: new Date() } },
     orderBy: { nextAttemptAt: 'asc' },
     take: max,
@@ -243,7 +243,7 @@ export async function deliverDuePending(max = 50): Promise<number> {
   const off = (d: (typeof due)[number]) => !d.endpoint.enabled || d.endpoint.adminDisabledAt !== null;
   const disabled = due.filter(off);
   if (disabled.length > 0) {
-    await prisma.webhookDelivery.updateMany({ where: { id: { in: disabled.map((d) => d.id) }, status: 'PENDING' }, data: { status: 'FAILED', error: 'endpoint disabled' } }).catch(() => {});
+    await db.webhookDelivery.updateMany({ where: { id: { in: disabled.map((d) => d.id) }, status: 'PENDING' }, data: { status: 'FAILED', error: 'endpoint disabled' } }).catch(() => {});
   }
 
   // The rest are outbound HTTP calls, previously awaited strictly one after

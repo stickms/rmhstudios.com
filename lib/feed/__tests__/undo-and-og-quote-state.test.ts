@@ -64,8 +64,8 @@ vi.mock('@/lib/og/post-image.server', () => ({
     return Buffer.from('png');
   },
 }));
-vi.mock('@/lib/prisma.server', () => {
-  const prisma = {
+vi.mock('@/lib/db.server', () => {
+  const db = {
     rMHark: {
       findUnique: async () =>
         h.ogPost ?? {
@@ -131,7 +131,7 @@ vi.mock('@/lib/prisma.server', () => {
         : null,
   };
   return {
-    prisma,
+    db,
   };
 });
 

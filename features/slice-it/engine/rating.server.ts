@@ -34,7 +34,7 @@
  * indexed `ORDER BY "skillRating" DESC`.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   contributionOf,
   rateChart,
@@ -78,7 +78,7 @@ export {
  * so a chart whose notes stop two minutes early is not read as a short chart.
  */
 export async function rateAndStoreChart(chartId: string): Promise<number | null> {
-  const chart = await prisma.chart.findUnique({
+  const chart = await db.chart.findUnique({
     where: { id: chartId },
     select: { id: true, songId: true, notes: true, song: { select: { duration: true } } },
   });
@@ -86,7 +86,7 @@ export async function rateAndStoreChart(chartId: string): Promise<number | null>
 
   const rating = rateChart(asSlices(chart.notes), chart.song.duration);
 
-  await prisma.chart.update({
+  await db.chart.update({
     where: { id: chart.id },
     data: { rating, ratingVersion: RATING_VERSION, ratedAt: new Date() },
     select: { id: true },
@@ -113,13 +113,13 @@ export async function rateAndStoreChart(chartId: string): Promise<number | null>
  * last rather than as a zero, because "not rated" is not "trivially easy".
  */
 export async function syncSongChartRating(songId: string): Promise<number | null> {
-  const hardest = await prisma.chart.aggregate({
+  const hardest = await db.chart.aggregate({
     where: { songId, status: 'public', rating: { not: null } },
     _max: { rating: true },
   });
   const chartRating = hardest._max.rating ?? null;
 
-  await prisma.song.update({
+  await db.song.update({
     where: { id: songId },
     data: { chartRating },
     select: { id: true },
@@ -140,7 +140,7 @@ export async function syncSongChartRating(songId: string): Promise<number | null
  * the order we want anyway: an unrated chart is more wrong than a stale one.
  */
 export async function rerateStaleCharts(batchSize = 100): Promise<number> {
-  const stale = await prisma.chart.findMany({
+  const stale = await db.chart.findMany({
     where: { OR: [{ ratingVersion: null }, { ratingVersion: { lt: RATING_VERSION } }] },
     orderBy: [{ ratingVersion: 'asc' }, { updatedAt: 'asc' }],
     take: batchSize,
@@ -150,7 +150,7 @@ export async function rerateStaleCharts(batchSize = 100): Promise<number> {
   const touchedSongs = new Set<string>();
   for (const chart of stale) {
     const rating = rateChart(asSlices(chart.notes), chart.song.duration);
-    await prisma.chart.update({
+    await db.chart.update({
       where: { id: chart.id },
       data: { rating, ratingVersion: RATING_VERSION, ratedAt: new Date() },
       select: { id: true },
@@ -165,7 +165,7 @@ export async function rerateStaleCharts(batchSize = 100): Promise<number> {
 /**
  * Read a `Json` notes column as a note list.
  *
- * The column is `Json` and Prisma types it as `JsonValue`, so this is the one
+ * The column is `Json` and database types it as `JsonValue`, so this is the one
  * cast. It filters rather than asserts: a malformed element would otherwise
  * reach `rateChart`, where `n.time` is `undefined`, `NaN` propagates through the
  * weighted sum, and the chart silently rates `NaN` — which is neither a number
@@ -217,7 +217,7 @@ export async function collectContributions(userId: string): Promise<SkillContrib
   // Read from the player's RUNS, not the song's board: a run on a picked chart never writes `SongLeaderboard` (its key
   // has no chart dimension), so the board no longer holds the player's chart bests. `[userId, chartId, createdAt]`
   // serves it. Only a cleared run counts — a failed one never reached the end of the chart.
-  const rows = await prisma.sliceRun.findMany({
+  const rows = await db.sliceRun.findMany({
     where: {
       userId,
       modPool: 'none',
@@ -263,7 +263,7 @@ export async function recomputeSkillRating(userId: string): Promise<number> {
   const contributions = await collectContributions(userId);
   const rating = Math.round(skillRating(contributions) * 100) / 100;
 
-  await prisma.player.updateMany({
+  await db.player.updateMany({
     where: { userId },
     data: { skillRating: rating, rankedPlays: contributions.length, skillRatedAt: new Date() },
   });

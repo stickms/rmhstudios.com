@@ -21,7 +21,7 @@
 import { randomBytes } from 'node:crypto';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { ERROR_CODES, refusalBody, type ErrorCode } from '@/lib/errors/codes';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { WordSource } from '@/lib/toolbox/random';
 import { loadDnd5e, loadPf2e } from './data';
 import { normalizeCharacter } from './factory';
@@ -66,7 +66,7 @@ const NAME_MAX = 120;
 
 /** The party the caller runs or plays in, or `null` (a 404 for anyone else, whatever the reason). */
 async function partyFor(userId: string, partyId: string) {
-  return prisma.rmhCharacterParty.findFirst({
+  return db.rmhCharacterParty.findFirst({
     where: { id: partyId, OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
     select: { id: true, ownerId: true, system: true },
   });
@@ -150,12 +150,12 @@ function viewOf(
 
 /** The party's seating with each seated character's current name (the `name` column, never the sheet's data). */
 async function seatsOf(partyId: string): Promise<Map<string, Seat>> {
-  const members = await prisma.rmhCharacterPartyMember.findMany({
+  const members = await db.rmhCharacterPartyMember.findMany({
     where: { partyId },
     select: { userId: true, characterId: true },
   });
   const rows = Array.isArray(members) ? members : [];
-  const names = await prisma.rmhCharacter.findMany({
+  const names = await db.rmhCharacter.findMany({
     where: { id: { in: rows.map((m) => m.characterId) } },
     select: { id: true, name: true },
   });
@@ -208,7 +208,7 @@ export async function rollForParty(
 
   if (!(await partyAccess(userId, party))) return refuse('FORBIDDEN');
 
-  const seat = await prisma.rmhCharacterPartyMember.findFirst({
+  const seat = await db.rmhCharacterPartyMember.findFirst({
     where: { partyId, userId },
     select: { characterId: true },
   });
@@ -227,7 +227,7 @@ export async function rollForParty(
   let character: Character | null = null;
   if (req.kind !== 'free') {
     const row = seat
-      ? await prisma.rmhCharacter.findFirst({ where: { id: seat.characterId, userId }, select: { data: true } })
+      ? await db.rmhCharacter.findFirst({ where: { id: seat.characterId, userId }, select: { data: true } })
       : null;
     character = row ? normalizeCharacter(row.data) : null;
     if (!character || character.system !== party.system) return refuse('PARTY_ROLL_NO_CHARACTER');
@@ -236,7 +236,7 @@ export async function rollForParty(
   const plan = await planRoll(character, party.system, input, rng);
   if (!plan) return refuse('INVALID_INPUT');
 
-  const created = await prisma.$transaction(async (tx) => {
+  const created = await db.$transaction(async (tx) => {
     await lockKey(tx, `party-rolls:${partyId}`);
     const row = await tx.rmhCharacterPartyRoll.create({
       data: {
@@ -374,7 +374,7 @@ export async function listPartyRolls(userId: string, partyId: string, after?: st
     const when = new Date(Number(at[1]));
     and.push({ OR: [{ createdAt: { lt: when } }, { createdAt: when, id: { lt: at[2] } }] });
   }
-  const rows = await prisma.rmhCharacterPartyRoll.findMany({
+  const rows = await db.rmhCharacterPartyRoll.findMany({
     where: { partyId, AND: and },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: PARTY_ROLL_PAGE + 1,
@@ -396,7 +396,7 @@ export async function listPartyRolls(userId: string, partyId: string, after?: st
 }
 
 async function ownSeat(partyId: string, userId: string): Promise<{ characterId: string } | null> {
-  return prisma.rmhCharacterPartyMember.findFirst({ where: { partyId, userId }, select: { characterId: true } });
+  return db.rmhCharacterPartyMember.findFirst({ where: { partyId, userId }, select: { characterId: true } });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -409,14 +409,14 @@ async function ownSeat(partyId: string, userId: string): Promise<{ characterId: 
  */
 export function partyRollErasureOps(userId: string) {
   return [
-    prisma.rmhCharacterPartyRoll.deleteMany({ where: { userId } }),
-    prisma.rmhCharacterPartyRoll.deleteMany({ where: { party: { ownerId: userId } } }),
+    db.rmhCharacterPartyRoll.deleteMany({ where: { userId } }),
+    db.rmhCharacterPartyRoll.deleteMany({ where: { party: { ownerId: userId } } }),
   ];
 }
 
 /** The member's own rolls for the account export: party name, what was rolled, dice, total and time. */
 export async function exportPartyRolls(userId: string) {
-  const rows = await prisma.rmhCharacterPartyRoll.findMany({
+  const rows = await db.rmhCharacterPartyRoll.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     take: 5000,

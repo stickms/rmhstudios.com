@@ -26,7 +26,7 @@ import { SourceHaltedError, type PoliteClient, type PoliteHost } from './http';
 import { brief, closeStaleRuns, lastRealRunWithin, pickWalkTargets } from './run-support';
 import { recordCheck, recordPrompts, storedObservationCount } from './secondaries-store';
 import { ADMIT_SECONDARY_URL, SOURCES } from './sources';
-import type { Logger, MedPrisma } from './types';
+import type { Logger, MedDb } from './types';
 
 /** Sunday and Wednesday, 05:35 UTC. No model is used, so DeepSeek's peak hours do not matter. */
 export const SECONDARIES_CRON = '35 5 * * 0,3';
@@ -48,7 +48,7 @@ export const SECONDARIES_MAX_REQUESTS_PER_PASS = 400;
 export const SECONDARIES_MAX_CONSECUTIVE_UNREADABLE = 5;
 
 export interface SecondariesDeps {
-  prisma: MedPrisma;
+  db: MedDb;
   /** `SOURCES.ADMIT_WEB` (med.admit.org). */
   admitHost: PoliteHost;
   /** `SOURCES.SDN_WWW` (www.studentdoctor.net). */
@@ -115,7 +115,7 @@ export async function runSecondaries(
   deps: SecondariesDeps,
   opts: { trigger: 'CRON' | 'MANUAL' | 'BOOTSTRAP' },
 ): Promise<SecondariesSummary> {
-  const { prisma, log } = deps;
+  const { db, log } = deps;
   const now = deps.now ?? (() => new Date());
   const t0 = now().getTime();
   const summary: SecondariesSummary = {
@@ -172,10 +172,10 @@ export async function runSecondaries(
     const counters = a.counters;
     const medSource: MedSource = source;
     const tag = `secondaries ${a.label}`;
-    await closeStaleRuns(prisma, medSource, 'secondaries', now, log);
+    await closeStaleRuns(db, medSource, 'secondaries', now, log);
     let run: { id: string };
     try {
-      run = await prisma.medSourceRun.create({
+      run = await db.medSourceRun.create({
         data: { source: medSource, job: 'secondaries', trigger: opts.trigger, status: 'RUNNING', startedAt: now() },
       });
     } catch (e) {
@@ -186,7 +186,7 @@ export async function runSecondaries(
     let outcome: SecondariesSummary['outcome'] = 'ran';
     const close = async (status: PassResult['status']): Promise<PassResult> => {
       try {
-        await prisma.medSourceRun.update({
+        await db.medSourceRun.update({
           where: { id: run.id },
           data: {
             status,
@@ -210,7 +210,7 @@ export async function runSecondaries(
     if (opts.trigger !== 'MANUAL') {
       let recent = true;
       try {
-        recent = await lastRealRunWithin(prisma, medSource, 'secondaries', SECONDARIES_MIN_INTERVAL_MS, now());
+        recent = await lastRealRunWithin(db, medSource, 'secondaries', SECONDARIES_MIN_INTERVAL_MS, now());
       } catch (e) {
         log.warn(`${tag}: could not read the last run: ${brief(e)}`);
       }
@@ -225,8 +225,8 @@ export async function runSecondaries(
     let unreadableRun = 0;
     const cap = deps.maxRequestsPerPass ?? SECONDARIES_MAX_REQUESTS_PER_PASS;
     try {
-      const aliases = await prisma.medSchoolAlias.findMany({ where: { source: medSource } });
-      const activeRows = await prisma.medSchool.findMany({ where: { active: true } });
+      const aliases = await db.medSchoolAlias.findMany({ where: { source: medSource } });
+      const activeRows = await db.medSchool.findMany({ where: { active: true } });
       const active = new Set(activeRows.map((s) => s.id));
       const mapped = a.targets(aliases.filter((x) => active.has(x.schoolId)));
       const malformed = mapped.filter((t) => t.bad).length;
@@ -243,16 +243,16 @@ export async function runSecondaries(
       const targets: Target[] = picked.map((t) => ({ schoolId: t.schoolId, url: t.sourceKey }));
       counters.schools = targets.length;
 
-      const checks = await prisma.medSecondaryCheck.findMany({ where: { source } });
+      const checks = await db.medSecondaryCheck.findMany({ where: { source } });
       const checkedAt = new Map(checks.map((c) => [c.schoolId, c.checkedAt.getTime()] as const));
       // Stalest first, never-checked before any: a run that stops early has still read the schools that waited longest.
       targets.sort((x, y) => (checkedAt.get(x.schoolId) ?? -Infinity) - (checkedAt.get(y.schoolId) ?? -Infinity));
 
       /** The page gave nothing: EMPTY for a school with nothing stored, UNAVAILABLE where rows exist (left untouched). */
       const settleNothing = async (schoolId: string): Promise<void> => {
-        const stored = await storedObservationCount(prisma, schoolId, source);
+        const stored = await storedObservationCount(db, schoolId, source);
         const status = stored > 0 ? 'UNAVAILABLE' : 'EMPTY';
-        await recordCheck(prisma, { schoolId, source, now: now(), status, promptCount: 0 });
+        await recordCheck(db, { schoolId, source, now: now(), status, promptCount: 0 });
         if (status === 'UNAVAILABLE') counters.unavailable++;
         else counters.empty++;
       };
@@ -313,7 +313,7 @@ export async function runSecondaries(
             await settleNothing(t.schoolId);
             continue;
           }
-          const r = await recordPrompts(prisma, {
+          const r = await recordPrompts(db, {
             schoolId: t.schoolId,
             source,
             now: now(),
@@ -325,7 +325,7 @@ export async function runSecondaries(
             await settleNothing(t.schoolId);
             continue;
           }
-          await recordCheck(prisma, { schoolId: t.schoolId, source, now: now(), status: 'OK', promptCount: r.prompts });
+          await recordCheck(db, { schoolId: t.schoolId, source, now: now(), status: 'OK', promptCount: r.prompts });
           counters.fetched++;
           counters.prompts += r.prompts;
           counters.created += r.created;

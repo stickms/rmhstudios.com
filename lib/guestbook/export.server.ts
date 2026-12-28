@@ -5,7 +5,7 @@
  * has been deleted). Entries OTHER members wrote in the member's own guestbook belong to those members and are not
  * here.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Rows per list; a member who wrote more still gets their newest ones, in a bounded response. */
 const EXPORT_ROWS = 5000;
@@ -25,13 +25,13 @@ export async function exportGuestbookAndComments(userId: string): Promise<{
   }[];
 }> {
   const [entries, comments] = await Promise.all([
-    prisma.guestbookEntry.findMany({
+    db.guestbookEntry.findMany({
       where: { authorId: userId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: EXPORT_ROWS,
       select: { body: true, createdAt: true, hiddenAt: true, owner: { select: { handle: true, username: true } } },
     }),
-    prisma.blogComment.findMany({
+    db.blogComment.findMany({
       where: { userId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: EXPORT_ROWS,

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- an in-memory stand-in for Prisma's loose where/data shapes */
+/* eslint-disable @typescript-eslint/no-explicit-any -- an in-memory stand-in for the query layer's loose where/data shapes */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -9,15 +9,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 type Row = Record<string, any>;
-const db = vi.hoisted(() => ({
+const client = vi.hoisted(() => ({
   highlights: [] as Row[],
   stats: [] as Row[],
   links: [] as Row[],
   seq: 0,
 }));
 
-vi.mock('@/lib/prisma.server', () => {
-  const id = () => `id${++db.seq}`;
+vi.mock('@/lib/db.server', () => {
+  const id = () => `id${++client.seq}`;
   const match = (row: Row, where: Row = {}): boolean =>
     Object.entries(where).every(([k, v]) => {
       if (v && typeof v === 'object' && 'gte' in v) return row[k] >= v.gte;
@@ -26,15 +26,15 @@ vi.mock('@/lib/prisma.server', () => {
       if (v && typeof v === 'object' && 'notIn' in v) return !v.notIn.includes(row[k]);
       return row[k] === v;
     });
-  const prisma: any = {
-    $transaction: (fn: (tx: any) => unknown) => fn(prisma),
+  const db: any = {
+    $transaction: (fn: (tx: any) => unknown) => fn(db),
     blogPost: {
       findFirst: async () => ({
         id: 'b',
       }),
     },
     readingHighlight: {
-      count: async ({ where }: Row) => db.highlights.filter((r) => match(r, where)).length,
+      count: async ({ where }: Row) => client.highlights.filter((r) => match(r, where)).length,
       create: async ({ data }: Row) => {
         const row = {
           id: id(),
@@ -42,11 +42,11 @@ vi.mock('@/lib/prisma.server', () => {
           note: null,
           ...data,
         };
-        db.highlights.push(row);
+        client.highlights.push(row);
         return row;
       },
       findFirst: async ({ where }: Row) => {
-        const row = db.highlights.find((r) => match(r, where));
+        const row = client.highlights.find((r) => match(r, where));
         return row
           ? {
               ...row,
@@ -55,18 +55,18 @@ vi.mock('@/lib/prisma.server', () => {
       },
       update: async ({ where, data }: Row) => ({
         ...Object.assign(
-          db.highlights.find((r) => r.id === where.id)!,
+          client.highlights.find((r) => r.id === where.id)!,
           data,
         ),
       }),
       deleteMany: async ({ where }: Row) => {
-        const doomed = db.highlights.filter((r) => match(r, where));
-        db.highlights = db.highlights.filter((r) => !doomed.includes(r));
-        db.links = db.links.filter((l) => !doomed.some((r) => r.id === l.highlightId));
+        const doomed = client.highlights.filter((r) => match(r, where));
+        client.highlights = client.highlights.filter((r) => !doomed.includes(r));
+        client.links = client.links.filter((l) => !doomed.some((r) => r.id === l.highlightId));
         return { count: doomed.length };
       },
       findMany: async ({ where }: Row) =>
-        db.highlights
+        client.highlights
           .filter((r) => match(r, where))
           .map((r) => ({
             ...r,
@@ -85,12 +85,12 @@ vi.mock('@/lib/prisma.server', () => {
     readingPassageStat: {
       upsert: async ({ where, create, update }: Row) => {
         const w = where.docKind_docKey_unit_passage;
-        let s = db.stats.find(
+        let s = client.stats.find(
           (x) => x.docKind === w.docKind && x.docKey === w.docKey && x.unit === w.unit && x.passage === w.passage,
         );
         if (s) Object.assign(s, update);
         else
-          db.stats.push(
+          client.stats.push(
             (s = {
               id: id(),
               readers: 0,
@@ -100,33 +100,33 @@ vi.mock('@/lib/prisma.server', () => {
         return s;
       },
       update: async ({ where, data }: Row) => {
-        const s = db.stats.find((x) => x.id === where.id)!;
+        const s = client.stats.find((x) => x.id === where.id)!;
         if (data.readers?.increment) s.readers += data.readers.increment;
         return s;
       },
       updateMany: async ({ where, data }: Row) => {
-        const s = db.stats.find((x) => x.id === where.id && x.readers > where.readers.gt);
+        const s = client.stats.find((x) => x.id === where.id && x.readers > where.readers.gt);
         if (s) s.readers -= data.readers.decrement;
         return {
           count: s ? 1 : 0,
         };
       },
-      findMany: async ({ where }: Row) => db.stats.filter((s) => match(s, where)),
+      findMany: async ({ where }: Row) => client.stats.filter((s) => match(s, where)),
     },
     readingHighlightPassage: {
-      count: async ({ where }: Row) => db.links.filter((l) => match(l, where)).length,
+      count: async ({ where }: Row) => client.links.filter((l) => match(l, where)).length,
       create: async ({ data }: Row) =>
-        db.links.push({
+        client.links.push({
           ...data,
         }),
-      findMany: async ({ where }: Row) => db.links.filter((l) => match(l, where)),
+      findMany: async ({ where }: Row) => client.links.filter((l) => match(l, where)),
       deleteMany: async ({ where }: Row) => {
-        db.links = db.links.filter((l) => !match(l, where));
+        client.links = client.links.filter((l) => !match(l, where));
       },
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 vi.mock('@/lib/moderation.server', () => ({
@@ -164,9 +164,9 @@ const base = {
 };
 
 beforeEach(() => {
-  db.highlights = [];
-  db.stats = [];
-  db.links = [];
+  client.highlights = [];
+  client.stats = [];
+  client.links = [];
 });
 
 describe('popular-passage counters', () => {
@@ -177,11 +177,11 @@ describe('popular-passage counters', () => {
       start: 12,
     }); // same member again
     await createHighlight('u2', base);
-    expect(db.stats[0]!.readers).toBe(2);
+    expect(client.stats[0]!.readers).toBe(2);
     expect((await getDocBundle('blog', 'post', null)).popular).toHaveLength(0);
 
     await createHighlight('u3', base);
-    expect(db.stats[0]!.readers).toBe(3);
+    expect(client.stats[0]!.readers).toBe(3);
     expect((await getDocBundle('blog', 'post', null)).popular).toHaveLength(1);
   });
 
@@ -193,9 +193,9 @@ describe('popular-passage counters', () => {
     });
     if (!a.ok || !b.ok) throw new Error('create failed');
     await deleteHighlight('u1', a.highlight.id);
-    expect(db.stats[0]!.readers).toBe(1);
+    expect(client.stats[0]!.readers).toBe(1);
     await deleteHighlight('u1', b.highlight.id);
-    expect(db.stats[0]!.readers).toBe(0);
+    expect(client.stats[0]!.readers).toBe(0);
   });
 
   it('keeps private highlights out of the counters, and follows public/private flips', async () => {
@@ -205,17 +205,17 @@ describe('popular-passage counters', () => {
       passages: [],
     });
     if (!priv.ok) throw new Error('create failed');
-    expect(db.stats).toHaveLength(0);
+    expect(client.stats).toHaveLength(0);
 
     await updateHighlight('u1', priv.highlight.id, {
       isPublic: true,
       passages: [passage],
     });
-    expect(db.stats[0]!.readers).toBe(1);
+    expect(client.stats[0]!.readers).toBe(1);
     await updateHighlight('u1', priv.highlight.id, {
       isPublic: false,
     });
-    expect(db.stats[0]!.readers).toBe(0);
+    expect(client.stats[0]!.readers).toBe(0);
   });
 });
 

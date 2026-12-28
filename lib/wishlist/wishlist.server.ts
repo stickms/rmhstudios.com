@@ -3,7 +3,7 @@
  * display shapes. The match/alert sweep (pg-boss over the reverse index) is a
  * follow-up; the reverse index (@@index([entityType, entityId])) is in place.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { getShopItem } from '@/lib/shop/catalog';
 import type { WishlistEntityType, WishlistItemView } from '@/lib/wishlist/types';
@@ -12,7 +12,7 @@ export async function addWish(
   userId: string,
   input: { entityType: WishlistEntityType; entityId: string; targetPrice?: number | null },
 ): Promise<void> {
-  await prisma.wishlistEntry.upsert({
+  await db.wishlistEntry.upsert({
     where: {
       userId_entityType_entityId: {
         userId,
@@ -35,7 +35,7 @@ export async function removeWish(
   entityType: WishlistEntityType,
   entityId: string,
 ): Promise<void> {
-  await prisma.wishlistEntry.deleteMany({ where: { userId, entityType, entityId } });
+  await db.wishlistEntry.deleteMany({ where: { userId, entityType, entityId } });
 }
 
 type WishRow = {
@@ -51,7 +51,7 @@ async function hydrate(rows: WishRow[]): Promise<WishlistItemView[]> {
   const creatorIds = rows.filter((r) => r.entityType === 'creator_builds').map((r) => r.entityId);
   const creatorMap = new Map<string, string>();
   if (creatorIds.length) {
-    const creators = await prisma.user.findMany({
+    const creators = await db.user.findMany({
       where: { id: { in: creatorIds } },
       select: userDisplaySelect,
     });
@@ -97,7 +97,7 @@ async function hydrate(rows: WishRow[]): Promise<WishlistItemView[]> {
 }
 
 export async function listWishlist(userId: string): Promise<WishlistItemView[]> {
-  const rows = await prisma.wishlistEntry.findMany({
+  const rows = await db.wishlistEntry.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
     select: { id: true, entityType: true, entityId: true, targetPrice: true, createdAt: true },
@@ -107,7 +107,7 @@ export async function listWishlist(userId: string): Promise<WishlistItemView[]> 
 
 /** Another user's wishlist — only when they've left it public. */
 export async function listPublicWishlist(targetUserId: string): Promise<WishlistItemView[] | null> {
-  const profile = await prisma.userProfile.findUnique({
+  const profile = await db.userProfile.findUnique({
     where: { userId: targetUserId },
     select: { wishlistPublic: true },
   });

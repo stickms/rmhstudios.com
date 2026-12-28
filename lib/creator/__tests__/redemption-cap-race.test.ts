@@ -20,7 +20,7 @@ const state = vi.hoisted(() => ({
   lockSql: [] as string[],
 }));
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/admin-audit.server', () => ({ logAdminAction: async () => {} }));
 vi.mock('@/lib/admin-review.server', () => ({ notifyAdminsOfReview: async () => {} }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: async () => {} }));

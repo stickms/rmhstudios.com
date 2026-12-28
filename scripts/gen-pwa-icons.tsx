@@ -7,8 +7,7 @@
  */
 
 import React from 'react';
-import satori from '../lib/og/satori.server';
-import { Resvg } from '@resvg/resvg-js';
+import { renderCard } from '../lib/og/card.server';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -24,7 +23,7 @@ async function loadFont(): Promise<Buffer> {
 /** @param inset padding fraction (0 = full-bleed maskable, >0 = rounded badge). */
 function icon(size: number, inset: number, font: Buffer) {
   const pad = Math.round(size * inset);
-  return satori(
+  return renderCard(
     h(
       'div',
       {
@@ -87,15 +86,7 @@ async function main() {
   ];
 
   for (const [name, size, inset] of targets) {
-    const svg = await icon(size, inset, font);
-    const png = new Resvg(svg, {
-      fitTo: {
-        mode: 'width',
-        value: size,
-      },
-    })
-      .render()
-      .asPng();
+    const png = await icon(size, inset, font);
     writeFileSync(resolve(dir, name), png);
     console.warn(`wrote ${name} (${png.length} bytes)`);
   }

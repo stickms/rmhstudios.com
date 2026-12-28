@@ -15,8 +15,8 @@
  */
 
 import { recordTombstone } from '@/lib/sync/tombstones.server';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
@@ -39,7 +39,7 @@ import { SITE_URL } from '@/lib/seo';
 import { EXPORT_CAP, type ExportRow } from './highlights-export';
 import type { HighlightsFilter } from './highlights-search-schema';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 const PUBLIC_NOTES_LIMIT = 30;
 const POPULAR_LIMIT = 200;
@@ -53,14 +53,14 @@ function invalidateDoc(kind: ReadingDocKind, key: string): void {
 export async function docExists(kind: ReadingDocKind, key: string): Promise<boolean> {
   if (kind === 'library') return (await getBook(key)) !== undefined;
   if (kind === 'news') {
-    const a = await prisma.newsArticle.findUnique({
+    const a = await db.newsArticle.findUnique({
       where: { slug: key },
       select: { status: true },
     });
     return a !== null && a.status === 'PUBLISHED';
   }
   return (
-    (await prisma.blogPost.findFirst({
+    (await db.blogPost.findFirst({
       where: { slug: key, ...publishedLogWhere(new Date()) },
       select: { id: true },
     })) !== null
@@ -116,7 +116,7 @@ async function popularFor(kind: ReadingDocKind, key: string): Promise<PopularPas
     cacheKey,
     POPULAR_TTL_MS,
     async () => {
-      const rows = await prisma.readingPassageStat.findMany({
+      const rows = await db.readingPassageStat.findMany({
         where: { docKind: kind, docKey: key, readers: { gte: MIN_READERS_TO_SHOW } },
         orderBy: { readers: 'desc' },
         take: POPULAR_LIMIT,
@@ -144,7 +144,7 @@ async function publicNotesFor(
   return loadPublicNotes();
 
   async function loadPublicNotes(): Promise<PublicNoteView[]> {
-    const rows = await prisma.readingHighlight.findMany({
+    const rows = await db.readingHighlight.findMany({
       where: {
         docKind: kind,
         docKey: key,
@@ -178,7 +178,7 @@ export async function getDocBundle(
 
   const [mine, publicNotes] = await Promise.all([
     userId
-      ? prisma.readingHighlight.findMany({
+      ? db.readingHighlight.findMany({
           where: { userId, docKind: kind, docKey: key },
           orderBy: [{ unit: 'asc' }, { start: 'asc' }],
           take: MAX_HIGHLIGHTS_PER_DOC,
@@ -274,13 +274,13 @@ export async function createHighlight(userId: string, input: NewHighlight): Prom
   if (!(await docExists(input.kind, input.key))) {
     return { ok: false, status: 404, error: 'Document not found' };
   }
-  const count = await prisma.readingHighlight.count({
+  const count = await db.readingHighlight.count({
     where: { userId, docKind: input.kind, docKey: input.key },
   });
   if (count >= MAX_HIGHLIGHTS_PER_DOC) {
     return { ok: false, status: 409, error: 'Highlight limit reached for this document' };
   }
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     const created = await tx.readingHighlight.create({
       data: {
         userId,
@@ -323,12 +323,12 @@ export async function updateHighlight(
   id: string,
   patch: { note?: string | null; isPublic?: boolean; passages?: PassageRef[] },
 ): Promise<HighlightView | null> {
-  const existing = await prisma.readingHighlight.findFirst({
+  const existing = await db.readingHighlight.findFirst({
     where: { id, userId },
     select: { id: true, docKind: true, docKey: true, unit: true, isPublic: true },
   });
   if (!existing) return null;
-  const row = await prisma.$transaction(async (tx) => {
+  const row = await db.$transaction(async (tx) => {
     const updated = await tx.readingHighlight.update({
       where: { id },
       data: {
@@ -353,12 +353,12 @@ export async function updateHighlight(
 }
 
 export async function deleteHighlight(userId: string, id: string): Promise<boolean> {
-  const existing = await prisma.readingHighlight.findFirst({
+  const existing = await db.readingHighlight.findFirst({
     where: { id, userId },
     select: { id: true, docKind: true, docKey: true, isPublic: true },
   });
   if (!existing) return false;
-  const deleted = await prisma.$transaction(async (tx) => {
+  const deleted = await db.$transaction(async (tx) => {
     if (existing.isPublic) await removePassages(tx, id, userId);
     // deleteMany: a concurrent second delete finds nothing and writes no tombstone.
     const { count } = await tx.readingHighlight.deleteMany({ where: { id, userId } });
@@ -383,19 +383,19 @@ export async function documentTitles(
   ];
   const [blog, news, lib] = await Promise.all([
     slugsOf('blog').length
-      ? prisma.blogPost.findMany({
+      ? db.blogPost.findMany({
           where: { slug: { in: slugsOf('blog') }, ...publishedLogWhere(new Date()) },
           select: { slug: true, title: true },
         })
       : [],
     slugsOf('news').length
-      ? prisma.newsArticle.findMany({
+      ? db.newsArticle.findMany({
           where: { slug: { in: slugsOf('news') } },
           select: { slug: true, title: true },
         })
       : [],
     slugsOf('library').length
-      ? prisma.libraryDocument.findMany({
+      ? db.libraryDocument.findMany({
           where: { slug: { in: slugsOf('library') } },
           select: { slug: true, title: true },
         })
@@ -410,8 +410,8 @@ export async function documentTitles(
 
 type MyRow = Awaited<ReturnType<typeof loadRows>>[number];
 
-function loadRows(where: Prisma.ReadingHighlightWhereInput, orderBy: Prisma.ReadingHighlightOrderByWithRelationInput[], extra: { take: number; cursor?: string | null }) {
-  return prisma.readingHighlight.findMany({
+function loadRows(where: Db.Where<'readingHighlight'>, orderBy: Db.OrderBy<'readingHighlight'>[], extra: { take: number; cursor?: string | null }) {
+  return db.readingHighlight.findMany({
     where,
     orderBy,
     take: extra.take,
@@ -431,7 +431,7 @@ async function cardDecksFor(
 ): Promise<Map<string, { id: string; title: string }[]>> {
   const out = new Map<string, { id: string; title: string }[]>();
   if (highlightIds.length === 0) return out;
-  const links = await prisma.highlightCardLink.findMany({
+  const links = await db.highlightCardLink.findMany({
     where: { highlightId: { in: [...highlightIds] }, highlight: { userId } },
     orderBy: { createdAt: 'asc' },
     select: { highlightId: true, card: { select: { deck: { select: { id: true, title: true } } } } },
@@ -457,8 +457,8 @@ async function toMyRows(userId: string, rows: MyRow[]): Promise<MyHighlightRow[]
   }));
 }
 
-const NEWEST: Prisma.ReadingHighlightOrderByWithRelationInput[] = [{ createdAt: 'desc' }, { id: 'desc' }];
-const ORDERS: Record<NonNullable<HighlightsFilter['sort']>, Prisma.ReadingHighlightOrderByWithRelationInput[]> = {
+const NEWEST: Db.OrderBy<'readingHighlight'>[] = [{ createdAt: 'desc' }, { id: 'desc' }];
+const ORDERS: Record<NonNullable<HighlightsFilter['sort']>, Db.OrderBy<'readingHighlight'>[]> = {
   newest: NEWEST,
   oldest: [{ createdAt: 'asc' }, { id: 'asc' }],
   document: [{ docKind: 'asc' }, { docKey: 'asc' }, { unit: 'asc' }, { start: 'asc' }, { id: 'asc' }],
@@ -479,7 +479,7 @@ export async function listMyHighlights(
 }
 
 /** Every query starts from the member's own rows; the filter only narrows them. */
-function filterWhere(userId: string, f: HighlightsFilter): Prisma.ReadingHighlightWhereInput {
+function filterWhere(userId: string, f: HighlightsFilter): Db.Where<'readingHighlight'> {
   const q = f.q?.trim();
   return {
     userId,
@@ -509,7 +509,7 @@ export async function searchHighlights(
   const where = filterWhere(userId, filter);
   const [rows, total] = await Promise.all([
     loadRows(where, ORDERS[filter.sort ?? 'newest'], { take: limit + 1, cursor }),
-    prisma.readingHighlight.count({ where }),
+    db.readingHighlight.count({ where }),
   ]);
   const page = rows.slice(0, limit);
   return {

@@ -10,15 +10,15 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/scheduled/publish.server', () => ({ publishDueForUser: vi.fn(async () => 0) }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     scheduledPost: { findMany: vi.fn(async () => h.rows) },
     notification: { findMany: vi.fn(async () => h.notices) },
   },
 }));
 
 const { listScheduled } = await import('@/lib/scheduled/list.server');
-const { prisma } = await import('@/lib/prisma.server');
+const { db } = await import('@/lib/db.server');
 
 const row = (id: string, updatedAt: string, scheduledAt: string | null = null) => ({
   id,
@@ -44,7 +44,7 @@ const notice = (entityId: string, createdAt: string, preview: string) => ({
 beforeEach(() => {
   h.rows = [];
   h.notices = [];
-  vi.mocked(prisma.notification.findMany).mockClear();
+  vi.mocked(db.notification.findMany).mockClear();
 });
 
 describe('listScheduled blockedReason', () => {
@@ -69,8 +69,8 @@ describe('listScheduled blockedReason', () => {
     const { drafts, scheduled } = await listScheduled('u1');
     expect(scheduled[0]?.blockedReason).toBe('second refusal');
     expect(drafts[0]?.blockedReason).toBeNull();
-    expect(prisma.notification.findMany).toHaveBeenCalledTimes(1);
-    expect(prisma.notification.findMany).toHaveBeenCalledWith(
+    expect(db.notification.findMany).toHaveBeenCalledTimes(1);
+    expect(db.notification.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           userId: 'u1',
@@ -85,6 +85,6 @@ describe('listScheduled blockedReason', () => {
 
   it('asks nothing when there are no drafts', async () => {
     expect(await listScheduled('u1')).toEqual({ drafts: [], scheduled: [] });
-    expect(prisma.notification.findMany).not.toHaveBeenCalled();
+    expect(db.notification.findMany).not.toHaveBeenCalled();
   });
 });

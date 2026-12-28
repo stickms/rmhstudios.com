@@ -12,7 +12,7 @@
  */
 
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { drainOutbox, sweepOutbox } from '@/lib/outbox/outbox.server';
 import { sweepIdempotencyKeys } from '@/lib/api/idempotency.server';
 import { flushDueHeldNotifications } from '@/lib/notify/held.server';
@@ -88,7 +88,7 @@ export const REMINDER_FIRE_CRON = '* * * * *';
  * it is, and the number is meant to describe the live population.
  */
 export async function rollUpAchievementRarity(): Promise<number> {
-  const rows = await prisma.$executeRaw`
+  const rows = await db.$executeRaw`
     INSERT INTO achievement_rarity ("achievementId", holders, pct, "computedAt")
     SELECT ua."achievementId",
            COUNT(DISTINCT ua."userId")::int,

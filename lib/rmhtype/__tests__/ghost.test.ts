@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {} }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({ lockKey: vi.fn(async () => undefined) }));
 
 import { lockKey } from '@/lib/db/advisory-lock.server';
@@ -156,7 +156,7 @@ describe('own-only read and clear', () => {
     vi.resetModules();
     const findUnique = vi.fn(async () => ({ passageId: 'easy-01', wpm: 80, timeMs: 9000, samples: [1] }));
     const deleteMany = vi.fn(async () => ({ count: 3 }));
-    vi.doMock('@/lib/prisma.server', () => ({ prisma: { rmhTypeGhost: { findUnique, deleteMany } } }));
+    vi.doMock('@/lib/db.server', () => ({ db: { rmhTypeGhost: { findUnique, deleteMany } } }));
     const mod = await import('@/lib/rmhtype/ghost.server');
     await mod.getGhost('u1', 'easy-01');
     expect(findUnique).toHaveBeenCalledWith(

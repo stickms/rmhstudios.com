@@ -18,7 +18,7 @@ interface FindManyArgs {
 type FindMany<Row> = (args: FindManyArgs) => Promise<Row[]>;
 
 export interface SweepDeps {
-  prisma: {
+  db: {
     media: {
       findMany: FindMany<Target> & FindMany<RuleRow>;
       deleteMany(args: { where: { id: { in: string[] } } }): Promise<{ count: number }>;
@@ -85,11 +85,11 @@ export async function referencedUrls(deps: SweepDeps, urls: string[]): Promise<S
   for (let i = 0; i < urls.length; i += REFERENCE_CHUNK) {
     const chunk = urls.slice(i, i + REFERENCE_CHUNK);
     const [scheduled, cards, shots, builds, live, listings, eras] = await Promise.all([
-      deps.prisma.scheduledPost.findMany({
+      deps.db.scheduledPost.findMany({
         where: { publishedId: null, imageUrls: { hasSome: chunk } },
         select: { imageUrls: true },
       }),
-      deps.prisma.flashcard.findMany({
+      deps.db.flashcard.findMany({
         where: {
           OR: [
             { frontImageUrl: { in: chunk } },
@@ -100,23 +100,23 @@ export async function referencedUrls(deps: SweepDeps, urls: string[]): Promise<S
         },
         select: { frontImageUrl: true, backImageUrl: true, frontSoundUrl: true, backSoundUrl: true },
       }),
-      deps.prisma.buildScreenshot.findMany({ where: { url: { in: chunk } }, select: { url: true } }),
-      deps.prisma.userBuild.findMany({ where: { thumbnailUrl: { in: chunk } }, select: { thumbnailUrl: true } }),
+      deps.db.buildScreenshot.findMany({ where: { url: { in: chunk } }, select: { url: true } }),
+      deps.db.userBuild.findMany({ where: { thumbnailUrl: { in: chunk } }, select: { thumbnailUrl: true } }),
       Promise.all([
-        deps.prisma.rMHark.findMany({
+        deps.db.rMHark.findMany({
           where: { deletedAt: null, imageUrls: { hasSome: chunk } },
           select: { imageUrls: true },
         }),
-        deps.prisma.feedAnnouncement.findMany({ where: { imageUrls: { hasSome: chunk } }, select: { imageUrls: true } }),
-        deps.prisma.chatMessage.findMany({ where: { imageUrls: { hasSome: chunk } }, select: { imageUrls: true } }),
-        deps.prisma.scheduledChatMessage.findMany({
+        deps.db.feedAnnouncement.findMany({ where: { imageUrls: { hasSome: chunk } }, select: { imageUrls: true } }),
+        deps.db.chatMessage.findMany({ where: { imageUrls: { hasSome: chunk } }, select: { imageUrls: true } }),
+        deps.db.scheduledChatMessage.findMany({
           where: { imageUrls: { hasSome: chunk } },
           select: { imageUrls: true },
         }),
-        deps.prisma.emailCampaign.findMany({ where: { imageUrls: { hasSome: chunk } }, select: { imageUrls: true } }),
+        deps.db.emailCampaign.findMany({ where: { imageUrls: { hasSome: chunk } }, select: { imageUrls: true } }),
       ]),
-      deps.prisma.homeListing.findMany({ where: { images: { hasSome: chunk } }, select: { images: true } }),
-      deps.prisma.siteEra.findMany({ where: { imageUrl: { in: chunk } }, select: { imageUrl: true } }),
+      deps.db.homeListing.findMany({ where: { images: { hasSome: chunk } }, select: { images: true } }),
+      deps.db.siteEra.findMany({ where: { imageUrl: { in: chunk } }, select: { imageUrl: true } }),
     ]);
     for (const l of listings) for (const u of l.images) kept.add(u);
     for (const e of eras) if (e.imageUrl) kept.add(e.imageUrl);
@@ -186,7 +186,7 @@ async function collectTargets(deps: SweepDeps, now: Date, limit: number) {
   let cursor: string | undefined;
 
   for (let page = 0; page < MAX_SCAN_PAGES && !capped; page++) {
-    const rows = await deps.prisma.media.findMany({
+    const rows = await deps.db.media.findMany({
       where,
       select: { id: true, key: true, url: true },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -223,7 +223,7 @@ async function collectTargets(deps: SweepDeps, now: Date, limit: number) {
  * by the same candidate query and the same reference check, immediately before its first delete.
  */
 async function stillTargets(deps: SweepDeps, now: Date, batch: Target[]): Promise<Target[]> {
-  const fresh = (await deps.prisma.media.findMany({
+  const fresh = (await deps.db.media.findMany({
     where: { AND: [{ id: { in: batch.map((t) => t.id) } }, candidateWhere(now)] },
     select: { id: true, key: true, url: true },
   })) as Target[];
@@ -236,7 +236,7 @@ async function stillTargets(deps: SweepDeps, now: Date, batch: Target[]): Promis
 async function countByRule(deps: SweepDeps, targets: Target[]): Promise<Record<SweepRule, number>> {
   const byRule = Object.fromEntries(SWEEP_RULES.map((r) => [r, 0])) as Record<SweepRule, number>;
   for (const chunk of chunksOf(targets, REFERENCE_CHUNK)) {
-    const rows = await deps.prisma.media.findMany({
+    const rows = await deps.db.media.findMany({
       where: { id: { in: chunk.map((t) => t.id) } },
       select: { id: true, status: true, postId: true },
     }) as RuleRow[];
@@ -306,7 +306,7 @@ export async function sweepMedia(deps: SweepDeps, opts: { dryRun?: boolean } = {
       }
       if (succeededIds.length === 0) continue;
       try {
-        await deps.prisma.media.deleteMany({ where: { id: { in: succeededIds } } });
+        await deps.db.media.deleteMany({ where: { id: { in: succeededIds } } });
         summary.deleted += succeededIds.length;
       } catch (err) {
         // The objects are gone and the rows remain; the next run deletes them again (an object delete is idempotent).

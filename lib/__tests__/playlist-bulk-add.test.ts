@@ -13,7 +13,7 @@ const m = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: m }));
+vi.mock('@/lib/db.server', () => ({ db: m }));
 
 import { addItems, MAX_ITEMS } from '@/lib/playlists.server';
 

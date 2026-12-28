@@ -1,6 +1,6 @@
 /**
  * The private feed with RMHLadder on it (s13-09): off by default, entries when on, and no private application field
- * in the text a calendar provider stores. Prisma is mocked; the feed is built through `buildFeedForToken`.
+ * in the text a calendar provider stores. The database is mocked; the feed is built through `buildFeedForToken`.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,8 +20,8 @@ vi.mock('@/lib/cached.server', () => ({
   }),
 }));
 // Checked against the schema: sprint 13 selected `job.updatedAt`, a column `LadderJob` does not have.
-vi.mock('@/lib/prisma.server', async () => ({
-  prisma: (await import('@/lib/db/query-shape')).shapeChecked({
+vi.mock('@/lib/db.server', async () => ({
+  db: (await import('@/lib/db/query-shape')).shapeChecked({
     calendarFeed: {
       findUnique: vi.fn(async () => ({ userId: 'u1', token: 'tok-1', enabled: true })),
     },

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { CACHE_POLICY } from '@/lib/api/cache-policies';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { vibeLaunchApi } from '@/lib/rmhvibe/vibe-page.contract';
 import { vibeLaunchQuerySchema } from '@/lib/rmhvibe/vibe-schema';
 
@@ -19,7 +19,7 @@ export const route = apiRoute('/api/discord/vibe-launch', {
       cache: CACHE_POLICY.liveList,
     },
     async ({ query }) => {
-      const launch = await prisma.discordVibeLaunch.findFirst({
+      const launch = await db.discordVibeLaunch.findFirst({
         where: {
           channelId: query.channelId,
           createdAt: {

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { updateProfileApi } from '@/lib/profile.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { updateProfileSchema, type ProfileLink } from '@/lib/profile-schema';
 import { changeHandle, handleRefusalBody } from '@/lib/handles/history.server';
 import { handleSchema } from '@/lib/handle-schema';
@@ -90,7 +90,7 @@ export const route = apiRoute('/api/profile', {
       // Link-in-bio: `undefined` leaves it unchanged; an empty array clears it.
       const linksField = links !== undefined ? { links: links ?? [] } : {};
 
-      const profile = await prisma.userProfile.upsert({
+      const profile = await db.userProfile.upsert({
         where: { userId: userId },
         create: {
           userId: userId,

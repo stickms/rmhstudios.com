@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../scrape/test-support';
+import { createFakeDb } from '../scrape/test-support';
 
-const fake = vi.hoisted(() => ({ current: null as null | { prisma: unknown } }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return fake.current?.prisma;
+const fake = vi.hoisted(() => ({ current: null as null | { db: unknown } }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return fake.current?.db;
   },
 }));
 
 import { getRollingGuidance } from './rolling-guidance.server';
 
 const NOW = new Date('2026-11-23T12:00:00Z');
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 
 const school = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -33,7 +33,7 @@ const policy = (schoolId: string, program: 'REG' | 'PHD', rolling: boolean) => (
 });
 
 beforeEach(() => {
-  f = createFakePrisma();
+  f = createFakeDb();
   fake.current = f;
   f.tables.medSchool.push(school('a'), school('b'), school('c'), school('off', { active: false }));
   f.tables.medSchoolAdmissionsPolicy.push(
@@ -98,9 +98,9 @@ describe('getRollingGuidance (list)', () => {
   });
 
   it('reads the policies of every school in one query', async () => {
-    const real = f.prisma.medSchoolAdmissionsPolicy.findMany.bind(f.prisma.medSchoolAdmissionsPolicy);
+    const real = f.db.medSchoolAdmissionsPolicy.findMany.bind(f.db.medSchoolAdmissionsPolicy);
     let calls = 0;
-    f.prisma.medSchoolAdmissionsPolicy.findMany = async (a) => {
+    f.db.medSchoolAdmissionsPolicy.findMany = async (a) => {
       calls += 1;
       return real(a);
     };
@@ -154,7 +154,7 @@ describe('getRollingGuidance (tracker)', () => {
   it("every read of a private table carries the caller's user id", async () => {
     const wheres: { table: string; where: Record<string, unknown> }[] = [];
     for (const t of ['medSchoolList', 'medTrackerCycle'] as const) {
-      const d = (f.prisma as unknown as Record<string, unknown>)[t] as {
+      const d = (f.db as unknown as Record<string, unknown>)[t] as {
         findFirst: (a?: { where?: Record<string, unknown> }) => Promise<unknown>;
       };
       const real = d.findFirst.bind(d);

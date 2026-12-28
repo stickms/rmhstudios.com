@@ -15,8 +15,8 @@
  * insert failures do not throw, exactly like the Go `RecordJob("streak_sweep","ok")`.
  */
 import { notice, noticeColumns } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { sendPushToUser } from '@/lib/push/send.server';
 
 export const STREAK_REMINDER_QUEUE = 'streak.reminder-sweep';
@@ -76,8 +76,8 @@ export function streakCron(intervalMinutes?: string | number | null): string {
  * the check-in streak's row of the one `Streak` model (`kind = 'daily'`;
  * served by the `(kind, lastCheckIn)` index).
  */
-export function findAtRiskQuery(): Prisma.Sql {
-  return Prisma.sql`
+export function findAtRiskQuery(): Db.Sql {
+  return Db.sql`
     SELECT s."userId" AS "userId", s."current" AS "current"
     FROM streak s
     LEFT JOIN notification_preference np ON np."userId" = s."userId"
@@ -108,9 +108,9 @@ function notificationRow(r: Reminder) {
   };
 }
 
-/** The slice of Prisma the sweep needs (mockable). */
+/** The slice of the database the sweep needs (mockable). */
 export interface StreakDb {
-  $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
+  $queryRaw<T = unknown>(query: Db.Sql): Promise<T>;
   notification: {
     createMany(args: { data: ReturnType<typeof notificationRow>[] }): Promise<unknown>;
     create(args: { data: ReturnType<typeof notificationRow> }): Promise<unknown>;
@@ -123,13 +123,13 @@ export interface StreakDb {
  * key) fall back to per-user creates so one bad row costs only itself.
  */
 export async function insertAll(
-  db: StreakDb,
+  tx: StreakDb,
   targets: Reminder[],
   log: Pick<Console, 'error'> = console,
 ): Promise<Reminder[]> {
   if (targets.length === 0) return [];
   try {
-    await db.notification.createMany({ data: targets.map(notificationRow) });
+    await tx.notification.createMany({ data: targets.map(notificationRow) });
     return targets;
   } catch (err) {
     log.error('[streak-saver] batch insert failed; retrying per user', (err as Error)?.message);
@@ -137,7 +137,7 @@ export async function insertAll(
   const out: Reminder[] = [];
   for (const t of targets) {
     try {
-      await db.notification.create({ data: notificationRow(t) });
+      await tx.notification.create({ data: notificationRow(t) });
       out.push(t);
     } catch (err) {
       log.error('[streak-saver] insert reminder failed', t.userId, (err as Error)?.message);
@@ -156,15 +156,15 @@ export interface SweepDeps {
 export async function runStreakSweep(
   deps: SweepDeps = {},
 ): Promise<{ candidates: number; reminded: number }> {
-  const db = deps.db ?? (prisma as unknown as StreakDb);
+  const tx = deps.db ?? (db as unknown as StreakDb);
   const push = deps.push ?? sendPushToUser;
   const log = deps.log ?? console;
 
   const rows =
-    await db.$queryRaw<{ userId: string; current: number | bigint }[]>(findAtRiskQuery());
+    await tx.$queryRaw<{ userId: string; current: number | bigint }[]>(findAtRiskQuery());
   const targets: Reminder[] = rows.map((r) => ({ userId: r.userId, current: Number(r.current) }));
 
-  const reminded = await insertAll(db, targets, log);
+  const reminded = await insertAll(tx, targets, log);
   if (reminded.length > 0) {
     log.info(`[streak-saver] reminders sent count=${reminded.length} candidates=${targets.length}`);
     // Mirror to web push, best-effort (no-op without VAPID); never fails the sweep.

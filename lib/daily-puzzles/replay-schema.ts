@@ -4,7 +4,7 @@
  * The schema and the version live here, apart from the verifier in
  * `replay.server.ts`, for the usual reason: `lib/game/replay.ts` is imported by
  * the replay player and therefore by the client bundle, and the verifier needs
- * Prisma because the puzzle's solution lives in a row rather than in a seed.
+ * the database because the puzzle's solution lives in a row rather than in a seed.
  */
 
 import { z } from 'zod';

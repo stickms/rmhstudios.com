@@ -32,7 +32,7 @@ export const Route = createFileRoute('/elections/$section')({
             ? 'See how I called it, then paint your own map and get graded as the races are called.'
             : head.description,
           path,
-          image: electionsCard(lite?.cycle, { p: shared ? search.p : undefined, race }),
+          image: electionsCard(lite?.cycle, { p: shared ? search.p : undefined, race, section }),
           imageAlt: shared ? 'A shared election map' : race ? 'An election race' : head.title,
         }),
         { name: 'theme-color', content: pageColor(section) },

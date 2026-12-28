@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { utcDayOf } from '../engine/public-read';
 import { slugsOf } from '../engine/mine';
 import { parsePrograms } from '../engine/programs';
@@ -34,7 +34,7 @@ export async function getLiveSummary(q: LiveSummaryQuery, now: Date = new Date()
   const set = q.programs ? parsePrograms(q.programs) : undefined;
   const and = liveProgramWhere(set);
   const states = liveStatesOf(q.state);
-  const grouped = await prisma.medCycleEvent.groupBy({
+  const grouped = await db.medCycleEvent.groupBy({
     by: ['schoolId', 'eventType'],
     where: {
       // RMH events are never public one by one (D5); they reach the public only as floored counts.
@@ -71,7 +71,7 @@ export async function getLiveSummary(q: LiveSummaryQuery, now: Date = new Date()
   const schools =
     ids.length === 0
       ? []
-      : await prisma.medSchool.findMany({
+      : await db.medSchool.findMany({
           where: { id: { in: ids }, active: true },
           select: { id: true, slug: true, shortName: true, name: true, degree: true, city: true, state: true },
         });

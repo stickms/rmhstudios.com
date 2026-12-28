@@ -10,7 +10,7 @@ import {
 /**
  * s14-07: a Slice It song (`song`) and a comment on one (`song-comment`) go through the report flow. Each is refused
  * for its own uploader or author and for a missing, private or taken-down song with one answer, and each is removable
- * from the queue. The module runs against a small in-memory database whose row shapes follow `slice-it.prisma`.
+ * from the queue. The module runs against a small in-memory database whose row shapes follow `slice-it.db`.
  */
 
 interface SongRow {
@@ -34,8 +34,8 @@ const h = vi.hoisted(() => ({
 }));
 
 const userOf = (id: string) => ({ id, name: h.users.get(id)?.name ?? null, profile: null, inventory: [] });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     song: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => h.songs.find((s) => s.id === where.id) ?? null),
       findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>

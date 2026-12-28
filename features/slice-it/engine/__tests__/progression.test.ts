@@ -9,7 +9,7 @@
  *  2. **The daily coin cap** (`features/slice-it/engine/progression.server.ts`) — scaled by
  *     difficulty, capped at `COIN_DAILY_CAP`, and idempotent per
  *     (user, song, difficulty, modPool, score) so a retried submission cannot
- *     double-pay. Prisma and `awardCoins` are mocked; the assertions are on
+ *     double-pay. The database and `awardCoins` are mocked; the assertions are on
  *     what `awardCoins` was called with, not on any real ledger.
  */
 
@@ -161,13 +161,13 @@ describe('sliceItAchievementsForRun', () => {
 
 /* ─── Coins: the daily cap ────────────────────────────────────────────────── */
 
-const { awardCoinsCalls, prismaMock } = vi.hoisted(() => {
+const { awardCoinsCalls, dbMock } = vi.hoisted(() => {
   const awardCoinsCalls: {
     userId: string;
     amount: number;
     opts: Record<string, unknown>;
   }[] = [];
-  const prismaMock = {
+  const dbMock = {
     coinTransaction: {
       aggregate: vi.fn(async () => ({
         _sum: {
@@ -185,12 +185,12 @@ const { awardCoinsCalls, prismaMock } = vi.hoisted(() => {
   };
   return {
     awardCoinsCalls,
-    prismaMock,
+    dbMock,
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 vi.mock('@/lib/coins.server', () => ({
   awardCoins: vi.fn(async (userId: string, amount: number, opts: Record<string, unknown>) => {
@@ -228,16 +228,16 @@ const runCoinCalls = () => awardCoinsCalls.filter((c) => c.opts.entityId === bas
 
 beforeEach(() => {
   awardCoinsCalls.length = 0;
-  prismaMock.coinTransaction.aggregate.mockReset().mockResolvedValue({
+  dbMock.coinTransaction.aggregate.mockReset().mockResolvedValue({
     _sum: {
       amount: 0,
     },
   });
   // 2 = "not the first run of the day", so the practice-streak bonus stays out
   // of the way of tests that are only about the run-clear/new-best coins.
-  prismaMock.sliceRun.count.mockReset().mockResolvedValue(2);
-  prismaMock.sliceRun.findMany.mockReset().mockResolvedValue([]);
-  prismaMock.songLeaderboard.findMany.mockReset().mockResolvedValue([]);
+  dbMock.sliceRun.count.mockReset().mockResolvedValue(2);
+  dbMock.sliceRun.findMany.mockReset().mockResolvedValue([]);
+  dbMock.songLeaderboard.findMany.mockReset().mockResolvedValue([]);
 });
 
 describe('awardRunCoins (via reportSliceItRun)', () => {
@@ -286,7 +286,7 @@ describe('awardRunCoins (via reportSliceItRun)', () => {
   });
 
   it('caps the award at whatever is left of the daily budget', async () => {
-    prismaMock.coinTransaction.aggregate.mockResolvedValue({
+    dbMock.coinTransaction.aggregate.mockResolvedValue({
       _sum: {
         amount: COIN_DAILY_CAP - 3,
       },
@@ -300,7 +300,7 @@ describe('awardRunCoins (via reportSliceItRun)', () => {
   });
 
   it('pays nothing once the daily cap is already reached', async () => {
-    prismaMock.coinTransaction.aggregate.mockResolvedValue({
+    dbMock.coinTransaction.aggregate.mockResolvedValue({
       _sum: {
         amount: COIN_DAILY_CAP,
       },
@@ -346,13 +346,13 @@ describe('awardRunCoins (via reportSliceItRun)', () => {
 
 describe('the practice-streak coin bonus', () => {
   it('pays once, on the first ranked run of the UTC day', async () => {
-    prismaMock.sliceRun.count.mockResolvedValue(1);
+    dbMock.sliceRun.count.mockResolvedValue(1);
     await reportSliceItRun(baseRun);
     expect(awardCoinsCalls.some((c) => c.opts.entityId === 'streak')).toBe(true);
   });
 
   it('does not pay again on a second run the same day', async () => {
-    prismaMock.sliceRun.count.mockResolvedValue(2);
+    dbMock.sliceRun.count.mockResolvedValue(2);
     await reportSliceItRun(baseRun);
     expect(awardCoinsCalls.some((c) => c.opts.entityId === 'streak')).toBe(false);
   });

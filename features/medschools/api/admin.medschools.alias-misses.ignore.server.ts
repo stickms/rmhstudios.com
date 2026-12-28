@@ -1,9 +1,9 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ignoreAliasMissApi } from '@features/medschools/medschools.contract';
-import type { MedPrisma } from '../scrape/types';
+import type { MedDb } from '../scrape/types';
 import { ignoreAliasMiss } from './alias-admin.server';
 
 /** POST /api/admin/medschools/alias-misses/ignore — dismiss a source name that is not a US MD/DO school. */
@@ -18,7 +18,7 @@ export const route = apiRoute('/api/admin/medschools/alias-misses/ignore', {
       }),
     },
     async ({ body }) => {
-      const r = await ignoreAliasMiss(prisma as unknown as MedPrisma, body.missId);
+      const r = await ignoreAliasMiss(db as unknown as MedDb, body.missId);
       if (!r.ok)
         return Response.json(
           {

@@ -8,7 +8,7 @@
  * and GIF descriptions apply as they do on `GET /api/v1/feed` (`countsHiddenFrom` runs inside the serialiser, with the key owner as viewer). Results depend on the key owner's blocks, so nothing
  * here is cached across keys.
  */
-import { prisma, prismaRead } from '@/lib/prisma.server';
+import { db, dbRead } from '@/lib/db.server';
 import { discoverableCommunityWhere } from '@/lib/communities/discovery';
 import { parseQuery } from '@/lib/search/parse';
 import { fuzzyTerms } from '@/lib/search/db.server';
@@ -104,7 +104,7 @@ export async function searchPostsForKey(input: {
   const [hiddenAuthorIds, authorId, communityId] = await Promise.all([
     getHiddenAuthorIds(input.userId),
     parsed.from
-      ? prismaRead.user
+      ? dbRead.user
           .findFirst({
             where: {
               handle: parsed.from,
@@ -169,7 +169,7 @@ export async function searchPostsForKey(input: {
 
   // Hydrate in the feed's shape; the site's candidate scan only carries what a hit card needs.
   const ids = pageHits.map((h) => h.post.id);
-  const rows = await prisma.rMHark.findMany({
+  const rows = await db.rMHark.findMany({
     where: {
       id: {
         in: ids,
@@ -245,7 +245,7 @@ export async function searchPeopleForKey(input: { q: string; limit: number; user
       nextCursor: null,
     };
 
-  const rows = await prisma.user.findMany({
+  const rows = await db.user.findMany({
     where: {
       id: {
         in: candidates.map((c) => c.user.id),

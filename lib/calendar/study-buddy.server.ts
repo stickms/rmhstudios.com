@@ -13,8 +13,8 @@
  * matches expire in `sweepStudyBuddy`.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { loadPeople } from './people.server';
 import {
@@ -66,7 +66,7 @@ export async function requestMatch(
       ? new Date(now.getTime() + STUDY_QUEUE_MS)
       : new Date(startsAt.getTime() + STUDY_SLOT_GRACE_MS);
 
-  const outcome = await prisma
+  const outcome = await db
     .$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`study-buddy:${key}:${input.lengthMin}`}))`;
 
@@ -185,7 +185,7 @@ export async function requestMatch(
     })
     .catch((e: unknown) => {
       // A room-code collision is a 1-in-a-billion retry; surface as a soft failure.
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+      if (e instanceof Db.DbError && e.code === 'P2002')
         return 'retry' as const;
       throw e;
     });
@@ -230,7 +230,7 @@ export async function requestMatch(
 }
 
 export async function cancelRequest(userId: string, requestId: string): Promise<boolean> {
-  const res = await prisma.studyBuddyRequest.updateMany({
+  const res = await db.studyBuddyRequest.updateMany({
     where: { id: requestId, userId, status: 'waiting' },
     data: { status: 'canceled' },
   });
@@ -240,12 +240,12 @@ export async function cancelRequest(userId: string, requestId: string): Promise<
 export async function getStatus(userId: string): Promise<StudyBuddyStatus> {
   const now = new Date();
   // Lazy expiry, so a member never sees a request that already lapsed.
-  await prisma.studyBuddyRequest.updateMany({
+  await db.studyBuddyRequest.updateMany({
     where: { userId, status: 'waiting', expiresAt: { lte: now } },
     data: { status: 'expired' },
   });
   const [waiting, matches] = await Promise.all([
-    prisma.studyBuddyRequest.findMany({
+    db.studyBuddyRequest.findMany({
       where: { userId, status: 'waiting' },
       orderBy: { startsAt: 'asc' },
       take: STUDY_MAX_WAITING,
@@ -258,7 +258,7 @@ export async function getStatus(userId: string): Promise<StudyBuddyStatus> {
         mode: true,
       },
     }),
-    prisma.studyBuddyMatch.findMany({
+    db.studyBuddyMatch.findMany({
       where: { OR: [{ userAId: userId }, { userBId: userId }], endsAt: { gt: now } },
       orderBy: { startsAt: 'asc' },
       take: 10,
@@ -302,14 +302,14 @@ export async function getStatus(userId: string): Promise<StudyBuddyStatus> {
 export async function sweepStudyBuddy(
   now: Date = new Date(),
 ): Promise<{ expired: number; removed: number }> {
-  const stale = await prisma.studyBuddyRequest.findMany({
+  const stale = await db.studyBuddyRequest.findMany({
     where: { status: 'waiting', expiresAt: { lte: now } },
     take: 500,
     select: { id: true, userId: true, subject: true, mode: true },
   });
   let expired = 0;
   for (const r of stale) {
-    const res = await prisma.studyBuddyRequest.updateMany({
+    const res = await db.studyBuddyRequest.updateMany({
       where: { id: r.id, status: 'waiting' },
       data: { status: 'expired' },
     });
@@ -329,8 +329,8 @@ export async function sweepStudyBuddy(
   }
   const cutoff = new Date(now.getTime() - 7 * 86_400_000);
   const [matches, requests] = await Promise.all([
-    prisma.studyBuddyMatch.deleteMany({ where: { endsAt: { lt: cutoff } } }),
-    prisma.studyBuddyRequest.deleteMany({
+    db.studyBuddyMatch.deleteMany({ where: { endsAt: { lt: cutoff } } }),
+    db.studyBuddyRequest.deleteMany({
       where: { status: { not: 'waiting' }, expiresAt: { lt: cutoff } },
     }),
   ]);

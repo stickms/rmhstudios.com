@@ -1,12 +1,12 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/slice-it/engine/slice-it.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Record a play.
  *
- * Two fixes. The handler used `prisma.song.update` on an id straight from the
+ * Two fixes. The handler used `db.song.update` on an id straight from the
  * URL, so a request for a song that had been deleted threw `P2025` and became a
  * 500 — routine, since the client fires this without awaiting and a stale
  * library page is normal. And its rate limit was 5/minute keyed by IP alone,
@@ -23,7 +23,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/play', {
     async ({ params, userId }) => {
       const { id } = params;
 
-      const exists = await prisma.song.findUnique({
+      const exists = await db.song.findUnique({
         where: { id },
         select: { id: true, isPublic: true, uploadedBy: true },
       });
@@ -32,16 +32,16 @@ export const route = apiRoute('/api/slice-it/songs/$id/play', {
       }
 
       const [song] = await Promise.all([
-        // `select` matters here: without it Prisma returns every scalar,
+        // `select` matters here: without it the query layer returns every scalar,
         // and `analysisData` is the chart — up to megabytes of JSON,
         // de-TOASTed and parsed on every play, to read one integer.
-        prisma.song.update({
+        db.song.update({
           where: { id },
           data: { plays: { increment: 1 } },
           select: { plays: true },
         }),
         userId
-          ? prisma.songPlay.upsert({
+          ? db.songPlay.upsert({
               where: { songId_userId: { songId: id, userId } },
               create: { songId: id, userId, count: 1, lastPlayedAt: new Date() },
               update: { count: { increment: 1 }, lastPlayedAt: new Date() },

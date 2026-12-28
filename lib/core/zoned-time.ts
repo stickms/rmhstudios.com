@@ -13,7 +13,7 @@
  * `Intl.DateTimeFormat`. No dependency, no bundled tz data, correct across DST
  * transitions and future rule changes.
  *
- * Core module (tsconfig.core.json): imports nothing, no `node:*`, no Prisma, so
+ * Core module (tsconfig.core.json): imports nothing, no `node:*`, no database, so
  * client and server both use it. Born in `lib/pf2ecal/` (deleted 2026-11-19).
  */
 

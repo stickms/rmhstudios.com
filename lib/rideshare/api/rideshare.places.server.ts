@@ -2,14 +2,14 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { savedPlaceBody } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isValidLatLng } from '@/lib/rideshare/geo';
 
 const MAX_PLACES = 12;
 
 export const route = apiRoute('/api/rideshare/places', {
   GET: implement(C.listSavedPlacesApi, {}, async ({ session }) => {
-    const places = await prisma.rideSavedPlace.findMany({
+    const places = await db.rideSavedPlace.findMany({
       where: { userId: session.user.id },
       orderBy: { createdAt: 'asc' },
       select: { id: true, label: true, address: true, lat: true, lng: true },
@@ -29,7 +29,7 @@ export const route = apiRoute('/api/rideshare/places', {
         return Response.json({ error: 'Invalid coordinates' }, { status: 400 });
       }
 
-      const count = await prisma.rideSavedPlace.count({ where: { userId: session.user.id } });
+      const count = await db.rideSavedPlace.count({ where: { userId: session.user.id } });
       if (count >= MAX_PLACES) {
         return Response.json(
           { error: `You can save up to ${MAX_PLACES} places.` },
@@ -37,7 +37,7 @@ export const route = apiRoute('/api/rideshare/places', {
         );
       }
 
-      const place = await prisma.rideSavedPlace.create({
+      const place = await db.rideSavedPlace.create({
         data: {
           userId: session.user.id,
           label: body.label,

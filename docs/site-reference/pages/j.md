@@ -15,4 +15,4 @@ Standard pages, rendered inside the sidebar shell.
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
 | `/jams` | Game Jams | public | `app/routes/_site/jams.index.tsx` |
-| `/jams/:slug` | Game Jam | public | `app/routes/_site/jams.$slug.tsx` |
+| `/jams/:slug` | — | public | `app/routes/_site/jams.$slug.tsx` |

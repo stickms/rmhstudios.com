@@ -9,7 +9,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/call/calls.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getCallAnswer } from '@/lib/settings/prefs.server';
 import { invalidateNotificationPrefs } from '@/lib/notifications.server';
 import { CALL_ANSWER_MODES, CALL_BUSY_NOTE_MAX, normalizeBusyNote } from '@/lib/call/answer';
@@ -39,7 +39,7 @@ export const route = apiRoute('/api/calls/answer', {
         callAnswerMode: body.mode,
         ...(note === undefined ? {} : { callBusyNote: note }),
       };
-      await prisma.notificationPreference.upsert({
+      await db.notificationPreference.upsert({
         where: { userId },
         create: { userId, ...data },
         update: data,

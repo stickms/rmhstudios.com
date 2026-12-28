@@ -1,5 +1,5 @@
 /**
- * s10-15 webhook oversight, through the real endpoint wrapper with Prisma stood in for by a small in-memory fake:
+ * s10-15 webhook oversight, through the real endpoint wrapper with the database stood in for by a small in-memory fake:
  * admins only; no row ever carries a secret, a payload, a signature or a URL beyond its host and first path segment
  * (including an error text that echoes the URL); a disable is audited in its own transaction, cancels pending
  * deliveries and tells the owner through a `notice()` key; the owner's enable is refused with the reason while it
@@ -73,7 +73,7 @@ function record(model: string, op: string, args: Row) {
   h.calls.push({ model, op, args });
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const webhookEndpoint = {
     findUnique: vi.fn(async (a: Row) => {
       record('webhookEndpoint', 'findUnique', a);
@@ -117,7 +117,7 @@ vi.mock('@/lib/prisma.server', () => {
       return { count: hit.length };
     }),
   };
-  const prisma = {
+  const db = {
     webhookEndpoint,
     webhookDelivery,
     deletionHold: {
@@ -149,7 +149,7 @@ vi.mock('@/lib/prisma.server', () => {
       const audits = h.audits.length;
       h.txDepth++;
       try {
-        return await fn(prisma);
+        return await fn(db);
       } catch (e) {
         h.endpoints = endpoints;
         h.deliveries = deliveries;
@@ -160,7 +160,7 @@ vi.mock('@/lib/prisma.server', () => {
       }
     },
   };
-  return { prisma };
+  return { db };
 });
 
 const endpoint = (over: Row = {}): Row => ({

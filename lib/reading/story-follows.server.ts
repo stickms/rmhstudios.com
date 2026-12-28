@@ -8,7 +8,7 @@
  * skipped. The follow, unfollow and cap rules live in `stories.server.ts`.
  */
 import type { PgBoss } from 'pg-boss';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { getBoss } from '@/lib/jobs/boss.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
@@ -39,7 +39,7 @@ export async function followerBatch(
   take: number,
   now: Date = new Date(),
 ): Promise<FanoutBatch> {
-  const rows = await prisma.user.findMany({
+  const rows = await db.user.findMany({
     where: {
       ...(after ? { id: { gt: after } } : {}),
       OR: [
@@ -64,7 +64,7 @@ export async function followerBatch(
 /** Members who already have the reading fan-out's notice for this article, so a subscriber is not told twice. */
 async function toldByReading(articleId: string, ids: string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const rows = await prisma.notification.findMany({
+  const rows = await db.notification.findMany({
     where: { userId: { in: ids }, entityType: 'news_article', entityId: articleId },
     select: { userId: true, entityType: true, entityId: true },
   });
@@ -89,12 +89,12 @@ export async function runStoryArticleFanout(
   articleSlug: string,
   now: Date = new Date(),
 ): Promise<StoryFanoutResult> {
-  const link = await prisma.newsStoryArticle.findUnique({
+  const link = await db.newsStoryArticle.findUnique({
     where: { articleSlug },
     select: { storyId: true, story: { select: { title: true, slug: true } } },
   });
   if (!link || link.storyId !== storyId) return { notified: 0 };
-  const article = await prisma.newsArticle.findUnique({
+  const article = await db.newsArticle.findUnique({
     where: { slug: articleSlug },
     select: { id: true, title: true, status: true },
   });
@@ -166,7 +166,7 @@ export async function registerStoryArticleFanoutWorker(boss: PgBoss): Promise<vo
 export async function exportStoryFollows(
   userId: string,
 ): Promise<{ storySlug: string; title: string; followedAt: string }[]> {
-  const rows = await prisma.newsStoryFollow.findMany({
+  const rows = await db.newsStoryFollow.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     select: { createdAt: true, story: { select: { slug: true, title: true } } },
@@ -176,5 +176,5 @@ export async function exportStoryFollows(
 
 /** Erasure: the member's follows (a deleted account is anonymised in place, so the cascade never fires). */
 export function storyFollowErasureOps(userId: string) {
-  return [prisma.newsStoryFollow.deleteMany({ where: { userId } })];
+  return [db.newsStoryFollow.deleteMany({ where: { userId } })];
 }

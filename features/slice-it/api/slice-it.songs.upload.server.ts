@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { optimizeImage } from '@/lib/image-optimize';
 import { transcodeForGameplay } from '@/lib/audio/transcode.server';
 import { decodeAudio } from '@/lib/audio/decode.server';
@@ -184,8 +184,8 @@ export const route = apiRoute('/api/slice-it/songs/upload', {
     }
 
     const [globals, mine] = await Promise.all([
-      prisma.song.aggregate({ _sum: { fileSizeBytes: true } }),
-      prisma.song.aggregate({
+      db.song.aggregate({ _sum: { fileSizeBytes: true } }),
+      db.song.aggregate({
         where: { uploadedBy: userId },
         _sum: { fileSizeBytes: true },
       }),
@@ -237,7 +237,7 @@ export const route = apiRoute('/api/slice-it/songs/upload', {
         }
         batchHashes.add(contentHash);
 
-        const duplicate = await prisma.song.findFirst({
+        const duplicate = await db.song.findFirst({
           where: { uploadedBy: userId, contentHash },
           select: { id: true, title: true },
         });
@@ -402,7 +402,7 @@ export const route = apiRoute('/api/slice-it/songs/upload', {
       }
 
       /* ── The only database writes, and they are one unit ────────── */
-      const result = await prisma.$transaction(async (tx) => {
+      const result = await db.$transaction(async (tx) => {
         const songs = [];
         for (const track of prepared) {
           const song = await tx.song.create({

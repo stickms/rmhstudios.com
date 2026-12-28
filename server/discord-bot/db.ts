@@ -1,9 +1,9 @@
 /**
- * The bot's SQL seam: raw statements through the shared Prisma client, with the database retry
+ * The bot's SQL seam: raw statements through the shared database client, with the database retry
  * policy written once instead of at every call site.
  *
- * The Go bot used raw pgx against the Prisma-managed tables, and these are the same statements
- * (camelCase columns quoted as Prisma names them, `$n` placeholders). A JSON column takes a
+ * The Go bot used raw pgx against the database-managed tables, and these are the same statements
+ * (camelCase columns quoted as the query layer names them, `$n` placeholders). A JSON column takes a
  * `JSON.stringify`ed parameter cast with `::jsonb`; that cast is the only textual difference.
  *
  * # Only retried when it is provably safe
@@ -16,7 +16,7 @@
  */
 import { withRetry, permanent, RETRY_DB, type RetryLogger } from './retry';
 
-/** What the seam needs from a Prisma client (narrow, so tests inject a fake). */
+/** What the seam needs from a database client (narrow, so tests inject a fake). */
 export interface RawClient {
   $queryRawUnsafe<T = unknown>(sql: string, ...values: unknown[]): Promise<T>;
   $executeRawUnsafe(sql: string, ...values: unknown[]): Promise<number>;

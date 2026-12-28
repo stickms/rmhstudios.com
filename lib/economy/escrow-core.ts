@@ -1,5 +1,5 @@
 /**
- * Coin escrow — hold, settle, refund — with no Prisma client and no ledger of
+ * Coin escrow — hold, settle, refund — with no database client and no ledger of
  * its own.
  *
  * Four features hold a member's coins against an outcome and later pay them to
@@ -35,7 +35,7 @@
  * ── Why the ledger and the client are parameters ────────────────────────────
  *
  * Same reason as `ledger-core.ts`: the casino tables run in the socket hub,
- * which owns its own Prisma client, and importing the web tier's singleton
+ * which owns its own database client, and importing the web tier's singleton
  * there would open a second pool inside the hottest process. So nothing here
  * imports a client or a `.server` module. The caller passes the transaction
  * (or a client that can open one) and an {@link EscrowLedger} that performs
@@ -53,7 +53,7 @@
  * changes no row and no key.
  */
 
-import type { Db } from './ledger-core';
+import type { DbHandle } from './ledger-core';
 
 /** A client that can open an interactive transaction handing out `Tx`. */
 export interface EscrowTxRunner<Tx> {
@@ -239,7 +239,7 @@ function refundHolding<Tx, M, Id>(
  * The casino hub asks this at restore ("was this stake paid, or returned?")
  * with its own client, so it takes any client.
  */
-export async function readSettledKeys<T>(db: Db, byKey: ReadonlyMap<string, T>): Promise<T[]> {
+export async function readSettledKeys<T>(db: DbHandle, byKey: ReadonlyMap<string, T>): Promise<T[]> {
   if (byKey.size === 0) return [];
   const rows = await db.coinTransaction.findMany({
     where: { idempotencyKey: { in: [...byKey.keys()] } },

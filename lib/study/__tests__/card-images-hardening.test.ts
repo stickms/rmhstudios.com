@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newFakeDb, type FakeDb } from './fake-study-db';
 
-const db = vi.hoisted(() => ({
+const client = vi.hoisted(() => ({
   decks: [] as unknown[],
   cards: [] as unknown[],
   reviews: [] as unknown[],
@@ -43,10 +43,10 @@ vi.mock('@/lib/media/ingest.server', () => ({
   POLICIES: { flashcard: { mime: ['image/png', 'image/jpeg', 'image/webp'], maxBytes: 5 * 1024 * 1024 } },
   IngestError: class IngestError extends Error {},
 }));
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const prisma = makeStudyPrisma(db);
-  return { prisma: { ...prisma, $queryRaw: vi.fn(async () => [] as unknown[]) } };
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const db = makeStudyDb(client);
+  return { db: { ...db, $queryRaw: vi.fn(async () => [] as unknown[]) } };
 });
 
 const { addCard, importCardsDetailed, updateCard, upsertCardByExternalId } =
@@ -67,17 +67,17 @@ const media = (id: string, userId: string) => ({
   status: 'PENDING' as const,
 });
 const pic = (id: string, alt = 'A labelled heart') => ({ url: urlOf(id), alt });
-const cards = (deckId: string) => db.cards.filter((c) => c.deckId === deckId && !c.sourceId);
-const mediaOf = (id: string) => db.media?.find((m) => m.id === id);
+const cards = (deckId: string) => client.cards.filter((c) => c.deckId === deckId && !c.sourceId);
+const mediaOf = (id: string) => client.media?.find((m) => m.id === id);
 
 beforeEach(() => {
-  Object.assign(db, newFakeDb());
+  Object.assign(client, newFakeDb());
   for (const key of Object.keys(heads)) delete heads[key];
-  db.decks = [
+  client.decks = [
     { id: 'mine', userId: 'me', title: 'Mine', description: null, isPublic: false, cardCount: 0 },
     { id: 'pub', userId: 'author', title: 'Pub', description: null, isPublic: true, cardCount: 0 },
   ];
-  db.media = ['m1', 'm2', 'm3']
+  client.media = ['m1', 'm2', 'm3']
     .map((id) => media(id, 'me'))
     .concat(['a1', 'a2', 'a3', 'a4'].map((id) => media(id, 'author')));
 });
@@ -96,7 +96,7 @@ describe('an animated picture is refused at the claim', () => {
 
   it('refuses it on a new card, whatever the kind, and leaves the upload pending and nothing written', async () => {
     heads['rmharks/m1.webp'] = ANIMATED;
-    const before = db.writes;
+    const before = client.writes;
     for (const card of [
       { front: 'Heart', back: 'Organ', frontImage: pic('m1') },
       { kind: 'occlusion' as const, front: '', back: '', frontImage: pic('m1'), occlusion: masks },
@@ -108,7 +108,7 @@ describe('an animated picture is refused at the claim', () => {
         error: 'Use a still picture, not an animated one',
       });
     }
-    expect(db.writes).toBe(before);
+    expect(client.writes).toBe(before);
     expect(cards('mine')).toHaveLength(0);
     expect(mediaOf('m1')?.status).toBe('PENDING');
   });
@@ -152,12 +152,12 @@ describe('an animated picture is refused at the claim', () => {
 });
 
 describe('picture locks are taken in sorted order', () => {
-  const lockKeys = () => db.locks.filter((k) => k.startsWith('card-image:'));
+  const lockKeys = () => client.locks.filter((k) => k.startsWith('card-image:'));
 
   it('sorts and de-duplicates the URLs of one call', async () => {
     const tx = {
       $executeRaw: async (_s: TemplateStringsArray, ...values: unknown[]) => {
-        db.locks.push(String(values[0]));
+        client.locks.push(String(values[0]));
         return 0;
       },
     };
@@ -182,16 +182,16 @@ describe('picture locks are taken in sorted order', () => {
 
   it('an apply takes every picture lock once, sorted, before it touches a card', async () => {
     const { cloned, items } = await twoPicturedCopy();
-    db.locks.length = 0;
+    client.locks.length = 0;
     const applied = await applyUpdates(
       'me',
       cloned.id,
       items.map((i) => ({ type: 'changed' as const, cardId: i.cardId, expectedHash: i.expectedHash })),
     );
     expect(applied).toMatchObject({ ok: true, applied: 2 });
-    const firstCardLock = db.locks.findIndex((k) => k.startsWith('deck-cards:'));
+    const firstCardLock = client.locks.findIndex((k) => k.startsWith('deck-cards:'));
     expect(firstCardLock).toBeGreaterThan(0);
-    const beforeCards = db.locks.slice(0, firstCardLock).filter((k) => k.startsWith('card-image:'));
+    const beforeCards = client.locks.slice(0, firstCardLock).filter((k) => k.startsWith('card-image:'));
     expect(beforeCards).toEqual([...beforeCards].sort());
     expect(new Set(beforeCards)).toEqual(
       new Set([urlOf('a1'), urlOf('a2'), urlOf('a3'), urlOf('a4')].map((u) => `card-image:${u}`)),
@@ -225,8 +225,8 @@ describe('an apply re-reads the author’s card under the locks', () => {
   /** Run `change` the moment the apply takes its first picture lock, as an author's save committing while it waits. */
   function whenFirstLocked(change: () => void) {
     let done = false;
-    const target = db.locks;
-    db.locks = new Proxy(target, {
+    const target = client.locks;
+    client.locks = new Proxy(target, {
       get(list, prop, receiver) {
         if (prop !== 'push') return Reflect.get(list, prop, receiver);
         return (...keys: string[]) => {
@@ -289,7 +289,7 @@ describe('an apply re-reads the author’s card under the locks', () => {
   it('skips a card the author removed while it waited', async () => {
     const { cloned, source, item } = await copied();
     whenFirstLocked(() => {
-      db.cards = db.cards.filter((c) => c.id !== source.id);
+      client.cards = client.cards.filter((c) => c.id !== source.id);
     });
     const applied = await applyUpdates('me', cloned.id, [
       { type: 'changed', cardId: item.cardId, expectedHash: item.expectedHash },

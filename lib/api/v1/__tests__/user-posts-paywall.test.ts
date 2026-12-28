@@ -1,7 +1,7 @@
 /**
  * `GET /api/v1/users/{handle}/posts` follows the rules every other v1 post read follows: a priced post is for its
  * author and for members who unlocked it (`isLocked`, as `GET /api/v1/posts/{id}` and `/me/bookmarks`), and a
- * banned, deleted or blocked account is a 404. Driven through the real developer-API wrapper and serialiser; Prisma
+ * banned, deleted or blocked account is a 404. Driven through the real developer-API wrapper and serialiser; the database
  * is a stand-in that applies the route's price filter, so both the query and the post-filter are exercised.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,8 +54,8 @@ vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => h.b
 
 type PriceClause = { unlockPrice?: null | { lte: number }; unlocks?: { some: { userId: string } } };
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     user: {
       findUnique: vi.fn(
         async ({ where }: { where: { handle: string } }) => h.users.find((u) => u.handle === where.handle) ?? null,

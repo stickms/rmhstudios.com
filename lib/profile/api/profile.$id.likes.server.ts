@@ -1,7 +1,7 @@
 import { pageSize } from '@/lib/pagination';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { mapRmharksWithBoundedReactions, rmharkIncludeLite } from '@/lib/feed/map-feed-item.server';
@@ -10,7 +10,7 @@ import { isExpired } from '@/lib/posts-plus/constants';
 export const route = apiRoute('/api/profile/$id/likes', {
   GET: defineHandler({ auth: 'optional' }, async ({ request, params, userId: viewerId }) => {
     const { id: idOrHandle } = params;
-    const resolvedUser = await prisma.user.findUnique({
+    const resolvedUser = await db.user.findUnique({
       where: { handle: idOrHandle },
       select: { id: true },
     });
@@ -35,7 +35,7 @@ export const route = apiRoute('/api/profile/$id/likes', {
     // every liked post regardless, which exposed PRIVATE / FOLLOWERS / CIRCLE
     // posts and the text of deleted ones to anyone who could open the Likes tab.
     // perf: started before the showLikes check so the two round trips overlap.
-    const likesPromise = prisma.rMHarkLike.findMany({
+    const likesPromise = db.rMHarkLike.findMany({
       where: {
         userId: profileUserId,
         rmhark: await viewerVisiblePostWhere(viewerId),
@@ -54,7 +54,7 @@ export const route = apiRoute('/api/profile/$id/likes', {
     // above is discarded if the profile hides its likes.
     const isOwnProfile = viewerId === profileUserId;
     if (!isOwnProfile) {
-      const profile = await prisma.userProfile.findUnique({
+      const profile = await db.userProfile.findUnique({
         where: { userId: profileUserId },
         select: { showLikes: true },
       });

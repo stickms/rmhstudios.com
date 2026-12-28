@@ -1,8 +1,9 @@
 /**
- * s09-14: a deletion request stops everything that acts for the member at once. Prisma is a small in-memory fake;
+ * s09-14: a deletion request stops everything that acts for the member at once. The database client is a small fake;
  * the sessions, tokens and calendar steps are `secureAccount`'s own exported functions, not copies.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { makeDb } from './deletion-hold-fake-db';
 import { DELETION_REQUESTED } from '@/lib/account/deletion-hold';
 
@@ -13,8 +14,8 @@ const h = vi.hoisted(() => ({
   session: { user: { id: 'u1' } } as { user: { id: string } } | null,
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
+vi.mock('@/lib/db.server', () => ({
+  get db() {
     return h.fake.db;
   },
 }));
@@ -199,9 +200,10 @@ describe('POST /api/account/delete', () => {
 describe('the SQL and table names', () => {
   it('the hold maps to deletion_hold with camelCase columns', async () => {
     const { readFileSync } = await import('node:fs');
-    const schema = readFileSync('prisma/schema/deletion.prisma', 'utf8');
-    expect(schema).toContain('@@map("deletion_hold")');
-    const sql = readFileSync('prisma/migrations/20261129050200_s09_deletion_pause/migration.sql', 'utf8');
+    expect(tableOf('deletionHold')).toBe('deletion_hold');
+    for (const col of ['userId', 'keyIds', 'webhookIds', 'createdAt'])
+      expect(columnOf('deletionHold', col)?.column, col).toBe(col);
+    const sql = readFileSync('drizzle/20261129050200_s09_deletion_pause/migration.sql', 'utf8');
     for (const col of ['"userId"', '"keyIds"', '"webhookIds"', '"createdAt"']) expect(sql).toContain(col);
   });
 });

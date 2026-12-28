@@ -212,7 +212,7 @@ export interface RunStats {
 /**
  * A song as the client sees it.
  *
- * The API returns exactly this — no Prisma row leaks through, which is how
+ * The API returns exactly this — no database row leaks through, which is how
  * `uploadedBy` used to reach every anonymous visitor alongside the uploader's
  * name. `analysisData` is omitted from list responses (a chart is hundreds of
  * kilobytes; thirty of them is a multi-megabyte page) and only present on the

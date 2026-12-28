@@ -6,13 +6,13 @@
  */
 
 import { z } from 'zod';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { blockedEitherWay } from '@/lib/moderation/user-block.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   BINGO_GOALS,
   BINGO_ID_ALPHABET,
@@ -65,10 +65,10 @@ export const leaveBody = inviteBody.pick({ userId: true });
 
 const columns = (input: BingoSetup) => ({
   title: input.title.trim(),
-  setup: storedSetup(input) as Prisma.InputJsonObject,
+  setup: storedSetup(input) as Db.InputJsonObject,
 });
-const setupOf = (row: { title: string; setup: Prisma.JsonValue }) =>
-  parseSetup({ ...(row.setup as Prisma.JsonObject), title: row.title });
+const setupOf = (row: { title: string; setup: Db.JsonValue }) =>
+  parseSetup({ ...(row.setup as Db.JsonObject), title: row.title });
 
 /** An owner whose sets others may open: not banned, and not a deleted account (which carries a ban that never ends). */
 const ownerLive = () => ({ OR: [{ bannedUntil: null }, { bannedUntil: { lte: new Date() } }] });
@@ -120,7 +120,7 @@ const rowSelect = {
   user: { select: userDisplaySelect },
 } as const;
 
-const rowOf = (row: Prisma.BingoSetGetPayload<{ select: typeof rowSelect }>, role: BingoRole): BingoSetRow => ({
+const rowOf = (row: Db.Payload<'bingoSet', { select: typeof rowSelect }>, role: BingoRole): BingoSetRow => ({
   id: row.id,
   title: row.title,
   visibility: row.visibility,
@@ -132,8 +132,8 @@ const rowOf = (row: Prisma.BingoSetGetPayload<{ select: typeof rowSelect }>, rol
 
 export async function listBingoSets(userId: string): Promise<BingoSetRow[]> {
   const [own, shared] = await Promise.all([
-    prisma.bingoSet.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' }, take: MAX_SETS, select: rowSelect }),
-    prisma.bingoSet.findMany({
+    db.bingoSet.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' }, take: MAX_SETS, select: rowSelect }),
+    db.bingoSet.findMany({
       where: {
         hidden: false,
         user: ownerLive(),
@@ -159,7 +159,7 @@ export async function listPublicBingoSets(
   cursor: string | undefined,
 ): Promise<{ sets: BingoSetRow[]; next: string | null }> {
   const blocked = await getBlockedAuthorIds(viewerId);
-  const rows = await prisma.bingoSet.findMany({
+  const rows = await db.bingoSet.findMany({
     where: {
       visibility: 'PUBLIC',
       hidden: false,
@@ -184,7 +184,7 @@ export async function readBingoSet(
   viewerId: string | null,
   since?: string,
 ): Promise<BingoSetView | 'unchanged' | null> {
-  const row = await prisma.bingoSet.findUnique({
+  const row = await db.bingoSet.findUnique({
     where: { id },
     select: {
       ...rowSelect,
@@ -217,7 +217,7 @@ export async function readBingoSet(
 
 /** The new set's id, or null when the account is full. */
 export async function createBingoSet(userId: string, input: BingoSetup): Promise<string | null> {
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `bingo-sets:${userId}`);
     if ((await tx.bingoSet.count({ where: { userId } })) >= MAX_SETS) return null;
     const { id } = await tx.bingoSet.create({ data: { id: newId(), userId, ...columns(input) }, select: { id: true } });
@@ -235,12 +235,12 @@ export async function updateBingoSet(
   const where = editable(id, userId);
   // Later than the version it replaces even on a clock that is behind, so no version is ever used twice.
   const updatedAt = new Date(Math.max(Date.now(), Date.parse(base) + 1));
-  const { count } = await prisma.bingoSet.updateMany({
+  const { count } = await db.bingoSet.updateMany({
     where: { ...where, updatedAt: new Date(base) },
     data: { ...columns(input), updatedAt },
   });
   if (count > 0) return updatedAt.toISOString();
-  return (await prisma.bingoSet.findFirst({ where, select: { id: true } })) ? 'stale' : null;
+  return (await db.bingoSet.findFirst({ where, select: { id: true } })) ? 'stale' : null;
 }
 
 /** The set's version, or null when it is not the member's. A set removed after a report stays closed. */
@@ -249,7 +249,7 @@ export async function setBingoVisibility(
   userId: string,
   visibility: BingoVisibility,
 ): Promise<string | null> {
-  const changed = await prisma.bingoSet.updateManyAndReturn({
+  const changed = await db.bingoSet.updateManyAndReturn({
     where: { id, userId, hidden: false },
     data: { visibility },
     select: { updatedAt: true },
@@ -258,15 +258,15 @@ export async function setBingoVisibility(
 }
 
 export async function deleteBingoSet(id: string, userId: string): Promise<void> {
-  await prisma.bingoSet.deleteMany({ where: { id, userId } });
+  await db.bingoSet.deleteMany({ where: { id, userId } });
 }
 
 /* ── People ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /** Who the set is shared with, or null for anyone but its owner and its editors. */
 export async function listBingoPeople(id: string, userId: string): Promise<BingoPerson[] | null> {
-  if (!(await prisma.bingoSet.findFirst({ where: editable(id, userId), select: { id: true } }))) return null;
-  const people = await prisma.bingoSetMember.findMany({
+  if (!(await db.bingoSet.findFirst({ where: editable(id, userId), select: { id: true } }))) return null;
+  const people = await db.bingoSetMember.findMany({
     where: { setId: id },
     orderBy: [{ editor: 'desc' }, { userId: 'asc' }],
     take: BINGO_PEOPLE_MAX,
@@ -286,10 +286,10 @@ export async function inviteToBingoSet(
   editor: boolean,
 ): Promise<'missing' | 'unavailable' | 'full' | 'ok'> {
   const own = { id, userId: ownerId, hidden: false };
-  if (!(await prisma.bingoSet.findFirst({ where: own, select: { id: true } }))) return 'missing';
-  const target = await prisma.user.findFirst({ where: { id: userId, ...ownerLive() }, select: { id: true } });
+  if (!(await db.bingoSet.findFirst({ where: own, select: { id: true } }))) return 'missing';
+  const target = await db.user.findFirst({ where: { id: userId, ...ownerLive() }, select: { id: true } });
   if (!target || userId === ownerId || (await blockedEitherWay(ownerId, userId))) return 'unavailable';
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
     await lockKey(tx, `bingo-people:${id}`);
     const { count } = await tx.bingoSetMember.updateMany({ where: { setId: id, userId }, data: { editor } });
     if (count === 0) {
@@ -303,7 +303,7 @@ export async function inviteToBingoSet(
   });
   if (outcome === 'full') return 'full';
   if (outcome === 'added') {
-    const owner = await prisma.user.findUnique({ where: { id: ownerId }, select: userDisplaySelect });
+    const owner = await db.user.findUnique({ where: { id: ownerId }, select: userDisplaySelect });
     // Its failures are logged and never thrown (lib/notifications.server.ts).
     await createNotification({
       userId,
@@ -323,13 +323,13 @@ export async function inviteToBingoSet(
 
 /** Take someone off a set: the owner anyone, everyone else themselves. */
 export async function removeFromBingoSet(id: string, callerId: string, userId: string): Promise<void> {
-  await prisma.bingoSetMember.deleteMany({
+  await db.bingoSetMember.deleteMany({
     where: { setId: id, userId, ...(userId === callerId ? {} : { set: { userId: callerId } }) },
   });
 }
 
 /** A block ends sharing between the two, whichever of them owns the set, in the block's own transaction. */
-export async function endBingoSharing(tx: Pick<typeof prisma, 'bingoSetMember'>, a: string, b: string): Promise<void> {
+export async function endBingoSharing(tx: Pick<typeof db, 'bingoSetMember'>, a: string, b: string): Promise<void> {
   await tx.bingoSetMember.deleteMany({
     where: {
       OR: [
@@ -344,7 +344,7 @@ export async function endBingoSharing(tx: Pick<typeof prisma, 'bingoSetMember'>,
 
 /** The owner of a set someone may report: one that anyone can open. */
 export async function bingoSetReportAuthor(id: string): Promise<string | null> {
-  const row = await prisma.bingoSet.findFirst({
+  const row = await db.bingoSet.findFirst({
     where: { id, hidden: false, visibility: { in: ['UNLISTED', 'PUBLIC'] } },
     select: { userId: true },
   });
@@ -353,13 +353,13 @@ export async function bingoSetReportAuthor(id: string): Promise<string | null> {
 
 /** A moderator's removal: the set stays with its owner and closes to everyone else. */
 export async function hideBingoSet(id: string): Promise<void> {
-  await prisma.bingoSet.updateMany({ where: { id }, data: { hidden: true } });
+  await db.bingoSet.updateMany({ where: { id }, data: { hidden: true } });
 }
 
 /** A reported set's title and squares, for the moderator reading the report. */
 export async function bingoSetPreviews(ids: readonly string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
-  const rows = await prisma.bingoSet.findMany({
+  const rows = await db.bingoSet.findMany({
     where: { id: { in: [...ids] } },
     select: { id: true, title: true, setup: true },
   });
@@ -374,13 +374,13 @@ export async function bingoSetPreviews(ids: readonly string[]): Promise<Map<stri
 /** The member's sets, and which sets of others they were invited to. */
 export async function exportBingoSets(userId: string) {
   const [sets, sharedWithMe] = await Promise.all([
-    prisma.bingoSet.findMany({
+    db.bingoSet.findMany({
       where: { userId },
       orderBy: { updatedAt: 'desc' },
       take: MAX_SETS,
       omit: { userId: true },
     }),
-    prisma.bingoSetMember.findMany({ where: { userId }, take: 1000, select: { setId: true, editor: true } }),
+    db.bingoSetMember.findMany({ where: { userId }, take: 1000, select: { setId: true, editor: true } }),
   ]);
   return { sets, sharedWithMe };
 }

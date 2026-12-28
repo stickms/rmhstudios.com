@@ -45,7 +45,7 @@ function makeDb() {
   return db;
 }
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: makeDb() }));
+vi.mock('@/lib/db.server', () => ({ db: makeDb() }));
 vi.mock('@/lib/auth', () => ({
   auth: { api: { getSession: vi.fn(async () => ({ user: { id: 'admin', isAdmin: true } })) } },
 }));

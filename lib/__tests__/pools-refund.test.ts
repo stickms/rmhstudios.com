@@ -79,7 +79,7 @@ function restore(snap: ReturnType<typeof snapshot>) {
   store.keys = snap.keys;
 }
 
-const prismaMock = vi.hoisted(() => {
+const dbMock = vi.hoisted(() => {
   const matchPool = (p: PoolRow, where: Record<string, unknown>): boolean => {
     if (where.id !== undefined && p.id !== where.id) return false;
     if (where.settledAt === null && p.settledAt !== null) return false;
@@ -248,7 +248,7 @@ const prismaMock = vi.hoisted(() => {
     $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
       const snap = snapshot();
       try {
-        return await fn(prismaMock);
+        return await fn(dbMock);
       } catch (err) {
         restore(snap);
         throw err;
@@ -257,8 +257,8 @@ const prismaMock = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 
 /**
@@ -511,7 +511,7 @@ describe('refundExpiredPools — the money-back guarantee', () => {
     });
     seedContribution('bob', 100, 'good');
     // Make the bad pool's only contribution throw non-recoverably.
-    prismaMock.poolContribution.updateMany.mockImplementationOnce(async () => {
+    dbMock.poolContribution.updateMany.mockImplementationOnce(async () => {
       throw new Error('deadlock');
     });
 
@@ -623,7 +623,7 @@ describe('contribute — escrow', () => {
       goalCoins: 100,
       raised: 100,
     });
-    prismaMock.pool.findUnique.mockResolvedValueOnce({
+    dbMock.pool.findUnique.mockResolvedValueOnce({
       ...pool,
       contributions: [],
     });

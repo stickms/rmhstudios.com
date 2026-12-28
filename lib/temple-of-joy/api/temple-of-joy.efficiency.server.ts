@@ -4,12 +4,12 @@ import {
   getTempleEfficiencyApi,
   rankTempleEfficiencyApi,
 } from '@/lib/temple-of-joy/efficiency.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { submitGameScore } from '@/lib/game/submit.server';
 import { EFFICIENCY_GAME_ID, efficiencyFromSave } from '@/lib/temple-of-joy/efficiency';
 
 async function mine(userId: string) {
-  const row = await prisma.templeOfJoySave.findUnique({
+  const row = await db.templeOfJoySave.findUnique({
     where: { userId },
     select: { saveData: true },
   });

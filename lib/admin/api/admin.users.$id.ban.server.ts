@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { z } from 'zod';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { DELETED_ACCOUNT_BAN_REASON, isDeletedAccount } from '@/lib/account-lifecycle';
@@ -40,7 +40,7 @@ export const route = apiRoute('/api/admin/users/$id/ban', {
         return Response.json({ error: 'You cannot ban yourself' }, { status: 400 });
       }
 
-      const target = await prisma.user.findUnique({
+      const target = await db.user.findUnique({
         where: { id: params.id },
         select: { id: true, isAdmin: true, banReason: true },
       });
@@ -51,7 +51,7 @@ export const route = apiRoute('/api/admin/users/$id/ban', {
       if (target.isAdmin) return Response.json({ error: 'Cannot ban an admin' }, { status: 400 });
 
       if (body.unban) {
-        const { count } = await prisma.user.updateMany({
+        const { count } = await db.user.updateMany({
           where: { id: params.id, ...NOT_TOMBSTONE },
           data: { bannedUntil: null, banReason: null },
         });
@@ -72,7 +72,7 @@ export const route = apiRoute('/api/admin/users/$id/ban', {
           ? new Date(Date.now() + body.durationDays * 24 * 60 * 60 * 1000)
           : new Date('9999-12-31T00:00:00Z'); // effectively permanent
 
-      const { count } = await prisma.user.updateMany({
+      const { count } = await db.user.updateMany({
         where: { id: params.id, ...NOT_TOMBSTONE },
         data: { bannedUntil: until, banReason: body.reason ?? null },
       });
@@ -80,7 +80,7 @@ export const route = apiRoute('/api/admin/users/$id/ban', {
         return Response.json({ error: 'This account has been deleted' }, { status: 409 });
       }
       // End active sessions so the ban takes effect immediately.
-      await prisma.session.deleteMany({ where: { userId: params.id } }).catch(() => {});
+      await db.session.deleteMany({ where: { userId: params.id } }).catch(() => {});
       // Off the RMH Music Daily boards now, not when their cached lists expire.
       await dropLearnerBoardCaches(params.id, Date.now());
       await logAdminAction(session.user.id, 'user.ban', {

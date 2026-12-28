@@ -17,7 +17,7 @@ import {
   type PromptLimit,
   type PromptSource,
 } from '../engine/secondaries/types';
-import type { MedPrisma, MedSecondaryObservationRow, MedSecondaryPromptRow } from './types';
+import type { MedDb, MedSecondaryObservationRow, MedSecondaryPromptRow } from './types';
 
 /** The oldest entry year a stored observation may name; the newest is the caller's `siteCycle`. */
 export const MIN_STORED_CYCLE = 2005;
@@ -84,7 +84,7 @@ const rank = (s: string): number => {
   return i === -1 ? SOURCE_PRIORITY.length : i;
 };
 
-export async function recordPrompts(prisma: MedPrisma, input: RecordInput): Promise<RecordResult> {
+export async function recordPrompts(db: MedDb, input: RecordInput): Promise<RecordResult> {
   const { schoolId, source, now, siteCycle } = input;
   const weak = input.origin === 'forum';
   const result: RecordResult = { prompts: 0, created: 0, observed: 0, unchanged: 0, rejected: 0 };
@@ -121,11 +121,11 @@ export async function recordPrompts(prisma: MedPrisma, input: RecordInput): Prom
   if (batch.size === 0) return result;
 
   // 2. What the school already holds, read once.
-  const stored = await prisma.medSecondaryPrompt.findMany({ where: { schoolId } });
+  const stored = await db.medSecondaryPrompt.findMany({ where: { schoolId } });
   const byKey = new Map<string, MedSecondaryPromptRow>(stored.map((r) => [`${r.program}\u0000${r.key}`, r]));
   const observations = new Map<string, MedSecondaryObservationRow[]>();
   if (stored.length > 0) {
-    const rows = await prisma.medSecondaryObservation.findMany({
+    const rows = await db.medSecondaryObservation.findMany({
       where: { promptId: { in: stored.map((r) => r.id) } },
     });
     for (const o of rows) observations.set(o.promptId, [...(observations.get(o.promptId) ?? []), o]);
@@ -136,7 +136,7 @@ export async function recordPrompts(prisma: MedPrisma, input: RecordInput): Prom
     const rowKey = `${c.program}\u0000${c.key}`;
     let prompt = byKey.get(rowKey);
     if (!prompt) {
-      prompt = await prisma.medSecondaryPrompt.create({
+      prompt = await db.medSecondaryPrompt.create({
         data: {
           schoolId,
           program: c.program,
@@ -169,7 +169,7 @@ export async function recordPrompts(prisma: MedPrisma, input: RecordInput): Prom
         existing.limitValue === (c.limit?.value ?? null) &&
         existing.optional === c.optional &&
         (c.sourceRef === null || existing.sourceRef === c.sourceRef);
-      const updated = await prisma.medSecondaryObservation.update({
+      const updated = await db.medSecondaryObservation.update({
         where: { id: existing.id },
         data: same
           ? { lastCheckedAt: now }
@@ -185,7 +185,7 @@ export async function recordPrompts(prisma: MedPrisma, input: RecordInput): Prom
       if (same) result.unchanged++;
       else result.observed++;
     } else {
-      const created = await prisma.medSecondaryObservation.create({
+      const created = await db.medSecondaryObservation.create({
         data: {
           promptId: prompt.id,
           cycleYear: c.cycleYear,
@@ -214,7 +214,7 @@ export async function recordPrompts(prisma: MedPrisma, input: RecordInput): Prom
       );
       const wins = c.cycleYear > newest || (c.cycleYear === newest && rank(source) <= bestRankNow);
       if (wins) {
-        prompt = await prisma.medSecondaryPrompt.update({
+        prompt = await db.medSecondaryPrompt.update({
           where: { id: prompt.id },
           data: { text: c.text, themes: tagThemes(c.text), themesVersion: THEMES_VERSION },
         });
@@ -227,7 +227,7 @@ export async function recordPrompts(prisma: MedPrisma, input: RecordInput): Prom
 
 /** One row per school and source: when its page was last read and what it gave. */
 export async function recordCheck(
-  prisma: MedPrisma,
+  db: MedDb,
   input: {
     schoolId: string;
     source: PromptSource;
@@ -238,11 +238,11 @@ export async function recordCheck(
 ): Promise<void> {
   const fields = { checkedAt: input.now, status: input.status, promptCount: input.promptCount };
   // Never backwards: a dated re-import must not make a school look checked earlier than it was.
-  const [current] = await prisma.medSecondaryCheck.findMany({
+  const [current] = await db.medSecondaryCheck.findMany({
     where: { schoolId: input.schoolId, source: input.source },
   });
   if (current && current.checkedAt.getTime() > input.now.getTime()) return;
-  await prisma.medSecondaryCheck.upsert({
+  await db.medSecondaryCheck.upsert({
     where: { schoolId_source: { schoolId: input.schoolId, source: input.source } },
     create: { schoolId: input.schoolId, source: input.source, ...fields },
     update: fields,
@@ -250,24 +250,20 @@ export async function recordCheck(
 }
 
 /** How many observations the school has from this source (a page that now gives nothing is only "gone" if this is above 0). */
-export async function storedObservationCount(
-  prisma: MedPrisma,
-  schoolId: string,
-  source: PromptSource,
-): Promise<number> {
-  const prompts = await prisma.medSecondaryPrompt.findMany({ where: { schoolId } });
+export async function storedObservationCount(db: MedDb, schoolId: string, source: PromptSource): Promise<number> {
+  const prompts = await db.medSecondaryPrompt.findMany({ where: { schoolId } });
   if (prompts.length === 0) return 0;
-  const rows = await prisma.medSecondaryObservation.findMany({
+  const rows = await db.medSecondaryObservation.findMany({
     where: { promptId: { in: prompts.map((p) => p.id) }, source },
   });
   return rows.length;
 }
 
 /** Re-tags prompts a newer rule table has not seen; the count it changed. Idempotent: a current row is not read again. */
-export async function retagThemes(prisma: MedPrisma): Promise<number> {
-  const old = await prisma.medSecondaryPrompt.findMany({ where: { themesVersion: { lt: THEMES_VERSION } } });
+export async function retagThemes(db: MedDb): Promise<number> {
+  const old = await db.medSecondaryPrompt.findMany({ where: { themesVersion: { lt: THEMES_VERSION } } });
   for (const p of old) {
-    await prisma.medSecondaryPrompt.update({
+    await db.medSecondaryPrompt.update({
       where: { id: p.id },
       data: { themes: tagThemes(p.text), themesVersion: THEMES_VERSION },
     });

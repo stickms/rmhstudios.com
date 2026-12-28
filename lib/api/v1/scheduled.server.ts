@@ -9,9 +9,9 @@
  * never holds a post for review, a post AutoMod would hold or flag is refused instead (`automod_held`).
  * Time capsules are listed but never created, changed, published or discarded through the API.
  */
-import type { ScheduledPost } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { restrictionMessage } from '@/lib/moderation/restrictions.server';
 import { isMediaId } from '@/lib/media/id';
 import { attachError, MAX_MEDIA_PER_POST } from '@/lib/media/policy';
@@ -40,6 +40,8 @@ import {
   type scheduledListQuery,
 } from '@/lib/api/v1/scheduled-schema';
 import type { ApiContext } from '@/lib/api/with-developer-api.server';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 export const HELD_MESSAGE = 'This post would be held for review; post it directly so moderators can review it';
 
@@ -149,11 +151,11 @@ async function automodWouldAct(
   }
   if (rules.length === 0) return false;
   const [member, user] = await Promise.all([
-    prisma.communityMember.findUnique({
+    db.communityMember.findUnique({
       where: { communityId_userId: { communityId: r.communityId, userId: r.userId } },
       select: { role: true },
     }),
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: r.userId },
       // Not a display shape: the matcher needs two account facts.
       // eslint-disable-next-line local/no-adhoc-user-select
@@ -186,7 +188,7 @@ async function resolveOwnMedia(
     return { ok: false, message: `At most ${MAX_MEDIA_PER_POST} images per post.` };
   }
   if (!mediaIds.every(isMediaId)) return { ok: false, message: 'Media not found.' };
-  const rows = await prisma.media.findMany({ where: { id: { in: mediaIds } } });
+  const rows = await db.media.findMany({ where: { id: { in: mediaIds } } });
   const byId = new Map(rows.map((r) => [r.id, r]));
   for (const id of mediaIds) {
     const err = attachError(byId.get(id) ?? null, userId);
@@ -309,7 +311,7 @@ export async function listScheduledForKey(
   if (q.cursor && !c) return 'invalid_cursor';
   // As the site's list does: anything now due is published first.
   await publishDueForUser(userId);
-  const rows = await prisma.scheduledPost.findMany({
+  const rows = await db.scheduledPost.findMany({
     where: {
       userId,
       publishedId: null,
@@ -335,7 +337,7 @@ export async function listScheduledForKey(
 }
 
 export async function getScheduledForKey(userId: string, id: string): Promise<ApiScheduled | null> {
-  const row = await prisma.scheduledPost.findUnique({ where: { id } });
+  const row = await db.scheduledPost.findUnique({ where: { id } });
   if (!row || row.userId !== userId) return null;
   const held = await heldReasonsFor([row]);
   return serializeScheduled(row, held.get(row.id) ?? null);
@@ -424,11 +426,11 @@ export async function patchScheduledForKey(
 }
 
 export async function discardScheduledForKey(userId: string, id: string): Promise<{ ok: true } | ApiFailure> {
-  const row = await prisma.scheduledPost.findUnique({ where: { id } });
+  const row = await db.scheduledPost.findUnique({ where: { id } });
   if (!row || row.userId !== userId) return apiFail(404, 'not_found', 'Scheduled post not found.');
   if (row.isCapsule) return apiFail(409, 'conflict', 'A time capsule is sealed; cancel it on the site.');
   if (row.publishedId) return apiFail(409, 'conflict', 'Already published');
-  await prisma.scheduledPost.deleteMany({ where: { id, userId, publishedId: null, isCapsule: false } });
+  await db.scheduledPost.deleteMany({ where: { id, userId, publishedId: null, isCapsule: false } });
   return { ok: true };
 }
 
@@ -437,7 +439,7 @@ export async function loadOwnForKey(
   userId: string,
   id: string,
 ): Promise<{ ok: true; row: ScheduledPost } | ApiFailure> {
-  const row = await prisma.scheduledPost.findUnique({ where: { id } });
+  const row = await db.scheduledPost.findUnique({ where: { id } });
   if (!row || row.userId !== userId) return apiFail(404, 'not_found', 'Scheduled post not found.');
   return { ok: true, row };
 }

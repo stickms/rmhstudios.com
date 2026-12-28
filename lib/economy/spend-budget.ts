@@ -1,5 +1,5 @@
 /**
- * Monthly spending budget (s04-07) — the rules, with no database and no Prisma.
+ * Monthly spending budget (s04-07) — the rules, with no database and no database.
  *
  * A member can cap what they spend on the shop, unlocks, tips, gifts, coin
  * memberships and market buys per UTC calendar month (the same month the coin

@@ -1,7 +1,7 @@
 import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canReadThread } from '@/lib/feed/audience.server';
 import { isLocked } from '@/lib/feed/map-feed-item.server';
 import { isExpired } from '@/lib/posts-plus/constants';
@@ -37,7 +37,7 @@ export const route = apiRoute('/api/rmharks/$id/history', {
     postHistoryApi,
     { auth: 'optional', rateLimit: 'read', label: 'GET /api/rmharks/$id/history' },
     async ({ params, userId }) => {
-      const post = await prisma.rMHark.findUnique({
+      const post = await db.rMHark.findUnique({
         where: { id: params.id },
         select: {
           id: true,
@@ -76,7 +76,7 @@ export const route = apiRoute('/api/rmharks/$id/history', {
         return Response.json({ ...refusalBody('POST_LOCKED') }, { status: 403 });
       }
 
-      const edits = await prisma.rMHarkEdit.findMany({
+      const edits = await db.rMHarkEdit.findMany({
         where: { rmheetId: post.id },
         orderBy: { createdAt: 'asc' },
         select: { content: true, createdAt: true },

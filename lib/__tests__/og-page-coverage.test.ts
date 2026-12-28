@@ -1,32 +1,24 @@
 /**
- * Every public page unfurls as itself (docs/open-graph.md §0, design.md §7).
+ * Every page unfurls as itself (docs/open-graph.md §0, design.md §7): its own title, its own description and its own
+ * picture, shared with no other page.
  *
- * A link to a page is the page's first impression for anyone not on the site
- * yet, and the failure is invisible from inside it: a route with no
- * `buildMeta`, or one whose path matches no section card, unfurls as the
- * site-wide default card — the same picture and copy as every other forgotten
- * page. So this holds the rule for every route the sitemap lists as public:
+ * A link to a page is the page's first impression for anyone not on the site yet, and the failure is invisible from
+ * inside it. This reads the sources and holds the parts that make it true by construction:
  *
- *   1. its `head()` goes through `buildMeta` (or a helper built on it:
- *      `definePage`, `gameRouteHead`, `appRouteHead`, `appHubHead`), never
- *      hand-rolled tags;
- *   2. a page about one thing (a `$param` route) names its own card, with
- *      `ogCardPath(kind, id)`, `definePage`'s `ogCard`, or an `image:`;
- *   3. any other page resolves to a section card in `lib/og/static-cards.ts`,
- *      never the site-wide default, unless it is the home page.
+ *   1. a public page's `head()` goes through `buildMeta` (or a helper built on it), never hand-rolled tags;
+ *   2. no route file points at a card another page has: a section's card belongs to the section's front page, and a
+ *      card named by a fixed id (`ogCardPath('game', 'altair')`) to one page. A page that names none gets one drawn
+ *      from itself (`cardImageForPath`);
+ *   3. no two fixed pages resolve to one card, and only the home page has the site's.
  *
- * Routes the sitemap excludes (admin, settings, composers, capability URLs) are
- * not shared publicly and are out of scope.
- *
- * `BACKLOG` is the routes that broke the rule when it was written. It is
- * one-directional like the repo's other ratchets: an entry comes out when its
- * route is fixed (the test fails until it does), and nothing goes in.
+ * What the reader is served, titles and descriptions included, is checked page by page against the built site by
+ * `testing/integration/page-previews.test.ts`. There is no list of exceptions.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { DYNAMIC_ROUTES, STATIC_ROUTES } from '@/lib/sitemap';
-import { staticCardFor } from '@/lib/og/static-cards';
+import { cardImageForPath, staticCardImageFor } from '@/lib/og/static-card-index';
 
 const ROOT = process.cwd();
 const ROUTES_DIR = resolve(ROOT, 'app/routes');
@@ -86,35 +78,12 @@ function isLayout(file: string): boolean {
 }
 
 /** Why a public route breaks the rule, or null when it keeps it. */
-function violation(file: string, path: string): string | null {
+function violation(file: string): string | null {
   const src = readFileSync(file, 'utf8');
   if (!/component:/.test(src) || isLayout(file)) return null; // a redirect stub or a layout renders no page of its own
   if (!HEAD_HELPER.test(src)) return 'head() does not go through buildMeta';
-  if (/\bgameRouteHead\(|\bappRouteHead\(|\bappHubHead\(|\bstoreTitleHead\(/.test(src)) return null; // catalog cards
-  const namesCard = /\bogCardPath\(|\bogCard:|\bimage:\s/.test(src);
-  if (path.includes('$')) return namesCard ? null : 'a page about one thing does not name its own card';
-  if (namesCard || path === '/') return null;
-  const card = staticCardFor(path);
-  return card && card.path !== '/' ? null : 'resolves to the site-wide default card';
+  return /property: 'og:(title|description|image|url)'/.test(src) ? 'writes og: tags by hand' : null;
 }
-
-/**
- * Public routes that broke the rule on 2026-11-15. Entries only come out.
- */
-const BACKLOG: Record<string, string> = {
-  // Pages about one thing with no card kind of their own yet: each needs an
-  // /api/og/<kind>/<id> renderer before it can name one.
-  'app/routes/_site/jams.$slug.tsx': 'no jam card kind',
-  'app/routes/_site/study/$deckId.tsx': 'no deck card kind',
-  'app/routes/_site/tournaments.$id.tsx': 'no tournament card kind',
-  // Hand-rolled og:* arrays built from loader data. Profiles and posts already
-  // point at their own rendered cards; the move is onto buildMeta.
-  'app/routes/_site/u/$userid/index.tsx': 'hand-rolled meta (has its own card)',
-  'app/routes/_site/u/$userid/post/$postid.tsx': 'hand-rolled meta (has its own card)',
-  'app/routes/library.$slug.tsx': 'hand-rolled meta',
-  // Full-screen standalone pages with their own head.
-  'app/routes/black-lives-matter.tsx': 'hand-rolled meta',
-};
 
 const results = pageRouteFiles()
   .map((file) => ({
@@ -131,23 +100,43 @@ const results = pageRouteFiles()
   )
   .map((r) => ({
     ...r,
-    problem: violation(resolve(ROOT, r.file), r.path),
+    problem: violation(resolve(ROOT, r.file)),
   }));
 
-describe('every public page has its own Open Graph card', () => {
+/** `ogCardPath('kind', 'id')` or `ogCard: … { kind: 'kind', id: 'id' }`: a card named by a fixed id. */
+const FIXED_CARD = /ogCardPath\('([\w-]+)', '([\w-]+)'\)|kind: '([\w-]+)', id: '([\w-]+)'/g;
+
+describe('every public page has its own link preview', () => {
   it('finds the public routes it is meant to check', () => {
     expect(results.length).toBeGreaterThan(50);
   });
 
-  it('no public route outside the backlog falls back to a generic unfurl', () => {
-    const failing = results
-      .filter((r) => r.problem && !(r.file in BACKLOG))
-      .map((r) => `${r.file} (${r.path}): ${r.problem}`);
-    expect(failing, 'give these routes buildMeta with their own card (docs/open-graph.md §0)').toEqual([]);
+  it('builds its head with buildMeta', () => {
+    const failing = results.filter((r) => r.problem).map((r) => `${r.file} (${r.path}): ${r.problem}`);
+    expect(failing, 'use buildMeta, or a helper built on it (docs/open-graph.md §0)').toEqual([]);
   });
 
-  it('the backlog only shrinks: a fixed route comes off it', () => {
-    const fixed = Object.keys(BACKLOG).filter((file) => !results.some((r) => r.file === file && r.problem));
-    expect(fixed, 'these keep the rule now; delete their BACKLOG entries').toEqual([]);
+  it("never borrows another page's card", () => {
+    const users = new Map<string, string[]>();
+    for (const file of pageRouteFiles()) {
+      for (const m of readFileSync(file, 'utf8').matchAll(FIXED_CARD)) {
+        const card = `${m[1] ?? m[3]}/${m[2] ?? m[4]}`;
+        users.set(card, [...(users.get(card) ?? []), relative(ROOT, file)]);
+      }
+    }
+    const shared = [...users].filter(([card, files]) => card.startsWith('section/') || new Set(files).size > 1);
+    expect(shared, 'leave `image` out: the page gets a card drawn from its own title, description and picture').toEqual(
+      [],
+    );
+  });
+
+  it('gives every fixed page a card no other page has', () => {
+    const byCard = new Map<string, string[]>();
+    for (const path of new Set(STATIC_ROUTES.map((r) => r.loc.split('?')[0] || '/'))) {
+      const card = cardImageForPath(path);
+      byCard.set(card, [...(byCard.get(card) ?? []), path]);
+    }
+    expect([...byCard.values()].filter((paths) => paths.length > 1)).toEqual([]);
+    expect(byCard.get(staticCardImageFor('default'))).toEqual(['/']);
   });
 });

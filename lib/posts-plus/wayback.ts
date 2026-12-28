@@ -1,5 +1,5 @@
 /**
- * X11 - pure helpers for the dead-link rescue job (no network, no Prisma), split
+ * X11 - pure helpers for the dead-link rescue job (no network, no database), split
  * out so the rules that decide "is this link gone" and "is this a usable
  * snapshot" can be unit-tested.
  */

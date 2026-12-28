@@ -11,8 +11,8 @@
  * row while it is still REGISTRATION, so a change racing the start is either
  * seen by it or refused. `projectedSeeds` is the pre-start view.
  */
-import type { Prisma, PrismaClient } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { TournamentError } from '@/lib/tournaments/tournament-error';
 import {
@@ -28,17 +28,17 @@ import {
 } from '@/lib/tournaments/seeding';
 import type { UpdateSeedingInput } from '@/lib/tournaments/seeding-schema';
 
-type Db = PrismaClient;
-type Tx = Prisma.TransactionClient;
+type DbHandle = Db.Database;
+type Tx = Db.Tx;
 
 /** Elo rating for `game` by user id; a member with none is simply absent. */
 async function loadRatings(
-  db: Pick<Tx, 'eloRating'>,
+  client: Pick<Tx, 'eloRating'>,
   game: string,
   userIds: readonly string[],
 ): Promise<Map<string, number>> {
   if (userIds.length === 0) return new Map();
-  const rows = await db.eloRating.findMany({
+  const rows = await client.eloRating.findMany({
     where: { game, userId: { in: [...userIds] } },
     select: { userId: true, rating: true },
   });
@@ -78,9 +78,9 @@ type Actor = { byUserId: string; isAdmin?: boolean };
  */
 export async function updateSeeding(
   opts: Actor & { tournamentId: string } & UpdateSeedingInput,
-  db: Db = prisma,
+  client: DbHandle = db,
 ): Promise<void> {
-  await db.$transaction(async (tx) => {
+  await client.$transaction(async (tx) => {
     await lockKey(tx, `tournament:${opts.tournamentId}`);
     const t = await tx.tournament.findUnique({
       where: { id: opts.tournamentId },
@@ -136,16 +136,16 @@ export async function updateSeeding(
  */
 export async function projectedSeeds(
   opts: { tournamentId: string; viewerId?: string | null; isAdmin?: boolean },
-  db: Db = prisma,
+  client: DbHandle = db,
 ): Promise<SeedingView | null> {
-  const t = await db.tournament.findUnique({
+  const t = await client.tournament.findUnique({
     where: { id: opts.tournamentId },
     select: { id: true, gameId: true, status: true, seeding: true, createdById: true },
   });
   if (!t) return null;
   const method: SeedingMethod = isSeedingMethod(t.seeding) ? t.seeding : 'join';
   const canManage = (!!opts.viewerId && opts.viewerId === t.createdById) || !!opts.isAdmin;
-  const field = await db.tournamentEntrant.findMany({
+  const field = await client.tournamentEntrant.findMany({
     where: { tournamentId: t.id },
     orderBy: { joinedAt: 'asc' },
     select: { id: true, userId: true, seed: true, manualSeed: true },
@@ -163,7 +163,7 @@ export async function projectedSeeds(
   const ratings =
     method === 'rating'
       ? await loadRatings(
-          db,
+          client,
           t.gameId,
           field.map((e) => e.userId),
         )

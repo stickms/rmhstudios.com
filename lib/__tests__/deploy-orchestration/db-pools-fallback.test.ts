@@ -65,7 +65,7 @@ describe('production deploy orchestration', () => {
         expect(line).toContain(reason);
         expect(throwaway(docker)).toBe(true);
         // The throwaway container's answer is the reachability proof, as before.
-        expect(docker).not.toContain('migrate deploy');
+        expect(docker).not.toContain('scripts/db/migrate.mjs');
         // The database settings it compared are never printed.
         expect(result.stdout).not.toContain('secret');
       },

@@ -53,7 +53,7 @@ vi.mock('@/lib/events.server', async (orig) => ({
   unrsvp: h.unrsvp,
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const inList = (v: unknown, list: unknown) =>
     !list ||
     (
@@ -62,7 +62,7 @@ vi.mock('@/lib/prisma.server', () => {
       }
     ).in?.includes(v) !== false;
   return {
-    prisma: {
+    db: {
       event: {
         findMany: vi.fn(async () => h.events),
         findFirst: vi.fn(
@@ -563,8 +563,8 @@ describe('visibility is the site rule', () => {
         })
       ).status,
     ).toBe(404);
-    const { prisma } = await import('@/lib/prisma.server');
-    vi.mocked(prisma.community.findUnique).mockResolvedValueOnce({
+    const { db } = await import('@/lib/db.server');
+    vi.mocked(db.community.findUnique).mockResolvedValueOnce({
       id: 'c1',
       isPrivate: true,
       members: [

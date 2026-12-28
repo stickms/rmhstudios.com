@@ -21,8 +21,8 @@ vi.mock('@/lib/messages/send.server', () => ({ guardGroupAccount: h.guard }));
 vi.mock('@/lib/group-chat/manage.server', () => ({ refusedForGroup: h.vet }));
 vi.mock('@/lib/group-chats.server', () => ({ listGroupChats: vi.fn() }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: () => ({ allowed: true }), getClientIp: () => '1.1.1.1' }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     chatMember: { count: async () => 0 },
     chat: { create: h.create },
   },

@@ -11,7 +11,7 @@
  *
  * Whether the viewer's role lets them edit *this page* (`editPolicy`) is a separate question, `canEditPage`.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { activeSanction } from '@/lib/communities/bans.server';
 import type { CommunityRole } from '@/lib/communities/page-policy';
 
@@ -42,7 +42,7 @@ export async function pageAccess(
   isSiteAdmin = false,
   now: Date = new Date(),
 ): Promise<PageAccess | null> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: { id: communityId },
     select: { id: true, isPrivate: true },
   });
@@ -59,12 +59,12 @@ export async function pageAccess(
   }
 
   const [member, sanction, account] = await Promise.all([
-    prisma.communityMember.findUnique({
+    db.communityMember.findUnique({
       where: { communityId_userId: { communityId, userId: viewerId } },
       select: { role: true },
     }),
     isSiteAdmin ? Promise.resolve(null) : activeSanction(communityId, viewerId, now),
-    prisma.user.findUnique({ where: { id: viewerId }, select: { bannedUntil: true } }),
+    db.user.findUnique({ where: { id: viewerId }, select: { bannedUntil: true } }),
   ]);
 
   const role = (member?.role as CommunityRole | undefined) ?? null;
@@ -101,7 +101,7 @@ export async function resolveWikiCommunity(
   viewerId: string | null,
   isSiteAdmin = false,
 ): Promise<{ community: WikiCommunity; access: PageAccess } | null> {
-  const community = await prisma.community.findUnique({
+  const community = await db.community.findUnique({
     where: 'slug' in by ? { slug: by.slug } : { id: by.id },
     select: { id: true, slug: true, name: true, icon: true, isPrivate: true },
   });

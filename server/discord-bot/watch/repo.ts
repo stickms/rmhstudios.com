@@ -26,7 +26,7 @@ const VOICE_COLUMNS =
 const STATUS_COLUMNS =
   '"id","discordId","status","desktop","mobile","web","startedAt","endedAt","durationSec","updatedAt"';
 
-/** A Prisma-cuid-shaped id (these tables have no DB default); same shape as the Go one. */
+/** A database-cuid-shaped id (these tables have no DB default); same shape as the Go one. */
 export function newWatchId(): string {
   const nanos = BigInt(Date.now()) * 1_000_000n + BigInt(Math.floor(Math.random() * 1_000_000));
   return 'c' + nanos.toString(16).padStart(16, '0') + randomBytes(4).toString('hex');

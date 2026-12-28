@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { submitLaundryScoreApi } from '@features/laundry-sort/engine/laundry.contract';
 import { laundryScoreBody } from '@features/laundry-sort/engine/score-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import { reportGameResult } from '@/lib/game/results.server';
 import { scoreCeiling } from '@features/laundry-sort/engine/constants';
@@ -47,11 +47,11 @@ export const route = apiRoute('/api/laundry-sort/score', {
         return Response.json({ ok: true, personalBest: false, ranked: false });
       }
 
-      const existing = await prisma.laundryPlayer.findUnique({ where: { userId } });
+      const existing = await db.laundryPlayer.findUnique({ where: { userId } });
 
       if (existing) {
         const personalBest = score > existing.highScore;
-        await prisma.laundryPlayer.update({
+        await db.laundryPlayer.update({
           where: { id: existing.id },
           data: {
             highScore: Math.max(existing.highScore, score),
@@ -75,11 +75,11 @@ export const route = apiRoute('/api/laundry-sort/score', {
       const username = base.length >= 2 ? base : `Player-${userId.slice(0, 6)}`;
 
       try {
-        await prisma.laundryPlayer.create({
+        await db.laundryPlayer.create({
           data: { userId, username, highScore: score, bestCombo, totalSorted: sorted },
         });
       } catch {
-        await prisma.laundryPlayer.create({
+        await db.laundryPlayer.create({
           data: {
             userId,
             username: `${username}-${userId.slice(0, 6)}`.slice(0, 32),

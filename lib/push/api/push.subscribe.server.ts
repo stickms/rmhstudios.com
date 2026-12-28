@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { subscribePushApi, unsubscribePushApi } from '@/lib/push/push.contract';
 import { subscribePushBody, unsubscribePushBody } from '@/lib/push/push-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /** Push subscriptions one account may hold (one per browser profile it enabled push in). */
 const MAX_SUBSCRIPTIONS_PER_USER = 10;
@@ -29,7 +29,7 @@ export const route = apiRoute('/api/push/subscribe', {
     async ({ request, session, body }) => {
       const { endpoint, keys } = body;
       const userId = session.user.id;
-      await prisma.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         await tx.pushSubscription.upsert({
           where: { endpoint },
           create: {
@@ -67,7 +67,7 @@ export const route = apiRoute('/api/push/subscribe', {
     // Turning notifications off stays open to a banned member.
     { body: unsubscribePushBody, allowBanned: true },
     async ({ session, body }) => {
-      await prisma.pushSubscription.deleteMany({
+      await db.pushSubscription.deleteMany({
         where: { endpoint: body.endpoint, userId: session.user.id },
       });
 

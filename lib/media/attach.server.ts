@@ -4,7 +4,7 @@ import { attachError, MAX_MEDIA_PER_POST } from "@/lib/media/policy";
 interface MediaRow { id: string; url: string; userId: string; status: string }
 
 export interface AttachDeps {
-  prisma: {
+  db: {
     media: {
       findMany(args: { where: { id: { in: string[] } } }): Promise<MediaRow[]>;
       updateMany(
@@ -33,7 +33,7 @@ export async function resolveMediaForPost(
   }
   if (!mediaIds.every(isMediaId)) return { ok: false, error: "Media not found." };
 
-  const rows = await deps.prisma.media.findMany({ where: { id: { in: mediaIds } } });
+  const rows = await deps.db.media.findMany({ where: { id: { in: mediaIds } } });
   const byId = new Map(rows.map((r) => [r.id, r]));
 
   for (const id of mediaIds) {
@@ -43,7 +43,7 @@ export async function resolveMediaForPost(
 
   // Guarded flip: only rows still PENDING move. If the count doesn't match, a
   // concurrent attach won the race for one of them.
-  const { count } = await deps.prisma.media.updateMany({
+  const { count } = await deps.db.media.updateMany({
     where: { id: { in: mediaIds }, status: "PENDING" },
     data: { status: "ATTACHED", postId, attachedAt: args.now ?? new Date() },
   });
@@ -52,7 +52,7 @@ export async function resolveMediaForPost(
     // attach's rows are untouched). Left in place they would point at a post
     // the caller is about to delete, and the upload could never be reused.
     if (count > 0) {
-      await deps.prisma.media.updateMany({
+      await deps.db.media.updateMany({
         where: { id: { in: mediaIds }, status: "ATTACHED", postId },
         data: { status: "PENDING", postId: null, attachedAt: null },
       });

@@ -1,6 +1,6 @@
 /**
  * The owner's RMHTube watch statistics API: the session's own row only, pause, clear, and the account export.
- * Prisma is replaced by a small fake that records the calls the module makes.
+ * The database is replaced by a small fake that records the calls the module makes.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,13 +36,13 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const model = (m: Record<string, unknown>) =>
     new Proxy(m, {
       get: (t, k: string) => (k in t ? t[k] : vi.fn(async () => null)),
     });
   return {
-    prisma: new Proxy(
+    db: new Proxy(
       {
         rmhTubeUserStats: model({
           findUnique: h.statsFindUnique,

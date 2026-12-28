@@ -11,8 +11,8 @@ const { findMany, findUnique } = vi.hoisted(() => ({
   findUnique: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     libraryDocument: {
       findMany,
       findUnique,

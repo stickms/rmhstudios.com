@@ -4,7 +4,7 @@
  * one open run; starting another closes the previous one (its log can no longer be submitted).
  */
 import { randomInt } from 'node:crypto';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { CLASSES } from '@features/altair/engine/data/classes';
 import { loadoutFromUpgrades } from './loadout';
 import { maxUnlockedHeat } from './heat.server';
@@ -38,7 +38,7 @@ export async function issueSoloRun(
   if (!Number.isInteger(wantHeat) || wantHeat < 0 || wantHeat > HEAT_MAX) return { ok: false, error: 'Unknown Heat tier' };
   // A tier is earned by clearing the one below it, proven by the server's own ledger of verified victories.
   if (wantHeat > 0 && wantHeat > (await maxUnlockedHeat(userId))) return { ok: false, error: 'Heat tier not unlocked' };
-  const meta = await prisma.altairMetaProgress.findUnique({
+  const meta = await db.altairMetaProgress.findUnique({
     where: { userId },
     select: { upgrades: true, doubleTimeUnlocked: true },
   });
@@ -51,7 +51,7 @@ export async function issueSoloRun(
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const run = await prisma.$transaction(async (tx) => {
+      const run = await db.$transaction(async (tx) => {
         await tx.altairSoloRun.updateMany({
           where: { userId, status: 'open' },
           data: { status: 'abandoned', openUserId: null },

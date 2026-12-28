@@ -58,7 +58,7 @@ envs=(-e "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${pg_port}/rmh"
   -e "BETTER_AUTH_URL=http://localhost:${port}" -e NITRO_CLUSTER_WORKERS=2 -e "PORT=${port}")
 wait "$pull_web" || { echo "[smoke] could not pull $web_ref" >&2; exit 1; }
 docker run --rm --network host "${envs[@]}" --entrypoint node \
-  "$web_ref" node_modules/prisma/build/index.js migrate deploy
+  "$web_ref" scripts/db/migrate.mjs
 docker run -d --name "$name" --network host "${envs[@]}" "$web_ref" >/dev/null
 
 # The full-image check and the Chromium render need neither the web container nor each other, so they run

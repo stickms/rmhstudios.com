@@ -35,7 +35,7 @@
  * word that appears in the diff.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import type { Tier } from '@/lib/entitlements';
 import { newMediaId } from '@/lib/media/id';
 import { mediaExpiresAt } from '@/lib/media/sweep-policy';
@@ -578,7 +578,7 @@ export async function ingest(
     const now = new Date();
     mediaId = newMediaId();
     expiresAt = mediaExpiresAt(now);
-    await prisma.media.create({
+    await db.media.create({
       data: {
         id: mediaId,
         userId: ctx.userId,

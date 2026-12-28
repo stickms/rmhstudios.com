@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export interface CreatorAnalytics {
   summary: {
@@ -40,17 +40,17 @@ export async function getCreatorAnalytics(userId: string): Promise<CreatorAnalyt
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
   const [agg, user, recent, top] = await Promise.all([
-    prisma.rMHark.aggregate({
+    db.rMHark.aggregate({
       where: { userId, deletedAt: null },
       _count: { _all: true },
       _sum: { viewCount: true, likeCount: true, commentCount: true, repostCount: true },
     }),
-    prisma.user.findUnique({ where: { id: userId }, select: { followerCount: true } }),
-    prisma.rMHark.findMany({
+    db.user.findUnique({ where: { id: userId }, select: { followerCount: true } }),
+    db.rMHark.findMany({
       where: { userId, deletedAt: null, createdAt: { gte: since } },
       select: { createdAt: true },
     }),
-    prisma.rMHark.findMany({
+    db.rMHark.findMany({
       where: { userId, deletedAt: null },
       orderBy: { viewCount: 'desc' },
       take: 5,

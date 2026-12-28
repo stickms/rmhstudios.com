@@ -1,6 +1,6 @@
 /**
  * RMHVibe spend: the ledger rows, the exclusion from the shared allowance, and the two gates.
- * Money, so every branch that refuses (or fails open) is pinned. Prisma is mocked.
+ * Money, so every branch that refuses (or fails open) is pinned. The database is mocked.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -14,8 +14,8 @@ const db = vi.hoisted(() => ({
     aggregate: vi.fn(),
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
 const tier = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/entitlements', () => ({

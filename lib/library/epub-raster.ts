@@ -1,14 +1,14 @@
 /**
  * RMH Studios — Library, EPUB → 3D-book raster engine (client-only).
  *
- * Renders an EPUB into the SAME 3D page-curl book as PDFs. epub.js is the engine:
- * it opens the archive, paginates by character "locations" (a stable page model
+ * Renders an EPUB into the SAME 3D page-curl book as PDFs. epub-ts (a maintained epub.js) is
+ * the engine: it opens the archive, paginates by character "locations" (a stable page model
  * independent of font size), exposes the table of contents, and lays each page out
  * in a hidden, fixed-size rendition. We snapshot that rendition to a canvas with
  * modern-screenshot, turn it into a GPU texture, and hand it to BookCanvas exactly
  * like a rasterised PDF page.
  *
- * Because a single epub.js rendition is shared, page rasterisation is serialised
+ * Because a single epub-ts rendition is shared, page rasterisation is serialised
  * (one navigation + snapshot at a time), nearest-the-current-page first, with the
  * same bounded LRU + deferred-dispose discipline as the PDF PageStore so GPU memory
  * stays bounded.
@@ -57,6 +57,16 @@ function configureTexture(tex: THREE.Texture): void {
   tex.needsUpdate = true;
 }
 
+/**
+ * Readers' places, bookmarks and notes are page numbers, so the numbering must not move: a section with no text (a
+ * cover picture) has never had a page here, and epub-ts would give it one.
+ */
+export function keepPageNumbers(locations: { parse: (contents: Element, cfiBase: string, chars?: number) => string[] }) {
+  const parse = locations.parse.bind(locations);
+  locations.parse = (contents, ...rest) =>
+    contents.ownerDocument.querySelector('body')?.textContent?.trim() ? parse(contents, ...rest) : [];
+}
+
 type Rec = { texture: THREE.Texture; bitmap: ImageBitmap };
 
 export class EpubRasterStore {
@@ -90,10 +100,10 @@ export class EpubRasterStore {
 
   /** Open an EPUB and prepare it for rasterised 3D rendering. */
   static async open(data: ArrayBuffer, opts: { theme?: EpubTheme; onChange?: () => void } = {}): Promise<EpubInit> {
-    const ePub = (await import('epubjs')).default as any;
+    const ePub = (await import('@likecoin/epub-ts')).default as any;
     // modern-screenshot replaced html2canvas here (unmaintained since 2022). It
     // clones an iframe via `iframe.contentDocument.documentElement`, which is
-    // what makes it usable at all for this: epub.js renders each page into a
+    // what makes it usable at all for this: epub-ts renders each page into a
     // same-origin iframe, and a snapshotter that only serialised the <iframe>
     // element would capture an empty box.
     const snap = (await import('modern-screenshot')).domToCanvas as any;
@@ -123,6 +133,7 @@ export class EpubRasterStore {
     });
     await rendition.display();
     // Character-based locations give a stable page count + random access by page.
+    keepPageNumbers(book.locations);
     await book.locations.generate(LOCATION_CHARS);
     const numPages = Math.max(1, book.locations.length());
 

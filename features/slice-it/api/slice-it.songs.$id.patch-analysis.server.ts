@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { AnalysisBackfillZ } from '@features/slice-it/engine/api-schemas';
 import { BEATMAP_VERSION, isStaleAnalysis } from '@features/slice-it/engine/beatmap';
 import { songDensityStrip } from '@features/slice-it/engine/songs.server';
@@ -45,7 +45,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/patch-analysis', {
       rateLimit: { limit: 10, windowMs: 60_000, prefix: 'slice-analysis', scope: 'user' },
     },
     async ({ params, body, userId, isAdmin }) => {
-      const song = await prisma.song.findUnique({
+      const song = await db.song.findUnique({
         where: { id: params.id },
         select: {
           id: true,
@@ -99,7 +99,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/patch-analysis', {
         return Response.json({ success: true, updated: false, reason: 'not_newer' });
       }
 
-      await prisma.song.update({
+      await db.song.update({
         where: { id: song.id },
         // Without a `select`, the write returns the chart it just stored.
         select: { id: true },
@@ -123,7 +123,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/patch-analysis', {
           // wrong for however long that call takes to not happen; the whole
           // reason it is a stored column is that the list endpoint must not
           // load `analysisData` to derive it.
-          densityStrip: songDensityStrip(incoming as never, song.duration) ?? Prisma.DbNull,
+          densityStrip: songDensityStrip(incoming as never, song.duration) ?? Db.DbNull,
           // A song uploaded with no BPM gets one the first time it is
           // charted, so the library card stops reading "0 BPM".
           ...(!song.bpm && incoming.bpm > 0 ? { bpm: incoming.bpm } : {}),

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tableOf } from '@/lib/db/schema-facts';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -207,8 +208,8 @@ const fake = vi.hoisted(() => {
   };
   return db;
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: fake,
+vi.mock('@/lib/db.server', () => ({
+  db: fake,
 }));
 
 import {
@@ -516,9 +517,8 @@ describe('read paths and storage names', () => {
   });
 
   it('declares the real table and columns in the schema and the migration', () => {
-    const schema = readFileSync('prisma/schema/builds.prisma', 'utf8');
-    expect(schema).toContain('@@map("build_screenshot")');
-    const sql = readFileSync('prisma/migrations/20261127040200_s07_build_screenshots/migration.sql', 'utf8');
+    expect(tableOf('buildScreenshot')).toBe('build_screenshot');
+    const sql = readFileSync('drizzle/20261127040200_s07_build_screenshots/migration.sql', 'utf8');
     for (const col of ['"buildId"', '"description"', '"position"', '"width"', '"height"', '"thumbnailAlt"']) {
       expect(sql).toContain(col);
     }

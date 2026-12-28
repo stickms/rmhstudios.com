@@ -1,7 +1,7 @@
 /**
  * Blocking takes each member off the other's lists (s13-11), inside the block's own transaction and only on lists the
  * two own: a third member's list that names both is untouched. The lists' membership locks are taken first, in id
- * order, so an add that is mid-flight finishes before the memberships go. Prisma is an in-memory fake.
+ * order, so an add that is mid-flight finishes before the memberships go. The database is an in-memory fake.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf, type TestHandler } from '@/lib/__tests__/api-handlers-of';
@@ -45,7 +45,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
     h.log.push(`lock:${key}`);
   },
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     customFeed: {
       findMany: async ({ where }: { where: { kind: string; ownerId: { in: string[] } }; orderBy: { id: 'asc' } }) =>
@@ -76,7 +76,7 @@ vi.mock('@/lib/prisma.server', () => {
     follow: { findMany: async () => [], deleteMany: async () => ({ count: 0 }) },
   };
   return {
-    prisma: {
+    db: {
       ...tx,
       user: { findUnique: async () => ({ isAdmin: false }) },
       userBlock: { ...tx.userBlock, findUnique: async () => null },

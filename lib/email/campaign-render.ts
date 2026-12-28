@@ -1,6 +1,6 @@
 /**
  * Render an admin campaign into the HTML and plain-text parts of one email.
- * Pure (no Node or Prisma), so the composer could preview with it and the
+ * Pure (no Node or the database), so the composer could preview with it and the
  * escaping is unit-tested (`campaign-render.test.ts`).
  *
  * The body is plain text an admin typed, never HTML: it is escaped, blank lines

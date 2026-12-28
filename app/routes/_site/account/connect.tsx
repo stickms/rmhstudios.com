@@ -37,7 +37,7 @@ export const Route = createFileRoute('/_site/account/connect')({
   } => ({
     next: typeof search.next === 'string' ? search.next : undefined,
   }),
-  head: () => noindexHead('Connect accounts'),
+  head: () => noindexHead('Connect accounts', 'Join a new sign-in method to the RMH account you already have, after confirming that it is yours.'),
   component: ConnectAccountPage,
 });
 

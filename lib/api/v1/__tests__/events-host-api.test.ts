@@ -1,6 +1,6 @@
 /**
  * Hosting through `/api/v1/events*` (`manage:events`), driven through the real developer-API wrapper, the real
- * v1 adapters and the real `postUpdate` over mocked Prisma: the site's create / edit / cancel functions are
+ * v1 adapters and the real `postUpdate` over mocked database: the site's create / edit / cancel functions are
  * mocked (their rules are the site's own and tested there), so this holds what the API adds: the scope, the key
  * owner as host, the community slug, the error map, visibility before hosting rights, and the update post
  * reaching `postUpdate` and the fan-out queue.
@@ -53,7 +53,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: vi.fn(async () => undefined),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const findEvent = async ({
     where,
   }: {
@@ -79,7 +79,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       event: {
         findFirst: vi.fn(findEvent),

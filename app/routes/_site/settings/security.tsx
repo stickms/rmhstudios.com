@@ -35,7 +35,7 @@ export const Route = createFileRoute('/_site/settings/security')({
     error: typeof search.error === 'string' ? search.error.slice(0, 80) : undefined,
   }),
   head: () => ({
-    meta: [{ title: 'Account security | RMH Studios' }],
+    meta: [{ title: 'Account security | RMH Studios' }, { name: 'description', content: 'Your password, passkeys and the accounts that sign in to RMH Studios for you.' }],
   }),
   loader: async ({ context }) => {
     await prefetchRouteQuery(context.queryClient, accountStandingQuery());

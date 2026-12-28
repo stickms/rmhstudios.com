@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canViewPost } from '@/lib/feed/audience.server';
 import { shouldShowNote, type RaterHistory } from './bridging';
 
@@ -9,21 +9,21 @@ const HISTORY_ROWS = 4000;
 const postGate = { id: true, userId: true, audience: true, communityId: true, deletedAt: true } as const;
 
 async function viewablePost(postId: string, viewerId: string | null) {
-  const post = await prisma.rMHark.findUnique({ where: { id: postId }, select: postGate });
+  const post = await db.rMHark.findUnique({ where: { id: postId }, select: postGate });
   if (!post || post.deletedAt || !(await canViewPost(post, viewerId))) return null;
   return post;
 }
 
 /** Recount a note's ratings, re-run the bridging rule, and keep `rmheet.hasNote` in step. */
 export async function refreshNote(noteId: string): Promise<void> {
-  const note = await prisma.contextNote.findUnique({
+  const note = await db.contextNote.findUnique({
     where: { id: noteId },
     select: { postId: true, hidden: true },
   });
   if (!note) return;
   const [groups, helpfulRows] = await Promise.all([
-    prisma.contextNoteRating.groupBy({ by: ['helpful'], where: { noteId }, _count: true }),
-    prisma.contextNoteRating.findMany({
+    db.contextNoteRating.groupBy({ by: ['helpful'], where: { noteId }, _count: true }),
+    db.contextNoteRating.findMany({
       where: { noteId, helpful: true },
       orderBy: { createdAt: 'desc' },
       take: HELPFUL_SAMPLE,
@@ -36,7 +36,7 @@ export async function refreshNote(noteId: string): Promise<void> {
 
   const history: RaterHistory = new Map();
   if (helpfulRaters.length >= 3) {
-    const rows = await prisma.contextNoteRating.findMany({
+    const rows = await db.contextNoteRating.findMany({
       where: { raterId: { in: helpfulRaters }, noteId: { not: noteId } },
       orderBy: { createdAt: 'desc' },
       take: HISTORY_ROWS,
@@ -50,7 +50,7 @@ export async function refreshNote(noteId: string): Promise<void> {
   }
   const visible =
     !note.hidden && shouldShowNote({ helpfulRaters, notHelpfulCount: notCount, history });
-  await prisma.contextNote.update({
+  await db.contextNote.update({
     where: { id: noteId },
     data: { helpfulCount, notCount, visible },
   });
@@ -58,10 +58,10 @@ export async function refreshNote(noteId: string): Promise<void> {
 }
 
 export async function syncHasNote(postId: string): Promise<void> {
-  const shown = await prisma.contextNote.count({
+  const shown = await db.contextNote.count({
     where: { postId, visible: true, hidden: false },
   });
-  await prisma.rMHark.updateMany({
+  await db.rMHark.updateMany({
     where: { id: postId, hasNote: shown === 0 },
     data: { hasNote: shown > 0 },
   });
@@ -79,14 +79,14 @@ export async function getPostNotes(postId: string, viewerId: string | null) {
     ...(mineRating ? { ratings: mineRating } : {}),
   } as const;
   const [shown, pending] = await Promise.all([
-    prisma.contextNote.findMany({
+    db.contextNote.findMany({
       where: { postId, visible: true, hidden: false },
       orderBy: { helpfulCount: 'desc' },
       take: 3,
       select,
     }),
     viewerId
-      ? prisma.contextNote.findMany({
+      ? db.contextNote.findMany({
           where: { postId, visible: false, hidden: false },
           orderBy: { createdAt: 'desc' },
           take: MAX_NOTES_PER_POST,
@@ -116,16 +116,16 @@ export async function proposeNote(
   if (!(await viewablePost(postId, userId))) {
     return { ok: false, status: 404, error: 'Post not found' };
   }
-  const open = await prisma.contextNote.count({ where: { postId, hidden: false } });
+  const open = await db.contextNote.count({ where: { postId, hidden: false } });
   if (open >= MAX_NOTES_PER_POST) {
     return { ok: false, status: 409, error: 'This post already has enough proposed notes' };
   }
-  const mine = await prisma.contextNote.findUnique({
+  const mine = await db.contextNote.findUnique({
     where: { postId_authorId: { postId, authorId: userId } },
     select: { id: true },
   });
   if (mine) return { ok: false, status: 409, error: 'You already proposed a note on this post' };
-  const note = await prisma.contextNote.create({
+  const note = await db.contextNote.create({
     data: { postId, authorId: userId, body },
     select: { id: true },
   });
@@ -137,7 +137,7 @@ export async function rateNote(
   noteId: string,
   helpful: boolean,
 ): Promise<{ ok: true } | Fail> {
-  const note = await prisma.contextNote.findUnique({
+  const note = await db.contextNote.findUnique({
     where: { id: noteId },
     select: { authorId: true, postId: true, hidden: true },
   });
@@ -147,7 +147,7 @@ export async function rateNote(
   if (note.authorId === userId) {
     return { ok: false, status: 403, error: 'You cannot rate your own note' };
   }
-  await prisma.contextNoteRating.upsert({
+  await db.contextNoteRating.upsert({
     where: { noteId_raterId: { noteId, raterId: userId } },
     create: { noteId, raterId: userId, helpful },
     update: { helpful },
@@ -157,12 +157,12 @@ export async function rateNote(
 }
 
 export async function withdrawNote(userId: string, noteId: string): Promise<boolean> {
-  const note = await prisma.contextNote.findUnique({
+  const note = await db.contextNote.findUnique({
     where: { id: noteId },
     select: { authorId: true, postId: true },
   });
   if (!note || note.authorId !== userId) return false;
-  await prisma.contextNote.delete({ where: { id: noteId } });
+  await db.contextNote.delete({ where: { id: noteId } });
   await syncHasNote(note.postId);
   return true;
 }
@@ -174,7 +174,7 @@ export async function listNotesForAdmin(filter: 'shown' | 'pending' | 'hidden') 
       : filter === 'shown'
         ? { visible: true, hidden: false }
         : { visible: false, hidden: false };
-  const rows = await prisma.contextNote.findMany({
+  const rows = await db.contextNote.findMany({
     where,
     orderBy: { createdAt: 'desc' },
     take: 50,
@@ -205,12 +205,12 @@ export async function listNotesForAdmin(filter: 'shown' | 'pending' | 'hidden') 
 
 /** Admin hide/unhide. Hiding always wins; unhiding re-runs the bridging rule. */
 export async function setNoteHidden(noteId: string, hidden: boolean): Promise<boolean> {
-  const note = await prisma.contextNote.findUnique({
+  const note = await db.contextNote.findUnique({
     where: { id: noteId },
     select: { postId: true },
   });
   if (!note) return false;
-  await prisma.contextNote.update({
+  await db.contextNote.update({
     where: { id: noteId },
     data: hidden ? { hidden: true, visible: false } : { hidden: false },
   });

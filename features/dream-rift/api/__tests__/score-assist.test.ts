@@ -24,8 +24,8 @@ vi.mock('@/lib/game/assist-run.server', () => ({
   },
 }));
 vi.mock('@/lib/quests/engine.server', () => ({ recordGamePlay: h.recordGamePlay }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     dreamRiftPlayer: {
       findUnique: async ({ where }: { where: Record<string, unknown> }) => ('userId' in where ? h.profile : null),
       update: async ({ data }: { data: Record<string, unknown> }) => {

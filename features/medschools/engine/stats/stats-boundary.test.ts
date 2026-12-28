@@ -11,12 +11,12 @@ const importsOf = (src: string): string[] =>
   [...src.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1] ?? '');
 
 describe('engine/stats boundary', () => {
-  it('stays pure: no d3, chart geometry, node:, site @/ modules (lib/core is allowed), prisma or zod', () => {
+  it('stays pure: no d3, chart geometry, node:, site @/ modules (lib/core is allowed), db or zod', () => {
     const files = readdirSync(here).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) {
       for (const spec of importsOf(readFileSync(join(here, f), 'utf8'))) {
-        expect(spec, f).not.toMatch(/^d3-|chart-geometry|^node:|^@\/(?!lib\/core\/)|^@prisma\/|^@features\/|^zod/);
+        expect(spec, f).not.toMatch(/^d3-|chart-geometry|^node:|^@\/(?!lib\/core\/)|^@db\/|^@features\/|^zod/);
       }
     }
   });

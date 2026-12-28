@@ -7,7 +7,7 @@ import { notice } from '@/lib/notifications/notice-keys';
 import type { PgBoss } from 'pg-boss';
 import { dayOf } from '@/lib/calendar/tz';
 import { createNotification } from '@/lib/notifications.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { ACTIVE_REVIEW_WHERE, REVIEWABLE_WHERE } from '@/lib/study/card-query.server';
 import { studiedDeckWhere } from '@/lib/study/deck-access.server';
 import type { ReminderSettings } from '@/lib/study/reminders.contract';
@@ -35,7 +35,7 @@ function toSettings(row: ReminderRow): ReminderSettings {
 }
 
 export async function getReminder(userId: string): Promise<ReminderSettings | null> {
-  const row = await prisma.flashcardReminder.findUnique({ where: { userId } });
+  const row = await db.flashcardReminder.findUnique({ where: { userId } });
   return row ? toSettings(row) : null;
 }
 
@@ -48,7 +48,7 @@ export async function saveReminder(
   input: { enabled: boolean; time: string; timeZone: string; resume?: boolean | undefined },
   now: number = Date.now(),
 ): Promise<ReminderSettings> {
-  const existing = await prisma.flashcardReminder.findUnique({ where: { userId } });
+  const existing = await db.flashcardReminder.findUnique({ where: { userId } });
   const resume = !!input.resume || (input.enabled && !existing?.enabled);
   const paused = resume ? false : (existing?.paused ?? false);
   const nextAt = input.enabled && !paused ? new Date(nextReminderMs(input.time, input.timeZone, now)) : null;
@@ -60,7 +60,7 @@ export async function saveReminder(
     paused,
     ...(resume ? { sentSinceReview: 0 } : {}),
   };
-  const row = await prisma.flashcardReminder.upsert({
+  const row = await db.flashcardReminder.upsert({
     where: { userId },
     create: { userId, ...data },
     update: data,
@@ -70,7 +70,7 @@ export async function saveReminder(
 
 /** A review resets the no-review counter. The pause itself only ends when the member resumes. */
 export async function markReviewed(userId: string): Promise<void> {
-  await prisma.flashcardReminder.updateMany({
+  await db.flashcardReminder.updateMany({
     where: { userId, sentSinceReview: { gt: 0 } },
     data: { sentSinceReview: 0 },
   });
@@ -86,8 +86,8 @@ async function dueCount(userId: string, now: Date): Promise<number> {
   // Decks the member owns or edits (clones included): the same ones the deck page counts.
   const card = { ...REVIEWABLE_WHERE, deck: studiedDeckWhere(userId) };
   const [scheduled, fresh] = await Promise.all([
-    prisma.flashcardReview.count({ where: { userId, ...ACTIVE_REVIEW_WHERE, dueAt: { lte: now }, card } }),
-    prisma.flashcard.count({ where: { ...card, reviews: { none: { userId } } } }),
+    db.flashcardReview.count({ where: { userId, ...ACTIVE_REVIEW_WHERE, dueAt: { lte: now }, card } }),
+    db.flashcard.count({ where: { ...card, reviews: { none: { userId } } } }),
   ]);
   return scheduled + fresh;
 }
@@ -103,7 +103,7 @@ export interface SweepResult {
  * due. A row that cannot be claimed, or has nothing due, still has `nextAt` moved on.
  */
 export async function runDueReminderSweep(now: Date = new Date()): Promise<SweepResult> {
-  const rows = await prisma.flashcardReminder.findMany({
+  const rows = await db.flashcardReminder.findMany({
     where: { enabled: true, paused: false, nextAt: { lte: now } },
     orderBy: { nextAt: 'asc' },
     take: SWEEP_BATCH,
@@ -130,7 +130,7 @@ async function sweepOne(
   const moveOn = new Date(nextReminderMs(row.localTime, row.timeZone, nowMs));
   const today = dayOf(nowMs, row.timeZone);
 
-  const claim = await prisma.flashcardReminder.updateMany({
+  const claim = await db.flashcardReminder.updateMany({
     where: {
       userId: row.userId,
       enabled: true,
@@ -142,7 +142,7 @@ async function sweepOne(
   });
   if (claim.count === 0) {
     // Already sent today (or edited meanwhile): only move the schedule on.
-    await prisma.flashcardReminder.updateMany({
+    await db.flashcardReminder.updateMany({
       where: { userId: row.userId, nextAt: row.nextAt },
       data: { nextAt: moveOn },
     });
@@ -150,7 +150,7 @@ async function sweepOne(
   }
   if (isStale(row.nextAt.getTime(), nowMs)) return false;
 
-  const member = await prisma.user.findUnique({ where: { id: row.userId }, select: { bannedUntil: true } });
+  const member = await db.user.findUnique({ where: { id: row.userId }, select: { bannedUntil: true } });
   if (!member || (member.bannedUntil && member.bannedUntil.getTime() > nowMs)) return false;
 
   const count = await dueCount(row.userId, now);
@@ -168,11 +168,11 @@ async function sweepOne(
 
   // Count it, then pause once the member has gone two weeks without reviewing. Two atomic updates, so a
   // concurrent review reset or a second sweep cannot lose a count.
-  await prisma.flashcardReminder.updateMany({
+  await db.flashcardReminder.updateMany({
     where: { userId: row.userId },
     data: { sentSinceReview: { increment: 1 } },
   });
-  await prisma.flashcardReminder.updateMany({
+  await db.flashcardReminder.updateMany({
     where: { userId: row.userId, sentSinceReview: { gte: PAUSE_AFTER_REMINDERS } },
     data: { paused: true, nextAt: null },
   });
@@ -190,7 +190,7 @@ export async function registerStudyReminderCron(boss: PgBoss): Promise<void> {
 
 /** The member's reminder setting for the account export (null when they never saved one). */
 export async function exportStudyReminder(userId: string) {
-  const row = await prisma.flashcardReminder.findUnique({ where: { userId } });
+  const row = await db.flashcardReminder.findUnique({ where: { userId } });
   return row
     ? {
         enabled: row.enabled,

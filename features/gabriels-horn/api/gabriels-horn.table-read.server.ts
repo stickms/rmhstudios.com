@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * GET /api/gabriels-horn/table-read — the caller's career bluff / call / tell
@@ -8,7 +8,7 @@ import { prisma } from '@/lib/prisma.server';
  */
 export const route = apiRoute('/api/gabriels-horn/table-read', {
   GET: defineHandler({ rateLimit: 'read' }, async ({ userId }) => {
-    const row = await prisma.gabrielsHornTableRead.findUnique({
+    const row = await db.gabrielsHornTableRead.findUnique({
       where: { userId },
       select: {
         games: true,

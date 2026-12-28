@@ -11,7 +11,7 @@ const h = vi.hoisted(() => {
   return {
     rows,
     invalidate: vi.fn(async (_key: string) => {}),
-    prisma: {
+    db: {
       musicSocial: {
         findUnique: vi.fn(
           async ({
@@ -59,8 +59,8 @@ const h = vi.hoisted(() => {
     },
   };
 });
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: h.prisma,
+vi.mock('@/lib/db.server', () => ({
+  db: h.db,
 }));
 vi.mock('@/lib/cached.server', () => ({
   invalidateCached: h.invalidate,
@@ -82,7 +82,7 @@ describe('getMusicSocial / setMusicSocial', () => {
       board: false,
       friends: false,
     });
-    expect(h.prisma.musicSocial.upsert).not.toHaveBeenCalled();
+    expect(h.db.musicSocial.upsert).not.toHaveBeenCalled();
   });
 
   it('a PUT creates the row with only what was asked, and keeps the other switch', async () => {

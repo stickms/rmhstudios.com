@@ -1,6 +1,6 @@
 /**
  * s09-06 pinned posts in communities: the endpoints driven through their registered handlers, with an in-memory
- * Prisma, a lock that really serialises transactions, and recorded mod-log rows and notifications.
+ * the database, a lock that really serialises transactions, and recorded mod-log rows and notifications.
  */
 import { noticeFallbackText } from '@/lib/notifications/notice-keys';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,7 +43,7 @@ vi.mock('@/lib/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const posts = () => h.posts as unknown as Post[];
   const pins = () => h.pins as unknown as Pin[];
   const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
@@ -52,7 +52,7 @@ vi.mock('@/lib/prisma.server', () => {
     pins()
       .filter((p) => p.communityId === communityId)
       .sort((a, b) => a.position - b.position);
-  const prisma: Record<string, unknown> = {
+  const db: Record<string, unknown> = {
     community: {
       findUnique: async ({ where }: { where: { slug?: string } }) => {
         if (where.slug !== 'a') return null;
@@ -114,12 +114,12 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   // A transaction is a critical section: the real lock (`pg_advisory_xact_lock`) makes a second pin wait for the first.
-  prisma.$transaction = (fn: (tx: unknown) => Promise<unknown>) => {
-    const run = h.chain.then(() => fn(prisma));
+  db.$transaction = (fn: (tx: unknown) => Promise<unknown>) => {
+    const run = h.chain.then(() => fn(db));
     h.chain = run.catch(() => undefined);
     return run;
   };
-  return { prisma };
+  return { db };
 });
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: async (_tx: unknown, key: string) => {

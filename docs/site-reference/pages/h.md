@@ -28,9 +28,9 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/handle` | — | public | `app/routes/handle.ts` |
 | `/hearthworks` | Hearthworks — build a cozy town, farm, cook and trade | public | `app/routes/hearthworks.tsx` |
 | `/homes` | RMHHomes | public | `app/routes/homes/index.tsx` |
-| `/homes/compare` | RMHHomes — Compare saved homes | public | `app/routes/homes/compare.tsx` |
+| `/homes/compare` | Compare saved homes \| RMHHomes | public | `app/routes/homes/compare.tsx` |
 | `/homes/listing/:id` | Listing \| RMHHomes | public | `app/routes/homes/listing.$id.tsx` |
-| `/homes/manage` | RMHHomes — Your homes | public | `app/routes/homes/manage.tsx` |
+| `/homes/manage` | Your homes \| RMHHomes | public | `app/routes/homes/manage.tsx` |
 | `/homes/rent-split` | Fair Rent Split Calculator \| RMHHomes | public | `app/routes/homes/rent-split.tsx` |
-| `/homes/submit` | RMHHomes — Post a listing | public | `app/routes/homes/submit.tsx` |
+| `/homes/submit` | Post a listing \| RMHHomes | public | `app/routes/homes/submit.tsx` |
 | `/house-always-wins` | — | public | `app/routes/house-always-wins.tsx` |

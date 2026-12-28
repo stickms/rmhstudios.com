@@ -10,7 +10,7 @@
  * Blocks in either direction and a ban on either side read as "no such player",
  * never as "private", so a probe cannot tell them from an unknown id.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { canViewPlaytime, isPlaytimePrivacy, type PlaytimePrivacy } from '@/lib/playtime/privacy';
 import { isBlockedPair } from '@/lib/messages/send.server';
 import { resolveUserDisplay, userDisplaySelect } from '@/lib/user-display';
@@ -56,7 +56,7 @@ export async function resolveStatsAccess(
   subjectId: string,
   now: Date = new Date(),
 ): Promise<StatsDecision> {
-  const subject = await prisma.user.findUnique({
+  const subject = await db.user.findUnique({
     where: { id: subjectId },
     select: { ...userDisplaySelect, playtimePrivacy: true, bannedUntil: true },
   });
@@ -76,7 +76,7 @@ export async function resolveStatsAccess(
   }
   if (viewerId === subjectId) return { access: 'full', subject: view };
 
-  const viewer = await prisma.user.findUnique({
+  const viewer = await db.user.findUnique({
     where: { id: viewerId },
     select: { bannedUntil: true },
   });
@@ -85,7 +85,7 @@ export async function resolveStatsAccess(
 
   let follows = false;
   if (privacy === 'followers') {
-    const row = await prisma.follow.findFirst({
+    const row = await db.follow.findFirst({
       where: { followerId: viewerId, followingId: subjectId },
       select: { id: true },
     });
@@ -114,14 +114,14 @@ export async function getPlayerStats(
     withMatches: boolean;
   },
 ): Promise<PlayerStats> {
-  const profile = await prisma.rMHboxProfile.findUnique({ where: { userId } });
+  const profile = await db.rMHboxProfile.findUnique({ where: { userId } });
   if (!profile) return { global: null, minigames: {}, recentMatches: [] };
 
   const minigames = normalizeMinigameStats(profile.minigameStats);
   const global = deriveGlobal(profile, minigames);
   if (!opts.withMatches) return { global, minigames: {}, recentMatches: [] };
 
-  const rows = await prisma.rMHboxMatchPlayer.findMany({
+  const rows = await db.rMHboxMatchPlayer.findMany({
     where: {
       userId,
       ...(opts.minigame ? { match: { minigameId: opts.minigame } } : {}),

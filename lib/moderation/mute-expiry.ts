@@ -29,7 +29,7 @@ export function isMuteActive(expiresAt: Date | null | undefined, now: Date): boo
 }
 
 /**
- * The one filter every reader of `UserMute` applies (Prisma where-shaped). It is an `OR`, so a reader that already
+ * The one filter every reader of `UserMute` applies (the database where-shaped). It is an `OR`, so a reader that already
  * has its own `OR` combines it with `AND: [activeMuteWhere(now)]`.
  */
 export function activeMuteWhere(now: Date): { OR: ({ expiresAt: null } | { expiresAt: { gt: Date } })[] } {

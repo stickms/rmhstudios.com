@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
   debits: 0,
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     computeGrant: {
       count: async () => state.grants.length,
@@ -25,7 +25,7 @@ vi.mock('@/lib/prisma.server', () => {
       findMany: async () => state.grants,
     },
   };
-  return { prisma: { $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) } };
+  return { db: { $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) } };
 });
 
 // The per-member purchase lock is a Postgres advisory lock; these calls run one after another.

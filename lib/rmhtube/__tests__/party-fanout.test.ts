@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * The `tube-party` fan-out (s13-07): a public party reaches each eligible subscriber once; a private, closed or past
  * one reaches nobody; subscribers blocked either way with the host, banned, pending deletion or already going are
- * skipped; a run resumed after a worker died tells nobody twice. Prisma is a small in-memory fake.
+ * skipped; a run resumed after a worker died tells nobody twice. The database is a small in-memory fake.
  */
 
 const NOW = new Date('2026-12-01T12:00:00Z');
@@ -44,12 +44,12 @@ vi.mock('@/lib/notifications.server', () => ({
     db.created.push(input);
   }),
 }));
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { createFanoutRunFake } = await import('@/lib/fanout/__tests__/fake-fanout-run');
   const fanout = createFanoutRunFake(db.fanoutRuns as never);
   const ids = (w: unknown): string[] | undefined => (w as { in?: string[] } | undefined)?.in;
   return {
-    prisma: {
+    db: {
       fanoutRun: fanout.fanoutRun,
       rmhTubeRoom: { findUnique: async () => db.room },
       rmhTubeSubscription: {

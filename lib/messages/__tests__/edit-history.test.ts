@@ -51,7 +51,7 @@ function editModel(log?: string[]) {
   };
 }
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = () => {
     const log: string[] = [];
     h.txCalls = log;
@@ -73,7 +73,7 @@ vi.mock('@/lib/prisma.server', () => {
     };
   };
   return {
-    prisma: {
+    db: {
       chatMessageEdit: editModel(),
       chatMessage: {
         findFirst: vi.fn(async () => h.message),

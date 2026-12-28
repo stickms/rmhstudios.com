@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { invalidateCached } from '@/lib/cached.server';
 import { appearanceSeedKey } from '@/lib/appearance/seed-cache.server';
 import { SITE_STYLES } from '@/stores/themeStore';
@@ -33,7 +33,7 @@ const schema = z
 
 export const route = apiRoute('/api/preferences/appearance', {
   GET: implement(getAppearancePrefsApi, {}, async ({ session }) => {
-    const row = await prisma.appearancePreference.findUnique({
+    const row = await db.appearancePreference.findUnique({
       where: { userId: session.user.id },
     });
     return Response.json({
@@ -70,7 +70,7 @@ export const route = apiRoute('/api/preferences/appearance', {
           ? { colorVision: colorVision === 'none' ? null : colorVision }
           : {}),
       };
-      const row = await prisma.appearancePreference.upsert({
+      const row = await db.appearancePreference.upsert({
         where: { userId: session.user.id },
         create: {
           userId: session.user.id,

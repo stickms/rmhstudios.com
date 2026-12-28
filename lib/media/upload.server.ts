@@ -4,7 +4,7 @@ import { mediaExpiresAt } from "@/lib/media/sweep-policy";
 import { feedImageKey, feedImageUrl, contentTypeForFilename } from "@/lib/storage/keys";
 
 export interface UploadDeps {
-  prisma: {
+  db: {
     media: {
       create(args: { data: Record<string, unknown> }): Promise<unknown>;
       delete(args: { where: { id: string } }): Promise<unknown>;
@@ -28,7 +28,7 @@ export async function createMediaFromUpload(
   const contentType = contentTypeForFilename(filename);
 
   const id = newMediaId();
-  await deps.prisma.media.create({
+  await deps.db.media.create({
     data: {
       id,
       userId: args.userId,
@@ -44,7 +44,7 @@ export async function createMediaFromUpload(
   try {
     await deps.putObject(key, args.buffer, contentType);
   } catch (err) {
-    deps.prisma.media.delete({ where: { id } }).catch(() => {});
+    deps.db.media.delete({ where: { id } }).catch(() => {});
     throw err;
   }
 

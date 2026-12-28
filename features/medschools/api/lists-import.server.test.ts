@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakePrisma } from '../scrape/test-support';
+import { createFakeDb } from '../scrape/test-support';
 import { listImportSaveBody } from './import-schemas';
 
-const fake = vi.hoisted(() => ({ current: null as null | { prisma: unknown } }));
-vi.mock('@/lib/prisma.server', () => ({
-  get prisma() {
-    return fake.current?.prisma;
+const fake = vi.hoisted(() => ({ current: null as null | { db: unknown } }));
+vi.mock('@/lib/db.server', () => ({
+  get db() {
+    return fake.current?.db;
   },
 }));
 
 import { createList, importListItems, saveItem } from './lists.server';
 
 const OLD = new Date('2026-01-01T00:00:00.000Z');
-let f: ReturnType<typeof createFakePrisma>;
+let f: ReturnType<typeof createFakeDb>;
 
 const school = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -33,7 +33,7 @@ const must = <T>(v: T | string | null): T => {
 };
 
 beforeEach(() => {
-  f = createFakePrisma();
+  f = createFakeDb();
   fake.current = f;
   f.tables.user.push({ id: 'a', createdAt: OLD }, { id: 'b', createdAt: OLD });
   f.tables.medSchool.push(school('x'), school('y'), school('z'), school('off', { active: false }));
@@ -83,7 +83,9 @@ describe('importListItems (the list import save)', () => {
 
   it('a new list is created with the cleaned name at the end, holding the schools', async () => {
     must(await createList('a', 'First'));
-    const r = must(await importListItems('a', { newList: '  Reach schools  ' }, [{ slug: 'school-y', program: 'PHD' }]));
+    const r = must(
+      await importListItems('a', { newList: '  Reach schools  ' }, [{ slug: 'school-y', program: 'PHD' }]),
+    );
     expect(r.list).toMatchObject({ name: 'Reach schools', position: 1 });
     expect(r.list.items.map((i) => [i.school.slug, i.program])).toEqual([['school-y', 'PHD']]);
     expect(f.tables.medSchoolList).toHaveLength(2);
@@ -96,7 +98,9 @@ describe('importListItems (the list import save)', () => {
       { slug: 'school-y', program: 'PHD' as const },
     ];
     const first = must(await importListItems('a', { newList: 'Reach' }, body, t0));
-    const again = must(await importListItems('a', { newList: ' Reach ' }, [...body].reverse(), new Date(t0.getTime() + 3_000)));
+    const again = must(
+      await importListItems('a', { newList: ' Reach ' }, [...body].reverse(), new Date(t0.getTime() + 3_000)),
+    );
     expect(again.list.id).toBe(first.list.id);
     expect(again).toMatchObject({ added: 0, alreadyThere: 2, invalid: 0 });
     expect(f.tables.medSchoolList).toHaveLength(1);
@@ -108,7 +112,14 @@ describe('importListItems (the list import save)', () => {
     const body = [{ slug: 'school-x', program: 'ANY' as const }];
     must(await importListItems('a', { newList: 'Reach' }, body, t0));
     must(await importListItems('a', { newList: 'Reach' }, body, new Date(t0.getTime() + 11_000)));
-    must(await importListItems('a', { newList: 'Reach' }, [{ slug: 'school-y', program: 'ANY' }], new Date(t0.getTime() + 12_000)));
+    must(
+      await importListItems(
+        'a',
+        { newList: 'Reach' },
+        [{ slug: 'school-y', program: 'ANY' }],
+        new Date(t0.getTime() + 12_000),
+      ),
+    );
     must(await importListItems('a', { newList: 'Safety' }, body, new Date(t0.getTime() + 12_000)));
     // Another member's identical list made a moment ago is never theirs to return.
     const b = must(await importListItems('b', { newList: 'Reach' }, body, new Date(t0.getTime() + 12_000)));
@@ -119,7 +130,9 @@ describe('importListItems (the list import save)', () => {
   it('a 21st list is list-cap and writes nothing', async () => {
     for (let n = 0; n < 20; n++) must(await createList('a', `L${n}`));
     const before = snapshot();
-    expect(await importListItems('a', { newList: 'One more' }, [{ slug: 'school-x', program: 'ANY' }])).toBe('list-cap');
+    expect(await importListItems('a', { newList: 'One more' }, [{ slug: 'school-x', program: 'ANY' }])).toBe(
+      'list-cap',
+    );
     expect(snapshot()).toBe(before);
   });
 
@@ -132,7 +145,14 @@ describe('importListItems (the list import save)', () => {
     const list = must(await createList('a', 'Big'));
     for (let n = 0; n < 199; n++) {
       f.tables.medSchool.push(school(`s${n}`));
-      f.tables.medSchoolListItem.push({ id: `i${n}`, listId: list.id, schoolId: `s${n}`, program: 'ANY', position: n, note: null });
+      f.tables.medSchoolListItem.push({
+        id: `i${n}`,
+        listId: list.id,
+        schoolId: `s${n}`,
+        program: 'ANY',
+        position: n,
+        note: null,
+      });
     }
     const before = snapshot();
     const over = await importListItems('a', { listId: list.id }, [

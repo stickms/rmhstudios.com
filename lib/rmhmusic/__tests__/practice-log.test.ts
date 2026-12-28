@@ -1,13 +1,14 @@
 /**
  * The RMHMusic practice log is a member's own data: every endpoint is signed-in only and scoped
  * to the caller, the writers add exactly one entry from the values they already validated, and a
- * log that cannot be written never fails the save. Prisma is replaced by an in-memory table that
+ * log that cannot be written never fails the save. The client is replaced by an in-memory table that
  * honours `where` (user, kind, reference, mode, id cursor), so a query that forgot its `userId`
  * would return the other member's rows here; the endpoints are driven directly.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnNamesOf, columnOf, tableOf } from '@/lib/db/schema-facts';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
 
 interface Row {
@@ -96,8 +97,8 @@ const m = vi.hoisted(() => {
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: m.session } } }));
 vi.mock('@/lib/rate-limit.server', () => ({ withRateLimitAsync: async () => null }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     musicPracticeEntry: m.entry,
     musicLearnProfile: { findUnique: m.profile },
     musicSongBest: { deleteMany: m.bestDelete },
@@ -488,10 +489,8 @@ describe('the summary endpoint', () => {
   });
 
   it('writes its SQL with the real table and column names of the schema', () => {
-    const schema = readFileSync(join(__dirname, '..', '..', '..', 'prisma', 'schema', 'rmhmusic.prisma'), 'utf8');
-    const model = /model MusicPracticeEntry \{([\s\S]*?)\n\}/.exec(schema)?.[1] ?? '';
-    const table = /@@map\("([^"]+)"\)/.exec(model)?.[1];
-    const columns = [...model.matchAll(/^\s{2}(\w+)\s+\S+/gm)].map((x) => x[1]);
+    const table = tableOf('musicPracticeEntry');
+    const columns = columnNamesOf('musicPracticeEntry').map((f) => columnOf('musicPracticeEntry', f)!.column);
     const server = readFileSync(join(__dirname, '..', 'history.server.ts'), 'utf8');
     const sql = /\$queryRaw<[\s\S]*?>`([\s\S]*?)`/.exec(server)?.[1] ?? '';
     expect(table).toBe('music_practice_entry');

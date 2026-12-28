@@ -18,7 +18,7 @@ import {
   importClassProfiles,
   type ClassProfilesFile,
 } from './class-profiles';
-import { createFakePrisma } from './test-support';
+import { createFakeDb } from './test-support';
 import shipped from '../../../data/medschools/class-profiles.json';
 import type { MedSchoolFactRow } from './types';
 
@@ -254,7 +254,7 @@ describe('the catalogue helpers', () => {
 });
 
 const setup = (slugs = ['alpha', 'beta', 'gamma']) => {
-  const fake = createFakePrisma();
+  const fake = createFakeDb();
   fake.tables.medSchool = slugs.map((s) => ({ id: `id-${s}`, slug: s }));
   return fake;
 };
@@ -268,7 +268,7 @@ const of = (fake: ReturnType<typeof setup>, slug: string) =>
 describe('importClassProfiles', () => {
   it('writes one row per figure: both classes, repeats by ordinal, the MD-PhD figure under PHD, undated as cycle 0', async () => {
     const fake = setup();
-    const sum = await importClassProfiles(fake.prisma, file(), log);
+    const sum = await importClassProfiles(fake.db, file(), log);
     expect(sum).toMatchObject({ schools: 2, missingSchools: [], facts: 7, removed: 0 });
     expect(of(fake, 'alpha')).toEqual([
       'PHD:2026:PROFILE_APPLICANTS:562',
@@ -303,13 +303,13 @@ describe('importClassProfiles', () => {
 
   it('is idempotent, and removes what the file drops', async () => {
     const fake = setup();
-    await importClassProfiles(fake.prisma, file(), log);
+    await importClassProfiles(fake.db, file(), log);
     const before = JSON.stringify(facts(fake));
-    await importClassProfiles(fake.prisma, file(), log);
+    await importClassProfiles(fake.db, file(), log);
     expect(JSON.stringify(facts(fake))).toBe(before);
     const fewer = file();
     fewer.schools[0]!.classes.pop();
-    const sum = await importClassProfiles(fake.prisma, fewer, log);
+    const sum = await importClassProfiles(fake.db, fewer, log);
     expect(sum.removed).toBe(1);
     expect(of(fake, 'alpha').filter((k) => k.includes(':2025:'))).toEqual([]);
   });
@@ -340,8 +340,8 @@ describe('importClassProfiles', () => {
       other('nih', 'MSTP_T32', 'NIH_REPORTER', 'PHD'),
       other('profile-mcat-like', 'PROFILE_MCAT_MEDIAN', 'ADMIT'),
     ];
-    await importClassProfiles(fake.prisma, file(), log);
-    await importClassProfiles(fake.prisma, file({ schools: [] as never }), log);
+    await importClassProfiles(fake.db, file(), log);
+    await importClassProfiles(fake.db, file({ schools: [] as never }), log);
     expect(
       facts(fake)
         .map((r) => r.id)
@@ -351,12 +351,12 @@ describe('importClassProfiles', () => {
 
   it('removes nothing while a slug is unknown to the registry', async () => {
     const fake = setup();
-    await importClassProfiles(fake.prisma, file(), log);
+    await importClassProfiles(fake.db, file(), log);
     const n = facts(fake).length;
     fake.tables.medSchool = (fake.tables.medSchool as { slug: string }[]).filter((s) => s.slug !== 'beta');
     const fewer = file();
     fewer.schools[0]!.classes.pop();
-    const sum = await importClassProfiles(fake.prisma, fewer, log);
+    const sum = await importClassProfiles(fake.db, fewer, log);
     expect(sum.missingSchools).toEqual(['beta']);
     expect(sum.removed).toBe(0);
     expect(facts(fake).length).toBe(n);
@@ -371,27 +371,27 @@ describe('ensureClassProfilesImported (worker bootstrap)', () => {
 
   it('imports once per hash; a restart with the same file does nothing', async () => {
     const fake = setup();
-    expect(await ensureClassProfilesImported(fake.prisma, file(), log)).toBe('imported');
+    expect(await ensureClassProfilesImported(fake.db, file(), log)).toBe('imported');
     expect(runs(fake).map((r) => r.status)).toEqual(['OK']);
-    expect(await ensureClassProfilesImported(fake.prisma, file(), log)).toBe('current');
+    expect(await ensureClassProfilesImported(fake.db, file(), log)).toBe('current');
     expect(runs(fake)).toHaveLength(1);
-    expect(await ensureClassProfilesImported(fake.prisma, file({ checkedOn: '2026-12-01' }), log)).toBe('imported');
+    expect(await ensureClassProfilesImported(fake.db, file({ checkedOn: '2026-12-01' }), log)).toBe('imported');
     expect(runs(fake)).toHaveLength(2);
   });
 
   it('an invalid file imports nothing and records no run', async () => {
     const fake = setup();
-    expect(await ensureClassProfilesImported(fake.prisma, { schools: 'nope' }, log)).toBe('invalid');
+    expect(await ensureClassProfilesImported(fake.db, { schools: 'nope' }, log)).toBe('invalid');
     expect(runs(fake)).toHaveLength(0);
     expect(facts(fake)).toHaveLength(0);
   });
 
   it('the shipped file is valid and imports (a slice: the fake database is quadratic)', async () => {
     const f = classProfilesFileSchema.parse(shipped);
-    const fake = createFakePrisma();
+    const fake = createFakeDb();
     fake.tables.medSchool = registry.map((s) => ({ id: `id-${s.slug}`, slug: s.slug }));
     const slice = { ...f, schools: f.schools.slice(0, 12) };
-    expect(await ensureClassProfilesImported(fake.prisma, slice, log)).toBe('imported');
+    expect(await ensureClassProfilesImported(fake.db, slice, log)).toBe('imported');
     expect(facts(fake).length).toBe(classProfileRows(slice).length);
   });
 });

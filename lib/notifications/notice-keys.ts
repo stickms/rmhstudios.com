@@ -716,7 +716,7 @@ export function noticeFallbackText(preview: string | NoticePreview | null | unde
   return typeof preview === 'string' ? preview : preview.fallback;
 }
 
-/** The three columns a direct `prisma.notification.create` writes for a notice. */
+/** The three columns a direct `db.notification.create` writes for a notice. */
 export function noticeColumns(preview: NoticePreview): {
   preview: string;
   previewKey: string;

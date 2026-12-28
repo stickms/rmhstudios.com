@@ -46,8 +46,8 @@ function check(ok: boolean, what: string, detail?: unknown): void {
 
 async function main(): Promise<void> {
   guard();
-  const [{ prisma }, tracker, lists, prefs, share, deletion, engine] = await Promise.all([
-    import('../../lib/prisma.server'),
+  const [{ db }, tracker, lists, prefs, share, deletion, engine] = await Promise.all([
+    import('../../lib/db.server'),
     import('../../features/medschools/api/tracker.server'),
     import('../../features/medschools/api/lists.server'),
     import('../../features/medschools/api/prefs.server'),
@@ -68,20 +68,20 @@ async function main(): Promise<void> {
   const hashOf = (milestoneId: string) => engine.dedupeHash(secret, 'RMH', `milestone:${milestoneId}`);
 
   const cleanup = async () => {
-    await prisma.medSchool.deleteMany({ where: { id: schoolId } });
+    await db.medSchool.deleteMany({ where: { id: schoolId } });
     for (const id of userIds) {
       // The tracker, list and preference rows go with the user (onDelete: Cascade), and the share-ratchet keeps any other
       // writer of those tables out of the tree, scripts included.
-      await prisma.user.deleteMany({ where: { id } });
+      await db.user.deleteMany({ where: { id } });
     }
   };
 
   // `auditRmh` reads the whole database, and a scratch database may already hold seed-visual's RMH FIXTURE count row (99 on
   // two contributors, no events behind it), which it rightly calls a mismatch. The check is that this run adds none.
-  const auditBefore = await share.auditRmh(prisma as unknown as Parameters<typeof share.auditRmh>[0], secret);
+  const auditBefore = await share.auditRmh(db as unknown as Parameters<typeof share.auditRmh>[0], secret);
 
   try {
-    await prisma.medSchool.create({
+    await db.medSchool.create({
       data: {
         id: schoolId,
         slug,
@@ -94,7 +94,7 @@ async function main(): Promise<void> {
       },
     });
     const member = async (label: string): Promise<string> => {
-      const u = await prisma.user.create({
+      const u = await db.user.create({
         data: {
           name: `Erasure ${label}`,
           email: `verify-erasure-${label}-${stamp}@example.test`,
@@ -131,16 +131,16 @@ async function main(): Promise<void> {
     await prefs.putPrefs(A, { homeState: null, chartCategories: ['INTERVIEW'] });
     await prefs.putPrefs(B, { homeState: null, chartCategories: ['ACCEPTANCE'] });
 
-    const events = () => prisma.medCycleEvent.count({ where: { schoolId, source: 'RMH' } });
+    const events = () => db.medCycleEvent.count({ where: { schoolId, source: 'RMH' } });
     const aHashes = async (): Promise<string[]> => {
-      const ms = await prisma.medTrackerMilestone.findMany({
+      const ms = await db.medTrackerMilestone.findMany({
         where: { application: { cycle: { userId: A } } },
         select: { id: true },
       });
       return ms.map((m) => hashOf(m.id));
     };
     const cellCounts = async () =>
-      prisma.medCycleCount.findMany({
+      db.medCycleCount.findMany({
         where: { schoolId, source: 'RMH' },
         select: { eventType: true, date: true, count: true, contributors: true },
         orderBy: [{ date: 'asc' }, { eventType: 'asc' }],
@@ -148,11 +148,11 @@ async function main(): Promise<void> {
 
     check((await events()) === 5, 'seed: five shared events (A 2, B 1, C 2)', await events());
     const aBefore = await aHashes();
-    const aEventsBefore = await prisma.medCycleEvent.count({ where: { dedupeHash: { in: aBefore } } });
+    const aEventsBefore = await db.medCycleEvent.count({ where: { dedupeHash: { in: aBefore } } });
     check(aEventsBefore === 2, "seed: two of them are A's", aEventsBefore);
 
     // 1. The pre-step dies midway: the wrapper fails the last write inside the transaction.
-    const failing = new Proxy(prisma, {
+    const failing = new Proxy(db, {
       get(target, prop, receiver) {
         if (prop !== '$transaction') return Reflect.get(target, prop, receiver);
         return (fn: (tx: unknown) => Promise<unknown>) =>
@@ -180,12 +180,12 @@ async function main(): Promise<void> {
     });
     let threw = false;
     try {
-      await share.eraseSharedMedEvents(A, failing as typeof prisma);
+      await share.eraseSharedMedEvents(A, failing as typeof db);
     } catch (e) {
       threw = e instanceof Error && e.message.includes('injected failure');
     }
     check(threw, 'pre-step: the injected mid-step failure propagates');
-    const afterFail = await prisma.medCycleEvent.count({ where: { dedupeHash: { in: aBefore } } });
+    const afterFail = await db.medCycleEvent.count({ where: { dedupeHash: { in: aBefore } } });
     check(
       afterFail === aEventsBefore,
       "pre-step: the failed run rolled back (A's events are all still there)",
@@ -204,7 +204,7 @@ async function main(): Promise<void> {
 
     // 3. The real erasure.
     await deletion.anonymizeAccount(A);
-    const aLeft = await prisma.medCycleEvent.count({ where: { dedupeHash: { in: aBefore } } });
+    const aLeft = await db.medCycleEvent.count({ where: { dedupeHash: { in: aBefore } } });
     check(aLeft === 0, "erasure: zero RMH events hash from A's milestones", aLeft);
     check((await events()) === 3, "erasure: B's and C's three events are intact", await events());
     const rows = await cellCounts();
@@ -215,18 +215,18 @@ async function main(): Promise<void> {
       rows,
     );
     check(
-      (await prisma.medTrackerCycle.count({ where: { userId: A } })) === 0 &&
-        (await prisma.medSchoolList.count({ where: { userId: A } })) === 0 &&
-        (await prisma.medUserPrefs.count({ where: { userId: A } })) === 0,
+      (await db.medTrackerCycle.count({ where: { userId: A } })) === 0 &&
+        (await db.medSchoolList.count({ where: { userId: A } })) === 0 &&
+        (await db.medUserPrefs.count({ where: { userId: A } })) === 0,
       "erasure: A's tracker, list and preference rows are gone",
     );
     check(
-      (await prisma.medTrackerCycle.count({ where: { userId: B } })) === 1 &&
-        (await prisma.medSchoolList.count({ where: { userId: B } })) === 1 &&
-        (await prisma.medUserPrefs.count({ where: { userId: B } })) === 1,
+      (await db.medTrackerCycle.count({ where: { userId: B } })) === 1 &&
+        (await db.medSchoolList.count({ where: { userId: B } })) === 1 &&
+        (await db.medUserPrefs.count({ where: { userId: B } })) === 1,
       "erasure: B's rows are untouched",
     );
-    const audit = await share.auditRmh(prisma as unknown as Parameters<typeof share.auditRmh>[0], secret);
+    const audit = await share.auditRmh(db as unknown as Parameters<typeof share.auditRmh>[0], secret);
     check(
       audit.orphanEvents === auditBefore.orphanEvents &&
         audit.missingEvents === auditBefore.missingEvents &&
@@ -236,7 +236,7 @@ async function main(): Promise<void> {
     );
     // Q&A (phase 6) keeps no text: there is nothing of a question or an answer to erase. The schema holds no column
     // that could carry one outside the scraped, anonymised interview questions.
-    const qaColumns = await prisma.$queryRaw<{ table_name: string; column_name: string }[]>`
+    const qaColumns = await db.$queryRaw<{ table_name: string; column_name: string }[]>`
       select table_name, column_name from information_schema.columns
       where table_schema = 'public' and table_name like 'med\_%'
         and table_name <> 'med_interview_question'
@@ -248,7 +248,7 @@ async function main(): Promise<void> {
     );
   } finally {
     await cleanup().catch((e) => console.error('verify-erasure: cleanup failed', e));
-    await prisma.$disconnect();
+    await db.$disconnect();
   }
   console.log(failures === 0 ? 'OK: erasure holds.' : `NOT OK: ${failures} check(s) failed.`);
 }

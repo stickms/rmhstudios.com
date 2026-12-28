@@ -8,7 +8,7 @@
  * user edit this playlist" decision goes through `canEditPlaylist` below.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 
 /** The only live playlist kind. Legacy `music` rows are ignored everywhere. */
@@ -35,7 +35,7 @@ function accessWhere(userId: string) {
  * `isPlaylistOwner`.
  */
 export async function canEditPlaylist(userId: string, playlistId: string): Promise<boolean> {
-  const row = await prisma.playlist.findFirst({
+  const row = await db.playlist.findFirst({
     where: { id: playlistId, ...accessWhere(userId) },
     select: { id: true },
   });
@@ -43,7 +43,7 @@ export async function canEditPlaylist(userId: string, playlistId: string): Promi
 }
 
 export async function isPlaylistOwner(userId: string, playlistId: string): Promise<boolean> {
-  const row = await prisma.playlist.findFirst({
+  const row = await db.playlist.findFirst({
     where: { id: playlistId, userId, kind: PLAYLIST_KIND },
     select: { id: true },
   });
@@ -87,7 +87,7 @@ export interface NewItem {
 }
 
 export async function listPlaylists(userId: string): Promise<PlaylistSummary[]> {
-  const rows = await prisma.playlist.findMany({
+  const rows = await db.playlist.findMany({
     where: accessWhere(userId),
     orderBy: { updatedAt: 'desc' },
     select: { id: true, name: true, kind: true, itemCount: true, updatedAt: true, userId: true },
@@ -100,7 +100,7 @@ export async function listPlaylists(userId: string): Promise<PlaylistSummary[]> 
 }
 
 export async function getPlaylist(id: string, userId: string): Promise<PlaylistDetail | null> {
-  const pl = await prisma.playlist.findFirst({
+  const pl = await db.playlist.findFirst({
     where: { id, ...accessWhere(userId) },
     select: {
       id: true,
@@ -129,9 +129,9 @@ export async function getPlaylist(id: string, userId: string): Promise<PlaylistD
 export type CreateResult = { ok: true; id: string } | { ok: false; error: string; status: number };
 
 export async function createPlaylist(userId: string, name: string): Promise<CreateResult> {
-  const count = await prisma.playlist.count({ where: { userId, kind: PLAYLIST_KIND } });
+  const count = await db.playlist.count({ where: { userId, kind: PLAYLIST_KIND } });
   if (count >= MAX_PLAYLISTS) return { ok: false, error: 'Too many playlists', status: 400 };
-  const pl = await prisma.playlist.create({
+  const pl = await db.playlist.create({
     data: { userId, name: name.trim().slice(0, 100) || 'Untitled', kind: PLAYLIST_KIND },
     select: { id: true },
   });
@@ -140,7 +140,7 @@ export async function createPlaylist(userId: string, name: string): Promise<Crea
 
 /** Rename (owner only). Returns false when the playlist isn't the caller's. */
 export async function renamePlaylist(id: string, userId: string, name: string): Promise<boolean> {
-  const res = await prisma.playlist.updateMany({
+  const res = await db.playlist.updateMany({
     where: { id, userId, kind: PLAYLIST_KIND },
     data: { name: name.trim().slice(0, 100) || 'Untitled' },
   });
@@ -148,7 +148,7 @@ export async function renamePlaylist(id: string, userId: string, name: string): 
 }
 
 export async function deletePlaylist(id: string, userId: string): Promise<boolean> {
-  const res = await prisma.playlist.deleteMany({ where: { id, userId, kind: PLAYLIST_KIND } });
+  const res = await db.playlist.deleteMany({ where: { id, userId, kind: PLAYLIST_KIND } });
   return res.count > 0;
 }
 
@@ -163,7 +163,7 @@ export async function addItem(
   if (!(await canEditPlaylist(userId, playlistId))) {
     return { ok: false, error: 'Playlist not found', status: 404 };
   }
-  const pl = await prisma.playlist.findUnique({
+  const pl = await db.playlist.findUnique({
     where: { id: playlistId },
     select: { id: true, itemCount: true },
   });
@@ -171,14 +171,14 @@ export async function addItem(
   if (pl.itemCount >= MAX_ITEMS) return { ok: false, error: 'Playlist is full', status: 400 };
 
   // De-dupe by externalId so re-adding a track is a no-op.
-  const existing = await prisma.playlistItem.findFirst({
+  const existing = await db.playlistItem.findFirst({
     where: { playlistId, externalId: item.externalId },
     select: { id: true },
   });
   if (existing) return { ok: true, duplicate: true };
 
-  await prisma.$transaction([
-    prisma.playlistItem.create({
+  await db.$transaction([
+    db.playlistItem.create({
       data: {
         playlistId,
         position: pl.itemCount,
@@ -190,7 +190,7 @@ export async function addItem(
         durationMs: item.durationMs ?? null,
       },
     }),
-    prisma.playlist.update({
+    db.playlist.update({
       where: { id: playlistId },
       data: { itemCount: { increment: 1 } },
     }),
@@ -217,7 +217,7 @@ export async function addItems(
   if (!(await canEditPlaylist(userId, playlistId))) {
     return { ok: false, error: 'Playlist not found', status: 404 };
   }
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     await lockKey(tx, `playlist-items:${playlistId}`);
     const pl = await tx.playlist.findUnique({
       where: { id: playlistId },
@@ -270,9 +270,9 @@ export async function removeItem(
   userId: string,
 ): Promise<boolean> {
   if (!(await canEditPlaylist(userId, playlistId))) return false;
-  const res = await prisma.playlistItem.deleteMany({ where: { id: itemId, playlistId } });
+  const res = await db.playlistItem.deleteMany({ where: { id: itemId, playlistId } });
   if (res.count === 0) return false;
-  await prisma.playlist.update({
+  await db.playlist.update({
     where: { id: playlistId },
     data: { itemCount: { decrement: 1 } },
   });
@@ -296,7 +296,7 @@ export async function listCollaborators(
   ownerId: string,
 ): Promise<CollaboratorView[] | null> {
   if (!(await isPlaylistOwner(ownerId, playlistId))) return null;
-  const rows = await prisma.playlistCollaborator.findMany({
+  const rows = await db.playlistCollaborator.findMany({
     where: { playlistId },
     orderBy: { createdAt: 'asc' },
     select: { user: { select: { id: true, handle: true, name: true, image: true } } },
@@ -318,17 +318,17 @@ export async function addCollaborator(
   if (!(await isPlaylistOwner(ownerId, playlistId))) {
     return { ok: false, error: 'Playlist not found', status: 404 };
   }
-  const target = await prisma.user.findUnique({ where: { handle }, select: { id: true } });
+  const target = await db.user.findUnique({ where: { handle }, select: { id: true } });
   if (!target) return { ok: false, error: 'No user with that handle', status: 404 };
   if (target.id === ownerId) {
     return { ok: false, error: 'You already own this playlist', status: 400 };
   }
-  const count = await prisma.playlistCollaborator.count({ where: { playlistId } });
+  const count = await db.playlistCollaborator.count({ where: { playlistId } });
   if (count >= MAX_COLLABORATORS) {
     return { ok: false, error: 'Too many collaborators', status: 400 };
   }
   // Unique (playlistId, userId): re-inviting is a no-op.
-  await prisma.playlistCollaborator.upsert({
+  await db.playlistCollaborator.upsert({
     where: { playlistId_userId: { playlistId, userId: target.id } },
     create: { playlistId, userId: target.id },
     update: {},
@@ -343,7 +343,7 @@ export async function removeCollaborator(
   collaboratorUserId: string,
 ): Promise<boolean> {
   if (!(await isPlaylistOwner(ownerId, playlistId))) return false;
-  const res = await prisma.playlistCollaborator.deleteMany({
+  const res = await db.playlistCollaborator.deleteMany({
     where: { playlistId, userId: collaboratorUserId },
   });
   return res.count > 0;

@@ -371,8 +371,8 @@ function collectFromFunction(
         name = callee.name.text;
         const root = rootIdentifier(callee.expression);
         ns = root;
-        // prisma.model.write()
-        if (WRITE_METHODS.has(name) && root && /^(prisma|tx|db|client)$/.test(root))
+        // db.model.write()
+        if (WRITE_METHODS.has(name) && root && /^(db|tx|db|client)$/.test(root))
           add('write', `${callee.getText(sf).slice(0, 60)}`);
         if (name === '$executeRaw' || name === '$executeRawUnsafe') add('write', name);
         if (name === 'randomUUID') add('random', 'randomUUID');
@@ -437,7 +437,7 @@ function followCall(
   if (binding) {
     const target = resolveModule(binding.module, file);
     if (!target) {
-      // Bare package (zod, prisma client...) or alias we cannot resolve: only repo-aliased ones matter.
+      // Bare package (zod, db client...) or alias we cannot resolve: only repo-aliased ones matter.
       if (binding.module.startsWith('@/') || binding.module.startsWith('.')) {
         out.findings.push({ signal: 'unresolved', via, detail: `${name} from ${binding.module}` });
       }
@@ -446,7 +446,7 @@ function followCall(
     found = findExported(target, targetName === 'default' ? name : targetName);
     if (!found) {
       // Not a plain function (class instance, object method, re-exported const): note incomplete.
-      if (!/^(prisma|auth)/.test(name))
+      if (!/^(db|auth)/.test(name))
         out.findings.push({
           signal: 'unresolved',
           via,

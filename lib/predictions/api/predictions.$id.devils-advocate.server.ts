@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { devilsAdvocateApi } from '@/lib/predictions/predictions.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import {
   advocateSchema,
   devilsAdvocate,
@@ -17,7 +17,7 @@ export const route = apiRoute('/api/predictions/$id/devils-advocate', {
     async ({ params, userId, body }) => {
       const market = await visibleMarket(params.id, userId);
       if (!market) return Response.json({ error: 'Not found' }, { status: 404 });
-      const pos = await prisma.predictionPosition.findUnique({
+      const pos = await db.predictionPosition.findUnique({
         where: { predictionId_userId: { predictionId: market.id, userId } },
         select: { yesShares: true, noShares: true },
       });

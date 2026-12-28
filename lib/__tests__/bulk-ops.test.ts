@@ -413,7 +413,7 @@ describe('buildWhere dispatch', () => {
   it('normalises before building, so an unsupported field cannot leak into a where', () => {
     // The one that would actually be dangerous: a `maxLikes` surviving into the
     // follow predicate would throw at the database rather than narrowing — or,
-    // worse, be dropped by Prisma and widen the delete.
+    // worse, be dropped by the database and widen the delete.
     const where = buildWhere(
       'unfollow',
       ME,

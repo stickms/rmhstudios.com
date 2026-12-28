@@ -9,7 +9,7 @@ import { isPollEnded, pollEffectiveEnd } from '@/lib/feed/poll-lifecycle';
 import { viewRankedResult, type RankedResult } from '@/lib/feed/ranked-poll';
 import type { QuizFields } from '@/lib/feed/quiz-poll';
 
-/** The Prisma select for an author block on any post/comment/list item. */
+/** The database select for an author block on any post/comment/list item. */
 export const apiAuthorSelect = userDisplaySelect;
 
 export interface ApiAuthor {

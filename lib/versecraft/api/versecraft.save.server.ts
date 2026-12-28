@@ -3,13 +3,13 @@ import { implement } from '@/lib/api/implement.server';
 import { versecraftSaveBody } from '@/lib/versecraft/save-schema';
 import { loadVersecraftSaveApi, saveVersecraftApi } from '@/lib/versecraft/versecraft.contract';
 import type { GameState } from '@/lib/versecraft/types';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 export const route = apiRoute('/api/versecraft/save', {
   GET: implement(loadVersecraftSaveApi, {}, async ({ session }) => {
     const [save, progress] = await Promise.all([
-      prisma.versecraftSave.findUnique({ where: { userId: session.user.id } }),
-      prisma.versecraftProgress.findUnique({ where: { userId: session.user.id } }),
+      db.versecraftSave.findUnique({ where: { userId: session.user.id } }),
+      db.versecraftProgress.findUnique({ where: { userId: session.user.id } }),
     ]);
 
     return {
@@ -53,7 +53,7 @@ export const route = apiRoute('/api/versecraft/save', {
       const userId = session.user.id;
 
       // Upsert save data
-      const save = await prisma.versecraftSave.upsert({
+      const save = await db.versecraftSave.upsert({
         where: { userId },
         create: { userId, saveData },
         update: { saveData },
@@ -61,7 +61,7 @@ export const route = apiRoute('/api/versecraft/save', {
 
       // Upsert progress if provided
       if (progress && typeof progress === 'object') {
-        await prisma.versecraftProgress.upsert({
+        await db.versecraftProgress.upsert({
           where: { userId },
           create: {
             userId,

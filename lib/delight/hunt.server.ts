@@ -1,5 +1,5 @@
 /** Z2 — site-wide hunt. A member sees only their current clue's pointer; answers never leave the server. */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { grantAchievement } from '@/lib/achievements/engine.server';
@@ -20,7 +20,7 @@ export interface HuntState {
 }
 
 export async function activeHunt() {
-  return prisma.hunt.findFirst({
+  return db.hunt.findFirst({
     where: { active: true },
     select: { id: true, title: true, _count: { select: { clues: true } } },
   });
@@ -30,7 +30,7 @@ export async function activeHunt() {
 export async function getHuntState(userId: string): Promise<HuntState | null> {
   const hunt = await activeHunt();
   if (!hunt) return null;
-  const progress = await prisma.huntProgress.upsert({
+  const progress = await db.huntProgress.upsert({
     where: { huntId_userId: { huntId: hunt.id, userId } },
     create: { huntId: hunt.id, userId },
     update: {},
@@ -38,7 +38,7 @@ export async function getHuntState(userId: string): Promise<HuntState | null> {
   const finished = progress.finishedAt != null;
   const clue = finished
     ? null
-    : await prisma.huntClue.findUnique({
+    : await db.huntClue.findUnique({
         where: { huntId_position: { huntId: hunt.id, position: progress.solved + 1 } },
         select: { hint: true, position: true },
       });
@@ -59,11 +59,11 @@ export type AnswerResult = { correct: false } | { correct: true; finished: boole
 export async function submitAnswer(userId: string, answer: string): Promise<AnswerResult | null> {
   const hunt = await activeHunt();
   if (!hunt) return null;
-  const progress = await prisma.huntProgress.findUnique({
+  const progress = await db.huntProgress.findUnique({
     where: { huntId_userId: { huntId: hunt.id, userId } },
   });
   if (!progress || progress.finishedAt) return null;
-  const clue = await prisma.huntClue.findUnique({
+  const clue = await db.huntClue.findUnique({
     where: { huntId_position: { huntId: hunt.id, position: progress.solved + 1 } },
     select: { answer: true },
   });
@@ -73,7 +73,7 @@ export async function submitAnswer(userId: string, answer: string): Promise<Answ
   const finished = solved >= hunt._count.clues;
   const now = new Date();
   // The `solved` guard makes a double submit advance once.
-  const res = await prisma.huntProgress.updateMany({
+  const res = await db.huntProgress.updateMany({
     where: { id: progress.id, solved: progress.solved, finishedAt: null },
     data: finished
       ? {
@@ -92,12 +92,12 @@ export async function submitAnswer(userId: string, answer: string): Promise<Answ
 export async function markerFor(userId: string, path: string): Promise<{ text: string } | null> {
   const hunt = await activeHunt();
   if (!hunt) return null;
-  const progress = await prisma.huntProgress.findUnique({
+  const progress = await db.huntProgress.findUnique({
     where: { huntId_userId: { huntId: hunt.id, userId } },
     select: { solved: true, finishedAt: true },
   });
   if (!progress || progress.finishedAt) return null;
-  const clue = await prisma.huntClue.findUnique({
+  const clue = await db.huntClue.findUnique({
     where: { huntId_position: { huntId: hunt.id, position: progress.solved + 1 } },
     select: { clueText: true, hiddenPath: true },
   });
@@ -110,7 +110,7 @@ export async function huntLeaderboard() {
   if (!hunt) return null;
   // Hidden members are left out before the cut of 25, so the next finisher moves up.
   const hidden = await leaderboardHiddenUserIds();
-  const rows = await prisma.huntProgress.findMany({
+  const rows = await db.huntProgress.findMany({
     where: { huntId: hunt.id, durationMs: { not: null }, ...userNotHiddenWhere(hidden) },
     orderBy: { durationMs: 'asc' },
     take: 25,
@@ -128,7 +128,7 @@ export async function huntLeaderboard() {
 /* ── admin ── */
 
 export async function listHunts() {
-  return prisma.hunt.findMany({
+  return db.hunt.findMany({
     orderBy: { createdAt: 'desc' },
     take: 20,
     select: {
@@ -146,7 +146,7 @@ export async function listHunts() {
 }
 
 export async function createHunt(input: HuntInput) {
-  return prisma.hunt.create({
+  return db.hunt.create({
     data: {
       title: input.title,
       clues: {
@@ -164,19 +164,19 @@ export async function createHunt(input: HuntInput) {
 }
 
 export async function setHuntActive(id: string, active: boolean): Promise<boolean> {
-  const found = await prisma.hunt.findUnique({ where: { id }, select: { id: true } });
+  const found = await db.hunt.findUnique({ where: { id }, select: { id: true } });
   if (!found) return false;
-  await prisma.$transaction([
+  await db.$transaction([
     ...(active
-      ? [prisma.hunt.updateMany({ where: { active: true }, data: { active: false } })]
+      ? [db.hunt.updateMany({ where: { active: true }, data: { active: false } })]
       : []),
-    prisma.hunt.update({ where: { id }, data: { active } }),
+    db.hunt.update({ where: { id }, data: { active } }),
   ]);
   dropDelightConfigCache();
   return true;
 }
 
 export async function deleteHunt(id: string): Promise<void> {
-  await prisma.hunt.deleteMany({ where: { id } });
+  await db.hunt.deleteMany({ where: { id } });
   dropDelightConfigCache();
 }

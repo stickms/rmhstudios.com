@@ -42,7 +42,9 @@ vi.mock('@/lib/entitlements', async (orig) => ({
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: async () => h.session } } }));
 vi.mock('@/lib/redis.server', () => ({ redisRateLimit: async () => null, redisIncrBy: async () => null }));
 vi.mock('@/lib/api/usage.server', () => ({ recordUsage: vi.fn() }));
-vi.mock('@/lib/game/leaderboard-privacy.server', () => ({ leaderboardHiddenUserIds: async () => new Set(['u-hidden']) }));
+vi.mock('@/lib/game/leaderboard-privacy.server', () => ({
+  leaderboardHiddenUserIds: async () => new Set(['u-hidden']),
+}));
 vi.mock('@/lib/rate-limit.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rate-limit.server')>()),
   checkRateLimit: async (identity: string, o: { limit: number; windowMs: number; prefix?: string }) => {
@@ -51,11 +53,11 @@ vi.mock('@/lib/rate-limit.server', async (orig) => ({
   },
 }));
 vi.mock('@tanstack/react-router', () => ({ createFileRoute: () => (config: unknown) => ({ options: config }) }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const key = (w: { keyId_idempotency?: { idempotency: string }; userId_idempotency?: { idempotency: string } }) =>
     (w.keyId_idempotency ?? w.userId_idempotency)!.idempotency;
   return {
-    prisma: {
+    db: {
       apiIdempotencyKey: {
         findUnique: async (a: { where: never }) => h.apiIdem.get(key(a.where)) ?? null,
         create: async (a: { data: { idempotency: string } }) => void h.apiIdem.set(a.data.idempotency, a.data),
@@ -118,7 +120,16 @@ const ACCOUNT = {
   volume30d: '0.00',
   nextTierAt: '1000000.00',
 };
-const ORDER = { id: '41', symbol: 'PEAR', side: 'buy', type: 'limit', price: '182.40', qty: '5', tif: 'gtc', status: 'open' };
+const ORDER = {
+  id: '41',
+  symbol: 'PEAR',
+  side: 'buy',
+  type: 'limit',
+  price: '182.40',
+  qty: '5',
+  tif: 'gtc',
+  status: 'open',
+};
 
 beforeEach(() => {
   process.env.RMX_INTERNAL_SECRET = 's3cret';
@@ -168,12 +179,28 @@ describe('the member forwarded upstream', () => {
       req('/orders', {
         method: 'POST',
         headers: { ...KEY, 'x-rmx-account': 'u-victim' },
-        body: { symbol: 'PEAR', side: 'buy', type: 'limit', qty: '5', price: '182.40', tif: 'gtc', account: 'u-victim', userId: 'u-victim' },
+        body: {
+          symbol: 'PEAR',
+          side: 'buy',
+          type: 'limit',
+          qty: '5',
+          price: '182.40',
+          tif: 'gtc',
+          account: 'u-victim',
+          userId: 'u-victim',
+        },
       }),
     );
     expect(res.status).toBe(201);
     expect(calls[0]!.headers.get('x-rmx-account')).toBe('key-owner');
-    expect(calls[0]!.body).toEqual({ symbol: 'PEAR', side: 'buy', type: 'limit', qty: '5', price: '182.40', tif: 'gtc' });
+    expect(calls[0]!.body).toEqual({
+      symbol: 'PEAR',
+      side: 'buy',
+      type: 'limit',
+      qty: '5',
+      price: '182.40',
+      tif: 'gtc',
+    });
   });
 
   it('is absent on anonymous market data', async () => {
@@ -195,9 +222,23 @@ describe('the member forwarded upstream', () => {
 
 describe('scopes and authentication', () => {
   it.each([
-    ['POST /orders', () => call(orders.POST, req('/orders', { method: 'POST', headers: KEY, body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '1', tif: 'ioc' } }))],
+    [
+      'POST /orders',
+      () =>
+        call(
+          orders.POST,
+          req('/orders', {
+            method: 'POST',
+            headers: KEY,
+            body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '1', tif: 'ioc' },
+          }),
+        ),
+    ],
     ['DELETE /orders', () => call(orders.DELETE, req('/orders?symbol=PEAR', { method: 'DELETE', headers: KEY }))],
-    ['DELETE /orders/{id}', () => call(orderById.DELETE, req('/orders/41', { method: 'DELETE', headers: KEY }), { id: '41' })],
+    [
+      'DELETE /orders/{id}',
+      () => call(orderById.DELETE, req('/orders/41', { method: 'DELETE', headers: KEY }), { id: '41' }),
+    ],
   ])('%s without trade:orders is 403 insufficient_scope', async (_name, run) => {
     h.scopes = ['read:market', 'read:account', '*', 'write:*'];
     const res = await run();
@@ -229,7 +270,17 @@ describe('scopes and authentication', () => {
     ['GET /account', () => call(account.GET, req('/account'))],
     ['GET /orders', () => call(orders.GET, req('/orders'))],
     ['GET /fills', () => call(fills.GET, req('/fills'))],
-    ['POST /orders', () => call(orders.POST, req('/orders', { method: 'POST', body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '1', tif: 'ioc' } }))],
+    [
+      'POST /orders',
+      () =>
+        call(
+          orders.POST,
+          req('/orders', {
+            method: 'POST',
+            body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '1', tif: 'ioc' },
+          }),
+        ),
+    ],
     ['DELETE /orders/{id}', () => call(orderById.DELETE, req('/orders/41', { method: 'DELETE' }), { id: '41' })],
     ['POST /stream-token', () => call(streamToken.POST, req('/stream-token', { method: 'POST' }))],
     ['a cookie whose session is gone', () => call(account.GET, req('/account', { headers: COOKIE }))],
@@ -246,8 +297,20 @@ describe('scopes and authentication', () => {
     expect(h.rlCalls.at(-1)).toMatchObject({ identity: 'key:key_1', limit: 20, windowMs: 1000 });
     h.session = { user: { id: 'u-session' } };
     reply = () => json(ORDER, 201);
-    await call(orders.POST, req('/orders', { method: 'POST', headers: COOKIE, body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '1', tif: 'ioc' } }));
-    expect(h.rlCalls.at(-1)).toMatchObject({ identity: 'user:u-session', limit: 20, windowMs: 2000, prefix: 'exchange-trade' });
+    await call(
+      orders.POST,
+      req('/orders', {
+        method: 'POST',
+        headers: COOKIE,
+        body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '1', tif: 'ioc' },
+      }),
+    );
+    expect(h.rlCalls.at(-1)).toMatchObject({
+      identity: 'user:u-session',
+      limit: 20,
+      windowMs: 2000,
+      prefix: 'exchange-trade',
+    });
   });
 
   it('a spent limit is 429 rate_limited and never reaches the exchange', async () => {
@@ -272,7 +335,11 @@ describe('upstream answers', () => {
     reply = () => json({ error: { code, message: `refused: ${code}` } }, status);
     const res = await call(
       orders.POST,
-      req('/orders', { method: 'POST', headers: KEY, body: { symbol: 'PEAR', side: 'sell', type: 'market', qty: '1', tif: 'ioc' } }),
+      req('/orders', {
+        method: 'POST',
+        headers: KEY,
+        body: { symbol: 'PEAR', side: 'sell', type: 'market', qty: '1', tif: 'ioc' },
+      }),
     );
     expect(res.status).toBe(status);
     const body = await res.json();
@@ -319,7 +386,13 @@ describe('upstream answers', () => {
   }, 10_000);
 
   it('strips fields the contract does not name (no hidden state leaks)', async () => {
-    reply = () => json({ ...ACCOUNT, trueValue: '181.02', regime: 'trend', positions: [{ symbol: 'PEAR', qty: '1', avgPx: '1.00', last: null, unrealizedPnl: '0.00', mmInventory: 9 }] });
+    reply = () =>
+      json({
+        ...ACCOUNT,
+        trueValue: '181.02',
+        regime: 'trend',
+        positions: [{ symbol: 'PEAR', qty: '1', avgPx: '1.00', last: null, unrealizedPnl: '0.00', mmInventory: 9 }],
+      });
     const res = await call(account.GET, req('/account', { headers: KEY }));
     const body = await res.json();
     expect(body.trueValue).toBeUndefined();
@@ -330,7 +403,9 @@ describe('upstream answers', () => {
 
   it('passes 204 cancels through, hides opted-out members and joins leaderboard names', async () => {
     reply = () => new Response(null, { status: 204 });
-    expect((await call(orderById.DELETE, req('/orders/41', { method: 'DELETE', headers: KEY }), { id: '41' })).status).toBe(204);
+    expect(
+      (await call(orderById.DELETE, req('/orders/41', { method: 'DELETE', headers: KEY }), { id: '41' })).status,
+    ).toBe(204);
     expect(calls[0]!.url.pathname).toBe('/v1/orders/41');
     expect(calls[0]!.method).toBe('DELETE');
     // A member who turned leaderboards off is left out and the next one moves up.
@@ -354,11 +429,58 @@ describe('input checked before forwarding', () => {
     ['a path-traversal symbol', () => call(book.GET, req('/markets/x/book'), { sym: '../account' })],
     ['depth 0', () => call(book.GET, req('/markets/PEAR/book?depth=0'), { sym: 'PEAR' })],
     ['an unknown interval', () => call(indexCandles.GET, req('/index/RMH20/candles?interval=2m'), { sym: 'RMH20' })],
-    ['a non-numeric order id', () => call(orderById.DELETE, req('/orders/abc', { method: 'DELETE', headers: KEY }), { id: 'abc' })],
-    ['a market order with a price', () => call(orders.POST, req('/orders', { method: 'POST', headers: KEY, body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '1', price: '1.00', tif: 'ioc' } }))],
-    ['a limit order without a price', () => call(orders.POST, req('/orders', { method: 'POST', headers: KEY, body: { symbol: 'PEAR', side: 'buy', type: 'limit', qty: '1', tif: 'gtc' } }))],
-    ['a negative qty', () => call(orders.POST, req('/orders', { method: 'POST', headers: KEY, body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '-1', tif: 'ioc' } }))],
-    ['a numeric qty', () => call(orders.POST, req('/orders', { method: 'POST', headers: KEY, body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: 1, tif: 'ioc' } }))],
+    [
+      'a non-numeric order id',
+      () => call(orderById.DELETE, req('/orders/abc', { method: 'DELETE', headers: KEY }), { id: 'abc' }),
+    ],
+    [
+      'a market order with a price',
+      () =>
+        call(
+          orders.POST,
+          req('/orders', {
+            method: 'POST',
+            headers: KEY,
+            body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '1', price: '1.00', tif: 'ioc' },
+          }),
+        ),
+    ],
+    [
+      'a limit order without a price',
+      () =>
+        call(
+          orders.POST,
+          req('/orders', {
+            method: 'POST',
+            headers: KEY,
+            body: { symbol: 'PEAR', side: 'buy', type: 'limit', qty: '1', tif: 'gtc' },
+          }),
+        ),
+    ],
+    [
+      'a negative qty',
+      () =>
+        call(
+          orders.POST,
+          req('/orders', {
+            method: 'POST',
+            headers: KEY,
+            body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: '-1', tif: 'ioc' },
+          }),
+        ),
+    ],
+    [
+      'a numeric qty',
+      () =>
+        call(
+          orders.POST,
+          req('/orders', {
+            method: 'POST',
+            headers: KEY,
+            body: { symbol: 'PEAR', side: 'buy', type: 'market', qty: 1, tif: 'ioc' },
+          }),
+        ),
+    ],
   ])('%s is 400 and never forwarded', async (_name, run) => {
     const res = await run();
     expect(res.status).toBe(400);
@@ -391,7 +513,8 @@ describe('Idempotency-Key on POST /orders', () => {
   ])('replays the first answer through %s and places the order once', async (_name, headers) => {
     h.session = { user: { id: 'u-session' } };
     reply = () => json(ORDER, 201);
-    const send = () => call(orders.POST, req('/orders', { method: 'POST', headers: { ...headers, 'idempotency-key': 'k1' }, body }));
+    const send = () =>
+      call(orders.POST, req('/orders', { method: 'POST', headers: { ...headers, 'idempotency-key': 'k1' }, body }));
     const first = await send();
     const second = await send();
     expect(first.status).toBe(201);
@@ -399,13 +522,17 @@ describe('Idempotency-Key on POST /orders', () => {
     expect(second.headers.get('idempotency-replayed')).toBe('true');
     expect(await second.json()).toEqual(await first.json());
     expect(calls).toHaveLength(1);
-    const conflict = await call(orders.POST, req('/orders', { method: 'POST', headers: { ...headers, 'idempotency-key': 'k1' }, body: { ...body, qty: '6' } }));
+    const conflict = await call(
+      orders.POST,
+      req('/orders', { method: 'POST', headers: { ...headers, 'idempotency-key': 'k1' }, body: { ...body, qty: '6' } }),
+    );
     expect(conflict.status).toBe(409);
   });
 
   it('does not pin a 503 to the key', async () => {
     reply = () => Promise.reject(new TypeError('down'));
-    const send = () => call(orders.POST, req('/orders', { method: 'POST', headers: { ...KEY, 'idempotency-key': 'k2' }, body }));
+    const send = () =>
+      call(orders.POST, req('/orders', { method: 'POST', headers: { ...KEY, 'idempotency-key': 'k2' }, body }));
     expect((await send()).status).toBe(503);
     reply = () => json(ORDER, 201);
     expect((await send()).status).toBe(201);
@@ -416,7 +543,10 @@ describe('Idempotency-Key on POST /orders', () => {
 describe('stream tokens', () => {
   it('the route mints a token for the authenticated member that verifies for 5 minutes', async () => {
     h.session = { user: { id: 'u-session' } };
-    const res = await call(streamToken.POST, req('/stream-token', { method: 'POST', headers: COOKIE, body: { userId: 'u-victim' } }));
+    const res = await call(
+      streamToken.POST,
+      req('/stream-token', { method: 'POST', headers: COOKIE, body: { userId: 'u-victim' } }),
+    );
     expect(res.status).toBe(200);
     const { token, exp } = await res.json();
     const now = Date.now();
@@ -434,7 +564,12 @@ describe('stream tokens', () => {
       expect(verifyStreamToken(token, 's3cret')).toBe('u-session');
       return JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString()) as { colo: boolean };
     };
-    for (const [tier, colo] of [['free', false], ['starter', true], ['pro', true], ['enterprise', true]] as const) {
+    for (const [tier, colo] of [
+      ['free', false],
+      ['starter', true],
+      ['pro', true],
+      ['enterprise', true],
+    ] as const) {
       h.tier = tier;
       expect((await claims()).colo, tier).toBe(colo);
     }
@@ -481,7 +616,8 @@ describe('stream tokens', () => {
     const forged = `${Buffer.from(JSON.stringify({ userId: 'u2', exp: 1_900_000_000 })).toString('base64url')}.${mac}`;
     expect(verifyStreamToken(token, 'other', t0)).toBeNull();
     expect(verifyStreamToken(forged, 'k', t0)).toBeNull();
-    for (const bad of ['', 'abc', `${token}.x`, `.${mac}`, token.slice(0, -2)]) expect(verifyStreamToken(bad, 'k', t0)).toBeNull();
+    for (const bad of ['', 'abc', `${token}.x`, `.${mac}`, token.slice(0, -2)])
+      expect(verifyStreamToken(bad, 'k', t0)).toBeNull();
     expect(verifyStreamToken(token, '', t0)).toBeNull();
   });
 
@@ -489,7 +625,11 @@ describe('stream tokens', () => {
     const { createHmac } = await import('node:crypto');
     const { token } = mintStreamToken('u1', 'k', 1_800_000_000_000);
     const [payload, mac] = token.split('.');
-    expect(JSON.parse(Buffer.from(payload!, 'base64url').toString())).toEqual({ userId: 'u1', exp: 1_800_000_300, colo: false });
+    expect(JSON.parse(Buffer.from(payload!, 'base64url').toString())).toEqual({
+      userId: 'u1',
+      exp: 1_800_000_300,
+      colo: false,
+    });
     expect(mac).toBe(createHmac('sha256', 'k').update(payload!).digest('base64url'));
   });
 });

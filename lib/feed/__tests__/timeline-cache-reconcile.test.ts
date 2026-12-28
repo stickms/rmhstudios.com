@@ -45,11 +45,11 @@ const db = vi.hoisted(() => ({
   $queryRaw: vi.fn(async () => []),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: db,
+vi.mock('@/lib/db.server', () => ({
+  db,
 }));
-vi.mock('../../prisma.server', () => ({
-  prisma: db,
+vi.mock('../../db.server', () => ({
+  db,
 }));
 vi.mock('../../social/follow-graph.server', () => ({
   getFollowingIds: async () => w.following,

@@ -6,7 +6,7 @@
  * Rewards (XP + coins) are granted when the user claims a completed quest.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { creditCoins } from '@/lib/economy/ledger.server';
 import { QUESTS, getQuest, periodKeyFor, type QuestType } from '@/lib/quests/catalog';
 import { awardXp } from '@/lib/xp/engine.server';
@@ -24,7 +24,7 @@ export async function progressQuests(userId: string, type: QuestType, by = 1): P
     // check-in/game-play. Load every relevant row in ONE query, then fan the
     // upserts out in parallel (they target distinct rows, so no contention).
     const targets = matching.map((q) => ({ questId: q.id, periodKey: periodKeyFor(q.period) }));
-    const existingRows = await prisma.userQuest.findMany({
+    const existingRows = await db.userQuest.findMany({
       where: { userId, OR: targets },
       select: { questId: true, periodKey: true, progress: true, completed: true },
     });
@@ -66,7 +66,7 @@ export async function writeQuestProgress(
   next: { exists: boolean; progress: number; completed: boolean },
 ): Promise<void> {
   const update = () =>
-    prisma.userQuest.updateMany({
+    db.userQuest.updateMany({
       where: { ...key, completed: false },
       data: { progress: next.progress, completed: next.completed },
     });
@@ -75,7 +75,7 @@ export async function writeQuestProgress(
     return;
   }
   try {
-    await prisma.userQuest.create({
+    await db.userQuest.create({
       data: { ...key, progress: next.progress, completed: next.completed },
     });
   } catch (err) {
@@ -142,7 +142,7 @@ export interface QuestView {
 }
 
 export async function getActiveQuests(userId: string): Promise<QuestView[]> {
-  const rows = await prisma.userQuest.findMany({
+  const rows = await db.userQuest.findMany({
     where: {
       userId,
       OR: [
@@ -186,7 +186,7 @@ export async function claimQuest(userId: string, questId: string): Promise<{ xp:
   // credit that failed after the flip left the quest claimed with no coins
   // paid and no way to retry. The ledger key (one per user, quest and period)
   // is defense-in-depth behind the flip.
-  const claimed = await prisma.$transaction(async (tx) => {
+  const claimed = await db.$transaction(async (tx) => {
     const claim = await tx.userQuest.updateMany({
       where: { userId, questId, periodKey, completed: true, claimed: false },
       data: { claimed: true },
@@ -208,7 +208,7 @@ export async function claimQuest(userId: string, questId: string): Promise<{ xp:
   if (def.xp > 0) await awardXp(userId, def.xp);
 
   // "Quest Master" achievement — count lifetime claimed quests.
-  const claimedCount = await prisma.userQuest.count({ where: { userId, claimed: true } });
+  const claimedCount = await db.userQuest.count({ where: { userId, claimed: true } });
   await progressAchievement(userId, 'special.quest_master', { setProgress: claimedCount });
   await grantAchievement(userId, 'special.quest_master').catch(() => {});
 

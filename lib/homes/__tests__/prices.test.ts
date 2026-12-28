@@ -16,7 +16,7 @@ const h = vi.hoisted(() => ({
   favUpdateMany: vi.fn(async () => ({ count: 1 })),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const tx = {
     $executeRaw: h.executeRaw,
     homeListing: {
@@ -35,7 +35,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma: {
+    db: {
       $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx),
       homeListing: { findUnique: vi.fn(async () => h.listingRow) },
       homeListingPriceChange: { findMany: vi.fn(async () => h.historyRows) },
@@ -153,7 +153,7 @@ function world(favs: Fav[], blocks: Array<{ blockerId: string; blockedId: string
   const delivered: string[] = [];
   const takes: Array<number | undefined> = [];
   const asRow = (x: unknown) => x as Record<string, unknown>;
-  const prisma = {
+  const db = {
     homeFavorite: {
       async findMany(a: { where: Where; take?: number }) {
         takes.push(a.take);
@@ -177,7 +177,7 @@ function world(favs: Fav[], blocks: Array<{ blockerId: string; blockedId: string
   const deliver = async (userId: string) => {
     delivered.push(userId);
   };
-  return { prisma, deliver, delivered, takes };
+  return { db, deliver, delivered, takes };
 }
 
 const fav = (userId: string, over: Partial<Fav> = {}): Fav => ({
@@ -248,7 +248,7 @@ describe('notifyPriceDrop', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const n = await notifyPriceDrop(
       {
-        prisma: w.prisma,
+        db: w.db,
         deliver: async (userId: string) => {
           if (userId === 'a') throw new Error('boom');
           out.push(userId);

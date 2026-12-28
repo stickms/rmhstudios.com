@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const cr = vi.hoisted(() => ({ record: vi.fn() }));
 // The route is public and never reads a session or the database; the wrapper's imports only need to load.
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => null) } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: {}, prismaRead: {} }));
+vi.mock('@/lib/db.server', () => ({ db: {}, dbRead: {} }));
 vi.mock('@/lib/rmh-research/scholar/clients/crossref.server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/rmh-research/scholar/clients/crossref.server')>()),
   crossrefNoticeRecord: cr.record,

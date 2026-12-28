@@ -9,8 +9,8 @@
  * `submitEndsAt` every write is refused: results never change owners once rating starts.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -50,11 +50,11 @@ interface EntryFacts {
 }
 
 async function readEntry(
-  db: Pick<Prisma.TransactionClient, 'gameJamEntry'>,
+  client: Pick<Db.Tx, 'gameJamEntry'>,
   slug: string,
   entryId: string,
 ): Promise<EntryFacts | null> {
-  const row = await db.gameJamEntry.findUnique({
+  const row = await client.gameJamEntry.findUnique({
     where: { id: entryId },
     select: {
       id: true,
@@ -75,7 +75,7 @@ const isOpen = (jam: EntryFacts['jam']): boolean => canSubmit(jamPhase(jam, new 
  * exists while the rule holds; the list form lets `conflictingPlacement` name the first that is not `entryId`.
  */
 export async function placementsOf(
-  tx: Pick<Prisma.TransactionClient, 'gameJamEntry' | 'gameJamTeamMember'>,
+  tx: Pick<Db.Tx, 'gameJamEntry' | 'gameJamTeamMember'>,
   jamId: string,
   userId: string,
 ): Promise<{ entryId: string; title: string }[]> {
@@ -95,11 +95,7 @@ export async function placementsOf(
   ];
 }
 
-async function blockedEitherWay(
-  tx: Pick<Prisma.TransactionClient, 'userBlock'>,
-  a: string,
-  b: string,
-): Promise<boolean> {
+async function blockedEitherWay(tx: Pick<Db.Tx, 'userBlock'>, a: string, b: string): Promise<boolean> {
   const hit = await tx.userBlock.findFirst({
     where: {
       OR: [
@@ -114,7 +110,7 @@ async function blockedEitherWay(
 
 /** Why `userId` cannot be on this entry's team right now (banned, blocked either way with the submitter), or null. */
 async function ineligibility(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   entry: EntryFacts,
   userId: string,
   now: Date,
@@ -141,9 +137,9 @@ const rowSelect = {
   status: true,
   invitedAt: true,
   user: { select: userDisplaySelect },
-} as const satisfies Prisma.GameJamTeamMemberSelect;
+} as const satisfies Db.Select<'gameJamTeamMember'>;
 
-type Row = Prisma.GameJamTeamMemberGetPayload<{ select: typeof rowSelect }>;
+type Row = Db.Payload<'gameJamTeamMember', { select: typeof rowSelect }>;
 
 function toEntry(row: Row): TeamEntryDTO {
   const u = resolveUser(row.user);
@@ -164,38 +160,36 @@ export async function inviteTeammate(input: {
   actorId: string;
   userId: string;
 }): Promise<TeamResult<TeamEntryDTO>> {
-  const entry = await readEntry(prisma, input.slug, input.entryId);
+  const entry = await readEntry(db, input.slug, input.entryId);
   if (!entry) return refuse('not-found');
   if (entry.userId !== input.actorId) return refuse('not-owner');
   if (input.userId === entry.userId) return refuse('self');
 
-  const outcome = await prisma.$transaction(
-    async (tx): Promise<Refused | { entry: TeamEntryDTO; created: boolean }> => {
-      await lockKey(tx, memberLockName(entry.jamId, input.userId));
-      await lockKey(tx, entryLockName(entry.id));
-      if (!isOpen(entry.jam)) return { code: 'closed' as const };
-      const existing = await tx.gameJamTeamMember.findUnique({
-        where: { entryId_userId: { entryId: entry.id, userId: input.userId } },
-        select: rowSelect,
-      });
-      if (existing) return { entry: toEntry(existing), created: false };
-      const refused = await ineligibility(tx, entry, input.userId, new Date());
-      if (refused) return { code: refused };
-      const placed = conflictingPlacement(await placementsOf(tx, entry.jamId, input.userId), entry.id);
-      if (placed) return { code: 'already-on-entry' as const, entryTitle: placed.title };
-      const rows = await tx.gameJamTeamMember.count({ where: { entryId: entry.id } });
-      if (!hasTeamRoom(rows)) return { code: 'full' as const };
-      const created = await tx.gameJamTeamMember.create({
-        data: { entryId: entry.id, userId: input.userId, jamId: entry.jamId, status: 'invited' },
-        select: rowSelect,
-      });
-      return { entry: toEntry(created), created: true };
-    },
-  );
+  const outcome = await db.$transaction(async (tx): Promise<Refused | { entry: TeamEntryDTO; created: boolean }> => {
+    await lockKey(tx, memberLockName(entry.jamId, input.userId));
+    await lockKey(tx, entryLockName(entry.id));
+    if (!isOpen(entry.jam)) return { code: 'closed' as const };
+    const existing = await tx.gameJamTeamMember.findUnique({
+      where: { entryId_userId: { entryId: entry.id, userId: input.userId } },
+      select: rowSelect,
+    });
+    if (existing) return { entry: toEntry(existing), created: false };
+    const refused = await ineligibility(tx, entry, input.userId, new Date());
+    if (refused) return { code: refused };
+    const placed = conflictingPlacement(await placementsOf(tx, entry.jamId, input.userId), entry.id);
+    if (placed) return { code: 'already-on-entry' as const, entryTitle: placed.title };
+    const rows = await tx.gameJamTeamMember.count({ where: { entryId: entry.id } });
+    if (!hasTeamRoom(rows)) return { code: 'full' as const };
+    const created = await tx.gameJamTeamMember.create({
+      data: { entryId: entry.id, userId: input.userId, jamId: entry.jamId, status: 'invited' },
+      select: rowSelect,
+    });
+    return { entry: toEntry(created), created: true };
+  });
   if ('code' in outcome) return refuse(outcome.code, outcome.entryTitle);
 
   if (outcome.created) {
-    const owner = await prisma.user.findUnique({ where: { id: input.actorId }, select: userDisplaySelect });
+    const owner = await db.user.findUnique({ where: { id: input.actorId }, select: userDisplaySelect });
     await notifySafely({
       userId: input.userId,
       actorId: input.actorId,
@@ -221,10 +215,10 @@ export async function respondToTeamInvite(input: {
   userId: string;
   accept: boolean;
 }): Promise<TeamResult<{ accept: boolean }>> {
-  const entry = await readEntry(prisma, input.slug, input.entryId);
+  const entry = await readEntry(db, input.slug, input.entryId);
   if (!entry) return refuse('not-found');
 
-  const outcome = await prisma.$transaction(async (tx): Promise<{ refused?: Refused; notify: boolean }> => {
+  const outcome = await db.$transaction(async (tx): Promise<{ refused?: Refused; notify: boolean }> => {
     await lockKey(tx, memberLockName(entry.jamId, input.userId));
     const mine = await tx.gameJamTeamMember.findUnique({
       where: { entryId_userId: { entryId: entry.id, userId: input.userId } },
@@ -260,7 +254,7 @@ export async function respondToTeamInvite(input: {
   if (outcome.refused) return refuse(outcome.refused.code, outcome.refused.entryTitle);
 
   if (outcome.notify) {
-    const me = await prisma.user.findUnique({ where: { id: input.userId }, select: userDisplaySelect });
+    const me = await db.user.findUnique({ where: { id: input.userId }, select: userDisplaySelect });
     await notifySafely({
       userId: entry.userId,
       actorId: input.userId,
@@ -281,7 +275,7 @@ export async function removeTeammate(input: {
   actorId: string;
   userId: string;
 }): Promise<TeamResult<true>> {
-  const entry = await readEntry(prisma, input.slug, input.entryId);
+  const entry = await readEntry(db, input.slug, input.entryId);
   if (!entry) return refuse('not-found');
   if (entry.userId !== input.actorId) return refuse('not-owner');
   return deleteRow(entry, input.userId);
@@ -289,13 +283,13 @@ export async function removeTeammate(input: {
 
 /** A member leaves the team (or declines from the panel): their own row, whatever its status. */
 export async function leaveTeam(input: { slug: string; entryId: string; userId: string }): Promise<TeamResult<true>> {
-  const entry = await readEntry(prisma, input.slug, input.entryId);
+  const entry = await readEntry(db, input.slug, input.entryId);
   if (!entry) return refuse('not-found');
   return deleteRow(entry, input.userId);
 }
 
 async function deleteRow(entry: EntryFacts, userId: string): Promise<TeamResult<true>> {
-  const closed = await prisma.$transaction(async (tx) => {
+  const closed = await db.$transaction(async (tx) => {
     await lockKey(tx, entryLockName(entry.id));
     if (!isOpen(entry.jam)) return true;
     await tx.gameJamTeamMember.deleteMany({ where: { entryId: entry.id, userId } });
@@ -313,12 +307,12 @@ export async function listTeam(input: {
   entryId: string;
   actorId: string | null;
 }): Promise<TeamResult<TeamEntryDTO[]>> {
-  const entry = await readEntry(prisma, input.slug, input.entryId);
+  const entry = await readEntry(db, input.slug, input.entryId);
   if (!entry) return refuse('not-found');
-  const visible: Prisma.GameJamTeamMemberWhereInput[] = [{ status: 'accepted' }];
+  const visible: Db.Where<'gameJamTeamMember'>[] = [{ status: 'accepted' }];
   if (input.actorId === entry.userId) visible.push({ status: 'invited' });
   else if (input.actorId) visible.push({ userId: input.actorId });
-  const rows = await prisma.gameJamTeamMember.findMany({
+  const rows = await db.gameJamTeamMember.findMany({
     where: { entryId: entry.id, OR: visible },
     orderBy: [{ invitedAt: 'asc' }, { userId: 'asc' }],
     take: MAX_TEAMMATES,
@@ -334,7 +328,7 @@ export async function listTeam(input: {
  */
 export function jamTeamErasureOps(userId: string) {
   return [
-    prisma.gameJamTeamMember.deleteMany({
+    db.gameJamTeamMember.deleteMany({
       where: { OR: [{ userId }, { status: 'invited', entry: { userId } }] },
     }),
   ] as const;
@@ -342,7 +336,7 @@ export function jamTeamErasureOps(userId: string) {
 
 /** The data export: the jam entries the member was invited to or is credited on, with the jam named. */
 export async function exportJamTeamMemberships(userId: string) {
-  const rows = await prisma.gameJamTeamMember.findMany({
+  const rows = await db.gameJamTeamMember.findMany({
     where: { userId },
     orderBy: { invitedAt: 'asc' },
     take: 1000,

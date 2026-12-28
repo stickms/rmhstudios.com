@@ -83,7 +83,7 @@ feature lives in that feature's directory; genuinely shared primitives live in
   routes login back through `lobbyReturnPath()` so the invite survives the
   detour. Don't hand-roll a share URL: `lib/lobby-link.ts` owns the shape.
 - **User display data:** render avatars/names via `useFreshUser` /
-  `stores/userDisplayStore` so they update live; the shared Prisma select for
+  `stores/userDisplayStore` so they update live; the shared select for
   user shapes is `userDisplaySelect` in `lib/user-display.ts`.
 - **Server code:** never import `@/lib/*.server` modules from components.
   Fetch through API routes, loaders, or server functions.

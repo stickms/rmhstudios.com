@@ -8,7 +8,7 @@
  * grades (`rewards: true`) and never for a script's (`rewards: false`), so a tool grading cards cannot farm
  * quest coins. The rate limit stays with each caller.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { isReviewable } from '@/lib/study/card-types';
 import { nextState, type Grade } from '@/lib/rmhstudy/srs';
 import { isLapse } from '@/lib/study/queue';
@@ -42,7 +42,7 @@ export async function reviewCard(
   grade: Grade,
   options: ReviewCardOptions,
 ): Promise<ReviewCardResult> {
-  const card = await prisma.flashcard.findUnique({
+  const card = await db.flashcard.findUnique({
     where: { id: cardId },
     select: { id: true, deckId: true, kind: true, sourceId: true, deck: { select: { isPublic: true, userId: true } } },
   });
@@ -52,7 +52,7 @@ export async function reviewCard(
   if (!isReviewable(card)) return { ok: false, reason: 'not_found' };
   if (!(await canReadDeck(userId, { id: card.deckId, ...card.deck }))) return { ok: false, reason: 'not_found' };
 
-  const existing = await prisma.flashcardReview.findUnique({
+  const existing = await db.flashcardReview.findUnique({
     where: { userId_cardId: { userId, cardId } },
     select: { easeFactor: true, intervalDays: true, repetitions: true },
   });

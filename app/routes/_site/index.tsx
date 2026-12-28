@@ -108,7 +108,7 @@ export const Route = createFileRoute('/_site/')({
   head: () => ({
     meta: buildMeta({
       title: 'RMH Studios',
-      description: 'The RMH Studios community feed.',
+      description: 'A social-first home for original games, creative tools, music, learning, and the people making them.',
       path: '/',
     }),
     links: [buildCanonical('/'), { rel: 'stylesheet', href: homeFontsCss }],

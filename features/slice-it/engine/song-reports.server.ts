@@ -9,7 +9,7 @@
  *
  * A reported song's takedown is `takeDownSong` in `library.server.ts` (final: the audio is deleted, the scores stay).
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { resolveUserDisplay, userDisplaySelect } from '@/lib/user-display';
 
 /** The reason the report queue gives a song it takes down. */
@@ -21,7 +21,7 @@ export type SongReportTarget = { ok: true; authorId: string } | { ok: false; rea
 
 /** The uploader of a song a member may report: it exists, is public and has not been taken down. */
 export async function songReportable(songId: string): Promise<string | null> {
-  const song = await prisma.song.findUnique({
+  const song = await db.song.findUnique({
     where: { id: songId },
     select: { uploadedBy: true, isPublic: true, takenDownAt: true },
   });
@@ -30,7 +30,7 @@ export async function songReportable(songId: string): Promise<string | null> {
 
 /** The author of a comment a member may report: it exists and its song is public and not taken down. */
 export async function songCommentAuthor(commentId: string): Promise<string | null> {
-  const comment = await prisma.songComment.findUnique({
+  const comment = await db.songComment.findUnique({
     where: { id: commentId },
     select: { userId: true, song: { select: { isPublic: true, takenDownAt: true } } },
   });
@@ -55,7 +55,7 @@ export async function songReportTarget(songId: string, reporterId: string): Prom
 
 /** A moderator removes a comment. A comment that is already gone is not an error, so a repeated decision is safe. */
 export async function takeDownSongComment(commentId: string): Promise<{ deleted: boolean }> {
-  const { count } = await prisma.songComment.deleteMany({ where: { id: commentId } });
+  const { count } = await db.songComment.deleteMany({ where: { id: commentId } });
   return { deleted: count > 0 };
 }
 
@@ -63,7 +63,7 @@ export async function takeDownSongComment(commentId: string): Promise<{ deleted:
 export async function songReportPreviews(songIds: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (songIds.length === 0) return out;
-  const rows = await prisma.song.findMany({
+  const rows = await db.song.findMany({
     where: { id: { in: songIds } },
     select: { id: true, title: true, artist: true, uploader: { select: userDisplaySelect } },
   });
@@ -78,7 +78,7 @@ export async function songReportPreviews(songIds: string[]): Promise<Map<string,
 export async function songCommentPreviews(commentIds: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (commentIds.length === 0) return out;
-  const rows = await prisma.songComment.findMany({
+  const rows = await db.songComment.findMany({
     where: { id: { in: commentIds } },
     select: { id: true, content: true, song: { select: { title: true } } },
   });

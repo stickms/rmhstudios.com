@@ -12,13 +12,13 @@ const importLines = (src: string): string[] =>
 const specOf = (line: string): string => /['"]([^'"]+)['"]/.exec(line)?.[1] ?? '';
 
 describe('engine/qa boundary', () => {
-  it('stays pure: no zod, prisma, node:, d3, react or site modules', () => {
+  it('stays pure: no zod, db, node:, d3, react or site modules', () => {
     const files = readdirSync(here).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
     expect(files).toEqual(expect.arrayContaining(['numbers.ts', 'ground.ts', 'types.ts']));
     for (const f of files) {
       for (const line of importLines(readFileSync(join(here, f), 'utf8'))) {
         expect(specOf(line), f).not.toMatch(
-          /^zod|^@prisma\/|^@\/lib\/prisma|^node:|^d3-|^react|chart-geometry|^@\/(?!lib\/core\/)|^@features\//,
+          /^zod|^@db\/|^@\/lib\/db|^node:|^d3-|^react|chart-geometry|^@\/(?!lib\/core\/)|^@features\//,
         );
       }
     }

@@ -321,6 +321,6 @@ export const Route = createFileRoute('/discord/')({
    * Adding `buildMeta`/`buildCanonical` here would be advertising a URL that
    * renders nothing anywhere else.
    */
-  head: () => ({ meta: [{ title: 'Pick a game — RMH Studios' }] }),
+  head: () => ({ meta: [{ title: 'Pick a game — RMH Studios' }, { name: 'description', content: 'Pick the same game as your friends and play it together in Discord.' }] }),
   component: DiscordGatewayPage,
 });

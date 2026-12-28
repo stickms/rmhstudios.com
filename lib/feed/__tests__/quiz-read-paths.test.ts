@@ -80,7 +80,7 @@ describe('QUIZ_NEVER_PATHS', () => {
 
 describe('every server file that reads a poll', () => {
   const files = [...walk('lib'), ...walk('app/routes'), ...walk('server'), ...walk('features')].filter(
-    (f) => !OUT_OF_SCOPE.test(f) && READS_A_POLL.test(read(f)),
+    (f) => !f.startsWith('lib/db/schema/') && !OUT_OF_SCOPE.test(f) && READS_A_POLL.test(read(f)),
   );
 
   it('finds the files', () => {

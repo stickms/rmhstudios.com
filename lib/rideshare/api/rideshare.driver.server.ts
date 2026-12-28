@@ -3,7 +3,7 @@ import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
 import { driverApplicationBody, driverOnlineBody } from '@/lib/rideshare/rideshare-schema';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { diagnoseServerError } from '@/lib/rideshare/errors.server';
 
@@ -45,7 +45,7 @@ function publicDriver(d: {
 export const route = apiRoute('/api/rideshare/driver', {
   GET: implement(C.getDriverApi, {}, async ({ session }) => {
     try {
-      const driver = await prisma.rideshareDriver.findUnique({
+      const driver = await db.rideshareDriver.findUnique({
         where: { userId: session.user.id },
       });
       return Response.json({ driver: driver ? publicDriver(driver) : null });
@@ -66,7 +66,7 @@ export const route = apiRoute('/api/rideshare/driver', {
       invalid: () => Response.json({ error: 'isOnline boolean required' }, { status: 400 }),
     },
     async ({ session, body }) => {
-      const result = await prisma.rideshareDriver.updateMany({
+      const result = await db.rideshareDriver.updateMany({
         where: { userId: session.user.id, status: 'APPROVED' },
         data: { isOnline: body.isOnline },
       });
@@ -94,7 +94,7 @@ export const route = apiRoute('/api/rideshare/driver', {
         );
       }
 
-      const existing = await prisma.rideshareDriver.findUnique({
+      const existing = await db.rideshareDriver.findUnique({
         where: { userId: session.user.id },
       });
       if (existing && existing.status !== 'REJECTED') {
@@ -126,7 +126,7 @@ export const route = apiRoute('/api/rideshare/driver', {
         rejectionReason: null,
       };
 
-      const driver = await prisma.rideshareDriver.upsert({
+      const driver = await db.rideshareDriver.upsert({
         where: { userId: session.user.id },
         create: { userId: session.user.id, ...data },
         update: data,

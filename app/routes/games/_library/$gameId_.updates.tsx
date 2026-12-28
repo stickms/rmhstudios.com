@@ -9,7 +9,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { getFollowState, listPatchNotes, updatesGame } from '@/lib/arcade/updates.server';
 import type { PatchNoteItem } from '@/lib/arcade/updates';
 import type { FollowState } from '@/lib/arcade/updates.contract';
-import { SITE_URL, buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { SITE_URL, buildCanonical, buildMeta } from '@/lib/seo';
 import { breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { GAMES_INDEX_PATH } from '@/lib/seo-catalog';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
@@ -62,10 +62,9 @@ export const Route = createFileRoute('/games/_library/$gameId_/updates')({
       meta: buildMeta({
         title: `${title} updates and patch notes | RMH Studios`,
         description: latest
-          ? `Every update to ${title}. Latest: ${latest.version}, ${latest.title}.`
-          : `Every update to ${title}, newest first.`,
+          ? `Every update to ${title}, newest first. Latest: ${latest.version}, ${latest.title}.`
+          : `Every update to ${title}, newest first, with what changed in each version.`,
         path,
-        image: ogCardPath('game', params.gameId),
         imageAlt: `${title} on RMH Studios.`,
       }),
       links: [

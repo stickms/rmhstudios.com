@@ -1,6 +1,6 @@
 /**
  * Quiz polls (sprint 07 #19): create validation, the reveal rule on every serialiser, final votes, the edit lock and
- * the live-event payload. Prisma is mocked; nothing here touches a database.
+ * the live-event payload. The database is mocked; nothing here touches a database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
@@ -14,7 +14,7 @@ const h = vi.hoisted(() => ({
   pollUpdates: [] as unknown[],
 }));
 
-const prisma = vi.hoisted(() => ({
+const db = vi.hoisted(() => ({
   rMHarkPollOption: { findUnique: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
   rMHarkPollVote: {
     findUnique: vi.fn(),
@@ -29,7 +29,7 @@ const prisma = vi.hoisted(() => ({
   $transaction: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({ prisma }));
+vi.mock('@/lib/db.server', () => ({ db }));
 vi.mock('@/lib/db/advisory-lock.server', () => ({ lockKey: vi.fn(async () => undefined) }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn(async () => undefined) }));
 vi.mock('@/lib/auth', () => ({
@@ -332,22 +332,22 @@ describe('voting on a quiz', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     h.viewer = 'voter';
-    prisma.rMHarkPollOption.findUnique.mockResolvedValue(optionRow());
-    prisma.rMHarkPollVote.findUnique.mockResolvedValue(null);
-    prisma.rMHarkPollVote.findFirst.mockResolvedValue(null);
-    prisma.rMHark.findUnique.mockResolvedValue({ userId: 'author' });
-    prisma.rMHarkPollOption.findMany.mockResolvedValue([
+    db.rMHarkPollOption.findUnique.mockResolvedValue(optionRow());
+    db.rMHarkPollVote.findUnique.mockResolvedValue(null);
+    db.rMHarkPollVote.findFirst.mockResolvedValue(null);
+    db.rMHark.findUnique.mockResolvedValue({ userId: 'author' });
+    db.rMHarkPollOption.findMany.mockResolvedValue([
       { id: 'o1', voteCount: 3 },
       { id: 'o2', voteCount: 2 },
     ]);
-    prisma.rMHarkPollVote.findMany.mockResolvedValue([{ optionId: 'o2' }]);
+    db.rMHarkPollVote.findMany.mockResolvedValue([{ optionId: 'o2' }]);
     // The poll's times, re-read under its lock: open.
-    prisma.rMHarkPoll.findUnique.mockResolvedValue({ closesAt: null, closedAt: null });
-    prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
+    db.rMHarkPoll.findUnique.mockResolvedValue({ closesAt: null, closedAt: null });
+    db.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
       fn({
-        rMHarkPoll: prisma.rMHarkPoll,
-        rMHarkPollOption: prisma.rMHarkPollOption,
-        rMHarkPollVote: prisma.rMHarkPollVote,
+        rMHarkPoll: db.rMHarkPoll,
+        rMHarkPollOption: db.rMHarkPollOption,
+        rMHarkPollVote: db.rMHarkPollVote,
       }),
     );
   });
@@ -362,52 +362,52 @@ describe('voting on a quiz', () => {
       correctOptionId: 'o1',
       explanation: 'Because.',
     });
-    expect(prisma.rMHarkPollVote.create).toHaveBeenCalledTimes(1);
+    expect(db.rMHarkPollVote.create).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a second answer with 409 ALREADY_ANSWERED and writes nothing', async () => {
-    prisma.rMHarkPollVote.findFirst.mockResolvedValue({ id: 'earlier' });
+    db.rMHarkPollVote.findFirst.mockResolvedValue({ id: 'earlier' });
     const res = await vote();
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ code: 'ALREADY_ANSWERED' });
-    expect(prisma.rMHarkPollVote.create).not.toHaveBeenCalled();
-    expect(prisma.rMHarkPollVote.deleteMany).not.toHaveBeenCalled();
+    expect(db.rMHarkPollVote.create).not.toHaveBeenCalled();
+    expect(db.rMHarkPollVote.deleteMany).not.toHaveBeenCalled();
   });
 
   it('refuses the author answering their own quiz with 403 OWN_QUIZ', async () => {
-    prisma.rMHark.findUnique.mockResolvedValue({ userId: 'voter' });
+    db.rMHark.findUnique.mockResolvedValue({ userId: 'voter' });
     const res = await vote();
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: 'OWN_QUIZ' });
-    expect(prisma.rMHarkPollVote.create).not.toHaveBeenCalled();
+    expect(db.rMHarkPollVote.create).not.toHaveBeenCalled();
   });
 
   it('refuses taking the vote back (an un-vote is a retract)', async () => {
-    prisma.rMHarkPollVote.findUnique.mockResolvedValue({ id: 'v1' });
-    prisma.rMHarkPollVote.findFirst.mockResolvedValue({ id: 'v1' });
+    db.rMHarkPollVote.findUnique.mockResolvedValue({ id: 'v1' });
+    db.rMHarkPollVote.findFirst.mockResolvedValue({ id: 'v1' });
     const res = await vote();
     expect(res.status).toBe(409);
-    expect(prisma.rMHarkPollVote.delete).not.toHaveBeenCalled();
+    expect(db.rMHarkPollVote.delete).not.toHaveBeenCalled();
   });
 
   it('refuses a racing second answer under the poll lock', async () => {
     // The early check sees nothing; the check under the lock finds the other request's vote.
-    prisma.rMHarkPollVote.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'racer' });
+    db.rMHarkPollVote.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'racer' });
     const res = await vote();
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ code: 'ALREADY_ANSWERED' });
-    expect(prisma.rMHarkPollVote.create).not.toHaveBeenCalled();
+    expect(db.rMHarkPollVote.create).not.toHaveBeenCalled();
   });
 
   it('leaves a plain poll alone: no reveal fields, un-voting still works', async () => {
-    prisma.rMHarkPollOption.findUnique.mockResolvedValue(optionRow({ correctOptionId: null, explanation: null }));
-    prisma.rMHarkPollVote.findUnique.mockResolvedValue({ id: 'v1' });
+    db.rMHarkPollOption.findUnique.mockResolvedValue(optionRow({ correctOptionId: null, explanation: null }));
+    db.rMHarkPollVote.findUnique.mockResolvedValue({ id: 'v1' });
     const res = await vote();
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body).not.toHaveProperty('quiz');
     expect(body).not.toHaveProperty('correctOptionId');
-    expect(prisma.rMHarkPollVote.delete).toHaveBeenCalled();
+    expect(db.rMHarkPollVote.delete).toHaveBeenCalled();
   });
 });
 
@@ -431,7 +431,7 @@ describe('editing a quiz after votes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     h.viewer = 'author';
-    prisma.rMHark.findUnique.mockResolvedValue({
+    db.rMHark.findUnique.mockResolvedValue({
       userId: 'author',
       content: 'Weekly trivia',
       deletedAt: null,
@@ -443,7 +443,7 @@ describe('editing a quiz after votes', () => {
       communityId: null,
       imageAlts: [],
     });
-    prisma.rMHarkPoll.findUnique.mockImplementation(async (args: { where: { rmheetId?: string } }) =>
+    db.rMHarkPoll.findUnique.mockImplementation(async (args: { where: { rmheetId?: string } }) =>
       args.where.rmheetId
         ? { id: 'poll1', correctOptionId: 'o1' }
         : {
@@ -453,10 +453,10 @@ describe('editing a quiz after votes', () => {
             ],
           },
     );
-    prisma.rMHarkPollVote.findFirst.mockImplementation(async () => h.priorVote);
-    prisma.$transaction.mockImplementation(async (fn: unknown) =>
+    db.rMHarkPollVote.findFirst.mockImplementation(async () => h.priorVote);
+    db.$transaction.mockImplementation(async (fn: unknown) =>
       typeof fn === 'function'
-        ? (fn as (t: unknown) => unknown)({ rMHarkPoll: prisma.rMHarkPoll, rMHarkPollVote: prisma.rMHarkPollVote })
+        ? (fn as (t: unknown) => unknown)({ rMHarkPoll: db.rMHarkPoll, rMHarkPollVote: db.rMHarkPollVote })
         : fn,
     );
     h.priorVote = null;
@@ -465,7 +465,7 @@ describe('editing a quiz after votes', () => {
   it('changes the answer while nobody has voted', async () => {
     const res = await edit({ content: 'Weekly trivia', quizCorrectOptionId: 'o2', quizExplanation: 'Fixed.' });
     expect(res.status).toBe(200);
-    expect(prisma.rMHarkPoll.update).toHaveBeenCalledWith({
+    expect(db.rMHarkPoll.update).toHaveBeenCalledWith({
       where: { id: 'poll1' },
       data: { correctOptionId: 'o2', explanation: 'Fixed.' },
     });
@@ -476,20 +476,20 @@ describe('editing a quiz after votes', () => {
     const res = await edit({ content: 'Weekly trivia', quizCorrectOptionId: 'o2' });
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ code: 'QUIZ_LOCKED' });
-    expect(prisma.rMHarkPoll.update).not.toHaveBeenCalled();
+    expect(db.rMHarkPoll.update).not.toHaveBeenCalled();
   });
 
   it('refuses an answer that is not one of the options', async () => {
     const res = await edit({ content: 'Weekly trivia', quizCorrectOptionId: 'elsewhere' });
     expect(res.status).toBe(400);
-    expect(prisma.rMHarkPoll.update).not.toHaveBeenCalled();
+    expect(db.rMHarkPoll.update).not.toHaveBeenCalled();
   });
 
   it('validates the post before it writes the answer: an empty edit changes nothing', async () => {
     const res = await edit({ content: '   ', quizCorrectOptionId: 'o2', quizExplanation: 'Fixed.' });
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: 'Post cannot be empty' });
-    expect(prisma.rMHarkPoll.update).not.toHaveBeenCalled();
+    expect(db.rMHarkPoll.update).not.toHaveBeenCalled();
   });
 });
 

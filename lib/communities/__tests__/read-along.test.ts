@@ -1,6 +1,6 @@
 /**
  * s11-09 read-alongs. The endpoints are driven through their registered handlers and the job through
- * `runDueReadAlongParts`, with a faked, stateful Prisma and faked gates (membership, bans, AutoMod, publishing).
+ * `runDueReadAlongParts`, with a faked, stateful database and faked gates (membership, bans, AutoMod, publishing).
  */
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -52,7 +52,7 @@ vi.mock('@/lib/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const eq = (a: unknown, b: unknown) =>
     a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
   const matches = (r: Row, where: Record<string, unknown>): boolean =>
@@ -109,7 +109,7 @@ vi.mock('@/lib/prisma.server', () => {
     return { ...found, name: 'Art', icon: null, members: role ? [{ role }] : [] };
   };
 
-  const prisma: Record<string, unknown> = {
+  const db: Record<string, unknown> = {
     community: { findUnique: async ({ where }: { where: { slug?: string; id?: string } }) => communityRow(where) },
     communityMember: {
       findUnique: async ({ where }: { where: { communityId_userId: { communityId: string; userId: string } } }) => {
@@ -263,8 +263,8 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   // A transaction holds the locks it took until it ends, like `pg_advisory_xact_lock`.
-  prisma.$transaction = async (fn: (tx: unknown) => unknown) => {
-    const tx = Object.create(prisma) as Record<string, unknown> & { __release?: Array<() => void> };
+  db.$transaction = async (fn: (tx: unknown) => unknown) => {
+    const tx = Object.create(db) as Record<string, unknown> & { __release?: Array<() => void> };
     tx.__release = [];
     try {
       return await fn(tx);
@@ -272,7 +272,7 @@ vi.mock('@/lib/prisma.server', () => {
       for (const release of tx.__release) release();
     }
   };
-  return { prisma };
+  return { db };
 });
 vi.mock('@/lib/db/advisory-lock.server', () => ({
   lockKey: async (tx: { __release: Array<() => void> }, key: string) => {

@@ -4,7 +4,7 @@
  */
 
 import type { FeedItem, FeedPoll } from '@/lib/feed-types';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { groupReactions } from '@/lib/social/reactions';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
@@ -45,13 +45,13 @@ export async function loadBoundedReactionSummaries(
   if (ids.length === 0) return result;
 
   const [grouped, mine] = await Promise.all([
-    prisma.rMHarkReaction.groupBy({
+    db.rMHarkReaction.groupBy({
       by: ['rmheetId', 'emoji'],
       where: { rmheetId: { in: ids } },
       _count: { _all: true },
     }),
     viewerId
-      ? prisma.rMHarkReaction.findMany({
+      ? db.rMHarkReaction.findMany({
           where: { rmheetId: { in: ids }, userId: viewerId },
           select: { rmheetId: true, emoji: true },
         })
@@ -85,7 +85,7 @@ export async function loadBookmarkedPostIds(
 ): Promise<Set<string>> {
   const ids = [...new Set(postIds)];
   if (!viewerId || ids.length === 0) return new Set();
-  const rows = await prisma.savedItem.findMany({
+  const rows = await db.savedItem.findMany({
     where: { userId: viewerId, entityType: 'rmhark', entityId: { in: ids } },
     select: { entityId: true },
   });

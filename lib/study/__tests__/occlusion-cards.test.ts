@@ -7,9 +7,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { newFakeDb, type FakeCard, type FakeDb } from './fake-study-db';
 
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   decks: [] as unknown[],
   cards: [] as unknown[],
   reviews: [] as unknown[],
@@ -40,10 +41,10 @@ vi.mock('@/lib/media/ingest.server', () => ({
   POLICIES: { flashcard: { mime: ['image/png', 'image/jpeg', 'image/webp'], maxBytes: 5 * 1024 * 1024 } },
   IngestError: class IngestError extends Error {},
 }));
-vi.mock('@/lib/prisma.server', async () => {
-  const { makeStudyPrisma } = await import('./fake-study-db');
-  const prisma = makeStudyPrisma(db);
-  return { prisma: { ...prisma, $queryRaw: vi.fn(async () => [] as unknown[]) } };
+vi.mock('@/lib/db.server', async () => {
+  const { makeStudyDb } = await import('./fake-study-db');
+  const db = makeStudyDb(tx);
+  return { db: { ...db, $queryRaw: vi.fn(async () => [] as unknown[]) } };
 });
 
 const { addCard, deleteCard, importCardsDetailed, updateCard, upsertCardByExternalId } =
@@ -77,8 +78,8 @@ const occlusionCard = (over: Record<string, unknown> = {}) => ({
   occlusion: masks('aorta', 'valve', 'atrium'),
   ...over,
 });
-const authored = (deckId: string) => db.cards.filter((c) => c.deckId === deckId && !c.sourceId);
-const siblingsOf = (id: string) => db.cards.filter((c) => c.sourceId === id);
+const authored = (deckId: string) => tx.cards.filter((c) => c.deckId === deckId && !c.sourceId);
+const siblingsOf = (id: string) => tx.cards.filter((c) => c.sourceId === id);
 
 async function add(deckId = 'mine', userId = 'me', over: Record<string, unknown> = {}) {
   const res = await addCard(userId, deckId, occlusionCard(over));
@@ -87,19 +88,19 @@ async function add(deckId = 'mine', userId = 'me', over: Record<string, unknown>
 }
 
 beforeEach(() => {
-  Object.assign(db, newFakeDb());
+  Object.assign(tx, newFakeDb());
   deleted.length = 0;
-  db.decks = [
+  tx.decks = [
     { id: 'mine', userId: 'me', title: 'Mine', description: null, isPublic: false, cardCount: 0 },
     { id: 'pub', userId: 'author', title: 'Pub', description: null, isPublic: true, cardCount: 0 },
   ];
-  db.media = [media('m1', 'me'), media('m2', 'me'), media('a1', 'author'), media('a2', 'author')];
+  tx.media = [media('m1', 'me'), media('m2', 'me'), media('a1', 'author'), media('a2', 'author')];
 });
 
 describe('creating an occlusion card', () => {
   it('makes one sibling per mask, under the deck lock, each keyed by its mask id', async () => {
     const id = await add();
-    expect(db.locks).toContain('deck-cards:mine');
+    expect(tx.locks).toContain('deck-cards:mine');
     const row = authored('mine')[0]!;
     expect(row).toMatchObject({
       id,
@@ -117,12 +118,12 @@ describe('creating an occlusion card', () => {
     ]);
     // Siblings hold no picture and no masks of their own: they read the authored card's.
     for (const s of siblings) expect(s).toMatchObject({ frontImageUrl: null, occlusion: null });
-    expect(db.decks.find((d) => d.id === 'mine')?.cardCount).toBe(1);
+    expect(tx.decks.find((d) => d.id === 'mine')?.cardCount).toBe(1);
   });
 
   it('claims the picture like any other card picture, and keeps the prompt and note optional', async () => {
     await add('mine', 'me', { front: '', back: '' });
-    expect(db.media?.find((m) => m.id === 'm1')?.status).toBe('ATTACHED');
+    expect(tx.media?.find((m) => m.id === 'm1')?.status).toBe('ATTACHED');
     expect(authored('mine')[0]).toMatchObject({ front: '', back: '' });
   });
 
@@ -136,13 +137,13 @@ describe('creating an occlusion card', () => {
         ],
       },
     });
-    const row = db.cards.find((c) => c.id === id)!;
+    const row = tx.cards.find((c) => c.id === id)!;
     expect((row.occlusion as { masks: { id: number }[] }).masks.map((m) => m.id)).toEqual([7, 8]);
     expect(siblingsOf(id).map((s) => s.clozeIndex)).toEqual([7, 8]);
   });
 
   it('is refused, writing nothing, without a front picture, with a back picture, or with bad masks', async () => {
-    const before = db.writes;
+    const before = tx.writes;
     for (const over of [
       { frontImage: null },
       { backImage: pic('m2') },
@@ -153,9 +154,9 @@ describe('creating an occlusion card', () => {
     ]) {
       expect(await addCard('me', 'mine', occlusionCard(over))).toMatchObject({ ok: false, status: 400 });
     }
-    expect(db.writes).toBe(before);
+    expect(tx.writes).toBe(before);
     expect(authored('mine')).toHaveLength(0);
-    expect(db.media?.find((m) => m.id === 'm1')?.status).toBe('PENDING');
+    expect(tx.media?.find((m) => m.id === 'm1')?.status).toBe('PENDING');
   });
 
   it('refuses masks on a card of another kind', async () => {
@@ -184,23 +185,23 @@ describe('creating an occlusion card', () => {
 describe('the deck’s card cap', () => {
   const fill = (rows: number) => {
     for (let i = 0; i < rows; i++) {
-      db.cards.push({ id: `fill${i}`, deckId: 'mine', front: `f${i}`, back: 'b', position: i } as FakeCard);
+      tx.cards.push({ id: `fill${i}`, deckId: 'mine', front: `f${i}`, back: 'b', position: i } as FakeCard);
     }
   };
 
   it('counts the siblings: three masks are four rows', async () => {
     fill(MAX_DECK_CARDS - 3);
-    const before = db.writes;
+    const before = tx.writes;
     expect(await addCard('me', 'mine', occlusionCard())).toMatchObject({
       ok: false,
       status: 400,
       error: 'Deck is full',
     });
-    expect(db.writes).toBe(before);
+    expect(tx.writes).toBe(before);
     fill(0);
-    db.cards.pop();
+    tx.cards.pop();
     expect(await addCard('me', 'mine', occlusionCard())).toMatchObject({ ok: true });
-    expect(db.cards.filter((c) => c.deckId === 'mine')).toHaveLength(MAX_DECK_CARDS);
+    expect(tx.cards.filter((c) => c.deckId === 'mine')).toHaveLength(MAX_DECK_CARDS);
   });
 
   it('holds for an import and for an edit that adds masks', async () => {
@@ -212,7 +213,7 @@ describe('the deck’s card cap', () => {
       status: 400,
     });
     const id = await add();
-    expect(db.cards.filter((c) => c.deckId === 'mine')).toHaveLength(MAX_DECK_CARDS);
+    expect(tx.cards.filter((c) => c.deckId === 'mine')).toHaveLength(MAX_DECK_CARDS);
     const res = await updateCard('me', id, { occlusion: masks('aorta', 'valve', 'atrium', 'extra') });
     expect(res).toMatchObject({ ok: false, status: 400, error: 'Deck is full' });
     expect(siblingsOf(id)).toHaveLength(3);
@@ -223,11 +224,11 @@ describe('editing the masks keeps what should be kept', () => {
   async function withReviews() {
     const id = await add();
     const rows = siblingsOf(id);
-    db.reviews = rows.map((r, i) => ({ id: `rev${i}`, cardId: r.id, userId: 'me' }));
+    tx.reviews = rows.map((r, i) => ({ id: `rev${i}`, cardId: r.id, userId: 'me' }));
     return { id, rows: rows.map((r) => r.id) };
   }
   const stored = (id: string) =>
-    db.cards.find((c) => c.id === id)!.occlusion as { masks: { id: number; label: string }[] };
+    tx.cards.find((c) => c.id === id)!.occlusion as { masks: { id: number; label: string }[] };
 
   it('keeps a sibling and its review when its label is renamed', async () => {
     const { id, rows } = await withReviews();
@@ -238,7 +239,7 @@ describe('editing the masks keeps what should be kept', () => {
     expect(res).toEqual({ ok: true });
     expect(siblingsOf(id).map((s) => s.id)).toEqual(rows);
     expect(siblingsOf(id).find((s) => s.clozeIndex === 2)?.back).toBe('mitral valve');
-    expect(db.reviews).toHaveLength(3);
+    expect(tx.reviews).toHaveLength(3);
   });
 
   it('keeps every sibling and review when the masks are reordered', async () => {
@@ -251,7 +252,7 @@ describe('editing the masks keeps what should be kept', () => {
         .map((s) => s.id)
         .sort(),
     ).toEqual([...rows].sort());
-    expect(db.reviews).toHaveLength(3);
+    expect(tx.reviews).toHaveLength(3);
   });
 
   it('takes a deleted mask’s sibling and its reviews with it, and makes one card for a new mask', async () => {
@@ -264,10 +265,10 @@ describe('editing the masks keeps what should be kept', () => {
     const after = siblingsOf(id);
     expect(after.map((s) => s.clozeIndex)).toEqual([1, 3, 4]);
     expect(after.filter((s) => rows.includes(s.id))).toHaveLength(2);
-    expect(db.reviews.map((r) => r.cardId).sort()).toEqual(
+    expect(tx.reviews.map((r) => r.cardId).sort()).toEqual(
       rows.filter((r) => siblingsOf(id).some((s) => s.id === r)).sort(),
     );
-    expect(db.reviews).toHaveLength(2);
+    expect(tx.reviews).toHaveLength(2);
   });
 
   it('never reuses a deleted mask’s id for a mask sent without one while a higher one is in use', async () => {
@@ -289,8 +290,8 @@ describe('editing the masks keeps what should be kept', () => {
     const res = await updateCard('me', id, { kind: 'basic', front: 'Heart', back: 'Organ', frontImage: pic('m1') });
     expect(res).toEqual({ ok: true });
     expect(siblingsOf(id)).toHaveLength(0);
-    expect(db.cards.find((c) => c.id === id)).toMatchObject({ kind: 'basic', occlusion: null });
-    expect(db.reviews).toHaveLength(0);
+    expect(tx.cards.find((c) => c.id === id)).toMatchObject({ kind: 'basic', occlusion: null });
+    expect(tx.reviews).toHaveLength(0);
   });
 
   it('can turn a picture card into an occlusion card, and refuses it without masks', async () => {
@@ -304,8 +305,8 @@ describe('editing the masks keeps what should be kept', () => {
   it('deletes the card with its siblings and reviews, and releases the picture', async () => {
     const { id } = await withReviews();
     expect(await deleteCard('me', id)).toEqual({ ok: true });
-    expect(db.cards).toHaveLength(0);
-    expect(db.reviews).toHaveLength(0);
+    expect(tx.cards).toHaveLength(0);
+    expect(tx.reviews).toHaveLength(0);
     expect(deleted).toEqual(['rmharks/m1.webp', 'rmharks/m1-400.webp']);
   });
 });
@@ -318,7 +319,7 @@ describe('copies', () => {
 
   it('carry the masks, make their own siblings and share the picture object', async () => {
     const sourceId = await authorCard();
-    const mediaBefore = db.media?.length;
+    const mediaBefore = tx.media?.length;
     const cloned = await cloneDeck('me', 'pub');
     if (!cloned.ok) throw new Error(cloned.error);
     const copy = authored(cloned.id)[0]!;
@@ -329,7 +330,7 @@ describe('copies', () => {
       frontImageUrl: urlOf('a1'),
       originCardId: sourceId,
     });
-    expect(copy.occlusion).toEqual(db.cards.find((c) => c.id === sourceId)!.occlusion);
+    expect(copy.occlusion).toEqual(tx.cards.find((c) => c.id === sourceId)!.occlusion);
     expect(siblingsOf(copy.id).map((s) => [s.kind, s.clozeIndex, s.back])).toEqual([
       ['occlusion', 1, 'aorta'],
       ['occlusion', 2, 'valve'],
@@ -337,8 +338,8 @@ describe('copies', () => {
     ]);
     // The copy's siblings are new rows; the picture is the author's object, not a second one.
     expect(siblingsOf(copy.id).some((s) => siblingsOf(sourceId).some((o) => o.id === s.id))).toBe(false);
-    expect(db.media?.length).toBe(mediaBefore);
-    expect(db.locks).toContain(`card-image:${urlOf('a1')}`);
+    expect(tx.media?.length).toBe(mediaBefore);
+    expect(tx.locks).toContain(`card-image:${urlOf('a1')}`);
   });
 
   it('are offered the author’s new label as an update, and applying it keeps the copy’s siblings', async () => {
@@ -347,9 +348,9 @@ describe('copies', () => {
     if (!cloned.ok) throw new Error(cloned.error);
     const copy = authored(cloned.id)[0]!;
     const copySiblings = siblingsOf(copy.id).map((s) => s.id);
-    db.reviews = [{ id: 'r1', cardId: copySiblings[0]!, userId: 'me' }];
+    tx.reviews = [{ id: 'r1', cardId: copySiblings[0]!, userId: 'me' }];
 
-    const masksNow = (db.cards.find((c) => c.id === sourceId)!.occlusion as { masks: { id: number; label: string }[] })
+    const masksNow = (tx.cards.find((c) => c.id === sourceId)!.occlusion as { masks: { id: number; label: string }[] })
       .masks;
     await updateCard('author', sourceId, {
       occlusion: { mode: 'hide-all', masks: masksNow.map((m) => (m.id === 1 ? { ...m, label: 'aortic arch' } : m)) },
@@ -366,7 +367,7 @@ describe('copies', () => {
     expect(applied).toMatchObject({ ok: true, applied: 1 });
     expect(siblingsOf(copy.id).map((s) => s.id)).toEqual(copySiblings);
     expect(siblingsOf(copy.id).find((s) => s.clozeIndex === 1)?.back).toBe('aortic arch');
-    expect(db.reviews).toHaveLength(1);
+    expect(tx.reviews).toHaveLength(1);
     expect(authored(cloned.id)[0]!.frontImageUrl).toBe(urlOf('a1'));
   });
 });
@@ -396,13 +397,10 @@ describe('the account export', () => {
 });
 
 describe('due counts', () => {
-  const schema = readFileSync('prisma/schema/rmhstudy.prisma', 'utf8');
-  const flashcardModel = schema.slice(schema.indexOf('model Flashcard {'), schema.indexOf('model FlashcardReview {'));
-
   it('the raw SQL leaves authored occlusion rows out, by the real table and column names', () => {
-    expect(flashcardModel).toContain('@@map("flashcard")');
+    expect(tableOf('flashcard')).toBe('flashcard');
     for (const column of ['kind', 'sourceId', 'deckId', 'occlusion']) {
-      expect(flashcardModel).toMatch(new RegExp(`\\n\\s+${column}\\s`));
+      expect(columnOf('flashcard', column)?.column, column).toBe(column);
     }
     const sources: [string, string][] = [
       ['lib/study/queue.server.ts', `NOT (c."kind" = 'occlusion' AND c."sourceId" IS NULL)`],
@@ -412,7 +410,7 @@ describe('due counts', () => {
     for (const [file, needle] of sources) expect(readFileSync(file, 'utf8')).toContain(needle);
   });
 
-  it('every Prisma read of reviewable cards leaves them out through the one shared filter', async () => {
+  it('every read of reviewable cards leaves them out through the one shared filter', async () => {
     const { REVIEWABLE_WHERE } = await import('@/lib/study/card-query.server');
     expect(REVIEWABLE_WHERE).toEqual({ NOT: { kind: { in: ['cloze', 'occlusion'] }, sourceId: null } });
   });

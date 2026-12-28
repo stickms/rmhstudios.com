@@ -6,7 +6,7 @@
  * - The heartbeat stores nothing unless the driver has a live trip, and completing or cancelling a trip forgets it.
  * - A rating is a compare-and-set: parallel requests that pass the "not rated yet" check add one rating, not many.
  *
- * Prisma and the block read are faked.
+ * the database and the block read are faked.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,7 +18,7 @@ vi.mock('@/lib/moderation/restrictions.server', () => ({
 import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
 
 const h = vi.hoisted(() => {
-  const prisma = {
+  const db = {
     ride: {
       findUnique: vi.fn(),
       findFirst: vi.fn(async (_args: unknown): Promise<{ id: string } | null> => null),
@@ -34,12 +34,12 @@ const h = vi.hoisted(() => {
   return {
     getSession: vi.fn(),
     blocked: vi.fn(async (_userId: string | null): Promise<string[]> => []),
-    prisma,
+    db,
   };
 });
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: h.getSession } } }));
-vi.mock('@/lib/prisma.server', () => ({ prisma: h.prisma }));
+vi.mock('@/lib/db.server', () => ({ db: h.db }));
 vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: h.blocked }));
 vi.mock('@/lib/rideshare/notify.server', () => ({
   notifyRider: vi.fn(),
@@ -123,14 +123,14 @@ async function sync(viewer: string): Promise<SyncBody['ride']['driver']['ridesha
 beforeEach(() => {
   vi.clearAllMocks();
   h.blocked.mockImplementation(async () => []);
-  h.prisma.ride.findFirst.mockResolvedValue(null);
-  h.prisma.ride.updateMany.mockResolvedValue({ count: 1 });
-  h.prisma.$transaction.mockImplementation(async (fn: (tx: typeof h.prisma) => unknown) => fn(h.prisma));
+  h.db.ride.findFirst.mockResolvedValue(null);
+  h.db.ride.updateMany.mockResolvedValue({ count: 1 });
+  h.db.$transaction.mockImplementation(async (fn: (tx: typeof h.db) => unknown) => fn(h.db));
 });
 
 describe("the sync snapshot and the driver's position", () => {
   it('shows the rider a fresh position while the trip is under way', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue(syncRow());
+    h.db.ride.findUnique.mockResolvedValue(syncRow());
     const v = await sync('rider');
     expect(v.lastLat).toBe(40.1);
     expect(v.lastLng).toBe(-74.2);
@@ -139,7 +139,7 @@ describe("the sync snapshot and the driver's position", () => {
 
   for (const status of ['COMPLETED', 'CANCELLED', 'REQUESTED']) {
     it(`withholds it once the trip is ${status}`, async () => {
-      h.prisma.ride.findUnique.mockResolvedValue(syncRow({ status }));
+      h.db.ride.findUnique.mockResolvedValue(syncRow({ status }));
       const v = await sync('rider');
       expect(v).toMatchObject({ lastLat: null, lastLng: null, locationUpdatedAt: null });
       // The rest of the vehicle still arrives.
@@ -148,18 +148,18 @@ describe("the sync snapshot and the driver's position", () => {
   }
 
   it('withholds it when either party has blocked the other', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue(syncRow());
+    h.db.ride.findUnique.mockResolvedValue(syncRow());
     h.blocked.mockResolvedValue(['driver']);
     expect(await sync('rider')).toMatchObject({ lastLat: null, lastLng: null, locationUpdatedAt: null });
   });
 
   it('never sends it to the driver', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue(syncRow());
+    h.db.ride.findUnique.mockResolvedValue(syncRow());
     expect(await sync('driver')).toMatchObject({ lastLat: null, lastLng: null, locationUpdatedAt: null });
   });
 
   it('withholds a point written before this trip was accepted', async () => {
-    h.prisma.ride.findUnique.mockResolvedValue(syncRow({}, new Date('2026-12-01T09:59:00Z')));
+    h.db.ride.findUnique.mockResolvedValue(syncRow({}, new Date('2026-12-01T09:59:00Z')));
     expect(await sync('rider')).toMatchObject({ lastLat: null, lastLng: null, locationUpdatedAt: null });
   });
 });
@@ -171,17 +171,17 @@ describe('the location heartbeat', () => {
     const res = await call(await handler(LOCATION, 'POST'), 'POST', { lat: 40, lng: -74 });
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ code: 'RIDE_NOT_READY' });
-    expect(h.prisma.rideshareDriver.updateMany).not.toHaveBeenCalled();
+    expect(h.db.rideshareDriver.updateMany).not.toHaveBeenCalled();
   });
 
   it('stores the point during a live trip', async () => {
-    h.prisma.ride.findFirst.mockResolvedValue({ id: 'r1' });
+    h.db.ride.findFirst.mockResolvedValue({ id: 'r1' });
     const res = await call(await handler(LOCATION, 'POST'), 'POST', { lat: 40, lng: -74 });
     expect(res.status).toBe(200);
-    expect(h.prisma.ride.findFirst.mock.calls[0]![0]).toMatchObject({
+    expect(h.db.ride.findFirst.mock.calls[0]![0]).toMatchObject({
       where: { driverId: 'driver', status: { in: ['ACCEPTED', 'IN_PROGRESS'] } },
     });
-    expect(h.prisma.rideshareDriver.updateMany).toHaveBeenCalledTimes(1);
+    expect(h.db.rideshareDriver.updateMany).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -198,26 +198,26 @@ describe('ending a trip forgets the position', () => {
 
   it('on complete', async () => {
     h.getSession.mockResolvedValue({ user: { id: 'driver', isAdmin: false } });
-    h.prisma.ride.findUnique.mockResolvedValueOnce(ride).mockResolvedValue({ id: 'r1', status: 'COMPLETED' });
+    h.db.ride.findUnique.mockResolvedValueOnce(ride).mockResolvedValue({ id: 'r1', status: 'COMPLETED' });
     const res = await call(await handler(ACTION, 'POST'), 'POST', { action: 'complete' });
     expect(res.status).toBe(200);
-    expect(h.prisma.rideshareDriver.updateMany).toHaveBeenCalledWith(cleared);
+    expect(h.db.rideshareDriver.updateMany).toHaveBeenCalledWith(cleared);
   });
 
   it("on the rider's cancel", async () => {
     h.getSession.mockResolvedValue({ user: { id: 'rider', isAdmin: false } });
-    h.prisma.ride.findUnique.mockResolvedValueOnce(ride).mockResolvedValue({ id: 'r1', status: 'CANCELLED' });
+    h.db.ride.findUnique.mockResolvedValueOnce(ride).mockResolvedValue({ id: 'r1', status: 'CANCELLED' });
     const res = await call(await handler(ACTION, 'POST'), 'POST', { action: 'cancel' });
     expect(res.status).toBe(200);
-    expect(h.prisma.rideshareDriver.updateMany).toHaveBeenCalledWith(cleared);
+    expect(h.db.rideshareDriver.updateMany).toHaveBeenCalledWith(cleared);
   });
 
   it('keeps it while the driver has another live trip', async () => {
     h.getSession.mockResolvedValue({ user: { id: 'driver', isAdmin: false } });
-    h.prisma.ride.findUnique.mockResolvedValueOnce(ride).mockResolvedValue({ id: 'r1', status: 'COMPLETED' });
-    h.prisma.ride.findFirst.mockResolvedValue({ id: 'r2' });
+    h.db.ride.findUnique.mockResolvedValueOnce(ride).mockResolvedValue({ id: 'r1', status: 'COMPLETED' });
+    h.db.ride.findFirst.mockResolvedValue({ id: 'r2' });
     await call(await handler(ACTION, 'POST'), 'POST', { action: 'complete' });
-    expect(h.prisma.rideshareDriver.updateMany).not.toHaveBeenCalled();
+    expect(h.db.rideshareDriver.updateMany).not.toHaveBeenCalled();
   });
 });
 
@@ -233,33 +233,33 @@ describe('rating a trip', () => {
 
   it("the rider's rating is a compare-and-set on the unrated ride", async () => {
     h.getSession.mockResolvedValue({ user: { id: 'rider', isAdmin: false } });
-    h.prisma.ride.findUnique.mockResolvedValue(ride);
+    h.db.ride.findUnique.mockResolvedValue(ride);
     const res = await call(await handler(RATE, 'POST'), 'POST', { rating: 5 });
     expect(res.status).toBe(200);
-    expect(h.prisma.ride.updateMany.mock.calls[0]![0]).toMatchObject({
+    expect(h.db.ride.updateMany.mock.calls[0]![0]).toMatchObject({
       where: { id: 'r1', riderId: 'rider', status: 'COMPLETED', ratingByRider: null },
       data: { ratingByRider: 5 },
     });
-    expect(h.prisma.rideshareDriver.update).toHaveBeenCalledTimes(1);
+    expect(h.db.rideshareDriver.update).toHaveBeenCalledTimes(1);
   });
 
   it('a request that lost the race adds nothing to the driver aggregate', async () => {
     h.getSession.mockResolvedValue({ user: { id: 'rider', isAdmin: false } });
-    h.prisma.ride.findUnique.mockResolvedValue(ride);
-    h.prisma.ride.updateMany.mockResolvedValue({ count: 0 });
+    h.db.ride.findUnique.mockResolvedValue(ride);
+    h.db.ride.updateMany.mockResolvedValue({ count: 0 });
     const res = await call(await handler(RATE, 'POST'), 'POST', { rating: 1 });
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ code: 'CONFLICT' });
-    expect(h.prisma.rideshareDriver.update).not.toHaveBeenCalled();
+    expect(h.db.rideshareDriver.update).not.toHaveBeenCalled();
   });
 
   it("the driver's rating is a compare-and-set too", async () => {
     h.getSession.mockResolvedValue({ user: { id: 'driver', isAdmin: false } });
-    h.prisma.ride.findUnique.mockResolvedValue(ride);
-    h.prisma.ride.updateMany.mockResolvedValue({ count: 0 });
+    h.db.ride.findUnique.mockResolvedValue(ride);
+    h.db.ride.updateMany.mockResolvedValue({ count: 0 });
     const res = await call(await handler(RATE, 'POST'), 'POST', { rating: 4 });
     expect(res.status).toBe(409);
-    expect(h.prisma.ride.updateMany.mock.calls[0]![0]).toMatchObject({
+    expect(h.db.ride.updateMany.mock.calls[0]![0]).toMatchObject({
       where: { id: 'r1', driverId: 'driver', status: 'COMPLETED', ratingByDriver: null },
     });
   });

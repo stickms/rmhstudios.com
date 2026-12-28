@@ -1,5 +1,5 @@
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { userChipSelect } from '@/lib/user-display';
 import { getObject, objectExists, putObject } from '@/lib/storage/s3.server';
@@ -71,13 +71,13 @@ function toView(c: Row, entryCount: number): ChallengeView {
  */
 async function finalizeIfDue(c: Row): Promise<Row> {
   if (c.finalizedAt || new Date() < c.votingEndsAt) return c;
-  const top = await prisma.studioChallengeEntry.findFirst({
+  const top = await db.studioChallengeEntry.findFirst({
     where: { challengeId: c.id },
     orderBy: [{ voteCount: 'desc' }, { createdAt: 'asc' }],
     select: { id: true, userId: true },
   });
   const now = new Date();
-  const claim = await prisma.studioChallenge.updateMany({
+  const claim = await db.studioChallenge.updateMany({
     where: { id: c.id, finalizedAt: null },
     data: { finalizedAt: now, winnerId: top?.id ?? null },
   });
@@ -95,7 +95,7 @@ async function finalizeIfDue(c: Row): Promise<Row> {
 }
 
 export async function listChallenges(): Promise<ChallengeView[]> {
-  const rows = await prisma.studioChallenge.findMany({
+  const rows = await db.studioChallenge.findMany({
     orderBy: { startsAt: 'desc' },
     take: 8,
     select: { ...challengeSelect, _count: { select: { entries: true } } },
@@ -106,13 +106,13 @@ export async function listChallenges(): Promise<ChallengeView[]> {
 }
 
 export async function getChallenge(id: string, viewerId: string): Promise<ChallengeDetail | null> {
-  const found = await prisma.studioChallenge.findUnique({ where: { id }, select: challengeSelect });
+  const found = await db.studioChallenge.findUnique({ where: { id }, select: challengeSelect });
   if (!found) return null;
   const c = await finalizeIfDue(found);
   const phase = phaseOf(c);
   const showCounts = phase === 'finished';
   const [entries, entryCount, myVote] = await Promise.all([
-    prisma.studioChallengeEntry.findMany({
+    db.studioChallengeEntry.findMany({
       where: { challengeId: id },
       // Votes order the list only once the result is in. Before that a vote-ordered list is the
       // live ranking the zeroed counts below hide, so it is in submission order instead.
@@ -129,8 +129,8 @@ export async function getChallenge(id: string, viewerId: string): Promise<Challe
       },
     }),
     // The real total: the list above stops at MAX_ENTRIES_SHOWN.
-    prisma.studioChallengeEntry.count({ where: { challengeId: id } }),
-    prisma.studioChallengeVote.findUnique({
+    db.studioChallengeEntry.count({ where: { challengeId: id } }),
+    db.studioChallengeVote.findUnique({
       where: { challengeId_voterId: { challengeId: id, voterId: viewerId } },
       select: { entryId: true },
     }),
@@ -163,7 +163,7 @@ export async function createChallenge(
   ) {
     return fail(400, 'Upload the sample first');
   }
-  const row = await prisma.studioChallenge.create({
+  const row = await db.studioChallenge.create({
     data: {
       title: input.title,
       brief: input.brief,
@@ -209,7 +209,7 @@ export async function submitEntry(
   challengeId: string,
   input: z.infer<typeof entrySchema>,
 ): Promise<{ ok: true; id: string } | Fail> {
-  const c = await prisma.studioChallenge.findUnique({
+  const c = await db.studioChallenge.findUnique({
     where: { id: challengeId },
     select: challengeSelect,
   });
@@ -226,7 +226,7 @@ export async function submitEntry(
     audioKey: input.audioKey ?? null,
   };
   // One entry per member; resubmitting replaces it (voting only opens after submissions close).
-  const entry = await prisma.studioChallengeEntry.upsert({
+  const entry = await db.studioChallengeEntry.upsert({
     where: { challengeId_userId: { challengeId, userId } },
     create: { challengeId, userId, ...data },
     update: data,
@@ -240,23 +240,23 @@ export async function castVote(
   challengeId: string,
   entryId: string,
 ): Promise<{ ok: true } | Fail> {
-  const c = await prisma.studioChallenge.findUnique({
+  const c = await db.studioChallenge.findUnique({
     where: { id: challengeId },
     select: challengeSelect,
   });
   if (!c) return fail(404, 'Challenge not found');
   if (phaseOf(c) !== 'voting') return fail(409, 'Voting is not open');
-  const entry = await prisma.studioChallengeEntry.findUnique({
+  const entry = await db.studioChallengeEntry.findUnique({
     where: { id: entryId },
     select: { challengeId: true, userId: true },
   });
   if (!entry || entry.challengeId !== challengeId) return fail(404, 'Entry not found');
   if (entry.userId === userId) return fail(403, 'You cannot vote for your own entry');
   try {
-    await prisma.$transaction([
+    await db.$transaction([
       // The composite primary key is the one-vote gate.
-      prisma.studioChallengeVote.create({ data: { challengeId, voterId: userId, entryId } }),
-      prisma.studioChallengeEntry.update({
+      db.studioChallengeVote.create({ data: { challengeId, voterId: userId, entryId } }),
+      db.studioChallengeEntry.update({
         where: { id: entryId },
         data: { voteCount: { increment: 1 } },
       }),

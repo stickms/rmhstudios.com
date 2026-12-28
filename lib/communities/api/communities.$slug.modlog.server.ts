@@ -4,7 +4,7 @@ import { requireMod, requireReadable } from '@/lib/communities/guard.server';
 import { getModLogApi } from '@/lib/communities/modlog.contract';
 import { modLogQuery } from '@/lib/communities/modlog-schema';
 import { listModLog, listPublicModLog } from '@/lib/communities/modlog.server';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * GET /api/communities/$slug/modlog?scope=full|public&group=&actor=&cursor= — the
@@ -26,7 +26,7 @@ export const route = apiRoute('/api/communities/$slug/modlog', {
       if (query.scope === 'public') {
         const guard = await requireReadable(params.slug, userId);
         if (!guard.ok) return guard.response;
-        const row = await prisma.community.findUnique({
+        const row = await db.community.findUnique({
           where: {
             id: guard.value.id,
           },

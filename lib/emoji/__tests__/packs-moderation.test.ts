@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- an in-memory stand-in for Prisma's loose where/data shapes */
+/* eslint-disable @typescript-eslint/no-explicit-any -- an in-memory stand-in for the query layer's loose where/data shapes */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 type Row = Record<string, any>;
-const db = vi.hoisted(() => ({
+const tx = vi.hoisted(() => ({
   packs: [] as Row[],
 }));
 const logAdminAction = vi.hoisted(() => vi.fn(async () => {}));
@@ -22,7 +22,7 @@ vi.mock('@/lib/admin-audit.server', () => ({
 vi.mock('@/lib/notifications.server', () => ({
   createNotification,
 }));
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const eq = (a: unknown, b: unknown) =>
     a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
   const match = (row: Row, where: Row = {}): boolean =>
@@ -41,12 +41,12 @@ vi.mock('@/lib/prisma.server', () => {
           ...row,
         }
       : null;
-  const prisma: any = {
+  const db: any = {
     emojiPack: {
-      findFirst: async ({ where }: Row) => pick(db.packs.find((r) => match(r, where))),
-      findUnique: async ({ where }: Row) => pick(db.packs.find((r) => match(r, where))),
+      findFirst: async ({ where }: Row) => pick(tx.packs.find((r) => match(r, where))),
+      findUnique: async ({ where }: Row) => pick(tx.packs.find((r) => match(r, where))),
       updateMany: async ({ where, data }: Row) => {
-        const hits = db.packs.filter((r) => match(r, where));
+        const hits = tx.packs.filter((r) => match(r, where));
         for (const r of hits)
           Object.assign(r, data, {
             updatedAt: new Date(r.updatedAt.getTime() + 1),
@@ -58,7 +58,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   };
   return {
-    prisma,
+    db,
   };
 });
 
@@ -78,12 +78,12 @@ function seed(overrides: Row = {}) {
     updatedAt: EDITED,
     ...overrides,
   };
-  db.packs.push(row);
+  tx.packs.push(row);
   return row;
 }
 
 beforeEach(() => {
-  db.packs = [];
+  tx.packs = [];
   logAdminAction.mockClear();
   createNotification.mockClear();
 });
@@ -96,7 +96,7 @@ describe('moderatePack', () => {
       applied: true,
       status: 'APPROVED',
     });
-    expect(db.packs[0].status).toBe('APPROVED');
+    expect(tx.packs[0].status).toBe('APPROVED');
 
     const second = await moderatePack('p1', 'approve', 'admin');
     expect(second).toEqual({
@@ -132,7 +132,7 @@ describe('moderatePack', () => {
       applied: false,
       status: 'REMOVED',
     });
-    expect(db.packs[0].status).toBe('REMOVED');
+    expect(tx.packs[0].status).toBe('REMOVED');
     expect(logAdminAction).not.toHaveBeenCalled();
     expect(createNotification).not.toHaveBeenCalled();
   });
@@ -142,7 +142,7 @@ describe('moderatePack', () => {
       itemCount: 0,
     });
     expect((await moderatePack('p1', 'approve', 'admin')).applied).toBe(false);
-    expect(db.packs[0].status).toBe('PENDING');
+    expect(tx.packs[0].status).toBe('PENDING');
   });
 
   it('removes an approved pack, and tells the owner why', async () => {
@@ -153,7 +153,7 @@ describe('moderatePack', () => {
       applied: true,
       status: 'REMOVED',
     });
-    expect(db.packs[0].status).toBe('REMOVED');
+    expect(tx.packs[0].status).toBe('REMOVED');
     expect(logAdminAction).toHaveBeenCalledWith(
       'admin',
       'emoji-pack.remove',
@@ -175,20 +175,20 @@ describe('moderatePack', () => {
   it('removes a pending pack', async () => {
     seed();
     expect((await moderatePack('p1', 'remove', 'admin')).applied).toBe(true);
-    expect(db.packs[0].status).toBe('REMOVED');
+    expect(tx.packs[0].status).toBe('REMOVED');
   });
 
   it('refuses a decision made on a stale version of the pack', async () => {
     seed();
     // The owner added an item after the reviewer loaded the queue.
-    db.packs[0].updatedAt = new Date(EDITED.getTime() + 60_000);
+    tx.packs[0].updatedAt = new Date(EDITED.getTime() + 60_000);
     expect(await moderatePack('p1', 'approve', 'admin', undefined, EDITED)).toEqual({
       applied: false,
       status: 'PENDING',
     });
-    expect(db.packs[0].status).toBe('PENDING');
+    expect(tx.packs[0].status).toBe('PENDING');
     // With the version it now has, the same decision applies.
-    expect((await moderatePack('p1', 'approve', 'admin', undefined, db.packs[0].updatedAt)).applied).toBe(true);
+    expect((await moderatePack('p1', 'approve', 'admin', undefined, tx.packs[0].updatedAt)).applied).toBe(true);
   });
 
   it('404s an unknown pack', async () => {

@@ -27,7 +27,7 @@ async function main() {
   });
 
   // Several paths share one card (every legal page, for instance), so render by
-  // FILE rather than by entry. Serially, not in parallel: satori + resvg are
+  // FILE rather than by entry. Serially, not in parallel: a render is
   // CPU-bound and there are only a couple of dozen of these, so concurrency
   // buys nothing and makes a failure harder to attribute to a card.
   const seen = new Set<string>();

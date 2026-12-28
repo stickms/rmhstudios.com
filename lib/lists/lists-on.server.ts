@@ -4,8 +4,8 @@
  * membership and records a `ListLeave`, which `addMember` and `replaceListMembers` (`lists.server.ts`) honour under the
  * list's membership lock, so the owner can never add the member back. The owner is not told.
  */
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -15,7 +15,7 @@ import { LISTS_ON_PAGE, type ListOnRow, type ListsOnPage } from '@/lib/lists/lis
 /** What anyone but the owner may see of a list: public by either flag, or unlisted. */
 const SEEN_BY_OTHERS = {
   OR: [{ isPublic: true }, { visibility: { in: ['PUBLIC', 'UNLISTED'] } }],
-} satisfies Prisma.CustomFeedWhereInput;
+} satisfies Db.Where<'customFeed'>;
 
 type OwnerRow = Parameters<typeof resolveUser>[0];
 
@@ -44,7 +44,7 @@ function parseCursor(cursor: string | undefined): { at: Date; feedId: string } |
 export async function listsIAmOn(userId: string, cursor?: string): Promise<ListsOnPage> {
   const cur = parseCursor(cursor);
   const blocked = await getBlockedAuthorIds(userId);
-  const rows = await prisma.customFeedMember.findMany({
+  const rows = await db.customFeedMember.findMany({
     where: {
       userId,
       feed: { kind: 'list', ...SEEN_BY_OTHERS, ...(blocked.length ? { ownerId: { notIn: blocked } } : {}) },
@@ -77,12 +77,12 @@ export async function listsIAmOn(userId: string, cursor?: string): Promise<Lists
  * be left; anything else is `NOT_FOUND`, so a private list's existence is not revealed. Leaving twice is fine.
  */
 export async function leaveList(userId: string, listId: string): Promise<void> {
-  const list = await prisma.customFeed.findFirst({
+  const list = await db.customFeed.findFirst({
     where: { id: listId, kind: 'list', ...SEEN_BY_OTHERS },
     select: { id: true },
   });
   if (!list) throw new ListError('NOT_FOUND');
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await lockKey(tx, listMembersLockKey(listId));
     const removed = await tx.customFeedMember.deleteMany({ where: { feedId: listId, userId } });
     if (removed.count === 0) {
@@ -101,7 +101,7 @@ export async function leaveList(userId: string, listId: string): Promise<void> {
 
 /** The data export: the lists the member left, with the list's name, its owner and when. */
 export async function exportListsLeft(userId: string): Promise<{ list: string; owner: string | null; at: string }[]> {
-  const rows = await prisma.listLeave.findMany({
+  const rows = await db.listLeave.findMany({
     where: { userId },
     orderBy: { at: 'desc' },
     take: 1000,
@@ -116,5 +116,5 @@ export async function exportListsLeft(userId: string): Promise<{ list: string; o
 
 /** Account erasure: the member's leave rows. The rows on a list the member owns go with the list. */
 export function listLeaveErasureOps(userId: string) {
-  return [prisma.listLeave.deleteMany({ where: { userId } })];
+  return [db.listLeave.deleteMany({ where: { userId } })];
 }

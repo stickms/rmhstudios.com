@@ -1,6 +1,6 @@
 /**
  * The v1 games endpoints, driven through the real developer-API wrapper with
- * Prisma mocked: scope enforcement, the playtime privacy rule (hidden is a
+ * the database mocked: scope enforcement, the playtime privacy rule (hidden is a
  * 404), the key owner being the only member whose achievements are read, secret
  * achievements staying out, and the catalogue listing only public titles.
  */
@@ -20,8 +20,8 @@ const db = vi.hoisted(() => ({
   rarity: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     developerApiKey: {
       findUnique: vi.fn(async () => db.keyRow.current),
       update: vi.fn(async () => ({})),

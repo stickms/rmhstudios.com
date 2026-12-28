@@ -46,8 +46,8 @@
 import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
 
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import type { Db } from '@/lib/db';
+import { openDatabase } from '@/lib/db/open.server';
 import {
   startScheduledConsumer,
   type ScheduledConsumer,
@@ -136,7 +136,7 @@ import {
 } from '../../features/medschools/scrape/registry';
 import type {
   Logger,
-  MedPrisma,
+  MedDb,
 } from '../../features/medschools/scrape/types';
 
 const TAG =
@@ -150,12 +150,9 @@ installProcessGuards(
   },
 );
 
-// ─── Prisma Client (standalone for worker process) ──────────────
+// ─── database client (standalone for worker process) ──────────────
 
-// Typecheck cost: the annotation plus the cast stop the checker comparing `PrismaClient<{ adapter }>` with the
-// `PrismaClient` that `ForecastDeps.db` asks for, member by member over every model (14.7 s and ~3 GB for this one
-// file, most of the site project's checking time). Same reason as lib/prisma.server.ts's `Extendable`.
-function createPrisma(): PrismaClient {
+function createDb(): Db.Database {
   const connectionString =
     process
       .env
@@ -166,32 +163,21 @@ function createPrisma(): PrismaClient {
     throw new Error(
       'DATABASE_URL required',
     );
-  const adapter =
-    new PrismaPg(
-      {
-        connectionString,
-        max: 3,
-      },
-    );
-  return new PrismaClient(
-    {
-      adapter,
-    },
-  ) as unknown as PrismaClient;
+  return openDatabase(connectionString, { max: 3 });
 }
 
-const prisma =
-  createPrisma();
-// Structural cast, same idiom as the ladder-worker: MedPrisma narrows the generated
-// Prisma signatures to the shapes the pipeline actually uses.
-const medPrisma =
-  prisma as unknown as MedPrisma;
+const db =
+  createDb();
+// Structural cast, same idiom as the ladder-worker: MedDb narrows the generated
+// the database signatures to the shapes the pipeline actually uses.
+const medDb =
+  db as unknown as MedDb;
 type SeedClient =
   Parameters<
     typeof seedRegistryIfEmpty
   >[0];
-const seedPrisma =
-  prisma as unknown as SeedClient;
+const seedDb =
+  db as unknown as SeedClient;
 
 // Operators can turn the hourly queue and the bootstrap backfill off with env.
 const CYCLETRACK_ENABLED =
@@ -319,7 +305,7 @@ const inFlight =
 // Every host has a persisted DAILY request budget shared by all the jobs on it (request-budget.ts, MedRequestBudget):
 // when it is spent the jobs stop and the next UTC day starts afresh. Env overrides: MEDSCHOOLS_<HOST>_DAILY_REQUESTS.
 const hostBudget = (host: keyof typeof DAILY_REQUEST_BUDGETS) =>
-  createDailyBudget(medPrisma, host, () => intEnv(`MEDSCHOOLS_${host}_DAILY_REQUESTS`, DAILY_REQUEST_BUDGETS[host]));
+  createDailyBudget(medDb, host, () => intEnv(`MEDSCHOOLS_${host}_DAILY_REQUESTS`, DAILY_REQUEST_BUDGETS[host]));
 
 const cycletrackHost =
   createPoliteHost(
@@ -336,12 +322,12 @@ const admitHost =
     { budget: hostBudget('ADMIT') },
   );
 // The history job's own daily quota of profile lookups, a share of the ADMIT budget above.
-const admitHistoryQuota = createDailyBudget(medPrisma, 'ADMIT:history', () =>
+const admitHistoryQuota = createDailyBudget(medDb, 'ADMIT:history', () =>
   intEnv('MEDSCHOOLS_ADMIT_HISTORY_DAILY_PROFILES', ADMIT_HISTORY_DAILY_PROFILES),
 );
 
 // The forums job's own daily quota of requests, a share of the ADMIT budget above.
-const admitForumsQuota = createDailyBudget(medPrisma, 'ADMIT:forums', () =>
+const admitForumsQuota = createDailyBudget(medDb, 'ADMIT:forums', () =>
   intEnv('MEDSCHOOLS_ADMIT_FORUMS_DAILY_REQUESTS', ADMIT_FORUMS_DAILY_REQUESTS),
 );
 
@@ -362,13 +348,13 @@ const sdnAi = createSdnAi();
 // backfill rule and the forums' 40% share apply inside that smaller cap and the two sides never pass the total.
 const totalAiCap = monthlyCapUsd(process.env.MEDSCHOOLS_AI_MONTHLY_USD, (line) => log.warn(line));
 const scrapeCap = scrapeCapUsd(totalAiCap, qaShare(process.env.MEDSCHOOLS_QA_AI_SHARE, (line) => log.warn(line)));
-const sdnBudget = createBudgetGate(medPrisma, () => new Date(), scrapeCap);
+const sdnBudget = createBudgetGate(medDb, () => new Date(), scrapeCap);
 const sdnForums = sdnForumsJson as SdnForumsFile;
 // The Admit forums job reads with the same static prompt but labels its calls, and spends only its own share of the same
 // monthly cap (default 40%, MEDSCHOOLS_ADMIT_FORUMS_AI_SHARE) so SDN is never starved; the total stays under the cap.
 const admitForumsAi = createSdnAi(ADMIT_FORUMS_PROMPT_ID);
 const admitForumsBudget = createForumsBudgetGate(
-  medPrisma,
+  medDb,
   () => new Date(),
   scrapeCap,
   forumsAiShare(process.env.MEDSCHOOLS_ADMIT_FORUMS_AI_SHARE, (line) => log.warn(line)),
@@ -380,13 +366,13 @@ const admitForumsBudget = createForumsBudgetGate(
 // makes no call at DeepSeek peak or when its gate cannot read the ledger.
 const secondariesAi = createSdnAi(SECONDARIES_PROMPT_ID);
 const secondariesBudget = createSecondariesBudgetGate(
-  medPrisma,
+  medDb,
   () => new Date(),
   scrapeCap,
   secondariesAiShare(process.env.MEDSCHOOLS_SECONDARIES_AI_SHARE, (line) => log.warn(line)),
 );
 const promptSink = SECONDARIES_FORUM_ENABLED
-  ? createPromptSink({ ai: secondariesAi, budget: secondariesBudget, prisma: medPrisma, now: () => new Date() })
+  ? createPromptSink({ ai: secondariesAi, budget: secondariesBudget, db: medDb, now: () => new Date() })
   : undefined;
 
 /**
@@ -401,7 +387,7 @@ const promptSink = SECONDARIES_FORUM_ENABLED
 async function profileFieldsNow(): Promise<readonly string[]> {
   if (EXPLICIT_PROFILE_FIELDS.length > 0) return EXPLICIT_PROFILE_FIELDS;
   try {
-    return await loadAutoProfileFields(medPrisma);
+    return await loadAutoProfileFields(medDb);
   } catch (e) {
     log.warn(`profile fields: could not read the discovered list: ${e instanceof Error ? e.message : String(e)}`);
     return [];
@@ -430,8 +416,8 @@ const cycletrackTick =
       const r =
         await runCycletrack(
           {
-            prisma:
-              medPrisma,
+            db:
+              medDb,
             host: cycletrackHost,
             shouldStop:
               () =>
@@ -455,7 +441,7 @@ const cycletrackTick =
         try {
           if (
             await needsBackfill(
-              medPrisma,
+              medDb,
             )
           ) {
             log.info(
@@ -491,8 +477,8 @@ const backfillTick =
         const r =
           await runBackfill(
             {
-              prisma:
-                medPrisma,
+              db:
+                medDb,
               cycletrack:
                 cycletrackHost,
               shouldStop:
@@ -553,14 +539,14 @@ const secondariesTick = guarded('secondaries', async (data) => {
   const passes = { admit: ADMIT_ENABLED || manual, sdn: SDN_ENABLED || manual };
   if (!passes.admit && !passes.sdn) return;
   try {
-    const retagged = await retagThemes(medPrisma);
+    const retagged = await retagThemes(medDb);
     if (retagged > 0) log.info(`secondaries: re-tagged ${retagged} prompts`);
   } catch (e) {
     log.warn(`secondaries: re-tag failed: ${e instanceof Error ? e.message : String(e)}`);
   }
   const r = await runSecondaries(
     {
-      prisma: medPrisma,
+      db: medDb,
       admitHost: admitWebHost,
       sdnHost: sdnWwwHost,
       shouldStop: stopAfter(SECONDARIES_EXPIRY_S * 1000 - 60_000),
@@ -581,7 +567,7 @@ const admitLiveTick =
       if (!admitGate('admit-live', data)) return;
       const r = await runAdmitLive(
         {
-          prisma: medPrisma,
+          db: medDb,
           host: admitHost,
           secret: process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '',
           personSecret: PERSON_SECRET,
@@ -607,7 +593,7 @@ const interviewsTick =
       if (!admitGate('interviews', data)) return;
       const r = await runAdmitInterviews(
         {
-          prisma: medPrisma,
+          db: medDb,
           host: admitHost,
           secret: process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '',
           shouldStop: stopAfter(INTERVIEWS_RUN_DEADLINE_MS),
@@ -630,7 +616,7 @@ const admitHistoryTick = guarded(
     if (!admitGate('admit-history', data)) return;
     const r = await runAdmitHistory(
       {
-        prisma: medPrisma,
+        db: medDb,
         host: admitHost,
         secret: process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '',
         personSecret: PERSON_SECRET,
@@ -660,7 +646,7 @@ const admitSchoolResultsTick = guarded(
     if (!admitGate('admit-school-results', data)) return;
     const trigger = data.manual === true ? 'MANUAL' : data.bootstrap === true ? 'BOOTSTRAP' : 'CRON';
     const deps = () => ({
-      prisma: medPrisma,
+      db: medDb,
       host: admitHost,
       secret: process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '',
       personSecret: PERSON_SECRET,
@@ -675,7 +661,7 @@ const admitSchoolResultsTick = guarded(
     );
     if (stopping || r.status === 'FAILED' || r.budgetSpent) return;
     try {
-      if (!(await schoolResultsPastOwed(medPrisma))) return;
+      if (!(await schoolResultsPastOwed(medDb))) return;
     } catch (e) {
       log.warn(`admit-school-results: past check failed: ${e instanceof Error ? e.message : String(e)}`);
       return;
@@ -695,7 +681,7 @@ const admitForumsTick = guarded(
     if (!admitGate('admit-forums', data)) return;
     const r = await runAdmitForums(
       {
-        prisma: medPrisma,
+        db: medDb,
         host: admitHost,
         ai: admitForumsAi,
         budget: admitForumsBudget,
@@ -724,7 +710,7 @@ const admitCurriculumTick = guarded(
     if (!manual && (!ADMIT_ENABLED || !ADMIT_CURRICULUM_ENABLED)) return;
     const r = await runAdmitCurriculum(
       {
-        prisma: medPrisma,
+        db: medDb,
         host: admitHost,
         shouldStop: () => stopping,
         log,
@@ -743,7 +729,7 @@ const sdnLiveTick = guarded('sdn-live', async (data) => {
   if (!sdnGate('sdn-live', data)) return;
   const r = await runSdnLive(
     {
-      prisma: medPrisma,
+      db: medDb,
       host: sdnForumsHost,
       ai: sdnAi,
       budget: sdnBudget,
@@ -764,7 +750,7 @@ const sdnLiveTick = guarded('sdn-live', async (data) => {
   // pauses and an AI-less worker. The queued run carries no manual marker, so the flag still governs it.
   if (!stopping && !sdnBackfillInFlight && SDN_ENABLED && r.outcome === 'ran') {
     try {
-      if (await sdnBackfillOwed(medPrisma, new Date(), sdnAi.configured())) {
+      if (await sdnBackfillOwed(medDb, new Date(), sdnAi.configured())) {
         log.info('sdn-live: backfill owed — queueing it');
         await sdnBackfillConsumer?.runNow();
       }
@@ -780,7 +766,7 @@ const sdnBackfillTick = guarded('sdn-backfill', async (data) => {
   try {
     const r = await runSdnBackfill(
       {
-        prisma: medPrisma,
+        db: medDb,
         host: sdnForumsHost,
         ai: sdnAi,
         budget: sdnBudget,
@@ -805,7 +791,7 @@ const sdnBackfillTick = guarded('sdn-backfill', async (data) => {
 // copies figures already in the database, and without it a tracker count never becomes public.
 const rmhPublishTick = guarded('rmh-publish', async (data) => {
   await runRmhPublish(
-    { prisma: medPrisma, db: prisma, log },
+    { db: medDb, sqlDb: db, log },
     { trigger: data.manual === true ? 'MANUAL' : 'CRON' },
   );
 }, RMH_PUBLISH_EXPIRY_S * 1000);
@@ -815,7 +801,7 @@ const rmhPublishTick = guarded('rmh-publish', async (data) => {
 // before its queue expires.
 const forecastTick = guarded('forecast', async (data) => {
   await runForecast(
-    { prisma: medPrisma, db: prisma, log, shouldStop: stopAfter(FORECAST_EXPIRY_S * 1000 - 60_000) },
+    { db: medDb, sqlDb: db, log, shouldStop: stopAfter(FORECAST_EXPIRY_S * 1000 - 60_000) },
     { trigger: data.manual === true ? 'MANUAL' : 'CRON' },
   );
 }, FORECAST_EXPIRY_S * 1000);
@@ -824,7 +810,7 @@ const sdnInterviewsTick = guarded('sdn-interviews', async (data) => {
   if (!sdnGate('sdn-interviews', data)) return;
   const r = await runSdnInterviews(
     {
-      prisma: medPrisma,
+      db: medDb,
       host: sdnWwwHost,
       secret: process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '',
       shouldStop: () => stopping,
@@ -847,12 +833,12 @@ async function bootstrap(): Promise<boolean> {
   try {
     const cycles =
       await seedCycles(
-        seedPrisma,
+        seedDb,
         cyclesJson as CycleSeed[],
       );
     const seeded =
       await seedRegistryIfEmpty(
-        seedPrisma,
+        seedDb,
         schoolsJson as RegistryFile,
       );
     log.info(
@@ -862,11 +848,11 @@ async function bootstrap(): Promise<boolean> {
     // Alias seeding is deliberately not gated by ADMIT_ENABLED: it is idempotent, queues no request,
     // and the admin page needs the aliases. A conflicting pair is skipped, never moved, and named here.
     try {
-      const admit = await seedAdmitAliases(seedPrisma, admitAliasesJson as AdmitAliasFile);
+      const admit = await seedAdmitAliases(seedDb, admitAliasesJson as AdmitAliasFile);
       log.info(
         `Bootstrap: seeded ${admit.created} Admit aliases (${admit.unmatched.length} unmatched)`,
       );
-      const ignoredMisses = await seedAdmitIgnoredMisses(seedPrisma, admitAliasesJson as AdmitAliasFile);
+      const ignoredMisses = await seedAdmitIgnoredMisses(seedDb, admitAliasesJson as AdmitAliasFile);
       if (ignoredMisses > 0) log.info(`Bootstrap: pre-ignored ${ignoredMisses} unmapped Admit slugs`);
       if (admit.skipped.length > 0) {
         log.warn(
@@ -882,7 +868,7 @@ async function bootstrap(): Promise<boolean> {
     // the SDN flag either (idempotent, queues no request, and the admin page needs the keys). A key owned by
     // another school is skipped, never moved; both lists are named so the next alias review can act on them.
     try {
-      const sdn = await seedSdnAliases(seedPrisma, sdnAliasesJson as SdnAliasFile);
+      const sdn = await seedSdnAliases(seedDb, sdnAliasesJson as SdnAliasFile);
       log.info(`Bootstrap: seeded ${sdn.created} SDN alias keys (${sdn.unmatched.length} unmatched)`);
       if (sdn.unmatched.length > 0) {
         log.warn(`Bootstrap: ${sdn.unmatched.length} SDN keys have no school here: ${sdn.unmatched.join('; ')}`);
@@ -892,7 +878,7 @@ async function bootstrap(): Promise<boolean> {
           `Bootstrap: ${sdn.skipped.length} SDN alias keys skipped (conflict): ${sdn.skipped.map((p) => `${p.cycletrackKey} -> ${p.key}`).join('; ')}`,
         );
       }
-      const sdnIgnored = await seedSdnIgnoredMisses(seedPrisma, sdnAliasesJson as SdnAliasFile);
+      const sdnIgnored = await seedSdnIgnoredMisses(seedDb, sdnAliasesJson as SdnAliasFile);
       if (sdnIgnored > 0) log.info(`Bootstrap: pre-ignored ${sdnIgnored} unmapped SDN stems`);
     } catch (e) {
       log.error(`Bootstrap: SDN alias seed failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -900,25 +886,25 @@ async function bootstrap(): Promise<boolean> {
     // The curated school pages (secondary prompts and admissions facts, read by hand from each school's own site):
     // imported once per version of the file, so a deploy needs no operator step. Own try/catch, like the seeds above.
     try {
-      await ensureSchoolPagesImported(medPrisma, schoolPagesJson, log);
+      await ensureSchoolPagesImported(medDb, schoolPagesJson, log);
     } catch (e) {
       log.error(`Bootstrap: school pages import failed: ${e instanceof Error ? e.message : String(e)}`);
     }
     // The AAMC MSAR report facts (owner-stated permission, 2026-11-24): the same once-per-file-version bootstrap.
     try {
-      await ensureMsarReportsImported(medPrisma, msarReportsJson, log);
+      await ensureMsarReportsImported(medDb, msarReportsJson, log);
     } catch (e) {
       log.error(`Bootstrap: MSAR reports import failed: ${e instanceof Error ? e.message : String(e)}`);
     }
     // MD-PhD programs (school pages, read by hand) and NIH MSTP grants (RePORTER): the same once-per-version bootstrap.
     try {
-      await ensureMdPhdImported(medPrisma, mdphdProgramsJson, mstpT32Json, log);
+      await ensureMdPhdImported(medDb, mdphdProgramsJson, mstpT32Json, log);
     } catch (e) {
       log.error(`Bootstrap: MD-PhD import failed: ${e instanceof Error ? e.message : String(e)}`);
     }
     // Entering-class statistics from each school's own class-profile page: the same once-per-version bootstrap.
     try {
-      await ensureClassProfilesImported(medPrisma, classProfilesJson, log);
+      await ensureClassProfilesImported(medDb, classProfilesJson, log);
     } catch (e) {
       log.error(`Bootstrap: class profiles import failed: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -926,7 +912,7 @@ async function bootstrap(): Promise<boolean> {
       CYCLETRACK_ENABLED &&
       !stopping &&
       (await needsBackfill(
-        medPrisma,
+        medDb,
       ))
     );
   } catch (e) {
@@ -1288,7 +1274,7 @@ async function main() {
   // an interrupted first run) rather than wait for the 03:10 cron. Its first step is the one-time ADMIT re-key.
   if (ADMIT_ENABLED && secretOk()) {
     try {
-      if (await admitHistoryOwed(medPrisma)) {
+      if (await admitHistoryOwed(medDb)) {
         log.info('Bootstrap: Admit history backfill not yet completed — queueing it');
         await admitHistoryConsumer.runNow({ bootstrap: true });
       }
@@ -1300,7 +1286,7 @@ async function main() {
   // the daily pass, then the past one) rather than wait for 05:50.
   if (ADMIT_ENABLED && secretOk()) {
     try {
-      if (await schoolResultsPastOwed(medPrisma)) {
+      if (await schoolResultsPastOwed(medDb)) {
         log.info('Bootstrap: Admit past-cycle school results not yet fetched — queueing them');
         await admitSchoolResultsConsumer.runNow({ bootstrap: true });
       }
@@ -1311,7 +1297,7 @@ async function main() {
   // The curriculum table is owed until one run has finished: queue the first one at start rather than wait for Saturday.
   if (ADMIT_ENABLED && ADMIT_CURRICULUM_ENABLED) {
     try {
-      if (await admitCurriculumOwed(medPrisma)) {
+      if (await admitCurriculumOwed(medDb)) {
         log.info('Bootstrap: Admit curriculum not yet fetched — queueing it');
         await admitCurriculumConsumer.runNow({ bootstrap: true });
       }
@@ -1329,11 +1315,11 @@ async function main() {
         PERSON_PROFILE_ENABLED &&
         Boolean(PERSON_SECRET) &&
         EXPLICIT_PROFILE_FIELDS.length === 0 &&
-        (await admitProfileSchemaOwed(medPrisma));
+        (await admitProfileSchemaOwed(medDb));
       if (forced || wanted) {
         log.info(`Bootstrap: running the Admit profile schema job (${forced ? 'forced' : 'discovery owed'})`);
         void runAdmitProfileSchema(
-          { prisma: medPrisma, host: admitHost, shouldStop: () => stopping, log },
+          { db: medDb, host: admitHost, shouldStop: () => stopping, log },
           { trigger: forced ? 'MANUAL' : 'BOOTSTRAP' },
         ).catch((e) => log.error(`admit-profile-schema failed: ${e instanceof Error ? e.message : String(e)}`));
       }
@@ -1454,7 +1440,7 @@ async function shutdown(
     cycletrackConsumer ??
     backfillConsumer
   )?.stop();
-  await prisma
+  await db
     .$disconnect()
     .catch(
       () =>

@@ -1,6 +1,6 @@
 /**
  * Lights Out daily-recap embed (D3: ported from the Go worker `internal/recap`).
- * Pure: no Prisma, no network. The job that posts it is `recap.server.ts`.
+ * Pure: no database, no network. The job that posts it is `recap.server.ts`.
  */
 import { createSeededRng, getDateSeed } from './seed';
 import { getDailyShape, getShapeLabel } from './shapes';

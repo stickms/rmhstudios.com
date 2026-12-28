@@ -11,7 +11,7 @@
  * The notice carries the jam's `title` and the two deadlines and nothing else: never the `theme` (a jam reveals it at
  * its start) and never a theme-vote result. Written after the save committed; a failure is logged and never fails it.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import type { JamEditField } from '@/lib/competitive/jam-edit';
@@ -43,14 +43,14 @@ export function movesDeadlineAfterStart(move: Pick<JamDeadlineMove, 'started' | 
  */
 export async function jamDeadlineRecipients(jamId: string, adminId: string): Promise<string[]> {
   const [entrants, teammates] = await Promise.all([
-    prisma.gameJamEntry.findMany({
+    db.gameJamEntry.findMany({
       where: { jamId },
       distinct: ['userId'],
       orderBy: { userId: 'asc' },
       take: MAX_JAM_RECIPIENTS + 1,
       select: { userId: true },
     }),
-    prisma.gameJamTeamMember.findMany({
+    db.gameJamTeamMember.findMany({
       where: { jamId, status: 'accepted' },
       distinct: ['userId'],
       orderBy: { userId: 'asc' },
@@ -64,7 +64,7 @@ export async function jamDeadlineRecipients(jamId: string, adminId: string): Pro
   all.delete(adminId);
   if (all.size === 0) return [];
   const now = new Date();
-  const unavailable = await prisma.user.findMany({
+  const unavailable = await db.user.findMany({
     where: { id: { in: [...all] }, OR: [{ bannedUntil: { gt: now } }, { deletionScheduledAt: { not: null } }] },
     select: { id: true },
   });

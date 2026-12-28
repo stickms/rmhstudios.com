@@ -1,5 +1,5 @@
 /**
- * A small in-memory stand-in for the tables the bulk runner touches, with just enough of Prisma's `where` language
+ * A small in-memory stand-in for the tables the bulk runner touches, with just enough of the query layer's `where` language
  * (equality, `lt/lte/gt/gte/in/not`, `OR`) and of `$transaction` (an interactive callback that rolls back when it
  * throws) to run `runBulkOperation` end to end without a database.
  */

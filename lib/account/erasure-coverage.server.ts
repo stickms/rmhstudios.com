@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 
 /**
  * Sprint 07 erasure coverage: the clearly private leaf tables that only the member ever reads, none of which
@@ -9,124 +9,124 @@ import { prisma } from '@/lib/prisma.server';
  * one of which leads an index (`@id`, `@@unique` or `@@index` starting with `userId`). `SavedItem` goes before
  * `SaveFolder`, which its rows refer to. Public reading highlights are published content and stay.
  *
- * Prisma operations only: no pre-step reads and no raw SQL, so the transaction array stays simple.
+ * Database operations only: no pre-step reads and no raw SQL, so the transaction array stays simple.
  * The registry (`erasure-registry.ts`) classifies every other model.
  */
 export function coverageErasureOps(userId: string) {
   return [
-    prisma.userBirthday.deleteMany({
+    db.userBirthday.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.reminder.deleteMany({
+    db.reminder.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.scheduledPost.deleteMany({
+    db.scheduledPost.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.readingGoal.deleteMany({
+    db.readingGoal.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.readingPrefs.deleteMany({
+    db.readingPrefs.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.historyEntry.deleteMany({
+    db.historyEntry.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.savedItem.deleteMany({
+    db.savedItem.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.saveFolder.deleteMany({
+    db.saveFolder.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.calcNotebook.deleteMany({
+    db.calcNotebook.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.studyPlan.deleteMany({
+    db.studyPlan.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.appearancePreference.deleteMany({
+    db.appearancePreference.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.keyboardPreference.deleteMany({
+    db.keyboardPreference.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.layoutPreference.deleteMany({
+    db.layoutPreference.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.bingoSet.deleteMany({
+    db.bingoSet.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.bingoSetMember.deleteMany({
+    db.bingoSetMember.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.notificationPreference.deleteMany({
+    db.notificationPreference.deleteMany({
       where: {
         userId,
       },
     }),
     // Addressed to the member; notifications about them sent to others (`actorId`) stay and render "Deleted user".
-    prisma.notification.deleteMany({
+    db.notification.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.heldNotification.deleteMany({
+    db.heldNotification.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.keywordAlertHit.deleteMany({
+    db.keywordAlertHit.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.targetedNoticeDismissal.deleteMany({
+    db.targetedNoticeDismissal.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.rmhTubeWatchLater.deleteMany({
+    db.rmhTubeWatchLater.deleteMany({
       where: {
         userId,
       },
     }),
-    prisma.memoriesOptIn.deleteMany({
+    db.memoriesOptIn.deleteMany({
       where: {
         userId,
       },
     }),
     // Private highlights (with their notes) only: a public highlight is published content.
-    prisma.readingHighlight.deleteMany({
+    db.readingHighlight.deleteMany({
       where: {
         userId,
         isPublic: false,

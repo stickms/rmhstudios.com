@@ -17,10 +17,10 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-// The provider pulls in the Prisma singleton for usage metering, and that
+// The provider pulls in the database singleton for usage metering, and that
 // module throws at import time without a DATABASE_URL. Stubbed so this suite
 // runs anywhere — nothing under test touches the database.
-vi.mock('@/lib/prisma.server', () => ({ prisma: { aiUsage: { create: vi.fn().mockResolvedValue({}) } } }));
+vi.mock('@/lib/db.server', () => ({ db: { aiUsage: { create: vi.fn().mockResolvedValue({}) } } }));
 
 // The OpenAI client, stubbed so a call's request body can be read without the network.
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));

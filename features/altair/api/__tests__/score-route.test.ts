@@ -21,8 +21,8 @@ vi.mock('@/lib/auth', () => ({
     },
   },
 }));
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: { altairPlayer: { findUnique: h.findUnique, update: h.update, create: h.create } },
+vi.mock('@/lib/db.server', () => ({
+  db: { altairPlayer: { findUnique: h.findUnique, update: h.update, create: h.create } },
 }));
 vi.mock('@/lib/quests/engine.server', () => ({ recordGamePlay: vi.fn() }));
 

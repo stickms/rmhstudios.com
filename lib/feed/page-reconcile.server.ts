@@ -30,7 +30,7 @@
  *              and without PRIVATE posts (own included)
  */
 
-import { prisma } from '../prisma.server';
+import { db } from '../db.server';
 import type { FeedItem } from '../feed-types';
 import { getHiddenAuthorIds, getBlockedAuthorIds } from '../moderation.server';
 import { quotedOriginalVisibleTo, withholdQuotedOriginal } from './quoted-original';
@@ -103,7 +103,7 @@ export async function reconcileCachedPage(
     // Always the throwing block set: getHiddenAuthorIds fails open, and blocks must not.
     getBlockedAuthorIds(viewerId),
     quotedIds.length
-      ? prisma.rMHark.findMany({
+      ? db.rMHark.findMany({
           where: { id: { in: quotedIds } },
           select: {
             id: true,
@@ -122,7 +122,7 @@ export async function reconcileCachedPage(
           take: quotedIds.length,
         })
       : Promise.resolve([]),
-    prisma.rMHark.findMany({
+    db.rMHark.findMany({
       where: { id: { in: postIds } },
       select: {
         id: true,
@@ -161,14 +161,14 @@ export async function reconcileCachedPage(
   }
   const [followRows, circleRows] = await Promise.all([
     needFollow.size
-      ? prisma.follow.findMany({
+      ? db.follow.findMany({
           where: { followerId: viewerId, followingId: { in: [...needFollow] } },
           select: { followingId: true },
           take: needFollow.size,
         })
       : [],
     needCircle.size
-      ? prisma.closeFriend.findMany({
+      ? db.closeFriend.findMany({
           where: { memberId: viewerId, ownerId: { in: [...needCircle] } },
           select: { ownerId: true },
           take: needCircle.size,

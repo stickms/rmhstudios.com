@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 
 /**
  * Sprint 09 16: the member's name leaves the match records other players still see (RMHBox game log, RMHType and
@@ -13,7 +13,7 @@ const h = vi.hoisted(() => {
   return { exec, query, boss };
 });
 
-vi.mock('@/lib/prisma.server', () => ({ prisma: { $executeRaw: h.exec, $queryRaw: h.query } }));
+vi.mock('@/lib/db.server', () => ({ db: { $executeRaw: h.exec, $queryRaw: h.query } }));
 vi.mock('@/lib/cached.server', () => ({ invalidateCached: vi.fn(async () => undefined) }));
 vi.mock('@/lib/jobs/boss.server', () => ({ getBoss: vi.fn(async () => h.boss) }));
 
@@ -124,11 +124,10 @@ describe('the raw SQL', () => {
   });
 
   it('names columns that exist in the schema', () => {
-    const rmhbox = readFileSync('prisma/schema/games/rmhbox.prisma', 'utf8');
-    expect(rmhbox).toMatch(/gameLog\s+Json\?/);
-    expect(rmhbox).toContain('@@map("rmhbox_match_player")');
-    expect(readFileSync('prisma/schema/rmhtype.prisma', 'utf8')).toContain('@@map("rmhtype_match_player")');
-    expect(readFileSync('prisma/schema/games/altair.prisma', 'utf8')).toContain('@@map("altair_match_player")');
+    expect(columnOf('rMHboxMatch', 'gameLog')).toMatchObject({ column: 'gameLog', type: 'jsonb', nullable: true });
+    expect(tableOf('rMHboxMatchPlayer')).toBe('rmhbox_match_player');
+    expect(tableOf('rmhTypeMatchPlayer')).toBe('rmhtype_match_player');
+    expect(tableOf('altairMatchPlayer')).toBe('altair_match_player');
   });
 });
 

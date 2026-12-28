@@ -9,8 +9,8 @@
  * that flips it notifies the member, and it does so once.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma.server';
+import type { Db } from '@/lib/db';
+import { db } from '@/lib/db.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { WHOLE_EVENT } from '@/lib/calendar/event-model';
 import { createNotification } from '@/lib/notifications.server';
@@ -26,7 +26,7 @@ import {
   type WaitlistViewDTO,
 } from '@/lib/events/waitlist';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 /** Anything that can read RSVP rows: a transaction, or the client itself. */
 type RsvpReader = Pick<Tx, 'rsvp'>;
 
@@ -53,11 +53,11 @@ export function readSeatState(tx: Tx, eventId: string): Promise<SeatState | null
 
 /** The waitlist of a one-off event, first in first out (at most {@link MAX_WAITLIST} rows exist). */
 export async function readWaitlist(
-  db: RsvpReader,
+  conn: RsvpReader,
   eventId: string,
   take: number = MAX_WAITLIST,
 ): Promise<WaitlistEntry[]> {
-  const rows = await db.rsvp.findMany({
+  const rows = await conn.rsvp.findMany({
     where: { eventId, occurrenceAt: WHOLE_EVENT, status: 'waitlist', waitlistedAt: { not: null } },
     orderBy: [{ waitlistedAt: 'asc' }, { userId: 'asc' }],
     take,
@@ -118,7 +118,7 @@ export async function announcePromotions(
  * sweep is safe.
  */
 export async function releaseSeatsOf(userId: string): Promise<void> {
-  const held = await prisma.rsvp.findMany({
+  const held = await db.rsvp.findMany({
     where: {
       userId,
       occurrenceAt: WHOLE_EVENT,
@@ -128,16 +128,16 @@ export async function releaseSeatsOf(userId: string): Promise<void> {
     select: { eventId: true, status: true },
     take: 1000,
   });
-  // Tests that stub prisma with a recording proxy answer a list read with an op object, not rows.
+  // Tests that stub db with a recording proxy answer a list read with an op object, not rows.
   if (Array.isArray(held)) await releaseHeld(userId, held);
-  await prisma.rsvp.deleteMany({ where: { userId } });
+  await db.rsvp.deleteMany({ where: { userId } });
 }
 
 async function releaseHeld(userId: string, held: { eventId: string; status: string }[]): Promise<void> {
   // Events in id order, so concurrent sweeps take their locks in the same order (one lock at a time anyway).
   held.sort((a, b) => (a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0));
   for (const { eventId, status } of held) {
-    const done = await prisma.$transaction(async (tx) => {
+    const done = await db.$transaction(async (tx) => {
       await lockEventRsvps(tx, eventId);
       const removed = await tx.rsvp.deleteMany({ where: { eventId, userId, occurrenceAt: WHOLE_EVENT } });
       const event = await readSeatState(tx, eventId);
@@ -160,7 +160,7 @@ export async function assertHostOrAdmin(
   isAdmin: boolean,
   opts: { recurring?: boolean; denyWith?: 'NOT_FOUND' | 'FORBIDDEN' } = {},
 ) {
-  const event = await prisma.event.findUnique({
+  const event = await db.event.findUnique({
     where: { id: eventId },
     select: { id: true, hostId: true, communityId: true, startsAt: true, recurrence: true },
   });
@@ -172,7 +172,7 @@ export async function assertHostOrAdmin(
 /** The host's view of the waitlist, in order. */
 export async function listWaitlist(eventId: string, actorId: string, isAdmin: boolean): Promise<WaitlistViewDTO> {
   const event = await assertHostOrAdmin(eventId, actorId, isAdmin);
-  const rows = await prisma.rsvp.findMany({
+  const rows = await db.rsvp.findMany({
     where: { eventId, occurrenceAt: WHOLE_EVENT, status: 'waitlist', waitlistedAt: { not: null } },
     orderBy: [{ waitlistedAt: 'asc' }, { userId: 'asc' }],
     take: MAX_WAITLIST,
@@ -205,7 +205,7 @@ export async function removeFromWaitlist(
   userId: string,
 ): Promise<WaitlistViewDTO> {
   await assertHostOrAdmin(eventId, actorId, isAdmin);
-  await prisma.rsvp.deleteMany({
+  await db.rsvp.deleteMany({
     where: { eventId, userId, occurrenceAt: WHOLE_EVENT, status: 'waitlist' },
   });
   return listWaitlist(eventId, actorId, isAdmin);
@@ -213,7 +213,7 @@ export async function removeFromWaitlist(
 
 /** The member's event answers (going, maybe, waitlist places) for the account export. */
 export async function exportEventRsvps(userId: string) {
-  const rows = await prisma.rsvp.findMany({
+  const rows = await db.rsvp.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     take: 1000,

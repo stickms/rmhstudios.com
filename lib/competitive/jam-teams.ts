@@ -1,6 +1,6 @@
 /**
  * Game jam teams, the pure half (s05-15): the cap, who may rate, the one-entry rule, the refusal codes and
- * the shaping of the "by A, B and C" credit line. Client-safe: no Prisma, no server imports.
+ * the shaping of the "by A, B and C" credit line. Client-safe: no database, no server imports.
  */
 import { JAM_CATEGORIES, type Averages, type JamCategory } from './jam';
 

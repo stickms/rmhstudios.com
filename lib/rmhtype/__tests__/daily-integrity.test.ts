@@ -58,8 +58,8 @@ const better = (a: Row, b: Row) =>
   (b.accuracy ?? 0) - (a.accuracy ?? 0) ||
   (a.finishedAt?.getTime() ?? 0) - (b.finishedAt?.getTime() ?? 0);
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: {
+vi.mock('@/lib/db.server', () => ({
+  db: {
     rmhTypeDailyEntry: {
       findUnique: vi.fn(async ({ where }: { where: Where }) => rows().find((r) => matches(r, where)) ?? null),
       upsert: vi.fn(

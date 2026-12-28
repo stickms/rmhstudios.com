@@ -12,11 +12,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  *     the interruption and multiplying it, so the shape of the single delivery
  *     is the feature.
  *
- * `flushHeldFor` is covered against a fake Prisma to pin the ordering that
+ * `flushHeldFor` is covered against a fake database to pin the ordering that
  * matters for data loss: send first, mark flushed second.
  */
 
-const prismaMock = vi.hoisted(() => ({
+const dbMock = vi.hoisted(() => ({
   heldNotification: {
     create: vi.fn(),
     findMany: vi.fn(),
@@ -30,8 +30,8 @@ const pushMock = vi.hoisted(() => ({
   sendPushToUser: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('@/lib/prisma.server', () => ({
-  prisma: prismaMock,
+vi.mock('@/lib/db.server', () => ({
+  db: dbMock,
 }));
 vi.mock('@/lib/push/send.server', () => ({
   sendPushToUser: pushMock.sendPushToUser,
@@ -225,7 +225,7 @@ describe('summarizeHeld', () => {
 
 describe('holdNotification', () => {
   it('writes a row and truncates an over-long dedupeKey to the column width', async () => {
-    prismaMock.heldNotification.create.mockResolvedValue({});
+    dbMock.heldNotification.create.mockResolvedValue({});
     await holdNotification({
       userId: 'u1',
       category: 'social',
@@ -235,13 +235,13 @@ describe('holdNotification', () => {
       },
       dedupeKey: 'x'.repeat(400),
     });
-    const arg = prismaMock.heldNotification.create.mock.calls[0][0];
+    const arg = dbMock.heldNotification.create.mock.calls[0][0];
     expect(arg.data.dedupeKey).toHaveLength(160);
     expect(arg.data.userId).toBe('u1');
   });
 
   it('never throws — a failed hold must not break the action that caused it', async () => {
-    prismaMock.heldNotification.create.mockRejectedValue(new Error('db down'));
+    dbMock.heldNotification.create.mockRejectedValue(new Error('db down'));
     await expect(
       holdNotification({
         userId: 'u1',
@@ -259,7 +259,7 @@ describe('flushHeldFor', () => {
   const now = new Date('2026-08-05T07:00:00.000Z');
 
   it('sends one push and marks everything flushed', async () => {
-    prismaMock.heldNotification.findMany.mockResolvedValue([
+    dbMock.heldNotification.findMany.mockResolvedValue([
       row({
         dedupeKey: 'a',
         heldAt: new Date('2026-08-05T02:00:00.000Z'),
@@ -273,7 +273,7 @@ describe('flushHeldFor', () => {
         heldAt: new Date('2026-08-05T03:00:00.000Z'),
       }),
     ]);
-    prismaMock.heldNotification.updateMany.mockResolvedValue({
+    dbMock.heldNotification.updateMany.mockResolvedValue({
       count: 3,
     });
 
@@ -287,29 +287,29 @@ describe('flushHeldFor', () => {
     });
     // Marking flushed is scoped to unflushed rows, so a concurrent second flush
     // finds nothing rather than re-sending.
-    const updateArg = prismaMock.heldNotification.updateMany.mock.calls[0][0];
+    const updateArg = dbMock.heldNotification.updateMany.mock.calls[0][0];
     expect(updateArg.where.flushedAt).toBeNull();
     expect(updateArg.where.userId).toBe('u1');
   });
 
   it('does nothing when there is nothing held', async () => {
-    prismaMock.heldNotification.findMany.mockResolvedValue([]);
+    dbMock.heldNotification.findMany.mockResolvedValue([]);
     const res = await flushHeldFor('u1', now);
     expect(pushMock.sendPushToUser).not.toHaveBeenCalled();
-    expect(prismaMock.heldNotification.updateMany).not.toHaveBeenCalled();
+    expect(dbMock.heldNotification.updateMany).not.toHaveBeenCalled();
     expect(res.delivered).toBe(false);
   });
 
   it('flushes stale holds WITHOUT delivering them', async () => {
     // Held three days ago: the flush job was down. Delivering "Alice liked your
     // post" now is noise; the in-app row is still there for anyone who cares.
-    prismaMock.heldNotification.findMany.mockResolvedValue([
+    dbMock.heldNotification.findMany.mockResolvedValue([
       row({
         dedupeKey: 'a',
         heldAt: new Date('2026-08-02T02:00:00.000Z'),
       }),
     ]);
-    prismaMock.heldNotification.updateMany.mockResolvedValue({
+    dbMock.heldNotification.updateMany.mockResolvedValue({
       count: 1,
     });
 
@@ -323,7 +323,7 @@ describe('flushHeldFor', () => {
   });
 
   it('swallows a database failure and reports nothing flushed', async () => {
-    prismaMock.heldNotification.findMany.mockRejectedValue(new Error('db down'));
+    dbMock.heldNotification.findMany.mockRejectedValue(new Error('db down'));
     await expect(flushHeldFor('u1', now)).resolves.toEqual({
       flushed: 0,
       groups: 0,

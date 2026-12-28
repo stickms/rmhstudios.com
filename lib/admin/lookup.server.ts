@@ -4,7 +4,7 @@
  * model (the candidate list has no such kind), and it never selects an e-mail address, an IP or a
  * session.
  */
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { logAdminAction, recordAdminActionIn } from '@/lib/admin-audit.server';
 import { mapWithConcurrency } from '@/lib/async-pool';
 import { checkRateLimit } from '@/lib/rate-limit.server';
@@ -92,7 +92,7 @@ const userWhere = (c: LookupCandidate) => {
 };
 
 const user: Resolver = async (c, now) => {
-  const u = await prisma.user.findFirst({
+  const u = await db.user.findFirst({
     where: userWhere(c),
     select: {
       ...userDisplaySelect,
@@ -134,7 +134,7 @@ const user: Resolver = async (c, now) => {
 };
 
 const post: Resolver = async (c, now) => {
-  const p = await prisma.rMHark.findUnique({
+  const p = await db.rMHark.findUnique({
     where: {
       id: c.key,
     },
@@ -183,7 +183,7 @@ const post: Resolver = async (c, now) => {
 };
 
 const comment: Resolver = async (c) => {
-  const m = await prisma.rMHarkComment.findUnique({
+  const m = await db.rMHarkComment.findUnique({
     where: {
       id: c.key,
     },
@@ -234,7 +234,7 @@ const comment: Resolver = async (c) => {
 };
 
 const community: Resolver = async (c) => {
-  const row = await prisma.community.findUnique({
+  const row = await db.community.findUnique({
     where:
       c.by === 'slug'
         ? {
@@ -265,7 +265,7 @@ const community: Resolver = async (c) => {
 };
 
 const event: Resolver = async (c) => {
-  const e = await prisma.event.findUnique({
+  const e = await db.event.findUnique({
     where: {
       id: c.key,
     },
@@ -295,7 +295,7 @@ const event: Resolver = async (c) => {
 };
 
 const tournament: Resolver = async (c) => {
-  const t = await prisma.tournament.findUnique({
+  const t = await db.tournament.findUnique({
     where: {
       id: c.key,
     },
@@ -321,7 +321,7 @@ const tournament: Resolver = async (c) => {
 };
 
 const build: Resolver = async (c) => {
-  const b = await prisma.userBuild.findUnique({
+  const b = await db.userBuild.findUnique({
     where:
       c.by === 'slug'
         ? {
@@ -359,7 +359,7 @@ const build: Resolver = async (c) => {
 };
 
 const replay: Resolver = async (c) => {
-  const r = await prisma.gameReplay.findUnique({
+  const r = await db.gameReplay.findUnique({
     where: {
       id: c.key,
     },
@@ -387,7 +387,7 @@ const replay: Resolver = async (c) => {
 const LOOKUP_REPORTED: ReadonlySet<string> = new Set(['rmhark', 'comment', 'user', 'build']);
 
 const report: Resolver = async (c) => {
-  const r = await prisma.contentReport.findUnique({
+  const r = await db.contentReport.findUnique({
     where: {
       id: c.key,
     },
@@ -425,7 +425,7 @@ const report: Resolver = async (c) => {
 
 /** A moderator note resolves to its subject; the note's text is never read. */
 const note: Resolver = async (c) => {
-  const n = await prisma.moderatorNote.findUnique({
+  const n = await db.moderatorNote.findUnique({
     where: {
       id: c.key,
     },
@@ -463,7 +463,7 @@ const note: Resolver = async (c) => {
 };
 
 const outbox: Resolver = async (c) => {
-  const o = await prisma.outboxEvent.findUnique({
+  const o = await db.outboxEvent.findUnique({
     where: {
       id: BigInt(c.key),
     },
@@ -492,7 +492,7 @@ const outbox: Resolver = async (c) => {
 };
 
 const jam: Resolver = async (c) => {
-  const j = await prisma.gameJam.findUnique({
+  const j = await db.gameJam.findUnique({
     where: {
       slug: c.key,
     },
@@ -517,7 +517,7 @@ const jam: Resolver = async (c) => {
 };
 
 const library: Resolver = async (c) => {
-  const d = await prisma.libraryDocument.findUnique({
+  const d = await db.libraryDocument.findUnique({
     where: {
       slug: c.key,
     },
@@ -546,7 +546,7 @@ const library: Resolver = async (c) => {
 };
 
 const news: Resolver = async (c) => {
-  const a = await prisma.newsArticle.findUnique({
+  const a = await db.newsArticle.findUnique({
     where: {
       slug: c.key,
     },
@@ -573,7 +573,7 @@ const news: Resolver = async (c) => {
 };
 
 const blog: Resolver = async (c) => {
-  const b = await prisma.blogPost.findUnique({
+  const b = await db.blogPost.findUnique({
     where: {
       slug: c.key,
     },
@@ -702,7 +702,7 @@ export async function runAdminLookupBatch(adminId: string, items: readonly strin
       };
     }
   });
-  await prisma.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await recordAdminActionIn(tx, adminId, 'admin.lookup.batch', {
       detail: batchAuditDetail(
         resolved.map((r) => ({

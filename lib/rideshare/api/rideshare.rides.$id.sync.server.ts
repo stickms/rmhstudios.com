@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/rideshare/rideshare.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { refuse, rideChatClosed } from '@/lib/rideshare/safety.server';
 
 /**
@@ -13,7 +13,7 @@ export const route = apiRoute('/api/rideshare/rides/$id/sync', {
   GET: implement(C.syncRideApi, {}, async ({ params, session }) => {
     const userId = session.user.id;
 
-    const ride = await prisma.ride.findUnique({
+    const ride = await db.ride.findUnique({
       where: { id: params.id },
       select: {
         id: true,

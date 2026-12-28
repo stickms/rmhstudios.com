@@ -1,6 +1,6 @@
 /**
  * The weekly digest's "latest from RMH Studios" slot never picks a draft or scheduled Log (s03-05).
- * Prisma is stood in for; every other source in the digest is empty.
+ * The database is stood in for; every other source in the digest is empty.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -8,12 +8,12 @@ const m = vi.hoisted(() => ({
   blogFindFirst: vi.fn(),
 }));
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const model = (extra: Record<string, unknown> = {}) =>
     new Proxy(extra, {
       get: (t, k: string) => t[k] ?? (async () => (k === 'findMany' ? [] : null)),
     });
-  const prisma = new Proxy(
+  const db = new Proxy(
     {
       user: model({
         findUnique: async () => ({
@@ -34,7 +34,7 @@ vi.mock('@/lib/prisma.server', () => {
     },
   );
   return {
-    prisma,
+    db,
   };
 });
 vi.mock('@/lib/streak.server', () => ({

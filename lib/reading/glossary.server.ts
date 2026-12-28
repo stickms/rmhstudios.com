@@ -4,7 +4,7 @@
  * it per keystroke or per paragraph.
  */
 
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { GLOSSARY_KEY, type GlossaryTermView } from './schema';
 
@@ -18,7 +18,7 @@ export async function listGlossary(): Promise<GlossaryTermView[]> {
     CACHE_KEY,
     TTL_MS,
     async () => {
-      const rows = await prisma.glossaryTerm.findMany({
+      const rows = await db.glossaryTerm.findMany({
         orderBy: { term: 'asc' },
         take: MAX_TERMS,
         select: { id: true, term: true, aliases: true, definition: true, linkUrl: true },
@@ -43,9 +43,9 @@ const clean = (aliases: string[]) => [...new Set(aliases.map((a) => a.trim()).fi
 
 export async function createTerm(userId: string, input: TermInput): Promise<TermResult> {
   const termKey = GLOSSARY_KEY(input.term);
-  const clash = await prisma.glossaryTerm.findUnique({ where: { termKey }, select: { id: true } });
+  const clash = await db.glossaryTerm.findUnique({ where: { termKey }, select: { id: true } });
   if (clash) return { ok: false, status: 409, error: 'That term already exists' };
-  const row = await prisma.glossaryTerm.create({
+  const row = await db.glossaryTerm.create({
     data: {
       term: input.term,
       termKey,
@@ -62,14 +62,14 @@ export async function createTerm(userId: string, input: TermInput): Promise<Term
 
 export async function updateTerm(id: string, input: TermInput): Promise<TermResult> {
   const termKey = GLOSSARY_KEY(input.term);
-  const clash = await prisma.glossaryTerm.findFirst({
+  const clash = await db.glossaryTerm.findFirst({
     where: { termKey, NOT: { id } },
     select: { id: true },
   });
   if (clash) return { ok: false, status: 409, error: 'That term already exists' };
-  const exists = await prisma.glossaryTerm.findUnique({ where: { id }, select: { id: true } });
+  const exists = await db.glossaryTerm.findUnique({ where: { id }, select: { id: true } });
   if (!exists) return { ok: false, status: 404, error: 'Not found' };
-  const row = await prisma.glossaryTerm.update({
+  const row = await db.glossaryTerm.update({
     where: { id },
     data: {
       term: input.term,
@@ -85,7 +85,7 @@ export async function updateTerm(id: string, input: TermInput): Promise<TermResu
 }
 
 export async function deleteTerm(id: string): Promise<boolean> {
-  const { count } = await prisma.glossaryTerm.deleteMany({ where: { id } });
+  const { count } = await db.glossaryTerm.deleteMany({ where: { id } });
   void invalidateCached(CACHE_KEY);
   return count > 0;
 }

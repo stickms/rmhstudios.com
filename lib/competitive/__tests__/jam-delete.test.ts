@@ -1,12 +1,11 @@
 /**
- * s15-13 deleting a jam, through the real endpoint wrapper with Prisma, the lock, the audit write and the session
+ * s15-13 deleting a jam, through the real endpoint wrapper with the client, the lock, the audit write and the session
  * stood in for by fakes: admins only; refused once the jam has started or has an entry; one conditional delete inside the
  * jam's lock; the audit row written in the same transaction and naming the slug and title; and every relation to
  * `GameJam` in the schema cascades, so the shortlist, the votes and the suggestions go with it.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { modelsOf, relationsOf } from '@/lib/db/schema-facts';
 import { assertJsonSafe } from '@/lib/db/query-shape';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -45,7 +44,7 @@ vi.mock('@/lib/db/advisory-lock.server', () => ({
   }),
 }));
 
-vi.mock('@/lib/prisma.server', async () => {
+vi.mock('@/lib/db.server', async () => {
   const { shapeChecked } = await import('@/lib/db/query-shape');
   const gameJam = {
     findUnique: vi.fn(
@@ -74,7 +73,7 @@ vi.mock('@/lib/prisma.server', async () => {
       }
     },
   };
-  return { prisma: shapeChecked(client) };
+  return { db: shapeChecked(client) };
 });
 
 type Handler = (a: { request: Request; params: Record<string, string> }) => Promise<Response>;
@@ -176,21 +175,14 @@ describe('a jam that cannot be deleted', () => {
 });
 
 describe('cascade', () => {
-  it('every relation to GameJam in the schema is onDelete: Cascade', () => {
-    const dir = resolve(__dirname, '../../../prisma/schema');
-    const files: string[] = [];
-    const walk = (d: string) => {
-      for (const n of readdirSync(d)) {
-        const p = join(d, n);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (n.endsWith('.prisma')) files.push(p);
-      }
-    };
-    walk(dir);
-    const relations = files
-      .flatMap((f) => readFileSync(f, 'utf8').split('\n'))
-      .filter((l) => /^\s+\w+\s+GameJam\s+@relation\(/.test(l));
+  it('every relation to GameJam in the schema cascades on delete', () => {
+    // A far side (`many`) holds no key, so it has no delete rule.
+    const relations = modelsOf().flatMap((model) =>
+      relationsOf(model)
+        .filter((r) => r.target === 'gameJam' && !r.many)
+        .map((r) => ({ at: `${model}.${r.name}`, onDelete: r.onDelete })),
+    );
     expect(relations.length).toBeGreaterThanOrEqual(4);
-    for (const l of relations) expect(l, l).toContain('onDelete: Cascade');
+    for (const r of relations) expect(r.onDelete, r.at).toBe('cascade');
   });
 });

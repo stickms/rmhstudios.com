@@ -7,8 +7,6 @@ export const Route = createFileRoute('/rmexchange/street')({
   head: definePage({
     path: '/rmexchange/street',
     title: 'RMexcHange Street | RMH Studios',
-    // The app's own card: these pages unfurl as RMexcHange, as the trading screen does.
-    ogCard: () => ({ kind: 'app', id: 'rmexchange' }),
     description: 'The simulated trading firms that quote and trade on RMexcHange, with their market share and spreads.',
   }),
   component: StreetView,

@@ -11,7 +11,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { creditCoins } from '@/lib/economy/ledger.server';
 import { getAchievement } from '@/lib/achievements/catalog';
 import { createNotification } from '@/lib/notifications.server';
@@ -55,12 +55,12 @@ export async function grantAchievement(userId: string, achievementId: string): P
     // Gating `rewardUnlock` on the count of the null→now transition means two
     // concurrent grants can't both observe `unlockedAt: null` and each pay the
     // coin reward — only the request that actually flips the row rewards.
-    await prisma.userAchievement.upsert({
+    await db.userAchievement.upsert({
       where: { userId_achievementId: { userId, achievementId } },
       create: { userId, achievementId, progress: def.target, unlockedAt: null },
       update: {},
     });
-    const claim = await prisma.userAchievement.updateMany({
+    const claim = await db.userAchievement.updateMany({
       where: { userId, achievementId, unlockedAt: null },
       data: { progress: def.target, unlockedAt: new Date() },
     });
@@ -91,7 +91,7 @@ export async function progressAchievement(
   try {
     // Ensure the row exists (still locked), then advance progress atomically.
     // The upsert returns the row as it was before this change: the milestone check's `prev`.
-    const before = await prisma.userAchievement.upsert({
+    const before = await db.userAchievement.upsert({
       where: { userId_achievementId: { userId, achievementId } },
       create: { userId, achievementId, progress: 0, unlockedAt: null },
       update: {},
@@ -100,13 +100,13 @@ export async function progressAchievement(
 
     // Apply the progress change only while still locked. `increment` avoids the
     // read-modify-write race on the `by` path; `setProgress` is an absolute value.
-    const applied = await prisma.userAchievement.updateMany({
+    const applied = await db.userAchievement.updateMany({
       where: { userId, achievementId, unlockedAt: null },
       data: opts.setProgress !== undefined ? { progress: opts.setProgress } : { progress: { increment: opts.by ?? 1 } },
     });
     if (applied.count === 0) return false; // already unlocked
 
-    const row = await prisma.userAchievement.findUnique({
+    const row = await db.userAchievement.findUnique({
       where: { userId_achievementId: { userId, achievementId } },
       select: { progress: true },
     });
@@ -116,7 +116,7 @@ export async function progressAchievement(
     if (next < def.target) return false;
 
     // Atomically claim the unlock so the reward is paid exactly once.
-    const claim = await prisma.userAchievement.updateMany({
+    const claim = await db.userAchievement.updateMany({
       where: { userId, achievementId, unlockedAt: null },
       data: { unlockedAt: new Date() },
     });

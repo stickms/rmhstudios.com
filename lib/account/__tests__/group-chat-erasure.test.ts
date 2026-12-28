@@ -27,7 +27,7 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/lib/prisma.server', () => {
+vi.mock('@/lib/db.server', () => {
   const { state } = h;
   const tx = {
     $executeRaw: async () => {},
@@ -137,7 +137,7 @@ vi.mock('@/lib/prisma.server', () => {
       },
     );
   return {
-    prisma: new Proxy(
+    db: new Proxy(
       {
         $transaction: vi.fn(async (arg: unknown) => {
           if (typeof arg === 'function') return (arg as (t: unknown) => Promise<unknown>)(tx);

@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/wheel/wheel.contract';
-import { prisma } from '@/lib/prisma.server';
+import { db } from '@/lib/db.server';
 import { WHEEL_SEGMENTS, wheelDateKey } from '@/lib/wheel/wheel';
 
 /** GET /api/wheel — segments + whether the viewer can spin today. */
@@ -14,7 +14,7 @@ export const route = apiRoute('/api/wheel', {
       return Response.json({ segments, weights, signedIn: false, canSpin: false, today: null });
     }
 
-    const today = await prisma.dailyWheelSpin.findUnique({
+    const today = await db.dailyWheelSpin.findUnique({
       where: { userId_dateKey: { userId: session.user.id, dateKey: wheelDateKey() } },
       select: { reward: true, segment: true },
     });
