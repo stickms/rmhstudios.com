@@ -1,0 +1,81 @@
+# The Rust web server
+
+The site is moving from React to Rust, one section at a time (owner, 2026-12-28). `web-rs/` holds the result: a web
+server, and the pages drawn with [Leptos](https://leptos.dev).
+
+| Crate                  | What it is                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `web-rs/crates/ui`     | The pages: shell, navigation, words, icons. Leptos, server rendering, no hydration.   |
+| `web-rs/crates/server` | `rmh-web`, the server in front of Node: draws pages, passes on what it does not draw. |
+
+## How a request is answered
+
+`server/web-cluster.mjs` starts `rmh-web` on the web container's port, and the Node workers on `PORT + 10000`, on the
+loopback only. If `rmh-web` dies it is started again, like a worker.
+
+1. A `GET` or `HEAD` for a page in `PAGES` (`crates/ui/src/pages/mod.rs`), from a visitor with no session cookie and no
+   font choice cookie, is drawn by Rust.
+2. Anything else goes to Node, unchanged: other pages, signed-in visitors, the API, assets.
+
+So a page that has moved exists twice until signed-in visitors are served by Rust too. Change both. The parity test
+below fails when they differ.
+
+A Rust page has no nonce. Its inline scripts are the same for everybody, and the security header names them by hash
+(`hashes` in `lib/csp/policy.server.ts`). One document therefore answers every request for a page in a language: it is
+drawn once, kept in memory, and sent with an `ETag`. It is drawn again when the year changes. If drawing a page panics,
+React answers instead.
+
+A page drawn by Rust carries `server-timing: rust`.
+
+## What the build hands over
+
+`pnpm web-rs:bridge` runs at the end of `build:frontend` and writes `.output/server/web-rs.json`: the stylesheets of
+each route, the pre-paint script, JSON-LD, the security header and the translations of the namespaces in
+`crates/ui/namespaces.json`. `rmh-web` reads it when it starts. English is in the Rust source, as `defaultValue` is in
+React.
+
+## Move a page
+
+1. `node scripts/web-rs/tsx-to-leptos.mjs <file.tsx>` writes a first draft. Finish it by hand.
+2. Add it to `PAGES`, and its namespace to `namespaces.json`.
+3. New icons: write `Icon::Name`, then `pnpm web-rs:icons`.
+4. Run `cargo fmt`, `cargo clippy --all-targets` and `cargo test` in `web-rs/`, and
+   `pnpm test scripts/web-rs/__tests__/web-rs.test.ts`.
+
+## Run it
+
+`pnpm dev` does not start Rust; React draws every page there. To run what production runs, with the database and Redis
+settings of [testing](testing.md):
+
+```bash
+pnpm build:frontend && pnpm web-rs:build
+```
+
+```bash
+WEB_RS_BIN=web-rs/target/release/rmh-web NODE_ENV=production node server/web-cluster.mjs
+```
+
+`WEB_RS=0` turns Rust off: the workers answer on the port themselves and React draws every page. It is also the way back
+in production: set it in the environment file and deploy again.
+
+## Tests
+
+- `testing/integration/web-rs-parity.test.ts` fetches every page in every language from Rust and from React and compares
+  head, body and headers. It runs against the candidate image on every pull request.
+- `scripts/web-rs/__tests__/web-rs.test.ts` holds the words, icons, addresses and compiler version to the site's own.
+- `server/__tests__/web-cluster.test.ts` covers starting, replacing and stopping it.
+- The `web-rs` job in `ci-checks.yml` runs format, clippy and the crates' own tests.
+
+## What was measured
+
+2026-12-28, one machine with four cores, the production build, two Node workers. The load came from the same machine.
+
+|                                  | React on Node  | Rust                               |
+| -------------------------------- | -------------- | ---------------------------------- |
+| `/privacy`, one visitor          | 5.1 ms         | 0.07 ms                            |
+| `/privacy`, 16 connections       | 406 a second   | 14,123 a second                    |
+| `/games` (drawn by Node), one    | 10.6 ms        | 10.5 ms through Rust               |
+| `/api/health`, one               | 0.8 ms         | 1.1 ms through Rust                |
+| Memory after the integration run | 1.0 and 1.6 GB | 48 MB, beside the two Node workers |
+
+The Rust figures are for a page already drawn and kept. Passing a request on costs about 0.3 ms.

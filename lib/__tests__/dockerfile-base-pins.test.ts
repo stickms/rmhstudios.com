@@ -42,8 +42,8 @@ describe('production base images', () => {
     expect(node).toMatch(new RegExp(`^node:${read('.nvmrc').trim().replaceAll('.', '\\.')}-alpine@`));
   });
 
-  it('installs cargo-chef at one exact release, never a range', () => {
-    const install = /cargo install cargo-chef .*--version (\S+)/.exec(read('exchange/Dockerfile'));
+  it.each(PRODUCTION_DOCKERFILES)('%s installs cargo-chef at one exact release, never a range', (file) => {
+    const install = /cargo install cargo-chef .*--version (\S+)/.exec(read(file));
     expect(install?.[1]).toMatch(/^=\d+\.\d+\.\d+$/);
   });
 

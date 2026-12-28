@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, writeFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, writeFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -105,9 +105,16 @@ afterEach(() => {
     });
 });
 
-function start(files: Record<string, string>, port: number, workers = 2) {
+function start(
+  files: Record<string, string>,
+  port: number,
+  { workers = 2, env = {} }: { workers?: number; env?: Record<string, string> } = {},
+) {
   dir = mkdtempSync(join(tmpdir(), 'web-cluster-'));
-  for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
+  for (const [name, body] of Object.entries(files)) {
+    writeFileSync(join(dir, name), body);
+    if (body.startsWith('#!')) chmodSync(join(dir, name), 0o755);
+  }
   let out = '';
   child = spawn(process.execPath, [PRIMARY], {
     env: {
@@ -117,6 +124,8 @@ function start(files: Record<string, string>, port: number, workers = 2) {
       FIXTURE_DIR: dir,
       PORT: String(port),
       NITRO_CLUSTER_WORKERS: String(workers),
+      WEB_RS_BIN: join(dir, 'rmh-web'),
+      ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -181,5 +190,49 @@ describe('the web cluster primary', () => {
     );
     expect(await until(() => get(port))).toBe('single');
     expect(existsSync(join(dir, 'worker.mjs'))).toBe(false);
+  }, 40_000);
+
+  /** Stands in for the Rust server: `/app` is the workers' answer, anything else its own pid. */
+  const FRONT = `#!${process.execPath}
+const http = require('node:http');
+const server = http.createServer(async (req, res) => {
+  if (req.url === '/die') return process.kill(process.pid, 'SIGKILL');
+  if (req.url !== '/app') return res.end('front ' + process.pid);
+  const answer = await fetch('http://127.0.0.1:' + process.env.APP_PORT + '/').then((r) => r.text(), () => '');
+  res.end('app ' + answer);
+});
+process.on('SIGTERM', () => {
+  require('node:fs').writeFileSync(process.env.FIXTURE_DIR + '/drained-front', '');
+  server.close(() => process.exit(0));
+});
+server.listen(Number(process.env.PORT));
+`;
+  const withFront = { 'worker.mjs': WORKER, 'rmh-web': FRONT, 'web-rs.json': '{}' };
+
+  it('puts the Rust server in front of the workers, replaces it when it dies, and stops it with them', async () => {
+    const port = await freePort();
+    const { log } = start(withFront, port, { env: { WEB_APP_PORT: String(await freePort()) } });
+    const first = await until(() => get(port));
+    expect(first).toMatch(/^front \d+$/);
+    await until(async () => readyPids().length === 2);
+    expect(readyPids()).toContain((await until(() => get(port, '/app'))).slice(4));
+
+    await get(port, '/die');
+    const second = await until(() => get(port));
+    expect(second).toMatch(/^front \d+$/);
+    expect(second).not.toBe(first);
+    expect(log()).toMatch(/the Rust server \(pid \d+\) exited with signal SIGKILL/);
+
+    const exited = new Promise<number | null>((ok) => child!.on('exit', (code) => ok(code)));
+    child!.kill('SIGTERM');
+    expect(await exited).toBe(0);
+    expect(readdirSync(dir).filter((f) => f.startsWith('drained-'))).toHaveLength(3);
+  }, 40_000);
+
+  it('leaves it out with WEB_RS=0', async () => {
+    const port = await freePort();
+    start(withFront, port, { env: { WEB_RS: '0' } });
+    await until(async () => readyPids().length === 2);
+    expect(readyPids()).toContain(await until(() => get(port)));
   }, 40_000);
 });

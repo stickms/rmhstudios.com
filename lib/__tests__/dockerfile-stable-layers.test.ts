@@ -55,6 +55,7 @@ describe('Dockerfile stable layers', () => {
       'vite-builder',
       'vibe-builder',
       'server-builder',
+      'rust-builder',
       'runner-context',
       'runner-context',
       'runner-context',
@@ -71,6 +72,7 @@ describe('Dockerfile stable layers', () => {
   it('stages every staged tree with a numeric 1001:1001 owner and epoch mtimes, directories included', () => {
     for (const name of [
       'server-builder',
+      'rust-builder',
       'vibe-builder',
       'public-static',
       'vite-builder',

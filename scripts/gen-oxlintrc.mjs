@@ -194,6 +194,9 @@ function mainConfig() {
         rules: { 'local/no-lucide-namespace-import': 'off', 'no-unsafe-optional-chaining': 'off' },
       },
 
+      // Picks the icons the Rust pages use out of the whole set, at a terminal: nothing here reaches a browser.
+      { files: ['scripts/web-rs/icons.mjs'], rules: { 'local/no-lucide-namespace-import': 'off' } },
+
       // ── Class-string conventions (design-language.md §13 rules 5, 6, 8, 9) ──
       // The exemption lists live in eslint-local-rules/design-scope.js. Site tier = components/** + app/routes/**
       // minus the full-screen game/app tier; transition-all and dead animate classes run over the whole tree.

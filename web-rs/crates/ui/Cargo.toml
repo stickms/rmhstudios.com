@@ -1,0 +1,15 @@
+[package]
+name = "site-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+leptos = { workspace = true, features = ["ssr"] }
+icu_locale_core = "2"
+icu_plurals = "2"
+serde_json.workspace = true
+
+[lints]
+workspace = true

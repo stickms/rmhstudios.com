@@ -1,0 +1,122 @@
+/**
+ * What the Rust pages (web-rs/, docs/web-rs.md) share with the site, held to its one source: their words are the
+ * English catalog's, their icons lucide's, their navigation the site's, and the compiler the image's.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { FOOT_LINKS } from '@/components/shell/foot-links';
+import { LOCALES } from '@/lib/i18n/config';
+import { localizedPaths } from '@/lib/i18n/localized-paths';
+import { URL_LOCALES } from '@/lib/i18n/url-locale';
+import { ICONS_FILE, renderIcons } from '@/scripts/web-rs/icons.mjs';
+import namespaces from '@/web-rs/crates/ui/namespaces.json';
+
+const ROOT = join(import.meta.dirname, '../../..');
+const UI = join(ROOT, 'web-rs/crates/ui/src');
+const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
+
+const sources = readdirSync(UI, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.rs'))
+  // Unit tests make up words of their own, and comments give examples.
+  .map((file) => ({
+    file,
+    code: readFileSync(join(UI, file), 'utf8')
+      .split('#[cfg(test)]')[0]!
+      .replace(/^\s*\/\/.*$/gm, ''),
+  }));
+
+/** A Rust string literal's value. */
+const unquote = (literal: string) =>
+  JSON.parse(
+    literal.replace(/\\\n\s*/g, '').replace(/\\u\{(\w+)\}/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16))),
+  ) as string;
+const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
+
+/** Every `t.s("key", "English")`, `.with(…)` and `.count("key", "one", "other", n)`, with the namespace of its `t`. */
+function calls({ file, code }: { file: string; code: string }) {
+  const found: { at: string; namespaces: string[]; key: string; english: string }[] = [];
+  const names = [...new Set([...code.matchAll(/use_t\("([\w-]+)"\)/g)].map((m) => m[1]!))];
+  const pattern = new RegExp(String.raw`\.(s|with|count)\(\s*(${STRING}),\s*(${STRING})(?:,\s*(${STRING}))?`, 'g');
+  for (const [, kind, key, first, second] of code.matchAll(pattern)) {
+    const at = `${file} ${key}`;
+    if (kind === 'count') {
+      found.push({ at, namespaces: names, key: `${unquote(key!)}_one`, english: unquote(first!) });
+      found.push({ at, namespaces: names, key: `${unquote(key!)}_other`, english: unquote(second!) });
+    } else found.push({ at, namespaces: names, key: unquote(key!), english: unquote(first!) });
+  }
+  return found;
+}
+
+const catalog = (namespace: string) => JSON.parse(read(`locales/en/${namespace}.json`)) as Record<string, string>;
+
+describe('the Rust pages', () => {
+  it('say what the English catalog says, under the same key', () => {
+    const english = Object.fromEntries(namespaces.map((ns) => [ns, catalog(ns)]));
+    const all = sources.flatMap(calls);
+    expect(all.length).toBeGreaterThan(150);
+    // `nav.rs` takes its `t` from its caller; every caller passes the shell's.
+    const wrong = all
+      .filter(
+        ({ namespaces: ns, key, english: text }) =>
+          !(ns.length ? ns : ['feed']).some((n) => english[n]?.[key] === text),
+      )
+      .map(({ at, english: text }) => `${at}: ${text.slice(0, 60)}`);
+    expect(wrong).toEqual([]);
+  });
+
+  it('name every namespace they read, so the build hands over its translations', () => {
+    const used = new Set(sources.flatMap(({ code }) => [...code.matchAll(/use_t\("([\w-]+)"\)/g)].map((m) => m[1]!)));
+    expect([...used].filter((ns) => !namespaces.includes(ns))).toEqual([]);
+  });
+
+  it('give each page the title and description of its translated copy', () => {
+    const seo = catalog('seo');
+    const pages = sources.find(({ file }) => file === 'pages/mod.rs')!.code;
+    const entries = [
+      ...pages.matchAll(
+        new RegExp(
+          `title: (${STRING}),\\s*description:\\s*(${STRING}),[\\s\\S]*?seo: (?:Some\\("([\\w-]+)"\\)|None)`,
+          'g',
+        ),
+      ),
+    ];
+    expect(entries.length).toBeGreaterThanOrEqual(6);
+    for (const [, title, description, name] of entries) {
+      if (!name) continue;
+      expect(seo[`${name}-title`]).toBe(unquote(title!));
+      expect(seo[`${name}-description`]).toBe(unquote(description!));
+    }
+  });
+
+  it('draw the icons lucide-react draws (pnpm web-rs:icons)', () => {
+    expect(readFileSync(ICONS_FILE, 'utf8')).toBe(renderIcons());
+  });
+
+  it('know the languages and pages that have addresses of their own', () => {
+    const list = (file: string, name: string) => {
+      const code = sources.find((s) => s.file === file)!.code;
+      const body = new RegExp(`${name}: \\[&str; \\d+\\] =\\s*\\[([^\\]]*)\\]`).exec(code)![1]!;
+      return [...body.matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+    };
+    expect(list('i18n.rs', 'URL_LOCALES')).toEqual([...URL_LOCALES]);
+    expect(LOCALES).toHaveLength(URL_LOCALES.length + 1);
+    // A game's own page is one too. Nothing drawn by Rust links to one yet.
+    expect(list('pages/mod.rs', 'LOCALIZED').sort()).toEqual(
+      localizedPaths()
+        .filter((p) => !p.startsWith('/games/'))
+        .sort(),
+    );
+  });
+
+  it('link to the same pages at the foot', () => {
+    const nav = sources.find(({ file }) => file === 'nav.rs')!.code;
+    const foot = [...nav.slice(nav.indexOf('fn foot_links')).matchAll(/\("(\/[\w-]+)", t\.s/g)].map((m) => m[1]);
+    expect(foot).toEqual(FOOT_LINKS.map((link) => link.to));
+  });
+
+  it('are built by the compiler the image has', () => {
+    const channel = /channel = "([\d.]+)"/.exec(read('web-rs/rust-toolchain.toml'))![1];
+    expect(read('Dockerfile')).toContain(`FROM rust:${channel}-alpine@sha256:`);
+  });
+});

@@ -1,6 +1,7 @@
 # The single definition of the check jobs shared by web-ci (PR / merge queue /
 # nightly) and deploy (push to main). Callers choose which half runs:
-#   checks:   typecheck + lint + ratchets + docs freshness, unit shards, production audit, casino restart test
+#   checks:   typecheck + lint + ratchets + docs freshness, unit shards, the Rust workspace's tests, production audit,
+#             casino restart test
 #   frontend: build + integration suite against a throwaway Postgres
 # and two options for the integration job's build (web-ci sets both):
 #   bundle-checks: build with sourcemaps and run the bundle budget + entry-composition
@@ -285,6 +286,51 @@ jobs:
       - name: Casino restart test
         run: pnpm exec vitest run --config vitest.casino-restart.config.ts
 
+  # The Rust web server and its pages (web-rs/, docs/web-rs.md): format, clippy, tests. The image build compiles the
+  # release binary itself, and the candidate image's integration run compares each page with React's.
+  web-rs:
+    if: inputs.checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /web-rs/
+      # The dependencies' build only: the workspace's own crates change with every pull request.
+      - name: Restore the Rust build
+        id: cargo
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            web-rs/target
+          key: web-rs-${{ runner.os }}-${{ hashFiles('web-rs/rust-toolchain.toml', 'web-rs/Cargo.lock') }}
+      - name: Install the pinned toolchain
+        working-directory: web-rs
+        run: rustup toolchain install
+      - name: Format
+        working-directory: web-rs
+        run: cargo fmt --all --check
+      - name: Clippy
+        working-directory: web-rs
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        working-directory: web-rs
+        run: cargo test --workspace --locked
+      - name: Save the Rust build
+        if: success() && github.ref == 'refs/heads/main' && steps.cargo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            web-rs/target
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
+
   integration:
     if: inputs.frontend
     runs-on: ubuntu-latest
@@ -382,6 +428,10 @@ jobs:
           tail -80 "$RUNNER_TEMP/server.log"
           exit 1
       - name: Integration tests
+        env:
+          # This job runs the Node app alone. The production image, which candidate-image.yml runs this suite against,
+          # has the Rust server in front, and web-rs-parity.test.ts needs both.
+          WEB_RS: '0'
         run: pnpm test:integration
       - name: Server log (on failure)
         if: failure()
@@ -391,7 +441,7 @@ jobs:
         run: kill "$(cat "$RUNNER_TEMP/server.pid")" 2>/dev/null || true
 
   verdict:
-    needs: [typecheck, lint, test, audit, casino-restart, integration]
+    needs: [typecheck, lint, test, web-rs, audit, casino-restart, integration]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -405,7 +455,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const needs = JSON.parse(process.env.RESULTS);
-          const want = { typecheck: 'CHECKS', lint: 'CHECKS', test: 'CHECKS', audit: 'AUDIT', 'casino-restart': 'CHECKS', integration: 'FRONTEND' };
+          const want = { typecheck: 'CHECKS', lint: 'CHECKS', test: 'CHECKS', 'web-rs': 'CHECKS', audit: 'AUDIT', 'casino-restart': 'CHECKS', integration: 'FRONTEND' };
           for (const [name, flag] of Object.entries(want)) {
             const expected = process.env[flag] === 'true' ? 'success' : 'skipped';
             if (needs[name].result !== expected) throw new Error(name + ': ' + needs[name].result + ' (expected ' + expected + ')');
