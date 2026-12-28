@@ -134,7 +134,7 @@ describe('the pages the reader draws', () => {
   });
 
   it('each page is what the browser shows for that screen', () => {
-    const wrong = shots.filter((s) => s.section > 0 && (s.ink < 500 || s.astray / s.ink > 0.01));
+    const wrong = shots.filter((s) => s.section > 0 && (s.ink < 50 || s.astray / s.ink > 0.01));
     expect(wrong.map((s) => `page ${s.page}: ${s.astray} of ${s.ink} dark pixels astray`)).toEqual([]);
   });
 

@@ -12,6 +12,8 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import type { Contents, Layout, Rendition } from '@likecoin/epub-ts';
+import { orFallback } from '@/lib/errors/settle';
 import { EpubPages, type EpubLayout } from './epub-pages';
 
 /** What makes a section with no words worth a page. */
@@ -25,9 +27,9 @@ export interface NavEntry {
 
 interface MeasureOptions {
   book: any;
-  rendition: any;
+  rendition: Pick<Rendition, 'determineLayoutProperties'>;
   /** The module, for its `Contents` and `Layout` classes. */
-  lib: any;
+  lib: { Contents: typeof Contents; Layout: typeof Layout };
   host: HTMLElement;
   width: number;
   height: number;
@@ -51,7 +53,7 @@ function loadFrame(host: HTMLElement, html: string, width: number, height: numbe
 }
 
 /** The rectangle a place starts at: its first character's, or the first thing in it that takes up room. */
-function startRect(contents: any, cfi: string, rtl: boolean): DOMRect | undefined {
+function startRect(contents: Contents, cfi: string, rtl: boolean): DOMRect | undefined {
   const range: Range | undefined = contents.range(cfi);
   if (!range) return undefined;
   if (rtl) {
@@ -101,7 +103,7 @@ export async function measureEpub(opts: MeasureOptions): Promise<EpubLayout> {
     let frame: HTMLIFrameElement | null = null;
     if (!book.locations.isPrePaginated(section)) {
       // A section that cannot be read takes no page, as before; the rest of the book still opens.
-      const html: string | null = await section.render(load).catch(() => null);
+      const html: string | null = await orFallback(section.render(load), null, { source: 'library:epub-layout' });
       if (html === null) continue;
       frame = await loadFrame(host, html, width, height);
       const doc = frame.contentDocument;
