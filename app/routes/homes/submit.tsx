@@ -16,7 +16,7 @@ import submitCss from '@/components/homes/pages/submit.css?url';
 
 export const Route = createFileRoute('/homes/submit')({
   head: () => ({
-    meta: [{ title: 'RMHHomes — Post a listing' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Post a listing | RMHHomes' }, { name: 'description', content: 'Post a home on RMHHomes with a title, a price, its city and at least one photo.' }, { name: 'robots', content: 'noindex' }],
     links: [{ rel: 'stylesheet', href: submitCss }],
   }),
   validateSearch: (search: Record<string, unknown>): { edit?: string } =>

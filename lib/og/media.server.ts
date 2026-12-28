@@ -255,3 +255,19 @@ export async function readImageSources(sources: readonly string[]): Promise<Buff
   const buffers = await Promise.all(sources.map((s) => readImageSource(s)));
   return buffers.filter((b): b is Buffer => b !== null);
 }
+
+/** Narrower than this and a picture is enlarged into the art box, which shows. */
+const LARGE_ENOUGH = 400;
+
+/** The first of these pictures that is large enough to be a card's art, or null. */
+export async function firstLargePicture(sources: readonly string[]): Promise<string | null> {
+  for (const source of sources) {
+    const bytes = await readImageSource(source);
+    if (!bytes) continue;
+    const { width = 0, height = 0 } = await sharp(bytes)
+      .metadata()
+      .catch(() => ({ width: 0, height: 0 }));
+    if (Math.min(width, height) >= LARGE_ENOUGH * 0.6 && Math.max(width, height) >= LARGE_ENOUGH) return source;
+  }
+  return null;
+}

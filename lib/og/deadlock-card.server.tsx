@@ -615,6 +615,37 @@ export function renderDeadlockStackCard(o: StackOverview, fallback: StackCardFal
   });
 }
 
+/** Any other page of the tracker (heroes, items, builds, patches): its own title and line over the stack's collage. */
+export function renderDeadlockPageCard({ title, subtitle }: StackCardFallback): Promise<Buffer> {
+  return renderPng(`page|${title}|${subtitle}`, async () => {
+    const room = 1060;
+    return frame(await collageDataUri(heroSlug(DEFAULT_BACKDROP)), [
+      topBar('The RMH Stack'),
+      spacer('s1'),
+      <div
+        key="title"
+        style={{
+          display: 'block',
+          fontSize: titleSize(title, room),
+          fontWeight: 800,
+          lineHeight: 0.98,
+          lineClamp: 2,
+          overflow: 'hidden',
+        }}
+      >
+        {title}
+      </div>,
+      <div
+        key="line"
+        style={{ display: 'flex', marginTop: 18, fontSize: 32, fontWeight: 500, lineHeight: 1.2, color: P.muted, maxWidth: room }}
+      >
+        {subtitle}
+      </div>,
+      spacer('s2'),
+    ]);
+  });
+}
+
 /* ---- the player card ------------------------------------------------------- */
 
 /** What the player card draws, as data. Exported for tests. */

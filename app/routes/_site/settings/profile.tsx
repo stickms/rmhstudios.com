@@ -29,7 +29,7 @@ import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/profile')({
   head: () => ({
-    meta: [{ title: 'Profile customization | RMH Studios' }],
+    meta: [{ title: 'Profile customization | RMH Studios' }, { name: 'description', content: 'Customize your RMH Studios profile, from your name, bio and avatar to how the page looks.' }],
   }),
   loader: ({ context }) => prefetchRouteQuery(context.queryClient, profileLinksQuery()),
   // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).

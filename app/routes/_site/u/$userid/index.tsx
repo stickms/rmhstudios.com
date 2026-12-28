@@ -9,7 +9,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import { ProfileColumn } from '@/components/feed/ProfileColumn';
 import { personSchema, jsonLdScript } from '@/lib/schema';
-import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo';
+import { buildCanonical, buildMeta, ogCardPath, SITE_URL } from '@/lib/seo';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getProfile } from '@/lib/profile.server';
 import { listAchievements } from '@/lib/achievements.server';
@@ -57,9 +57,8 @@ const fetchProfileData = createServerFn({ method: 'GET' })
     let meta = {
       title: 'User Not Found | RMH',
       description: '',
-      ogType: 'profile' as const,
-      ogUrl: '',
-      ogImage: '',
+      path: '',
+      card: '',
       avatarImage: '',
       name: '',
       handle: null as string | null,
@@ -72,10 +71,9 @@ const fetchProfileData = createServerFn({ method: 'GET' })
       meta = {
         title,
         description,
-        ogType: 'profile',
-        ogUrl: `${SITE_URL}/u/${handle || id}`,
+        path: `/u/${handle || id}`,
         // Dynamic branded share card (1200×630) instead of a bare avatar.
-        ogImage: `${SITE_URL}${ogCardPath('profile', handle || id)}`,
+        card: ogCardPath('profile', handle || id),
         avatarImage: profile.image || '',
         name,
         handle: handle ?? null,
@@ -106,34 +104,15 @@ export const Route = createFileRoute('/_site/u/$userid/')({
     return data;
   },
   head: ({ loaderData }) => ({
-    meta: [
-      { title: loaderData?.meta.title ?? 'Profile | RMH' },
-      { name: 'description', content: loaderData?.meta.description ?? '' },
-      { property: 'og:type', content: loaderData?.meta.ogType ?? 'profile' },
-      { property: 'og:title', content: loaderData?.meta.title ?? '' },
-      { property: 'og:description', content: loaderData?.meta.description ?? '' },
-      { property: 'og:site_name', content: 'RMH' },
-      { property: 'og:url', content: loaderData?.meta.ogUrl ?? '' },
-      ...(loaderData?.meta.ogImage
-        ? [
-            { property: 'og:image', content: loaderData.meta.ogImage },
-            { property: 'og:image:width', content: String(OG_IMAGE_WIDTH) },
-            { property: 'og:image:height', content: String(OG_IMAGE_HEIGHT) },
-            { property: 'og:image:alt', content: loaderData.meta.title },
-          ]
-        : []),
-      {
-        name: 'twitter:card',
-        content: loaderData?.meta.ogImage ? 'summary_large_image' : 'summary',
-      },
-      { name: 'twitter:title', content: loaderData?.meta.title ?? '' },
-      { name: 'twitter:description', content: loaderData?.meta.description ?? '' },
-      ...(loaderData?.meta.ogImage
-        ? [{ name: 'twitter:image', content: loaderData.meta.ogImage }]
-        : []),
-    ],
+    meta: buildMeta({
+      title: loaderData?.meta.title ?? 'Profile | RMH',
+      description: loaderData?.meta.description || 'A profile on RMH Studios.',
+      path: loaderData?.meta.path ?? '/u',
+      image: loaderData?.meta.card || undefined,
+      type: 'profile',
+    }),
     links: [
-      ...(loaderData?.meta.ogUrl ? [{ rel: 'canonical', href: loaderData.meta.ogUrl }] : []),
+      ...(loaderData?.meta.path ? [buildCanonical(loaderData.meta.path)] : []),
       // Feed autodiscovery: without this the RSS endpoint exists but no reader
       // can find it, which is most of the value of having one.
       ...(loaderData?.meta.handle
@@ -154,7 +133,7 @@ export const Route = createFileRoute('/_site/u/$userid/')({
               name: loaderData.meta.name,
               handle: loaderData.meta.handle,
               description: loaderData.meta.description,
-              path: loaderData.meta.ogUrl,
+              path: `${SITE_URL}${loaderData.meta.path}`,
               image: loaderData.meta.avatarImage || undefined,
             }),
           ),

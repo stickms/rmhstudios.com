@@ -110,7 +110,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/library` | Library \| RMH Research | public | `app/routes/rmh-research/library.tsx` |
 | `/rmh-research/paper/:paperId` | redirects to `/rmh-research/search` | public | `app/routes/rmh-research/paper/$paperId.tsx` |
 | `/rmh-research/paper/doi/*` | — | public | `app/routes/rmh-research/paper/doi/$.tsx` |
-| `/rmh-research/psychology` | Psychology \| RMH Research | public | `app/routes/rmh-research/psychology.tsx` |
+| `/rmh-research/psychology` | The psychology behind RMH \| RMH Research | public | `app/routes/rmh-research/psychology.tsx` |
 | `/rmh-research/r-index` | redirects to `/rmh-research/authors/$authorId` | public | `app/routes/rmh-research/r-index.tsx` |
 | `/rmh-research/read` | Read a PDF \| RMH Research | public | `app/routes/rmh-research/read/index.tsx` |
 | `/rmh-research/read/:paperId` | redirects to `/rmh-research/read` | public | `app/routes/rmh-research/read/$paperId.tsx` |

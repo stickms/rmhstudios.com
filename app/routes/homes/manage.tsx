@@ -13,7 +13,7 @@ const HOMES_TABS = ['listings', 'saved', 'alerts'] as const;
 
 export const Route = createFileRoute('/homes/manage')({
   head: () => ({
-    meta: [{ title: 'RMHHomes — Your homes' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Your homes | RMHHomes' }, { name: 'description', content: 'The homes you listed, the ones you saved and the alerts you set on RMHHomes.' }, { name: 'robots', content: 'noindex' }],
     links: [{ rel: 'stylesheet', href: manageCss }],
   }),
   validateSearch: (search: Record<string, unknown>): { tab?: ManageTab } =>

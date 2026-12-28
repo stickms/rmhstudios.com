@@ -11,7 +11,7 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/settings/blocked')({
-  head: () => noindexHead('Blocked and muted'),
+  head: () => noindexHead('Blocked and muted', 'People you blocked or muted on RMH Studios, and how to undo it.'),
   component: BlockedRoute,
 });
 

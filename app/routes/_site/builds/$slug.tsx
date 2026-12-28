@@ -27,6 +27,7 @@ import { BlurImage, blurImagePreload } from '@/components/ui/BlurImage';
 import { games, apps } from '@/lib/catalog';
 import { getPublicBuildDetail } from '@/lib/user-builds-detail.server';
 import { RssLink } from '@/components/feed/RssLink';
+import { cardLine } from '@/lib/og/page-copy';
 import { SITE_URL, buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 const allOfficial = [...games, ...apps];
@@ -66,14 +67,15 @@ export const Route = createFileRoute('/_site/builds/$slug')({
     return {
       meta: buildMeta({
         title: `${d.title} | Builds`,
-        description: d.description,
+        // An official game or app is described on its own page, its hub and in the store too: here, as a build.
+        description:
+          loaderData.kind === 'official' ? `About ${d.title} on RMH Studios. ${cardLine(d.description)}` : d.description,
         path: `/builds/${params.slug}`,
-        // Every build has a card: an official game or app uses its catalog card, a member's build its own
-        // (`/api/og/build/$slug`), which frames the thumbnail when there is one.
+        // A member's build has its own card (`/api/og/build/$slug`), which frames the thumbnail when there is one.
         image:
-          loaderData.kind === 'official'
-            ? ogCardPath(games.some((g) => g.id === d.id) ? 'game' : 'app', d.id)
-            : ogCardPath('build', 'slug' in d ? d.slug : params.slug),
+          loaderData.kind === 'user-build'
+            ? ogCardPath('build', 'slug' in d ? d.slug : params.slug)
+            : undefined,
         imageAlt: ('thumbnailAlt' in d && d.thumbnailAlt) || `${d.title} on RMH Studios`,
         type: 'article',
       }),

@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import { DoctrineBlock, DoctrineLoading } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/safehouse/drops')({
-  head: () => noindexHead('Safehouse Drops'),
+  head: () => noindexHead('Safehouse Drops', 'Features shown to RMH Strategies members before they are announced to anyone else.'),
   component: DropsPage,
 });
 

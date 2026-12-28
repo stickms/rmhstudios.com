@@ -6,7 +6,7 @@ import OfficeHoursManage from '@/components/calendar/OfficeHoursManage';
 export const Route = createFileRoute('/_site/office-hours/')({
   // One member's own settings and bookings.
   head: () => ({
-    meta: [{ title: 'Office hours | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Office hours | RMH Studios' }, { name: 'description', content: 'Offer office hours on RMH Studios, choose what people can book you for and see your bookings.' }, { name: 'robots', content: 'noindex' }],
   }),
   component: OfficeHoursPage,
 });

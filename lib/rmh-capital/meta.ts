@@ -8,7 +8,7 @@
  * The pages themselves are translated (components/rmh-capital/content/*).
  */
 import { notFound } from '@tanstack/react-router';
-import { buildMeta, ogCardPath } from '@/lib/seo';
+import { buildMeta } from '@/lib/seo';
 import { isApplyTrack, isBusinessId, isDealId, isInsightSlug } from './ids';
 import type { ApplyTrack, BusinessId, DealId, InsightSlug } from './ids';
 
@@ -174,7 +174,6 @@ export function capitalNotFoundHead() {
         title: 'Page not found — RMH Capital',
         description: 'Return to the RMH Capital home page or read our insights.',
         path: '/rmh-capital',
-        image: ogCardPath('section', 'rmh-capital'),
       }),
       { name: 'robots', content: 'noindex, follow' },
     ],

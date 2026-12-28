@@ -18,7 +18,7 @@ const fetchMarketplace = createServerFn({ method: 'GET' }).handler(async () => {
 
 export const Route = createFileRoute('/games/marketplace')({
   // /store?tab=market is the main-site copy; listings change by the minute.
-  head: () => noindexHead('Player marketplace'),
+  head: () => noindexHead('Player marketplace', 'Cosmetics other players are selling for coins. A tenth of each sale is burned.'),
   loader: () => fetchMarketplace(),
   component: MarketplaceRoute,
   pendingComponent: gamePagePending('MarketplacePending'),

@@ -853,18 +853,6 @@ STATIC_CARDS.push({
   subtitle: 'The authors and licences of the pictures, fonts, sounds and code on RMH Studios.',
 });
 
-/** Legal pages share one card — they are the same kind of page. */
-const LEGAL_PATHS = ['/terms', '/privacy', '/cookies', '/copyright', '/security'];
-for (const path of LEGAL_PATHS) {
-  STATIC_CARDS.push({
-    path,
-    file: 'legal',
-    eyebrow: 'Legal',
-    title: 'Terms, privacy and policies.',
-    subtitle: 'How RMH Studios handles your account, your data and your content.',
-  });
-}
-
 /** Cheap lookup index, longest path first so the most specific match wins. */
 const BY_LENGTH = [...STATIC_CARDS].sort((a, b) => b.path.length - a.path.length);
 

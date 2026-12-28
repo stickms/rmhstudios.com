@@ -14,7 +14,7 @@ import { OrbitStand } from '@/components/shell/OrbitStand';
 export const Route = createFileRoute('/offline')({
   head: () => ({
     meta: [
-      { title: 'Offline | RMH Studios' },
+      { title: 'Offline | RMH Studios' }, { name: 'description', content: 'RMH Studios needs a connection for this page. There is a small game to play until it is back.' },
       { name: 'robots', content: 'noindex' },
     ],
   }),

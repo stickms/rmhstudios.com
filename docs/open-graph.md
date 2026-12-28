@@ -8,30 +8,32 @@ about the specific page it points at.** Both halves of that were previously untr
 
 ---
 
-## 0. The rule: every public page has its own card
+## 0. The rule: every page has its own title, description and picture
 
-A page's link preview is part of the page ([`design.md`](../design.md) §7). Every route the sitemap lists as public must
-unfurl as itself:
+A page's link preview is part of the page ([`design.md`](../design.md) §7). No two pages share a title, a description or
+a picture, and none shows the site's own except the home page:
 
 1. **Through `buildMeta`.** `head()` calls `buildMeta`, or a helper built on it (`definePage`, `gameRouteHead`,
    `appRouteHead`, `appHubHead`). It never writes `og:*` or `twitter:*` tags by hand: `buildMeta` owns the absolute
    image URL, its declared size and the matching `twitter:card`.
-2. **A page about one thing names its own card.** A `$param` route passes `image: ogCardPath(kind, id)` (or
-   `definePage({ ogCard })`), so a shared post shows the post and a shared game shows the game. If no card kind fits
-   yet, add a renderer under `lib/og/api/` rather than falling back.
-3. **Every other page has a section card.** Its path resolves, by longest prefix, to an entry in
-   `lib/og/static-cards.ts` other than the home page's: an eyebrow naming the kind of page, a title of at most 48
-   characters, a subtitle of at most 100, and `art` when the section has its own picture. Adding a page means adding its
-   entry in the same change.
-4. **Copy is the page's own.** The description says what this page holds, in the words of `design.md` §6. The site
-   tagline is the home page's alone.
+2. **The picture is the page's.** With no `image`, `buildMeta` gives the page a card drawn from its own title,
+   description and first large picture (section 4). A page with content or figures worth drawing names a card made for
+   it, `image: ogCardPath(kind, id)`. No page points at a card another page uses.
+3. **The words are the page's.** The title is its name and the description says what is on it, in 30 to 200 characters.
+   The site tagline is the home page's alone.
+4. **Private pages too.** A page the sitemap leaves out (`EXCLUDED_ROUTES`) still unfurls if a signed-out visitor can
+   open it, so it gives `noindexHead` a description. `components/seo/page-preview.ts` fills in the tags of any page whose
+   head gave none, from its title and description.
 
-Private routes (anything in the sitemap's `EXCLUDED_ROUTES`: admin, settings, composers, capability links) are exempt;
-they carry `noindex` instead.
+What holds it:
 
-`lib/__tests__/og-page-coverage.test.ts` enforces 1 to 3 for every public route. Its `BACKLOG` names the routes that
-broke the rule when it was written, and entries only come out. To see a card before shipping it, render it with
-`renderPageCard` from `lib/og/page-card.server.tsx` in a `tsx` script, as `scripts/gen-og-cards.tsx` does.
+- `testing/integration/page-previews.test.ts` (CI's integration job) opens every page in the sitemap and every fixed page
+  outside it on the built server, and fails on a shared or missing title, description or picture, a description of an odd
+  length, or a card that does not draw. It needs no list, so a new page is covered by existing. Pages written by members
+  (posts, profiles, builds, decks) are held to their own picture only.
+- `lib/__tests__/og-page-coverage.test.ts` reads the sources: no hand-written tags, no borrowed cards. It has no backlog.
+
+To see a card before shipping it, open `/api/og/page/<path with ~ for />` on a dev server.
 
 ---
 
@@ -101,7 +103,7 @@ their own cards. The palette is held equal to `features/deadlock/ui/deadlock.css
 | `lib/og/post-story.server.tsx`    | The 1080×1920 post card for stories                                                                                                                                                                                                                                                                            |
 | `lib/og/profile-image.server.tsx` | The profile card — avatar, name, bio, followers/posts                                                                                                                                                                                                                                                          |
 | `lib/og/stat-card.server.tsx`     | Shared moments; a thin mapping onto the generic card                                                                                                                                                                                                                                                           |
-| `lib/og/static-cards.ts`          | **Data**: which path prefixes get which pre-rendered card. Client-safe                                                                                                                                                                                                                                         |
+| `lib/og/static-cards.ts`          | **Data**: the cards written for the sections' front pages. Client-safe                                                                                                                                                                                                                                         |
 | `scripts/gen-og-cards.tsx`        | Renders the static cards into `public/images/og/` (`pnpm og:cards`)                                                                                                                                                                                                                                            |
 | `lib/seo.ts`                      | `buildMeta`, `buildCanonical`, `ogCardPath`, `absoluteUrl`, and the section-card lookup                                                                                                                                                                                                                        |
 
@@ -109,7 +111,7 @@ their own cards. The palette is held equal to `features/deadlock/ui/deadlock.css
 
 Dynamic cards are `GET /api/og/<kind>/<id>`, all `auth: 'none'`, all returning `image/png` with a long `Cache-Control`:
 
-`post` · `post/$id/story` · `profile` · `replay` · `moment` · `game` · `app` · `blog` · `job` · `section` · `build` ·
+`page` (any page, from itself: section 4) · `post` · `post/$id/story` · `profile` · `replay` · `moment` · `game` · `app` · `blog` · `job` · `section` · `build` ·
 `story` · `album` · `music` (a shared RMH Music result: ten minutes, not immutable, and a 404 once the link is stopped,
 expired or hidden, so stopping a link takes its card down; every answer is `X-Robots-Tag: noindex`, so a capability
 link's card never lands in image search) · `med-school` (an RMH Med Schools page, in the app's design: the school's
@@ -189,16 +191,24 @@ In order of preference:
    (outside the image-variants manifest), is a PNG under ~400 KB, and `og-cards.test.ts` checks its size.
 2. **A raw picture**, when there is genuinely nothing to frame it with — a devlog hero image, an album cover. Pass it as
    `image` and `imageSize: null`, since it is not 1200×630.
-3. **A section card**, automatically. `buildMeta` resolves the route's `path` against `lib/og/static-cards.ts` by
-   longest matching prefix, so everything under `/library/…` shares the library card without any route knowing. Section
-   cards are **rendered on request** by `/api/og/section/$file`, from the same entry, with the figures read live
+3. **A section card**, on a section's front page: an entry in `lib/og/static-cards.ts` whose `path` is exactly the
+   page's. Section cards are **rendered on request** by `/api/og/section/$file`, with the figures read live
    (`lib/og/catalog-stats.ts`, `lib/og/live-stats.server.ts`): "25 to play" is the catalog's number, not the one that
-   was true when a PNG was last committed. A section that belongs to one thing with key art may name it (`art`). If a
-   render ever fails the route redirects to the default rather than returning an error.
-4. **The site default**, `/images/og/default.png` — the one card that is still a committed file, because `__root.tsx`
-   advertises it and every failure falls back to it. It is the **home page's** card, and should not be what any other
-   page unfurls as: if a page lands here, it needs an entry (`pnpm exec tsx` the scan in the PR that introduced this, or
-   just look at what its link unfurls as).
+   was true when a PNG was last committed. A section that belongs to one thing with key art may name it (`art`).
+4. **The page card**, for every other page, with nothing to write. `cardImageForPath` (`lib/og/static-card-index.ts`)
+   gives `/games/store/altair` the image `/api/og/page/games~store~altair`, and that route
+   (`lib/og/api/og.page.$path.server.ts`) renders the page inside the server as a signed-out visitor gets it
+   (`lib/og/page-facts.server.ts`) and draws what it finds:
+   - the `<title>` without the site's name, with the app or part it names as the line above (`lib/og/page-copy.ts`);
+   - the description, cut at a sentence;
+   - the catalog's key art for a game's or app's pages, otherwise the first large picture the page preloads or shows
+     that is a file of ours. Marks, crests, avatars, small sizes, uploads and other sites' pictures are passed over.
+
+   `/deeplink`, `/deadlock`, `/med` and `/rmh-research` pages are drawn in those apps' own card designs. Nothing in the
+   URL becomes text, only an address to look up, so the route can't put words on our image host. A page that redirects,
+   needs a session or fails to render answers with its section's card, and a shared cache keeps a drawn card for a day.
+5. **The site's card**, `/images/og/default.png`: the **home page's**, and what a card that fails to render falls back
+   to. It is the one card that is still a committed file, because `__root.tsx` advertises it.
 
 `buildMeta` also guarantees three things no route has to remember:
 
@@ -211,7 +221,7 @@ In order of preference:
 
 ### Adding a section card
 
-Add an entry to `STATIC_CARDS`. That is all: no route changes and no PNG. The copy is held to a size an unfurl can show
+Add an entry to `STATIC_CARDS`, and its row to `lib/og/static-card-index.ts`. No route changes and no PNG. The copy is held to a size an unfurl can show
 (`og-cards.test.ts`: eyebrow ≤ 28, title ≤ 48, subtitle ≤ 100 characters), a card's copy cannot contradict another card
 on the same `file`, and the title carries no numbers — a count is a figure, and figures come from `catalogStatsFor` /
 `liveStatsFor`. Only `default` is a file; the test still fails if _that_ is missing, which is the bug (`default.png`

@@ -42,7 +42,7 @@ const fetchStudio = createServerFn({ method: 'GET' }).handler(async (): Promise<
 
 export const Route = createFileRoute('/_site/settings/themes')({
   head: () => ({
-    meta: [{ title: 'Theme Studio | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Theme Studio | RMH Studios' }, { name: 'description', content: 'Design a theme of your own for RMH Studios, or buy one that another member made.' }, { name: 'robots', content: 'noindex' }],
   }),
   loader: () => fetchStudio(),
   // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).

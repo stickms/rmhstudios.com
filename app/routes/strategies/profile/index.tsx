@@ -15,7 +15,7 @@ import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { DoctrineBlock, DoctrineLoading } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/profile/')({
-  head: () => noindexHead('Strategies Profile'),
+  head: () => noindexHead('Strategies Profile', 'Your profile in RMH Strategies, with your XP, rank and reputation.'),
   component: ProfilePage,
 });
 

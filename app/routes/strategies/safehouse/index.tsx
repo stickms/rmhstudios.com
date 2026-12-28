@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { DoctrineBlock, DoctrineLoading } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/safehouse/')({
-  head: () => noindexHead('Safehouse'),
+  head: () => noindexHead('Safehouse', 'Work in progress from RMH Strategies, shown to members by clearance level.'),
   component: SafehouseFeed,
 });
 

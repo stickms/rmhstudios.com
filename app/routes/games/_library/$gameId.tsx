@@ -151,7 +151,7 @@ export const Route = createFileRoute('/games/_library/$gameId')({
             title: loaderData
               ? `${loaderData.title}: reviews, guides & leaderboard | RMH Studios`
               : 'Game hub | RMH Studios',
-            description: loaderData?.description ?? '',
+            description: loaderData?.description ?? 'Player reviews, guides and records for a game on RMH Studios.',
             path: `/games/${params.gameId}`,
             // The hub's own card — title, tagline, rating, review and guide counts —
             // rather than the game's key art, which told a recipient nothing about

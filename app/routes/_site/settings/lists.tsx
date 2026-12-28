@@ -11,7 +11,7 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/settings/lists')({
-  head: () => noindexHead('Lists you are on'),
+  head: () => noindexHead('Lists you are on', 'Public and unlisted lists that include you, and how to leave one for good.'),
   component: ListsOnPage,
 });
 

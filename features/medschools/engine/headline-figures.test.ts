@@ -2,12 +2,14 @@
  * The headline figures (the link-preview card's and the school page description's MCAT and GPA) and the school page's
  * title and description: exactly the Facts tab's figures, never computed, never an MD-PhD-only figure.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   HEADLINE_GPA,
   HEADLINE_MCAT,
   headlineFigures,
   schoolDescription,
+  schoolHeadName,
   schoolTitle,
   type HeadlineStatInput,
 } from './headline-figures';
@@ -72,6 +74,18 @@ describe('headlineFigures', () => {
 
 describe('the school page head', () => {
   const figs = headlineFigures([{ stats: [stat('MCAT_MEDIAN', '519'), stat('GPA_MEAN', '3.82')] }]);
+
+  it('tells schools that share a name apart, and only those', () => {
+    const { schools } = JSON.parse(readFileSync('data/medschools/schools.json', 'utf8')) as {
+      schools: { name: string; degree: string; city: string }[];
+    };
+    const names = schools.map(schoolHeadName);
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+    const renamed = schools.filter((s) => schoolHeadName(s) !== s.name);
+    expect(renamed.every((s) => schools.filter((o) => o.name === s.name).length > 1)).toBe(true);
+    expect(names).toContain('Michigan State University (DO)');
+    expect(names).toContain('University of South Carolina (Greenville)');
+  });
 
   it('titles the page with the school and the app', () => {
     expect(schoolTitle('Duke University')).toBe('Duke University | RMH Med Schools');

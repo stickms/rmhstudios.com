@@ -8,7 +8,7 @@ import { useSession } from '@/components/Providers';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/exchange/')({
-  head: () => noindexHead('Gift & Mixtape Exchanges'),
+  head: () => noindexHead('Gift & Mixtape Exchanges', 'Secret gifts and mixtape swaps with friends. Set a theme, a budget and the day names are drawn.'),
   component: ExchangeIndexPage,
 });
 

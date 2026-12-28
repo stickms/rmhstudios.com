@@ -8,7 +8,7 @@ import { useLocaleStore } from '@/stores/localeStore';
 import { LOCALES, LOCALE_LABELS, type Locale } from '@/lib/i18n/config';
 
 export const Route = createFileRoute('/strategies/profile/settings')({
-  head: () => noindexHead('Strategies Settings'),
+  head: () => noindexHead('Strategies Settings', 'Your time zone for Sahur Mode, your tier and your other RMH Strategies settings.'),
   component: SettingsPage,
 });
 

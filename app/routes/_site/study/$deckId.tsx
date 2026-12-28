@@ -35,7 +35,7 @@ export const Route = createFileRoute('/_site/study/$deckId')({
     const deck = loaderData?.deck?.deck;
     if (!deck) {
       return {
-        meta: [{ title: 'Deck | RMHStudy' }, { name: 'robots', content: 'noindex, follow' }],
+        meta: [{ title: 'Deck | RMHStudy' }, { name: 'description', content: 'A flashcard deck on RMHStudy that only its owner can open.' }, { name: 'robots', content: 'noindex, follow' }],
       };
     }
     const path = `/study/${params.deckId}`;

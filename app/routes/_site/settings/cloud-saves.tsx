@@ -12,9 +12,7 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 export const Route = createFileRoute('/_site/settings/cloud-saves')({
   head: () => ({
     meta: [
-      {
-        title: 'Cloud saves | RMH Studios',
-      },
+      { title: 'Cloud saves | RMH Studios' }, { name: 'description', content: 'The game saves kept with your account, with a way to back one up and restore it.' },
     ],
   }),
   component: CloudSavesPage,

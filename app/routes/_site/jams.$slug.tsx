@@ -7,15 +7,20 @@ import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { jamQuery } from '@/lib/competitive/jams.queries';
 
 export const Route = createFileRoute('/_site/jams/$slug')({
-  head: ({ params }) => ({
+  // The jam's own name and blurb, for the head. A jam that does not load leaves the generic ones.
+  loader: async ({ context, params }) => {
+    await prefetchRouteQuery(context.queryClient, jamQuery(params.slug));
+    const jam = context.queryClient.getQueryData(jamQuery(params.slug).queryKey)?.jam;
+    return jam ? { title: jam.title, description: jam.description } : null;
+  },
+  head: ({ loaderData, params }) => ({
     meta: buildMeta({
-      title: 'Game Jam | RMH Studios',
-      description: 'A community game jam on RMH Studios.',
+      title: loaderData ? `${loaderData.title} | Game Jams` : 'Game Jam | RMH Studios',
+      description: loaderData?.description || 'A community game jam on RMH Studios, with a theme, a deadline and ratings.',
       path: `/jams/${params.slug}`,
     }),
     links: [buildCanonical(`/jams/${params.slug}`)],
   }),
-  loader: ({ context, params }) => prefetchRouteQuery(context.queryClient, jamQuery(params.slug)),
   component: JamPage,
 });
 

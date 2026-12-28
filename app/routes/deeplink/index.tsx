@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { ClinicPage } from '@/components/deeplink/clinic/ClinicPage';
 import clinicCss from '@/components/deeplink/styles/clinic.css?url';
 import { HOME_HEAD } from '@/lib/deeplink/site';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/deeplink';
 
@@ -10,7 +10,7 @@ const PATH = '/deeplink';
 // Its faces (Geist, Geist Mono) come with the microsite layout (app/routes/deeplink.tsx).
 export const Route = createFileRoute('/deeplink/')({
   head: () => ({
-    meta: buildMeta({ title: HOME_HEAD.title, description: HOME_HEAD.description, path: PATH, image: ogCardPath('section', 'deeplink') }),
+    meta: buildMeta({ title: HOME_HEAD.title, description: HOME_HEAD.description, path: PATH }),
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: clinicCss }],
   }),
   component: ClinicPage,

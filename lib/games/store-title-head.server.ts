@@ -6,8 +6,9 @@
  */
 import type { RatingAgg } from '@/lib/games/reviews';
 import type { StoreTitle } from '@/lib/games/store-types';
+import { cardLine } from '@/lib/og/page-copy';
 import { breadcrumbSchema, jsonLdScript, videoGameSchema } from '@/lib/schema';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 export function storeTitleHead({ card, longDescription, shots }: StoreTitle, agg: RatingAgg) {
   const path = `/games/store/${card.id}`;
@@ -18,9 +19,8 @@ export function storeTitleHead({ card, longDescription, shots }: StoreTitle, agg
   return {
     meta: buildMeta({
       title: `${card.title}: screenshots, features and reviews | RMH Studios`,
-      description: card.description,
+      description: `Screenshots, features and player reviews of ${card.title}. ${cardLine(card.description)}`,
       path,
-      image: ogCardPath(card.kind, card.id),
       imageAlt: `${card.title} in the RMH Studios Store.`,
     }),
     links: [buildCanonical(path)],

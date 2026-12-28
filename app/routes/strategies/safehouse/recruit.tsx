@@ -5,7 +5,7 @@ import { UserPlus } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute('/strategies/safehouse/recruit')({
-  head: () => noindexHead('Safehouse Recruiting'),
+  head: () => noindexHead('Safehouse Recruiting', 'Invite people to RMH Strategies with a personal link, and earn XP when they join.'),
   component: RecruitPage,
 });
 

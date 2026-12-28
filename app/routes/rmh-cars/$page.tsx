@@ -6,7 +6,7 @@ import ownershipCss from '@/components/rmh-cars/pages/ownership.css?url';
 import safetyCss from '@/components/rmh-cars/pages/safety.css?url';
 import rideshareCss from '@/components/rmh-cars/pages/rideshare.css?url';
 import { PAGE_HEAD, isPageSlug } from '@/lib/rmh-cars/site';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 // The Mews' editorial pages (rideshare, fares, safety, ownership, heritage) share one route record: every record costs
 // bytes in the entry bundle all pages load. The static siblings (models, ride, drive) are matched before this one.
@@ -29,7 +29,7 @@ export const Route = createFileRoute('/rmh-cars/$page')({
               ? safetyCss
               : rideshareCss;
     return {
-      meta: buildMeta({ title: `${title} | RMH Cars`, description, path, image: ogCardPath('section', 'cars') }),
+      meta: buildMeta({ title: `${title} | RMH Cars`, description, path }),
       links: [buildCanonical(path), { rel: 'stylesheet', href: own }],
     };
   },

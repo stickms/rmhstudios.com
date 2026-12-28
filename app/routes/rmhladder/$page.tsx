@@ -2,7 +2,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import { FrontPageView } from '@/components/rmhladder/front/FrontPageView';
 import { isFrontPage } from '@/lib/rmhladder/front-pages';
 import { breadcrumbSchema, jsonLdScript } from '@/lib/schema';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 // Each front page has its own sheet, linked by its slug here and nowhere else; the faces are the site's (rmhladder.tsx).
@@ -58,7 +58,6 @@ export const Route = createFileRoute('/rmhladder/$page')({
         title: head.title,
         description: head.description,
         path,
-        image: ogCardPath('section', 'rmhladder'),
       }),
       links: [buildCanonical(path), ...head.links],
       scripts: [

@@ -206,7 +206,9 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
   const leadLines = lead ? Math.min(2, Math.max(1, Math.ceil((lead.length * kickerSize * 0.82) / inner))) : 0;
   const leadBand = leadLines * 26 * SCALE;
   const subtitleSize = centred ? 32 * SCALE : 19 * SCALE;
-  const subtitleBand = subtitle ? subtitleSize * 2.9 : 0;
+  // Two lines, or as many as the subtitle takes beside a picture (about half an em a character).
+  const subtitleLines = Math.max(2, Math.ceil((subtitle.length * subtitleSize * 0.52) / inner));
+  const subtitleBand = subtitle ? subtitleSize * 1.45 * subtitleLines : 0;
   const bylineBand = data.byline ? 34 * SCALE : 0;
   const titleBox = paneHeight - leadBand - subtitleBand - bylineBand;
 

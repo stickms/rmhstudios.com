@@ -8,7 +8,7 @@ import { useSession } from '@/components/Providers';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/marathon/')({
-  head: () => noindexHead('Marathon planner'),
+  head: () => noindexHead('Marathon planner', 'Build and share a watch list of films, episodes and seasons.'),
   component: MarathonPage,
 });
 

@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
  */
 export const Route = createFileRoute('/_site/trash')({
   head: () => ({
-    meta: [{ title: 'Trash | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Trash | RMH Studios' }, { name: 'description', content: 'Posts and comments you deleted, kept for a while so that you can restore them.' }, { name: 'robots', content: 'noindex' }],
   }),
   component: TrashPage,
 });

@@ -442,6 +442,7 @@ export async function loadSchoolHead(
   const [factsRes, hf] = await Promise.all([facts, import('./engine/headline-figures'), waitUnlessStay(cause, tab)]);
   const { school } = detail;
   const figures = factsRes ? hf.headlineFigures(factsRes.classes) : [];
+  const headName = hf.schoolHeadName(school);
   return {
     slug: school.slug,
     name: school.name,
@@ -449,7 +450,7 @@ export async function loadSchoolHead(
     degree: school.degree,
     state: school.state,
     city: school.city,
-    title: hf.schoolTitle(school.name),
-    description: hf.schoolDescription(school.name, figures),
+    title: hf.schoolTitle(headName),
+    description: hf.schoolDescription(headName, figures),
   };
 }

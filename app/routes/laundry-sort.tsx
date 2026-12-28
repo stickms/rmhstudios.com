@@ -14,7 +14,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { GameErrorBoundary } from '@/components/shared/GameErrorBoundary';
 import { GameLoadingFallback } from '@/components/shared/GameLoadingFallback';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 // Static, not `lazy()`: Start already splits this route's component into its own
 // chunk and loads it BEFORE hydrating. An inner `lazy()` can still be pending at
@@ -44,9 +44,6 @@ export const Route = createFileRoute('/laundry-sort')({
       description:
         'A soft-body cloth physics race. Grab real simulated garments out of the air and sort them by wash — solo against the clock, or against up to seven other people on the same seeded laundry.',
       path: '/laundry-sort',
-      // The game's hub card, not its key art: same reasoning as `/games/$gameId`,
-      // and this route is that game's front door.
-      image: ogCardPath('game', 'laundry-sort'),
       imageAlt: 'Laundry Sort on RMH Studios — a soft-body cloth physics race.',
     }),
     links: [buildCanonical('/laundry-sort')],

@@ -765,6 +765,7 @@ import { route as r_lib_og_api_og_job_jobId } from '@/lib/og/api/og.job.$jobId.s
 import { route as r_lib_og_api_og_med_school_slug } from '@/lib/og/api/og.med-school.$slug.server';
 import { route as r_lib_og_api_og_moment_id } from '@/lib/og/api/og.moment.$id.server';
 import { route as r_lib_og_api_og_music_token } from '@/lib/og/api/og.music.$token.server';
+import { route as r_lib_og_api_og_page_path } from '@/lib/og/api/og.page.$path.server';
 import { route as r_lib_og_api_og_post_id } from '@/lib/og/api/og.post.$id.server';
 import { route as r_lib_og_api_og_post_id_story } from '@/lib/og/api/og.post.$id.story.server';
 import { route as r_lib_og_api_og_profile_id } from '@/lib/og/api/og.profile.$id.server';
@@ -2153,6 +2154,7 @@ const API_ROUTES_O: readonly ApiRoute[] = [
   r_lib_og_api_og_med_school_slug, // /api/og/med-school/$slug
   r_lib_og_api_og_moment_id, // /api/og/moment/$id
   r_lib_og_api_og_music_token, // /api/og/music/$token
+  r_lib_og_api_og_page_path, // /api/og/page/$path
   r_lib_og_api_og_post_id, // /api/og/post/$id
   r_lib_og_api_og_post_id_story, // /api/og/post/$id/story
   r_lib_og_api_og_profile_id, // /api/og/profile/$id

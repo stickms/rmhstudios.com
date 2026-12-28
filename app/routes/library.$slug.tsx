@@ -12,7 +12,7 @@ import { stringParam } from '@/lib/route/server-fn-input';
 import { lazy, useEffect } from 'react';
 import { getBook } from '@/lib/library/library.server';
 import { parsePassageSearch, parseStartPage } from '@/lib/library/passage-search';
-import { buildCanonical } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 import { bookSchema, jsonLdScript } from '@/lib/schema';
 import { LibraryStyles } from '@/components/library/LibraryStyles';
 import { ReaderShell } from '@/components/library/ReaderShell';
@@ -58,13 +58,12 @@ export const Route = createFileRoute('/library/$slug')({
     const description = loaderData?.book.description ?? 'Read this book in the RMH Studios library.';
     const author = (loaderData?.book as { author?: string | null } | undefined)?.author ?? undefined;
     return {
-      meta: [
-        { title: `${title} | RMH Studios Library` },
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:site_name', content: 'RMH Studios' },
-      ],
+      meta: buildMeta({
+        title: `${title} | RMH Studios Library`,
+        description,
+        path: `/library/${params.slug}`,
+        type: 'book',
+      }),
       links: [buildCanonical(`/library/${params.slug}`)],
       scripts: loaderData
         ? [

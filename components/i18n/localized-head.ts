@@ -49,7 +49,10 @@ function translator(copy: LocaleBundle[string] | undefined): Translate {
 const COPY: Readonly<Record<Exclude<LocalizedPage, 'game'>, (t: Translate) => Copy>> = {
   home: (t) => ({
     title: t('seo:home-title', { defaultValue: 'RMH Studios' }),
-    description: t('seo:home-description', { defaultValue: 'The RMH Studios community feed.' }),
+    description: t('seo:home-about', {
+      defaultValue:
+        'A social-first home for original games, creative tools, music, learning, and the people making them.',
+    }),
   }),
   games: (t) => ({
     title: t('seo:games-title', { defaultValue: 'Games and apps | RMH Studios' }),

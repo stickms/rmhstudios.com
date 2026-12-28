@@ -81,9 +81,8 @@ export function gameRouteHead(id: string, options: HeadOptions = {}) {
   return {
     meta: buildMeta({
       title: `${game.title} | RMH Studios`,
-      description: game.description,
+      description: `Play ${game.title} on RMH Studios. ${game.description}`,
       path,
-      image: ogCardPath('game', game.id),
       imageAlt: `${game.title} on RMH Studios.`,
     }),
     links: [buildCanonical(path), ...(options.links ?? []), ...fontLinks],

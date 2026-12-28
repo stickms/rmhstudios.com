@@ -2,7 +2,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import { ModelPage } from '@/components/rmh-cars/ModelPage';
 import modelCss from '@/components/rmh-cars/pages/model.css?url';
 import { MODEL_HEAD, isModelSlug } from '@/lib/rmh-cars/site';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 export const Route = createFileRoute('/rmh-cars/models/$model')({
   beforeLoad: ({ params }) => {
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/rmh-cars/models/$model')({
     const path = `/rmh-cars/models/${params.model}`;
     const [title, description] = MODEL_HEAD[params.model];
     return {
-      meta: buildMeta({ title: `${title} | RMH Cars`, description, path, image: ogCardPath('section', 'cars') }),
+      meta: buildMeta({ title: `${title} | RMH Cars`, description, path }),
       links: [buildCanonical(path), { rel: 'stylesheet', href: modelCss }],
     };
   },

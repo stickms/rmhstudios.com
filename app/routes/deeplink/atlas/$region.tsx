@@ -3,7 +3,7 @@ import { RegionPage } from '@/components/deeplink/pages/RegionPage';
 import { REGION_HEADS, deeplinkTitle, isRegionId } from '@/lib/deeplink/site';
 import regionCss from '@/components/deeplink/styles/region.css?url';
 import refsCss from '@/components/deeplink/styles/refs.css?url';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 // A specimen plate on the lapis: gilt line, one pigment per region.
 export const Route = createFileRoute('/deeplink/atlas/$region')({
@@ -19,7 +19,6 @@ export const Route = createFileRoute('/deeplink/atlas/$region')({
         title: deeplinkTitle(head.title),
         description: head.description,
         path,
-        image: ogCardPath('section', 'deeplink'),
       }),
       links: [
         buildCanonical(path),

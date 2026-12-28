@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import glossaryCss from '@/components/deeplink/styles/glossary.css?url';
 import { GlossaryPage } from '@/components/deeplink/pages/GlossaryPage';
 import { PAGE_HEADS, deeplinkTitle } from '@/lib/deeplink/site';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/deeplink/glossary';
 
@@ -13,7 +13,6 @@ export const Route = createFileRoute('/deeplink/glossary')({
       title: deeplinkTitle(PAGE_HEADS.glossary.title),
       description: PAGE_HEADS.glossary.description,
       path: PATH,
-      image: ogCardPath('section', 'deeplink'),
     }),
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: glossaryCss }],
   }),

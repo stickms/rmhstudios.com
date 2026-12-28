@@ -8,7 +8,7 @@ import { useSession } from '@/components/Providers';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/advent')({
-  head: () => noindexHead('Advent Calendar'),
+  head: () => noindexHead('Advent Calendar', 'One door a day from December 1 to the 24th. Open today\'s for coins, and see the doors you have opened.'),
   component: AdventPage,
 });
 

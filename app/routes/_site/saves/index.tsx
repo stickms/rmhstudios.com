@@ -62,7 +62,7 @@ const fetchSaves = createServerFn({ method: 'GET' }).handler(async (): Promise<H
 });
 
 export const Route = createFileRoute('/_site/saves/')({
-  head: () => ({ meta: [{ title: 'Saved | RMH Studios' }, { name: 'robots', content: 'noindex' }] }),
+  head: () => ({ meta: [{ title: 'Saved | RMH Studios' }, { name: 'description', content: 'The posts and builds you saved on RMH Studios, in folders, and your wishlist.' }, { name: 'robots', content: 'noindex' }] }),
   validateSearch: (search: Record<string, unknown>): { tab?: SavesTab | 'lists' } =>
     search.tab === 'lists' || SAVES_TABS.includes(search.tab as SavesTab)
       ? { tab: search.tab as SavesTab | 'lists' }

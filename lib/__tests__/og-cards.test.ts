@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { execSync } from 'node:child_process';
 import { buildMeta, ogCardPath, absoluteUrl, SITE_URL, DEFAULT_OG_IMAGE } from '@/lib/seo';
 import { OG_CARD_VERSION, STATIC_CARDS, staticCardFor, staticCardImage } from '@/lib/og/static-cards';
-import { MED_CARD_VERSION, POST_CARD_VERSION, cardVersionFor } from '@/lib/og/static-card-index';
+import { MED_CARD_VERSION, POST_CARD_VERSION, cardVersionFor, pagePathOf } from '@/lib/og/static-card-index';
 import { catalogStatsFor } from '@/lib/og/catalog-stats';
 import { STATIC_CARD_INDEX, staticCardFileFor } from '@/lib/og/static-card-index';
 import { fitText } from '@/lib/og/chrome.server';
@@ -150,16 +150,31 @@ describe('buildMeta', () => {
     expect(meta(tags, 'og:image')).toBe('https://cdn.example.com/a.png');
   });
 
-  it('falls back to the site default when the path matches no section', () => {
-    expect(meta(buildMeta(base), 'og:image')).toBe(absoluteUrl(DEFAULT_OG_IMAGE));
+  const imageFor = (path: string) => meta(buildMeta({ ...base, path }), 'og:image');
+
+  it("gives the home page the site's card and a section's front page the section's", () => {
+    expect(imageFor('/')).toBe(absoluteUrl(DEFAULT_OG_IMAGE));
+    expect(imageFor('/library')).toBe(`${SITE_URL}/api/og/section/library?v=${OG_CARD_VERSION}`);
   });
 
-  it('uses the section card when the path has one', () => {
-    const tags = buildMeta({
-      ...base,
-      path: '/library/albums/x',
-    });
-    expect(meta(tags, 'og:image')).toBe(`${SITE_URL}/api/og/section/library?v=${OG_CARD_VERSION}`);
+  it('gives every other page a card of its own, in its family’s version', () => {
+    expect(imageFor('/settings/appearance')).toBe(`${SITE_URL}/api/og/page/settings~appearance?v=${OG_CARD_VERSION}`);
+    expect(imageFor('/library/albums/x/')).toBe(`${SITE_URL}/api/og/page/library~albums~x?v=${OG_CARD_VERSION}`);
+    expect(imageFor('/med/resources')).toBe(`${SITE_URL}/api/og/page/med~resources?v=${MED_CARD_VERSION}`);
+  });
+
+  it('reads the page back out of the card URL, and refuses anything that is not a page', () => {
+    const segment = (path: string) => decodeURIComponent(imageFor(path)!.split('/').at(-1)!.split('?')[0]!);
+    for (const path of ['/about', '/games/store/altair', '/u/@sam/post/1', '/tools/a.b-c_d']) {
+      expect(pagePathOf(segment(path))).toBe(path);
+    }
+    for (const bad of ['', '~', 'api~og~page~x', '..~etc', 'a~..~b', '_serverFn~x', '~evil.com', 'a b', 'a?x=1', 'a%2f']) {
+      expect(pagePathOf(bad), bad).toBeNull();
+    }
+    // A path the route would refuse keeps its section's card, so no page points at a 404.
+    expect(imageFor('/rmh-research/paper/doi/10.1/(x)')).toBe(
+      `${SITE_URL}/api/og/section/rmh-research?v=${cardVersionFor('rmh-research')}`,
+    );
   });
 
   it('declares dimensions for rendered cards', () => {

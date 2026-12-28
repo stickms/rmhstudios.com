@@ -11,7 +11,7 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/settings/game-assists')({
-  head: () => noindexHead('Game assists'),
+  head: () => noindexHead('Game assists', 'Assists that follow you into every game that supports them, such as no flashing and hold to repeat.'),
   component: GameAssistsPage,
 });
 

@@ -164,7 +164,9 @@ describe('route params', () => {
       const src = readFileSync(join(dir, f), 'utf8');
       expect(src).toMatch(/import\('@\/lib\/rmh-capital\/meta'\)/);
       expect(src).toMatch(/is(Business|Deal)Id\(id\)|isInsightSlug\(slug\)/);
-      expect(src).toContain("ogCardPath('section', 'rmh-capital')");
+      // No borrowed card: each page's is drawn from the page (docs/open-graph.md section 0).
+      expect(src).toContain('buildMeta({');
+      expect(src).not.toContain('ogCardPath');
     }
     expect(readdirSync(join(dir, 'businesses'))).toEqual(expect.arrayContaining(['index.tsx', '$id.tsx']));
   });

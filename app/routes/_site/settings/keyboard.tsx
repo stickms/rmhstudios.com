@@ -6,7 +6,7 @@ import { SettingsPageBody } from '@/components/settings/SettingsSection';
 
 export const Route = createFileRoute('/_site/settings/keyboard')({
   head: () => ({
-    meta: [{ title: 'Keyboard | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'Keyboard | RMH Studios' }, { name: 'description', content: 'The keyboard shortcuts on RMH Studios. Change one, or turn the plain-key ones off.' }, { name: 'robots', content: 'noindex' }],
   }),
   component: KeyboardSettingsPage,
 });

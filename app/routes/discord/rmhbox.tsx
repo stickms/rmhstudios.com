@@ -60,7 +60,7 @@ function DiscordRMHboxPage() {
 
 export const Route = createFileRoute('/discord/rmhbox')({
     head: () => ({
-        meta: [{ title: 'RMH Box — RMH Studios' }],
+        meta: [{ title: 'RMH Box — RMH Studios' }, { name: 'description', content: 'RMH Box party games as a Discord Activity, for two to eight people in a voice channel.' }],
         links: [
             { rel: 'stylesheet', href: washFontsCss },
             { rel: 'stylesheet', href: rmhboxCss },

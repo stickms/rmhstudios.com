@@ -28,7 +28,7 @@ const fetchHistory = createServerFn({ method: 'GET' }).handler(async (): Promise
 
 export const Route = createFileRoute('/_site/history')({
   head: () => ({
-    meta: [{ title: 'History | RMH Studios' }, { name: 'robots', content: 'noindex' }],
+    meta: [{ title: 'History | RMH Studios' }, { name: 'description', content: 'The things you watched, played and read on RMH Studios, newest first.' }, { name: 'robots', content: 'noindex' }],
   }),
   loader: () => fetchHistory(),
   component: HistoryPage,

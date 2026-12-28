@@ -5,7 +5,7 @@ import { StatsPage } from '@/components/study/StatsPage';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/study/stats')({
-  head: () => noindexHead('Study statistics'),
+  head: () => noindexHead('Study statistics', 'Your study statistics, with reviews a day for the last year and the cards due next month.'),
   validateSearch: (search: Record<string, unknown>): { deck?: string } =>
     typeof search.deck === 'string' && search.deck.length > 0 && search.deck.length <= 64 ? { deck: search.deck } : {},
   component: StudyStatsRoute,

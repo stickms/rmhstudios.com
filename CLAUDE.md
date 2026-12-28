@@ -55,8 +55,10 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   assets from the shelf by licence, adding a new source to it first. Every new asset, the project's own and machine-made
   work included, gets a row in the record beside it (`CREDITS.md`, or the folder's existing record). A feature that goes
   past a design gate changes that gate, and the rule's text, in the same commit, with the reason in the commit message.
-- Each public page has its own title, description, canonical URL and card. Use `buildMeta`, `buildCanonical` and the
-  JSON-LD builders. [Open Graph coverage](docs/open-graph.md)
+- Every page has a title, a description and a share picture that no other page has, private pages included. Use
+  `buildMeta` (with no `image` the picture is drawn from the page), `buildCanonical` and the JSON-LD builders, and
+  `noindexHead(title, description)` for a page kept out of the index. CI opens every page and checks.
+  [Open Graph coverage](docs/open-graph.md#0-the-rule-every-page-has-its-own-title-description-and-picture)
 - Keep the TypeScript projects layered: core, engine, lib, backend, site, tests, each importing only those before it. A
   new server file in an engine directory goes in `tsconfig.lib.json`'s `files`. Register a new top-level module in
   `tsconfig.strict.json`. [Project ownership tests](lib/__tests__/tsconfig-projects.test.ts)

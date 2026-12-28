@@ -11,7 +11,7 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { noindexHead } from '@/lib/seo';
 
 export const Route = createFileRoute('/_site/settings/replays')({
-  head: () => noindexHead('Replays'),
+  head: () => noindexHead('Replays', 'The game replays you saved, and which of them other people can watch.'),
   component: ReplaysPage,
 });
 

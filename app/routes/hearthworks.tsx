@@ -2,7 +2,7 @@ import { lazy } from 'react';
 import { ClientOnly, createFileRoute } from '@tanstack/react-router';
 import { GameErrorBoundary } from '@/components/shared/GameErrorBoundary';
 import { GameLoadingFallback } from '@/components/shared/GameLoadingFallback';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 
 const HearthworksGame = lazy(() => import('@features/hearthworks/ui/HearthworksGame'));
@@ -37,7 +37,6 @@ export const Route = createFileRoute('/hearthworks')({
       description:
         'Build a town, farm and forage, cook and sell to your neighbours, and automate it all — in one world you play from above or on foot.',
       path: '/hearthworks',
-      image: ogCardPath('game', 'hearthworks'),
       imageAlt: 'Hearthworks on RMH Studios — a cozy town builder on floating islands.',
     }),
     links: [buildCanonical('/hearthworks')],

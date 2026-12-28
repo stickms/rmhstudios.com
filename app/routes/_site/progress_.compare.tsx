@@ -39,7 +39,7 @@ const CATEGORY_ORDER: AchievementCategory[] = ['social', 'games', 'creator', 'ec
 export const Route = createFileRoute('/_site/progress_/compare')({
   validateSearch: (search: Record<string, unknown>): { with?: string } =>
     typeof search.with === 'string' && HANDLE_OR_ID.test(search.with.trim()) ? { with: search.with.trim() } : {},
-  head: () => noindexHead('Compare achievements'),
+  head: () => noindexHead('Compare achievements', 'Your achievements beside another member\'s, with what each of you has and how rare it is.'),
   component: ComparePage,
 });
 

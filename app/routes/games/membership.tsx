@@ -13,7 +13,7 @@ const fetchTier = createServerFn({ method: 'GET' }).handler(async (): Promise<{ 
 
 export const Route = createFileRoute('/games/membership')({
   // /store?tab=membership is the indexed pricing page.
-  head: () => noindexHead('Membership'),
+  head: () => noindexHead('Membership', 'What an RMH Studios membership includes and what it costs, billed monthly and yours to cancel at any time.'),
   loader: () => fetchTier(),
   component: MembershipRoute,
   pendingComponent: gamePagePending('MembershipPending'),

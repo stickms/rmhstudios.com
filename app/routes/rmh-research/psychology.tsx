@@ -11,7 +11,7 @@ const PATH = '/rmh-research/psychology';
 export const Route = createFileRoute('/rmh-research/psychology')({
   head: () => ({
     meta: buildMeta({
-      title: 'Psychology | RMH Research',
+      title: 'The psychology behind RMH | RMH Research',
       description:
         'The psychology research behind how RMH Studios works, the people who did it, and the things we choose not to do.',
       path: PATH,

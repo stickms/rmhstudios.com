@@ -32,7 +32,7 @@ export const Route = createFileRoute('/_site/messages/')({
     const tab = search.tab;
     return tab === 'groups' || tab === 'notifications' || tab === 'messages' ? { tab } : {};
   },
-  head: () => ({ meta: [{ title: 'Inbox | RMH Studios' }] }),
+  head: () => ({ meta: [{ title: 'Inbox | RMH Studios' }, { name: 'description', content: 'Your direct messages and group chats on RMH Studios.' }] }),
   loader: () => fetchInbox(),
   component: InboxPage,
 });

@@ -184,11 +184,6 @@ export const STATIC_CARD_INDEX: readonly (readonly [string, string])[] = [
   ['/adaptive-intelligence/contact', 'ai-contact'],
   ['/adaptive-intelligence/credits', 'ai-credits'],
   ['/credits', 'credits'],
-  ['/terms', 'legal'],
-  ['/privacy', 'legal'],
-  ['/cookies', 'legal'],
-  ['/copyright', 'legal'],
-  ['/security', 'legal'],
 ];
 
 /** By section card file or dynamic card kind; everything else is `OG_CARD_VERSION`. */
@@ -214,12 +209,15 @@ export function cardVersionFor(fileOrKind: string): string {
 /** Longest path first, so the most specific match wins. */
 const BY_LENGTH = [...STATIC_CARD_INDEX].sort((a, b) => b[0].length - a[0].length);
 
+const cleanPath = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+
 /**
- * The card file a path should share, or null when nothing matches. `/` is
- * exact-matched: without that, every path would "match" the home card by prefix.
+ * The card of the section a path is in, or null when nothing matches. A page only uses it as its own when it is that
+ * section's front page (`cardImageForPath`); the rest is what a page's card falls back to. `/` is exact-matched:
+ * without that, every path would "match" the home card by prefix.
  */
 export function staticCardFileFor(path: string): string | null {
-  const clean = path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  const clean = cleanPath(path);
   if (clean === '/') return BY_LENGTH.find(([p]) => p === '/')?.[1] ?? null;
   return BY_LENGTH.find(([p]) => p !== '/' && (clean === p || clean.startsWith(`${p}/`)))?.[1] ?? null;
 }
@@ -232,4 +230,34 @@ export function staticCardImageFor(file: string): string {
   return file === 'default'
     ? `/images/og/default.png?v=${OG_CARD_VERSION}`
     : `/api/og/section/${file}?v=${cardVersionFor(file)}`;
+}
+
+/** `/games/store/altair` as one segment of a URL. `~` is in no page path and needs no escaping. */
+const PATH_JOIN = '~';
+
+/** The card drawn from a page's own title, description and picture (`/api/og/page/$path`). */
+function pageCardPath(path: string): string {
+  return `/api/og/page/${encodeURIComponent(path.slice(1).replaceAll('/', PATH_JOIN))}?v=${cardVersionFor(staticCardFileFor(path) ?? '')}`;
+}
+
+const isPagePath = (path: string) =>
+  /^\/[\w@][\w./@-]*$/.test(path) && !path.includes('..') && !/^\/(?:api|_)/.test(path) && path.length <= 300;
+
+/** The page a card URL is about, or null when it is not a page's path. The inverse of `pageCardPath`. */
+export function pagePathOf(segment: string): string | null {
+  const path = `/${segment.replaceAll(PATH_JOIN, '/')}`;
+  return isPagePath(path) ? path : null;
+}
+
+/**
+ * The card a page unfurls with when it names none: the home page's file, a section's own card on its front page, and on
+ * every other page the card drawn from that page. No two pages share one.
+ */
+export function cardImageForPath(path: string): string {
+  const clean = cleanPath(path);
+  const section = STATIC_CARD_INDEX.find(([p]) => p === clean)?.[1];
+  if (section) return staticCardImageFor(section);
+  // A path the card route would refuse (an identifier with escapes in it) keeps its section's card.
+  if (!isPagePath(clean)) return staticCardImageFor(staticCardFileFor(clean) ?? 'default');
+  return pageCardPath(clean);
 }

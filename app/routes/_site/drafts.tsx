@@ -22,7 +22,7 @@ const fetchDrafts = createServerFn({ method: 'GET' }).handler(async () => {
 });
 
 export const Route = createFileRoute('/_site/drafts')({
-  head: () => ({ meta: [{ title: 'Drafts | RMH Studios' }] }),
+  head: () => ({ meta: [{ title: 'Drafts | RMH Studios' }, { name: 'description', content: 'Drafts, scheduled posts and time capsules you have written and not published yet.' }] }),
   loader: () => fetchDrafts(),
   component: DraftsPage,
 });

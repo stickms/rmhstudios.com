@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { AtlasPage } from '@/components/deeplink/pages/AtlasPage';
 import atlasCss from '@/components/deeplink/styles/atlas.css?url';
 import { PAGE_HEADS, deeplinkTitle } from '@/lib/deeplink/site';
-import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
+import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/deeplink/atlas';
 
@@ -15,7 +15,6 @@ export const Route = createFileRoute('/deeplink/atlas/')({
       title: deeplinkTitle(PAGE_HEADS.atlas.title),
       description: PAGE_HEADS.atlas.description,
       path: PATH,
-      image: ogCardPath('section', 'deeplink'),
     }),
     links: [
       buildCanonical(PATH),
