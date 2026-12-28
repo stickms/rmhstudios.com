@@ -9,7 +9,7 @@
 // Named imports: web-push 4 is ESM-only with no default export.
 import { sendNotification, setVapidDetails } from 'web-push';
 import { prisma } from '@/lib/prisma.server';
-import type { NotificationType } from '@prisma/client';
+import type { NotificationType } from '@/lib/db/schema/tables';
 import { isAllowedPushEndpoint } from '@/lib/push/push-endpoint';
 
 /** web-push's socket idle timeout for one send. */

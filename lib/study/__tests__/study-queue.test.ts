@@ -70,10 +70,8 @@ const h = vi.hoisted(() => {
       })),
     },
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
-      state.raw.push({
-        sql: strings.join('?'),
-        values,
-      });
+      const { renderSql } = await import('@/lib/db/render-sql');
+      state.raw.push(renderSql(strings, ...values));
       return [
         {
           deckId: 'd1',

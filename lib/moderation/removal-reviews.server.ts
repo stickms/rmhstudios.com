@@ -11,7 +11,7 @@
  *   `updateMany` (`reviewDecidedAt: null`) in a transaction with the restore and the audit row, so two admins deciding
  *   one review leave one winner and one notice. Reporters are not told.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice } from '@/lib/notifications/notice-keys';
@@ -187,7 +187,7 @@ export async function requestRemovalReview(
 export async function listAdminRemovalReviews(
   status: 'pending' | 'decided',
 ): Promise<{ items: AdminRemovalReview[]; counts: { pending: number; decided: number } }> {
-  const where: Prisma.ContentRemovalWhereInput =
+  const where: Db.Where<'contentRemoval'> =
     status === 'pending'
       ? { reviewRequestedAt: { not: null }, reviewDecidedAt: null }
       : { reviewRequestedAt: { not: null }, reviewDecidedAt: { not: null } };

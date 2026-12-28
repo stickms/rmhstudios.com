@@ -3,7 +3,7 @@ import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { pingIndexNow } from '@/lib/seo/indexnow.server';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { blogPostSchema } from '@/lib/admin/schemas';
 import {
   applyAnnouncementFields,
@@ -127,7 +127,7 @@ export const route = apiRoute('/api/admin/blog', {
         }
         await invalidateLogCaches();
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error instanceof Db.DbError) {
           if (error.code === 'P2002') {
             return Response.json(
               { error: 'A post with this slug already exists' },
@@ -171,7 +171,7 @@ export const route = apiRoute('/api/admin/blog', {
         await prisma.blogPost.delete({ where: { slug } });
         await invalidateLogCaches();
       } catch (e) {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
+        if (e instanceof Db.DbError && e.code === 'P2025') {
           // Prisma error code for record not found
           return Response.json({ error: 'Post not found' }, { status: 404 });
         }

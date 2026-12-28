@@ -7,14 +7,14 @@
  *
  * A pending invitation gives no access, and neither does an expired or removed one: the row is the grant.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import type { DeckRole } from '@/lib/study/deck-access';
 
-type Db = typeof prisma | Prisma.TransactionClient;
+type DbHandle = typeof prisma | Db.Tx;
 
 /** The viewer's role on one deck, or null when it is missing or theirs to neither own nor edit. */
-export async function deckRole(userId: string, deckId: string, db: Db = prisma): Promise<DeckRole | null> {
+export async function deckRole(userId: string, deckId: string, db: DbHandle = prisma): Promise<DeckRole | null> {
   const deck = await db.flashcardDeck.findUnique({ where: { id: deckId }, select: { userId: true } });
   if (!deck) return null;
   if (deck.userId === userId) return 'owner';
@@ -44,7 +44,7 @@ export async function requireDeckRole(
   userId: string,
   deckId: string,
   allowed: readonly DeckRole[],
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<DeckRole | null> {
   const role = await deckRole(userId, deckId, db);
   return role !== null && allowed.includes(role) ? role : null;
@@ -60,7 +60,7 @@ export const activeEditorWhere = (userId: string, now: Date = new Date()) =>
     userId,
     status: 'accepted',
     user: { OR: [{ bannedUntil: null }, { bannedUntil: { lte: now } }] },
-  }) satisfies Prisma.DeckEditorWhereInput;
+  }) satisfies Db.Where<'deckEditor'>;
 
 /**
  * `activeEditorWhere` as a raw SQL condition on the deck aliased `d` (the table `deck_editor`, the table `user`, and
@@ -68,26 +68,26 @@ export const activeEditorWhere = (userId: string, now: Date = new Date()) =>
  * and not banned now.
  */
 export const activeEditorSql = (userId: string) =>
-  Prisma.sql`EXISTS (SELECT 1 FROM deck_editor e WHERE e."deckId" = d."id" AND e."userId" = ${userId} AND e."status" = 'accepted'
+  Db.sql`EXISTS (SELECT 1 FROM deck_editor e WHERE e."deckId" = d."id" AND e."userId" = ${userId} AND e."status" = 'accepted'
     AND NOT EXISTS (SELECT 1 FROM "user" u WHERE u."id" = e."userId" AND u."bannedUntil" > now()))`;
 
 /** The decks a member studies and edits: their own and the ones they are an accepted editor of. */
 export const studiedDeckWhere = (userId: string, now: Date = new Date()) =>
   ({
     OR: [{ userId }, { editors: { some: activeEditorWhere(userId, now) } }],
-  }) satisfies Prisma.FlashcardDeckWhereInput;
+  }) satisfies Db.Where<'flashcardDeck'>;
 
 /** A deck the member may read: a public one, their own, or one they edit. A deck made private drops out. */
 export const readableDeckWhere = (userId: string, now: Date = new Date()) =>
   ({
     OR: [{ isPublic: true }, { userId }, { editors: { some: activeEditorWhere(userId, now) } }],
-  }) satisfies Prisma.FlashcardDeckWhereInput;
+  }) satisfies Db.Where<'flashcardDeck'>;
 
 /** Whether `userId` may read a deck row already loaded with its owner and visibility (by id: block and ban aware). */
 export async function canReadDeck(
   userId: string,
   deck: { id: string; isPublic: boolean; userId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<boolean> {
   if (deck.isPublic || deck.userId === userId) return true;
   return (await deckRole(userId, deck.id, db)) !== null;

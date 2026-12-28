@@ -7,7 +7,7 @@
  * ("Chrome on macOS") and the existing salted IP hash. No raw IP, no full user agent, no token.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { hashIp } from '@/lib/hash-ip.server';
 import { getClientIp } from '@/lib/rate-limit';
@@ -61,7 +61,7 @@ export async function recordSecurityEvent(input: RecordSecurityEventInput): Prom
         device: device ? device.slice(0, 80) : null,
         ipHash,
         sessionId: input.sessionId ? input.sessionId.slice(0, 64) : null,
-        detail: (sanitizeDetail(input.detail) as Prisma.InputJsonObject | null) ?? undefined,
+        detail: (sanitizeDetail(input.detail) as Db.InputJsonObject | null) ?? undefined,
       },
     });
   } catch (err) {

@@ -30,7 +30,7 @@
 
 import { createHash } from 'node:crypto';
 import type OpenAI from 'openai';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma, prismaRead } from '@/lib/prisma.server';
 import { prepareText } from '@/lib/search/hybrid';
 import { timedAiFetch } from '../ai/timed-fetch.server';
@@ -172,7 +172,7 @@ export async function upsertEmbedding(
   await prisma.$executeRaw`
     INSERT INTO "embedding" ("id", "kind", "entityId", "model", "dim", "vector", "contentHash", "updatedAt")
     VALUES (gen_random_uuid()::text, ${kind}, ${entityId}, ${MODEL}, ${EMBEDDING_DIM},
-            ${Prisma.raw(`'${toVectorLiteral(vector)}'::vector`)}, ${hash}, NOW())
+            ${Db.raw(`'${toVectorLiteral(vector)}'::vector`)}, ${hash}, NOW())
     ON CONFLICT ("kind", "entityId") DO UPDATE SET
       "model" = EXCLUDED."model",
       "dim" = EXCLUDED."dim",
@@ -217,10 +217,10 @@ export async function nearest(
   if (!vector) return [];
 
   const rows = await prismaRead.$queryRaw<{ entityId: string; distance: number }[]>`
-    SELECT "entityId", ("vector" <=> ${Prisma.raw(`'${toVectorLiteral(vector)}'::vector`)}) AS "distance"
+    SELECT "entityId", ("vector" <=> ${Db.raw(`'${toVectorLiteral(vector)}'::vector`)}) AS "distance"
     FROM "embedding"
     WHERE "kind" = ${kind} AND "model" = ${MODEL}
-    ORDER BY "vector" <=> ${Prisma.raw(`'${toVectorLiteral(vector)}'::vector`)}
+    ORDER BY "vector" <=> ${Db.raw(`'${toVectorLiteral(vector)}'::vector`)}
     LIMIT ${Math.min(Math.max(1, Math.trunc(limit)), 200)}
   `;
   return rows.map((r) => ({ entityId: r.entityId, distance: Number(r.distance) }));

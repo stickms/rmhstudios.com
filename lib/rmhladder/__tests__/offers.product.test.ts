@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { tableOf } from '@/lib/db/schema-facts';
 import {
   annualise,
   appendRevision,
@@ -356,7 +356,6 @@ describe('offersToCsv', () => {
 
 describe('table name', () => {
   it('maps the model to the ladder_offer table', () => {
-    const schema = readFileSync('prisma/schema/rmhladder.prisma', 'utf8');
-    expect(schema).toMatch(/model LadderOffer \{[\s\S]*?@@map\("ladder_offer"\)/);
+    expect(tableOf('ladderOffer')).toBe('ladder_offer');
   });
 });

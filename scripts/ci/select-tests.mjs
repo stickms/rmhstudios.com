@@ -68,10 +68,6 @@ export const GLOBAL = [
   /^scripts\/vitest-global-gen\.ts$/,
   /^testing\/[^/]*\.(ts|tsx|mts|mjs|js)$/,
   /(^|\/)(setup|vitest\.setup|test-setup)\.(ts|tsx|mts|mjs|js)$/,
-  /^prisma\/schema\//,
-  /^prisma\/client-omitted-relations\.txt$/,
-  /^scripts\/prisma\//,
-  /^prisma\.config\.ts$/,
 ];
 /** The main suite's global setup: a change to anything it imports changes every run. */
 const GLOBAL_SETUP = ['scripts/vitest-global-gen.ts'];
@@ -88,17 +84,46 @@ export const READS_REPOSITORY =
  * see. So a source module counts as a reader when it also names the checkout: the working directory, its own
  * location, or git.
  */
-export const NAMES_THE_CHECKOUT = /process\.cwd\(\)|import\.meta\.(dirname|filename|url)|\b__dirname\b|\b__filename\b|['"`]git\s/;
+export const NAMES_THE_CHECKOUT =
+  /process\.cwd\(\)|import\.meta\.(dirname|filename|url)|\b__dirname\b|\b__filename\b|['"`]git\s/;
 const TEST_SIDE = /(^|\/)(__tests__|__mocks__|testing)\/|\.test\.(ts|tsx|mts|js|mjs)$/;
 
 /** In code, where the lexer has to look: a comment or regex start, a string, a template. Braces too inside `${}`. */
 const CODE_STOP = /[/'"`]/g;
 const CODE_STOP_IN_TEMPLATE = /[/'"`{}]/g;
 /** A `/` after one of these words starts a regular expression, not a division. */
-const REGEX_AFTER_WORD = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
+const REGEX_AFTER_WORD = new Set([
+  'return',
+  'typeof',
+  'instanceof',
+  'in',
+  'of',
+  'new',
+  'delete',
+  'void',
+  'throw',
+  'case',
+  'do',
+  'else',
+  'yield',
+  'await',
+]);
 const isWordChar = (code) =>
-  (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 36 || code === 95 || code > 127;
-const isSpace = (code) => code === 32 || code === 9 || code === 10 || code === 13 || code === 11 || code === 12 || code === 0xa0 || code === 0xfeff;
+  (code >= 48 && code <= 57) ||
+  (code >= 65 && code <= 90) ||
+  (code >= 97 && code <= 122) ||
+  code === 36 ||
+  code === 95 ||
+  code > 127;
+const isSpace = (code) =>
+  code === 32 ||
+  code === 9 ||
+  code === 10 ||
+  code === 13 ||
+  code === 11 ||
+  code === 12 ||
+  code === 0xa0 ||
+  code === 0xfeff;
 
 /**
  * The text with every comment blanked, so prose that mentions `import (…)`, `git mv` or a `/*` glob is not read as
@@ -126,7 +151,10 @@ export function blankComments(source) {
   const blank = (start, end) => {
     const comment = source.slice(start, end);
     comments.push(comment);
-    parts.push(source.slice(last, start), /[\r\n]/.test(comment) ? comment.replace(/[^\r\n]/g, ' ') : ' '.repeat(comment.length));
+    parts.push(
+      source.slice(last, start),
+      /[\r\n]/.test(comment) ? comment.replace(/[^\r\n]/g, ' ') : ' '.repeat(comment.length),
+    );
     last = end;
     commentStart = start;
     commentEnd = end;
@@ -141,8 +169,10 @@ export function blankComments(source) {
   const template = (from) => {
     for (let j = from; j < n; j++) {
       const c = source.charCodeAt(j);
-      if (c === 92) j++; // backslash
-      else if (c === 96) return j + 1; // backtick
+      if (c === 92)
+        j++; // backslash
+      else if (c === 96)
+        return j + 1; // backtick
       else if (c === 36 && source.charCodeAt(j + 1) === 123) {
         braces.push(0);
         return j + 2;
@@ -268,7 +298,20 @@ const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TEST = /\.test\.(ts|tsx)$/;
 const RESOLVE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.json'];
 /** Never part of the graph: dependencies, build output, caches, agent worktrees. */
-const SKIP_DIRS = new Set(['node_modules', '.git', '.output', '.cache', 'dist', 'dist-server', 'coverage', '.tanstack', '.vinxi', '.next', 'worktrees', 'target']);
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.git',
+  '.output',
+  '.cache',
+  'dist',
+  'dist-server',
+  'coverage',
+  '.tanstack',
+  '.vinxi',
+  '.next',
+  'worktrees',
+  'target',
+]);
 
 export function isGlobalChange(file) {
   return GLOBAL.some((pattern) => pattern.test(file));
@@ -300,12 +343,18 @@ export function extractReferences(source) {
     else if (parsed.literal !== undefined) specifiers.push(parsed.literal);
     else templates.push(parsed.glob);
   };
-  for (const m of source.matchAll(/(?:^|[^.\w$])(?:import|export)\s*(?:[\w*{}\s,$]+?\s*from\s*)?(['"])([^'"\n]+)\1/g)) specifiers.push(m[2]);
-  for (const m of source.matchAll(/(?:^|[^.\w$])(?:import|require)\s*\(\s*(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1\s*[,)]/g)) add(m[1], m[2]);
+  for (const m of source.matchAll(/(?:^|[^.\w$])(?:import|export)\s*(?:[\w*{}\s,$]+?\s*from\s*)?(['"])([^'"\n]+)\1/g))
+    specifiers.push(m[2]);
+  for (const m of source.matchAll(/(?:^|[^.\w$])(?:import|require)\s*\(\s*(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1\s*[,)]/g))
+    add(m[1], m[2]);
   // `import(name)` or `require(name)`: the target is computed at run time.
   if (/(?:^|[^.\w$])(?:import|require)\s*\(\s*(?![\s'"`)])/.test(source)) computed = true;
-  for (const m of source.matchAll(/\bvi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock)\s*(?:<[^>]*>)?\s*\(\s*(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) add(m[1], m[2]);
-  for (const m of source.matchAll(/new\s+URL\(\s*(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1\s*,\s*import\.meta\.url/g)) add(m[1], m[2]);
+  for (const m of source.matchAll(
+    /\bvi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock)\s*(?:<[^>]*>)?\s*\(\s*(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g,
+  ))
+    add(m[1], m[2]);
+  for (const m of source.matchAll(/new\s+URL\(\s*(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1\s*,\s*import\.meta\.url/g))
+    add(m[1], m[2]);
   for (const m of source.matchAll(/import\.meta\.glob(?:<[^>]*>)?\s*\(\s*(\[[^\]]*\]|(['"`])[^'"`]*\2)/g)) {
     for (const lit of m[1].matchAll(/(['"`])([^'"`]*)\1/g)) if (!lit[2].startsWith('!')) globs.push(lit[2]);
   }
@@ -334,7 +383,8 @@ export function createResolver(files, aliases = {}, root = process.cwd()) {
   };
   /** Where a specifier points, repository-relative, before any file is looked for; null for a package. */
   const locate = (from, spec) => {
-    if (spec.startsWith('./') || spec.startsWith('../') || spec === '.' || spec === '..') return path.posix.join(path.posix.dirname(from), spec);
+    if (spec.startsWith('./') || spec.startsWith('../') || spec === '.' || spec === '..')
+      return path.posix.join(path.posix.dirname(from), spec);
     if (spec.startsWith('/')) return spec.slice(1);
     for (const [key, dest] of aliasEntries) {
       if (spec === key) return dest;
@@ -348,7 +398,11 @@ export function createResolver(files, aliases = {}, root = process.cwd()) {
     const target = locate(from, spec);
     if (target === null) return null; // a package: covered by the install inputs in GLOBAL
     if (target.startsWith('node_modules/') || target.includes('/node_modules/')) return null;
-    return tryFile(target) ?? { missing: path.posix.normalize(target).replace(/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|json)$/, '') };
+    return (
+      tryFile(target) ?? {
+        missing: path.posix.normalize(target).replace(/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|json)$/, ''),
+      }
+    );
   };
   /** A glob or template pattern made repository-relative, aliases included; a bare one reads as relative. */
   resolve.pattern = (from, pattern) =>
@@ -392,7 +446,15 @@ const dirOf = (file) => {
  * @param {{ changed: string[], sources: Map<string, string>, files: Set<string>, aliases?: Record<string, string>, exclude?: string[], root?: string, maxShare?: number }} input
  * @returns {{ mode: 'all' | 'some' | 'none', reason: string, tests: string[] }}
  */
-export function selectTests({ changed, sources, files, aliases = {}, exclude = [], root = process.cwd(), maxShare = 0.85 }) {
+export function selectTests({
+  changed,
+  sources,
+  files,
+  aliases = {},
+  exclude = [],
+  root = process.cwd(),
+  maxShare = 0.85,
+}) {
   if (!changed.length) return { mode: 'all', reason: 'no changed files were read', tests: [] };
   const global = changed.find(isGlobalChange);
   if (global) return { mode: 'all', reason: `${global} changes every test`, tests: [] };
@@ -417,7 +479,8 @@ export function selectTests({ changed, sources, files, aliases = {}, exclude = [
   const addGlob = (glob, importer, stem) => {
     const prefix = globPrefix(glob);
     globRecords.push({ glob, importer, stem, prefix });
-    for (const candidate of fileList) if (candidate.startsWith(prefix) && globMatches(candidate, glob, stem)) edge(candidate, importer);
+    for (const candidate of fileList)
+      if (candidate.startsWith(prefix) && globMatches(candidate, glob, stem)) edge(candidate, importer);
   };
   const generatedByStem = new Map(Object.keys(GENERATED_FROM).map((out) => [out.replace(CODE_EXTENSION, ''), out]));
   for (const [out, inputs] of Object.entries(GENERATED_FROM)) for (const input of inputs) addGlob(input, out, false);
@@ -478,7 +541,8 @@ export function selectTests({ changed, sources, files, aliases = {}, exclude = [
     }
     return seen;
   };
-  const inSuite = (file) => TEST.test(file) && files.has(file) && !exclude.some((glob) => path.posix.matchesGlob(file, glob));
+  const inSuite = (file) =>
+    TEST.test(file) && files.has(file) && !exclude.some((glob) => path.posix.matchesGlob(file, glob));
   const allTests = fileList.filter(inSuite);
   /** The in-suite tests in a directory and its `__tests__`. */
   const testsIn = (dir) => {
@@ -509,7 +573,11 @@ export function selectTests({ changed, sources, files, aliases = {}, exclude = [
       for (const m of blankComments(text).text.matchAll(PATH_LITERAL)) {
         const literal = m[2];
         if (path.posix.basename(literal) !== base) continue;
-        if (literal === file || path.posix.join(dirOf(module), literal) === file || (literal === base && near.has(dirOf(module)))) {
+        if (
+          literal === file ||
+          path.posix.join(dirOf(module), literal) === file ||
+          (literal === base && near.has(dirOf(module)))
+        ) {
           out.push(module);
           break;
         }
@@ -580,7 +648,9 @@ function globMatches(file, glob, stem) {
   if (path.posix.matchesGlob(file, glob)) return true;
   if (!stem || !CODE_EXTENSION.test(file)) return false;
   const bare = file.replace(CODE_EXTENSION, '');
-  return path.posix.matchesGlob(bare, glob) || (bare.endsWith('/index') && path.posix.matchesGlob(bare.slice(0, -6), glob));
+  return (
+    path.posix.matchesGlob(bare, glob) || (bare.endsWith('/index') && path.posix.matchesGlob(bare.slice(0, -6), glob))
+  );
 }
 
 /** Every file on disk under `root`, repository-relative, minus dependencies and build output. */
@@ -601,7 +671,10 @@ export function listFiles(root) {
 function changedFiles(base) {
   if (!base || !/^[0-9a-f]{40}$/.test(base)) return null;
   try {
-    return execFileSync('git', ['-c', 'diff.renames=false', 'diff', '--name-only', '-z', base, 'HEAD'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    return execFileSync('git', ['-c', 'diff.renames=false', 'diff', '--name-only', '-z', base, 'HEAD'], {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    })
       .split('\0')
       .filter(Boolean);
   } catch {
@@ -617,7 +690,9 @@ async function main() {
   let result;
   // CHANGED_FILES (comma or newline separated) stands in for the diff, to try a selection locally.
   const changed = process.env.CHANGED_FILES
-    ? process.env.CHANGED_FILES.split(/[,\n]/).map((file) => file.trim()).filter(Boolean)
+    ? process.env.CHANGED_FILES.split(/[,\n]/)
+        .map((file) => file.trim())
+        .filter(Boolean)
     : changedFiles(process.env.BASE_SHA);
   if (!changed) result = { mode: 'all', reason: 'the diff against the base could not be read', tests: [] };
   else if (changed.some(isGlobalChange)) result = selectTests({ changed, sources: new Map(), files: new Set() });
@@ -641,13 +716,16 @@ async function main() {
   if (out) writeFileSync(out, result.tests.map((file) => `${file}\n`).join(''));
   process.stdout.write(`select-tests: ${result.mode} (${result.reason}) in ${Date.now() - started} ms\n`);
   if (changed) process.stdout.write(`select-tests: ${changed.length} changed file(s)\n`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `mode=${result.mode}\ncount=${result.tests.length}\n`);
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `mode=${result.mode}\ncount=${result.tests.length}\n`);
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
   main().catch((error) => {
     // A selector that fails must widen, never narrow: report `all` and let the job run everything.
-    process.stdout.write(`::warning::select-tests failed (${error instanceof Error ? error.message : error}); running the whole suite.\n`);
+    process.stdout.write(
+      `::warning::select-tests failed (${error instanceof Error ? error.message : error}); running the whole suite.\n`,
+    );
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'mode=all\ncount=0\n');
   });
 }

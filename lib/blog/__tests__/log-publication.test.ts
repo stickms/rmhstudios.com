@@ -252,6 +252,8 @@ import { fuzzyTerms } from '@/lib/search/db.server';
 import { route as saveRoute } from '@/lib/admin/api/admin.blog.server';
 import { route as revisionsRoute } from '@/lib/admin/api/admin.blog.$slug.revisions.server';
 import { route as revisionRoute } from '@/lib/admin/api/admin.blog.$slug.revisions.$id.server';
+import type { Db } from '@/lib/db';
+import { renderSql } from '@/lib/db/render-sql';
 
 const NOW = new Date('2026-11-23T10:00:30.000Z');
 
@@ -416,8 +418,8 @@ describe('a draft is absent from every public reader', () => {
 
   it('keyword search matches and re-checks live Logs only, in the table’s real column names', async () => {
     const queries: string[] = [];
-    m.queryRaw.mockImplementation(async (sql: { sql?: string; strings?: string[] }) => {
-      queries.push(String(sql.sql ?? sql.strings?.join('?') ?? ''));
+    m.queryRaw.mockImplementation(async (query: Db.Sql) => {
+      queries.push(renderSql(query).sql);
       return [];
     });
     await searchDocs('blog', fuzzyTerms('devlog'));

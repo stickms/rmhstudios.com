@@ -21,11 +21,11 @@
  * a duplicate delivery must be a no-op at the receiver.
  */
 
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 
 /** A transaction client, so `enqueue` can join the caller's transaction. */
-type Tx = Prisma.TransactionClient | PrismaClient;
+type Tx = Db.Tx | Db.Database;
 
 /**
  * Retry schedule in milliseconds, indexed by attempt count.
@@ -77,7 +77,7 @@ export function nextAttemptAt(attempts: number, from = new Date()): Date {
 export async function enqueueOutbox(
   tx: Tx,
   topic: string,
-  payload: Prisma.InputJsonValue,
+  payload: Db.InputJsonValue,
 ): Promise<void> {
   await tx.outboxEvent.create({ data: { topic, payload } });
 }

@@ -42,13 +42,13 @@
  * bought on one release is closed on the other in the same transaction.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 
 export type ListingKind = 'COSMETIC' | 'CARD' | 'PRODUCT';
 
 /** A transaction client, or the root client outside one. */
-export type Db = Prisma.TransactionClient | typeof prisma;
+export type DbHandle = Db.Tx | typeof prisma;
 
 /** The cosmetic columns of a row, narrowed (the schema keeps them nullable for the other kinds). */
 export function cosmeticFields(row: { itemId: string | null; inventoryId: string | null }): {
@@ -81,7 +81,7 @@ export function cardFields(row: { gameId: string | null; cardIndex: number | nul
  * same row lock), sees count 0. Returns whether this call won.
  */
 export async function claimListing(
-  tx: Db,
+  tx: DbHandle,
   { id, kind, buyerId }: { id: string; kind: ListingKind; buyerId: string },
 ): Promise<boolean> {
   const claim = await tx.listing.updateMany({
@@ -96,7 +96,7 @@ export async function claimListing(
  * the caller's conditions (owner, the statuses it may close from). Returns
  * whether this call won, so whatever was escrowed is returned exactly once.
  */
-export async function closeListing(tx: Db, kind: ListingKind, where: Prisma.ListingWhereInput): Promise<boolean> {
+export async function closeListing(tx: DbHandle, kind: ListingKind, where: Db.Where<'listing'>): Promise<boolean> {
   const res = await tx.listing.updateMany({
     where: { ...where, kind },
     data: { status: 'CANCELED', closedAt: new Date() },

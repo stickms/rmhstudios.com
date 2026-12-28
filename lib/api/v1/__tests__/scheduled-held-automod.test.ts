@@ -4,7 +4,7 @@
  * exempt, as in the gate. Prisma and the community modules are stand-ins; the matcher is the real `evaluateAutomod`.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ScheduledPost } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 const h = vi.hoisted(() => ({
   rules: [] as unknown[],
@@ -35,6 +35,8 @@ vi.mock('@/lib/scheduled/publish.server', () => ({ publishScheduledPost: vi.fn()
 vi.mock('@/lib/scheduled/create.server', () => ({ createScheduledPost: vi.fn(), updateScheduledPost: vi.fn() }));
 
 import { heldReasonsFor, serializeScheduled } from '@/lib/api/v1/scheduled.server';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 const rule = (action: string, keyword: string, extra: Record<string, unknown> = {}) => ({
   id: `rule-${action}`,

@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { norm } from '@/lib/search/db.server';
 import { normalizeQuery } from '@/lib/search/normalize';
@@ -16,21 +16,21 @@ export async function searchMentionUsers(q: string, viewerId: string | undefined
     // Match through rmh_search_norm() exactly like /api/search so the
     // *_norm_trgm_idx GIN indexes serve the substring predicate.
     const needle = `%${normalizeQuery(q).replace(/[\\%_]/g, '\\$&')}%`;
-    const viewerClause = viewerId ? Prisma.sql`AND "id" <> ${viewerId}` : Prisma.empty;
+    const viewerClause = viewerId ? Db.sql`AND "id" <> ${viewerId}` : Db.empty;
     // The LIMIT must keep the best candidates, not an arbitrary 50: order by the same signals the ranker
     // below uses (exact handle, then mutual > following > follower), with handle/id as a total-order tie-break.
     const viewerFollowScore = viewerId
-      ? Prisma.sql`(
+      ? Db.sql`(
           (CASE WHEN EXISTS (SELECT 1 FROM "follow" f WHERE f."followerId" = ${viewerId} AND f."followingId" = "user"."id") THEN 2 ELSE 0 END)
           + (CASE WHEN EXISTS (SELECT 1 FROM "follow" f WHERE f."followingId" = ${viewerId} AND f."followerId" = "user"."id") THEN 1 ELSE 0 END)
         ) DESC,`
-      : Prisma.empty;
-    const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      : Db.empty;
+    const rows = await prisma.$queryRaw<{ id: string }[]>(Db.sql`
       SELECT "id" FROM "user"
       WHERE "handle" IS NOT NULL ${viewerClause}
-        AND (${norm(Prisma.raw('"handle"'))} LIKE ${needle}
-          OR ${norm(Prisma.raw('"username"'))} LIKE ${needle}
-          OR ${norm(Prisma.raw('"name"'))} LIKE ${needle})
+        AND (${norm(Db.raw('"handle"'))} LIKE ${needle}
+          OR ${norm(Db.raw('"username"'))} LIKE ${needle}
+          OR ${norm(Db.raw('"name"'))} LIKE ${needle})
       ORDER BY
         (lower("handle") = ${q.toLowerCase()}) DESC,
         ${viewerFollowScore}

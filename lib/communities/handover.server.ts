@@ -8,7 +8,7 @@
  * so a stale page can never produce two owners. The transfer is logged in the same transaction.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { userChipSelect } from '@/lib/user-display';
@@ -70,7 +70,7 @@ const offerSelect = {
   decidedAt: true,
   from: { select: userChipSelect },
   to: { select: userChipSelect },
-} as const satisfies Prisma.CommunityHandoverSelect;
+} as const satisfies Db.Select<'communityHandover'>;
 
 function toOfferDTO(row: OfferRow, now: Date): HandoverOfferDTO {
   return {
@@ -93,7 +93,7 @@ async function notifySafely(input: Parameters<typeof createNotification>[0]): Pr
 }
 
 /** True when either member blocks the other. Read inside the transaction that acts on the answer. */
-async function blockedEitherWay(tx: Prisma.TransactionClient, a: string, b: string): Promise<boolean> {
+async function blockedEitherWay(tx: Db.Tx, a: string, b: string): Promise<boolean> {
   const hit = await tx.userBlock.findFirst({
     where: {
       OR: [
@@ -106,7 +106,7 @@ async function blockedEitherWay(tx: Prisma.TransactionClient, a: string, b: stri
   return !!hit;
 }
 
-async function roleOf(tx: Prisma.TransactionClient, communityId: string, userId: string): Promise<HandoverRole | null> {
+async function roleOf(tx: Db.Tx, communityId: string, userId: string): Promise<HandoverRole | null> {
   const m = await tx.communityMember.findUnique({
     where: { communityId_userId: { communityId, userId } },
     select: { role: true },
@@ -114,7 +114,7 @@ async function roleOf(tx: Prisma.TransactionClient, communityId: string, userId:
   return (m?.role as HandoverRole | undefined) ?? null;
 }
 
-async function banFacts(tx: Prisma.TransactionClient, userId: string) {
+async function banFacts(tx: Db.Tx, userId: string) {
   return tx.user.findUnique({
     where: { id: userId },
     select: { id: true, bannedUntil: true, banReason: true },

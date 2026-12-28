@@ -13,14 +13,14 @@
  * Each branch is one `updateMany` that repeats the condition (`moderatedAt: { not: null }`), so a second restore, or a
  * restore of an item the owner has since deleted, matches nothing and changes nothing.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import type { ReversibleRemovalType } from '@/lib/moderation/removal-reviews';
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type DbHandle = Db.Tx | typeof prisma;
 
 /** Clear the takedown of one item. Returns whether this call changed a row. */
-export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id: string): Promise<boolean> {
+export async function restoreRemovedItem(db: DbHandle, type: ReversibleRemovalType, id: string): Promise<boolean> {
   const stamped = { id, moderatedAt: { not: null } } as const;
   const cleared = { moderatedAt: null } as const;
   switch (type) {

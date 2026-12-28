@@ -27,7 +27,7 @@
  *     its "earned" derivation — closing the coins→cash redemption laundering path.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { claimListing, closeListing, cosmeticFields } from '@/lib/listings/listings.server';
 import { EscrowError } from '@/lib/wager/escrow.server';
@@ -373,7 +373,7 @@ export async function buyListing({ buyerId, listingId }: { buyerId: string; list
  * re-list it (`listItem` recycles the terminal row). Returns whether this call
  * won the CAS; a loser changes nothing, so the item is returned exactly once.
  */
-function closeListingAsCanceled(where: Prisma.ListingWhereInput): Promise<boolean> {
+function closeListingAsCanceled(where: Db.Where<'listing'>): Promise<boolean> {
   return closeListing(prisma, 'COSMETIC', where);
 }
 
@@ -540,7 +540,7 @@ export interface BrowseInput {
 export async function browse({ itemId, sort = 'recent', limit = 60, viewerId = null }: BrowseInput = {}): Promise<
   BrowseListing[]
 > {
-  const orderBy: Prisma.ListingOrderByWithRelationInput =
+  const orderBy: Db.OrderBy<'listing'> =
     sort === 'price_asc'
       ? { priceCoins: 'asc' }
       : sort === 'price_desc'

@@ -11,16 +11,16 @@
  * (`lib/__tests__/server-bundle-copies.test.ts`).
  */
 
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lruL1 } from '../cache-l1';
 
 /** A client that can read timeouts: the base client, or a fake that has this one delegate. */
-export type RestrictionDb = Pick<PrismaClient, 'featureRestriction'>;
+export type RestrictionDb = Pick<Db.Database, 'featureRestriction'>;
 
 /** The features a hub can ask about (the ids in `RESTRICTABLE_FEATURES`; kept a string so this file imports no list). */
 export type RestrictionFeature = string;
 
-export function activeRestrictionWhere(userId: string, now = new Date()): Prisma.FeatureRestrictionWhereInput {
+export function activeRestrictionWhere(userId: string, now = new Date()): Db.Where<'featureRestriction'> {
   return {
     userId,
     ...activeRestrictionRule(now),
@@ -31,7 +31,7 @@ export function activeRestrictionWhere(userId: string, now = new Date()): Prisma
  * The same rule without the member, for a relation filter over many members (the due-post sweep skips every author
  * timed out of posting: `user: { featureRestrictions: { none: { feature: 'post', ...activeRestrictionRule(now) } } }`).
  */
-export function activeRestrictionRule(now = new Date()): Prisma.FeatureRestrictionWhereInput {
+export function activeRestrictionRule(now = new Date()): Db.Where<'featureRestriction'> {
   return {
     liftedAt: null,
     OR: [

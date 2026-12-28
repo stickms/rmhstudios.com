@@ -1,7 +1,7 @@
 /**
  * Build insights (s04-05, server-only). One `$queryRaw` per table groups the build's rows by UTC day over the previous
  * period and the range together, so a build with a million views reads at most 2 x 90 rows per table. The raw SQL names
- * the real tables and quoted camelCase columns of `prisma/schema/builds.prisma`: `build_view`, `build_like`,
+ * the real tables and quoted camelCase columns of `lib/db/schema`: `build_view`, `build_like`,
  * `build_comment`, `build_unlock` (`"buildId"`, `"createdAt"`, `"pricePaid"`); a test asserts them.
  *
  * Counts only: nothing here names a viewer, liker, commenter or buyer. Who may read is decided here (`canReadInsights`),

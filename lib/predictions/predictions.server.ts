@@ -9,17 +9,21 @@
  * Server-only (`.server.ts`) — reuses the singleton Prisma client.
  */
 
-import type { Prediction, PredictionPosition, PredictionStatus, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
+import type { PredictionStatus } from '@/lib/db/schema/tables';
 import { prisma } from '@/lib/prisma.server';
 import { creditCoins, debitCoins, getBalance, InsufficientFundsError } from '@/lib/economy/ledger.server';
 import type { ErrorCode } from '@/lib/errors/codes';
 import { priceYes, proceedsForShares, sharesForBudget, type Side } from './lmsr';
 
+type Prediction = Db.Row<'prediction'>;
+type PredictionPosition = Db.Row<'predictionPosition'>;
+
 /**
  * Lets the standalone bot-worker pass its own client (it doesn't share the
  * singleton pool) while API routes default to the singleton.
  */
-type Db = PrismaClient;
+type DbHandle = Db.Database;
 
 export class PredictionError extends Error {
   constructor(
@@ -117,7 +121,7 @@ export async function placeTrade(
     /** Refuse (`PREDICTION_PRICE_MOVED`) a trade that would buy fewer shares. Bots omit it. */
     minShares?: number;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{ market: SerializedMarket; sharesBought: number; newBalance: number }> {
   const { userId, predictionId, side, amount, minShares } = opts;
   if (amount <= 0) throw new PredictionError('Invalid amount', 'INVALID_AMOUNT');
@@ -246,7 +250,7 @@ export async function sellShares(
     minProceeds: number;
     key: string;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{
   market: SerializedMarket;
   sharesSold: number;
@@ -399,7 +403,7 @@ export async function resolvePrediction(
     predictionId: string;
     outcome: Side;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{ resolved: boolean; payouts: number }> {
   const { predictionId, outcome } = opts;
   return db.$transaction(async (tx) => {

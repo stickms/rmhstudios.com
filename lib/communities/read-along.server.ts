@@ -10,7 +10,7 @@
  * read-along with a reason instead of leaving a draft. The thread is posted as `createdById`, the moderator who started
  * it (or who last resumed it), behind the content warning "Spoilers: <part label>".
  */
-import type { Prisma, ReadAlong, ReadAlongPart } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { refusalBody, type ErrorCode } from '@/lib/errors/codes';
@@ -47,6 +47,9 @@ import {
   type Schedule,
 } from '@/lib/communities/read-along';
 import type { StartReadAlongBody } from '@/lib/communities/read-along-schema';
+
+type ReadAlong = Db.Row<'readAlong'>;
+type ReadAlongPart = Db.Row<'readAlongPart'>;
 
 /** The part of a library book a read-along needs. */
 export interface BookInfo {
@@ -251,7 +254,7 @@ const toParts = (parts: readonly PartDraft[], opens: readonly number[]) =>
     opensAt: new Date(opens[i] ?? 0),
   }));
 
-async function assertRoom(tx: Prisma.TransactionClient, communityId: string, exceptId?: string): Promise<void> {
+async function assertRoom(tx: Db.Tx, communityId: string, exceptId?: string): Promise<void> {
   const active = await tx.readAlong.count({
     where: { communityId, status: 'active', ...(exceptId ? { id: { not: exceptId } } : {}) },
   });
@@ -423,7 +426,7 @@ export async function resumeReadAlong(args: {
  * resumes (or a late sweep catches up) one part at a time, a week apart.
  */
 export async function reflowUnposted(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   row: Pick<ReadAlong, 'id' | 'weekday' | 'minuteOfDay' | 'timeZone'> & { parts?: ReadAlongPart[] },
   now: number,
 ): Promise<void> {

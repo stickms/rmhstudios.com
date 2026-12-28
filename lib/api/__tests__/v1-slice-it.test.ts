@@ -1,13 +1,12 @@
 /**
  * The Slice It! developer API (s15-03): `GET /api/v1/slice-it/charts/{id}`, `/slice-it/players/{handle}` and
- * `/me/slice-it/runs`, driven through the real developer-API wrapper on a schema-checked stand-in Prisma. A private,
+ * `/me/slice-it/runs`, driven through the real developer-API wrapper on a schema-checked stand-in database. A private,
  * taken-down or missing song is a 404; a hidden, banned, handle-less or blocked player is a 404; the runs scope is
  * required (and explicit); runs page by keyset without a duplicate; ids are strings; no internal id of another member
  * and no chart notes are ever returned; the raw note-count query names the real table and columns.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { assertJsonSafe } from '@/lib/db/query-shape';
 import { handlersOf, type TestHandler } from '@/lib/__tests__/api-handlers-of';
 
@@ -408,10 +407,8 @@ describe('GET /slice-it/charts/{id}', () => {
     expect(sql).toContain('jsonb_array_length("notes")');
     expect(sql).toContain('"songId" = ?');
     expect(sql).toContain("\"status\" IN ('public', 'ranked')");
-    const schema = readFileSync(join(process.cwd(), 'prisma/schema/games/slice-it.prisma'), 'utf8');
-    const chartModel = schema.slice(schema.indexOf('model Chart {'), schema.indexOf('model SliceNoteStat'));
-    expect(chartModel).not.toMatch(/@@map/);
-    for (const col of ['songId', 'status', 'notes']) expect(chartModel).toMatch(new RegExp(`\\n\\s+${col}\\s`));
+    expect(tableOf('chart')).toBe('Chart');
+    for (const col of ['songId', 'status', 'notes']) expect(columnOf('chart', col)?.column, col).toBe(col);
   });
 });
 

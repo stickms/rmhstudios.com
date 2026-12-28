@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dedupeHash } from '../engine/dedupe';
 import { createFakePrisma, type FakePrismaOptions } from '../scrape/test-support';
@@ -32,7 +32,7 @@ type World = ReturnType<typeof world>;
 function world(opts?: FakePrismaOptions) {
   const f = createFakePrisma(opts);
   for (const id of ['s1', 's2', 's3']) f.tables.medSchool.push({ id, slug: id, degree: 'MD', active: true });
-  return { ...f, db: f.prisma as unknown as PrismaClient };
+  return { ...f, db: f.prisma as unknown as Db.Database };
 }
 
 const rows = (w: World, t: string): Row[] => w.tables[t] as Row[];
@@ -149,7 +149,16 @@ function expectConsistent(w: World) {
   for (const m of rows(w, 'medTrackerMilestone')) {
     const a = apps.get(m.applicationId);
     const c = a && cycles.get(a.cycleId);
-    if (!a || !c || !c.shareAnonymously || m.type === 'COMPLETE' || m.type === 'SUBMITTED' || m.type === 'SECONDARY_SUBMITTED' || m.type === 'MATRICULATED') continue;
+    if (
+      !a ||
+      !c ||
+      !c.shareAnonymously ||
+      m.type === 'COMPLETE' ||
+      m.type === 'SUBMITTED' ||
+      m.type === 'SECONDARY_SUBMITTED' ||
+      m.type === 'MATRICULATED'
+    )
+      continue;
     const day = (m.date as Date).toISOString().slice(0, 10);
     want.set(hash(m.id as string), `${a.schoolId}|${a.program}|${c.cycleYear}|${day}|${m.type}`);
   }

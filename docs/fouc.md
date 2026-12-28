@@ -166,7 +166,7 @@ to an audit, because it is indistinguishable from success. The report separates 
 away, audited as their destination".
 
 **The `signed-in` profile is what closes that gap.** It provisions a throwaway account through the site's own HTTP auth
-API (so the audit needs no Prisma client and no credentials it did not create) and audits `/settings/*`, `/messages`,
+API (so the audit needs no database client and no credentials it did not create) and audits `/settings/*`, `/messages`,
 `/saves` and the rest as themselves. **It writes to the server it audits** — fine for a local build or a CI container,
 wrong for anything shared, so `--no-auth` turns it off. `/admin/*` additionally needs a flag no HTTP endpoint grants;
 pass a ready-made cookie in `FOUC_SESSION_COOKIE` to reach those.

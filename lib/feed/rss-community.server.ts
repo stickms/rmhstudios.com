@@ -15,7 +15,7 @@
  * with a quiz poll shows the question and the option texts; the poll's stored answer is never selected. No GIF or
  * image is put in an item (no media column is selected), so there is nothing to describe or to cover.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { SITE_URL } from '@/lib/seo';
 import type { RssItem } from '@/lib/rss';
@@ -32,7 +32,7 @@ export const COMMUNITY_SLUG_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
  * The `where` of the feed: the shared strict public predicate, moved into this community, minus members who are
  * banned (site or community) or leaving. Pure, so a test can read it.
  */
-export function communityFeedWhere(communityId: string, now: Date): Prisma.RMHarkWhereInput {
+export function communityFeedWhere(communityId: string, now: Date): Db.Where<'rMHark'> {
   const { communityId: _outsideCommunities, ...strict } = PUBLIC_POST_WHERE;
   void _outsideCommunities;
   return {
@@ -63,9 +63,9 @@ const POST_SELECT = {
   unlockPrice: true,
   user: { select: { bannedUntil: true, deletionScheduledAt: true } },
   poll: { select: { question: true, options: { orderBy: { position: 'asc' }, select: { text: true } } } },
-} as const satisfies Prisma.RMHarkSelect;
+} as const satisfies Db.Select<'rMHark'>;
 
-type FeedRow = Prisma.RMHarkGetPayload<{ select: typeof POST_SELECT }>;
+type FeedRow = Db.Payload<'rMHark', { select: typeof POST_SELECT }>;
 
 /**
  * The query already excludes these; the same rules run again on the rows it returned so a change to the query can

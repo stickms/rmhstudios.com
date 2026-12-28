@@ -156,7 +156,7 @@ export function createdBefore(filter: BulkFilter, now: Date): Date | null {
 
 /**
  * Structural `where` shapes. Typed as plain records rather than
- * `Prisma.RMHarkWhereInput` so this module stays importable without the
+ * `Db.Where<'rMHark'>` so this module stays importable without the
  * generated client (the same reason `lib/entitlements/tiers.ts` exists apart
  * from `lib/entitlements.ts`). The server module passes them straight to Prisma,
  * which type-checks them at that call site.

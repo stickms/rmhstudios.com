@@ -11,7 +11,7 @@
  * row while it is still REGISTRATION, so a change racing the start is either
  * seen by it or refused. `projectedSeeds` is the pre-start view.
  */
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { TournamentError } from '@/lib/tournaments/tournament-error';
@@ -28,8 +28,8 @@ import {
 } from '@/lib/tournaments/seeding';
 import type { UpdateSeedingInput } from '@/lib/tournaments/seeding-schema';
 
-type Db = PrismaClient;
-type Tx = Prisma.TransactionClient;
+type DbHandle = Db.Database;
+type Tx = Db.Tx;
 
 /** Elo rating for `game` by user id; a member with none is simply absent. */
 async function loadRatings(
@@ -78,7 +78,7 @@ type Actor = { byUserId: string; isAdmin?: boolean };
  */
 export async function updateSeeding(
   opts: Actor & { tournamentId: string } & UpdateSeedingInput,
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   await db.$transaction(async (tx) => {
     await lockKey(tx, `tournament:${opts.tournamentId}`);
@@ -136,7 +136,7 @@ export async function updateSeeding(
  */
 export async function projectedSeeds(
   opts: { tournamentId: string; viewerId?: string | null; isAdmin?: boolean },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<SeedingView | null> {
   const t = await db.tournament.findUnique({
     where: { id: opts.tournamentId },

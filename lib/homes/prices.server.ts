@@ -7,7 +7,7 @@
  * for a page of listings and the web-tier drop fan-out.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { createNotification } from '@/lib/notifications.server';
 import { prisma } from '@/lib/prisma.server';
 import {
@@ -27,7 +27,7 @@ import { dropLink, notifyPriceDrop, type DropPrisma, type PriceDrop } from './pr
  * drop of at least 1%, stamp `priceDroppedAt`. Returns whether the change was a drop.
  */
 export async function recordPriceChange(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   input: { listingId: string; oldCents: number; newCents: number; source: PriceChangeSource; now?: Date },
 ): Promise<{ changed: boolean; dropped: boolean }> {
   if (!isPriceChange(input.oldCents, input.newCents)) return { changed: false, dropped: false };

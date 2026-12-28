@@ -4,7 +4,7 @@
  * without a verb here would ship untranslated in every locale but English.
  */
 import { describe, expect, it } from 'vitest';
-import { NotificationType } from '@prisma/client';
+import { notificationTypeEnum } from '@/lib/db/schema/tables';
 import { recordingT } from '@/lib/__tests__/i18n-label-recorder';
 import { notificationVerbs, systemLabels } from '@/components/feed/notification-labels';
 
@@ -12,7 +12,7 @@ describe('notification verbs', () => {
   it('covers every actor notification type, in the feed namespace', () => {
     const { t, calls } = recordingT();
     const verbs = notificationVerbs(t);
-    const actorTypes = Object.values(NotificationType).filter((type) => type !== 'SYSTEM');
+    const actorTypes = notificationTypeEnum.enumValues.filter((type) => type !== 'SYSTEM');
     expect(Object.keys(verbs).sort()).toEqual([...actorTypes].sort());
     expect(calls.map((c) => c.key).sort()).toEqual(
       actorTypes.map((type) => `notification-verb-${type.toLowerCase()}`).sort(),

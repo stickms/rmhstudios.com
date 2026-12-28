@@ -10,7 +10,7 @@
  * the ban threshold would silently drift.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { listRestrictions } from '@/lib/moderation/restrictions.server';
 import type { FeatureRestrictionView } from '@/lib/moderation/restrictions';
@@ -37,7 +37,7 @@ export const APPEAL_WINDOW_DAYS = 30;
  * Prisma `where` fragment for strikes that still count against a user:
  * unexpired AND not overturned on appeal.
  */
-export function activeStrikeWhere(userId: string, now = new Date()): Prisma.UserStrikeWhereInput {
+export function activeStrikeWhere(userId: string, now = new Date()): Db.Where<'userStrike'> {
   return {
     userId,
     appealStatus: { not: 'OVERTURNED' },

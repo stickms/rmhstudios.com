@@ -9,7 +9,7 @@
  * siblings' reviews survive. `sourceSyncedAt` moves only when nothing is left pending, because the
  * deck loader skips the diff once the source has not changed since then.
  */
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordTombstone } from '@/lib/sync/tombstones.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
@@ -32,7 +32,7 @@ import { MAX_DECK_CARDS } from '@/lib/study/limits';
 import { CARD_IMAGE_SELECT, pictureUrls, type CardPictures } from '@/lib/study/card-images';
 import { deleteCardImageObjects, lockPictureUrls, releaseCardImages } from '@/lib/study/card-images.server';
 
-type Db = Prisma.TransactionClient | PrismaClient;
+type DbHandle = Db.Tx | Db.Database;
 
 const NOT_FOUND = {
   ok: false,
@@ -71,7 +71,7 @@ interface CopyDeck {
 }
 
 /** The viewer's own copy, or null (not theirs, missing, or not a copy). */
-async function ownCopy(db: Db, userId: string, deckId: string): Promise<CopyDeck | null> {
+async function ownCopy(db: DbHandle, userId: string, deckId: string): Promise<CopyDeck | null> {
   const deck = await db.flashcardDeck.findFirst({
     where: {
       id: deckId,
@@ -92,7 +92,7 @@ async function ownCopy(db: Db, userId: string, deckId: string): Promise<CopyDeck
 }
 
 /** The source deck while it is still shared with this member; null otherwise. */
-async function sharedSource(db: Db, userId: string, sourceId: string) {
+async function sharedSource(db: DbHandle, userId: string, sourceId: string) {
   const source = await db.flashcardDeck.findUnique({
     where: {
       id: sourceId,
@@ -123,7 +123,7 @@ const authored = (deckId: string) => ({
   orderBy: CARD_ORDER,
 });
 
-async function sourceCards(db: Db, deckId: string): Promise<SourceCard[]> {
+async function sourceCards(db: DbHandle, deckId: string): Promise<SourceCard[]> {
   return db.flashcard.findMany({
     ...authored(deckId),
     select: {
@@ -137,7 +137,7 @@ async function sourceCards(db: Db, deckId: string): Promise<SourceCard[]> {
   });
 }
 
-async function copyCards(db: Db, deckId: string): Promise<CopyCard[]> {
+async function copyCards(db: DbHandle, deckId: string): Promise<CopyCard[]> {
   return db.flashcard.findMany({
     ...authored(deckId),
     select: {
@@ -247,7 +247,7 @@ export interface ApplyResult {
 }
 
 /** Stamp the copy as in step when nothing is left pending. */
-async function settle(tx: Db, deckId: string, sourceId: string) {
+async function settle(tx: DbHandle, deckId: string, sourceId: string) {
   const diff = diffDecks(await sourceCards(tx, sourceId), await copyCards(tx, deckId));
   if (pendingCount(diff) === 0) {
     await tx.flashcardDeck.updateMany({

@@ -16,7 +16,7 @@
  * BALATRO_E2E_REQUIRE_MATCH=1 (CI), which turns that into a failure.
  *
  * Local requirements (this is what CI provides): Postgres 16 (pgvector image, as in
- * web-ci.yml's integration job), `pnpm exec prisma migrate deploy` on it, Chromium.
+ * web-ci.yml's integration job), `node scripts/db/migrate.mjs` on it, Chromium.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createWriteStream, mkdirSync, realpathSync, writeFileSync } from 'node:fs';

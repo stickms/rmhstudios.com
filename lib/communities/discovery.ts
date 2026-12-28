@@ -45,7 +45,7 @@ export function discoverablePostWhere(): {
 
 /**
  * The same rule as a SQL condition for a raw query over `rmheet` (table `community`, column `"delistedAt"`). It is a
- * fixed string with nothing bound, so it can be placed in a `Prisma.raw` fragment.
+ * fixed string with nothing bound, so it can be placed in a `Db.raw` fragment.
  */
 export const DISCOVERABLE_POST_SQL =
   '("communityId" IS NULL OR "communityId" NOT IN (SELECT id FROM community WHERE "delistedAt" IS NOT NULL))';

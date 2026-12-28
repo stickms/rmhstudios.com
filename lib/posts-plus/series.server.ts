@@ -9,7 +9,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { cached, invalidateCachedPrefix } from '@/lib/cached.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -192,7 +192,7 @@ export async function seriesComposeError(
 
 /** Append a freshly-created post to a series, inside the creating transaction. */
 export async function appendToSeriesTx(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   seriesId: string,
   postId: string,
 ): Promise<void> {
@@ -236,7 +236,7 @@ export async function addPost(
     });
   } catch (e) {
     // Lost a race with another add of the same post.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+    if (e instanceof Db.DbError && e.code === 'P2002')
       return { ok: true };
     throw e;
   }

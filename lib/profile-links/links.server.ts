@@ -17,7 +17,7 @@
  * moves onto `listProfileLinks`, delete `writeLegacyMirror` and the column.
  */
 
-import type { ProfileLink as ProfileLinkRow } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import {
   MAX_PROFILE_LINKS,
@@ -26,6 +26,8 @@ import {
   normalizeLinkUrl,
   type ProfileLinkDTO,
 } from '@/lib/profile-links/schema';
+
+type ProfileLinkRow = Db.Row<'profileLink'>;
 
 export function toProfileLinkDTO(row: ProfileLinkRow): ProfileLinkDTO {
   return {

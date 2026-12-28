@@ -9,7 +9,7 @@
  * `submitEndsAt` every write is refused: results never change owners once rating starts.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -49,11 +49,7 @@ interface EntryFacts {
   jam: { slug: string; title: string; startsAt: Date; submitEndsAt: Date; ratingEndsAt: Date };
 }
 
-async function readEntry(
-  db: Pick<Prisma.TransactionClient, 'gameJamEntry'>,
-  slug: string,
-  entryId: string,
-): Promise<EntryFacts | null> {
+async function readEntry(db: Pick<Db.Tx, 'gameJamEntry'>, slug: string, entryId: string): Promise<EntryFacts | null> {
   const row = await db.gameJamEntry.findUnique({
     where: { id: entryId },
     select: {
@@ -75,7 +71,7 @@ const isOpen = (jam: EntryFacts['jam']): boolean => canSubmit(jamPhase(jam, new 
  * exists while the rule holds; the list form lets `conflictingPlacement` name the first that is not `entryId`.
  */
 export async function placementsOf(
-  tx: Pick<Prisma.TransactionClient, 'gameJamEntry' | 'gameJamTeamMember'>,
+  tx: Pick<Db.Tx, 'gameJamEntry' | 'gameJamTeamMember'>,
   jamId: string,
   userId: string,
 ): Promise<{ entryId: string; title: string }[]> {
@@ -95,11 +91,7 @@ export async function placementsOf(
   ];
 }
 
-async function blockedEitherWay(
-  tx: Pick<Prisma.TransactionClient, 'userBlock'>,
-  a: string,
-  b: string,
-): Promise<boolean> {
+async function blockedEitherWay(tx: Pick<Db.Tx, 'userBlock'>, a: string, b: string): Promise<boolean> {
   const hit = await tx.userBlock.findFirst({
     where: {
       OR: [
@@ -114,7 +106,7 @@ async function blockedEitherWay(
 
 /** Why `userId` cannot be on this entry's team right now (banned, blocked either way with the submitter), or null. */
 async function ineligibility(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   entry: EntryFacts,
   userId: string,
   now: Date,
@@ -141,9 +133,9 @@ const rowSelect = {
   status: true,
   invitedAt: true,
   user: { select: userDisplaySelect },
-} as const satisfies Prisma.GameJamTeamMemberSelect;
+} as const satisfies Db.Select<'gameJamTeamMember'>;
 
-type Row = Prisma.GameJamTeamMemberGetPayload<{ select: typeof rowSelect }>;
+type Row = Db.Payload<'gameJamTeamMember', { select: typeof rowSelect }>;
 
 function toEntry(row: Row): TeamEntryDTO {
   const u = resolveUser(row.user);
@@ -315,7 +307,7 @@ export async function listTeam(input: {
 }): Promise<TeamResult<TeamEntryDTO[]>> {
   const entry = await readEntry(prisma, input.slug, input.entryId);
   if (!entry) return refuse('not-found');
-  const visible: Prisma.GameJamTeamMemberWhereInput[] = [{ status: 'accepted' }];
+  const visible: Db.Where<'gameJamTeamMember'>[] = [{ status: 'accepted' }];
   if (input.actorId === entry.userId) visible.push({ status: 'invited' });
   else if (input.actorId) visible.push({ userId: input.actorId });
   const rows = await prisma.gameJamTeamMember.findMany({

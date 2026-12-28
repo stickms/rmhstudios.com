@@ -6,7 +6,7 @@
  * never listed (`AUTHORED_WHERE`) and are never addressable. Reviews are the exception (s12-12): `reviewQueueFor` and
  * `gradeFor` go through the site's own queue and `reviewCard`, never return a card sound, and grade for no reward.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { RATE_LIMIT_POLICIES, rateLimit } from '@/lib/rate-limit';
 import type { ApiContext } from '@/lib/api/with-developer-api.server';
@@ -251,7 +251,7 @@ export async function dueCounts(
       dueNext24h: number;
       suspended: number;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT c."deckId" AS "deckId",
            COUNT(*) FILTER (WHERE r."id" IS NULL OR (r."suspendedAt" IS NULL AND r."dueAt" <= ${now}))::int AS "dueNow",
            COUNT(*) FILTER (WHERE r."suspendedAt" IS NULL AND r."dueAt" > ${now} AND r."dueAt" <= ${soon})::int AS "dueNext24h",
@@ -279,11 +279,14 @@ const deckSelect = {
   isPublic: true,
   cardCount: true,
   updatedAt: true,
-} satisfies Prisma.FlashcardDeckSelect;
+} satisfies Db.Select<'flashcardDeck'>;
 
-type DeckRow = Prisma.FlashcardDeckGetPayload<{
-  select: typeof deckSelect;
-}>;
+type DeckRow = Db.Payload<
+  'flashcardDeck',
+  {
+    select: typeof deckSelect;
+  }
+>;
 
 function toDeck(row: DeckRow, dueNow: number, suspended: number): ApiDeck {
   return {
@@ -440,7 +443,7 @@ const cardSelect = {
   occlusion: true,
   ...CARD_IMAGE_SELECT,
   ...CARD_SOUND_SELECT,
-} satisfies Prisma.FlashcardSelect;
+} satisfies Db.Select<'flashcard'>;
 
 /** A deck's authored cards in deck order, keyset on (`position`, `id`); null when the deck is not the owner's. */
 export async function listMyCards(

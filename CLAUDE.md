@@ -1,9 +1,9 @@
 # Working in rmhstudios.com
 
-`AGENTS.md` links to this file. Use the Node version in `.nvmrc` and pnpm version in `package.json`. `pnpm install`
-generates the Prisma client. `pnpm dev` starts TanStack Start on port 7005 and its Node hubs and workers. `pnpm build`
-builds the islands, Vite/Nitro SSR app and server bundles. Production service wiring lives in `docker-compose.yml` and
-`deploy.sh`. [Architecture](docs/architecture.md)
+`AGENTS.md` links to this file. Use the Node version in `.nvmrc` and pnpm version in `package.json`. `pnpm dev` starts
+TanStack Start on port 7005 and its Node hubs and workers. `pnpm build` builds the islands, Vite/Nitro SSR app and
+server bundles. Production service wiring lives in `docker-compose.yml` and `deploy.sh`.
+[Architecture](docs/architecture.md)
 
 ## Find the owner
 
@@ -12,7 +12,7 @@ builds the islands, Vite/Nitro SSR app and server bundles. Production service wi
 | Page or UI behavior                   | Follow the URL under `app/routes/` to its component. `_site` routes use `SiteShell` and `PageLayout`. Full-screen apps have their own shell. [Routing](app/CLAUDE.md) · [Components](components/CLAUDE.md)                                   |
 | Game or app                           | Search the product ID under `features/<id>/`. The manifest names its routes, catalog entry and namespaces. Older features live under `lib/<id>` and `components/<id>`. [Feature guide](features/CLAUDE.md)                                   |
 | API field or validation               | Search the URL in `*.contract.ts` and the domain's `api/*.server.ts`. Follow the contract to its schema, handler and typed callers. Search all handlers through `lib/api/route-sources.ts`. [API routing](app/CLAUDE.md#adding-an-api-route) |
-| Stored data, sessions or shared logic | Start with the model in `prisma/schema/` or its domain in `lib/`. Keep server-only value imports in server code. [Library guide](lib/CLAUDE.md)                                                                                              |
+| Stored data, sessions or shared logic | Start with the model in `lib/db/schema/` or its domain in `lib/`. Keep server-only value imports in server code. [Library guide](lib/CLAUDE.md)                                                                                              |
 | Realtime or background job            | Search the event or queue name in `server/` and its feature. Go owns status and assets. [Node services](server/CLAUDE.md) · [Go services](go-services/CLAUDE.md)                                                                             |
 
 For RMH Med Schools, start with the task links in its [feature guide](features/medschools/CLAUDE.md). For other large
@@ -28,6 +28,7 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
 | Responsive image manifest `lib/images/variants.gen.ts`                              | Edit the image inputs or `scripts/gen-image-variants.ts`. Run `pnpm images:variants`, then `pnpm images:variants:check`.                                                                                                                                  |
 | Developer SDK in `packages/sdk/src/index.ts`                                        | Edit the endpoint in `lib/api/registry.ts`. `lib/api/openapi.ts` builds the spec for `pnpm sdk:generate`. Verify with `pnpm sdk:check`.                                                                                                                   |
 | English catalogs                                                                    | Write literal `t("key", { defaultValue })` calls, then run `pnpm i18n:extract`. Changed shipped wording needs a new key. Register new namespaces in `lib/i18n/config.ts`. Other languages come from `i18n/catalogs`. [Translations](docs/translations.md) |
+| Migrations, `uniques.ts`                                                            | Edit `lib/db/schema/`, then run `pnpm db:migration <name>` and read the SQL it writes to `drizzle/`. It also refreshes `lib/db/schema/uniques.ts`. `pnpm db:migrate` applies it, and `pnpm db:verify` checks that migrations and schema agree.            |
 | Go BUILD files                                                                      | Edit the Go sources, then run `make gazelle` and `make test`.                                                                                                                                                                                             |
 
 ## Contracts to check before editing

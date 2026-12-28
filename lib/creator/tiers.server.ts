@@ -18,7 +18,9 @@ import { prisma } from '@/lib/prisma.server';
 import { transferCoins } from '@/lib/economy/ledger.server';
 import { debitCoins, creditCoins, EscrowError } from '@/lib/wager/escrow.server';
 import { createNotification } from '@/lib/notifications.server';
-import type { CreatorTier, Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
+
+type CreatorTier = Db.Row<'creatorTier'>;
 
 export const MAX_TIERS = 3;
 export const TIER_PRICE_MIN = 100;
@@ -181,7 +183,7 @@ export async function saveTiers(creatorId: string, tiers: TierInput[]): Promise<
             data: {
               name: c.name,
               priceCoins: c.priceCoins,
-              perks: c.perks as Prisma.InputJsonValue,
+              perks: c.perks as Db.InputJsonValue,
               sortOrder: c.sortOrder,
               active: true,
             },
@@ -194,7 +196,7 @@ export async function saveTiers(creatorId: string, tiers: TierInput[]): Promise<
               creatorId,
               name: c.name,
               priceCoins: c.priceCoins,
-              perks: c.perks as Prisma.InputJsonValue,
+              perks: c.perks as Db.InputJsonValue,
               sortOrder: c.sortOrder,
             },
           }),

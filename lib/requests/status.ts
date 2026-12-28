@@ -4,13 +4,13 @@
  *
  * Client-safe on purpose: the status list drives the board's filter chips and
  * the admin composer as well as the service layer, and re-exporting the Prisma
- * enum would drag `@prisma/client` into the browser bundle (same reasoning as
+ * enum would drag the database schema into the browser bundle (same reasoning as
  * `lib/activity/types.ts`). `assertRequestStatusValid` is the shared guard, so
  * the UI can disable "Decline" until a note is typed using the *same* predicate
  * the server refuses on — rather than a second, drifting copy of the rule.
  */
 
-/** Mirrors `enum RequestStatus` in `prisma/schema/`. */
+/** Mirrors `enum RequestStatus` in `lib/db/schema`. */
 export const REQUEST_STATUSES = ['OPEN', 'PLANNED', 'IN_PROGRESS', 'SHIPPED', 'DECLINED'] as const;
 
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];

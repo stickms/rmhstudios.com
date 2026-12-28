@@ -12,7 +12,7 @@
  * Server-only.
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { artistDisplayName } from './artist';
 
@@ -52,12 +52,12 @@ export interface SearchScope {
 }
 
 /** The WHERE fragments shared by the search list and its count. */
-function searchFilters(scope: SearchScope): Prisma.Sql[] {
-  const filters: Prisma.Sql[] =
+function searchFilters(scope: SearchScope): Db.Sql[] {
+  const filters: Db.Sql[] =
     scope.mine && scope.viewerId
-      ? [Prisma.sql`s."uploadedBy" = ${scope.viewerId}`]
-      : [Prisma.sql`s."isPublic" = true`];
-  if (scope.artistKey) filters.push(Prisma.sql`s."artistKey" = ${scope.artistKey}`);
+      ? [Db.sql`s."uploadedBy" = ${scope.viewerId}`]
+      : [Db.sql`s."isPublic" = true`];
+  if (scope.artistKey) filters.push(Db.sql`s."artistKey" = ${scope.artistKey}`);
   return filters;
 }
 
@@ -79,8 +79,8 @@ function searchFilters(scope: SearchScope): Prisma.Sql[] {
  *   worse than one that adds them in the wrong order, and this arm costs
  *   nothing now that an index can answer it.
  */
-function searchRecall(query: string, like: string): Prisma.Sql {
-  return Prisma.sql`(
+function searchRecall(query: string, like: string): Db.Sql {
+  return Db.sql`(
     s."searchVector" @@ websearch_to_tsquery('simple', ${query})
     OR s.title % ${query}
     OR s.artist % ${query}
@@ -109,7 +109,7 @@ export async function searchSongIds(
 ): Promise<{ id: string; relevance: number }[]> {
   const { query } = scope;
   const like = `%${query}%`;
-  const relevance = Prisma.sql`(
+  const relevance = Db.sql`(
     ts_rank(s."searchVector", websearch_to_tsquery('simple', ${query})) * ${RANK_WEIGHTS.TEXT}
     + GREATEST(
         similarity(s.title, ${query}),
@@ -119,10 +119,10 @@ export async function searchSongIds(
     + ln(1 + GREATEST(s.plays, 0)) * ${RANK_WEIGHTS.POPULARITY}
   )`;
 
-  return prisma.$queryRaw<{ id: string; relevance: number }[]>(Prisma.sql`
+  return prisma.$queryRaw<{ id: string; relevance: number }[]>(Db.sql`
     SELECT s.id, ${relevance} AS relevance
     FROM "Song" s
-    WHERE ${Prisma.join(searchFilters(scope), ' AND ')}
+    WHERE ${Db.join(searchFilters(scope), ' AND ')}
       AND ${searchRecall(query, like)}
     ORDER BY relevance DESC, s.id DESC
     LIMIT ${limit} OFFSET ${offset}
@@ -132,10 +132,10 @@ export async function searchSongIds(
 /** How many rows the same query matches, for the "N total" label. */
 export async function countSearchMatches(scope: SearchScope): Promise<number> {
   const like = `%${scope.query}%`;
-  const rows = await prisma.$queryRaw<{ count: bigint }[]>(Prisma.sql`
+  const rows = await prisma.$queryRaw<{ count: bigint }[]>(Db.sql`
     SELECT count(*)::bigint AS count
     FROM "Song" s
-    WHERE ${Prisma.join(searchFilters(scope), ' AND ')}
+    WHERE ${Db.join(searchFilters(scope), ' AND ')}
       AND ${searchRecall(scope.query, like)}
   `);
   return Number(rows[0]?.count ?? 0);

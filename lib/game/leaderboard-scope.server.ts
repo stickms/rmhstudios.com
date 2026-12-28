@@ -26,7 +26,7 @@
  * `null` audience means unrestricted — not "empty".
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { getFollowingIds } from '@/lib/social/follow-graph.server';
 import { getRole } from '@/lib/communities/access.server';
@@ -63,7 +63,7 @@ export type ScopeFilterResult =
   | {
       supported: true;
       /** Where-fragment for `prisma.gameStat` reads (empty object = unrestricted). */
-      where: Prisma.GameStatWhereInput;
+      where: Db.Where<'gameStat'>;
       /** Resolved user ids, or `null` for "everyone". */
       audience: string[] | null;
     }
@@ -198,7 +198,7 @@ export async function scopeFilter(
 }
 
 export type WindowFilterResult =
-  | { supported: true; where: Prisma.GameStatWhereInput }
+  | { supported: true; where: Db.Where<'gameStat'> }
   | { supported: false; status: 400; reason: string };
 
 /**

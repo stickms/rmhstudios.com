@@ -7,7 +7,7 @@
  * {@link MAX_CHART_POINTS} days. Daily medians are bucketed in SQL in the viewer's
  * (validated) time zone, so a run at 11 pm local counts on its own day.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import {
   MAX_RUN_ROWS,
@@ -29,7 +29,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The match-side filter for a mode: `solo` is one-player runs, `races` is the rest. */
-function matchFilter(mode: ProgressMode): Prisma.RmhTypeMatchWhereInput {
+function matchFilter(mode: ProgressMode): Db.Where<'rmhTypeMatch'> {
   if (mode === 'solo')
     return {
       isSolo: true,
@@ -192,7 +192,7 @@ export async function getRuns(
   nextCursor: string | null;
 }> {
   const parsed = cursor ? parseRunCursor(cursor) : null;
-  const after: Prisma.RmhTypeMatchPlayerWhereInput = parsed
+  const after: Db.Where<'rmhTypeMatchPlayer'> = parsed
     ? parsed.id
       ? {
           OR: [

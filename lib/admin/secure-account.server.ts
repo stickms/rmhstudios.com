@@ -10,7 +10,7 @@
  * link is not revoked: Better Auth does not key those verifications by user id.
  */
 import { randomBytes } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
@@ -194,7 +194,7 @@ export async function previewSecureAccount(
  * A device the account was signed in on keeps its web-push subscription after its session
  * is gone; a compromised one should not go on receiving the member's notifications.
  */
-export async function deleteSessionsOf(tx: Prisma.TransactionClient, userId: string): Promise<number> {
+export async function deleteSessionsOf(tx: Db.Tx, userId: string): Promise<number> {
   const { count } = await tx.session.deleteMany({
     where: {
       userId,
@@ -214,7 +214,7 @@ export async function deleteSessionsOf(tx: Prisma.TransactionClient, userId: str
 }
 
 /** Revoke every API key that is not revoked yet. Returns how many. */
-export async function revokeApiKeysOf(tx: Prisma.TransactionClient, userId: string, now: Date): Promise<number> {
+export async function revokeApiKeysOf(tx: Db.Tx, userId: string, now: Date): Promise<number> {
   return (
     await tx.developerApiKey.updateMany({
       where: {
@@ -229,7 +229,7 @@ export async function revokeApiKeysOf(tx: Prisma.TransactionClient, userId: stri
 }
 
 /** Revoke every RMHCode (CLI) token that is not revoked yet. Returns how many. */
-export async function revokeRmhCodeTokensOf(tx: Prisma.TransactionClient, userId: string, now: Date): Promise<number> {
+export async function revokeRmhCodeTokensOf(tx: Db.Tx, userId: string, now: Date): Promise<number> {
   return (
     await tx.rmhCodeToken.updateMany({
       where: {
@@ -244,7 +244,7 @@ export async function revokeRmhCodeTokensOf(tx: Prisma.TransactionClient, userId
 }
 
 /** Replace the calendar feed's token (the old URL stops working). True when the member has a feed. */
-export async function rotateCalendarFeedOf(tx: Prisma.TransactionClient, userId: string, now: Date): Promise<boolean> {
+export async function rotateCalendarFeedOf(tx: Db.Tx, userId: string, now: Date): Promise<boolean> {
   const { count } = await tx.calendarFeed.updateMany({
     where: {
       userId,

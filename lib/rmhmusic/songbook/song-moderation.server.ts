@@ -9,7 +9,7 @@
  * hid by hand has no `autoHiddenAt` and stays hidden. Only the owner sees a hidden song (`canSee`), so a hidden song's
  * owner can still open, fix and make it private.
  */
-import type { ReportReason } from '@prisma/client';
+import type { ReportReason } from '@/lib/db/schema/tables';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -24,7 +24,12 @@ export type FileSongReportResult =
   { ok: true; duplicate: boolean; hidden: boolean } | { ok: false; reason: 'not-found' | 'own-song' };
 
 /** Tell the owner; a failed notification must never undo or fail the moderation step. */
-async function tellOwner(ownerId: string, songId: string, key: 'music-song-hidden' | 'music-song-restored', title: string) {
+async function tellOwner(
+  ownerId: string,
+  songId: string,
+  key: 'music-song-hidden' | 'music-song-restored',
+  title: string,
+) {
   try {
     await createNotification({
       userId: ownerId,

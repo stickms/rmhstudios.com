@@ -15,7 +15,7 @@
  */
 
 import { recordTombstone } from '@/lib/sync/tombstones.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { cached, invalidateCached } from '@/lib/cached.server';
@@ -39,7 +39,7 @@ import { SITE_URL } from '@/lib/seo';
 import { EXPORT_CAP, type ExportRow } from './highlights-export';
 import type { HighlightsFilter } from './highlights-search-schema';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 const PUBLIC_NOTES_LIMIT = 30;
 const POPULAR_LIMIT = 200;
@@ -410,7 +410,7 @@ export async function documentTitles(
 
 type MyRow = Awaited<ReturnType<typeof loadRows>>[number];
 
-function loadRows(where: Prisma.ReadingHighlightWhereInput, orderBy: Prisma.ReadingHighlightOrderByWithRelationInput[], extra: { take: number; cursor?: string | null }) {
+function loadRows(where: Db.Where<'readingHighlight'>, orderBy: Db.OrderBy<'readingHighlight'>[], extra: { take: number; cursor?: string | null }) {
   return prisma.readingHighlight.findMany({
     where,
     orderBy,
@@ -457,8 +457,8 @@ async function toMyRows(userId: string, rows: MyRow[]): Promise<MyHighlightRow[]
   }));
 }
 
-const NEWEST: Prisma.ReadingHighlightOrderByWithRelationInput[] = [{ createdAt: 'desc' }, { id: 'desc' }];
-const ORDERS: Record<NonNullable<HighlightsFilter['sort']>, Prisma.ReadingHighlightOrderByWithRelationInput[]> = {
+const NEWEST: Db.OrderBy<'readingHighlight'>[] = [{ createdAt: 'desc' }, { id: 'desc' }];
+const ORDERS: Record<NonNullable<HighlightsFilter['sort']>, Db.OrderBy<'readingHighlight'>[]> = {
   newest: NEWEST,
   oldest: [{ createdAt: 'asc' }, { id: 'asc' }],
   document: [{ docKind: 'asc' }, { docKey: 'asc' }, { unit: 'asc' }, { start: 'asc' }, { id: 'asc' }],
@@ -479,7 +479,7 @@ export async function listMyHighlights(
 }
 
 /** Every query starts from the member's own rows; the filter only narrows them. */
-function filterWhere(userId: string, f: HighlightsFilter): Prisma.ReadingHighlightWhereInput {
+function filterWhere(userId: string, f: HighlightsFilter): Db.Where<'readingHighlight'> {
   const q = f.q?.trim();
   return {
     userId,

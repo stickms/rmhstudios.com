@@ -7,7 +7,7 @@
  * quest chains (F19) and the "now" profile block (F8) project from.
  *
  * This file deliberately holds NO Prisma import. The verbs are re-declared as a
- * plain union rather than re-exported from `@prisma/client` so that a browser
+ * plain union rather than re-exported from the database schema so that a browser
  * bundle can name a verb (the `/api/activity` POST body, an analytics call site
  * in a game) without dragging the client in. `emit.server.ts` asserts the two
  * spellings agree at compile time, so a schema change that adds a verb fails the
@@ -20,7 +20,7 @@ import { z } from 'zod';
 /* Verbs                                                                      */
 /* -------------------------------------------------------------------------- */
 
-/** Mirrors `enum ActivityVerb` in `prisma/schema/`. */
+/** Mirrors `enum ActivityVerb` in `lib/db/schema`. */
 export const ACTIVITY_VERBS = ['VIEWED', 'PLAYED', 'SAVED', 'COMPLETED', 'RATED', 'SHARED'] as const;
 
 export type ActivityVerb = (typeof ACTIVITY_VERBS)[number];

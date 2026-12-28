@@ -16,11 +16,11 @@
  * codebase looks a chat up by id.
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { hiddenFromRecipient, type RequestFacts } from '@/lib/messages/requests';
 
-export type ChatDb = Prisma.TransactionClient | typeof prisma;
+export type ChatDb = Db.Tx | typeof prisma;
 
 export const DM_KIND = 'dm';
 export const GROUP_KIND = 'group';
@@ -51,9 +51,9 @@ export const dmChatSelect = {
   createdAt: true,
   members: { select: { userId: true, slot: true }, orderBy: { slot: 'asc' } },
   messageRequest: { select: { senderId: true, recipientId: true, status: true, decidedAt: true } },
-} as const satisfies Prisma.ChatSelect;
+} as const satisfies Db.Select<'chat'>;
 
-type DmChat = Prisma.ChatGetPayload<{ select: typeof dmChatSelect }>;
+type DmChat = Db.Payload<'chat', { select: typeof dmChatSelect }>;
 
 /**
  * The two participants, in the old participantOne/participantTwo order. Saved
@@ -137,7 +137,7 @@ export async function upsertDm(
     const row = toDmRow(chat);
     if (row) return row;
   } catch (e) {
-    if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+    if (!(e instanceof Db.DbError && e.code === 'P2002')) throw e;
   }
   const raced = await findDmByPair(participantOneId, participantTwoId, db);
   if (!raced) throw new Error('DM upsert lost a race and found no row');
@@ -145,7 +145,7 @@ export async function upsertDm(
 }
 
 /** `where` for "DMs this user is a participant in". */
-export function dmsOf(userId: string): Prisma.ChatWhereInput {
+export function dmsOf(userId: string): Db.Where<'chat'> {
   return { kind: DM_KIND, members: { some: { userId } } };
 }
 
@@ -155,7 +155,7 @@ export function dmsOf(userId: string): Prisma.ChatWhereInput {
  * they declined unless they have written in it since. Combine with `dmsOf` through
  * `AND`; with no requests anywhere it matches every chat.
  */
-export function inboxVisibleTo(userId: string): Prisma.ChatWhereInput {
+export function inboxVisibleTo(userId: string): Db.Where<'chat'> {
   return {
     NOT: [
       { messageRequest: { is: { recipientId: userId, status: { in: ['pending', 'draft'] } } } },
@@ -170,7 +170,7 @@ export function inboxVisibleTo(userId: string): Prisma.ChatWhereInput {
 }
 
 /** `where` for "group chats this user is a member of". */
-export function groupsOf(userId: string): Prisma.ChatWhereInput {
+export function groupsOf(userId: string): Db.Where<'chat'> {
   return { kind: GROUP_KIND, members: { some: { userId } } };
 }
 
@@ -178,14 +178,14 @@ export function groupsOf(userId: string): Prisma.ChatWhereInput {
  * `userId`'s membership of group chat `groupId`, or null (also null for a DM
  * id: a DM is never a group). `select` picks the member columns.
  */
-export async function findGroupMembership<S extends Prisma.ChatMemberSelect>(
+export async function findGroupMembership<S extends Db.Select<'chatMember'>>(
   groupId: string,
   userId: string,
   select: S,
   db: ChatDb = prisma,
-): Promise<Prisma.ChatMemberGetPayload<{ select: S }> | null> {
+): Promise<Db.Payload<'chatMember', { select: S }> | null> {
   return db.chatMember.findFirst({
     where: { chatId: groupId, userId, chat: { kind: GROUP_KIND } },
     select,
-  }) as Promise<Prisma.ChatMemberGetPayload<{ select: S }> | null>;
+  }) as Promise<Db.Payload<'chatMember', { select: S }> | null>;
 }

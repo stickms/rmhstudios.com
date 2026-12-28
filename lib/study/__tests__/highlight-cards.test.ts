@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tableOf } from '@/lib/db/schema-facts';
 import type { FakeDb } from './fake-study-db';
 
 // Cards from reading highlights (s10-01): both sides belong to the member, the passage is a part of the stored
@@ -255,9 +256,8 @@ describe('how the pieces are held together', () => {
   });
 
   it('declares the table with the names the migration uses', () => {
-    const schema = source('prisma/schema/rmhstudy.prisma');
-    expect(schema).toContain('@@map("highlight_card_link")');
-    const sql = source('prisma/migrations/20261130010100_s10_highlight_cards/migration.sql');
+    expect(tableOf('highlightCardLink')).toBe('highlight_card_link');
+    const sql = source('drizzle/20261130010100_s10_highlight_cards/migration.sql');
     expect(sql).toContain('CREATE TABLE "highlight_card_link"');
     expect(sql).toContain('"highlight_card_link_cardId_key"');
     expect(sql).toMatch(/"cardId_fkey".*ON DELETE CASCADE|highlight_card_link_cardId_fkey.*ON DELETE CASCADE/);

@@ -25,12 +25,15 @@ async function lock(tx: Tx, key: string): Promise<void> {
 }
 const listLock = (tx: Tx, userId: string) => lock(tx, `med-lists:${userId}`);
 
-type Db = Pick<Tx, 'medSchoolList' | 'medSchoolListItem' | 'medSchool'>;
+type DbHandle = Pick<Tx, 'medSchoolList' | 'medSchoolListItem' | 'medSchool'>;
 
 const byPosition = <T extends { position: number; id: string }>(a: T, b: T): number =>
   a.position - b.position || (a.id < b.id ? -1 : 1);
 
-async function toDtos(db: Db, lists: readonly { id: string; name: string; position: number }[]): Promise<MedListDto[]> {
+async function toDtos(
+  db: DbHandle,
+  lists: readonly { id: string; name: string; position: number }[],
+): Promise<MedListDto[]> {
   if (lists.length === 0) return [];
   const items = await db.medSchoolListItem.findMany({
     where: { listId: { in: lists.map((l) => l.id) } },
@@ -63,7 +66,7 @@ async function toDtos(db: Db, lists: readonly { id: string; name: string; positi
   }));
 }
 
-const listRows = (db: Db, userId: string) =>
+const listRows = (db: DbHandle, userId: string) =>
   db.medSchoolList.findMany({ where: { userId }, select: { id: true, name: true, position: true } });
 
 /** The user's lists in order, at most 20 with 200 items each. */
@@ -71,7 +74,7 @@ export async function listLists(userId: string): Promise<MedListDto[]> {
   return toDtos(prisma, await listRows(prisma, userId));
 }
 
-async function oneList(db: Db, userId: string, id: string): Promise<MedListDto | null> {
+async function oneList(db: DbHandle, userId: string, id: string): Promise<MedListDto | null> {
   const row = await db.medSchoolList.findFirst({
     where: { id, userId },
     select: { id: true, name: true, position: true },
@@ -138,7 +141,9 @@ export async function createListWithItems(
       select: { id: true, name: true, position: true },
     });
     for (const [position, r] of rows.entries()) {
-      await tx.medSchoolListItem.create({ data: { listId: list.id, schoolId: r.schoolId, program: r.program, position } });
+      await tx.medSchoolListItem.create({
+        data: { listId: list.id, schoolId: r.schoolId, program: r.program, position },
+      });
     }
     return (await toDtos(tx, [list]))[0] as MedListDto;
   });
@@ -378,19 +383,24 @@ async function recentSameList(
   if (recent.length === 0) return null;
   const want = [...new Set(wanted.map((w) => `${w.schoolId}|${w.program}`))].sort().join(',');
   for (const l of recent) {
-    const have = await tx.medSchoolListItem.findMany({ where: { listId: l.id }, select: { schoolId: true, program: true } });
-    if (have.map((h) => `${h.schoolId}|${h.program}`).sort().join(',') === want) return oneList(tx, userId, l.id);
+    const have = await tx.medSchoolListItem.findMany({
+      where: { listId: l.id },
+      select: { schoolId: true, program: true },
+    });
+    if (
+      have
+        .map((h) => `${h.schoolId}|${h.program}`)
+        .sort()
+        .join(',') === want
+    )
+      return oneList(tx, userId, l.id);
   }
   return null;
 }
 
 export type ImportListTarget = { listId: string } | { newList: string };
 export type ImportListResult =
-  | { list: MedListDto; added: number; alreadyThere: number; invalid: number }
-  | null
-  | 'cap'
-  | 'list-cap'
-  | 'bad-name';
+  { list: MedListDto; added: number; alreadyThere: number; invalid: number } | null | 'cap' | 'list-cap' | 'bad-name';
 
 /**
  * The list import's save (owner 2026-11-24): the ticked preview rows into one of the caller's lists (`listId`; another
@@ -421,7 +431,10 @@ export async function importListItems(
     const bySlug = new Map(schools.filter((s) => s.active).map((s) => [s.slug, s.id]));
     const here =
       'listId' in target
-        ? await tx.medSchoolListItem.findMany({ where: { listId: target.listId }, select: { schoolId: true, program: true } })
+        ? await tx.medSchoolListItem.findMany({
+            where: { listId: target.listId },
+            select: { schoolId: true, program: true },
+          })
         : [];
     const seen = new Set(here.map((h) => `${h.schoolId}|${h.program}`));
     let invalid = 0;

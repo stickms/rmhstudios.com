@@ -58,11 +58,9 @@ vi.mock('@/lib/feed/timeline', () => ({
 }));
 vi.mock('@/lib/prisma.server', () => ({
   prisma: {
-    $queryRaw: async (q: { text?: string; sql?: string; values: unknown[] }) => {
-      h.raw.push({
-        text: q.text ?? q.sql ?? '',
-        values: q.values,
-      });
+    $queryRaw: async (query: Db.Sql) => {
+      const { sql, values } = renderSql(query);
+      h.raw.push({ text: sql, values });
       if (h.fail) throw new Error('boom');
       return h.rows;
     },
@@ -80,6 +78,8 @@ vi.mock('@/lib/prisma.server', () => ({
 }));
 
 import { listExplore } from '@/lib/explore.server';
+import type { Db } from '@/lib/db';
+import { renderSql } from '@/lib/db/render-sql';
 
 beforeEach(() => {
   h.raw.length = 0;
@@ -118,7 +118,7 @@ describe('who to follow: followed by accounts you follow', () => {
     expect(q.values).toContainEqual(['blocked']);
     // Counted and capped in the database: two names a suggestion, however many there are.
     expect(q.text).toMatch(/COUNT\(\*\) OVER \(PARTITION BY f\."followingId"\)/);
-    expect(q.text).toMatch(/WHERE m\.rn <= \$\d+/);
+    expect(q.text).toMatch(/WHERE m\.rn <= \?/);
     expect(q.values).toContain(2);
 
     const by = Object.fromEntries(r.suggestedUsers.map((u) => [u.id, u.mutuals]));

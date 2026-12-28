@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // A review writes its history row in the same transaction as the SM-2 state, and the stats
 // queries only ever read the session user's rows. A tiny in-memory db with real rollback.
 
-interface Db {
+interface DbHandle {
   reviews: Record<string, unknown>[];
   logs: Record<string, unknown>[];
 }
-const db = vi.hoisted(() => ({ reviews: [], logs: [] }) as Db);
+const db = vi.hoisted(() => ({ reviews: [], logs: [] }) as DbHandle);
 const failLog = vi.hoisted(() => ({ on: false }));
 const exportRows = vi.hoisted(() => ({
   findMany: vi.fn(async (_args: unknown) => [

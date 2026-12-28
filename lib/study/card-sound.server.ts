@@ -16,7 +16,7 @@
  */
 import { refusalBody, refusalBeside } from '@/lib/errors/codes';
 import { nanoid } from '@/lib/toolbox/ids';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { Tier } from '@/lib/entitlements';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { newMediaId } from '@/lib/media/id';
@@ -38,7 +38,7 @@ import {
   type CardSound,
 } from '@/lib/study/card-sound';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 /** The audio types a claim accepts: exactly what the sniff can store. */
 const AUDIO_TYPES: string[] = Object.values(AUDIO_CONTAINER_TYPE);
@@ -120,7 +120,7 @@ export type SoundAttachFailure = {
 
 const HAS_SOUND = {
   OR: [{ frontSoundUrl: { not: null } }, { backSoundUrl: { not: null } }],
-} satisfies Prisma.FlashcardWhereInput;
+} satisfies Db.Where<'flashcard'>;
 
 /** Authored cards of the member that carry a sound: the number the cap bounds. */
 export async function countSoundedCards(tx: Tx, userId: string): Promise<number> {

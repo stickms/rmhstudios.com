@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { discoverableCommunityWhere, discoverablePostWhere } from '@/lib/communities/discovery';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
@@ -75,7 +75,7 @@ async function loadSuggestedMutuals(
   if (!suggestedIds.length) return out;
   const rows = await prisma.$queryRaw<
     { followingId: string; total: number; name: string | null; handle: string | null }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT m."followingId", m.total, m.name, m.handle FROM (
       SELECT f."followingId",
              COALESCE(p."displayName", u.name) AS name,

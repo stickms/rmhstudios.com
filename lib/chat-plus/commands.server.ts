@@ -7,7 +7,7 @@
  */
 
 import { randomInt } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { rateLimit } from '@/lib/rate-limit';
@@ -59,7 +59,7 @@ export async function runChatCommand(
         senderId: access.viewerId,
         content: diceText(count, sides, rolls, total),
         kind: 'dice',
-        meta: meta as unknown as Prisma.InputJsonValue,
+        meta: meta as unknown as Db.InputJsonValue,
       });
       return { ok: true, message };
     }

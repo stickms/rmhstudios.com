@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { patchScheduledSchema } from '../scheduled-schema';
+import { columnOf } from '@/lib/db/schema-facts';
 import { MAX_IMAGE_ALT_LENGTH } from '@/lib/rmhark-limits';
 
 describe('patchScheduledSchema (edit dialog fields)', () => {
@@ -29,11 +30,11 @@ describe('patchScheduledSchema (edit dialog fields)', () => {
 });
 
 describe('an edit bumps updatedAt', () => {
-  it('ScheduledPost.updatedAt is @updatedAt, so updateMany in updateScheduledPost re-arms the refused-draft gate', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const schema = readFileSync(join(__dirname, '../../../prisma/schema/social.prisma'), 'utf8');
-    const model = schema.slice(schema.indexOf('model ScheduledPost'));
-    expect(model.slice(0, model.indexOf('\n}'))).toMatch(/updatedAt\s+DateTime\s+@updatedAt/);
+  it('every update writes ScheduledPost.updatedAt, so updateMany in updateScheduledPost re-arms the refused-draft gate', () => {
+    expect(columnOf('scheduledPost', 'updatedAt')).toMatchObject({
+      type: 'timestamp (3)',
+      nullable: false,
+      touched: true,
+    });
   });
 });

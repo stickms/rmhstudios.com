@@ -18,7 +18,7 @@
  *    conversations is unaffected.
  *  - a suppressed push is now HELD, not dropped (B13) — see `held.server.ts`.
  */
-import type { NotificationType } from '@prisma/client';
+import type { NotificationType } from '@/lib/db/schema/tables';
 import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
 import { sendPushToUser, pushTitleFor } from '@/lib/push/send.server';

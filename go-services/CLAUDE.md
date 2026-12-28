@@ -109,7 +109,7 @@ realtime topology.
 - Config via `pkg/config` only; ports via `config.GetString("<SVC>_PORT", default)`.
 - Structured logging via `pkg/log` key/value pairs.
 - DB via raw pgx (`status` keeps its own small probe pool); quote camelCase
-  columns exactly as Prisma names them (`"userId"`, `"expiresAt"`).
+  columns exactly as `lib/db/schema` names them (`"userId"`, `"expiresAt"`).
 - Ports of Node behavior must be faithful; out-of-scope gaps get a
   **compiling** `// TODO(migration):` stub, never broken code.
 - **After adding/moving `.go` files: run `make gazelle`**

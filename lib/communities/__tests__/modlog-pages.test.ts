@@ -1,11 +1,10 @@
 /**
- * The public mod log keeps every page full while more public rows exist (S11-19). Event rows about a private, draft or
- * deleted event are excluded in the query, so they never shorten a page. Prisma is stood in for by a small table that
- * answers the two reads `listPublicModLog` makes the way the database would.
+ * The public mod log keeps every page full while more public rows exist (S11-19). Event rows about a private, draft
+ * or deleted event are excluded in the query, so they never shorten a page. The database is stood in for by a small
+ * table that answers the two reads `listPublicModLog` makes the way the database would.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { MOD_LOG_PAGE_SIZE } from '@/lib/communities/modlog';
 
 interface Row {
@@ -25,25 +24,18 @@ const h = vi.hoisted(() => ({
   queries: [] as { sql: string }[],
 }));
 
-type Fragment = { strings: string[]; values: unknown[] };
-
 vi.mock('@/lib/prisma.server', () => ({
   prisma: {
     // The page's ids, as `listPublicModLog`'s SQL selects them: this community, a public action, before the cursor,
     // an event row only while its event is public, newest first, one more than a page.
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
-      h.queries.push({ sql: strings.join('?') });
-      const [communityId, actions, cursorFragment, eventActions, limit] = values as [
-        string,
-        string[],
-        Fragment,
-        string[],
-        number,
-      ];
+      const { renderSql } = await import('@/lib/db/render-sql');
+      const { sql, values: bound } = renderSql(strings, ...values);
+      h.queries.push({ sql });
+      const [communityId, actions, ...rest] = bound as [string, string[], ...unknown[]];
+      const [eventActions, limit] = rest.splice(-2) as [string[], number];
       // `AND (m."createdAt", m."id") < (<date>, <id>)`: a row comparison, time first and id as the tie-break.
-      const at = cursorFragment.values.length
-        ? { createdAt: cursorFragment.values[0] as Date, id: cursorFragment.values[1] as bigint }
-        : undefined;
+      const at = rest.length ? { createdAt: rest[0] as Date, id: rest[1] as bigint } : undefined;
       return h.rows
         .filter(
           (r) =>
@@ -234,18 +226,11 @@ describe('listPublicModLog pages', () => {
   });
 
   it('reads the table and column names from the schema', () => {
-    const model = (file: string, name: string) => {
-      const src = readFileSync(join(__dirname, '..', '..', '..', 'prisma/schema', file), 'utf8');
-      const from = src.indexOf(`model ${name} {`);
-      return src.slice(from, src.indexOf('\n}\n', from));
-    };
-    const log = model('communities.prisma', 'CommunityModAction');
-    expect(log).toMatch(/@@map\("community_mod_action"\)/);
+    expect(tableOf('communityModAction')).toBe('community_mod_action');
     for (const column of ['id', 'communityId', 'action', 'targetId', 'createdAt']) {
-      expect(log).toMatch(new RegExp(`\\n  ${column}\\s`));
+      expect(columnOf('communityModAction', column)?.column, column).toBe(column);
     }
-    const event = model('events.prisma', 'Event');
-    expect(event).toMatch(/@@map\("event"\)/);
-    for (const column of ['id', 'visibility']) expect(event).toMatch(new RegExp(`\\n  ${column}\\s`));
+    expect(tableOf('event')).toBe('event');
+    for (const column of ['id', 'visibility']) expect(columnOf('event', column)?.column, column).toBe(column);
   });
 });

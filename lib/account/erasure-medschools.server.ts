@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma.server';
  * models that carry `userId` (`MedTrackerCycle`, `MedSchoolList`, `MedUserPrefs`, `MedQaLimitRequest`,
  * `MedApplicantProfile`) are deleted here by the member's id, one `deleteMany` each.
  *
- * Children go by the database cascade, and each was checked in `prisma/schema/medschools.prisma`:
+ * Children go by the database cascade, and each was checked in `lib/db/schema`:
  * `MedTrackerCycle` takes its `MedTrackerApplication` rows, which take their `MedTrackerMilestone` rows;
  * `MedSchoolList` takes its `MedSchoolListItem` rows; `MedApplicantProfile` (phase D, the member's private stats) takes
  * its `MedMcatAttempt`, `MedApplicantHours` and `MedApplicantActivity` rows. `MedUserPrefs` has no children. Nothing else references these

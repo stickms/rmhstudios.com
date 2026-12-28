@@ -3,7 +3,7 @@
  * the prune. `logModAction` takes the transaction client of the action it records, so a
  * logged action always happened and an action is never unlogged.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { userChipSelect } from '@/lib/user-display';
 import {
@@ -34,7 +34,7 @@ const DAY_MS = 86_400_000;
 const EVENT_MOD_ACTIONS: ReadonlySet<string> = new Set(['event_hosted', 'event_cancelled']);
 
 /** Append one row. Call it inside the transaction that performs the action. */
-export async function logModAction(tx: Prisma.TransactionClient, input: ModActionInput): Promise<bigint> {
+export async function logModAction(tx: Db.Tx, input: ModActionInput): Promise<bigint> {
   const row = await tx.communityModAction.create({
     data: {
       communityId: input.communityId,
@@ -48,7 +48,7 @@ export async function logModAction(tx: Prisma.TransactionClient, input: ModActio
       reason: input.reason ? input.reason.slice(0, MOD_LOG_REASON_MAX) : null,
       ...(input.detail
         ? {
-            detail: input.detail as Prisma.InputJsonValue,
+            detail: input.detail as Db.InputJsonValue,
           }
         : {}),
     },
@@ -60,7 +60,7 @@ export async function logModAction(tx: Prisma.TransactionClient, input: ModActio
 }
 
 /** The one place a nullable `Json` detail column is read back as a typed value. */
-function asDetail(v: Prisma.JsonValue | null): ModLogDetail | null {
+function asDetail(v: Db.JsonValue | null): ModLogDetail | null {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
   return v as ModLogDetail;
 }
@@ -71,7 +71,7 @@ export interface ModLogFilter {
   cursor?: string | undefined;
 }
 
-function whereFor(communityId: string, f: ModLogFilter): Prisma.CommunityModActionWhereInput {
+function whereFor(communityId: string, f: ModLogFilter): Db.Where<'communityModAction'> {
   // An old numeric cursor decodes to null: the list starts from the top (one repeated page at worst, never a gap).
   const at = decodeModLogCursor(f.cursor);
   return {
@@ -213,7 +213,7 @@ export async function listPublicModLog(
     FROM community_mod_action m
     WHERE m."communityId" = ${communityId}
       AND m."action" = ANY(${[...PUBLIC_MOD_ACTIONS]}::text[])
-      ${at ? Prisma.sql`AND (m."createdAt", m."id") < (${at.createdAt}, ${at.id})` : Prisma.empty}
+      ${at ? Db.sql`AND (m."createdAt", m."id") < (${at.createdAt}, ${at.id})` : Db.empty}
       AND (m."action" <> ALL(${[...EVENT_MOD_ACTIONS]}::text[])
            OR EXISTS (SELECT 1 FROM event e WHERE e."id" = m."targetId" AND e."visibility" = 'PUBLIC'))
     ORDER BY m."createdAt" DESC, m."id" DESC

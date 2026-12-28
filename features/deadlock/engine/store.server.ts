@@ -1,7 +1,7 @@
 /**
  * The tracker's tables: reading stored match lines, and writing what the worker brings back. Server-only.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { isValidZone } from '@/lib/toolbox/timezones';
 import { cleanWeights, type ModeWeights } from './impact';
@@ -36,9 +36,9 @@ export const LINE_SELECT = {
   rankBadge: true,
   rankDelta: true,
   details: true,
-} satisfies Prisma.DeadlockPlayerMatchSelect;
+} satisfies Db.Select<'deadlockPlayerMatch'>;
 
-type LineRow = Prisma.DeadlockPlayerMatchGetPayload<{ select: typeof LINE_SELECT }>;
+type LineRow = Db.Payload<'deadlockPlayerMatch', { select: typeof LINE_SELECT }>;
 
 export function rowToLine(r: LineRow): MatchLine & { accountId: number } {
   return {

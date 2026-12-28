@@ -16,7 +16,7 @@ import {
   type CensusQuestion,
   type censusCreateSchema,
 } from '@/lib/communities/census';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { CensusDTO } from '@/lib/communities/plus';
 import type { z } from 'zod';
 
@@ -50,7 +50,7 @@ export async function createCensus(
       communityId,
       title: input.title,
       description: input.description || null,
-      questions: buildCensusQuestions(input.questions) as unknown as Prisma.InputJsonValue,
+      questions: buildCensusQuestions(input.questions) as unknown as Db.InputJsonValue,
       closesAt: input.closesAt ? new Date(input.closesAt) : null,
       createdById: userId,
     },

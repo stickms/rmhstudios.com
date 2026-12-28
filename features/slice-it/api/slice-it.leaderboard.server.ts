@@ -1,5 +1,5 @@
 import { apiRoute } from '@/lib/api/route.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { notHiddenWhere, userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
@@ -73,7 +73,7 @@ export const route = apiRoute('/api/slice-it/leaderboard', {
         // Members who left the leaderboards (switch off, or banned now) are not on the board. The
         // viewer's own `self` row below is still theirs to see (sprint 05 #01).
         const hidden = await leaderboardHiddenUserIds();
-        const where: Prisma.SongLeaderboardWhereInput = {
+        const where: Db.Where<'songLeaderboard'> = {
           songId,
           ...(difficulty ? { difficulty } : {}),
           ...(modPool ? { modPool } : {}),
@@ -187,9 +187,9 @@ const BOARD_SELECT = {
   isPerfect: true,
   createdAt: true,
   user: { select: userDisplaySelect },
-} as const satisfies Prisma.SongLeaderboardSelect;
+} as const satisfies Db.Select<'songLeaderboard'>;
 
-type BoardRow = Prisma.SongLeaderboardGetPayload<{ select: typeof BOARD_SELECT }>;
+type BoardRow = Db.Payload<'songLeaderboard', { select: typeof BOARD_SELECT }>;
 
 function toEntry(row: BoardRow, rank: number, viewerId: string | null): LeaderboardEntry {
   const display = resolveUser(row.user);
@@ -214,7 +214,7 @@ function toEntry(row: BoardRow, rank: number, viewerId: string | null): Leaderbo
 }
 
 /** `window` as a `createdAt` filter. `all` contributes nothing. */
-function windowFilter(window: LeaderboardQuery['window']): Prisma.SongLeaderboardWhereInput {
+function windowFilter(window: LeaderboardQuery['window']): Db.Where<'songLeaderboard'> {
   if (window === 'all') return {};
   const days = LEADERBOARD_WINDOW_DAYS[window];
   return { createdAt: { gte: new Date(Date.now() - days * 86_400_000) } };
@@ -237,7 +237,7 @@ async function resolveAudience(
   query: LeaderboardQuery,
   viewerId: string | null,
 ): Promise<{
-  where: Prisma.SongLeaderboardWhereInput;
+  where: Db.Where<'songLeaderboard'>;
   unavailable?: 'signed-out' | 'no-location';
 }> {
   if (query.scope === 'global') return { where: {} };
@@ -297,7 +297,7 @@ async function selfSongRank(
   const audience = await resolveAudience(query, userId);
   if (audience.unavailable) return null;
 
-  const scoped: Prisma.SongLeaderboardWhereInput = {
+  const scoped: Db.Where<'songLeaderboard'> = {
     songId,
     ...(query.difficulty ? { difficulty: query.difficulty } : {}),
     ...(query.modPool ? { modPool: query.modPool } : {}),
@@ -336,9 +336,9 @@ const GLOBAL_SELECT = {
   skillRating: true,
   rankedPlays: true,
   user: { select: userDisplaySelect },
-} as const satisfies Prisma.PlayerSelect;
+} as const satisfies Db.Select<'player'>;
 
-type GlobalRow = Prisma.PlayerGetPayload<{ select: typeof GLOBAL_SELECT }>;
+type GlobalRow = Db.Payload<'player', { select: typeof GLOBAL_SELECT }>;
 
 /**
  * A global-board row.

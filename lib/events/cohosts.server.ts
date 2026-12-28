@@ -8,7 +8,7 @@
  * with a conditional update, so it flips once and notifies once.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getRole } from '@/lib/communities/access.server';
@@ -40,7 +40,7 @@ const memberEvent = {
   kind: 'event',
   owner: { in: ['COMMUNITY', 'USER'] },
   visibility: { not: 'DRAFT' },
-} satisfies Prisma.EventWhereInput;
+} satisfies Db.Where<'event'>;
 
 interface EventFacts {
   id: string;
@@ -50,7 +50,7 @@ interface EventFacts {
   canceledAt: Date | null;
 }
 
-function readEvent(db: Pick<Prisma.TransactionClient, 'event'>, eventId: string): Promise<EventFacts | null> {
+function readEvent(db: Pick<Db.Tx, 'event'>, eventId: string): Promise<EventFacts | null> {
   return db.event.findFirst({
     where: { id: eventId, ...memberEvent },
     select: { id: true, title: true, hostId: true, communityId: true, canceledAt: true },
@@ -101,11 +101,7 @@ export async function canManageEvent(event: RoleEvent, actorId: string): Promise
   return canManage(role) ? role : null;
 }
 
-async function blockedEitherWay(
-  tx: Pick<Prisma.TransactionClient, 'userBlock'>,
-  a: string,
-  b: string,
-): Promise<boolean> {
+async function blockedEitherWay(tx: Pick<Db.Tx, 'userBlock'>, a: string, b: string): Promise<boolean> {
   const hit = await tx.userBlock.findFirst({
     where: {
       OR: [
@@ -119,12 +115,7 @@ async function blockedEitherWay(
 }
 
 /** Why `userId` cannot be a co-host of this event right now, or null when they can. */
-async function ineligibility(
-  tx: Prisma.TransactionClient,
-  event: EventFacts,
-  userId: string,
-  now: Date,
-): Promise<CohostRefusal | null> {
+async function ineligibility(tx: Db.Tx, event: EventFacts, userId: string, now: Date): Promise<CohostRefusal | null> {
   const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, bannedUntil: true } });
   if (!user) return 'user-not-found';
   if (user.bannedUntil && user.bannedUntil.getTime() > now.getTime()) return 'banned';
@@ -149,9 +140,9 @@ const entrySelect = {
   status: true,
   invitedAt: true,
   user: { select: userDisplaySelect },
-} as const satisfies Prisma.EventCohostSelect;
+} as const satisfies Db.Select<'eventCohost'>;
 
-type EntryRow = Prisma.EventCohostGetPayload<{ select: typeof entrySelect }>;
+type EntryRow = Db.Payload<'eventCohost', { select: typeof entrySelect }>;
 
 function toEntry(row: EntryRow): CohostEntryDTO {
   const u = resolveUser(row.user);

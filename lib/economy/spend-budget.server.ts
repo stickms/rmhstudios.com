@@ -6,7 +6,7 @@
  * the policy lives in `spend-budget.ts`. This module is the read-modify-write
  * around them, plus the settle of a matured pending change.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import {
@@ -78,7 +78,7 @@ export async function getSpendBudget(userId: string, now: Date = new Date()): Pr
  * the budget never waits behind, or blocks, a purchase.
  */
 export async function applySpendBudgetChangeOn(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   userId: string,
   change: SpendBudgetChange,
   now: Date,

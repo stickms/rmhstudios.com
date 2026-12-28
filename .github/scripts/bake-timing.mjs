@@ -9,10 +9,8 @@
  *
  * A line may start with the epoch time it was read at (`<seconds.fraction> #<id> ...`; candidate-image.yml stamps
  * its bake log so). Then the summary also says how long after the bake's first line the Vite build started: the
- * web image's critical chain is deps -> prisma-generate -> the vite-builder RUN, and every second before that RUN
- * is on it. It also says, from any log, whether `prisma generate` ran (the client was generated) or came from the
- * cache, and which step of deps or prisma-generate first missed: on 2026-12-09 it ran in 4 of 9 pull request builds
- * whose package files and schema matched main's, starting the Vite build 30-45 s later.
+ * web image's critical chain is deps -> the vite-builder RUN, and every second before that RUN is on it. It also says,
+ * from any log, which step of deps first missed the cache.
  */
 import { readFileSync, appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -42,9 +40,8 @@ export function parseBakeLog(text) {
 }
 
 /**
- * The web image's critical chain: each deps and prisma-generate step's outcome, whether `prisma generate` printed
- * that it generated the client, and, from a stamped log, the seconds from the first line to the vite-builder RUN's
- * first line. Outcomes: 'cached' when BuildKit said CACHED for the step at any point (a hit whose layer is fetched
+ * The web image's critical chain: each deps step's outcome, and, from a stamped log, the seconds from the first line to
+ * the vite-builder RUN's first line. Outcomes: 'cached' when BuildKit said CACHED for the step at any point (a hit whose layer is fetched
  * later prints a DONE after it); 'ran' when the step printed command output (`#<id> <seconds> <text>`: a RUN that
  * executed); 'done' when it ended otherwise. Plain progress cannot tell a COPY that executed from a hit whose layers
  * were fetched under the step's own number, so 'done' is either.
@@ -54,7 +51,6 @@ export function parseCriticalChain(text) {
   const cached = new Set();
   const ended = new Set();
   const printed = new Set();
-  let generated = false;
   let first = null;
   let viteStart = null;
   for (const raw of text.split('\n')) {
@@ -70,29 +66,27 @@ export function parseCriticalChain(text) {
     if (rest.trim() === 'CACHED') cached.add(id);
     else if (/^DONE /.test(rest)) ended.add(id);
     else if (/^\d+\.\d+ /.test(rest)) printed.add(id);
-    if (/Generated Prisma Client/.test(rest) && /^\[web prisma-generate /.test(names.get(id) ?? '')) generated = true;
   }
   const chain = [];
   for (const [id, name] of names) {
-    const step = /^\[web (deps|prisma-generate) (\d+)\/(\d+)\]/.exec(name);
+    const step = /^\[web (deps) (\d+)\/(\d+)\]/.exec(name);
     if (!step || (!cached.has(id) && !ended.has(id))) continue;
     const outcome = cached.has(id) ? 'cached' : printed.has(id) ? 'ran' : 'done';
     chain.push({ stage: step[1], step: Number(step[2]), of: Number(step[3]), outcome });
   }
-  chain.sort((a, b) => (a.stage === b.stage ? a.step - b.step : a.stage === 'deps' ? -1 : 1));
+  chain.sort((a, b) => a.step - b.step);
   const viteAfter = first !== null && viteStart !== null ? viteStart - first : null;
-  return { chain, generated, viteAfter };
+  return { chain, viteAfter };
 }
 
-/** The critical chain as markdown, or nothing when the log has no web deps or prisma-generate steps. */
-export function renderCriticalChain({ chain, generated, viteAfter }) {
+/** The critical chain as markdown, or nothing when the log has no web deps steps. */
+export function renderCriticalChain({ chain, viteAfter }) {
   if (!chain.length) return '';
   const firstMiss = chain.find((step) => step.outcome !== 'cached');
   return [
     '### Image build — the web critical chain',
     '',
-    `- prisma generate: ${generated ? '**ran** (generated the client)' : 'cached'}`,
-    `- first deps or prisma-generate step not reported CACHED: ${firstMiss ? `${firstMiss.stage} ${firstMiss.step}/${firstMiss.of}` : 'none'}`,
+    `- first deps step not reported CACHED: ${firstMiss ? `${firstMiss.stage} ${firstMiss.step}/${firstMiss.of}` : 'none'}`,
     `- ${chain.map((step) => `${step.stage} ${step.step}/${step.of} ${step.outcome}`).join(', ')}`,
     `- Vite build started ${viteAfter === null ? 'at an unknown time (the log has no timestamps)' : `${viteAfter.toFixed(0)} s after the bake's first line`}`,
     '',
@@ -133,7 +127,9 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   if (!file) throw new Error('usage: bake-timing.mjs <bake-progress.log>');
   const text = readFileSync(file, 'utf8');
   const markdown =
-    renderCriticalChain(parseCriticalChain(text)) + renderRunner(cpus(), totalmem()) + renderBakeTiming(parseBakeLog(text));
+    renderCriticalChain(parseCriticalChain(text)) +
+    renderRunner(cpus(), totalmem()) +
+    renderBakeTiming(parseBakeLog(text));
   console.log(markdown);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
 }

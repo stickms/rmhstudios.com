@@ -33,7 +33,6 @@ lib/prepaint/generated.ts
 /.github/workflows/deploy.yml
 /.github/workflows/epic-tests.yml
 /.github/workflows/oncall-watchdog.yml
-/.github/workflows/prisma.yml
 /.github/workflows/synthetic-perf.yml
 /.github/workflows/tf2-game-tests.yml
 /app/CLAUDE.md
@@ -3222,7 +3221,6 @@ lib/prepaint/generated.ts
 /lib/wrapped/narrative.server.ts
 /lib/wrapped/wrapped.server.ts
 /lib/xp/engine.server.ts
-/prisma.config.ts
 /public/balatro/engine/love.js
 /public/deeplink.css
 /public/dream-rift/CREDITS.md
@@ -3677,7 +3675,6 @@ lib/prepaint/generated.ts
 /.github/workflows/go-microservices.yml
 /.github/workflows/i18n-translate.yml
 /.github/workflows/oncall-watchdog.yml
-/.github/workflows/prisma.yml
 /.github/workflows/release-status.yml
 /.github/workflows/senior-review.yml
 /.github/workflows/synthetic-perf.yml
@@ -3756,3 +3753,4 @@ docs/announcements/
 # Sprint 16 planning docs are wrapped at 80 columns, not one word per line, so their
 # line count reports the writing rather than the wrap (docs/autonomous/sprint-16/plan.md §Reporting).
 /docs/autonomous/sprint-16/
+/lib/db/schema/uniques.ts

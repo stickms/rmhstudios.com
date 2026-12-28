@@ -11,7 +11,7 @@
  * once, after that transaction, and is itself idempotent per match.
  */
 import { notice, type NoticePreview } from '@/lib/notifications/notice-keys';
-import type { Prisma, PrismaClient, TournamentMatch } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
@@ -31,8 +31,10 @@ import {
   wouldCompleteTournament,
 } from './match-results';
 
-type Db = PrismaClient;
-type Tx = Prisma.TransactionClient;
+type TournamentMatch = Db.Row<'tournamentMatch'>;
+
+type DbHandle = Db.Database;
+type Tx = Db.Tx;
 
 export const MATCH_CLAIM_QUEUE = 'tournament-match-claims';
 export const MATCH_CLAIM_CRON = '* * * * *';
@@ -178,7 +180,13 @@ type Pending = (() => Promise<Settlement>) | null;
  * caller runs the returned function after its transaction commits: it settles
  * once, and puts the claim back if `settleMatch` throws.
  */
-async function consumeClaim(db: Db, tx: Tx, l: Locked, source: string, winnerEntrantId: string): Promise<Pending> {
+async function consumeClaim(
+  db: DbHandle,
+  tx: Tx,
+  l: Locked,
+  source: string,
+  winnerEntrantId: string,
+): Promise<Pending> {
   const { match } = l;
   const cas = await tx.tournamentMatch.updateMany({
     where: {
@@ -261,7 +269,7 @@ export async function claimResult(
      */
     refuseIfPays?: boolean;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{
   status: ClaimResultStatus;
   settled: boolean;
@@ -379,7 +387,7 @@ export async function confirmResult(
     /** As on `claimResult`: refuse, under the lock, a confirmation that would pay a prize. */
     refuseIfPays?: boolean;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{
   settled: boolean;
   tournamentComplete: boolean;
@@ -410,7 +418,7 @@ export async function disputeResult(
     userId: string;
     note?: string;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   const l = await db.$transaction(async (tx) => {
     const locked = await lockMatch(tx, opts.tournamentId, opts.matchId);
@@ -454,7 +462,7 @@ export async function withdrawClaim(
     matchId: string;
     userId: string;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   await db.$transaction(async (tx) => {
     const l = await lockMatch(tx, opts.tournamentId, opts.matchId);
@@ -490,7 +498,7 @@ export async function decideDispute(
     winnerEntrantId: string;
     note?: string;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{
   settled: boolean;
   tournamentComplete: boolean;
@@ -586,7 +594,7 @@ export async function clearClaimAfterSettle(
     notify: boolean;
     actorId?: string;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   const before = await db.tournamentMatch.findUnique({
     where: {
@@ -682,7 +690,7 @@ async function completionInput(tx: Tx, l: Locked): Promise<CompletionInput> {
  * whose settlement would complete the tournament (payouts): those wait for the
  * opponent or the host. Returns how many matches it settled.
  */
-export async function settleUnansweredClaims(db: Db = prisma, now: Date = new Date()): Promise<number> {
+export async function settleUnansweredClaims(db: DbHandle = prisma, now: Date = new Date()): Promise<number> {
   const tried: string[] = [];
   let settled = 0;
   const settleOne = async (row: { id: string; tournamentId: string }): Promise<boolean> => {

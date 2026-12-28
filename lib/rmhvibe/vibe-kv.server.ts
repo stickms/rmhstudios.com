@@ -8,7 +8,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { uuidV7 as uuidv7 } from '@/lib/toolbox/ids';
 import { prisma } from '@/lib/prisma.server';
 import { AppError } from '@/lib/errors/codes';
@@ -23,7 +23,7 @@ export const MAX_LIST = 100;
 const RESERVED = '__';
 const KEY_MAX = 64;
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 const maxKeys = (scope: KvScope) => (scope === 'page' ? MAX_PAGE_KEYS : MAX_USER_KEYS);
 const invalid = (reason: string) =>
@@ -118,7 +118,7 @@ export async function kvSet(
 ): Promise<void> {
   assertKey(key);
   assertValue(value);
-  const stored = value === null ? Prisma.JsonNull : (value as Prisma.InputJsonValue);
+  const stored = value === null ? Db.JsonNull : (value as Db.InputJsonValue);
   await prisma.$transaction(async (tx) => {
     await lock(tx, pageId, scope, ownerKey);
     await assertRoom(tx, pageId, scope, ownerKey, key);
@@ -275,8 +275,8 @@ export async function kvList(
   // a LIKE pattern). value-desc puts numbers first, largest first, then the rest by key.
   const orderBy =
     order === 'key'
-      ? Prisma.sql`"key" ASC`
-      : Prisma.sql`(jsonb_typeof("value") = 'number') DESC,
+      ? Db.sql`"key" ASC`
+      : Db.sql`(jsonb_typeof("value") = 'number') DESC,
              CASE WHEN jsonb_typeof("value") = 'number' THEN ("value" #>> '{}')::numeric END DESC,
              "key" ASC`;
   return prisma.$queryRaw<

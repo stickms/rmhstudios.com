@@ -1,6 +1,6 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import { pageSize } from '@/lib/pagination';
-import type { PrismaClient, WagerMatch } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
@@ -9,7 +9,9 @@ import { EscrowError, wagerEscrow, type Tx, type WagerMovement } from './escrow.
 import { getWagerGame } from './eligible-games';
 import { rakeOf, WAGER_DEFAULT_EXPIRY_MS, WAGER_RAKE_BPS } from './constants';
 
-type Db = PrismaClient;
+type WagerMatch = Db.Row<'wagerMatch'>;
+
+type DbHandle = Db.Database;
 
 export class WagerError extends Error {
   constructor(
@@ -96,7 +98,7 @@ export async function createWager(
     opponentId?: string | null;
     expiresInMs?: number;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<SerializedWager> {
   const game = getWagerGame(opts.gameId);
   if (!game) throw new WagerError('Game is not wager-eligible', 'INELIGIBLE_GAME', 400);
@@ -166,7 +168,7 @@ export async function createWager(
 
 export async function acceptWager(
   opts: { matchId: string; userId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<SerializedWager> {
   try {
     await db.$transaction(async (tx) => {
@@ -285,7 +287,7 @@ async function refundAndCloseTx(
 }
 
 async function refundAndClose(
-  db: Db,
+  db: DbHandle,
   matchId: string,
   finalStatus: 'CANCELLED' | 'EXPIRED',
 ): Promise<WagerMatch['status'] | null> {
@@ -299,7 +301,7 @@ async function refundAndClose(
 
 export async function cancelWager(
   opts: { matchId: string; userId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   const match = await db.wagerMatch.findUnique({ where: { id: opts.matchId } });
   if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
@@ -320,7 +322,7 @@ export async function cancelWager(
 }
 
 /** Sweep expired-but-unaccepted challenges (called opportunistically on reads). */
-export async function expireStaleWagers(db: Db = prisma, limit = 25): Promise<number> {
+export async function expireStaleWagers(db: DbHandle = prisma, limit = 25): Promise<number> {
   const stale = await db.wagerMatch.findMany({
     where: { status: 'OPEN', expiresAt: { lte: new Date() } },
     select: { id: true },
@@ -346,7 +348,7 @@ export async function expireStaleWagers(db: Db = prisma, limit = 25): Promise<nu
  */
 export async function settleWager(
   opts: { matchId: string; winnerId: string; source: ResultSource },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{ settled: boolean; payout: number }> {
   const result = await db.$transaction(async (tx) => {
     const match = await tx.wagerMatch.findUnique({ where: { id: opts.matchId } });
@@ -415,7 +417,7 @@ export async function settleWager(
  */
 export async function reportWagerResult(
   opts: { matchId: string; userId: string; winnerId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{ status: 'recorded' | 'settled' | 'disputed' }> {
   const match = await db.wagerMatch.findUnique({ where: { id: opts.matchId } });
   if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
@@ -465,7 +467,7 @@ export async function reportWagerResult(
 /** Admin adjudication: force a winner, or void (`winnerId: null`) → refund. */
 export async function adjudicateWager(
   opts: { matchId: string; winnerId: string | null; adminId: string; note?: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{ status: 'settled' | 'voided' }> {
   const match = await db.wagerMatch.findUnique({ where: { id: opts.matchId } });
   if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
@@ -494,7 +496,7 @@ export async function adjudicateWager(
  */
 export async function settleWagerByGameSession(
   opts: { gameSessionRef: string; winnerId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{ settled: boolean }> {
   const match = await db.wagerMatch.findFirst({
     where: { gameSessionRef: opts.gameSessionRef, status: { in: ['ACCEPTED', 'LIVE'] } },
@@ -511,7 +513,7 @@ export async function settleWagerByGameSession(
 /** Attach a hub session ref to a match so the authoritative report can find it. */
 export async function linkWagerSession(
   opts: { matchId: string; userId: string; gameSessionRef: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   const match = await db.wagerMatch.findUnique({ where: { id: opts.matchId } });
   if (!match) throw new WagerError('Match not found', 'NOT_FOUND', 404);
@@ -534,7 +536,7 @@ export async function linkWagerSession(
 export async function getWager(
   matchId: string,
   viewerId?: string | null,
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<SerializedWager | null> {
   const row = await db.wagerMatch.findUnique({ where: { id: matchId }, include: INCLUDE });
   if (!row) return null;
@@ -543,7 +545,7 @@ export async function getWager(
 
 export async function listWagers(
   opts: { viewerId?: string | null; filter: 'open' | 'mine'; gameId?: string; take?: number },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<SerializedWager[]> {
   const take = pageSize(opts.take, 30, 60);
   const where =

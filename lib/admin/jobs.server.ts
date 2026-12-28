@@ -9,7 +9,7 @@
  * Job data can hold member ids and e-mail subjects: it goes to admins only, is redacted and capped,
  * and nothing here logs it.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
 import { prisma } from '@/lib/prisma.server';
 import { getBoss, PGBOSS_SCHEMA } from '@/lib/jobs/boss.server';
@@ -39,8 +39,8 @@ export class JobsUnavailableError extends Error {
 
 if (!/^[a-z_][a-z0-9_]*$/i.test(PGBOSS_SCHEMA)) throw new Error('PGBOSS_SCHEMA is not a plain identifier');
 /** `pgboss.job` as raw SQL; built from the configured schema, which is checked above. */
-const JOB_TABLE = Prisma.raw(`"${PGBOSS_SCHEMA}"."job"`);
-const JOB_STATE_TYPE = Prisma.raw(`"${PGBOSS_SCHEMA}"."job_state"`);
+const JOB_TABLE = Db.raw(`"${PGBOSS_SCHEMA}"."job"`);
+const JOB_STATE_TYPE = Db.raw(`"${PGBOSS_SCHEMA}"."job_state"`);
 
 async function requireBoss(): Promise<PgBoss> {
   // The send-only instance: it never starts a worker, which is all a read and a retry need.
@@ -85,7 +85,7 @@ export async function newestFailures(names: string[]): Promise<Map<string, strin
       name: string;
       newest: Date | null;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT name, max(completed_on) AS newest
     FROM ${JOB_TABLE}
     WHERE name = ANY(${names}::text[]) AND state = 'failed'::${JOB_STATE_TYPE}
@@ -152,8 +152,8 @@ export async function listJobs(
   nextCursor: string | null;
 }> {
   const [afterKey, afterId] = after ? [after.slice(0, 27), after.slice(28)] : [null, null];
-  const keyset = after ? Prisma.sql`AND (created_on, id) < (${afterKey}::timestamptz, ${afterId}::uuid)` : Prisma.empty;
-  const rows = await prisma.$queryRaw<RawJobRow[]>(Prisma.sql`
+  const keyset = after ? Db.sql`AND (created_on, id) < (${afterKey}::timestamptz, ${afterId}::uuid)` : Db.empty;
+  const rows = await prisma.$queryRaw<RawJobRow[]>(Db.sql`
     SELECT id, created_on, started_on, completed_on, retry_count, retry_limit,
       left(COALESCE(output->>'message', output #>> '{}'), 1000) AS error,
       to_char(created_on AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || id::text AS cursor_key
@@ -203,7 +203,7 @@ export async function getJob(queue: string, id: string): Promise<JobDetail | nul
 }
 
 /** pg-boss's `db` option over a Prisma transaction, so its statement runs on the transaction's connection. */
-function txDb(tx: Prisma.TransactionClient) {
+function txDb(tx: Db.Tx) {
   return {
     async executeSql(text: string, values: unknown[] = []) {
       const rows = await tx.$queryRawUnsafe<unknown[]>(text, ...values);
@@ -217,8 +217,8 @@ function txDb(tx: Prisma.TransactionClient) {
  * job. `FOR UPDATE` holds the rows until the transaction ends, so a job cannot change state between
  * this check and the delete.
  */
-async function lockDeletableIds(tx: Prisma.TransactionClient, queue: string, ids: string[]): Promise<string[]> {
-  const rows = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+async function lockDeletableIds(tx: Db.Tx, queue: string, ids: string[]): Promise<string[]> {
+  const rows = await tx.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT id FROM ${JOB_TABLE}
     WHERE name = ${queue} AND id = ANY(${ids}::uuid[])
       AND state IN ('failed'::${JOB_STATE_TYPE}, 'cancelled'::${JOB_STATE_TYPE})

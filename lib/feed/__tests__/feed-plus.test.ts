@@ -37,7 +37,7 @@ vi.mock('@/lib/feed/audience.server', () => ({
   canViewPost: vi.fn(async () => true),
 }));
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { buildTakeState, takeSplit } from '@/lib/feed/take';
 import { castTakeVote, getTakeState } from '@/lib/feed/take.server';
 import { setReplyHidden } from '@/lib/feed/hidden-replies.server';
@@ -127,9 +127,8 @@ describe('take meter (X6)', () => {
 
   it('a repeat vote is a no-op that reports the standing vote', async () => {
     db.$transaction.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('dup', {
+      new Db.DbError('dup', {
         code: 'P2002',
-        clientVersion: 'test',
       }),
     );
     db.rMHarkTakeVote.findUnique.mockResolvedValue({
@@ -301,8 +300,14 @@ describe('caught-up divider (X7)', () => {
   });
 
   it('reads a v1 marker as a boundary with no visit time, and garbage as no visit', () => {
-    expect(readVisitMarker(null, '2026-10-11T12:00:00Z')).toEqual({ seenThrough: '2026-10-11T12:00:00Z', leftAt: null });
+    expect(readVisitMarker(null, '2026-10-11T12:00:00Z')).toEqual({
+      seenThrough: '2026-10-11T12:00:00Z',
+      leftAt: null,
+    });
     expect(readVisitMarker('{not json', 'nope')).toEqual({ seenThrough: null, leftAt: null });
-    expect(readVisitMarker(JSON.stringify({ seenThrough: 5, leftAt: 'x' }))).toEqual({ seenThrough: null, leftAt: null });
+    expect(readVisitMarker(JSON.stringify({ seenThrough: 5, leftAt: 'x' }))).toEqual({
+      seenThrough: null,
+      leftAt: null,
+    });
   });
 });

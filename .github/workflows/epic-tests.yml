@@ -51,7 +51,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      # postinstall runs `prisma generate` (schema-only, no DB needed).
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 

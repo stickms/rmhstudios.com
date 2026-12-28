@@ -7,7 +7,7 @@
  * refuses reads and writes alike. The conflict rule is the pure one in
  * `reader-sync.ts`, so the server and the device pick the same winner.
  */
-import type { LibraryReaderMark } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBook } from '@/lib/library/library.server';
 import { prisma } from '@/lib/prisma.server';
@@ -25,6 +25,8 @@ import {
   type MarkRecord,
   type PlaceRecord,
 } from '@/lib/library/reader-sync';
+
+type LibraryReaderMark = Db.Row<'libraryReaderMark'>;
 
 /** The Continue reading row, and the resume rail's library cards, show at most this many. */
 export const CONTINUE_LIMIT = 6;

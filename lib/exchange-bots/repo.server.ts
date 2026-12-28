@@ -7,7 +7,7 @@
  * `rmxRequest` the `/api/v1/exchange/*` routes forward with, after the same per-member order limit those routes apply
  * (`exchange-trade`, 20 per 2 s). rmx-server then applies the member rules itself: fees, STP, sessions, seasons.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { rmxRequest } from '@/lib/exchange/client.server';
 import {
@@ -113,9 +113,9 @@ export const prismaTraderRepo: TraderRepo = {
       data: {
         ...rest,
         ...(strategy !== undefined
-          ? { strategy: strategy === null ? Prisma.DbNull : (strategy as Prisma.InputJsonValue) }
+          ? { strategy: strategy === null ? Db.DbNull : (strategy as Db.InputJsonValue) }
           : {}),
-        ...(state !== undefined ? { state: state as Prisma.InputJsonValue } : {}),
+        ...(state !== undefined ? { state: state as Db.InputJsonValue } : {}),
       },
     });
   },

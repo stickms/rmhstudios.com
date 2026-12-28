@@ -22,7 +22,7 @@
  */
 
 import { prisma } from '@/lib/prisma.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { SITE_URL } from '@/lib/seo';
 import type { RssItem } from '@/lib/rss';
 import { DEFAULT_LOCALE } from '@/lib/i18n/config';
@@ -35,7 +35,7 @@ export const FEED_LIMIT = 40;
  * The visibility predicate every public feed must use. Exported so a test can
  * assert the feeds share it rather than each hand-rolling a subset.
  */
-export const PUBLIC_POST_WHERE: Prisma.RMHarkWhereInput = {
+export const PUBLIC_POST_WHERE: Db.Where<'rMHark'> = {
   audience: 'PUBLIC',
   deletedAt: null,
   communityId: null,

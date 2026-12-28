@@ -7,15 +7,17 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tableOf } from '@/lib/db/schema-facts';
 import { handlersOf, type TestHandler } from '@/lib/__tests__/api-handlers-of';
 import type { FakeDb } from '@/lib/study/__tests__/fake-study-db';
+import { renderSql } from '@/lib/db/render-sql';
 
 const h = vi.hoisted(() => ({
   db: null as unknown as FakeDb,
   keyRow: {
     current: null as Record<string, unknown> | null,
   },
-  raw: vi.fn(async (..._args: unknown[]) => [] as unknown[]),
+  raw: vi.fn(async (_query: any) => [] as unknown[]),
 }));
 
 vi.mock('@/lib/prisma.server', async () => {
@@ -959,31 +961,13 @@ describe('due counts', () => {
   });
 
   it('uses the real table names and quoted column names', () => {
-    const schema = readFileSync(join(process.cwd(), 'prisma/schema/rmhstudy.prisma'), 'utf8');
-    expect(schema).toContain('@@map("flashcard")');
-    expect(schema).toContain('@@map("flashcard_review")');
-    const sql = (
-      h.raw.mock.calls[0]?.[0] as
-        | {
-            strings?: string[];
-          }
-        | undefined
-    )?.strings?.join('?');
-    // The query ran in the previous test; run it once more so this one stands alone.
+    expect(tableOf('flashcard')).toBe('flashcard');
+    expect(tableOf('flashcardReview')).toBe('flashcard_review');
     return (async () => {
       await call(routes.due.GET, 'GET', {
         id: 'mine',
       });
-      const text =
-        (
-          (
-            h.raw.mock.calls.at(-1)?.[0] as {
-              strings: string[];
-            }
-          ).strings ?? []
-        ).join('?') ||
-        sql ||
-        '';
+      const text = renderSql(h.raw.mock.calls.at(-1)![0]).sql;
       for (const needle of [
         'FROM "flashcard" c',
         'LEFT JOIN "flashcard_review" r',

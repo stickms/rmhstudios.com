@@ -7,7 +7,7 @@
  * row kills the landing page and 404s the image route.
  */
 
-import { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import type { StatCardKind } from '@/lib/og/stat-card.server';
 
@@ -82,7 +82,7 @@ export async function createMoment(input: {
     data: {
       userId: input.userId,
       kind: input.kind,
-      payload: payload as unknown as Prisma.InputJsonValue,
+      payload: payload as unknown as Db.InputJsonValue,
     },
     select: { id: true },
   });

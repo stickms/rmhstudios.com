@@ -38,7 +38,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync, statSync } from 'fs';
 import { resolve, dirname, join, relative, posix } from 'path';
-import { PLAIN_ENTRIES, SLIM_SERVICES } from '../../scripts/build-servers.mjs';
+import { ENTRY_POINTS } from '../../scripts/build-servers.mjs';
 
 const ROOT = resolve(__dirname, '../..');
 const dockerfile = readFileSync(join(ROOT, 'Dockerfile'), 'utf-8');
@@ -72,8 +72,8 @@ const copied: string[] = [...stage.matchAll(/^COPY\s+(.+)$/gm)].flatMap((m) => {
   return tokens.filter((t) => !t.startsWith('--')).slice(0, -1);
 });
 
-/** The entrypoints this stage bundles: the script's own lists. */
-const entrypoints: string[] = [...SLIM_SERVICES.map((service) => `server/${service}/index.ts`), ...PLAIN_ENTRIES];
+/** The entrypoints this stage bundles: the script's own list. */
+const entrypoints: string[] = ENTRY_POINTS;
 
 /* ─── Walk the import graph ─────────────────────────────────────────────── */
 

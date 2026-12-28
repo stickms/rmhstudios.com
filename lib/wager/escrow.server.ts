@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { EscrowLedger } from '@/lib/economy/escrow-core';
 import { assertPlayAllowedOn } from '@/lib/economy/play-limits-core';
 import { assertNoRecoveryHoldOn } from '@/lib/economy/recovery-hold-core';
@@ -15,11 +15,11 @@ import { assertNoRecoveryHoldOn } from '@/lib/economy/recovery-hold-core';
 // the WHERE clause. Under READ COMMITTED a losing concurrent debit sees the
 // freshly-committed balance and its `count` comes back 0 — no row locks needed.
 //
-// Every helper takes a transaction client (`Prisma.TransactionClient`) and MUST
+// Every helper takes a transaction client (`Db.Tx`) and MUST
 // be called inside a `prisma.$transaction(async (tx) => { ... })` so the debit,
 // the counterparty credit, and the ledger row commit together or not at all.
 
-export type Tx = Prisma.TransactionClient;
+export type Tx = Db.Tx;
 
 export class EscrowError extends Error {
   constructor(

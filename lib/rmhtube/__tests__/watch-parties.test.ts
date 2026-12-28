@@ -145,10 +145,9 @@ vi.mock('@/lib/prisma.server', () => ({
           queue: queue ? [queue.create] : [],
         } as unknown as Room;
         if (db.rooms.some((r) => r.id === row.id)) {
-          const { Prisma } = await import('@prisma/client');
-          throw new Prisma.PrismaClientKnownRequestError('dup', {
+          const { Db } = await import('@/lib/db');
+          throw new Db.DbError('dup', {
             code: 'P2002',
-            clientVersion: 'test',
           });
         }
         db.rooms.push(row);

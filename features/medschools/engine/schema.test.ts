@@ -1,50 +1,48 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { columnNamesOf, columnOf, enumOf, indexesOf, modelsOf, relationsOf, tableOf } from '@/lib/db/schema-facts';
+import * as medschoolsTables from '@/lib/db/schema/medschools';
 
 const PERSON_LIKE = /user.*name|author|avatar|display/i;
 
-interface Parsed {
+interface Scanned {
   model: string;
   fields: string[];
-  body: string;
 }
 
-function parseModels(schemaText: string): Parsed[] {
-  const out: Parsed[] = [];
-  const re = /^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm;
-  for (const m of schemaText.matchAll(re)) {
-    const body = m[2] ?? '';
-    const fields: string[] = [];
-    for (const raw of body.split('\n')) {
-      const line = raw.trim();
-      if (!line || line.startsWith('//') || line.startsWith('@@')) continue;
-      // Relation fields are not columns; the scalar FK beside them is.
-      if (line.includes('@relation') || /\[\]/.test(line)) continue;
-      const name = line.split(/\s+/)[0];
-      if (name) fields.push(name);
-    }
-    out.push({ model: m[1] ?? '', fields, body });
-  }
-  return out;
-}
+/** Every model of the med schools schema file, with its columns in order. */
+const medModels = (): Scanned[] =>
+  modelsOf()
+    .filter((model) => model in medschoolsTables)
+    .map((model) => ({ model, fields: columnNamesOf(model) }));
+
+/** One model's columns, or undefined when the med schools file has no such model. */
+const fieldsOf = (model: string) => medModels().find((m) => m.model === model)?.fields;
+
+/** The columns of each unique index (the primary key is the first entry of `indexesOf`, and is left out). */
+const uniques = (model: string) =>
+  indexesOf(model)
+    .slice(1)
+    .filter((i) => i.unique && i.where === undefined)
+    .map((i) => i.columns);
 
 /**
- * The only models that may carry their owner's `userId`. A name list, not a prefix: `MedTrackerApplication`,
- * `MedTrackerMilestone` and `MedSchoolListItem` reach their owner only through a parent.
+ * The only models that may carry their owner's `userId`. A name list, not a prefix: `medTrackerApplication`,
+ * `medTrackerMilestone` and `medSchoolListItem` reach their owner only through a parent.
  */
 const USER_OWNED = new Set([
-  'MedTrackerCycle',
-  'MedSchoolList',
-  'MedUserPrefs',
-  'MedSchoolFollow',
-  'MedQaLimitRequest',
-  'MedApplicantProfile',
+  'medTrackerCycle',
+  'medSchoolList',
+  'medUserPrefs',
+  'medSchoolFollow',
+  'medQaLimitRequest',
+  'medApplicantProfile',
 ]);
 
-/** `Model.field` for every column that could hold a person identifier. */
-function forbiddenColumns(schemaText: string): string[] {
+/** `model.field` for every column that could hold a person identifier. */
+function forbiddenColumns(models: readonly Scanned[]): string[] {
   const hits: string[] = [];
-  for (const { model, fields } of parseModels(schemaText)) {
+  for (const { model, fields } of models) {
     const allowsUserId = USER_OWNED.has(model);
     for (const f of fields) {
       if (PERSON_LIKE.test(f) || (f === 'userId' && !allowsUserId)) hits.push(`${model}.${f}`);
@@ -53,66 +51,41 @@ function forbiddenColumns(schemaText: string): string[] {
   return hits;
 }
 
-const schema = () => readFileSync('prisma/schema/medschools.prisma', 'utf8');
-
 describe('medschools anonymization schema', () => {
-  it('medschools.prisma has no person-like columns', () => {
-    expect(forbiddenColumns(schema())).toEqual([]);
+  it('the med schools tables have no person-like columns', () => {
+    expect(medModels().length).toBeGreaterThanOrEqual(36);
+    expect(forbiddenColumns(medModels())).toEqual([]);
   });
 
   it('the checker catches the columns it exists to catch', () => {
-    const bad = `
-model MedCycleEvent {
-  id String @id
-  authorName String
-  username String
-  avatarUrl String
-  displayName String
-  userId String
-}
-model MedTrackerCycle {
-  id String @id
-  userId String
-}
-model MedSchoolList {
-  id String @id
-  userId String
-}
-model MedUserPrefs {
-  userId String @id
-}
-model MedSchoolListItem {
-  id String @id
-  userId String
-}
-model MedTrackerMilestone {
-  id String @id
-  userId String
-}
-model MedTrackerApplication {
-  id String @id
-  userId String
-}
-`;
+    const bad: Scanned[] = [
+      { model: 'medCycleEvent', fields: ['id', 'authorName', 'username', 'avatarUrl', 'displayName', 'userId'] },
+      { model: 'medTrackerCycle', fields: ['id', 'userId'] },
+      { model: 'medSchoolList', fields: ['id', 'userId'] },
+      { model: 'medUserPrefs', fields: ['userId'] },
+      { model: 'medSchoolListItem', fields: ['id', 'userId'] },
+      { model: 'medTrackerMilestone', fields: ['id', 'userId'] },
+      { model: 'medTrackerApplication', fields: ['id', 'userId'] },
+    ];
     const hits = forbiddenColumns(bad);
     expect(hits).toEqual([
-      'MedCycleEvent.authorName',
-      'MedCycleEvent.username',
-      'MedCycleEvent.avatarUrl',
-      'MedCycleEvent.displayName',
-      'MedCycleEvent.userId',
-      'MedSchoolListItem.userId',
-      'MedTrackerMilestone.userId',
-      'MedTrackerApplication.userId',
+      'medCycleEvent.authorName',
+      'medCycleEvent.username',
+      'medCycleEvent.avatarUrl',
+      'medCycleEvent.displayName',
+      'medCycleEvent.userId',
+      'medSchoolListItem.userId',
+      'medTrackerMilestone.userId',
+      'medTrackerApplication.userId',
     ]);
-    expect(hits).not.toContain('MedTrackerCycle.userId');
-    expect(hits).not.toContain('MedSchoolList.userId');
-    expect(hits).not.toContain('MedUserPrefs.userId');
+    expect(hits).not.toContain('medTrackerCycle.userId');
+    expect(hits).not.toContain('medSchoolList.userId');
+    expect(hits).not.toContain('medUserPrefs.userId');
   });
 
   it("MedCycleEvent has exactly the spec's columns", () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedCycleEvent');
-    expect(m?.fields).toEqual([
+    const fields = fieldsOf('medCycleEvent');
+    expect(fields).toEqual([
       'id',
       'schoolId',
       'cycleYear',
@@ -127,20 +100,13 @@ model MedTrackerApplication {
   });
 
   it('MedCycleCount unique key is (school, program, cycle, date, type, source)', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedCycleCount');
-    const line = m?.body.split('\n').find((l) => l.includes('@@unique'));
-    expect(line).toBeDefined();
-    const fields = /\[([^\]]+)\]/
-      .exec(line ?? '')?.[1]
-      ?.split(',')
-      .map((s) => s.trim());
-    expect(fields).toEqual(['schoolId', 'program', 'cycleYear', 'date', 'eventType', 'source']);
+    expect(uniques('medCycleCount')).toEqual([['schoolId', 'program', 'cycleYear', 'date', 'eventType', 'source']]);
   });
 
   it("MedAdmitCycleTotal holds Admit's published counts for a school and cycle, nothing person-shaped", () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedAdmitCycleTotal');
-    expect(m, 'model missing').toBeDefined();
-    expect([...m!.fields].sort()).toEqual(
+    const fields = fieldsOf('medAdmitCycleTotal');
+    expect(fields, 'model missing').toBeDefined();
+    expect([...fields!].sort()).toEqual(
       [
         'acceptances',
         'applications',
@@ -153,13 +119,14 @@ model MedTrackerApplication {
         'updatedAt',
       ].sort(),
     );
-    expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitCycleTotal.'))).toEqual([]);
-    expect(schema()).toMatch(/@@unique\(\[schoolId, cycleYear\]\)\n  @@map\("med_admit_cycle_total"\)/);
+    expect(forbiddenColumns(medModels()).filter((c) => c.startsWith('medAdmitCycleTotal.'))).toEqual([]);
+    expect(uniques('medAdmitCycleTotal')).toEqual([['schoolId', 'cycleYear']]);
+    expect(tableOf('medAdmitCycleTotal')).toBe('med_admit_cycle_total');
   });
 
   it('MedAdmitMember holds only a hashed member id and progress, and passes the person-like check', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedAdmitMember');
-    expect(m?.fields).toEqual([
+    const fields = fieldsOf('medAdmitMember');
+    expect(fields).toEqual([
       'memberHash',
       'state',
       'attempts',
@@ -169,15 +136,15 @@ model MedTrackerApplication {
       'updatedAt',
     ]);
     // a hash column is fine; a raw id or a person column is not
-    expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitMember.'))).toEqual([]);
-    expect(forbiddenColumns('model MedAdmitMember {\n  memberUserId String @id\n  authorHash String\n}')).toEqual([
-      'MedAdmitMember.authorHash',
+    expect(forbiddenColumns(medModels()).filter((c) => c.startsWith('medAdmitMember.'))).toEqual([]);
+    expect(forbiddenColumns([{ model: 'medAdmitMember', fields: ['memberUserId', 'authorHash'] }])).toEqual([
+      'medAdmitMember.authorHash',
     ]);
   });
 
   it('MedAdmitPersonEvent is the server-only pseudonymous interview table: pinned columns, no id, no other key', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedAdmitPersonEvent');
-    expect(m?.fields).toEqual([
+    const fields = fieldsOf('medAdmitPersonEvent');
+    expect(fields).toEqual([
       'id',
       'personHash',
       'schoolId',
@@ -187,20 +154,21 @@ model MedTrackerApplication {
       'occurredAt',
       'createdAt',
     ]);
-    expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitPersonEvent.'))).toEqual([]);
-    expect(m?.body).toMatch(/@@unique\(\[personHash, schoolId, cycleYear, eventType\]\)/);
+    expect(forbiddenColumns(medModels()).filter((c) => c.startsWith('medAdmitPersonEvent.'))).toEqual([]);
+    expect(uniques('medAdmitPersonEvent')).toContainEqual(['personHash', 'schoolId', 'cycleYear', 'eventType']);
   });
 
   it('MedAdmitPersonProfile is server-only: pinned columns, a hash key, no relation, no id column', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedAdmitPersonProfile');
-    expect(m?.fields).toEqual(['personHash', 'program', 'cycleYear', 'gpa', 'mcat', 'profile', 'fetchedAt']);
-    expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitPersonProfile.'))).toEqual([]);
-    expect(m?.body).not.toMatch(/@relation/);
+    const fields = fieldsOf('medAdmitPersonProfile');
+    expect(fields).toEqual(['personHash', 'program', 'cycleYear', 'gpa', 'mcat', 'profile', 'fetchedAt']);
+    expect(forbiddenColumns(medModels()).filter((c) => c.startsWith('medAdmitPersonProfile.'))).toEqual([]);
+    expect(indexesOf('medAdmitPersonProfile')[0]!.columns).toEqual(['personHash']);
+    expect(relationsOf('medAdmitPersonProfile')).toEqual([]);
   });
 
   it('MedAdmitForumThread holds counts and a hashed cursor only: no post text, id or person column', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedAdmitForumThread');
-    expect(m?.fields).toEqual([
+    const fields = fieldsOf('medAdmitForumThread');
+    expect(fields).toEqual([
       'id',
       'schoolId',
       'cycleYear',
@@ -214,46 +182,33 @@ model MedTrackerApplication {
       'createdAt',
       'updatedAt',
     ]);
-    expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitForumThread.'))).toEqual([]);
-    expect(m?.body).toMatch(/@@unique\(\[schoolId, cycleYear\]\)/);
+    expect(forbiddenColumns(medModels()).filter((c) => c.startsWith('medAdmitForumThread.'))).toEqual([]);
+    expect(uniques('medAdmitForumThread')).toContainEqual(['schoolId', 'cycleYear']);
   });
 
   it('new Admit columns pass the person-like check', () => {
-    const text = schema();
-    expect(text).toContain('model MedInterviewQuestion');
-    expect(text).toContain('model MedInterviewProfile');
-    expect(forbiddenColumns(text)).toEqual([]);
+    expect(fieldsOf('medInterviewQuestion')).toBeDefined();
+    expect(fieldsOf('medInterviewProfile')).toBeDefined();
+    expect(forbiddenColumns(medModels())).toEqual([]);
   });
 
   it('MedSchoolStats unique includes source and residence', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedSchoolStats');
-    const line = m?.body.split('\n').find((l) => l.includes('@@unique'));
-    const fields = /\[([^\]]+)\]/
-      .exec(line ?? '')?.[1]
-      ?.split(',')
-      .map((s) => s.trim());
-    expect(fields).toEqual(['schoolId', 'program', 'cycleYear', 'source', 'residence']);
-    expect(m?.body).toMatch(/\bprogram\s+MedProgram\?/);
+    expect(uniques('medSchoolStats')).toEqual([['schoolId', 'program', 'cycleYear', 'source', 'residence']]);
+    expect(columnOf('medSchoolStats', 'program')).toMatchObject({ type: 'MedProgram', nullable: true });
   });
 
   it('MedEventType has WITHDRAWN and HOLD', () => {
-    const body = /enum MedEventType \{([\s\S]*?)\}/.exec(schema())?.[1] ?? '';
-    const values = body
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    expect(values).toEqual(expect.arrayContaining(['WITHDRAWN', 'HOLD']));
+    expect(enumOf('MedEventType')).toEqual(expect.arrayContaining(['WITHDRAWN', 'HOLD']));
   });
 
   it('MedInterviewQuestion.dedupeHash is unique', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedInterviewQuestion');
-    expect(m?.body).toMatch(/dedupeHash\s+String\s+@unique/);
+    expect(uniques('medInterviewQuestion')).toContainEqual(['dedupeHash']);
+    expect(columnOf('medInterviewQuestion', 'dedupeHash')).toMatchObject({ type: 'text', nullable: false });
   });
 
   it('MedSdnThread exists with no person-like column', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedSdnThread');
-    expect(m).toBeDefined();
-    expect(m?.fields).toEqual([
+    const fields = fieldsOf('medSdnThread');
+    expect(fields).toEqual([
       'threadId',
       'slug',
       'schoolId',
@@ -271,18 +226,18 @@ model MedTrackerApplication {
       'createdAt',
       'updatedAt',
     ]);
-    expect(forbiddenColumns(schema())).toEqual([]);
+    expect(forbiddenColumns(medModels())).toEqual([]);
   });
 
   it('MedSdnThread has cursorPostHash and no postId column', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedSdnThread');
-    expect(m?.fields).toContain('cursorPostHash');
-    expect(m?.fields.some((f) => /^post(Id)?$|postId/i.test(f))).toBe(false);
+    const fields = fieldsOf('medSdnThread');
+    expect(fields).toContain('cursorPostHash');
+    expect(fields!.some((f) => /^post(Id)?$|postId/i.test(f))).toBe(false);
   });
 
   it('MedInterviewProfile has the SDN columns', () => {
-    const m = parseModels(schema()).find((x) => x.model === 'MedInterviewProfile');
-    expect(m?.fields).toEqual([
+    const fields = fieldsOf('medInterviewProfile');
+    expect(fields).toEqual([
       'id',
       'schoolId',
       'source',
@@ -290,7 +245,9 @@ model MedTrackerApplication {
       'fileType',
       'avgDifficulty',
       'interviewCount',
-      // feedback* are String[] columns; parseModels skips list fields
+      'feedbackPositive',
+      'feedbackNegative',
+      'feedbackBefore',
       'fetchedAt',
       'interviewStyle',
       'interviewLength',
@@ -302,64 +259,47 @@ model MedTrackerApplication {
   });
 
   it('no MedInterviewDate model exists', () => {
-    expect(schema()).not.toMatch(/model\s+MedInterviewDate\b/);
+    expect(modelsOf()).not.toContain('medInterviewDate');
   });
 
   describe('phase 4: private tracker, lists and preferences', () => {
-    const model = (name: string) => parseModels(schema()).find((x) => x.model === name);
-    const uniques = (name: string) =>
-      (model(name)?.body.split('\n') ?? [])
-        .filter((l) => l.includes('@@unique'))
-        .map(
-          (l) =>
-            /\[([^\]]+)\]/
-              .exec(l)?.[1]
-              ?.split(',')
-              .map((x) => x.trim()) ?? [],
-        );
-
     it('only the three owner models (and the phase 7 follow, the phase 6 limit request and the phase D stats) carry userId', () => {
-      for (const m of parseModels(schema())) {
+      for (const m of medModels()) {
         const has = m.fields.includes('userId');
-        expect(has, m.model).toBe(USER_OWNED.has(m.model) && m.model !== 'MedSchoolFollow');
+        expect(has, m.model).toBe(USER_OWNED.has(m.model) && m.model !== 'medSchoolFollow');
       }
-      for (const name of ['MedTrackerApplication', 'MedTrackerMilestone', 'MedSchoolListItem']) {
-        expect(model(name)?.fields, name).not.toContain('userId');
+      for (const name of ['medTrackerApplication', 'medTrackerMilestone', 'medSchoolListItem']) {
+        expect(fieldsOf(name), name).not.toContain('userId');
       }
     });
 
     it('pins the uniques the contributors = count maths rests on (D4)', () => {
-      expect(uniques('MedTrackerCycle')).toContainEqual(['userId', 'cycleYear']);
-      expect(uniques('MedTrackerApplication')).toContainEqual(['cycleId', 'schoolId', 'program']);
-      expect(uniques('MedTrackerMilestone')).toContainEqual(['applicationId', 'type']);
+      expect(uniques('medTrackerCycle')).toContainEqual(['userId', 'cycleYear']);
+      expect(uniques('medTrackerApplication')).toContainEqual(['cycleId', 'schoolId', 'program']);
+      expect(uniques('medTrackerMilestone')).toContainEqual(['applicationId', 'type']);
     });
 
     it('a tracker application always has a program', () => {
-      expect(model('MedTrackerApplication')?.body).toMatch(/\bprogram\s+MedProgram\s/);
-      expect(model('MedTrackerApplication')?.body).not.toMatch(/\bprogram\s+MedProgram\?/);
+      expect(columnOf('medTrackerApplication', 'program')).toMatchObject({ type: 'MedProgram', nullable: false });
     });
 
     it('sharing defaults off', () => {
-      expect(model('MedTrackerCycle')?.body).toMatch(/shareAnonymously\s+Boolean\s+@default\(false\)/);
+      expect(columnOf('medTrackerCycle', 'shareAnonymously')).toMatchObject({
+        type: 'boolean',
+        nullable: false,
+        default: false,
+      });
     });
 
     it('a list item program is a non-null ANY | REG | PHD enum with a plain unique (Q10)', () => {
-      const body = /enum MedListProgram \{([\s\S]*?)\}/.exec(schema())?.[1] ?? '';
-      expect(
-        body
-          .split('\n')
-          .map((l) => l.trim())
-          .filter(Boolean),
-      ).toEqual(['ANY', 'REG', 'PHD']);
-      expect(model('MedSchoolListItem')?.body).toMatch(/\bprogram\s+MedListProgram\s/);
-      expect(uniques('MedSchoolListItem')).toContainEqual(['listId', 'schoolId', 'program']);
+      expect(enumOf('MedListProgram')).toEqual(['ANY', 'REG', 'PHD']);
+      expect(columnOf('medSchoolListItem', 'program')).toMatchObject({ type: 'MedListProgram', nullable: false });
+      expect(uniques('medSchoolListItem')).toContainEqual(['listId', 'schoolId', 'program']);
     });
 
     it('MedProgramFilter is ALL | REG | PHD and MedMilestoneType has the eleven types', () => {
-      const vals = (e: string) =>
-        (new RegExp(`enum ${e} \\{([\\s\\S]*?)\\}`).exec(schema())?.[1] ?? '').split(/\s+/).filter(Boolean);
-      expect(vals('MedProgramFilter')).toEqual(['ALL', 'REG', 'PHD']);
-      expect(vals('MedMilestoneType')).toEqual([
+      expect(enumOf('MedProgramFilter')).toEqual(['ALL', 'REG', 'PHD']);
+      expect(enumOf('MedMilestoneType')).toEqual([
         'SUBMITTED',
         'COMPLETE',
         'SECONDARY',
@@ -375,14 +315,14 @@ model MedTrackerApplication {
     });
 
     it('MedCycleEvent gains no column for the tracker (no link back to a milestone)', () => {
-      expect(model('MedCycleEvent')?.fields.some((f) => /milestone|tracker|user/i.test(f))).toBe(false);
-      expect(model('MedTrackerMilestone')?.fields.some((f) => /hash|event/i.test(f))).toBe(false);
+      expect(fieldsOf('medCycleEvent')!.some((f) => /milestone|tracker|user/i.test(f))).toBe(false);
+      expect(fieldsOf('medTrackerMilestone')!.some((f) => /hash|event/i.test(f))).toBe(false);
     });
 
     it('the migration is additive and has no partial index (Q10)', () => {
-      const dir = readdirSync('prisma/migrations').find((d) => d.endsWith('_medschools_tracker'));
+      const dir = readdirSync('drizzle').find((d) => d.endsWith('_medschools_tracker'));
       expect(dir).toBeDefined();
-      const sql = readFileSync(`prisma/migrations/${dir}/migration.sql`, 'utf8');
+      const sql = readFileSync(`drizzle/${dir}/migration.sql`, 'utf8');
       expect(sql).toContain('CREATE TABLE "med_tracker_cycle"');
       expect(sql).toContain('CREATE TABLE "med_school_list_item"');
       expect(sql).not.toMatch(/WHERE\s+"program"/i);
@@ -390,29 +330,18 @@ model MedTrackerApplication {
     });
   });
   describe('phase 5: forecasts and wait curves (aggregate only)', () => {
-    const model = (name: string) => parseModels(schema()).find((x) => x.model === name);
-    const uniques = (name: string) =>
-      (model(name)?.body.split('\n') ?? [])
-        .filter((l) => l.includes('@@unique'))
-        .map(
-          (l) =>
-            /\[([^\]]+)\]/
-              .exec(l)?.[1]
-              ?.split(',')
-              .map((x) => x.trim()) ?? [],
-        );
     const migration = () => {
-      const dir = readdirSync('prisma/migrations').find((d) => d.endsWith('_medschools_forecast'));
+      const dir = readdirSync('drizzle').find((d) => d.endsWith('_medschools_forecast'));
       expect(dir).toBeDefined();
-      return readFileSync(`prisma/migrations/${dir}/migration.sql`, 'utf8');
+      return readFileSync(`drizzle/${dir}/migration.sql`, 'utf8');
     };
 
     it('both models exist and carry no person column or userId', () => {
-      for (const name of ['MedForecast', 'MedWaitCurve']) {
-        const m = model(name);
-        expect(m, name).toBeDefined();
+      for (const name of ['medForecast', 'medWaitCurve']) {
+        const fields = fieldsOf(name);
+        expect(fields, name).toBeDefined();
         expect(
-          m?.fields.some(
+          fields!.some(
             (f) => PERSON_LIKE.test(f) || f === 'userId' || /^member$|memberId|applicationId|cycleId/i.test(f),
           ),
         ).toBe(false);
@@ -421,12 +350,12 @@ model MedTrackerApplication {
     });
 
     it('pins the uniques the job upserts on', () => {
-      expect(uniques('MedForecast')).toContainEqual(['schoolId', 'program', 'cycleYear', 'eventType', 'source']);
-      expect(uniques('MedWaitCurve')).toContainEqual(['schoolId', 'program']);
+      expect(uniques('medForecast')).toContainEqual(['schoolId', 'program', 'cycleYear', 'eventType', 'source']);
+      expect(uniques('medWaitCurve')).toContainEqual(['schoolId', 'program']);
     });
 
     it('MedWaitCurve has exactly the aggregate columns', () => {
-      expect(model('MedWaitCurve')?.fields).toEqual([
+      expect(fieldsOf('medWaitCurve')).toEqual([
         'id',
         'schoolId',
         'program',
@@ -448,9 +377,9 @@ model MedTrackerApplication {
     });
 
     it('the per-source migration makes source required and re-keys the unique', () => {
-      const dir = readdirSync('prisma/migrations').find((d) => d.endsWith('_medschools_forecast_per_source'));
+      const dir = readdirSync('drizzle').find((d) => d.endsWith('_medschools_forecast_per_source'));
       expect(dir).toBeDefined();
-      const sql = readFileSync(`prisma/migrations/${dir}/migration.sql`, 'utf8');
+      const sql = readFileSync(`drizzle/${dir}/migration.sql`, 'utf8');
       expect(sql).toContain('ALTER COLUMN "source" SET NOT NULL');
       expect(sql).toContain('DROP INDEX "med_forecast_schoolId_program_cycleYear_eventType_key"');
       expect(sql).toContain('CREATE UNIQUE INDEX "med_forecast_schoolId_program_cycleYear_eventType_source_key"');
@@ -459,15 +388,11 @@ model MedTrackerApplication {
 
   describe('phase 6: Q&A keeps nothing', () => {
     it('has no MedAsk or MedQa model, except the limit request (R19: a reason and a reply, no question)', () => {
-      const names = parseModels(schema())
-        .filter((m) => /^Med(Ask|Qa|Qna|Chat|Conversation)/i.test(m.model))
+      const names = medModels()
+        .filter((m) => /^med(Ask|Qa|Qna|Chat|Conversation)/i.test(m.model))
         .map((m) => m.model);
-      expect(names).toEqual(['MedQaLimitRequest']);
-      expect(
-        parseModels(schema())
-          .find((m) => m.model === 'MedQaLimitRequest')
-          ?.fields.sort(),
-      ).toEqual([
+      expect(names).toEqual(['medQaLimitRequest']);
+      expect(fieldsOf('medQaLimitRequest')?.sort()).toEqual([
         'adminNote',
         'createdAt',
         'decidedAt',
@@ -484,69 +409,53 @@ model MedTrackerApplication {
 
     it('no Med model has a column that could hold a question or an answer (the scraped, anonymised interview questions and the secondary prompts excepted)', () => {
       const hits: string[] = [];
-      for (const { model, fields } of parseModels(schema())) {
+      for (const { model, fields } of medModels()) {
         // The anonymised interview questions and the secondary-application prompts (institutional text, no person) are
         // the two places a "question" or "prompt" column is the point; the secondaries tests pin their exact columns.
-        if (model === 'MedInterviewQuestion' || /^MedSecondary/.test(model)) continue;
+        if (model === 'medInterviewQuestion' || /^medSecondary/.test(model)) continue;
         for (const f of fields) if (/question|answer|prompt|query|chat|transcript/i.test(f)) hits.push(`${model}.${f}`);
       }
       expect(hits).toEqual([]);
     });
   });
   describe('secondaries: institutional prompts, no person and no drafts', () => {
-    const model = (name: string) => parseModels(schema()).find((x) => x.model === name);
-    const uniques = (name: string) =>
-      (model(name)?.body.split('\n') ?? [])
-        .filter((l) => l.includes('@@unique'))
-        .map(
-          (l) =>
-            /\[([^\]]+)\]/
-              .exec(l)?.[1]
-              ?.split(',')
-              .map((x) => x.trim()) ?? [],
-        );
-    const vals = (e: string) =>
-      (new RegExp(`enum ${e} \\{([\\s\\S]*?)\\}`).exec(schema())?.[1] ?? '')
-        .split('\n')
-        .map((l) => l.trim())
-        .filter((l) => l && !l.startsWith('//'));
     const migration = () => {
-      const dir = readdirSync('prisma/migrations').find((d) => d.endsWith('_medschools_secondaries'));
+      const dir = readdirSync('drizzle').find((d) => d.endsWith('_medschools_secondaries'));
       expect(dir).toBeDefined();
-      return readFileSync(`prisma/migrations/${dir}/migration.sql`, 'utf8');
+      return readFileSync(`drizzle/${dir}/migration.sql`, 'utf8');
     };
-    const NAMES = ['MedSecondaryPrompt', 'MedSecondaryObservation', 'MedSecondaryCheck'];
+    const NAMES = ['medSecondaryPrompt', 'medSecondaryObservation', 'medSecondaryCheck'];
 
     it('the three models exist, carry no person column or userId, and are not user-owned', () => {
       for (const name of NAMES) {
-        const m = model(name);
-        expect(m, name).toBeDefined();
+        const fields = fieldsOf(name);
+        expect(fields, name).toBeDefined();
         expect(
-          m?.fields.some((f) => PERSON_LIKE.test(f) || f === 'userId' || /handle|post|author|draft|note/i.test(f)),
+          fields!.some((f) => PERSON_LIKE.test(f) || f === 'userId' || /handle|post|author|draft|note/i.test(f)),
         ).toBe(false);
         expect(USER_OWNED.has(name)).toBe(false);
       }
     });
 
     it('pins the uniques the store upserts on', () => {
-      expect(uniques('MedSecondaryPrompt')).toContainEqual(['schoolId', 'program', 'key']);
-      expect(uniques('MedSecondaryObservation')).toContainEqual(['promptId', 'cycleYear', 'source']);
-      expect(uniques('MedSecondaryCheck')).toContainEqual(['schoolId', 'source']);
+      expect(uniques('medSecondaryPrompt')).toContainEqual(['schoolId', 'program', 'key']);
+      expect(uniques('medSecondaryObservation')).toContainEqual(['promptId', 'cycleYear', 'source']);
+      expect(uniques('medSecondaryCheck')).toContainEqual(['schoolId', 'source']);
     });
 
     it('pins every column (nothing person-shaped, and no draft or note, can be added silently)', () => {
-      expect(model('MedSecondaryPrompt')?.fields).toEqual([
+      expect(fieldsOf('medSecondaryPrompt')).toEqual([
         'id',
         'schoolId',
         'program',
         'key',
         'text',
-        // (`themes String[]` is skipped by `parseModels`, which treats every `[]` line as a relation.)
+        'themes',
         'themesVersion',
         'createdAt',
         'updatedAt',
       ]);
-      expect(model('MedSecondaryObservation')?.fields).toEqual([
+      expect(fieldsOf('medSecondaryObservation')).toEqual([
         'id',
         'promptId',
         'cycleYear',
@@ -558,26 +467,19 @@ model MedTrackerApplication {
         'firstSeenAt',
         'lastCheckedAt',
       ]);
-      expect(model('MedSecondaryCheck')?.fields).toEqual([
-        'id',
-        'schoolId',
-        'source',
-        'checkedAt',
-        'status',
-        'promptCount',
-      ]);
+      expect(fieldsOf('medSecondaryCheck')).toEqual(['id', 'schoolId', 'source', 'checkedAt', 'status', 'promptCount']);
     });
 
     it('the admissions-policy and turnaround tables are institutional text and counts: no person column, pinned', () => {
-      for (const name of ['MedSchoolAdmissionsPolicy', 'MedSecondaryTurnaround']) {
-        const m = model(name);
-        expect(m, name).toBeDefined();
+      for (const name of ['medSchoolAdmissionsPolicy', 'medSecondaryTurnaround']) {
+        const fields = fieldsOf(name);
+        expect(fields, name).toBeDefined();
         expect(
-          m?.fields.some((f) => PERSON_LIKE.test(f) || f === 'userId' || /handle|post|author|member\b/i.test(f)),
+          fields!.some((f) => PERSON_LIKE.test(f) || f === 'userId' || /handle|post|author|member\b/i.test(f)),
         ).toBe(false);
         expect(USER_OWNED.has(name)).toBe(false);
       }
-      expect(model('MedSchoolAdmissionsPolicy')?.fields).toEqual([
+      expect(fieldsOf('medSchoolAdmissionsPolicy')).toEqual([
         'id',
         'schoolId',
         'program',
@@ -587,7 +489,7 @@ model MedTrackerApplication {
         'checkedOn',
         'source',
       ]);
-      expect(model('MedSecondaryTurnaround')?.fields).toEqual([
+      expect(fieldsOf('medSecondaryTurnaround')).toEqual([
         'id',
         'schoolId',
         'program',
@@ -598,19 +500,19 @@ model MedTrackerApplication {
         'medianDays',
         'p75Days',
       ]);
-      expect(uniques('MedSchoolAdmissionsPolicy')).toContainEqual(['schoolId', 'program']);
-      expect(uniques('MedSecondaryTurnaround')).toContainEqual(['schoolId', 'program']);
+      expect(uniques('medSchoolAdmissionsPolicy')).toContainEqual(['schoolId', 'program']);
+      expect(uniques('medSecondaryTurnaround')).toContainEqual(['schoolId', 'program']);
     });
 
     it('themes is a plain string array', () => {
-      expect(model('MedSecondaryPrompt')?.body).toMatch(/\bthemes\s+String\[\]/);
+      expect(columnOf('medSecondaryPrompt', 'themes')?.type).toBe('text[]');
     });
 
     it('the enums are exact: three sources (ADMIT, SDN, SCHOOL), not a value on MedSource', () => {
-      expect(vals('MedPromptSource')).toEqual(['ADMIT', 'SDN', 'SCHOOL']);
-      expect(vals('MedLimitKind')).toEqual(['WORDS', 'CHARS']);
-      expect(vals('MedCheckStatus')).toEqual(['OK', 'EMPTY', 'UNAVAILABLE']);
-      expect(vals('MedSource')).not.toContain('SCHOOL');
+      expect(enumOf('MedPromptSource')).toEqual(['ADMIT', 'SDN', 'SCHOOL']);
+      expect(enumOf('MedLimitKind')).toEqual(['WORDS', 'CHARS']);
+      expect(enumOf('MedCheckStatus')).toEqual(['OK', 'EMPTY', 'UNAVAILABLE']);
+      expect(enumOf('MedSource')).not.toContain('SCHOOL');
     });
 
     it('the migration creates the three tables and enums, adds the private milestone, and drops nothing', () => {
@@ -625,7 +527,7 @@ model MedTrackerApplication {
     });
 
     it('the migration sorts after every other medschools migration', () => {
-      const dirs = readdirSync('prisma/migrations').filter((d) => /^\d{14}_/.test(d));
+      const dirs = readdirSync('drizzle').filter((d) => /^\d{14}_/.test(d));
       const mine = dirs.find((d) => d.endsWith('_medschools_secondaries')) ?? '';
       // The school-pages and turnaround tables are this feature's own follow-up and sort after it, on purpose.
       const others = dirs.filter(
@@ -650,20 +552,18 @@ model MedTrackerApplication {
     });
   });
   describe('school facts: institutional, sourced, no person', () => {
-    const body = () => parseModels(schema()).find((x) => x.model === 'MedSchoolFact');
     it('is institutional data: no person column, no relation to User, not user-owned (nothing to erase)', () => {
-      const m = body();
-      expect(m).toBeDefined();
-      expect(
-        m?.fields.some((f) => PERSON_LIKE.test(f) || f === 'userId' || /handle|post|author|member\b/i.test(f)),
-      ).toBe(false);
-      expect(m?.body).not.toMatch(/\bUser\b/);
-      expect(USER_OWNED.has('MedSchoolFact')).toBe(false);
+      const fields = fieldsOf('medSchoolFact');
+      expect(fields).toBeDefined();
+      expect(fields!.some((f) => PERSON_LIKE.test(f) || f === 'userId' || /handle|post|author|member\b/i.test(f))).toBe(
+        false,
+      );
+      expect(relationsOf('medSchoolFact').map((r) => r.target)).not.toContain('user');
+      expect(USER_OWNED.has('medSchoolFact')).toBe(false);
     });
 
     it('pins its columns and its unique key', () => {
-      const m = body();
-      expect(m?.fields).toEqual([
+      expect(fieldsOf('medSchoolFact')).toEqual([
         'id',
         'schoolId',
         'program',
@@ -680,22 +580,26 @@ model MedTrackerApplication {
         'page',
         'checkedOn',
       ]);
-      expect(m?.body).toContain('@@unique([schoolId, program, cycleYear, kind, source])');
-      expect(schema()).toMatch(
-        /enum MedFactSource \{\s*AAMC_MSAR_REPORT\s*SCHOOL_PROFILE\s*ADMIT\s*SCHOOL_PAGE\s*NIH_REPORTER\s*\}/,
-      );
+      expect(uniques('medSchoolFact')).toContainEqual(['schoolId', 'program', 'cycleYear', 'kind', 'source']);
+      expect(enumOf('MedFactSource')).toEqual([
+        'AAMC_MSAR_REPORT',
+        'SCHOOL_PROFILE',
+        'ADMIT',
+        'SCHOOL_PAGE',
+        'NIH_REPORTER',
+      ]);
     });
 
     it('the migration is additive', () => {
-      const dir = readdirSync('prisma/migrations').find((d) => d.endsWith('_medschools_school_facts')) ?? '';
-      const sql = readFileSync(`prisma/migrations/${dir}/migration.sql`, 'utf8');
+      const dir = readdirSync('drizzle').find((d) => d.endsWith('_medschools_school_facts')) ?? '';
+      const sql = readFileSync(`drizzle/${dir}/migration.sql`, 'utf8');
       expect(sql).toContain('CREATE TABLE "med_school_fact"');
       expect(sql).not.toMatch(/\bDROP\b|\bALTER TABLE "(?!med_school_fact)/i);
     });
 
     it('the Admit curriculum migration only adds the ADMIT enum value', () => {
-      const dir = readdirSync('prisma/migrations').find((d) => d.endsWith('_medschools_admit_curriculum')) ?? '';
-      const sql = readFileSync(`prisma/migrations/${dir}/migration.sql`, 'utf8')
+      const dir = readdirSync('drizzle').find((d) => d.endsWith('_medschools_admit_curriculum')) ?? '';
+      const sql = readFileSync(`drizzle/${dir}/migration.sql`, 'utf8')
         .split('\n')
         .filter((l) => !l.startsWith('--') && l.trim() !== '')
         .join(' ');
@@ -704,8 +608,8 @@ model MedTrackerApplication {
     });
 
     it('the MD-PhD migration only adds the SCHOOL_PAGE and NIH_REPORTER enum values', () => {
-      const dir = readdirSync('prisma/migrations').find((d) => d.endsWith('_medschools_mdphd_sources')) ?? '';
-      const sql = readFileSync(`prisma/migrations/${dir}/migration.sql`, 'utf8')
+      const dir = readdirSync('drizzle').find((d) => d.endsWith('_medschools_mdphd_sources')) ?? '';
+      const sql = readFileSync(`drizzle/${dir}/migration.sql`, 'utf8')
         .split('\n')
         .filter((l) => !l.startsWith('--') && l.trim() !== '')
         .join(' ');
@@ -733,10 +637,8 @@ model MedTrackerApplication {
     });
   });
   describe('phase D: private applicant stats', () => {
-    const model = (name: string) => parseModels(schema()).find((x) => x.model === name);
-
     it('pins every column of the four stats models (nothing can be added silently)', () => {
-      expect(model('MedApplicantProfile')?.fields).toEqual([
+      expect(fieldsOf('medApplicantProfile')).toEqual([
         'userId',
         'gpaCumulative',
         'gpaScience',
@@ -744,15 +646,15 @@ model MedTrackerApplication {
         'postbaccType',
         'gpaGraduate',
         'graduateType',
-        // (`missions String[]` is skipped by `parseModels`, which treats every `[]` line as a relation.)
+        'missions',
         'publications',
         'presentations',
         'onboardedAt',
         'createdAt',
         'updatedAt',
       ]);
-      expect(model('MedApplicantProfile')?.body).toMatch(/missions\s+String\[\]\s+@default\(\[\]\)/);
-      expect(model('MedMcatAttempt')?.fields).toEqual([
+      expect(columnOf('medApplicantProfile', 'missions')).toMatchObject({ type: 'text[]', default: [] });
+      expect(fieldsOf('medMcatAttempt')).toEqual([
         'id',
         'profileId',
         'year',
@@ -765,8 +667,8 @@ model MedTrackerApplication {
         'psbb',
         'position',
       ]);
-      expect(model('MedApplicantHours')?.fields).toEqual(['id', 'profileId', 'category', 'hours', 'note']);
-      expect(model('MedApplicantActivity')?.fields).toEqual([
+      expect(fieldsOf('medApplicantHours')).toEqual(['id', 'profileId', 'category', 'hours', 'note']);
+      expect(fieldsOf('medApplicantActivity')).toEqual([
         'id',
         'profileId',
         'category',
@@ -778,22 +680,33 @@ model MedTrackerApplication {
     });
 
     it('only the profile carries userId; the children reach it through the profile and cascade', () => {
-      for (const name of ['MedMcatAttempt', 'MedApplicantHours', 'MedApplicantActivity']) {
-        expect(model(name)?.fields, name).not.toContain('userId');
+      for (const name of ['medMcatAttempt', 'medApplicantHours', 'medApplicantActivity']) {
+        expect(fieldsOf(name), name).not.toContain('userId');
         expect(USER_OWNED.has(name)).toBe(false);
-        expect(model(name)?.body, name).toMatch(/references: \[userId\], onDelete: Cascade/);
+        expect(relationsOf(name), name).toContainEqual({
+          name: 'profile',
+          target: 'medApplicantProfile',
+          many: false,
+          fields: ['profileId'],
+          to: ['userId'],
+          onDelete: 'cascade',
+        });
       }
-      expect(model('MedApplicantProfile')?.body).toMatch(/onDelete: Cascade/);
+      expect(relationsOf('medApplicantProfile').find((r) => r.name === 'user')).toMatchObject({
+        target: 'user',
+        fields: ['userId'],
+        onDelete: 'cascade',
+      });
     });
 
     it('home state stays on the preferences, not on the stats', () => {
-      expect(model('MedApplicantProfile')?.fields.some((f) => /state|residen/i.test(f))).toBe(false);
+      expect(fieldsOf('medApplicantProfile')!.some((f) => /state|residen/i.test(f))).toBe(false);
     });
 
     it('the migration creates the four tables and drops nothing', () => {
-      const dir = readdirSync('prisma/migrations').find((d) => d.endsWith('_medschools_applicant_stats'));
+      const dir = readdirSync('drizzle').find((d) => d.endsWith('_medschools_applicant_stats'));
       expect(dir).toBeDefined();
-      const sql = readFileSync(`prisma/migrations/${dir}/migration.sql`, 'utf8');
+      const sql = readFileSync(`drizzle/${dir}/migration.sql`, 'utf8');
       for (const t of ['med_applicant_profile', 'med_mcat_attempt', 'med_applicant_hours', 'med_applicant_activity']) {
         expect(sql).toContain(`CREATE TABLE "${t}"`);
       }

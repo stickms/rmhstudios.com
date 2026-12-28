@@ -7,7 +7,7 @@
  */
 
 import { apiRoute } from '@/lib/api/route.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/doctrine/engine/doctrine.contract';
@@ -128,7 +128,7 @@ export const route = apiRoute('/api/doctrine/puzzles/replay', {
         // Update the replay record
         await prisma.doctrinePuzzleReplay.update({
           where: { id: puzzleId },
-          data: { answer: answer as Prisma.InputJsonValue, timeMs, attempts, correct, score },
+          data: { answer: answer as Db.InputJsonValue, timeMs, attempts, correct, score },
         });
 
         // Award reduced XP for replays (no streak, no first-solve)

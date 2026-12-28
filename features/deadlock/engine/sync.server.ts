@@ -11,7 +11,7 @@
  *   - the daily briefing, rewritten when the day's games changed (briefing.server.ts).
  * A failure on one member is recorded on its row (`lastSyncError`) and does not stop the others.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { invalidateTag } from '@/lib/cached.server';
 import { refreshBriefings } from './briefing.server';
@@ -78,7 +78,7 @@ export async function syncAccount(accountId: number): Promise<number> {
     const mateUpdate =
       !mates || Date.now() - mates.at > MATE_REFRESH_MS
         ? await settle('mate-stats', fetchMateStats(accountId)).then((rows) =>
-            rows ? { mateStats: { at: Date.now(), rows } as unknown as Prisma.InputJsonObject } : {},
+            rows ? { mateStats: { at: Date.now(), rows } as unknown as Db.InputJsonObject } : {},
           )
         : {};
     await prisma.deadlockPlayer.update({
@@ -118,7 +118,7 @@ export async function enrichDetails(accountIds: readonly number[], max = MAX_DET
   if (!accountIds.length) return 0;
   const since = new Date(Date.now() - DETAIL_WINDOW_DAYS * 86_400_000);
   const pending = await prisma.deadlockPlayerMatch.findMany({
-    where: { accountId: { in: [...accountIds] }, startedAt: { gte: since }, details: { equals: Prisma.DbNull } },
+    where: { accountId: { in: [...accountIds] }, startedAt: { gte: since }, details: { equals: Db.DbNull } },
     select: { matchId: true },
     orderBy: { startedAt: 'desc' },
     distinct: ['matchId'],

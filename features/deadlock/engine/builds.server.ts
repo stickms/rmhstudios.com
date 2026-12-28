@@ -13,7 +13,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { orFallback } from '@/lib/errors/settle';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { cached } from '@/lib/cached.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -59,8 +59,8 @@ export class BuildError extends Error {
 const include = {
   owner: { select: userDisplaySelect },
   forkOf: { select: { slug: true, name: true, visibility: true, moderatedAt: true, ownerId: true } },
-} satisfies Prisma.DeadlockBuildInclude;
-type Row = Prisma.DeadlockBuildGetPayload<{ include: typeof include }>;
+} satisfies Db.Include<'deadlockBuild'>;
+type Row = Db.Payload<'deadlockBuild', { include: typeof include }>;
 
 function canRead(
   row: { ownerId: string; visibility: string; moderatedAt: Date | null },
@@ -70,7 +70,7 @@ function canRead(
   return row.visibility !== 'PRIVATE' && !row.moderatedAt;
 }
 
-const phasesOf = (v: Prisma.JsonValue): BuildPhase[] => (Array.isArray(v) ? (v as unknown as BuildPhase[]) : []);
+const phasesOf = (v: Db.JsonValue): BuildPhase[] => (Array.isArray(v) ? (v as unknown as BuildPhase[]) : []);
 
 /** Seconds since 1970, as the tracker's other times are (`useDlFormat().relative`). */
 const unixSec = (d: Date) => Math.floor(d.getTime() / 1000);
@@ -216,7 +216,7 @@ export interface CommunityQuery {
 /** The listed builds: public, not removed, by authors the reader has not blocked and who are not banned. */
 export async function listCommunityBuilds(query: CommunityQuery): Promise<MemberBuildPage> {
   const hidden = await getHiddenAuthorIds(query.userId);
-  const where: Prisma.DeadlockBuildWhereInput = {
+  const where: Db.Where<'deadlockBuild'> = {
     visibility: 'PUBLIC',
     moderatedAt: null,
     ownerId: query.authorId ? { equals: query.authorId, notIn: hidden } : { notIn: hidden },
@@ -319,7 +319,7 @@ export async function createBuild(userId: string, raw: unknown, opts: CreateOpti
         heroId: draft.heroId,
         name: draft.name,
         description: draft.description,
-        phases: draft.phases as unknown as Prisma.InputJsonValue,
+        phases: draft.phases as unknown as Db.InputJsonValue,
         abilityOrder: draft.abilityOrder.map(BigInt),
         itemIds: buildItemIds(draft).map(BigInt),
         visibility: opts.visibility ?? 'PRIVATE',
@@ -363,7 +363,7 @@ export async function updateBuild(userId: string, slug: string, change: BuildUpd
             heroId: draft.heroId,
             name: draft.name,
             description: draft.description,
-            phases: draft.phases as unknown as Prisma.InputJsonValue,
+            phases: draft.phases as unknown as Db.InputJsonValue,
             abilityOrder: draft.abilityOrder.map(BigInt),
             itemIds: buildItemIds(draft).map(BigInt),
           }

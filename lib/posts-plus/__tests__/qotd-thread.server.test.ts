@@ -4,7 +4,7 @@
  * first, under their authors, at their times); and a request that loses the race for a day reads the winner's post.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 
 const db = vi.hoisted(() => {
   const tx = {
@@ -126,7 +126,7 @@ describe('ensureThread', () => {
   });
 
   it('reads the winner when another request claimed the day first', async () => {
-    const dup = new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
+    const dup = new Db.DbError('dup', { code: 'P2002' });
     db.transaction.mockRejectedValue(dup);
     db.thread.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(row('p-winner', 3));
     await expect(ensureThread(PAST)).resolves.toMatchObject({ postId: 'p-winner', answerCount: 3 });

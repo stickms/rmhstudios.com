@@ -9,7 +9,7 @@
  * those from the rendered text), so it is public without counting toward a "popular passage"; making it private
  * again removes whatever the site had counted for it.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { SITE_URL } from '@/lib/seo';
@@ -123,9 +123,12 @@ const HIGHLIGHT_SELECT = {
   updatedAt: true,
 } as const;
 
-type HighlightRow = Prisma.ReadingHighlightGetPayload<{
-  select: typeof HIGHLIGHT_SELECT;
-}>;
+type HighlightRow = Db.Payload<
+  'readingHighlight',
+  {
+    select: typeof HIGHLIGHT_SELECT;
+  }
+>;
 
 function toApiHighlight(r: HighlightRow, titles: Map<string, string>): ApiHighlight {
   const title = titles.get(`${r.docKind}:${r.docKey}`);
@@ -158,13 +161,13 @@ export async function listMyHighlightsForKey(
 
   const field = syncMode ? 'updatedAt' : 'createdAt';
   const dir = syncMode ? 'gt' : 'lt';
-  const and: Prisma.ReadingHighlightWhereInput[] = [];
+  const and: Db.Where<'readingHighlight'>[] = [];
   if (q.since !== undefined) and.push({ updatedAt: { gt: new Date(q.since) } });
   if (cursor)
     and.push({
       OR: [{ [field]: { [dir]: cursor.at } }, { [field]: cursor.at, id: { [dir]: cursor.id } }],
     });
-  const where: Prisma.ReadingHighlightWhereInput = {
+  const where: Db.Where<'readingHighlight'> = {
     userId,
     ...(q.kind ? { docKind: q.kind } : {}),
     ...(q.visibility ? { isPublic: q.visibility === 'public' } : {}),

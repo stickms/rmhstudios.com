@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import type { PredictionStatus } from '@prisma/client';
+import type { PredictionStatus } from '@/lib/db/schema/tables';
 import { prisma } from '@/lib/prisma.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { createPredictionSchema, predictionListQuery } from '@/lib/predictions/predictions-schema';

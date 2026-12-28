@@ -13,7 +13,7 @@ import { prisma } from '@/lib/prisma.server';
 import { getUserTier } from '@/lib/entitlements';
 import type { Tier } from '@/lib/entitlements/tiers';
 import { AppError } from '@/lib/errors/codes';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { FolderRow, SongFull, SongPage, SongSummary } from './songbook-schema';
 import type { createSongBody, updateSongBody } from './songbook-schema';
 import type { z } from 'zod';
@@ -86,7 +86,7 @@ export async function createSong(userId: string, input: z.infer<typeof createSon
       composer: input.composer,
       instrument: input.instrument,
       tags: input.tags,
-      score: input.score as Prisma.InputJsonValue,
+      score: input.score as Db.InputJsonValue,
       bytes,
       source: input.source,
     },
@@ -106,7 +106,7 @@ export async function updateSong(userId: string, id: string, patch: z.infer<type
   if (patch.visibility === 'public' && row.visibility !== 'public' && patch.attested !== true) {
     throw new AppError('INVALID_INPUT', { reason: 'attestation-required' });
   }
-  const data: Prisma.MusicSongUpdateInput = {};
+  const data: Db.Update<'musicSong'> = {};
   if (patch.title !== undefined) data.title = patch.title;
   if (patch.composer !== undefined) data.composer = patch.composer;
   if (patch.instrument !== undefined) data.instrument = patch.instrument;
@@ -115,7 +115,7 @@ export async function updateSong(userId: string, id: string, patch: z.infer<type
   if (patch.score !== undefined) {
     const bytes = scoreBytes(patch.score);
     assertSize(bytes);
-    data.score = patch.score as Prisma.InputJsonValue;
+    data.score = patch.score as Db.InputJsonValue;
     data.bytes = bytes;
   }
   const next = await prisma.musicSong.update({ where: { id }, data });

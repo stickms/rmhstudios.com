@@ -18,7 +18,7 @@
  * headline would be a guess.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { asData, NEWS_SUMMARY, systemFor } from '@/lib/ai/prompts';
 import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
@@ -78,7 +78,7 @@ export async function getOrCreateSummary(slug: string, now = new Date()): Promis
   return work;
 }
 
-type Row = Prisma.NewsArticleGetPayload<{ select: typeof SUMMARY_SELECT }>;
+type Row = Db.Payload<'newsArticle', { select: typeof SUMMARY_SELECT }>;
 
 async function generate(row: Row, now: Date): Promise<SummaryResult> {
   const since = new Date(now.getTime() - 86_400_000);

@@ -14,7 +14,7 @@
  *     owner has bookmarked, or one they restored from the bin (`keepForever`).
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
 import { prisma } from '@/lib/prisma.server';
 import { softDeletePostAsAuthor } from '@/lib/trash/trash.server';
@@ -24,7 +24,7 @@ import type { AutoDeleteMonths } from './constants';
 
 /** Inside the post-create transaction. */
 export async function recordExpiryTx(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   postId: string,
   userId: string,
   expiresAt: Date,

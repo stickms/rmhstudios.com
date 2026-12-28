@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { abandonSignalForgeRunApi } from '@features/signal-forge/engine/signal-forge.contract';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 
 /**
@@ -23,7 +23,7 @@ export const route = apiRoute('/api/signal-forge/abandon', {
         const keep = saved && typeof saved === 'object' && saved.v === 2 && saved.meta ? { v: 2, run: null, meta: saved.meta } : null;
         await prisma.signalForgePlayer.update({
           where: { userId: session.user.id },
-          data: { savedRunState: keep ? (keep as Prisma.InputJsonValue) : Prisma.DbNull },
+          data: { savedRunState: keep ? (keep as Db.InputJsonValue) : Db.DbNull },
         });
       }
 

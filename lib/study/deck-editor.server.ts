@@ -9,7 +9,7 @@
  * holds when saves and imports race.
  */
 import { refusalBody } from '@/lib/errors/codes';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordTombstone } from '@/lib/sync/tombstones.server';
 import { prisma } from '@/lib/prisma.server';
@@ -73,10 +73,10 @@ const CONFLICT = { ok: false, status: 409, error: 'External id already used in t
 
 /** An occlusion card's masks as a Prisma JSON value: absent when there are none (a new row's column stays null). */
 const occlusionForCreate = (occlusion: Occlusion | null | undefined) =>
-  occlusion ? (occlusion as unknown as Prisma.InputJsonValue) : undefined;
+  occlusion ? (occlusion as unknown as Db.InputJsonValue) : undefined;
 /** The same for an update, where no masks clears the column. */
 const occlusionForUpdate = (occlusion: Occlusion | null | undefined) =>
-  occlusion ? (occlusion as unknown as Prisma.InputJsonValue) : Prisma.DbNull;
+  occlusion ? (occlusion as unknown as Db.InputJsonValue) : Db.DbNull;
 
 /**
  * What an editor may not write (s11-10): a sound is heard by its recorder only, so a card an editor adds carries none
@@ -90,7 +90,7 @@ function withoutSoundsFor<T extends CardSounds>(role: DeckRole, card: T): T {
 }
 
 /** The per-deck lock every write to a deck's rows takes; one definition, shared with `highlight-cards.server.ts`. */
-export const lockDeckCards = (tx: Prisma.TransactionClient, deckId: string) => lockKey(tx, `deck-cards:${deckId}`);
+export const lockDeckCards = (tx: Db.Tx, deckId: string) => lockKey(tx, `deck-cards:${deckId}`);
 
 /** A card as the API receives it: the kind is basic when absent. */
 export interface CardDraft {
@@ -157,13 +157,13 @@ export async function deleteDeck(userId: string, deckId: string): Promise<EditRe
     sourceId: null,
     deck: { userId },
     OR: [{ frontImageUrl: { not: null } }, { backImageUrl: { not: null } }],
-  } satisfies Prisma.FlashcardWhereInput;
+  } satisfies Db.Where<'flashcard'>;
   const soundedWhere = {
     deckId,
     sourceId: null,
     deck: { userId },
     OR: [{ frontSoundUrl: { not: null } }, { backSoundUrl: { not: null } }],
-  } satisfies Prisma.FlashcardWhereInput;
+  } satisfies Db.Where<'flashcard'>;
   // A deck with no pictures or sounds (nearly every deck) is the plain delete it always was.
   const anyPictures =
     ((await prisma.flashcard.findMany({ where: picturedWhere, select: CARD_IMAGE_SELECT, take: 1 })) ?? []).length > 0;
@@ -268,7 +268,7 @@ export interface OriginInput {
 }
 
 /** Marks the deck's authored cards as changed now, so copies know to look. Not for reorders. */
-async function stampCardsChanged(tx: Prisma.TransactionClient, deckId: string) {
+async function stampCardsChanged(tx: Db.Tx, deckId: string) {
   await tx.flashcardDeck.updateMany({ where: { id: deckId }, data: { cardsChangedAt: new Date() } });
 }
 
@@ -278,7 +278,7 @@ async function stampCardsChanged(tx: Prisma.TransactionClient, deckId: string) {
  * owner reorders. Returns the authored rows. The caller holds the deck lock and has checked the cap.
  */
 export async function insertCards(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   deckId: string,
   cards: readonly (CardInput & OriginInput & CardPictures & CardSounds & { externalId?: string | undefined })[],
 ) {
@@ -402,7 +402,7 @@ export interface UpdateOptions {
 
 /** `updateCard` inside the caller's transaction (deck sync applies many edits in one). */
 export async function updateCardIn(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   userId: string,
   cardId: string,
   patch: CardPatch,

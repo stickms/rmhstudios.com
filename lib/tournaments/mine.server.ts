@@ -14,7 +14,8 @@
 import { prisma } from '@/lib/prisma.server';
 import { getWagerGame } from '@/lib/wager/eligible-games';
 import { decodeTimeCursor, encodeTimeCursor, type TimeCursor } from '@/lib/api/v1/tournaments-schema';
-import type { PrismaClient, TournamentFormat, TournamentStatus } from '@prisma/client';
+import type { Db } from '@/lib/db';
+import type { TournamentFormat, TournamentStatus } from '@/lib/db/schema/tables';
 
 export const MINE_PAGE_SIZE = 20;
 
@@ -54,14 +55,14 @@ const olderThan = (c: TimeCursor) => ({
 
 const COUNT = { _count: { select: { entrants: true } } } as const;
 
-type Db = PrismaClient;
+type DbHandle = Db.Database;
 
 /** One page of the member's tournaments, newest first. A bad cursor reads as `'invalid_cursor'`. */
 export async function listMyTournaments(
   userId: string,
   rawCursor: string | null | undefined,
   limit: number = MINE_PAGE_SIZE,
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<MyTournamentsPage | 'invalid_cursor'> {
   const cursor = rawCursor ? decodeTimeCursor(rawCursor) : null;
   if (rawCursor && !cursor) return 'invalid_cursor';
@@ -152,7 +153,7 @@ export interface MyTournamentsExport {
 }
 
 /** The member's entries (tournament, game, placement, joined, prize), the tournaments they hosted and their payouts. */
-export async function exportMyTournaments(userId: string, db: Db = prisma): Promise<MyTournamentsExport> {
+export async function exportMyTournaments(userId: string, db: DbHandle = prisma): Promise<MyTournamentsExport> {
   const [entries, hosted, payouts] = await Promise.all([
     db.tournamentEntrant.findMany({
       where: { userId },

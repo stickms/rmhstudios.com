@@ -14,7 +14,7 @@
  * under it.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { SITE_URL } from '@/lib/seo';
@@ -392,7 +392,7 @@ export async function bookSlot(
     });
     return { ok: true, value: view };
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (e instanceof Db.DbError && e.code === 'P2002') {
       return fail(409, 'Someone just took that slot');
     }
     throw e;

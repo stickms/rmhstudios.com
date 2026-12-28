@@ -8,7 +8,7 @@
  *
  * `.server.ts`: never import from a component.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import {
@@ -74,7 +74,7 @@ export function pinRefusal(err: unknown): Response {
  * A member's pins that still count: not deleted (which is also how moderation takes a post down) and not expired.
  * The same filters the profile read applies, so the count and the page agree.
  */
-export function livePinsWhere(userId: string, now: Date): Prisma.RMHarkWhereInput {
+export function livePinsWhere(userId: string, now: Date): Db.Where<'rMHark'> {
   return {
     userId,
     pinnedAt: {
@@ -94,10 +94,10 @@ export function livePinsWhere(userId: string, now: Date): Prisma.RMHarkWhereInpu
   };
 }
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type DbHandle = Db.Tx | typeof prisma;
 
 /** The member's live pins, in profile order. Rides the `(userId, pinnedAt)` index. */
-export async function listPinned(userId: string, db: Db = prisma, now: Date = new Date()): Promise<PinSlot[]> {
+export async function listPinned(userId: string, db: DbHandle = prisma, now: Date = new Date()): Promise<PinSlot[]> {
   const rows = await db.rMHark.findMany({
     where: livePinsWhere(userId, now),
     orderBy: [
@@ -136,7 +136,7 @@ function stateOf(pins: readonly PinSlot[], postId: string): PinState {
 }
 
 /** The post must exist, be the caller's and still be live. */
-async function ownLivePost(tx: Db, userId: string, postId: string) {
+async function ownLivePost(tx: DbHandle, userId: string, postId: string) {
   const post = await tx.rMHark.findUnique({
     where: {
       id: postId,
@@ -160,7 +160,7 @@ export async function getPinState(userId: string, postId: string): Promise<PinSt
   return stateOf(await listPinned(userId), postId);
 }
 
-async function pinInTx(tx: Prisma.TransactionClient, userId: string, postId: string, now: Date): Promise<PinState> {
+async function pinInTx(tx: Db.Tx, userId: string, postId: string, now: Date): Promise<PinState> {
   const post = await ownLivePost(tx, userId, postId);
   // A community's posts are pinned by its moderators, not on a member's profile.
   if (post.communityId) throw new PinError('not-pinnable');
@@ -188,7 +188,7 @@ async function pinInTx(tx: Prisma.TransactionClient, userId: string, postId: str
   );
 }
 
-async function unpinInTx(tx: Prisma.TransactionClient, userId: string, postId: string, now: Date): Promise<PinState> {
+async function unpinInTx(tx: Db.Tx, userId: string, postId: string, now: Date): Promise<PinState> {
   await ownLivePost(tx, userId, postId);
   await tx.rMHark.update({
     where: {

@@ -13,7 +13,7 @@
  */
 
 import { creditCoins, type LedgerOptions } from '@/lib/economy/ledger.server';
-import type { CoinTxnType } from '@prisma/client';
+import type { CoinTxnType } from '@/lib/db/schema/tables';
 
 export interface AwardCoinsOptions {
   /** Ledger transaction type. Defaults to REWARD (system grant). */

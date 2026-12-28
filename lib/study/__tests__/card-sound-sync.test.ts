@@ -233,7 +233,7 @@ describe('CARD_SOUND_READ_PATHS', () => {
 
   it('lists every server file that selects the sound columns, and nothing reads them unlisted', () => {
     const listed = new Set<string>([...CARD_SOUND_READ_PATHS, ...CARD_SOUND_OWNER_ONLY_PATHS]);
-    const readers = sourceFiles().filter((file) => touchesColumns(read(file)));
+    const readers = sourceFiles().filter((file) => !file.startsWith('lib/db/schema/') && touchesColumns(read(file)));
     const unlisted = readers.filter((file) => !listed.has(file));
     expect(
       unlisted,

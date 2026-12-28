@@ -1,7 +1,7 @@
 /**
  * Community insights (s03-15, server-only). Every aggregate is one `$queryRaw` over the community's
  * rows in the range, bucketed in the database, so a 10,000-post community reads counts and never rows.
- * The raw SQL names the real tables and quoted camelCase columns of `prisma/schema/`:
+ * The raw SQL names the real tables and quoted camelCase columns of `lib/db/schema`:
  * `rmheet` (RMHark), `rmheet_reaction`, `rmheet_like`, `rmheet_comment`, `community_member`,
  * `community_member_event`, `community_post_flair`, `community_flair`; a test asserts them.
  *

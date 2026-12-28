@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { cached } from '@/lib/cached.server';
 import { addDays, dayKeyInZone } from '@/lib/study/stats';
@@ -142,7 +142,7 @@ async function load(userId: string, range: AudienceRange, timeZone: string): Pro
   const logStart = first ? dayKeyInZone(first.createdAt, timeZone) : null;
 
   // Before the log began only the surviving follows are known, so those days are gains only.
-  const beforeLog = first ? Prisma.sql`AND "createdAt" < ${first.createdAt}` : Prisma.empty;
+  const beforeLog = first ? Db.sql`AND "createdAt" < ${first.createdAt}` : Db.empty;
   const [legacy, followBacks] = await Promise.all([
     prisma.$queryRaw<DeltaRow[]>`
       SELECT to_char((("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}::text)::date, 'YYYY-MM-DD') AS day,

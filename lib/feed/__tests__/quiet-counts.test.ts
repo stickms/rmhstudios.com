@@ -660,7 +660,7 @@ describe('path ratchet', () => {
       .filter(Boolean)
       .filter((f) => !/__tests__|\.test\.|\.product\.test\./.test(f) && !NOT_POSTS.test(f));
     const known = new Set<string>([...QUIET_COUNT_READ_PATHS, ...Object.keys(EXEMPT)]);
-    const unknown = files.filter((f) => !known.has(f) && !/^lib\/feed\/quiet-counts/.test(f));
+    const unknown = files.filter((f) => !known.has(f) && !/^lib\/(feed\/quiet-counts|db\/schema\/)/.test(f));
     expect(
       unknown,
       'a new reader of post counts must be added to QUIET_COUNT_READ_PATHS (redacting) or EXEMPT (with the reason)',

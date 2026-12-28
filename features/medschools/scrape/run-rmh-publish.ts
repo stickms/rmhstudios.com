@@ -15,7 +15,7 @@
  * a deploy or restart does not re-fire it); only a manual run bypasses the interval. The cron lives in pg-boss (UTC) and
  * is fired by the `jobs` timekeeper.
  */
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { Logger, MedPrisma } from './types';
 import { brief, closeStaleRuns, lastRealRunWithin } from './run-support';
 
@@ -29,7 +29,7 @@ export interface RmhPublishDeps {
   /** The structural client for the run ledger. */
   prisma: MedPrisma;
   /** The real client: the snapshot is one raw statement. */
-  db: Pick<PrismaClient, '$transaction'>;
+  db: Pick<Db.Database, '$transaction'>;
   now?: () => Date;
   log: Logger;
 }
@@ -49,7 +49,7 @@ export interface RmhPublishSummary {
  * `source = 'RMH'` is the only filter on what is touched: another source's rows are never read or written.
  */
 export async function publishRmhCounts(
-  db: Pick<PrismaClient, '$transaction'>,
+  db: Pick<Db.Database, '$transaction'>,
 ): Promise<{ published: number; removed: number }> {
   return db.$transaction(async (tx) => {
     // The writer locks `med-rmh:<school>` ascending; do the same so a writer mid-update and this delete never cross.

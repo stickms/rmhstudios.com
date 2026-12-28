@@ -10,7 +10,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import { randomInt } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
 import { userChipSelect } from '@/lib/user-display';
@@ -205,7 +205,7 @@ export async function updateMember(
 ) {
   const ex = await openExchange(id, now);
   if ('ok' in ex) return ex;
-  const data: Prisma.GiftExchangeMemberUpdateManyMutationInput = {};
+  const data: Db.UpdateRow<'giftExchangeMember'> = {};
   if (input.excludeHandles) {
     const handles = input.excludeHandles.map((h) => h.replace(/^@/, ''));
     const users = handles.length
@@ -220,7 +220,7 @@ export async function updateMember(
   }
   if (input.tracks) {
     if (ex.kind !== 'MIXTAPE') return fail(400, 'Only mixtape exchanges have tracks');
-    data.tracks = input.tracks as unknown as Prisma.InputJsonValue;
+    data.tracks = input.tracks as unknown as Db.InputJsonValue;
   }
   const res = await prisma.giftExchangeMember.updateMany({
     where: { exchangeId: id, userId },

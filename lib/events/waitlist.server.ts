@@ -9,7 +9,7 @@
  * that flips it notifies the member, and it does so once.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { WHOLE_EVENT } from '@/lib/calendar/event-model';
@@ -26,7 +26,7 @@ import {
   type WaitlistViewDTO,
 } from '@/lib/events/waitlist';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 /** Anything that can read RSVP rows: a transaction, or the client itself. */
 type RsvpReader = Pick<Tx, 'rsvp'>;
 

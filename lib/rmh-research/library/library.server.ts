@@ -3,7 +3,7 @@
  * by `(userId, workId)`: that where clause is the ownership check, so a member can never reach another member's row.
  * The pure parts (tags, snapshot, cursor, view) are in `model.ts`; the handlers are `../api/research.library*.server.ts`.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
 import type { Endpoint, ResOf } from '@/lib/contract/endpoint';
 import { prisma } from '@/lib/prisma.server';
@@ -65,8 +65,8 @@ const DEFAULT_SORT: LibrarySort = 'updated';
 function filterWhere(
   userId: string,
   f: { q?: string | undefined; tag?: string | undefined; status?: ReadStatus | undefined; field?: number | undefined },
-): Prisma.ResearchSavedWorkWhereInput {
-  const where: Prisma.ResearchSavedWorkWhereInput = { userId };
+): Db.Where<'researchSavedWork'> {
+  const where: Db.Where<'researchSavedWork'> = { userId };
   if (f.status) where.status = f.status;
   if (f.field) where.fieldId = f.field;
   if (f.tag) where.tags = { has: f.tag };
@@ -149,7 +149,7 @@ export async function saveWork(userId: string, work: Work): Promise<SaveOutcome>
   const snap = snapshotOf(work);
   // A `CiteRecord` is plain JSON (strings, numbers, nulls, arrays of strings); the interface only lacks the index
   // signature Prisma's JSON input type asks for.
-  const data = { ...snap, citation: snap.citation as unknown as Prisma.InputJsonValue };
+  const data = { ...snap, citation: snap.citation as unknown as Db.InputJsonValue };
   const row = await prisma.researchSavedWork.upsert({
     where: key,
     create: { userId, workId, ...data },
@@ -185,7 +185,7 @@ export type LibraryPatch = Omit<z.infer<typeof libraryUpdateBody>, 'id'>;
  * `updateMany` on (userId, workId) is the ownership check: another member's row, or no row, matches nothing.
  */
 export async function updateSaved(userId: string, workId: string, patch: LibraryPatch): Promise<SavedWorkView | null> {
-  const data: Prisma.ResearchSavedWorkUpdateManyMutationInput = {};
+  const data: Db.UpdateRow<'researchSavedWork'> = {};
   if (patch.tags !== undefined) {
     data.tags = adoptLibraryCasing(patch.tags, await libraryCasing(userId, workId, patch.tags));
   }

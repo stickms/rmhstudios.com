@@ -2,7 +2,7 @@
 /**
  * Blue/green migration safety check.
  *
- * `deploy.sh` runs `prisma migrate deploy` and THEN hot-swaps the web tier
+ * `deploy.sh` runs the migrations and THEN hot-swaps the web tier
  * (7005 → 7015). For the length of that swap — and for the whole of a rollback
  * — the **old** application code is talking to the **new** schema. Every
  * statement flagged here is one that breaks during exactly that window, which
@@ -12,7 +12,7 @@
  * What is flagged, and what actually goes wrong:
  *
  *   DROP COLUMN            The old code still names the column in its SELECT
- *                          list (Prisma selects columns explicitly, so this is
+ *                          list (the query layer selects columns explicitly, so this is
  *                          every query touching the model). Result: every read
  *                          of that table 500s until the swap finishes, and a
  *                          rollback never recovers because the data is gone.
@@ -72,7 +72,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const MIGRATIONS_DIR = resolve(process.cwd(), 'prisma', 'migrations');
+const MIGRATIONS_DIR = resolve(process.cwd(), 'drizzle');
 
 /**
  * The newest migration that existed when this check landed (2026-08-05).
@@ -234,8 +234,8 @@ function tablesCreatedHere(code: string): Set<string> {
 }
 
 /**
- * Columns that exist in the database, are load-bearing, and are INVISIBLE to
- * Prisma — so `prisma migrate dev` proposes dropping them on every single run.
+ * Columns that exist in the database, are load-bearing, and are read only by raw
+ * SQL — so nothing else notices when one is dropped.
  *
  * `rmheet.content_tsv` is a GENERATED tsvector created by
  * 20260717110700_add_search_trgm_fts and read by raw SQL in
@@ -257,7 +257,7 @@ const PROTECTED_COLUMNS: readonly {
   {
     table: 'rmheet',
     column: 'content_tsv',
-    why: 'a GENERATED tsvector Prisma cannot model, read by raw SQL in lib/search/posts.server.ts. Every `prisma migrate dev` proposes this drop; accepting it silently destroys post full-text search.',
+    why: 'a GENERATED tsvector read by raw SQL in lib/search/posts.server.ts. Dropping it silently destroys post full-text search.',
   },
 ];
 

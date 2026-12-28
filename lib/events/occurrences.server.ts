@@ -6,7 +6,7 @@
  * person is told) or finds the date skipped. Answers stay keyed by the ORIGINAL occurrence start and are
  * never rewritten by a move. Notifications and reminder changes happen after the commit, once per person.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { WHOLE_EVENT, durationMs, seriesOf } from '@/lib/calendar/event-model';
 import { effectiveAttendance, occurrencesBetween } from '@/lib/calendar/recurrence';
@@ -27,7 +27,7 @@ import {
   type UpcomingDateDTO,
 } from '@/lib/events/occurrences';
 
-type Db = Pick<Prisma.TransactionClient, 'eventOccurrenceOverride'>;
+type DbHandle = Pick<Db.Tx, 'eventOccurrenceOverride'>;
 
 /** A refused change; `code` is stable for the client (`errorField(e, 'code')`). */
 export class OccurrenceChangeError extends Error {
@@ -70,7 +70,7 @@ const toOverride = (r: Row): OccurrenceOverride => ({
 });
 
 /** The overrides of one event (at most {@link MAX_OVERRIDES} rows). */
-export async function overridesFor(eventId: string, db: Db = prisma): Promise<OccurrenceOverride[]> {
+export async function overridesFor(eventId: string, db: DbHandle = prisma): Promise<OccurrenceOverride[]> {
   const rows = await db.eventOccurrenceOverride.findMany({
     where: {
       eventId,
@@ -125,7 +125,7 @@ interface Audience {
   standing: string[];
 }
 
-async function audienceOf(tx: Pick<Prisma.TransactionClient, 'rsvp'>, eventId: string, at: Date): Promise<Audience> {
+async function audienceOf(tx: Pick<Db.Tx, 'rsvp'>, eventId: string, at: Date): Promise<Audience> {
   const rows = await tx.rsvp.findMany({
     where: {
       eventId,
@@ -158,7 +158,7 @@ async function audienceOf(tx: Pick<Prisma.TransactionClient, 'rsvp'>, eventId: s
   };
 }
 
-async function loadSeries(tx: Pick<Prisma.TransactionClient, 'event'>, eventId: string) {
+async function loadSeries(tx: Pick<Db.Tx, 'event'>, eventId: string) {
   const event = await tx.event.findUnique({
     where: {
       id: eventId,

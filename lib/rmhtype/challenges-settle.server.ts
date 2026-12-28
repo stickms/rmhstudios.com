@@ -8,7 +8,7 @@
  * (a second tab, a reload, two finishes) change it once. The result is computed from the server's own figures
  * (`evaluateFinish`), never from what the client said.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { refusalBody, type ErrorCode } from '../errors/codes';
 import { notice, type NoticeKey, type NoticePreview } from '../notifications/notice-keys';
 import {
@@ -25,7 +25,7 @@ import {
 
 /** The slice of a Prisma client these need (the hub passes its own). */
 export type ChallengeDb = Pick<
-  Prisma.TransactionClient,
+  Db.Tx,
   'rmhTypeChallenge' | 'userBlock' | 'user' | 'notification' | 'follow' | 'notificationPreference'
 >;
 

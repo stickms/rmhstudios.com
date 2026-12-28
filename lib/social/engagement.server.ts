@@ -27,7 +27,7 @@ import { canReadThread } from '@/lib/feed/audience.server';
 import { countsHiddenFrom } from '@/lib/feed/quiet-counts';
 import { invalidateFollowingIds } from '@/lib/social/follow-graph.server';
 import { invalidateAudience, recordFollowEvent } from '@/lib/social/follow-events.server';
-import type { RMHarkAudience } from '@prisma/client';
+import type { RMHarkAudience } from '@/lib/db/schema/tables';
 
 function postLink(handle: string | null | undefined, userId: string, postId: string): string {
   return `/u/${handle ?? userId}/post/${postId}`;

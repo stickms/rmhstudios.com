@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { activeEditorSql } from '@/lib/study/deck-access.server';
 import type { DeckStatsRow, StudyStats } from '@/lib/study/stats.contract';
@@ -54,8 +54,8 @@ export async function getStudyStats(
   const since = new Date(now.getTime() - (HEATMAP_DAYS + 1) * 86_400_000);
   const since30 = new Date(now.getTime() - 30 * 86_400_000);
   const forecastEnd = new Date(now.getTime() + (FORECAST_DAYS + 1) * 86_400_000);
-  const logDeck = options.deckId ? Prisma.sql`AND "deckId" = ${options.deckId}` : Prisma.empty;
-  const cardDeck = options.deckId ? Prisma.sql`AND c."deckId" = ${options.deckId}` : Prisma.empty;
+  const logDeck = options.deckId ? Db.sql`AND "deckId" = ${options.deckId}` : Db.empty;
+  const cardDeck = options.deckId ? Db.sql`AND c."deckId" = ${options.deckId}` : Db.empty;
 
   const [dayRows, first, retentionRows, dueRows, deckRows, lastRows] = await Promise.all([
     prisma.$queryRaw<DayRow[]>`

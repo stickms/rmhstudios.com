@@ -11,7 +11,7 @@ leaderboard, patches) read the whole game, not just the stack.
 
 | Part            | Files                                                                                                                                                                   |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tables          | `prisma/schema/deadlock.prisma`: stack members, players, one row per player per match, one briefing per day                                                             |
+| Tables          | `lib/db/schema/deadlock.ts`: stack members, players, one row per player per match, one briefing per day                                                                 |
 | Upstream reads  | `engine/upstream.server.ts`: the community API at `api.deadlock-api.com` (open, no key); Steam ids, custom URLs and profiles via `lib/steam`                            |
 | Sync job        | `engine/sync.server.ts`: pg-boss cron `deadlock.sync` in the `jobs` worker, every 15 minutes (`7-59/15`), registered in `server/jobs/index.ts`                          |
 | Derived figures | `engine/stats.ts` and `engine/impact.ts` (pure, tested in `engine/__tests__/`)                                                                                          |

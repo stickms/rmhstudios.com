@@ -62,7 +62,7 @@ const FEATURING = /\s[([]?\s*(?:feat\.?|ft\.?|featuring|with|w\/|vs\.?|x)\s+.*$/
  * backfill cannot call this function, so it reproduces exactly this table with
  * `translate()`. Keeping the two lists adjacent in source is the only thing that
  * stops them drifting — if you add a character here, add it to
- * `prisma/migrations/*_slice_it_library_scale/migration.sql` too.
+ * `drizzle/*_slice_it_library_scale/migration.sql` too.
  *
  * The runtime path below uses `NFKD` + combining-mark stripping instead, which
  * is a superset (it folds Vietnamese, Polish, Greek transliterations and so on).

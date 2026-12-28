@@ -9,7 +9,7 @@
 
 import { refusalBody } from '@/lib/errors/codes';
 import { randomBytes } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
@@ -35,7 +35,7 @@ import {
   type InviteRow,
 } from '@/lib/group-chat/invites';
 
-type Db = Prisma.TransactionClient;
+type DbHandle = Db.Tx;
 
 const toRow = (r: {
   id: string;
@@ -216,7 +216,7 @@ export type RefusalCheck =
  * seat left.
  */
 async function mayJoin(
-  db: Db,
+  db: DbHandle,
   chatId: string,
   creatorId: string,
   userId: string,

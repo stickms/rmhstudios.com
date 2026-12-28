@@ -51,7 +51,7 @@ import {
 } from '@/lib/email/audience';
 import { claimDeliveries, releaseDeliveries, type DeliveryKind } from '@/lib/email/deliveries.server';
 import { bulkGapStart } from '@/lib/email/frequency';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { campaignPreference, resolveEmailPrefs, type CampaignCategory } from '@/lib/email/preferences';
 import type { Audience, CreateCampaignBody, EmailDesign, RenderBody, TestSendBody } from '@/lib/email/campaign-schema';
 import { renderDesignedEmail } from '@/lib/email/design-render';
@@ -203,7 +203,7 @@ async function funnel(
   ignoreFrequencyCap = false,
 ) {
   const base = await whereFor(audience);
-  const steps: Prisma.UserWhereInput[] = [base];
+  const steps: Db.Where<'user'>[] = [base];
   const pref = preferenceWhere(category);
   const afterPref = pref ? [...steps, pref] : steps;
   const afterDup = contentHash ? [...afterPref, notAlreadySentWhere(dedupeKeyFor(contentHash))] : afterPref;
@@ -219,7 +219,7 @@ async function funnel(
     },
     eligible: {
       AND: eligible,
-    } as Prisma.UserWhereInput,
+    } as Db.Where<'user'>,
   };
 }
 

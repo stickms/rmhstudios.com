@@ -24,7 +24,8 @@ import {
 import { holdNotification } from '@/lib/notify/held.server';
 import { getConversationPref, shouldDeliver } from '@/lib/notify/conversation-prefs.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
-import { Prisma, type NotificationType } from '@prisma/client';
+import { Db } from '@/lib/db';
+import type { NotificationType } from '@/lib/db/schema/tables';
 import { noticeFallbackText, type NoticePreview } from '@/lib/notifications/notice-keys';
 
 /**
@@ -417,7 +418,7 @@ export async function deliverNotification(input: CreateNotificationInput): Promi
             ...(previewText !== null
               ? previewKey
                 ? { previewKey, previewParams }
-                : { previewKey: null, previewParams: Prisma.DbNull }
+                : { previewKey: null, previewParams: Db.DbNull }
               : {}),
           },
         });

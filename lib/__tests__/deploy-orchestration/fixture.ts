@@ -186,7 +186,7 @@ case "$1" in
   merge-base)
     if [ -n "\${MOCK_ANCESTOR_PAIRS:-}" ]; then [[ " $MOCK_ANCESTOR_PAIRS " == *" $3:$4 "* ]] || exit 1
     else [ "\${MOCK_ANCESTOR:-0}" = 1 ] || exit 1; fi ;;
-  # deploy/migrate-policy.sh: 1 = prisma/migrations changed (the check runs), 0 = unchanged.
+  # deploy/migrate-policy.sh: 1 = drizzle/ changed (the check runs), 0 = unchanged.
   diff) exit "\${MOCK_MIGRATIONS_DIFF:-1}" ;;
   rev-parse)
     if [ "$2" = --verify ]; then [[ " \${MOCK_MISSING:-} " != *" \${4%\\^*} "* ]] || exit 1; printf '%s' "\${4%\\^*}";
@@ -261,8 +261,8 @@ case "$*" in
     if [ "\${MOCK_PRUNE_WAITS_FOR_CARD:-0}" = 1 ]; then
       for _ in $(seq 1 400); do grep -q 'deploy succeeded' "$MOCK_ROOT/discord.log" 2>/dev/null && { touch "$MOCK_ROOT/card-before-prune"; break; }; sleep 0.02; done
     fi ;;
-  *'migrate deploy'*)
-    # MOCK_MIGRATE_NOSTART=n: the first n containers never start (a daemon error, nothing from Prisma; n = always).
+  *'scripts/db/migrate.mjs'*)
+    # MOCK_MIGRATE_NOSTART=n: the first n containers never start (a daemon error, nothing from the script; n = always).
     if [ -n "\${MOCK_MIGRATE_NOSTART:-}" ]; then
       n=$(( $(cat "$MOCK_ROOT/migrate-nostart" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/migrate-nostart"
       if [ "$MOCK_MIGRATE_NOSTART" = always ] || [ "$n" -le "$MOCK_MIGRATE_NOSTART" ]; then
@@ -275,11 +275,11 @@ case "$*" in
     if [ -n "\${MOCK_MIGRATE_UNREACHABLE:-}" ]; then
       n=$(( $(cat "$MOCK_ROOT/migrate-attempts" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/migrate-attempts"
       if [ "$MOCK_MIGRATE_UNREACHABLE" = always ] || [ "$n" -le "$MOCK_MIGRATE_UNREACHABLE" ]; then
-        echo "Error: P1001: Can't reach database server at db:5432"; exit 1
+        echo "Database not reachable: connect ECONNREFUSED db:5432"; exit 3
       fi
     fi
-    if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'The \x60unsafe_migration\x60 migration started at 2026-10-23 failed'; echo P3009; exit 1; fi
-    echo 'No pending migrations to apply.' ;;
+    if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'Applying migration unsafe_migration'; echo 'Migration error: Migration unsafe_migration failed: syntax error'; exit 1; fi
+    echo 'Nothing to apply.' ;;
   *'{{.DockerRootDir}}'*) echo "$MOCK_ROOT" ;;
   *' ps -q exchange'*) echo fixture-exchange ;;
   *'{{.State.Health.Status}} fixture-exchange'*) echo "\${MOCK_EXCHANGE_HEALTH:-healthy}" ;;

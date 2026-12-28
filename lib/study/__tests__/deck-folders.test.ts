@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, indexesOf, relationsOf, tableOf } from '@/lib/db/schema-facts';
 
 /**
  * Deck folders (s07-09): the 30-folder cap under concurrent creates, ownership of both the deck and the folder on
@@ -246,12 +247,19 @@ describe('moving a deck', () => {
   });
 
   it('relies on a database rule that sets the deck’s folder to null on delete', () => {
-    const schema = readFileSync(join(ROOT, 'prisma/schema/rmhstudy.prisma'), 'utf8');
-    expect(schema).toMatch(
-      /folder\s+DeckFolder\?\s+@relation\(fields: \[folderId\], references: \[id\], onDelete: SetNull\)/,
+    expect(relationsOf('flashcardDeck')).toContainEqual({
+      name: 'folder',
+      target: 'deckFolder',
+      many: false,
+      fields: ['folderId'],
+      to: ['id'],
+      onDelete: 'set null',
+    });
+    expect(columnOf('flashcardDeck', 'folderId')?.nullable).toBe(true);
+    expect(indexesOf('flashcardDeck')).toContainEqual(
+      expect.objectContaining({ columns: ['userId', 'folderId'], desc: [], where: undefined }),
     );
-    expect(schema).toMatch(/@@index\(\[userId, folderId\]\)/);
-    expect(schema).toMatch(/@@map\("deck_folder"\)/);
+    expect(tableOf('deckFolder')).toBe('deck_folder');
   });
 
   it('ownsFolder answers false for an unknown or foreign folder', async () => {

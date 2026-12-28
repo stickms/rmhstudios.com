@@ -31,7 +31,7 @@ import { discoverableCommunityWhere } from '@/lib/communities/discovery';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { cachedSWR } from '@/lib/cached.server';
 import { catalogJobWhere } from '@/lib/rmhladder/own-jobs';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import {
   catalogRoutes,
@@ -104,7 +104,7 @@ interface Section {
  * adjacent reason: they post on a schedule, and submitting a few thousand
  * machine-written profiles is a bad signal to send about the whole domain.
  */
-function indexableUserWhere(): Prisma.UserWhereInput {
+function indexableUserWhere(): Db.Where<'user'> {
   return {
     handle: { not: null },
     postCount: { gt: 0 },
@@ -377,9 +377,6 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
     count: () => prisma.rMHark.count({ where: indexablePostWhere() }),
     page: async (skip, take) => {
       const rows = await prisma.rMHark.findMany({
-        // One joined query instead of post page + user IN (...) round trip: 22%
-        // faster at offset 120k, 10% at offset 0 (scripts/perf-ws6/sitemap-query-bench.mts).
-        relationLoadStrategy: 'join',
         where: indexablePostWhere(),
         select: {
           id: true,
@@ -554,7 +551,7 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   },
 };
 
-function ladderJobWhere(): Prisma.LadderJobWhereInput {
+function ladderJobWhere(): Db.Where<'ladderJob'> {
   return {
     // A member's own job is never a public page, so it is never in the sitemap.
     ...catalogJobWhere(),

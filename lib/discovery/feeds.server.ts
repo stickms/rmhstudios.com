@@ -6,7 +6,7 @@
  * The post reader itself is `readFeedPage` in `lib/feeds/feeds.server.ts`,
  * shared with the list timeline.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
 import {
@@ -59,7 +59,7 @@ export interface FeedSummary {
 }
 
 function summary(
-  f: Prisma.CustomFeedGetPayload<{ select: typeof feedSelect }>,
+  f: Db.Payload<'customFeed', { select: typeof feedSelect }>,
   viewerId: string | null,
   subscribed: boolean,
 ): FeedSummary {

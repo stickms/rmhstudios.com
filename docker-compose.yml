@@ -72,10 +72,10 @@ x-build: &build-common
   args:
     COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-rmhstudios}
     DATABASE_URL: ${DATABASE_URL}
-    # Bypasses the connection pooler. `prisma migrate` MUST use this — its lock
+    # Bypasses the connection pooler. The migrations MUST use this — its lock
     # is a session-scoped advisory lock and transaction pooling silently drops
     # it, which would let two concurrent deploys migrate at the same time. Unset
-    # is the pre-pooler shape and falls back to DATABASE_URL (prisma.config.ts).
+    # is the pre-pooler shape and falls back to DATABASE_URL (scripts/db/migrate.mjs).
     DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL:-}
     BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
     BETTER_AUTH_URL: ${BETTER_AUTH_URL}
@@ -98,23 +98,22 @@ services:
   # Postgres running on the VPS host.
   #
   # WHY: Postgres allocates a backend process (~10 MB) per connection, and this
-  # fleet opens seven independent Prisma pools — web, socket, rmhbox, rmhtube,
+  # fleet opens seven independent database pools — web, socket, rmhbox, rmhtube,
   # ladder-worker, medschools-worker, jobs — plus pg-boss's own. Blue/green runs TWO
   # web containers at once during every hotswap, so the largest pool doubles
   # exactly when traffic is being cut over. Transaction pooling multiplexes all
   # of that onto DEFAULT_POOL_SIZE real backends.
   #
   # SAFE HERE, verified rather than assumed (lib/__tests__/pgbouncer-safety.test.ts
-  # keeps it true): every query goes out as an UNNAMED prepared statement, because
-  # @prisma/adapter-pg only names one when `statementNameGenerator` is set and we
-  # never set it — so the classic "prepared statement s0 already exists" failure
-  # cannot occur and `?pgbouncer=true` is NOT needed. The only advisory locks in
+  # keeps it true): on this port (6432) every query goes out as an UNNAMED prepared
+  # statement (`canPrepare` in lib/db/query/session.ts), so the classic "prepared
+  # statement already exists" failure cannot occur. The only advisory locks in
   # the app and in pg-boss are `pg_advisory_xact_lock` (transaction-scoped).
   # pg-boss runs with `useListenNotify` at its default of false, so it polls and
   # needs no LISTEN. Nothing issues a session-scoped SET.
   #
-  # NOT safe through here: `prisma migrate`, whose lock IS session-scoped. It
-  # uses DATABASE_DIRECT_URL — see prisma.config.ts.
+  # NOT safe through here: the migrations, whose lock IS session-scoped. They
+  # use DATABASE_DIRECT_URL — see scripts/db/migrate.mjs.
   #
   # OPTIONAL BY CONSTRUCTION: nothing points at this service until DATABASE_URL
   # is changed to use it, so bringing the container up changes no behaviour and

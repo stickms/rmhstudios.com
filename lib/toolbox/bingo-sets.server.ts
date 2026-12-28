@@ -6,7 +6,7 @@
  */
 
 import { z } from 'zod';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { blockedEitherWay } from '@/lib/moderation/user-block.server';
@@ -65,10 +65,10 @@ export const leaveBody = inviteBody.pick({ userId: true });
 
 const columns = (input: BingoSetup) => ({
   title: input.title.trim(),
-  setup: storedSetup(input) as Prisma.InputJsonObject,
+  setup: storedSetup(input) as Db.InputJsonObject,
 });
-const setupOf = (row: { title: string; setup: Prisma.JsonValue }) =>
-  parseSetup({ ...(row.setup as Prisma.JsonObject), title: row.title });
+const setupOf = (row: { title: string; setup: Db.JsonValue }) =>
+  parseSetup({ ...(row.setup as Db.JsonObject), title: row.title });
 
 /** An owner whose sets others may open: not banned, and not a deleted account (which carries a ban that never ends). */
 const ownerLive = () => ({ OR: [{ bannedUntil: null }, { bannedUntil: { lte: new Date() } }] });
@@ -120,7 +120,7 @@ const rowSelect = {
   user: { select: userDisplaySelect },
 } as const;
 
-const rowOf = (row: Prisma.BingoSetGetPayload<{ select: typeof rowSelect }>, role: BingoRole): BingoSetRow => ({
+const rowOf = (row: Db.Payload<'bingoSet', { select: typeof rowSelect }>, role: BingoRole): BingoSetRow => ({
   id: row.id,
   title: row.title,
   visibility: row.visibility,

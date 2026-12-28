@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderSql } from '@/lib/db/render-sql';
 
 /**
  * s12-08: rating a public deck. Run against an in-memory database whose transaction takes a real keyed lock
@@ -164,8 +165,9 @@ vi.mock('@/lib/prisma.server', () => {
         return data;
       },
     },
-    $queryRaw: async (sql: { sql: string; values: unknown[] }) => {
-      h.rawQueries.push({ text: sql.sql, values: sql.values });
+    $queryRaw: async (query: Db.Sql) => {
+      const { sql, values } = renderSql(query);
+      h.rawQueries.push({ text: sql, values });
       // Stand-in for Postgres: the Bayesian order the SQL spells out.
       const { PRIOR_MEAN, PRIOR_WEIGHT } = await import('@/lib/study/deck-ratings');
       const score = (d: Record<string, unknown>) =>
@@ -234,6 +236,7 @@ import { myRating, rateDeck, ratedOrderQuery, removeRating } from '@/lib/study/d
 import { deleteDeck } from '@/lib/study/deck-editor.server';
 import { cloneDeck, getDeck, listMarketplaceDecks } from '@/lib/study.server';
 import { MIN_REVIEWS_TO_RATE } from '@/lib/study/deck-ratings';
+import type { Db } from '@/lib/db';
 
 const deck = (over: Record<string, unknown>) => ({
   userId: 'owner',
@@ -463,7 +466,7 @@ describe('the marketplace orders', () => {
 
 describe('the SQL of "Best rated"', () => {
   it('names the real table and the quoted camelCase columns', () => {
-    const q = ratedOrderQuery(null, 60);
+    const q = renderSql(ratedOrderQuery(null, 60));
     expect(q.sql).toContain('FROM "flashcard_deck"');
     for (const col of [
       '"id"',
@@ -483,7 +486,7 @@ describe('the SQL of "Best rated"', () => {
   });
 
   it('searches the title and description with an escaped pattern as a parameter', () => {
-    const q = ratedOrderQuery('%bio\\_x%', 60);
+    const q = renderSql(ratedOrderQuery('%bio\\_x%', 60));
     expect(q.sql).toContain('"title" ILIKE');
     expect(q.sql).toContain('"description" ILIKE');
     expect(q.values).toContain('%bio\\_x%');

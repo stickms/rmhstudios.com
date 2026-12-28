@@ -5,7 +5,7 @@
  * `principal`, so the interest itself earns interest.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { MAX_TRANSACTION, creditCoins, debitCoins, getBalance } from '@/lib/economy/ledger.server';
@@ -79,7 +79,7 @@ function roll(stake: StakeRow, now: number): { principal: number; accrued: numbe
  * yet. Under READ COMMITTED the read after the lock sees the earlier holder's
  * committed write.
  */
-function lockStake(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+function lockStake(tx: Db.Tx, userId: string): Promise<void> {
   return lockKey(tx, `staking:${userId}`);
 }
 

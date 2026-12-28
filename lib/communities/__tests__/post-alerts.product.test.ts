@@ -138,19 +138,16 @@ describe('text and link', () => {
 
 describe('the schema', () => {
   it('names the real table and quoted columns the migrations create', () => {
-    const base = readFileSync('prisma/migrations/20261125060200_s05_community_post_alerts/migration.sql', 'utf8');
+    const base = readFileSync('drizzle/20261125060200_s05_community_post_alerts/migration.sql', 'utf8');
     expect(base).toContain(
       'ALTER TABLE "community_member" ADD COLUMN     "postAlerts" VARCHAR(4) NOT NULL DEFAULT \'off\'',
     );
     expect(base).toContain('CREATE TABLE "community_post_alert_run"');
-    const index = readFileSync(
-      'prisma/migrations/20261125060201_s05_community_member_alerts_index/migration.sql',
-      'utf8',
-    );
+    const index = readFileSync('drizzle/20261125060201_s05_community_member_alerts_index/migration.sql', 'utf8');
     expect(index).toContain('CREATE INDEX CONCURRENTLY IF NOT EXISTS "community_member_communityId_postAlerts_idx"');
     expect(index).toContain('ON "community_member" ("communityId", "postAlerts")');
     const repair = readFileSync(
-      'prisma/migrations/20261125060202_s05_community_member_alerts_index_ensure_valid/migration.sql',
+      'drizzle/20261125060202_s05_community_member_alerts_index_ensure_valid/migration.sql',
       'utf8',
     );
     expect(repair).toContain('community_member_communityId_postAlerts_idx');

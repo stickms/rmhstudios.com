@@ -13,7 +13,7 @@
  */
 import { notice, noticeColumns } from '@/lib/notifications/notice-keys';
 import { AppError } from '../errors/codes';
-import type { Db } from './ledger-core';
+import type { DbHandle } from './ledger-core';
 import {
   SPEND_TYPES,
   countsAsSpending,
@@ -34,12 +34,12 @@ const BUDGET_SELECT = {
 } as const;
 
 /** The member's budget columns; a member with no row has no budget. */
-export async function readSpendBudget(db: Db, userId: string): Promise<SpendBudget | null> {
+export async function readSpendBudget(db: DbHandle, userId: string): Promise<SpendBudget | null> {
   return db.userPlayLimits.findUnique({ where: { userId }, select: BUDGET_SELECT });
 }
 
 /** Coins this member has spent so far in the UTC month containing `now`. */
-export async function spentThisMonthOn(db: Db, userId: string, now: Date): Promise<number> {
+export async function spentThisMonthOn(db: DbHandle, userId: string, now: Date): Promise<number> {
   const { start, end } = monthBounds(now);
   const agg = await db.coinTransaction.aggregate({
     where: {
@@ -69,7 +69,7 @@ export async function spentThisMonthOn(db: Db, userId: string, now: Date): Promi
  * detail; no coins have moved when it does.
  */
 export async function assertSpendAllowedOn(
-  db: Db,
+  db: DbHandle,
   userId: string,
   amount: number,
   type: string,

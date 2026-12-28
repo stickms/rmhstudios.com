@@ -15,7 +15,7 @@
  */
 
 import { REMOVED_POST_TEXT } from '@/lib/moderation/removed-text';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { activeMutedWords, nextExpiry, parseExpiries } from '@/lib/feed/muted-expiry';
 import { prisma } from '../prisma.server';
 import type { FeedItem, FeedFilter, FeedPoll } from '../feed-types';
@@ -115,7 +115,7 @@ const SEARCH_ID_CAP = 1000;
  * schema.prisma), hence `$queryRaw`. Fully parameterised — no interpolation.
  */
 async function resolveSearchPostIds(search: string): Promise<string[]> {
-  const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+  const rows = await prisma.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT id
     FROM rmheet
     WHERE "deletedAt" IS NULL
@@ -291,13 +291,15 @@ async function loadReactionSummaries(
       : Promise.resolve([] as { rmheetId: string; emoji: string }[]),
   ]);
 
-  const mineSet = new Set(mine.map((m) => `${m.rmheetId} ${m.emoji}`));
+  const mineSet = new Set(mine.map((m) => `${m.rmheetId}import { Db } from '@/lib/db';
+${m.emoji}`));
   for (const g of grouped) {
     const list = result.get(g.rmheetId) ?? [];
     list.push({
       emoji: g.emoji,
       count: g._count._all,
-      reactedByMe: mineSet.has(`${g.rmheetId} ${g.emoji}`),
+      reactedByMe: mineSet.has(`${g.rmheetId}import { Db } from '@/lib/db';
+${g.emoji}`),
     });
     result.set(g.rmheetId, list);
   }

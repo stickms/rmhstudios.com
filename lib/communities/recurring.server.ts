@@ -7,7 +7,7 @@
  * AutoMod would hold or flag, pauses the template and creates nothing. A template posts as `createdById`, the moderator who last saved it.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { CommunityRecurringThread, Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -31,6 +31,8 @@ import {
   type RecurringThreadDTO,
 } from '@/lib/communities/recurring';
 import type { CreateRecurringBody } from '@/lib/communities/recurring-schema';
+
+type CommunityRecurringThread = Db.Row<'communityRecurringThread'>;
 
 type Row = CommunityRecurringThread;
 type RowWithAuthor = Row & {
@@ -131,7 +133,7 @@ async function assertFlair(communityId: string, flairId: string | null | undefin
 }
 
 /** The cap, checked inside a transaction that holds the community's recurring lock. */
-async function assertRoom(tx: Prisma.TransactionClient, communityId: string, exceptId?: string): Promise<void> {
+async function assertRoom(tx: Db.Tx, communityId: string, exceptId?: string): Promise<void> {
   const active = await tx.communityRecurringThread.count({
     where: {
       communityId,
@@ -241,7 +243,7 @@ export async function updateRecurring(args: {
         spec.timeZone !== current.timeZone);
     const wasActive = current.active;
     const resuming = wantActive && !wasActive;
-    const data: Prisma.CommunityRecurringThreadUncheckedUpdateInput = {
+    const data: Db.Update<'communityRecurringThread'> = {
       active: wantActive,
       pausedReason: wantActive ? null : 'manual',
       ...(wantActive && (resuming || scheduleChanged || current.nextAt.getTime() <= now)

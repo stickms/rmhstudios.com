@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tableOf } from '@/lib/db/schema-facts';
 
 const db = vi.hoisted(() => {
   const created: unknown[] = [];
@@ -161,9 +162,8 @@ describe('guide history: raw SQL', () => {
     expect(sql).toContain('"guideId"');
     expect(sql).toContain('"createdAt"');
     expect(sql).toContain('FROM "game_guide"');
-    const schema = readFileSync(resolve(__dirname, '../../../prisma/schema/games.prisma'), 'utf8');
-    expect(schema).toContain('@@map("game_guide_revision")');
-    expect(schema).toContain('@@map("game_guide")');
+    expect(tableOf('gameGuideRevision')).toBe('game_guide_revision');
+    expect(tableOf('gameGuide')).toBe('game_guide');
     expect(sql).not.toMatch(/"body"\s*,|SELECT[^;]*\*/);
   });
 });

@@ -8,7 +8,7 @@
  * the Requests folder and the sidebar count.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { dmKeyOf } from '@/lib/chat/chat.server';
@@ -165,7 +165,7 @@ export async function openRequest<T>(args: {
   /** The recipient's privacy rule, for the refusal a lost race gets. */
   privacy: 'FOLLOWERS' | 'NONE';
   now?: Date;
-  message?: (tx: Prisma.TransactionClient) => Promise<T>;
+  message?: (tx: Db.Tx) => Promise<T>;
 }): Promise<OpenRequestResult<T>> {
   const now = args.now ?? new Date();
   const { senderId, chatId, privacy } = args;
@@ -226,7 +226,7 @@ export async function openRequest<T>(args: {
   });
 }
 
-async function otherMemberOf(tx: Prisma.TransactionClient, chatId: string, senderId: string): Promise<string | null> {
+async function otherMemberOf(tx: Db.Tx, chatId: string, senderId: string): Promise<string | null> {
   const member = await tx.chatMember.findFirst({
     where: { chatId, userId: { not: senderId } },
     select: { userId: true },
@@ -248,7 +248,7 @@ export async function clearStaleDraft(
 }
 
 /** Pending requests waiting for `userId`, leaving out anyone they or the sender have since blocked. */
-function pendingWhere(userId: string): Prisma.MessageRequestWhereInput {
+function pendingWhere(userId: string): Db.Where<'messageRequest'> {
   return {
     recipientId: userId,
     status: 'pending',

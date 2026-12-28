@@ -16,7 +16,7 @@
  * The user id in a row lives in memory for one run and is never logged, stored or thrown; a failing query is reported
  * with a fixed message because a database error can carry bound values.
  */
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import {
   TURNAROUND_CREATE_MEMBERS,
   TURNAROUND_MAX_DAYS,
@@ -45,7 +45,7 @@ export interface TurnaroundResult {
   p75Days: number;
 }
 
-export async function loadTurnaroundRows(db: Pick<PrismaClient, '$queryRaw'>): Promise<TurnaroundRow[]> {
+export async function loadTurnaroundRows(db: Pick<Db.Database, '$queryRaw'>): Promise<TurnaroundRow[]> {
   try {
     return await db.$queryRaw<TurnaroundRow[]>`
       SELECT a."schoolId" AS "schoolId",
@@ -120,7 +120,7 @@ export function worthRefreshing(stored: { members: number }, next: { members: nu
 
 export async function runTurnaround(deps: {
   prisma: MedPrisma;
-  db: Pick<PrismaClient, '$queryRaw'>;
+  db: Pick<Db.Database, '$queryRaw'>;
   asOf: string;
   log: Logger;
 }): Promise<{ figures: number; removed: number; kept: number }> {

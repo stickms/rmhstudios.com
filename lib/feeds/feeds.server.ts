@@ -11,7 +11,7 @@
  * and only then hydrated by the caller — so paging is exact for people, tags
  * and keywords, and no source scans the posts table.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
@@ -81,7 +81,7 @@ interface Hit {
  * Posts whose text `viewerId` may read: free, their own, or unlocked by them.
  * Nested under AND: the audience predicate already owns the top-level `OR` key.
  */
-export function paywallReadableWhere(viewerId: string | null): Prisma.RMHarkWhereInput {
+export function paywallReadableWhere(viewerId: string | null): Db.Where<'rMHark'> {
   return {
     OR: [
       { unlockPrice: null },
@@ -117,8 +117,8 @@ export async function readFeedPage(
   const people = hidden.length ? memberIds.filter((id) => !hidden.includes(id)) : memberIds;
 
   const cur = parseCursor(opts.cursor);
-  const and: Prisma.RMHarkWhereInput[] = [
-    visible as Prisma.RMHarkWhereInput,
+  const and: Db.Where<'rMHark'>[] = [
+    visible as Db.Where<'rMHark'>,
     ...(cur ? [{ OR: [{ createdAt: { lt: cur.at } }, { createdAt: cur.at, id: { lt: cur.id } }] }] : []),
   ];
   const top = { threadRootId: null, communityId: null } as const;
@@ -217,7 +217,7 @@ export async function readFeedPage(
 }
 
 /** Replace a feed's people. */
-export async function setFeedPeople(feedId: string, userIds: string[], tx?: Prisma.TransactionClient): Promise<void> {
+export async function setFeedPeople(feedId: string, userIds: string[], tx?: Db.Tx): Promise<void> {
   if (tx) {
     await tx.customFeedMember.deleteMany({ where: { feedId, userId: { notIn: userIds } } });
     await tx.customFeedMember.createMany({ data: userIds.map((userId) => ({ feedId, userId })), skipDuplicates: true });

@@ -70,7 +70,7 @@ describe('MATCH_READY_PATHS', () => {
   it('the stamp helpers import no tournament module (no import cycle with tournament.server)', () => {
     const src = read('lib/tournaments/deadline.server.ts');
     const imports = [...src.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
-    expect(imports).toEqual(['@prisma/client', '@/lib/tournaments/scheduling']);
+    expect(imports).toEqual(['@/lib/db', '@/lib/tournaments/scheduling']);
     const ts = read('lib/tournaments/tournament.server.ts');
     expect(ts).not.toMatch(/from '\.\/scheduling\.server'/);
     expect(ts).not.toMatch(/from '\.\/match-results\.server'/);

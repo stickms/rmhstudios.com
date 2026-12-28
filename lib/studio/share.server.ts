@@ -12,7 +12,7 @@
  * - A revoke clears `data` at once and keeps the row for the owner's list.
  */
 import { randomBytes } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
@@ -127,7 +127,7 @@ export async function createShare(userId: string, projectId: string): Promise<Cr
 export async function revokeShare(userId: string, token: string): Promise<boolean> {
   const { count } = await prisma.studioProjectShare.updateMany({
     where: { token, userId, revokedAt: null },
-    data: { revokedAt: new Date(), data: Prisma.DbNull },
+    data: { revokedAt: new Date(), data: Db.DbNull },
   });
   return count > 0;
 }
@@ -136,7 +136,7 @@ export async function revokeShare(userId: string, token: string): Promise<boolea
 export async function takedownShare(token: string): Promise<void> {
   await prisma.studioProjectShare.updateMany({
     where: { token, revokedAt: null },
-    data: { revokedAt: new Date(), data: Prisma.DbNull },
+    data: { revokedAt: new Date(), data: Db.DbNull },
   });
 }
 

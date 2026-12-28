@@ -14,7 +14,7 @@
  */
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { SITE_URL } from '@/lib/seo';
 import { maskWebhookUrl, postToWebhook, validateWebhookUrl } from '@/lib/discord/webhook.server';
@@ -93,9 +93,9 @@ const viewSelect = {
   discordDaily: true,
   discordProgress: true,
   discordName: true,
-} as const satisfies Prisma.DunesdayPlanSelect;
+} as const satisfies Db.Select<'dunesdayPlan'>;
 
-type ViewRow = Prisma.DunesdayPlanGetPayload<{ select: typeof viewSelect }>;
+type ViewRow = Db.Payload<'dunesdayPlan', { select: typeof viewSelect }>;
 
 function toView(row: ViewRow): SyncedPlanView {
   return {
@@ -120,7 +120,7 @@ export async function createPlan(rawState: unknown, timeZone: string) {
     data: {
       feedId,
       editTokenHash: sha256(token),
-      state: state as unknown as Prisma.InputJsonValue,
+      state: state as unknown as Db.InputJsonValue,
       timeZone: zone,
     },
   });
@@ -156,7 +156,7 @@ export async function savePlan(
   const after = cleanState(rawState, zone);
   await prisma.dunesdayPlan.update({
     where: { feedId: row.feedId },
-    data: { state: after as unknown as Prisma.InputJsonValue, timeZone: zone },
+    data: { state: after as unknown as Db.InputJsonValue, timeZone: zone },
   });
 
   if (!row.discordWebhookUrl || !row.discordProgress) return { posted: false };

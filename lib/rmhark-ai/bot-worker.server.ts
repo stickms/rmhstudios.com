@@ -39,7 +39,7 @@ import { isDeepseekPeak } from '@/lib/ai/deepseek-peak';
 import { deletedReplyText } from '@/lib/moderation/removed-text';
 import { prisma } from '@/lib/prisma.server';
 import { findDmByPair, upsertDm } from '@/lib/chat/chat.server';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { formatDmHistory, type DmPrivacy } from './dm-policy';
 import {
   botPromptPersona,
@@ -551,7 +551,7 @@ export const prismaBotRepo: BotRepo = {
         two_is_bot: boolean;
         last_sender_id: string;
       }[]
-    >(Prisma.sql`
+    >(Db.sql`
       SELECT c.id, m1."userId" AS "participantOneId", m2."userId" AS "participantTwoId",
              p1."isBot" AS one_is_bot, p2."isBot" AS two_is_bot,
              COALESCE(lm."senderId", '') AS last_sender_id
@@ -659,7 +659,7 @@ export const prismaBotRepo: BotRepo = {
       });
       return true;
     } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return false;
+      if (e instanceof Db.DbError && e.code === 'P2002') return false;
       throw e;
     }
   },

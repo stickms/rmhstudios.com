@@ -9,7 +9,7 @@ import { notice } from '@/lib/notifications/notice-keys';
 import { prisma } from '@/lib/prisma.server';
 import { redisIncrBy } from '@/lib/redis.server';
 import { createNotification } from '@/lib/notifications.server';
-import type { RMHarkReplyControl } from '@prisma/client';
+import type { RMHarkReplyControl } from '@/lib/db/schema/tables';
 
 export const PILE_ON_REPLIES = 8;
 export const PILE_ON_WINDOW_MS = 10 * 60_000;

@@ -10,7 +10,7 @@
  * newest first. SQL narrows to posts with images, keyset pages of 100; the JS `missingAltIndexes` decides which of
  * them qualify, so one definition of "missing" is shared with the composer.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { normalizeGifAlt } from '@/lib/feed/gif-alt';
 import { getCommunitySettings } from '@/lib/communities/settings.server';
@@ -161,7 +161,7 @@ async function countMissing(userId: string): Promise<number> {
     {
       n: number;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT count(*)::int AS n FROM (
       SELECT 1 FROM "rmheet"
       WHERE "userId" = ${userId}

@@ -161,8 +161,9 @@ vi.mock('@/lib/prisma.server', () => {
         return {};
       }),
     },
-    $queryRaw: vi.fn(async (query: { strings?: readonly string[]; sql?: string }) => {
-      h.rawSql.push(query.sql ?? (query.strings ?? []).join('?'));
+    $queryRaw: vi.fn(async (query: Db.Sql) => {
+      const { renderSql } = await import('@/lib/db/render-sql');
+      h.rawSql.push(renderSql(query).sql);
       return [
         {
           n: h.rawCount,
@@ -180,6 +181,7 @@ import { route as altRoute } from '@/lib/feed/api/rmharks.$id.alt-text.server';
 import { route as missingRoute } from '@/lib/feed/api/settings.missing-alt-text.server';
 import { listPostsMissingAlts, updatePostAlts } from '@/lib/feed/alt-text-edit.server';
 import { MISSING_ALT_PAGE_SIZE } from '@/lib/feed/alt-text-edit';
+import type { Db } from '@/lib/db';
 
 const URLS = ['/img/a.png', '/img/b.png'];
 let seq = 0;

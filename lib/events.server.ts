@@ -64,7 +64,7 @@ import {
   readSeatState,
   readWaitlist,
 } from '@/lib/events/waitlist.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { emitRsvpChanged } from '@/lib/webhooks/activity-emit.server';
 import { rsvpPayloadStatus } from '@/lib/webhooks/activity-events';
 
@@ -301,13 +301,13 @@ const memberEventWhere = {
   kind: EVENT_KIND,
   owner: { in: ['COMMUNITY', 'USER'] },
   visibility: { not: 'DRAFT' },
-} satisfies Prisma.EventWhereInput;
+} satisfies Db.Where<'event'>;
 
 /** Listings everyone may see: the PUBLIC member events. */
 const publicMemberEventWhere = {
   ...memberEventWhere,
   visibility: 'PUBLIC',
-} satisfies Prisma.EventWhereInput;
+} satisfies Db.Where<'event'>;
 
 type EventRow = Awaited<ReturnType<typeof fetchEventRow>>;
 function fetchEventRow(id: string) {
@@ -738,7 +738,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
     if (!recurrenceData.ok) throw new EventError('INVALID_RECURRENCE');
   }
 
-  const data: Prisma.EventUncheckedCreateInput = {
+  const data: Db.Create<'event'> = {
     ...(recurrenceData?.ok ? recurrenceData.data : {}),
     owner: input.communityId ? 'COMMUNITY' : 'USER',
     kind: EVENT_KIND,

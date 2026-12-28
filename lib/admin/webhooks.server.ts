@@ -6,7 +6,7 @@
  * leaves this module: rows, details, audit rows and the owner's notice carry `redactWebhookUrl` / `webhookHost`
  * output, and a delivery's error text is redacted of the URL before it is cut to length.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { userChipSelect } from '@/lib/user-display';
@@ -56,10 +56,10 @@ const rowSelect = {
   adminDisabledAt: true,
   adminDisabledReason: true,
   user: { select: userChipSelect },
-} satisfies Prisma.WebhookEndpointSelect;
+} satisfies Db.Select<'webhookEndpoint'>;
 
-function baseWhere(f: WebhooksFilters): Prisma.WebhookEndpointWhereInput {
-  const and: Prisma.WebhookEndpointWhereInput[] = [];
+function baseWhere(f: WebhooksFilters): Db.Where<'webhookEndpoint'> {
+  const and: Db.Where<'webhookEndpoint'>[] = [];
   if (f.filter === 'failing') and.push({ failureCount: { gt: 0 } });
   if (f.filter === 'auto_disabled')
     and.push({ enabled: false, failureCount: { gte: AUTO_DISABLE_FAILURES }, adminDisabledAt: null });
@@ -111,7 +111,7 @@ async function figuresFor(ids: string[], now: Date): Promise<Map<string, Webhook
   return out;
 }
 
-type Record_ = Prisma.WebhookEndpointGetPayload<{ select: typeof rowSelect }>;
+type Record_ = Db.Payload<'webhookEndpoint', { select: typeof rowSelect }>;
 
 function toRow(e: Record_, figures: WebhookFigures | undefined): AdminWebhookRow {
   return {
@@ -146,7 +146,7 @@ export async function listWebhooks(
   const cursor = decodeCursor(filters.cursor);
   if (cursor === null) return null;
   const where = baseWhere(filters);
-  const and = [...((where.AND as Prisma.WebhookEndpointWhereInput[] | undefined) ?? [])];
+  const and = [...((where.AND as Db.Where<'webhookEndpoint'>[] | undefined) ?? [])];
   if (cursor) and.push({ OR: [{ createdAt: { lt: cursor.at } }, { createdAt: cursor.at, id: { lt: cursor.id } }] });
   const records = await prisma.webhookEndpoint.findMany({
     where: { AND: and },

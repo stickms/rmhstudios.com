@@ -19,7 +19,7 @@
 
 import OpenAI from 'openai';
 import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { creditCoinsOn } from '@/lib/economy/ledger-core';
 import { placeTrade, resolvePrediction } from './predictions.server';
 import type { Side } from './lmsr';
@@ -127,7 +127,7 @@ export async function generatePredictionSeeds(count: number): Promise<SeedSpec[]
  * open AI markets is below `cap`. Returns how many were created.
  */
 export async function seedPredictions(
-  prisma: PrismaClient,
+  prisma: Db.Database,
   opts: { target: number; cap: number } = { target: 3, cap: 24 },
 ): Promise<number> {
   if (!isPredictionAIConfigured()) return 0;
@@ -163,7 +163,7 @@ export async function seedPredictions(
  * book doesn't run away to 1%/99%.
  */
 export async function placeNoiseBets(
-  prisma: PrismaClient,
+  prisma: Db.Database,
   opts: { maxBets?: number; minStake?: number; maxStake?: number } = {},
 ): Promise<number> {
   const maxBets = opts.maxBets ?? 6;
@@ -264,7 +264,7 @@ export async function judgePrediction(market: {
  * behaviour). Returns how many were resolved.
  */
 export async function resolveDuePredictions(
-  prisma: PrismaClient,
+  prisma: Db.Database,
   opts: { maxResolves?: number; earlyResolveProb?: number } = {},
 ): Promise<number> {
   if (!isPredictionAIConfigured()) return 0;

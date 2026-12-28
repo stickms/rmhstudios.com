@@ -33,7 +33,7 @@
  * between snapshots is the compounding, which the client does itself.
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import {
   ANNUAL_INTEREST_RATE,
@@ -80,15 +80,15 @@ let statsCache: { at: number; value: DebtStats } | null = null;
  * a pre-epoch receipt contribute its face value rather than an exponentially
  * *inflated* one. Written once, used by every grouped query below.
  *
- * Takes its two column references as `Prisma.Sql` fragments rather than baking
+ * Takes its two column references as `Db.Sql` fragments rather than baking
  * in bare `"amountCents"` / `"createdAt"`, because the leaderboard query joins
  * `"user"` — which has a `createdAt` of its own, and an unqualified reference
  * there is an ambiguous-column error rather than a wrong number. Every caller
  * passes a literal written in this file; nothing about these arguments can come
  * from a request.
  */
-function basisSql(amount: Prisma.Sql, createdAt: Prisma.Sql): Prisma.Sql {
-  return Prisma.sql`
+function basisSql(amount: Db.Sql, createdAt: Db.Sql): Db.Sql {
+  return Db.sql`
     SUM(
       ${amount}::double precision
       * EXP(
@@ -101,9 +101,9 @@ function basisSql(amount: Prisma.Sql, createdAt: Prisma.Sql): Prisma.Sql {
 }
 
 /** The basis over an unaliased `kaikai_debt_entry`. */
-const BASIS_SQL = basisSql(Prisma.sql`"amountCents"`, Prisma.sql`"createdAt"`);
+const BASIS_SQL = basisSql(Db.sql`"amountCents"`, Db.sql`"createdAt"`);
 /** The basis over the same table aliased `e` — the joined leaderboard queries. */
-const BASIS_SQL_E = basisSql(Prisma.sql`e."amountCents"`, Prisma.sql`e."createdAt"`);
+const BASIS_SQL_E = basisSql(Db.sql`e."amountCents"`, Db.sql`e."createdAt"`);
 
 /**
  * `createdAt` is `TIMESTAMP(3)` — no time zone, holding a UTC wall clock (the
@@ -117,8 +117,8 @@ const BASIS_SQL_E = basisSql(Prisma.sql`e."amountCents"`, Prisma.sql`e."createdA
  * whatever zone the Node process happens to be in, which would silently shift
  * every bucket on the accrual chart by the deploy host's UTC offset.
  */
-const epochMs = (expr: Prisma.Sql) =>
-  Prisma.sql`(EXTRACT(EPOCH FROM ${expr}) * 1000)::double precision`;
+const epochMs = (expr: Db.Sql) =>
+  Db.sql`(EXTRACT(EPOCH FROM ${expr}) * 1000)::double precision`;
 
 /** Postgres hands back `bigint` for counts and `numeric` for some sums. */
 const num = (value: unknown): number => {
@@ -143,7 +143,7 @@ async function readCategories(): Promise<CategoryStat[]> {
       member_entries: bigint;
       member_principal: bigint | null;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT
       "category"                                                        AS category,
       COUNT(*)::bigint                                                  AS entries,
@@ -180,9 +180,9 @@ async function readCategories(): Promise<CategoryStat[]> {
 async function readTimeline(): Promise<TimelineBucket[]> {
   const rows = await prisma.$queryRaw<
     { bucket_ms: number; entries: bigint; principal: bigint | null; basis: number | null }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT
-      ${epochMs(Prisma.sql`date_trunc('month', "createdAt")`)}  AS bucket_ms,
+      ${epochMs(Db.sql`date_trunc('month', "createdAt")`)}  AS bucket_ms,
       COUNT(*)::bigint                                          AS entries,
       SUM("amountCents")::bigint                                AS principal,
       ${BASIS_SQL}                                              AS basis
@@ -221,14 +221,14 @@ async function readGrid(): Promise<GridCell[]> {
       principal: bigint | null;
       basis: number | null;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     WITH bounds AS (
       SELECT date_trunc('month', MAX("createdAt")) - make_interval(months => ${GRID_MONTH_LIMIT - 1})
         AS floor_month
       FROM kaikai_debt_entry
     )
     SELECT
-      ${epochMs(Prisma.sql`date_trunc('month', "createdAt")`)}  AS bucket_ms,
+      ${epochMs(Db.sql`date_trunc('month', "createdAt")`)}  AS bucket_ms,
       "category"                                                AS category,
       COUNT(*)::bigint                                          AS entries,
       SUM("amountCents")::bigint                                AS principal,
@@ -265,11 +265,11 @@ async function readGrid(): Promise<GridCell[]> {
 async function readDistribution(): Promise<DistributionBucket[]> {
   const rows = await prisma.$queryRaw<
     { bucket: number; entries: bigint; principal: bigint | null; basis: number | null }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT
       width_bucket(
         "amountCents"::double precision,
-        ARRAY[${Prisma.join(DISTRIBUTION_EDGES.map((edge) => Prisma.sql`${edge}::double precision`))}]
+        ARRAY[${Db.join(DISTRIBUTION_EDGES.map((edge) => Db.sql`${edge}::double precision`))}]
       )                             AS bucket,
       COUNT(*)::bigint              AS entries,
       SUM("amountCents")::bigint    AS principal,
@@ -303,7 +303,7 @@ async function readDistribution(): Promise<DistributionBucket[]> {
 async function readRhythm(): Promise<RhythmCell[]> {
   const rows = await prisma.$queryRaw<
     { weekday: number; hour: number; entries: bigint; principal: bigint | null; basis: number | null }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT
       EXTRACT(DOW  FROM "createdAt")::int  AS weekday,
       EXTRACT(HOUR FROM "createdAt")::int  AS hour,
@@ -326,11 +326,11 @@ async function readRhythm(): Promise<RhythmCell[]> {
 /**
  * Top people by basis, on either side of the ledger.
  *
- * `column` is a `Prisma.Sql` fragment rather than a string, so this cannot be
+ * `column` is a `Db.Sql` fragment rather than a string, so this cannot be
  * called with anything but the two identifiers below — the join is built from
  * code, never from input, and there is no path from a request to this argument.
  */
-async function readPeople(column: Prisma.Sql, limit: number): Promise<PersonStat[]> {
+async function readPeople(column: Db.Sql, limit: number): Promise<PersonStat[]> {
   const rows = await prisma.$queryRaw<
     {
       id: string;
@@ -341,7 +341,7 @@ async function readPeople(column: Prisma.Sql, limit: number): Promise<PersonStat
       principal: bigint | null;
       basis: number | null;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT
       u.id                          AS id,
       u.name                        AS name,
@@ -393,7 +393,7 @@ async function readMoments(): Promise<DebtMoments> {
       gini: number | null;
       hhi: number | null;
     }[]
-  >(Prisma.sql`
+  >(Db.sql`
     WITH ranked AS (
       SELECT
         "amountCents"::double precision                            AS amount,
@@ -443,7 +443,7 @@ async function readMoments(): Promise<DebtMoments> {
 async function readSources(): Promise<SourceStat[]> {
   const rows = await prisma.$queryRaw<
     { source: string; entries: bigint; principal: bigint | null; basis: number | null }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT
       "source"                    AS source,
       COUNT(*)::bigint            AS entries,
@@ -473,10 +473,10 @@ async function readSpanAndCounts(): Promise<{
 }> {
   const rows = await prisma.$queryRaw<
     { oldest_ms: number | null; newest_ms: number | null; contributors: bigint; creditors: bigint }[]
-  >(Prisma.sql`
+  >(Db.sql`
     SELECT
-      ${epochMs(Prisma.sql`MIN("createdAt")`)}   AS oldest_ms,
-      ${epochMs(Prisma.sql`MAX("createdAt")`)}   AS newest_ms,
+      ${epochMs(Db.sql`MIN("createdAt")`)}   AS oldest_ms,
+      ${epochMs(Db.sql`MAX("createdAt")`)}   AS newest_ms,
       COUNT(DISTINCT "addedById")::bigint        AS contributors,
       COUNT(DISTINCT "creditorId")::bigint       AS creditors
     FROM kaikai_debt_entry
@@ -575,8 +575,8 @@ export async function getDebtStats(): Promise<DebtStats> {
       readGrid(),
       readDistribution(),
       readRhythm(),
-      readPeople(Prisma.sql`"creditorId"`, PEOPLE_LIMIT),
-      readPeople(Prisma.sql`"addedById"`, PEOPLE_LIMIT),
+      readPeople(Db.sql`"creditorId"`, PEOPLE_LIMIT),
+      readPeople(Db.sql`"addedById"`, PEOPLE_LIMIT),
       readMoments(),
       readSources(),
       readSpanAndCounts(),

@@ -5,7 +5,7 @@
  * Nothing here selects an e-mail address, and an attempt's error is only ever the NAME stored on its row. There is no
  * "delete now": a retry on an account whose grace period has not ended is refused inside the claim's transaction.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { DELETED_ACCOUNT_BAN_REASON, isDeletedAccount } from '@/lib/account-lifecycle';
@@ -38,7 +38,7 @@ const GRACE_MS = DELETION_GRACE_DAYS * DAY_MS;
 const scheduledWhere = {
   deletionScheduledAt: { not: null },
   OR: [{ banReason: null }, { banReason: { not: DELETED_ACCOUNT_BAN_REASON } }],
-} satisfies Prisma.UserWhereInput;
+} satisfies Db.Where<'user'>;
 
 function holdCounts(h: { keyIds: string[]; webhookIds: string[]; subscriptionIds: string[] } | undefined): HoldCounts {
   if (!h) return NO_HOLD;

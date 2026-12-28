@@ -13,7 +13,7 @@
  * so `@a_b` could notify the owner of `axb`.
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 
 export interface HandleMatch {
@@ -27,8 +27,8 @@ export async function findUsersByHandles(
 ): Promise<HandleMatch[]> {
   if (handles.length === 0) return [];
   const lowered = [...new Set(handles.map((h) => h.toLowerCase()))];
-  const exclude = opts.excludeUserId ? Prisma.sql`AND "id" <> ${opts.excludeUserId}` : Prisma.empty;
-  return prisma.$queryRaw<HandleMatch[]>(Prisma.sql`
+  const exclude = opts.excludeUserId ? Db.sql`AND "id" <> ${opts.excludeUserId}` : Db.empty;
+  return prisma.$queryRaw<HandleMatch[]>(Db.sql`
     SELECT "id", "handle" FROM "user"
     WHERE lower("handle") = ANY(${lowered}::text[]) ${exclude}`);
 }

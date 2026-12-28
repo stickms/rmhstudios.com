@@ -3,7 +3,7 @@
  * Values are fitted to the minigame's settings schema on save and again on read, so a
  * stored preset is never trusted as-is (the schema may have changed since).
  */
-import { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { MINIGAME_REGISTRY } from '@/lib/rmhbox/minigame-registry';
@@ -35,7 +35,7 @@ interface PresetRow {
   id: string;
   minigameId: string;
   name: string;
-  values: Prisma.JsonValue;
+  values: Db.JsonValue;
   isDefault: boolean;
   updatedAt: Date;
 }
@@ -103,7 +103,7 @@ export async function createPreset(
         userId,
         minigameId: input.minigameId,
         name: input.name,
-        values: values as Prisma.InputJsonObject,
+        values: values as Db.InputJsonObject,
         isDefault: input.isDefault ?? false,
       },
       select,
@@ -125,7 +125,7 @@ export async function updatePreset(
     });
     if (!current) return fail('not-found');
 
-    const data: Prisma.RmhboxSettingsPresetUpdateInput = {};
+    const data: Db.Update<'rmhboxSettingsPreset'> = {};
     if (input.name !== undefined && input.name !== current.name) {
       const clash = await tx.rmhboxSettingsPreset.findUnique({
         where: { userId_minigameId_name: { userId, minigameId: current.minigameId, name: input.name } },
@@ -137,7 +137,7 @@ export async function updatePreset(
     if (input.values !== undefined) {
       const schema = schemaOf(current.minigameId);
       if (!schema) return fail('unknown-game');
-      data.values = normalizePresetValues(schema, input.values).values as Prisma.InputJsonObject;
+      data.values = normalizePresetValues(schema, input.values).values as Db.InputJsonObject;
     }
     if (input.isDefault !== undefined) {
       if (input.isDefault) {

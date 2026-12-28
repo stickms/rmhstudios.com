@@ -11,7 +11,7 @@ import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
 import { listingMatchesWatch } from './watch-match';
 import type { Watch, WatchInput } from './types';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 const MAX_WATCHES = 50;
 
@@ -68,7 +68,7 @@ export async function createWatch(
   if (count >= MAX_WATCHES) {
     return { ok: false, error: 'You have reached the maximum number of watches.' };
   }
-  const data: Prisma.HomeWatchUncheckedCreateInput = {
+  const data: Db.Create<'homeWatch'> = {
     userId,
     label: input.label.trim().slice(0, 120) || 'Watch',
     listingType: input.listingType ?? null,

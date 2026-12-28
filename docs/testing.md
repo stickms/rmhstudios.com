@@ -110,7 +110,7 @@ project split (AR1 steps 3 and 4). A site change loads neither other project's s
 
 **By 2026-12-06 the cold site check no longer fits a 16 GB CI runner.** The CI command (`GOMEMLIMIT=6GiB GOGC=25 tsc -b
 --singleThreaded`) passed 13.6 GB and was killed after 229 s on the 15 GB cloud box. In CI, a pull request that
-rechecks most of the site (a global `.d.ts` or `declare module` augmentation, a Prisma schema change, no restored cache)
+rechecks most of the site (a global `.d.ts` or `declare module` augmentation, a database schema change, no restored cache)
 can exhaust the runner, which then stops answering until GitHub ends the job about 25 minutes later. The CI typecheck
 therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while the machine or its cgroup still has
 1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory. The job restores
@@ -244,7 +244,7 @@ _count_ that took it to 20s.
 
 **Two projects, split by isolation (2026-11-27).** A blanket `--no-isolate` took the pre-trim suite from ~37 s to
 ~20 s but failed nine files (shared `vi.mock` registry), and `lib/rmhladder/pipeline/{run,process-source}.test.ts`
-failed _on a different set of seeds every_ `--sequence.shuffle` because their in-memory Prisma doubles are module
+failed _on a different set of seeds every_ `--sequence.shuffle` because their in-memory database doubles are module
 state. Re-measured on vitest 5.1.2: `--no-isolate` fails 2484 tests in 377 files. So the suite is two vitest projects
 (`vitest.config.ts`): `isolated`, a fresh module registry per file, for every file whose source matches
 `NEEDS_OWN_REGISTRY` (`vi.mock`, `vi.doMock`, `vi.stubGlobal`, `vi.stubEnv`, `vi.useFakeTimers`, `vi.setSystemTime`,
@@ -428,7 +428,7 @@ Locally — never against a database you care about:
 
 ```bash
 pnpm build:frontend
-DATABASE_URL=postgresql://…/scratch pnpm exec prisma migrate deploy
+DATABASE_URL=postgresql://…/scratch node scripts/db/migrate.mjs
 DATABASE_URL=… BETTER_AUTH_SECRET=local-secret-at-least-32-chars-long BETTER_AUTH_URL=http://localhost:7005 PORT=7005 \
   node .output/server/index.mjs &
 INTEGRATION_BASE_URL=http://localhost:7005 DATABASE_URL=… pnpm test:integration
@@ -452,8 +452,8 @@ replay protection is covered for the webhook only.
 
 **The casino restart test runs the hub tier in the test process.** It is the one file that does not talk to the web app.
 It starts a real Socket.IO server with the casino handlers (`features/casino/server`), connects `socket.io-client`
-players, and uses the hub's own Prisma client and `ledger-core` on the suite's Postgres. A restart is the casino part of
-the hub's shutdown sequence (`CASINO_SHUTDOWN_REFUNDS`, `io.close()`, close the store and Prisma) followed by
+players, and uses the hub's own database client and `ledger-core` on the suite's Postgres. A restart is the casino part of
+the hub's shutdown sequence (`CASINO_SHUTDOWN_REFUNDS`, `io.close()`, close the store and the database) followed by
 `vi.resetModules()` and a second server that restores before it listens. It is not a second OS process, the hub's
 session middleware is replaced by one that reads the user id from the handshake, and the shoe is stacked so the two
 rounds can be compared card for card. The table store is Redis when `INTEGRATION_REDIS_STATE_URL` is set (the CI job
@@ -535,7 +535,7 @@ farm.
 Quality workflows live in `.github/workflows/`. The release graph and operator activation are documented in
 [deployment-speed-implementation-2026-10-24.md](./archive/2026/deployment-speed-implementation-2026-10-24.md). The ones
 that touch tests/quality (every web job sets up through `.github/actions/setup-deps`, which restores `node_modules` from
-a cache keyed on the lockfile + Prisma schema + runner OS/arch and only installs on a miss):
+a cache keyed on the lockfile + runner OS/arch and only installs on a miss):
 
 | Workflow                                             | Runs                                                                                                                         | Gate?                                                                                     |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -565,8 +565,8 @@ compression); its `test` job pulls them by digest and runs `scripts/ci/candidate
 refusal without its secret, and the integration suite against the web image (`scripts/ci/integration-against-image.sh`:
 the integration job's Postgres, migration, environment and fake DeepSeek, with the app as the image's own process), side
 by side, each with its own log and verdict. While `build` builds, `test` migrates the suite's Postgres with main's
-`latest` web image (`integration-against-image.sh prepare`), so the candidate's own `migrate deploy` applies only the pull
-request's new migrations, as on the production database; only when every file of main's `prisma/migrations` is in the
+`latest` web image (`integration-against-image.sh prepare`), so the candidate's own `scripts/db/migrate.mjs` applies only the pull
+request's new migrations, as on the production database; only when every file of main's `drizzle/` is in the
 checkout byte for byte, and a prepare that failed or never finished means a fresh database. The from-scratch migration
 still runs nightly in ci-checks' `integration` job. Both test paths share `.github/actions/candidate-test`; a fork's or
 Dependabot's images, which are never pushed, are tested inside `build-local`: the same steps as `build` (a YAML anchor)
@@ -627,7 +627,7 @@ entry sheets by name and every other `/assets/*.css` the render references by ex
 **Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs` (about
 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
 configuration, the unit-test workflows `web-ci.yml` and `ci-checks.yml` and the `setup-deps` action, the global setup
-and what it imports, the Prisma schema) or an unreadable diff runs everything; the rest of `.github/` is selected like
+and what it imports, the scripts it runs) or an unreadable diff runs everything; the rest of `.github/` is selected like
 any other file (its scripts through the import graph, its workflows by the tests that read them); otherwise the shards
 run the test files that reach a changed file through the import graph (static and dynamic imports, re-exports, `vi.mock`
 targets, `import.meta.glob` and template imports expanded over the files on disk, deleted modules), every test that
@@ -754,7 +754,7 @@ build is its own job now and the suite is green, so an advisory test step bought
 keep green — which is how a permanently-red test got to stay that way.
 
 Plus SAST/quality gates that aren't tests but run on PRs: `senior-review.yml` (an LLM review gate),
-`synthetic-perf.yml`, `compose-validate`, `prisma` (validate + migrate-status jobs), and `build-vibe-packages`.
+`synthetic-perf.yml`, `compose-validate`, `database` (migrations and schema agree), and `build-vibe-packages`.
 
 ## Writing a test
 

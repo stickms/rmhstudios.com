@@ -4,7 +4,7 @@
  * join-requests.server both need it and import each other's writes, so it
  * imports neither.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { type SanctionKind } from '@/lib/communities/bans';
 
@@ -18,7 +18,7 @@ export interface ActiveSanction {
 export const asKind = (v: string): SanctionKind => (v === 'ban' ? 'ban' : 'timeout');
 
 /** `where` for "not lifted and not ended yet". */
-export const activeWhere = (now: Date): Prisma.CommunityBanWhereInput => ({
+export const activeWhere = (now: Date): Db.Where<'communityBan'> => ({
   liftedAt: null,
   OR: [
     {

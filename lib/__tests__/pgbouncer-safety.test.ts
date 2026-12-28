@@ -18,13 +18,13 @@
  *    CORRECT under transaction pooling (a transaction gets one dedicated server
  *    connection for its whole life). They only matter for pool *sizing* — a long
  *    one holds a backend — which is an operational concern, not an invariant.
- *  - `prisma migrate`. It genuinely needs a session and must not go through the
- *    pooler; that is enforced by `prisma.config.ts` preferring
- *    `DATABASE_DIRECT_URL`, not by a grep.
+ *  - The migrations. They genuinely need a session and must not go through the
+ *    pooler; `scripts/db/migrate.mjs` prefers `DATABASE_DIRECT_URL`.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { canPrepare } from '../db/query/session';
 
 const ROOT = process.cwd();
 const SCANNED_DIRS = ['lib', 'server', 'app', 'hooks', 'stores', 'features'];
@@ -112,24 +112,23 @@ describe('PgBouncer transaction-mode safety', () => {
     ).toEqual([]);
   });
 
-  it('does not configure named prepared statements on the pg adapter', () => {
-    // @prisma/adapter-pg only names a statement when `statementNameGenerator` is
-    // supplied; otherwise node-postgres sends an unnamed extended-protocol
-    // query, which is transaction-pooling safe. Setting it would reintroduce the
-    // classic Prisma+PgBouncer failure ("prepared statement s0 already exists"),
-    // and it would do so only under concurrency.
-    const offenders = FILES.filter((f) => /statementNameGenerator/.test(f.src)).map((f) => f.path);
-    expect(
-      offenders,
-      'Named prepared statements break transaction pooling. Leave statementNameGenerator unset.',
-    ).toEqual([]);
+  it('prepares statements only on a direct connection', () => {
+    // A named prepared statement lives on one server connection. Behind a transaction pooler the next execution can
+    // land on another, which has never heard of it. Prepared statements halve the time of a small read, so they are on
+    // for a direct connection and off for the ports a pooler listens on; DATABASE_PREPARE overrides either way.
+    vi.stubEnv('DATABASE_PREPARE', '');
+    expect(canPrepare('postgresql://u:p@db:5432/rmh')).toBe(true);
+    expect(canPrepare('postgresql://u:p@pgbouncer:6432/rmh')).toBe(false);
+    expect(canPrepare('postgresql://u:p@db:5433/rmh')).toBe(false);
+    vi.stubEnv('DATABASE_PREPARE', '0');
+    expect(canPrepare('postgresql://u:p@db:5432/rmh')).toBe(false);
+    vi.unstubAllEnvs();
   });
 
   it('keeps migrations on a direct connection', () => {
-    const config = readFileSync(join(ROOT, 'prisma.config.ts'), 'utf8');
     expect(
-      config,
-      "prisma.config.ts must prefer DATABASE_DIRECT_URL — prisma migrate's advisory lock is session-scoped and a pooler drops it.",
-    ).toMatch(/DATABASE_DIRECT_URL/);
+      readFileSync(join(ROOT, 'scripts/db/migrate.mjs'), 'utf8'),
+      'scripts/db/migrate.mjs must prefer DATABASE_DIRECT_URL: its advisory lock is session-scoped and a pooler drops it.',
+    ).toContain('process.env.DATABASE_DIRECT_URL || process.env.DATABASE_URL');
   });
 });

@@ -1,5 +1,5 @@
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@prisma/client';
+import { openDatabase } from '@/lib/db/open.server';
+import type { Db } from '@/lib/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakePrisma } from './test-support';
 import { RMH_PUBLISH_CRON, RMH_PUBLISH_MIN_INTERVAL_MS, publishRmhCounts, runRmhPublish } from './run-rmh-publish';
@@ -83,13 +83,13 @@ const dbName = /\/([^/?]+)(\?|$)/.exec(url)?.[1] ?? '';
 const usable = /@(127\.0\.0\.1|localhost)[:/]/.test(url) && dbName.includes('scratch');
 
 describe.skipIf(!usable)('the daily snapshot against a real database', () => {
-  let pg: PrismaClient;
+  let pg: Db.Database;
   let schoolId = '';
   const NOW = new Date('2027-11-21T12:00:00.000Z');
   const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
   beforeAll(async () => {
-    pg = new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 2 }) });
+    pg = openDatabase(url, { max: 2 });
     real.client = pg;
     const slug = `publish-test-${process.pid}`;
     await pg.medSchool.deleteMany({ where: { slug } });

@@ -8,15 +8,15 @@
  * (`tournament.server.ts`); this module only records who is here.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
 import { CHECK_IN_MINUTES, checkInOpensAt, isCheckInMinutes, isCheckInOpen } from '@/lib/tournaments/checkin';
 import { TournamentError } from '@/lib/tournaments/tournament.server';
 
-type Db = PrismaClient;
-type Tx = Prisma.TransactionClient;
+type DbHandle = Db.Database;
+type Tx = Db.Tx;
 type Actor = { byUserId: string; isAdmin?: boolean };
 
 /** Most tournaments one notice run claims; the next minute's run takes the rest. */
@@ -47,7 +47,7 @@ function assertHost(t: { createdById: string }, actor: Actor): void {
 /** The signed-in entrant checks themselves in. Only their own row; repeating it is a no-op. */
 export async function checkIn(
   opts: { tournamentId: string; userId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
   now: Date = new Date(),
 ): Promise<void> {
   await db.$transaction(async (tx) => {
@@ -74,7 +74,7 @@ export async function checkIn(
 async function setHostCheckIn(
   opts: Actor & { tournamentId: string; userId: string },
   checkedIn: boolean,
-  db: Db,
+  db: DbHandle,
   now: Date,
 ): Promise<void> {
   await db.$transaction(async (tx) => {
@@ -94,7 +94,7 @@ async function setHostCheckIn(
 /** The host (or an admin) checks an entrant in by hand. */
 export function hostCheckIn(
   opts: Actor & { tournamentId: string; userId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
   now: Date = new Date(),
 ): Promise<void> {
   return setHostCheckIn(opts, true, db, now);
@@ -103,7 +103,7 @@ export function hostCheckIn(
 /** The host (or an admin) takes a manual check-in back, before the start. */
 export function undoHostCheckIn(
   opts: Actor & { tournamentId: string; userId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   return setHostCheckIn(opts, false, db, new Date());
 }
@@ -116,7 +116,7 @@ export function undoHostCheckIn(
  */
 export async function updateCheckInSettings(
   opts: Actor & { tournamentId: string; checkInMinutes: number | null },
-  db: Db = prisma,
+  db: DbHandle = prisma,
   now: Date = new Date(),
 ): Promise<void> {
   if (opts.checkInMinutes != null && !isCheckInMinutes(opts.checkInMinutes)) {
@@ -156,7 +156,7 @@ export async function updateCheckInSettings(
  * tournaments per run; answers how many this run claimed.
  */
 export async function runCheckInNotices(
-  db: Db = prisma,
+  db: DbHandle = prisma,
   now: Date = new Date(),
   limit: number = NOTICE_BATCH,
 ): Promise<number> {

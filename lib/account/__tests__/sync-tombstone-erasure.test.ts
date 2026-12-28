@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { ERASURE_REGISTRY } from '@/lib/account/erasure-registry';
+import { columnNamesOf, relationsOf } from '@/lib/db/schema-facts';
 
 /**
  * Account deletion anonymises the user row in place, so `SyncTombstone` (which only cascades from the user) must be
@@ -39,9 +38,7 @@ describe('anonymizeAccount (sync tombstones)', () => {
   });
 
   it('the table holds ids, kind and time and no content', () => {
-    const schema = readFileSync(join(__dirname, '..', '..', '..', 'prisma', 'schema', 'sync.prisma'), 'utf8');
-    const body = schema.slice(schema.indexOf('model SyncTombstone'));
-    const fields = [...body.matchAll(/^ {2}(\w+)\s+[A-Z]\w*/gm)].map((m) => m[1]);
-    expect(fields).toEqual(['id', 'userId', 'kind', 'entityId', 'deletedAt', 'user']);
+    expect(columnNamesOf('syncTombstone')).toEqual(['id', 'userId', 'kind', 'entityId', 'deletedAt']);
+    expect(relationsOf('syncTombstone').map((r) => r.name)).toEqual(['user']);
   });
 });

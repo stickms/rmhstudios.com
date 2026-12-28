@@ -1,10 +1,12 @@
 /**
- * s10-17 community oversight, through the real endpoint wrapper with Prisma stood in for by a small in-memory fake:
+ * s10-17 community oversight, through the real endpoint wrapper with a small in-memory fake for the database:
  * admins only; the figures for a page come from grouped queries, one call each, never one per row; taking a community
  * out of discovery writes the audit row in the same transaction, tells its moderators through a `notice()` key and
  * touches no member; returning it clears the three columns; a second delist is a conflict, not a second audit row.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tableOf } from '@/lib/db/schema-facts';
+import type { Db } from '@/lib/db';
 
 type Row = Record<string, unknown>;
 
@@ -120,8 +122,10 @@ vi.mock('@/lib/prisma.server', () => {
     },
     communitySister: { findMany: vi.fn(async () => [{ communityId: 'c9' }]) },
     user: { findMany: vi.fn(async () => [{ id: 'm1', name: 'Mod One', handle: 'modone' }]) },
-    $queryRaw: vi.fn(async (q: { text?: string; sql?: string; values: unknown[] }) => {
-      h.rawSql.push({ text: q.text ?? q.sql ?? '', values: q.values });
+    $queryRaw: vi.fn(async (q: Db.Sql) => {
+      const { renderSql } = await import('@/lib/db/render-sql');
+      const { sql, values } = renderSql(q);
+      h.rawSql.push({ text: sql, values });
       return h.rawRows;
     }),
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
@@ -308,13 +312,9 @@ describe('the list and its figures', () => {
     ]) {
       expect(text, name).toContain(name);
     }
-    const { readFileSync } = await import('node:fs');
-    const schema = ['moderation', 'communities', 'social']
-      .map((f) => readFileSync(`${process.cwd()}/prisma/schema/${f}.prisma`, 'utf8'))
-      .join('\n');
-    for (const table of ['content_report', 'rmheet', 'community_member_event']) {
-      expect(schema).toContain(`@@map("${table}")`);
-    }
+    expect(tableOf('contentReport')).toBe('content_report');
+    expect(tableOf('rMHark')).toBe('rmheet');
+    expect(tableOf('communityMemberEvent')).toBe('community_member_event');
   });
 });
 

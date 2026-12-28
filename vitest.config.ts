@@ -110,7 +110,7 @@ export const EXCLUDE = [
  * registry is shared: the next file in the same worker would import the mock. So those files keep a fresh
  * registry per file (the `isolated` project) and only files that do none of that run in `shared`. The rule is
  * a pattern, not a list, so a new mocking test lands in `isolated` by itself. `vitest.isolated-files.json`
- * names the few other files that hold module state (an in-memory Prisma double, a singleton) and are
+ * names the few other files that hold module state (an in-memory database double, a singleton) and are
  * one-directional: remove an entry once its file passes under `isolate: false`.
  */
 const NEEDS_OWN_REGISTRY =

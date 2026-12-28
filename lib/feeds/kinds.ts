@@ -1,6 +1,6 @@
 /**
  * The kinds of Feed (client-safe). A Feed is the one "show / notify me about
- * these people, tags or terms" object (`CustomFeed` in prisma/schema/social.prisma):
+ * these people, tags or terms" object (`CustomFeed` in lib/db/schema):
  *
  * - `feed`   — tags + people + keywords, built on /feeds (A4)
  * - `list`   — a curated set of accounts, read as its own timeline (/lists/$id)

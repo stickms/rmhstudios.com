@@ -1,10 +1,11 @@
 /**
- * s06-02 community moderator notes. The endpoints are driven through their registered handlers with a faked Prisma
+ * s06-02 community moderator notes. The endpoints are driven through their registered handlers with a faked client
  * (stateful for notes) and a faked session. Raw SQL is asserted against the real `@@map` table and quoted columns.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tableOf } from '@/lib/db/schema-facts';
 
 interface Note {
   id: string;
@@ -329,8 +330,7 @@ describe('editing', () => {
     }
     expect(sql).toMatch(/"createdAt" > now\(\) - make_interval/);
     expect(sql).toContain('RETURNING');
-    const prismaSchema = readFileSync(join(process.cwd(), 'prisma/schema/communities.prisma'), 'utf8');
-    expect(prismaSchema).toContain('@@map("community_member_note")');
+    expect(tableOf('communityMemberNote')).toBe('community_member_note');
   });
 });
 

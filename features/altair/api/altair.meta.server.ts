@@ -2,7 +2,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { z } from 'zod';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { reconcileMetaSave, type MetaRow } from '@features/altair/engine/meta-guard';
 
 /**
@@ -21,7 +21,7 @@ const altairMetaBody = z.object({
   bestTimeSurvived: z.custom<number>().optional(),
   bestKills: z.custom<number>().optional(),
   bossesDefeated: z.custom<string[]>().optional(),
-  bestiary: z.custom<Prisma.InputJsonObject>().optional(),
+  bestiary: z.custom<Db.InputJsonObject>().optional(),
 });
 
 /** The old route's bespoke 400 texts, chosen by the field that failed. */

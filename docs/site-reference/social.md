@@ -40,7 +40,7 @@ Adding a side effect anywhere else silently creates two behaviours.
 | `/achievements`, `/progress` | Progression surfaces. |
 | `/wrapped`, `/recap` | Periodic personal summaries. |
 
-Handles are allocated at signup (`lib/handle.ts`, wired into `lib/auth.ts`). Rendering a user anywhere goes through `userDisplaySelect` / `resolveUser` in `lib/user-display.ts` — the shared Prisma selection that includes cosmetics — with `useFreshUser`/`stores/userDisplayStore` on the client so names and avatars update live rather than going stale mid-session.
+Handles are allocated at signup (`lib/handle.ts`, wired into `lib/auth.ts`). Rendering a user anywhere goes through `userDisplaySelect` / `resolveUser` in `lib/user-display.ts` — the shared selection that includes cosmetics — with `useFreshUser`/`stores/userDisplayStore` on the client so names and avatars update live rather than going stale mid-session.
 
 **Auth** is Better Auth (`lib/auth.ts`): Discord, Google and GitHub OAuth, email/password, and passkeys, with Stripe and a `customSession` plugin that injects the subscription `tier` into the session. Custom user fields are `username`, `handle`, `isAdmin`, `isVerified`.
 

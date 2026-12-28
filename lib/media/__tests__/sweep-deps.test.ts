@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { modelNames } from '@/lib/db/query/meta';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
@@ -15,8 +15,8 @@ vi.mock('@/lib/media/ingest.server', () => ({ variantKeysFor: vi.fn(() => []) })
 vi.mock('@/lib/storage/cdn.server', () => ({ purgeFromCdn: vi.fn() }));
 vi.mock('@/lib/storage/s3.server', () => ({ deleteObject: vi.fn(), listObjectEntries: vi.fn() }));
 
-for (const m of Prisma.dmmf.datamodel.models) {
-  h.client[m.name.charAt(0).toLowerCase() + m.name.slice(1)] = {
+for (const name of modelNames()) {
+  h.client[name] = {
     findMany: vi.fn(async () => []),
     deleteMany: vi.fn(async () => ({ count: 0 })),
   };

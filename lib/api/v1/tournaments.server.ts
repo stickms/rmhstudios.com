@@ -11,7 +11,7 @@
  * function, which refuses with `confirm_on_site` under its own match lock, before the claim is consumed. A claim that would dispute is refused: disputes
  * stay on the site.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { userDisplaySelect } from '@/lib/user-display';
@@ -96,7 +96,7 @@ export async function listTournamentsForKey(
 ): Promise<Page<ApiTournament> | 'invalid_cursor'> {
   const c = q.cursor ? decodeTimeCursor(q.cursor) : null;
   if (q.cursor && !c) return 'invalid_cursor';
-  const where: Prisma.TournamentWhereInput = {
+  const where: Db.Where<'tournament'> = {
     visibility: 'public',
     status: q.status ?? {
       not: 'CANCELLED',

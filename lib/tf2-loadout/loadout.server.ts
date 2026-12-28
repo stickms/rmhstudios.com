@@ -9,7 +9,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
@@ -45,9 +45,9 @@ export class LoadoutError extends Error {
 const include = {
   owner: { select: userDisplaySelect },
   forkOf: { select: { id: true, slug: true, title: true, visibility: true } },
-} satisfies Prisma.Tf2LoadoutInclude;
+} satisfies Db.Include<'tf2Loadout'>;
 
-type Row = Prisma.Tf2LoadoutGetPayload<{ include: typeof include }>;
+type Row = Db.Payload<'tf2Loadout', { include: typeof include }>;
 
 /* ───────────────────────────── helpers ───────────────────────────── */
 
@@ -178,7 +178,7 @@ export async function listLoadouts(args: ListArgs): Promise<LoadoutListResponse>
   // The public list leaves out removed loadouts and those by banned authors and by members blocked either way; the
   // owner's own list keeps a removed loadout (marked).
   const hidden = args.mine ? [] : await getHiddenAuthorIds(args.userId);
-  const where: Prisma.Tf2LoadoutWhereInput = args.mine
+  const where: Db.Where<'tf2Loadout'> = args.mine
     ? { ownerId: args.userId! }
     : { visibility: 'PUBLIC', ownerId: { notIn: hidden }, owner: notBannedWhere(new Date()) };
   if (args.tfClass) where.tfClass = args.tfClass;
@@ -257,7 +257,7 @@ export async function createLoadout(a: CreateArgs): Promise<LoadoutDetail> {
         title: a.title,
         description: a.description,
         tfClass: a.tfClass,
-        slots: a.slots as unknown as Prisma.InputJsonValue,
+        slots: a.slots as unknown as Db.InputJsonValue,
         itemIds: itemIdsOf(a.slots),
         visibility: a.visibility,
         forkOfId: a.forkOfId ?? null,
@@ -300,7 +300,7 @@ export async function updateLoadout(a: UpdateArgs): Promise<LoadoutDetail> {
       ...(a.description !== undefined ? { description: a.description } : {}),
       ...(a.tfClass !== undefined ? { tfClass } : {}),
       ...(a.slots !== undefined
-        ? { slots: a.slots as unknown as Prisma.InputJsonValue, itemIds: itemIdsOf(a.slots) }
+        ? { slots: a.slots as unknown as Db.InputJsonValue, itemIds: itemIdsOf(a.slots) }
         : {}),
       ...(a.visibility !== undefined ? { visibility: a.visibility } : {}),
     },

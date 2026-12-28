@@ -29,7 +29,7 @@
  */
 
 import type { Server, Socket } from 'socket.io';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { getPrismaClient } from '../prisma-client';
 import { logger } from '../logger';
 import { checkRateLimit } from '../rate-limit';
@@ -412,7 +412,7 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
           id: spaceId,
         },
         data: {
-          pinned: pinned === null ? Prisma.JsonNull : (pinned as unknown as Prisma.InputJsonValue),
+          pinned: pinned === null ? Db.JsonNull : (pinned as unknown as Db.InputJsonValue),
         },
       })
       .catch((err: Error) =>

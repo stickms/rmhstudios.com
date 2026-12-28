@@ -7,8 +7,8 @@
  * Refuses to run unless DATABASE_URL points at localhost / 127.0.0.1 and the database name contains `scratch`.
  */
 /* eslint-disable no-console -- a CLI: the report is its output. */
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import type { Db } from '@/lib/db';
+import { openDatabase } from '@/lib/db/open.server';
 import schoolsJson from '../../data/medschools/schools.json';
 import cyclesJson from '../../data/medschools/cycles.json';
 import { seedRegistryIfEmpty, seedCycles } from '../../features/medschools/scrape/registry';
@@ -34,7 +34,7 @@ function guard(): string {
 }
 
 const connectionString = guard();
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 3 }) });
+const prisma = openDatabase(connectionString, { max: 3 });
 
 /** mulberry32: the same sequence every run, so the screenshots are comparable. */
 function rng(seed: number): () => number {

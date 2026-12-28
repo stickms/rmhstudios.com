@@ -8,7 +8,7 @@
  * The cap holds under concurrency: the count and the insert run in one transaction after the member's lock.
  * The `comment` timeout is checked in the route (`api/jams.$slug.suggestions.server.ts`) before this writes.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { userChipSelect } from '@/lib/user-display';
@@ -24,7 +24,7 @@ import type { AdminSuggestionGroup, JamSuggestionsView, MySuggestionView } from 
 
 export const suggestionLockKey = (jamId: string, userId: string) => `jam-suggestions:${jamId}:${userId}`;
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type DbHandle = Db.Tx | typeof prisma;
 
 export type SuggestionOutcome<T = object> =
   ({ ok: true } & T) | { ok: false; code: ErrorCode; status: number; params?: { max: number } };
@@ -169,7 +169,7 @@ export function jamSuggestionErasureOps(userId: string) {
 }
 
 /** The account export: the member's suggestions (jam title, text, time, whether shortlisted once that is public). */
-export async function exportJamSuggestions(userId: string, now: Date = new Date(), db: Db = prisma) {
+export async function exportJamSuggestions(userId: string, now: Date = new Date(), db: DbHandle = prisma) {
   const rows = await db.gameJamThemeSuggestion.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },

@@ -7,7 +7,7 @@
  * (`LadderApplication.followUpDate`, read by the alerts dispatch and the
  * calendar feed) rather than a new job.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { offerBody, offerPatchBody } from '@/lib/rmhladder/offers-schema';
 import {
@@ -72,11 +72,14 @@ const offerInclude = {
       },
     },
   },
-} satisfies Prisma.LadderOfferInclude;
+} satisfies Db.Include<'ladderOffer'>;
 
-type OfferRow = Prisma.LadderOfferGetPayload<{
-  include: typeof offerInclude;
-}>;
+type OfferRow = Db.Payload<
+  'ladderOffer',
+  {
+    include: typeof offerInclude;
+  }
+>;
 
 const OPEN_APPLICATION_LIMIT = 200;
 const CLOSED_STATUSES = ['rejected', 'withdrawn'] as const;
@@ -343,7 +346,7 @@ export async function updateOffer(
 
   const revision = revisionFor(amountsBefore, amountsAfter, now);
   const deadline = fromDay(patch.deadline);
-  const data: Prisma.LadderOfferUpdateInput = {
+  const data: Db.Update<'ladderOffer'> = {
     ...(patch.currency !== undefined && {
       currency: patch.currency,
     }),
@@ -393,7 +396,7 @@ export async function updateOffer(
       notes: patch.notes,
     }),
     ...(revision && {
-      revisions: appendRevision(stored.revisions, revision) as unknown as Prisma.InputJsonValue,
+      revisions: appendRevision(stored.revisions, revision) as unknown as Db.InputJsonValue,
     }),
   };
 

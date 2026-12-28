@@ -17,7 +17,7 @@
  * - `packPreviews`: what a moderator reads (name, game, prompt count, how many open reports counted toward the
  *   auto-hide, and the first prompts).
  */
-import type { ReportReason } from '@prisma/client';
+import type { ReportReason } from '@/lib/db/schema/tables';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { PACK_AUTOHIDE_MIN_ACCOUNT_DAYS, PACK_AUTOHIDE_REPORTS } from '@/lib/party/packs';

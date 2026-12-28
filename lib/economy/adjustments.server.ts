@@ -13,7 +13,7 @@
 
 import { notice } from '@/lib/notifications/notice-keys';
 import { randomUUID } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { userChipSelect } from '@/lib/user-display';
 import {
@@ -22,7 +22,7 @@ import {
   getBalance,
   reconcileUser,
   InsufficientFundsError,
-  type Db,
+  type DbHandle,
 } from '@/lib/economy/ledger.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
@@ -108,7 +108,7 @@ async function checkTarget(userId: string): Promise<'ok' | 'not_found' | 'delete
 
 /** Move `delta` coins (sign = direction) through the ledger inside `tx`; returns the ledger row id. */
 async function moveCoins(
-  tx: Db,
+  tx: DbHandle,
   userId: string,
   delta: number,
   opts: { key: string; reason: AdjustmentReason; adjustmentId: string },
@@ -125,8 +125,8 @@ async function moveCoins(
 }
 
 /** The audit row, written inside the money transaction: if it fails, the movement rolls back. */
-function audit(tx: Db, adminId: string, userId: string, row: Row, action: string) {
-  return recordAdminActionIn(tx as Prisma.TransactionClient, adminId, action, {
+function audit(tx: DbHandle, adminId: string, userId: string, row: Row, action: string) {
+  return recordAdminActionIn(tx as Db.Tx, adminId, action, {
     targetType: 'user',
     targetId: userId,
     detail: `${row.delta > 0 ? '+' : ''}${row.delta} ${row.reason} (adjustment ${row.id})`,
@@ -295,6 +295,6 @@ export async function listAdjustments(userId: string): Promise<AdjustmentSummary
  * Erasure: adjustments are financial records and stay (like the ledger rows they
  * explain); only the admin's free-text note about the member is cleared.
  */
-export function adjustmentErasureOps(userId: string): Prisma.PrismaPromise<unknown>[] {
+export function adjustmentErasureOps(userId: string): Db.DbPromise<unknown>[] {
   return [prisma.coinAdjustment.updateMany({ where: { userId }, data: { note: null } })];
 }

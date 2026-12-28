@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { warmPrismaClient } from '../prisma-client';
 
 const logger = {
@@ -19,7 +19,7 @@ describe('warmPrismaClient', () => {
     await warmPrismaClient(
       {
         $queryRaw: queryRaw,
-      } as unknown as PrismaClient,
+      } as unknown as Db.Database,
       logger,
     );
     expect(queryRaw).toHaveBeenCalledTimes(1);
@@ -36,7 +36,7 @@ describe('warmPrismaClient', () => {
       warmPrismaClient(
         {
           $queryRaw: queryRaw,
-        } as unknown as PrismaClient,
+        } as unknown as Db.Database,
         logger,
       ),
     ).resolves.toBeUndefined();

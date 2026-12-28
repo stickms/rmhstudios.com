@@ -40,7 +40,7 @@
 
 import { ACTIVE_REVIEW_WHERE, REVIEWABLE_WHERE } from '@/lib/study/card-query.server';
 import { readableDeckWhere } from '@/lib/study/deck-access.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { games } from '@/lib/catalog';
 import { shouldResume, progressRatio, RESUME_MAX_RATIO } from '@/lib/history/constants';
@@ -229,7 +229,7 @@ function readNumber(source: Record<string, unknown>, keys: readonly string[]): n
  * says nothing for those games is the difference between the rail being useful
  * and being a list of titles.
  */
-function describeSave(saveData: Prisma.JsonValue): { state: ResumeState[]; progress?: number } {
+function describeSave(saveData: Db.JsonValue): { state: ResumeState[]; progress?: number } {
   if (!saveData || typeof saveData !== 'object' || Array.isArray(saveData)) return { state: [] };
 
   const top = saveData as Record<string, unknown>;

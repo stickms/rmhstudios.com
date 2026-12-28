@@ -41,11 +41,6 @@ vi.mock('@/lib/cached.server', () => ({
   cached: db.cached,
   invalidateCached: vi.fn(),
 }));
-vi.mock('@prisma/client', () => ({
-  Prisma: {
-    PrismaClientKnownRequestError: class extends Error {},
-  },
-}));
 
 import { applyAnnouncementFields, getCurrentAnnouncement } from '../sitewide-announcement.server';
 import {

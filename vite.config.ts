@@ -105,7 +105,6 @@ function tailwindClientOnly(): Plugin[] {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function onwarn(warning: any, warn: any) {
-  if (warning.code === 'UNRESOLVED_IMPORT' && warning.exporter?.includes('.prisma/client')) return;
   // file-type (transitive dep of music-metadata) uses eval('require')('stream') — safe, Node-only fallback
   if (warning.code === 'EVAL' && warning.id?.includes('file-type')) return;
   warn(warning);
@@ -393,8 +392,6 @@ export default defineConfig({
       // side effect isn't tree-shaken away — the startup plugin below relies on
       // it. traceDeps also copies it into .output/node_modules for runtime.
       traceDeps: [
-        '@prisma/client',
-        '.prisma',
         '@resvg/resvg-js',
         'satori',
         // satori (>= 0.33) shapes text with harfbuzzjs, which reads `hb.wasm`
@@ -416,7 +413,7 @@ export default defineConfig({
       //    signed-in page from the back/forward cache. Gated by the matching
       //    Cloudflare cache rule (deploy/apply-cloudflare-cache-rules.sh); a
       //    test keeps the two path lists in sync.
-      //  - warmup: per-worker cold-start warmup — opens the Prisma pool and
+      //  - warmup: per-worker cold-start warmup — opens the database pool and
       //    primes the anon homepage feed + sidebar caches so the first request
       //    after a deploy/restart doesn't pay the full cold cost.
       //  - drain: the mirror image of warmup — flushes the in-memory activity

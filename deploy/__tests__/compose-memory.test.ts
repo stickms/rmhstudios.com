@@ -26,7 +26,7 @@ describe('node worker memory budgets', () => {
     expect(limit).toBeGreaterThan(0);
     expect(heap, 'ladder-worker must set --max-old-space-size').toBeGreaterThan(0);
     expect(heap).toBeGreaterThan(limit / 2);
-    // Leave room for buffers, native code and the Prisma pool outside the V8 heap.
+    // Leave room for buffers, native code and the database pool outside the V8 heap.
     expect(heap).toBeLessThanOrEqual(Math.floor(limit * 0.8));
   });
 });

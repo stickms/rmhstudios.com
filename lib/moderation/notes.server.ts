@@ -7,7 +7,7 @@
  * moderator (a delete is a soft delete); it goes away with the member (`anonymizeAccount`).
  * Every change writes `AdminAuditLog`, with the note's id and never its text.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
@@ -60,9 +60,12 @@ const noteInclude = {
   },
 } as const;
 
-type NoteWithAuthor = Prisma.ModeratorNoteGetPayload<{
-  include: typeof noteInclude;
-}>;
+type NoteWithAuthor = Db.Payload<
+  'moderatorNote',
+  {
+    include: typeof noteInclude;
+  }
+>;
 
 /** Display rows for the people named on a page of notes (authors came with the rows; deleters are batched). */
 async function deleterMap(
@@ -212,7 +215,7 @@ export async function listNotes(
 ): Promise<ModeratorNotesPage | null> {
   if (!(await liveSubject(subjectId))) return null;
   const search = opts.q?.trim();
-  const where: Prisma.ModeratorNoteWhereInput = {
+  const where: Db.Where<'moderatorNote'> = {
     subjectId,
     ...(search
       ? {
@@ -381,7 +384,7 @@ export async function updateNote(input: {
       error: REFUSALS.deleted.error,
     };
 
-  const data: Prisma.ModeratorNoteUpdateInput = {};
+  const data: Db.Update<'moderatorNote'> = {};
   const actions: string[] = [];
 
   if (input.body !== undefined && input.body !== note.body) {

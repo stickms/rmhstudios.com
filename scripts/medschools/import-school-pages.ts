@@ -11,8 +11,8 @@
 /* eslint-disable no-console -- a CLI: the report is its output. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import type { Db } from '@/lib/db';
+import { openDatabase } from '@/lib/db/open.server';
 import { importSchoolPages, schoolPagesFileSchema } from '../../features/medschools/scrape/school-pages';
 import type { MedPrisma } from '../../features/medschools/scrape/types';
 
@@ -34,7 +34,7 @@ async function main() {
     console.error('DATABASE_URL is not set');
     process.exit(1);
   }
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 2 }) });
+  const prisma = openDatabase(connectionString, { max: 2 });
   try {
     const sum = await importSchoolPages(prisma as unknown as MedPrisma, file, {
       info: (l) => console.log(l),

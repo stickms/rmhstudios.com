@@ -49,8 +49,6 @@ describe('Dockerfile stable layers', () => {
   it('copies each staged tree root-to-root, so the layer has no copy-time directory', () => {
     const staged = copies.filter((c) => /\/layers?\//.test(c));
     expect(staged.map((c) => c.replace(/^COPY --link --from=(\S+) .*$/, '$1'))).toEqual([
-      'prisma-client',
-      'prisma-client',
       'public-static',
       'vite-builder',
       'vite-builder',
@@ -72,7 +70,6 @@ describe('Dockerfile stable layers', () => {
 
   it('stages every staged tree with a numeric 1001:1001 owner and epoch mtimes, directories included', () => {
     for (const name of [
-      'prisma-client',
       'server-builder',
       'vibe-builder',
       'public-static',
@@ -111,22 +108,13 @@ describe('Dockerfile stable layers', () => {
     expect(split).toContain('mv /app/.output/server/worker.mjs /layers/nitro/app/.output/server/worker.mjs');
   });
 
-  it('node_modules depend on the lockfile alone; the generated Prisma client is its own layer', () => {
+  it('node_modules depend on the lockfile alone', () => {
     expect(dockerfile).toMatch(/^FROM deps AS prod-deps$/m);
-    expect(dockerfile).toMatch(/^FROM prisma-generate AS prisma-client$/m);
     expect(copies).toContain('COPY --link --from=prod-deps --chown=1001:1001 /app /app');
     // ...and prod-deps' /app holds only node_modules, with a fixed mtime, for that whole-directory copy.
     const prodDeps = stage('prod-deps').join('\n');
-    expect(prodDeps).toContain("find /app -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +");
+    expect(prodDeps).toContain('find /app -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +');
     expect(prodDeps).toContain('touch -d @0 /app');
-    // Everything `prisma generate` wrote is carried, by the list its RUN records: the client, and the schema engine
-    // it downloads, which `prisma migrate` needs in deploy.sh's read-only container (prod-deps never had it).
-    expect(stage('prisma-generate').join('\n')).toMatch(/find node_modules -type f -newer \S+ *\) > \/prisma-generated\.list/);
-    const client = stage('prisma-client').join('\n');
-    expect(client).toContain("'/node_modules/.prisma/client/default.js$'");
-    expect(client).toContain("'/node_modules/@prisma/engines/schema-engine-'");
-    expect(copies).toContain('COPY --link --from=prisma-client /layers/prisma-engines/ /');
-    expect(copies).toContain('COPY --link --from=prisma-client /layers/prisma-client/ /');
   });
 
   it('the static public/ split runs after the last change to .output/public', () => {
@@ -142,7 +130,12 @@ describe('Dockerfile stable layers', () => {
   it('builds, splits and stages .output in ONE RUN (a later RUN would copy every file up out of the layer below)', () => {
     const runs = stage('vite-builder').filter((l) => l.startsWith('RUN'));
     expect(runs).toHaveLength(1);
-    for (const step of ['vite build', 'split-static-output.mjs', 'mv /app/.output /layers/output/app/.output', 'chown -R 1001:1001'])
+    for (const step of [
+      'vite build',
+      'split-static-output.mjs',
+      'mv /app/.output /layers/output/app/.output',
+      'chown -R 1001:1001',
+    ])
       expect(runs[0], step).toContain(step);
   });
 
@@ -168,7 +161,10 @@ describe('Dockerfile stable layers', () => {
       'chown -R 1001:1001 /layers/static/app',
       'find /layers/static -exec touch -h -d @0 {} +',
     ].map((step) => run.indexOf(step));
-    expect(order.every((at) => at > -1), JSON.stringify(order)).toBe(true);
+    expect(
+      order.every((at) => at > -1),
+      JSON.stringify(order),
+    ).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // Its sums ride in a stage of their own, so the check below reads them without pulling the 310 MB layer.
     expect(stage('public-static-sums')).toEqual(['COPY --from=public-static /static.sha256 /static.sha256']);
@@ -228,7 +224,9 @@ describe('Dockerfile bundle gates', () => {
 
   it('runs both gates and the static-layer check in build-gates, on the raw output set aside with its maps', () => {
     expect(dockerfile).toMatch(/^FROM vite-builder AS build-gates$/m);
-    expect(gates).toContain('--mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/static.sha256');
+    expect(gates).toContain(
+      '--mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/static.sha256',
+    );
     // Side by side, so the RUN takes as long as the slowest check; the helper fails the RUN if any of them fails.
     expect(gates).toContain(
       "node scripts/docker/parallel.mjs 'BUNDLE_BUDGET_ROOT=/gates/app pnpm run check:bundle-budget' " +
@@ -284,11 +282,18 @@ describe('image variant seed', () => {
   });
 
   it('docker-bake.hcl exposes the interface CI uses', () => {
-    for (const v of ['VARIANTS_SEED', 'VARIANTS_EXPORT_DIR', 'CANDIDATE_TAG']) expect(bake).toContain(`variable "${v}"`);
-    expect(bake).toMatch(/target "variants-export" \{[^}]*target = "variants-export"[^}]*type=local,dest=\$\{VARIANTS_EXPORT_DIR\}/);
+    for (const v of ['VARIANTS_SEED', 'VARIANTS_EXPORT_DIR', 'CANDIDATE_TAG'])
+      expect(bake).toContain(`variable "${v}"`);
+    expect(bake).toMatch(
+      /target "variants-export" \{[^}]*target = "variants-export"[^}]*type=local,dest=\$\{VARIANTS_EXPORT_DIR\}/,
+    );
     for (const t of ['web', 'cache-media', 'cache-static', 'variants-export'])
       expect(bake, t).toMatch(new RegExp(`target "${t}" \\{[^}]*contexts\\s*=\\s*variants_seed_context\\(\\)`));
-    for (const [t, image] of [['web', 'IMAGE_WEB'], ['full', 'IMAGE_FULL'], ['exchange', 'IMAGE_EXCHANGE']])
+    for (const [t, image] of [
+      ['web', 'IMAGE_WEB'],
+      ['full', 'IMAGE_FULL'],
+      ['exchange', 'IMAGE_EXCHANGE'],
+    ])
       expect(bake, t).toMatch(new RegExp(`target "${t}" \\{[^}]*tags\\s*=\\s*image_tags\\(${image}\\)`));
   });
 });

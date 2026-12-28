@@ -19,7 +19,7 @@
  *   that asks for a look, of a learner whose board switch is on, files one `[Auto]` report
  *   (`review.server.ts`); it never blocks the save.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { invalidateBoard } from '../social/board-cache.server';
 import { utcDate } from './generate';
@@ -210,7 +210,7 @@ export async function saveSprintDaily(
       avgMs: run.summary.avgMs,
       played: run.summary.played,
       skipped: run.summary.skipped,
-      results: run.results as unknown as Prisma.InputJsonValue,
+      results: run.results as unknown as Db.InputJsonValue,
       scoredAt: new Date(now),
       ranked: verdict.ranked,
       unrankedReason: verdict.reason,

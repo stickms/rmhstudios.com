@@ -4,13 +4,13 @@
  * so tournament.server and match-results.server depend one way only
  * (match-results -> tournament); neither imports this file.
  */
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { TournamentError } from './tournament-error';
 import { matchCancelledError, settleMatch } from './tournament.server';
 import { claimResult, clearClaimAfterSettle, type ClaimResultStatus } from './match-results.server';
 
-type Db = PrismaClient;
+type DbHandle = Db.Database;
 
 /** Host/admin (or a participant) reports a match winner. */
 export async function reportMatch(
@@ -21,7 +21,7 @@ export async function reportMatch(
     reporterId: string;
     isAdmin?: boolean;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{
   settled: boolean;
   tournamentComplete: boolean;
@@ -112,7 +112,7 @@ export async function reportTournamentMatchByGameSession(
     gameSessionRef: string;
     winnerId: string;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{
   settled: boolean;
 }> {

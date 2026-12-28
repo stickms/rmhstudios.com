@@ -1,7 +1,7 @@
 // Runs a command (the CI typecheck) and stops it before it can take the runner down with it.
 //
 // Why: until 2026-12-07 the site was one TypeScript program of ~12,000 files (now several projects, about 6 GB cold;
-// tsconfig.json, scripts/typecheck-projects.ts). When a change invalidates most of the restored .tsbuildinfo (a global declaration such as a `declare module 'react'` augmentation, a Prisma schema change, a cache
+// tsconfig.json, scripts/typecheck-projects.ts). When a change invalidates most of the restored .tsbuildinfo (a global declaration such as a `declare module 'react'` augmentation, a database schema change, a cache
 // miss), tsc rechecks nearly everything, and on 2026-12-06 that passed 13.6 GB before the kernel killed it on a 15 GB
 // box. On GitHub's 16 GB runner the same run pushes the machine into swap until the runner agent stops answering, and
 // GitHub then waits ~20 minutes for its heartbeat before ending the job (web-ci run 47702922401: tsc started at 4 min,
@@ -206,7 +206,7 @@ function main(argv) {
       say(
         `::error title=Typecheck ran out of memory::tsc was stopped at ${formatGB(peak)} because the machine had under ` +
           `${formatGB(floor)} free. This change makes TypeScript recheck most of the site project (a global .d.ts or ` +
-          `\`declare module\` augmentation, a Prisma schema change, or no restored cache), and that needs more memory ` +
+          `\`declare module\` augmentation, a database schema change, or no restored cache), and that needs more memory ` +
           `than this runner has. Such a run sits at the limit, so a re-run may pass or stop the same way; see ` +
           `.github/scripts/tsc-memory-guard.mjs.`,
       );

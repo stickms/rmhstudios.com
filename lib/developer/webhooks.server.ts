@@ -5,7 +5,7 @@
  * `rotateWebhookSecret` and `createWebhook`, which return the new secret once.
  */
 import { prisma } from '@/lib/prisma.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { deliverToEndpoint, generateWebhookSecret, validateWebhookUrl } from '@/lib/webhooks/emit.server';
 import { normalizeWebhookEvents, WEBHOOK_PING_EVENT } from '@/lib/webhooks/events';
 import { ACHIEVEMENT_EVENT, PERSONAL_BEST_EVENT, buildGameEventSample } from '@/lib/webhooks/game-events';
@@ -42,9 +42,9 @@ const endpointSelect = {
   previousSecretExpiresAt: true,
   adminDisabledAt: true,
   adminDisabledReason: true,
-} satisfies Prisma.WebhookEndpointSelect;
+} satisfies Db.Select<'webhookEndpoint'>;
 
-type EndpointRecord = Prisma.WebhookEndpointGetPayload<{ select: typeof endpointSelect }>;
+type EndpointRecord = Db.Payload<'webhookEndpoint', { select: typeof endpointSelect }>;
 
 const deliverySelect = {
   id: true,
@@ -58,9 +58,9 @@ const deliverySelect = {
   deliveredAt: true,
   redeliveryOfId: true,
   payload: true,
-} satisfies Prisma.WebhookDeliverySelect;
+} satisfies Db.Select<'webhookDelivery'>;
 
-type DeliveryRecord = Prisma.WebhookDeliveryGetPayload<{ select: typeof deliverySelect }>;
+type DeliveryRecord = Db.Payload<'webhookDelivery', { select: typeof deliverySelect }>;
 
 function serializeEndpoint(
   e: EndpointRecord,
@@ -220,7 +220,7 @@ export async function getWebhook(
   const endpoint = await readEndpoint(userId, id);
   if (!endpoint) return notFound;
 
-  const where: Prisma.WebhookDeliveryWhereInput = { endpointId: id };
+  const where: Db.Where<'webhookDelivery'> = { endpointId: id };
   if (filters.status && filters.status !== 'all') where.status = STATUS_FILTER[filters.status];
   if (filters.event) where.event = filters.event;
   if (filters.cursor) {
@@ -246,7 +246,7 @@ export async function updateWebhook(
   id: string,
   body: PatchBody,
 ): Promise<Result<{ endpoint: WebhookEndpointRow }>> {
-  const data: Prisma.WebhookEndpointUpdateManyMutationInput = {};
+  const data: Db.UpdateRow<'webhookEndpoint'> = {};
   if (body.url !== undefined) {
     const urlError = validateWebhookUrl(body.url);
     if (urlError) return { ok: false, status: 400, error: urlError };

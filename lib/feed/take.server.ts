@@ -3,7 +3,7 @@
  * server for the author and for members who have already voted.
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { canViewPost } from '@/lib/feed/audience.server';
 import { buildTakeState, type TakeState, type TakeVote } from '@/lib/feed/take';
@@ -74,7 +74,7 @@ export async function castTakeVote(
     ]);
   } catch (e) {
     // P2002: already voted — fall through and report the standing vote.
-    if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+    if (!(e instanceof Db.DbError && e.code === 'P2002')) throw e;
   }
 
   // Re-read after the write so the counts include this vote (and any concurrent ones).

@@ -1,15 +1,16 @@
-import { PrismaClient, Prisma } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { measure } from './otel/timing';
 import { Pool } from 'pg';
+import type { Db } from './db';
+import { type Around, createClient } from './db/query/client';
+import { canPrepare, POOLER_PORTS } from './db/query/session';
 // Aliased: this module already exports a `recordQuery` (the budget counter below).
 import { recordQuery as recordQueryMetric } from './perf/process-metrics';
 import { guardPool } from './perf/process-guards';
 
 /* ─── BIGINT columns ─────────────────────────────────────────────────────────
  *
- * Coin balances, ledger amounts and vault stakes are BIGINT, which Prisma reads
+ * Coin balances, ledger amounts and vault stakes are BIGINT, which are read
  * as a JS `bigint` — and `JSON.stringify` THROWS on a bigint. Call sites convert
  * with `Number()` where the type checker sees them, but an aggregate spread into
  * `Response.json` is invisible to it. So teach bigint to serialize, once, in the
@@ -24,7 +25,7 @@ bigintProto.toJSON ??= function (this: bigint) {
     : this.toString();
 };
 
-const globalForPrisma = global as unknown as { prisma: PrismaClient; prismaRead: PrismaClient };
+const globalForPrisma = global as unknown as { prisma: Db.Database; prismaRead: Db.Database };
 
 /* ─── Query budget (E3) ─────────────────────────────────────────────────────
  *
@@ -203,55 +204,38 @@ export function reportQueryBudget(budget: QueryBudget | undefined): QueryBudget 
 }
 
 /**
- * The counting seam.
+ * What every query passes through.
  *
- * A Prisma client extension rather than the `$use` middleware the E3 sketch
- * shows: `$use` was removed in Prisma 6, and a top-level `$allOperations`
- * covers raw queries too, which `$use` never did. The extended client is cast
- * back to `PrismaClient` so every existing annotation and every `typeof prisma`
- * in the codebase keeps its meaning — the only client members `$extends` drops
- * are `$on` and `$use`, neither of which this repo calls.
+ * The wall time includes waiting for a pool connection, which is the point: a slow op and a starved pool both show up
+ * on the admin performance page (lib/perf). The recorder swallows its own errors and a failed query is re-thrown
+ * untouched.
+ *
+ * The same call is also the `db` Server-Timing phase: cumulative query time for the request. Summed across concurrent
+ * queries (a `Promise.all` of three 10 ms reads reports 30 ms), so it can exceed `total`: it is "DB work", not "DB
+ * wait". `measure` is a no-op outside a traced request scope.
  */
-const queryBudgetExtension = Prisma.defineExtension({
-  name: 'query-budget',
-  query: {
-    async $allOperations({ model, operation, args, query }) {
-      recordQuery(model, operation);
-      // Time the query for the admin performance page (lib/perf). Wall time of
-      // `query(args)` includes waiting for a pool connection, which is the point:
-      // a slow op and a starved pool both show up here. The recorder swallows its
-      // own errors and a failed query is re-thrown untouched.
-      //
-      // The same call is also the `db` Server-Timing phase: cumulative query time
-      // for the request. Summed across concurrent queries (a `Promise.all` of three
-      // 10 ms reads reports 30 ms), so it can exceed `total` — it is "DB work", not
-      // "DB wait". `measure` is a no-op outside a traced request scope.
-      const startedAt = performance.now();
-      try {
-        const result = await measure('db', () => query(args));
-        recordQueryMetric({
-          op: `${model ?? 'raw'}.${operation}`,
-          durationMs: performance.now() - startedAt,
-          ok: true,
-          label: budgetStorage.getStore()?.label,
-        });
-        return result;
-      } catch (error) {
-        recordQueryMetric({
-          op: `${model ?? 'raw'}.${operation}`,
-          durationMs: performance.now() - startedAt,
-          ok: false,
-          label: budgetStorage.getStore()?.label,
-        });
-        throw error;
-      }
-    },
-  },
-});
+const aroundQuery: Around = async ({ model, operation, args }, run) => {
+  recordQuery(model, operation);
+  if (operation === 'findMany') reportUnboundedRead(model, (args ?? {}) as { select?: unknown; take?: unknown });
+  const startedAt = performance.now();
+  let ok = false;
+  try {
+    const result = await measure('db', run);
+    ok = true;
+    return result;
+  } finally {
+    recordQueryMetric({
+      op: `${model ?? 'raw'}.${operation}`,
+      durationMs: performance.now() - startedAt,
+      ok,
+      label: budgetStorage.getStore()?.label,
+    });
+  }
+};
 
 /* ─── Unbounded-read guard (OPT-50) ─────────────────────────────────────────
  *
- * the Prisma schema (`prisma/schema/`) is 252 models. A `findMany` with no `select` returns every
+ * A `findMany` with no `select` returns every
  * scalar column — on wide models (posts with bodies, users with settings blobs)
  * that is the dominant cost of the query — and one with no `take` returns every
  * row that matches. Both are invisible at the call site, and today a deliberate
@@ -270,23 +254,22 @@ const reportedUnboundedReads = new Set<string>();
 /**
  * The frames worth showing.
  *
- * A raw `new Error().stack` taken from inside a client extension opens with
- * Prisma's own machinery, which names no call site at all — so drop
- * `node_modules` and node internals and keep the first application frames.
+ * A raw `new Error().stack` taken from inside the client opens with its own
+ * machinery, which names no call site at all — so drop it, `node_modules` and
+ * node internals and keep the first application frames.
  * Falls back to the raw trace if that filter leaves nothing.
  */
 function callSite(): string {
   const frames = new Error().stack?.split('\n').slice(2) ?? [];
-  const app = frames.filter((f) => !f.includes('node_modules') && !f.includes('node:internal'));
+  const app = frames.filter((f) => !/node_modules|node:internal|lib\/db\/query|prisma\.server/.test(f));
   return (app.length > 0 ? app : frames).slice(0, 3).join('\n');
 }
 
 /**
  * Report one unbounded read, unless we are in production or have said it before.
  *
- * Exported as the guard's testable seam: the extension below is a two-line
- * wrapper around it, and this is where the "development only" rule actually
- * lives. Returns whether it warned.
+ * Exported as the guard's testable seam: this is where the "development only"
+ * rule lives. Returns whether it warned.
  */
 export function reportUnboundedRead(
   model: string | undefined,
@@ -305,56 +288,11 @@ export function reportUnboundedRead(
   return true;
 }
 
-const unboundedReadExtension = Prisma.defineExtension({
-  name: 'unbounded-read-guard',
-  query: {
-    $allModels: {
-      async findMany({ model, args, query }) {
-        reportUnboundedRead(model, (args ?? {}) as { select?: unknown; take?: unknown });
-        return query(args);
-      },
-    },
-  },
-});
-
 /* ─── Clients ───────────────────────────────────────────────────────────── */
 
 /**
- * A client as `withExtensions` uses it. Typecheck cost, not style: handing the callers'
- * `PrismaClient<{ adapter, log }>` to a `PrismaClient` parameter made the checker compare the two
- * client types member by member over every model, and the typed `$extends` chain built the extended
- * client's types only for the cast below to drop them. That was 3.3M types, 21M instantiations,
- * ~3 GB and ~20 s for this one file (over half the site project's instantiations), which pushed
- * `pnpm typecheck` past the CI runner's memory into swap. Now: under 0.3 s.
- */
-type Extendable = { $extends(extension: unknown): Extendable };
-
-/**
- * Compose the extensions onto a raw client, and cast back.
- *
- * Additive: the budget extension stays first (it counts `$allOperations`,
- * including the raw queries no per-model hook sees), and the dev-only guard is
- * layered on top rather than replacing it. In production the guard is not
- * composed at all, so it costs nothing there — not even the `NODE_ENV` read.
- *
- * The cast is the same one the budget extension has always needed, for the same
- * reason: every existing annotation and every `typeof prisma` in the codebase
- * keeps its meaning, and the only client members `$extends` drops are `$on` and
- * `$use`, neither of which this repo calls.
- */
-function withExtensions(client: object): PrismaClient {
-  const budgeted = (client as Extendable).$extends(queryBudgetExtension);
-  const extended =
-    process.env.NODE_ENV === 'production' ? budgeted : budgeted.$extends(unboundedReadExtension);
-  return extended as unknown as PrismaClient;
-}
-
-/**
  * The pg pools behind the two clients, kept so the admin performance page can
- * read `totalCount` / `idleCount` / `waitingCount`. PrismaPg builds its pool
- * privately when handed a config, so the pool is constructed here and handed in
- * instead (PrismaPg 7 accepts a `pg.Pool` and, with `disposeExternalPool`, ends
- * it on `$disconnect` exactly as it ends its own).
+ * read `totalCount` / `idleCount` / `waitingCount`. `$disconnect` ends the client's pool.
  */
 type TrackedPools = {
   primary?: { pool: Pool; max: number };
@@ -387,12 +325,12 @@ export function dbPoolStats(): { primary: DbPoolStat | null; replica?: DbPoolSta
   return { primary: read(trackedPools.primary), ...(replica ? { replica } : {}) };
 }
 
-function createAdapter(
+function createPool(
   connectionString: string,
   poolSize: number,
   role: 'primary' | 'replica',
-): PrismaPg {
-  // PrismaPg wraps a pg Pool — configure pool sizing for predictable behaviour under load.
+): Pool {
+  // Pool sizing for predictable behaviour under load.
   // perf audit §2/§4: the web container serves every page + API request from this
   // single pool, so the old default of 10 was trivially exhausted under concurrency
   // (a feed read holds several connections) and everything else then queued for the
@@ -425,18 +363,9 @@ function createAdapter(
     ...(statementTimeout ? { statement_timeout: statementTimeout } : {}),
     ...(idleTxTimeout ? { idle_in_transaction_session_timeout: idleTxTimeout } : {}),
   };
-  const pool = guardPool(new Pool(poolConfig), { pool: `prisma:${role}` });
-  const adapter = new PrismaPg(pool, { disposeExternalPool: true });
-  // PrismaPg recognises a pool with `instanceof pg.Pool`; if a duplicate `pg`
-  // copy ever made that fail it would treat our Pool as a config object. The
-  // private `externalPool` field is only set when recognition worked — if it did
-  // not, discard this pool (nothing has connected) and use the original config path.
-  if ((adapter as unknown as { externalPool?: Pool | null }).externalPool !== pool) {
-    void pool.end().catch(() => {});
-    return new PrismaPg(poolConfig);
-  }
+  const pool = guardPool(new Pool(poolConfig), { pool: `db:${role}` });
   trackedPools[role] = { pool, max: poolSize };
-  return adapter;
+  return pool;
 }
 
 /** A positive millisecond count from the environment, or undefined (= off). */
@@ -456,7 +385,6 @@ function poolSize(envVar: string, fallback: number): number {
  * behaviour, because a pooler can listen anywhere and guessing wrong either way
  * would be worse than not guessing.
  */
-const POOLER_PORTS = new Set(['6432', '5433']);
 
 /**
  * Warn when the runtime URL looks pooled but no direct URL is configured.
@@ -493,38 +421,36 @@ function warnIfPooledWithoutDirect(connectionString: string): void {
   );
 }
 
-function createPrismaClient(): PrismaClient {
+function createPrimaryClient(): Db.Database {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error('DATABASE_URL environment variable is required');
   }
   warnIfPooledWithoutDirect(connectionString);
 
-  const client = new PrismaClient({
-    adapter: createAdapter(connectionString, poolSize('DATABASE_POOL_SIZE', 20), 'primary'),
-    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+  return createClient({
+    pool: createPool(connectionString, poolSize('DATABASE_POOL_SIZE', 20), 'primary'),
+    around: aroundQuery,
+    prepare: canPrepare(connectionString),
   });
-
-  return withExtensions(client);
 }
 
-function createReadClient(): PrismaClient | null {
+function createReadClient(): Db.Database | null {
   const replicaUrl = process.env.DATABASE_REPLICA_URL;
   if (!replicaUrl) return null;
 
-  const client = new PrismaClient({
+  return createClient({
     // The replica gets its own pool. Sharing the primary's would defeat the
     // whole exercise: the reason to route reads away is that they were
     // competing with writes for connections.
-    adapter: createAdapter(replicaUrl, poolSize('DATABASE_REPLICA_POOL_SIZE', 10), 'replica'),
-    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+    pool: createPool(replicaUrl, poolSize('DATABASE_REPLICA_POOL_SIZE', 10), 'replica'),
+    around: aroundQuery,
+    prepare: canPrepare(replicaUrl),
   });
-
-  return withExtensions(client);
 }
 
 /** The primary. Every write, and every read that must see its own write. */
-export const prisma = globalForPrisma.prisma || createPrismaClient();
+export const prisma = globalForPrisma.prisma || createPrimaryClient();
 
 /**
  * The read path — analytics, search, leaderboards, admin reports, cost
@@ -541,7 +467,7 @@ export const prisma = globalForPrisma.prisma || createPrismaClient();
  * or inside a transaction — replica lag turns all three into bugs that only
  * appear in production.
  */
-export const prismaRead: PrismaClient = globalForPrisma.prismaRead || createReadClient() || prisma;
+export const prismaRead: Db.Database = globalForPrisma.prismaRead || createReadClient() || prisma;
 
 /** True when reads are actually going somewhere else. For /api/ready + tests. */
 export const hasReadReplica = prismaRead !== prisma;

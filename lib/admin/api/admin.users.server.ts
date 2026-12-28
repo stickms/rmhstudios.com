@@ -3,7 +3,7 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/admin/admin-ops.contract';
 import { defineHandler } from '@/lib/api/handler.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { adminUserUpdateSchema } from '@/lib/admin/schemas';
 import { changeHandle } from '@/lib/handles/history.server';
@@ -26,7 +26,7 @@ export const route = apiRoute('/api/admin/users', {
     // dashboard narrow to one population or the other.
     const accounts = searchParams.get('accounts');
 
-    const whereClause: Prisma.UserWhereInput = {
+    const whereClause: Db.Where<'user'> = {
       ...(search
         ? {
             OR: [
@@ -147,7 +147,7 @@ export const route = apiRoute('/api/admin/users', {
       });
       if (!targetUser) return Response.json({ error: 'User not found' }, { status: 404 });
 
-      const updateData: Prisma.UserUpdateInput = {};
+      const updateData: Db.Update<'user'> = {};
       if (typeof isVerified === 'boolean') updateData.isVerified = isVerified;
       if (typeof isAdmin === 'boolean') updateData.isAdmin = isAdmin;
 

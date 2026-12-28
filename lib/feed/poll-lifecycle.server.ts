@@ -8,7 +8,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { createNotification } from '@/lib/notifications.server';
@@ -28,7 +28,7 @@ import {
   type PollLifecycleView,
 } from '@/lib/feed/poll-lifecycle';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 export type PollLifecycleCode = 'NOT_FOUND' | 'FORBIDDEN' | 'POLL_CLOSED' | 'NOT_TIMED' | 'TOO_LONG';
 
@@ -169,7 +169,7 @@ export async function extendPoll(
 }
 
 /** Polls whose effective end has passed and whose result has not been announced. */
-function endedUnannounced(now: Date): Prisma.RMHarkPollWhereInput {
+function endedUnannounced(now: Date): Db.Where<'rMHarkPoll'> {
   return {
     endNotifiedAt: null,
     OR: [

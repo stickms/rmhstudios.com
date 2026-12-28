@@ -1,10 +1,11 @@
 /**
  * s03-14 community moderation log: every moderation endpoint writes exactly one row (table-driven),
  * a failed or no-op action writes none, the full log and the export are for moderators, and the
- * public log shows only the allow-listed fields of content decisions. Prisma is stood in for.
+ * public log shows only the allow-listed fields of content decisions. The database client is stood in for.
  */
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, indexesOf, tableOf } from '@/lib/db/schema-facts';
 import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
 
 const h = vi.hoisted(() => {
@@ -1527,13 +1528,18 @@ describe('retention', () => {
 
 describe('schema and migration agree', () => {
   it('names the real table, columns and indexes', () => {
-    const schema = readFileSync('prisma/schema/communities.prisma', 'utf8');
-    const sql = readFileSync('prisma/migrations/20261123020000_s03_community_mod_log/migration.sql', 'utf8');
-    expect(schema).toContain('@@map("community_mod_action")');
-    expect(schema).toContain('@@index([communityId, createdAt(sort: Desc)])');
-    expect(schema).toContain('@@index([communityId, actorId, createdAt])');
+    const sql = readFileSync('drizzle/20261123020000_s03_community_mod_log/migration.sql', 'utf8');
+    expect(tableOf('communityModAction')).toBe('community_mod_action');
+    const indexes = indexesOf('communityModAction');
+    expect(indexes).toContainEqual(
+      expect.objectContaining({ columns: ['communityId', 'createdAt'], desc: ['createdAt'], where: undefined }),
+    );
+    expect(indexes).toContainEqual(
+      expect.objectContaining({ columns: ['communityId', 'actorId', 'createdAt'], desc: [], where: undefined }),
+    );
     for (const col of ['actorId', 'targetUserId', 'ruleTitle', 'reason', 'detail', 'createdAt']) {
       expect(sql).toContain(`"${col}"`);
+      expect(columnOf('communityModAction', col)?.column, col).toBe(col);
     }
     expect(sql).toContain('CREATE TABLE "community_mod_action"');
     expect(sql).toContain('"publicModLog" BOOLEAN NOT NULL DEFAULT false');

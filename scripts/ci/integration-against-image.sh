@@ -8,20 +8,20 @@
 #
 # `prepare` (candidate-image.yml's test job starts it in the background while build builds) starts the suite's Postgres
 # and migrates it with main's released image, whose migrations are almost all the candidate's: the run that follows
-# reuses that database, and the candidate's own `migrate deploy` applies only what the pull request adds, as it would on
+# reuses that database, and the candidate's own migration run applies only what the pull request adds, as it would on
 # the production database. Applying all 560-odd migrations from scratch took about 9 s of the required check's path.
-# Main's image is used only when every file of its prisma/migrations is in this checkout's, byte for byte (a re-run
+# Main's image is used only when every file of its drizzle/ is in this checkout's, byte for byte (a re-run
 # days later can meet a newer `latest`, and a pull request can edit or remove an old migration): otherwise the
 # database is left empty and the candidate migrates it from scratch, as before. A prepare that failed, or is still
 # running after PREPARE_WAIT_SECONDS (120), is stopped with everything it started and the run starts a fresh database. The from-scratch path
 # runs every night in ci-checks.yml's `integration` job, which builds the app and migrates an empty database.
 #
-# Mirrors ci-checks.yml's `integration` job: the same Postgres (pgvector/pgvector:pg16), `prisma migrate deploy` before
+# Mirrors ci-checks.yml's `integration` job: the same Postgres (pgvector/pgvector:pg16), `scripts/db/migrate.mjs` before
 # the app starts, the same app environment including the fake DeepSeek port, readiness on /api/ready, then
 # `pnpm test:integration` from the runner (its node_modules come from setup-deps). The casino restart test is not in
 # that suite (vitest.integration.config.ts): it never reaches the app, so it runs in ci-checks.yml's `casino-restart`
 # job instead of here, where it was 65 s of a 90 s run spent on nothing the image does. Where it differs, and why:
-#   - The migration runs from the image (its own prisma CLI), as candidate-smoke.sh and deploy.sh do.
+#   - The migration runs from the image (its own scripts and SQL), as candidate-smoke.sh and deploy.sh do.
 #   - The app runs as the image's process (server/web-cluster.mjs) with NITRO_CLUSTER_WORKERS=1, so it is ONE server
 #     process, as the runner's `node .output/server/index.mjs` was: rate limits and the tier cache are per process
 #     (lib/rate-limit.ts), and the suite budgets its requests against one process's counters.
@@ -30,7 +30,7 @@
 # Needs Docker and node_modules; leaves nothing running (`prepare` leaves the database for the run).
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-migrations_dir="${MIGRATIONS_DIR:-$here/../../prisma/migrations}"
+migrations_dir="${MIGRATIONS_DIR:-$here/../../drizzle}"
 # What `prepare` left for the run: its state (running, migrated, empty or failed) and its pid. RUNNER_TEMP is the same
 # directory in every step of a job.
 state_dir="${INTEGRATION_STATE_DIR:-${RUNNER_TEMP:-/tmp}}"
@@ -96,10 +96,10 @@ app_env=(
   -e STRIPE_WEBHOOK_SECRET -e STRIPE_STARTER_PRICE_ID -e STRIPE_PRO_PRICE_ID
 )
 
-# Every file under prisma/migrations, with its sha256, from the checkout or (with an image) from that image's /app.
+# Every file under drizzle/, with its sha256, from the checkout or (with an image) from that image's /app.
 migration_sums() {
   if [ -n "${1:-}" ]; then
-    docker run --rm --entrypoint sh "$1" -c 'cd /app/prisma/migrations && find . -type f | LC_ALL=C sort | xargs sha256sum'
+    docker run --rm --entrypoint sh "$1" -c 'cd /app/drizzle && find . -type f | LC_ALL=C sort | xargs sha256sum'
   else
     (cd "$migrations_dir" && find . -type f | LC_ALL=C sort | xargs sha256sum)
   fi
@@ -121,7 +121,7 @@ if [ "${1:-}" = prepare ]; then
     exit 0
   fi
   docker run --rm --name "$prepare_migrate" --network host "${app_env[@]}" --entrypoint node "$ref" \
-    node_modules/prisma/build/index.js migrate deploy
+    scripts/db/migrate.mjs
   echo "migrated with $ref" > "$state"
   exit 0
 fi
@@ -153,7 +153,7 @@ if [ -f "$state" ]; then
       docker exec "$pg" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 || { echo "its Postgres does not answer"; prepared=; } ;;
     running)
       # Its children too: a bash killed while it waits on a foreground command leaves that command running (a docker
-      # run of the database, a migrate deploy), and its EXIT trap never runs. The tree is read before anything is
+      # run of the database, a migration), and its EXIT trap never runs. The tree is read before anything is
       # killed, since an orphan is no longer under the prepare.
       pid=$(cat "$state.pid" 2>/dev/null || true)
       if [[ "$pid" =~ ^[0-9]+$ ]] && grep -qa integration-against-image "/proc/$pid/cmdline" 2>/dev/null; then
@@ -169,7 +169,7 @@ if [ -z "$prepared" ]; then
   start_postgres
 fi
 
-docker run --rm --network host "${app_env[@]}" --entrypoint node "$WEB_REF" node_modules/prisma/build/index.js migrate deploy
+docker run --rm --network host "${app_env[@]}" --entrypoint node "$WEB_REF" scripts/db/migrate.mjs
 
 # A placeholder, not a secret: it makes `isAiConfigured()` true and sends every model call to the fake provider the
 # Q&A integration test hosts on INTEGRATION_AI_FAKE_PORT. Nothing here can reach api.deepseek.com.

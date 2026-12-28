@@ -38,9 +38,9 @@ reader ── Cloudflare ── Apache (wiki.rmhstudios.com.conf) ── mediawi
 None of its own. The wiki reuses what the site already has in `.env.production`:
 
 - `DATABASE_DIRECT_URL`, or `DATABASE_URL` when that is unset: the site's database. The wiki's tables live in a separate
-  schema, `mediawiki`, inside it. The site's Prisma models are in `public` and never see them, and
+  schema, `mediawiki`, inside it. The site's tables are in `public` and never see them, and
   `deploy/backup/pg-backup.sh` backs the wiki up with everything else. The direct URL comes first because MediaWiki
-  cannot run behind PgBouncer's transaction pooling, for the same reason `prisma migrate` cannot. A `localhost` in the
+  cannot run behind PgBouncer's transaction pooling, for the same reason the migrations cannot. A `localhost` in the
   URL means the host's Postgres, since inside the container localhost is the container.
 - `BETTER_AUTH_SECRET`: the wiki's secret key and the sign-in key are derived from it, each under its own label
   (`env.php`): HMAC-SHA256 of the label, hex. Rotating it signs everyone out of the wiki too, and nothing else. The

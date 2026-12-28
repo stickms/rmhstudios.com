@@ -4,11 +4,11 @@
  * the client of the transaction that changes the membership, so an event exists exactly when the
  * change happened. Rows are de-identified on account erasure, never deleted.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { MemberEventKind } from '@/lib/communities/insights';
 
 export function recordMemberEvent(
-  tx: Pick<Prisma.TransactionClient, 'communityMemberEvent'>,
+  tx: Pick<Db.Tx, 'communityMemberEvent'>,
   communityId: string,
   userId: string,
   kind: MemberEventKind,

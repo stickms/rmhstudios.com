@@ -8,7 +8,7 @@ import {
   type NoticeParamTypes,
   type NoticePreview,
 } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { isPlaceholderEmail } from '@/lib/auth/providers';
@@ -195,9 +195,9 @@ async function ensureEvent(input: {
       jobId: input.jobId ?? null,
       type: input.type,
       fingerprint: input.fingerprint,
-      payload: input.payload as Prisma.InputJsonValue,
+      payload: input.payload as Db.InputJsonValue,
     },
-    update: { payload: input.payload as Prisma.InputJsonValue },
+    update: { payload: input.payload as Db.InputJsonValue },
   });
   await Promise.all(
     input.channels.map((channel) =>

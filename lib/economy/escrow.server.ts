@@ -7,7 +7,7 @@
  * `escrow-core.ts`. The hub imports that module directly and never this one.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { creditCoins, debitCoins, type LedgerOptions } from '@/lib/economy/ledger.server';
 import type { EscrowLedger } from '@/lib/economy/escrow-core';
 
@@ -33,7 +33,7 @@ export type LedgerMovement = Omit<LedgerOptions, 'tx' | 'onlyIfBalanceBelow'>;
  * (`creditCoins`), both joined to the escrow's transaction so the movement and
  * the escrow's own rows commit together.
  */
-export const ledgerEscrow: EscrowLedger<Prisma.TransactionClient, LedgerMovement> = {
+export const ledgerEscrow: EscrowLedger<Db.Tx, LedgerMovement> = {
   debit: (tx, userId, amount, movement) => debitCoins(userId, amount, { ...movement, tx }),
   credit: (tx, userId, amount, movement) => creditCoins(userId, amount, { ...movement, tx }),
 };

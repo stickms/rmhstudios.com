@@ -9,7 +9,7 @@
  * atomic, so overlapping ticks cannot publish one row twice.
  */
 
-import { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 
 export interface QueuedCommentInput {
@@ -72,7 +72,7 @@ export interface BotQueueRepo {
 }
 
 async function createComments(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   queuedPostId: bigint,
   parentId: bigint | null,
   comments: QueuedCommentInput[],

@@ -10,7 +10,8 @@
 
 import { moderatorDeleteComment } from '@/lib/builds/comments.server';
 import { moderatorRemoveIssue } from '@/lib/builds/issues.server';
-import type { Prisma, ReportStatus } from '@prisma/client';
+import type { Db } from '@/lib/db';
+import type { ReportStatus } from '@/lib/db/schema/tables';
 import { prisma } from '@/lib/prisma.server';
 import { clearPinnedForComment } from '@/lib/feed/conversation-controls.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
@@ -523,10 +524,7 @@ export async function openReportIds(targets: readonly DecideTarget[]): Promise<s
 /* -------------------------------- the queue -------------------------------- */
 
 /** Only aggregates and the `by` fields: Prisma's groupBy typing rejects any other orderBy key. */
-type GroupOrder = Pick<
-  Prisma.ContentReportOrderByWithAggregationInput,
-  '_count' | '_min' | '_max' | 'entityType' | 'entityId'
->;
+type GroupOrder = Pick<Db.GroupOrder<'contentReport'>, '_count' | '_min' | '_max' | 'entityType' | 'entityId'>;
 
 const orderFor = (sort: TriageFilters['sort']): GroupOrder[] => {
   const tail: GroupOrder[] = [
@@ -837,7 +835,7 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
 }
 
 export async function listReportGroups(filters: TriageFilters): Promise<ReportGroupsPage> {
-  const where: Prisma.ContentReportWhereInput = {
+  const where: Db.Where<'contentReport'> = {
     status: filters.status,
     ...(filters.entityType
       ? {
@@ -853,7 +851,7 @@ export async function listReportGroups(filters: TriageFilters): Promise<ReportGr
       : {}),
   };
   const by = ['entityType', 'entityId'] as const;
-  const having: Prisma.ContentReportScalarWhereWithAggregatesInput | undefined =
+  const having: Db.Having<'contentReport'> | undefined =
     filters.min > 1
       ? {
           id: {

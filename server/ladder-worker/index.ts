@@ -17,8 +17,8 @@
 import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
 
-import { Prisma, PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { Db } from '@/lib/db';
+import { openDatabase } from '@/lib/db/open.server';
 import { randomUUID } from 'node:crypto';
 import { runPipeline, type RunPrisma } from '../../lib/rmhladder/pipeline/run';
 import {
@@ -63,13 +63,12 @@ const LADDER_QUEUE = 'ladder.pipeline';
 // Log + count instead of dying on a stray rejection (lib/perf/process-guards.ts).
 installProcessGuards({ service: 'ladder-worker' });
 
-// ─── Prisma Client (standalone for worker process) ──────────────
+// ─── Database client (standalone for worker process) ──────────────
 
 function createPrisma() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL required');
-  const adapter = new PrismaPg({ connectionString, max: 3 });
-  return new PrismaClient({ adapter });
+  return openDatabase(connectionString, { max: 3 });
 }
 
 const prisma = createPrisma();
@@ -149,7 +148,7 @@ async function refreshMatchingAndAlerts() {
     const candidates = await prisma.ladderResumeVersion.findMany({
       where: {
         confirmedAt: { not: null },
-        confirmedProfile: { not: Prisma.JsonNull },
+        confirmedProfile: { not: Db.JsonNull },
         activeFor: { isNot: null },
       },
       include: { resume: { select: { activeVersionId: true } } },

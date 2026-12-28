@@ -1,5 +1,5 @@
 import { apiRoute } from '@/lib/api/route.server';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { AnalysisBackfillZ } from '@features/slice-it/engine/api-schemas';
@@ -123,7 +123,7 @@ export const route = apiRoute('/api/slice-it/songs/$id/patch-analysis', {
           // wrong for however long that call takes to not happen; the whole
           // reason it is a stored column is that the list endpoint must not
           // load `analysisData` to derive it.
-          densityStrip: songDensityStrip(incoming as never, song.duration) ?? Prisma.DbNull,
+          densityStrip: songDensityStrip(incoming as never, song.duration) ?? Db.DbNull,
           // A song uploaded with no BPM gets one the first time it is
           // charted, so the library card stops reading "0 BPM".
           ...(!song.bpm && incoming.bpm > 0 ? { bpm: incoming.bpm } : {}),

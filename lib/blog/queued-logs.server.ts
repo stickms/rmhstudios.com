@@ -4,7 +4,7 @@
  * Schedule button. Create-only: an existing slug is never touched, and a create that loses a race to another
  * worker is a no-op.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { saveRevision } from '@/lib/blog/publication.server';
 import { QUEUED_LOGS, type QueuedLog } from '@/lib/blog/queued-logs';
@@ -15,7 +15,10 @@ export function activeQueuedLogs(logs: readonly QueuedLog[], now: Date): QueuedL
 }
 
 /** Returns the slugs it created. */
-export async function createQueuedLogs(now: Date = new Date(), logs: readonly QueuedLog[] = QUEUED_LOGS): Promise<string[]> {
+export async function createQueuedLogs(
+  now: Date = new Date(),
+  logs: readonly QueuedLog[] = QUEUED_LOGS,
+): Promise<string[]> {
   const active = activeQueuedLogs(logs, now);
   if (active.length === 0) return [];
 
@@ -57,7 +60,7 @@ export async function createQueuedLogs(now: Date = new Date(), logs: readonly Qu
       created.push(slug);
     } catch (error) {
       // Another worker created it first.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') continue;
+      if (error instanceof Db.DbError && error.code === 'P2002') continue;
       throw error;
     }
   }

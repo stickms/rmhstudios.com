@@ -2,7 +2,7 @@
  * Admin audit logging + ban enforcement helpers.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 
 /** Record an admin action. Best-effort — never throws into the caller. */
@@ -32,7 +32,7 @@ export async function logAdminAction(
  * the movement back.
  */
 export async function recordAdminActionIn(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   adminId: string,
   action: string,
   opts: { targetType?: string; targetId?: string; detail?: string } = {},

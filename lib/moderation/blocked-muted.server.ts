@@ -6,7 +6,7 @@
  *
  * `.server.ts`: never import from a component.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
 import { decodeCursor, encodeCursor } from '@/lib/feed/cursor';
@@ -62,7 +62,7 @@ function toRow(user: Parameters<typeof resolveUser>[0], since: Date, expiresAt: 
 }
 
 /** Prefix, case-insensitive, on the account name, the display name and the handle (a leading `@` is ignored). */
-function personFilter(q: string | undefined): Prisma.UserWhereInput | undefined {
+function personFilter(q: string | undefined): Db.Where<'user'> | undefined {
   const text = (q ?? '').trim().replace(/^@/, '');
   if (!text) return undefined;
   const starts = { startsWith: text, mode: 'insensitive' as const };

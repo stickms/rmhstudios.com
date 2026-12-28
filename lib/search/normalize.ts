@@ -3,7 +3,7 @@
  *
  * Every layer of search folds text the same way, and it has to match what
  * Postgres does in `public.rmh_search_norm()` (see
- * prisma/migrations/20260801150000_search_fuzzy_v2): lowercase + strip
+ * drizzle/20260801150000_search_fuzzy_v2): lowercase + strip
  * diacritics. If the two ever drift, the JS re-ranking scores text the DB
  * matched on differently, and results reorder for no visible reason.
  *

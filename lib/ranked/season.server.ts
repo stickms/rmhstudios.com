@@ -19,7 +19,7 @@ import {
   seasonProgress,
   seasonWindow,
 } from '@/lib/ranked/season';
-import type { Db } from '@/lib/economy/ledger-core';
+import type { DbHandle } from '@/lib/economy/ledger-core';
 
 /** One row of a season ladder, as the UI renders it. */
 export interface LadderEntry {
@@ -45,7 +45,7 @@ export interface LadderEntry {
  * ladder has been showing, not the one they left behind.
  */
 export async function applySeasonResult(
-  tx: Db,
+  tx: DbHandle,
   opts: {
     game: string;
     challengerId: string;
@@ -80,7 +80,7 @@ export async function applySeasonResult(
   return { challengerRating: aNext, opponentRating: bNext, season };
 }
 
-async function getOrInit(tx: Db, userId: string, game: string, season: number) {
+async function getOrInit(tx: DbHandle, userId: string, game: string, season: number) {
   return tx.rankedSeasonRating.upsert({
     where: { userId_game_season: { userId, game, season } },
     create: { userId, game, season, rating: BASE_RATING, placementsLeft: PLACEMENT_MATCHES },
@@ -90,7 +90,7 @@ async function getOrInit(tx: Db, userId: string, game: string, season: number) {
 }
 
 function write(
-  tx: Db,
+  tx: DbHandle,
   userId: string,
   game: string,
   season: number,

@@ -5,9 +5,11 @@
  * flair, image descriptions, AutoMod, challenge window). This adapter turns a stored draft into its input and the
  * result back into the three things the publisher does: publish, hold into the mod queue, or leave the draft.
  */
-import type { ScheduledPost } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prepareCommunityPost } from '@/lib/communities/post-gate.server';
 import { ALT_REQUIRED_CODE } from '@/lib/communities/alt-required';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 export type ScheduledGateOutcome =
   | {

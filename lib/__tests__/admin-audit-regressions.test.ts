@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
@@ -174,9 +174,8 @@ describe('admin mutation boundaries', () => {
   });
   it('creates atomically and treats a concurrent slug conflict as 409', async () => {
     mocks.create.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('duplicate', {
+      new Db.DbError('duplicate', {
         code: 'P2002',
-        clientVersion: 'test',
       }),
     );
     const response = await post({
@@ -189,9 +188,8 @@ describe('admin mutation boundaries', () => {
   });
   it('does not recreate a deleted post when editing it', async () => {
     mocks.update.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('gone', {
+      new Db.DbError('gone', {
         code: 'P2025',
-        clientVersion: 'test',
       }),
     );
     expect(

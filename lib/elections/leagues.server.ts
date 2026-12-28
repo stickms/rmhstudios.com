@@ -1,7 +1,7 @@
 /** Friends-league persistence and views. Server-only. */
 
 import { randomInt } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import {
@@ -22,7 +22,7 @@ import { getElectionSnapshot } from './source.server';
 
 type Result<T> = ({ ok: true } & T) | { ok: false; status: number; error: string };
 
-const display = (u: Prisma.UserGetPayload<{ select: typeof userDisplaySelect }> | null) => {
+const display = (u: Db.Payload<'user', { select: typeof userDisplaySelect }> | null) => {
   const r = u ? resolveUser(u) : null;
   return { name: r?.name ?? r?.username ?? null, handle: r?.handle ?? null, image: r?.image ?? null };
 };
@@ -132,7 +132,7 @@ export async function savePicks(code: string, userId: string, raw: unknown, now 
   const picks: Picks = sanitizePicks(raw, snapshot ? new Set(compactKeys(snapshot.races)) : undefined);
   await prisma.electionLeagueMember.update({
     where: { id: member.id },
-    data: { picks: picks as unknown as Prisma.InputJsonValue, pickedAt: now },
+    data: { picks: picks as unknown as Db.InputJsonValue, pickedAt: now },
   });
   return { ok: true, saved: Object.keys(picks).length };
 }

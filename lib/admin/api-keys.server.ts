@@ -7,7 +7,7 @@
  * units (a `groupBy` on the rollup, bounded by the window's seven days), then the keys themselves,
  * then per-(key, day) usage, refusals and webhook counts for just those ids.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
 import { userChipSelect } from '@/lib/user-display';
@@ -38,8 +38,8 @@ export interface ApiKeysFilters {
   cursor?: string | undefined;
 }
 
-function baseWhere(f: ApiKeysFilters, now: Date): Prisma.DeveloperApiKeyWhereInput {
-  const and: Prisma.DeveloperApiKeyWhereInput[] = [
+function baseWhere(f: ApiKeysFilters, now: Date): Db.Where<'developerApiKey'> {
+  const and: Db.Where<'developerApiKey'>[] = [
     {
       revokedAt: null,
     },
@@ -97,7 +97,7 @@ function baseWhere(f: ApiKeysFilters, now: Date): Prisma.DeveloperApiKeyWhereInp
 
 /** Which key ids make up the page, in display order, and where the next page starts. */
 async function pageIds(
-  where: Prisma.DeveloperApiKeyWhereInput,
+  where: Db.Where<'developerApiKey'>,
   compactDays: string[],
   cursor: NonNullable<ReturnType<typeof decodeCursor>>,
 ): Promise<{

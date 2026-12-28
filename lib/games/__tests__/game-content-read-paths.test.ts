@@ -32,6 +32,8 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     if (name === 'node_modules' || name === '__tests__' || name === '.git') continue;
     const full = path.join(dir, name);
+    // The tables and relations themselves: a definition is not a read.
+    if (full.endsWith(path.join('lib', 'db', 'schema'))) continue;
     if (statSync(full).isDirectory()) walk(full, out);
     else if (/\.(ts|tsx)$/.test(name) && !/\.(test|d)\.(ts|tsx)$/.test(name) && name !== 'routeTree.gen.ts') {
       out.push(path.relative(ROOT, full).split(path.sep).join('/'));

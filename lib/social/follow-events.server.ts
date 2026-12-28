@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
 import { invalidateTag } from '@/lib/cached.server';
@@ -19,7 +19,7 @@ import { invalidateTag } from '@/lib/cached.server';
 export type FollowEventKind = 'follow' | 'unfollow' | 'blocked' | 'removed';
 
 /** Anything that carries `followEvent`: the global client, or an interactive transaction client. */
-type FollowEventClient = Pick<Prisma.TransactionClient, 'followEvent'>;
+type FollowEventClient = Pick<Db.Tx, 'followEvent'>;
 
 /** The tag every cached audience read of `userId` is filed under. */
 export function audienceTag(userId: string): string {

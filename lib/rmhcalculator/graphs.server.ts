@@ -6,7 +6,7 @@
  * whose stored result no longer parses is handed back as `result: null` (the calculator offers "Plot again").
  * Every read and write is scoped to the caller's own `userId`: another member's id is a miss, not a refusal.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { prisma } from '@/lib/prisma.server';
 import {
@@ -86,7 +86,7 @@ export async function createGraph(userId: string, input: CreateCalcGraphBody): P
         functions: input.functions,
         domainMin: input.domainMin,
         domainMax: input.domainMax,
-        result: result.data as Prisma.InputJsonValue,
+        result: result.data as Db.InputJsonValue,
       },
       select: { id: true },
     });
@@ -98,7 +98,7 @@ export type UpdateGraphOutcome = 'ok' | 'not-found' | 'invalid-result';
 
 /** Rename a graph or store a new plot of it. Only the fields sent change; the row must be the caller's own. */
 export async function updateGraph(userId: string, id: string, patch: UpdateCalcGraphBody): Promise<UpdateGraphOutcome> {
-  const data: Prisma.CalcGraphUpdateManyMutationInput = {};
+  const data: Db.UpdateRow<'calcGraph'> = {};
   if (patch.title !== undefined) data.title = patch.title;
   if (patch.functions !== undefined) data.functions = patch.functions;
   if (patch.domainMin !== undefined) data.domainMin = patch.domainMin;
@@ -106,7 +106,7 @@ export async function updateGraph(userId: string, id: string, patch: UpdateCalcG
   if (patch.result !== undefined) {
     const result = graphResultSchema.safeParse(patch.result);
     if (!result.success) return 'invalid-result';
-    data.result = result.data as Prisma.InputJsonValue;
+    data.result = result.data as Db.InputJsonValue;
   }
   const done = await prisma.calcGraph.updateMany({ where: { id, userId }, data });
   return done.count > 0 ? 'ok' : 'not-found';

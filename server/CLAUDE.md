@@ -404,7 +404,7 @@ Consequences:
   once and never replaces a worker: two deaths took the whole container down (2026-10-21). Tested by
   `server/__tests__/web-cluster.test.ts`.
 - **`shared/`** — `createLogger(service)` (structured JSON lines), `createServerPrismaClient(logger)`
-  (`@prisma/adapter-pg`, pool `SERVER_DB_POOL_SIZE` default 5), `createRateLimiter(rules)` (per `socketId:event` sliding
+  (Drizzle on a `pg` pool, `SERVER_DB_POOL_SIZE` default 5), `createRateLimiter(rules)` (per `socketId:event` sliding
   window), `session-auth.ts` (the ONE Better Auth session check — see Auth below), `redis-adapter.ts` (opt-in Socket.IO
   Redis adapter) and `redis-state.ts` (`connectStateRedis`: the one bounded boot-time connect to the `redis-state`
   plane, used by rmhbox's lobby store and the casino table store). **Room/lobby abstractions are NOT shared** — each hub
@@ -430,11 +430,8 @@ the old Node source from git history if a rollback ever needs it.
   build-vibe-packages → `vite build` → `scripts/build-servers.mjs`, which bundles exactly **7 entrypoints** (socket-server,
   rmhbox, rmhtube, ladder-worker, medschools-worker, jobs and the `stft.worker` that jobs spawns) into
   `dist-server/**/*.cjs` with external packages. The image build runs the same script.
-- **Each hub and worker carries its own Prisma client.** The build reads from a service's bundle which models it reaches,
-  generates a client with only those and bundles it in (the full client is ~345 MB of RSS a process, a slim one
-  ~100 MB). Nothing to keep in step: using another table in a handler adds it in the next build. The scan looks for the
-  accessor (`prisma.user`) and for relation names as keys (`include: { members }`), so do not build either from a
-  computed string. `jobs` reaches two thirds of the models and keeps the full client; so do `tsx watch` and `tsc`.
+- **Every process has the whole database schema** (`lib/db/schema`, about 60 MB of RSS with the query layer): nothing is
+  generated or sliced per service.
 - **Adding a new Node service** requires editing `scripts/build-servers.mjs`, the `start` script in
   `package.json` AND `docker-compose.yml`. First ask whether it should be a pg-boss cron in `jobs` instead (D4: one scheduler); there are
   no Go workers any more (D3).

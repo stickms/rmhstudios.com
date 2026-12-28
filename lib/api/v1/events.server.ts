@@ -6,7 +6,7 @@
  * write IS the site's `rsvp` / `unrsvp`, so capacity, the waitlist and reminders behave as on the site.
  * Every function acts as the key owner and takes no other member's id.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { RATE_LIMIT_POLICIES, rateLimit } from '@/lib/rate-limit';
@@ -99,11 +99,14 @@ const include = {
       name: true,
     },
   },
-} satisfies Prisma.EventInclude;
+} satisfies Db.Include<'event'>;
 
-type Row = Prisma.EventGetPayload<{
-  include: typeof include;
-}>;
+type Row = Db.Payload<
+  'event',
+  {
+    include: typeof include;
+  }
+>;
 
 interface Slot {
   row: Row;
@@ -346,7 +349,7 @@ async function serialise(slots: Slot[], ownerId: string): Promise<ApiEvent[]> {
 }
 
 /** Events in a window that could be listed at all (the scan bound; visibility is applied after). */
-const inWindowWhere = (from: Date, to: Date): Prisma.EventWhereInput => ({
+const inWindowWhere = (from: Date, to: Date): Db.Where<'event'> => ({
   kind: EVENT_KIND,
   owner: {
     in: ['COMMUNITY', 'USER'],

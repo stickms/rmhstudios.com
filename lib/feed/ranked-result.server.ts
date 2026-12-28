@@ -2,7 +2,7 @@
  * Ranked-choice polls (sprint 06 #19): compute and store the instant-runoff result. Kept apart from the ballot
  * write (`ranked-poll.server`) because the poll lifecycle imports this and the ballot write imports the lifecycle.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { isPollEnded } from '@/lib/feed/poll-lifecycle';
 import { computeRankedResult, parseStoredResult, type RankedResult } from '@/lib/feed/ranked-poll';
@@ -53,11 +53,11 @@ export async function computeAndStoreResult(pollId: string, db: ResultDb = prism
     where: {
       id: pollId,
       resultJson: {
-        equals: Prisma.DbNull,
+        equals: Db.DbNull,
       },
     },
     data: {
-      resultJson: result as unknown as Prisma.InputJsonValue,
+      resultJson: result as unknown as Db.InputJsonValue,
     },
   });
   if (won.count > 0) return result;

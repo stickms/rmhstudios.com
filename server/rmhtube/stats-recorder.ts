@@ -34,14 +34,14 @@ const MAX_DELTAS = 5_000;
 /** Members written concurrently by one flush. */
 const FLUSH_CONCURRENCY = 8;
 
-type Db = ReturnType<typeof getPrismaClient>;
+type DbHandle = ReturnType<typeof getPrismaClient>;
 
 interface RecorderLog {
   error(entry: Record<string, unknown>): void;
 }
 
 export interface RecorderDeps {
-  getDb: () => Db;
+  getDb: () => DbHandle;
   now?: () => number;
   log?: RecorderLog;
 }
@@ -154,7 +154,7 @@ function isDrained(delta: Delta): boolean {
 }
 
 export class StatsRecorder {
-  private readonly getDb: () => Db;
+  private readonly getDb: () => DbHandle;
   private readonly now: () => number;
   private readonly log: RecorderLog;
 

@@ -53,7 +53,7 @@ const WIKI = 8;
 /** Connections nothing here sizes: pg-boss worker 8, ladder-worker 3+3,
  *  medschools-worker 3 + 1 (its AI metering pool: lib/prisma.server, DATABASE_POOL_SIZE=1), status probe 2 (+2 slack), 10 for migrate / psql /
  *  backups / admin sessions, and the wiki. (The Go supervisor's GO_DB_POOL_SIZE
- *  pool went with it: the Discord bot it ran now uses the jobs worker's Prisma
+ *  pool went with it: the Discord bot it ran now uses the jobs worker's
  *  pool, D3.) */
 const FIXED = 8 + 6 + (3 + 1) + STATUS_PROBE + SLACK + 10 + WIKI;
 

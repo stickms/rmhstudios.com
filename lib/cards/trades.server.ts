@@ -55,9 +55,9 @@ const stackKey = (userId: string, i: { gameId: string; cardIndex: number; foil: 
   userId_gameId_cardIndex_foil: { userId, gameId: i.gameId, cardIndex: i.cardIndex, foil: i.foil },
 });
 
-type Db = Pick<typeof prisma, 'userCard'>;
+type DbHandle = Pick<typeof prisma, 'userCard'>;
 
-async function holds(db: Db, userId: string, items: readonly OfferItem[]): Promise<boolean> {
+async function holds(db: DbHandle, userId: string, items: readonly OfferItem[]): Promise<boolean> {
   for (const i of items) {
     const s = await db.userCard.findUnique({ where: stackKey(userId, i), select: { count: true } });
     if ((s?.count ?? 0) < i.qty) return false;

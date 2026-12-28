@@ -11,7 +11,7 @@
  * note stay.
  */
 import { readInput } from './request-input';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { RATE_LIMIT_POLICIES, rateLimit } from '@/lib/rate-limit';
@@ -110,9 +110,9 @@ const savedSelect = {
       },
     },
   },
-} satisfies Prisma.HomeFavoriteSelect;
+} satisfies Db.Select<'homeFavorite'>;
 
-type SavedRow = Prisma.HomeFavoriteGetPayload<{ select: typeof savedSelect }>;
+type SavedRow = Db.Payload<'homeFavorite', { select: typeof savedSelect }>;
 
 /** One saved row as the API shows it. `blocked` is the key owner's blocked-either-way author ids. */
 export function toSavedHomeV1(row: SavedRow, blocked: ReadonlySet<string>): SavedHomeV1 {
@@ -174,7 +174,7 @@ export async function listSavedForKey(
     ...(cur
       ? { OR: [{ createdAt: { lt: new Date(cur.ms) } }, { createdAt: new Date(cur.ms), id: { lt: cur.id } }] }
       : {}),
-  } satisfies Prisma.HomeFavoriteWhereInput;
+  } satisfies Db.Where<'homeFavorite'>;
   const [rows, blockedIds] = await Promise.all([
     prisma.homeFavorite.findMany({
       where,

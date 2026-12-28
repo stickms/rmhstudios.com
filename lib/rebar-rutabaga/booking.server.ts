@@ -5,7 +5,7 @@
  * database around them.
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { AppError } from '@/lib/errors/codes';
 import {
@@ -140,7 +140,7 @@ export async function book(
     // P2002 here can only be the partial unique index: this guest already holds
     // a live table for that service. A duplicate submission is the common cause
     // and "you already have this" is the honest answer to it.
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+    if (err instanceof Db.DbError && err.code === 'P2002') {
       throw new AppError('CONFLICT', { reason: 'already-booked' });
     }
     throw err;

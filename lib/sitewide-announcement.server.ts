@@ -3,7 +3,7 @@
  * Shared contract: ./sitewide-announcement.ts
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { cached, invalidateCached, invalidateTag } from '@/lib/cached.server';
@@ -89,7 +89,7 @@ export async function markAnnouncementSeen(userId: string, postId: string): Prom
       update: { seenAt: new Date() },
     });
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003') return;
+    if (e instanceof Db.DbError && e.code === 'P2003') return;
     throw e;
   }
 }

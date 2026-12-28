@@ -9,7 +9,7 @@
  * Server-only.
  */
 
-import { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { resolveUserDisplay } from '@/lib/user-display';
 import { artistKeyOf } from './artist';
@@ -101,7 +101,7 @@ export function toPackSummary(row: PackRow, viewerId: string | null): PackSummar
  * draft, and a draft with a guessable id being world-readable is the same bug
  * as an unlisted document being world-readable.
  */
-export function packVisibilityWhere(viewerId: string | null): Prisma.ChartPackWhereInput {
+export function packVisibilityWhere(viewerId: string | null): Db.Where<'chartPack'> {
   return viewerId ? { OR: [{ isPublic: true }, { curatorId: viewerId }] } : { isPublic: true };
 }
 
@@ -109,7 +109,7 @@ export async function listPacks(
   query: PackListQuery,
   viewerId: string | null,
 ): Promise<{ packs: PackSummary[]; nextCursor: string | null }> {
-  const where: Prisma.ChartPackWhereInput =
+  const where: Db.Where<'chartPack'> =
     query.scope === 'mine'
       ? { curatorId: viewerId ?? '__nobody__' }
       : { ...packVisibilityWhere(viewerId) };
@@ -187,7 +187,7 @@ export async function ownedPack(id: string, userId: string) {
  * "all 3 were already there" without a second read.
  */
 export async function addSongsToPack(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   packId: string,
   songIds: readonly string[],
 ): Promise<number> {
@@ -249,7 +249,7 @@ export async function addSongsToPack(
  * refreshed would be a much worse answer than putting it last.
  */
 export async function reorderPack(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   packId: string,
   order: readonly string[],
 ): Promise<void> {
@@ -306,7 +306,7 @@ export interface AlbumPackInput {
  * `songIds` must already be created in the same transaction.
  */
 export async function createAlbumPack(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   meta: AlbumPackInput,
   songIds: readonly string[],
   curatorId: string,

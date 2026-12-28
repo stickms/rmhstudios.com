@@ -4,7 +4,7 @@
  * (hot, already long) route handler with three one-line calls.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { seriesComposeError, appendToSeriesTx, notifySeriesFollowers } from './series.server';
 import { recordExpiryTx } from './lifecycle.server';
 import { ttlToExpiry, type PostTtl } from './constants';
@@ -43,7 +43,7 @@ export async function planPostsPlus(
 
 /** Inside the create transaction, after the post row exists. */
 export async function recordPostsPlusTx(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   postId: string,
   userId: string,
   plan: PostsPlusPlan,

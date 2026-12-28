@@ -5,10 +5,10 @@
  * what its generated cards are made from), and both order a card's generated
  * siblings right after it.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 /** What the owner wrote: generated siblings are not listed, counted or exported. */
-export const AUTHORED_WHERE = { sourceId: null } satisfies Prisma.FlashcardWhereInput;
+export const AUTHORED_WHERE = { sourceId: null } satisfies Db.Where<'flashcard'>;
 
 /**
  * What a member studies and is tested on: every row except an authored cloze or occlusion card, which only holds
@@ -16,17 +16,17 @@ export const AUTHORED_WHERE = { sourceId: null } satisfies Prisma.FlashcardWhere
  */
 export const REVIEWABLE_WHERE = {
   NOT: { kind: { in: ['cloze', 'occlusion'] }, sourceId: null },
-} satisfies Prisma.FlashcardWhereInput;
+} satisfies Db.Where<'flashcard'>;
 
 /**
  * A review row that is in play: not suspended. Every due count and review queue applies it (the registry is
  * `DUE_COUNT_READ_PATHS` in `lib/study/queue.ts`); a raw SQL count says `"suspendedAt" IS NULL` instead.
  */
-export const ACTIVE_REVIEW_WHERE = { suspendedAt: null } satisfies Prisma.FlashcardReviewWhereInput;
+export const ACTIVE_REVIEW_WHERE = { suspendedAt: null } satisfies Db.Where<'flashcardReview'>;
 
 /** Deck order: by position, then the authored card before its siblings, then by cloze index. */
 export const CARD_ORDER = [
   { position: 'asc' },
   { sourceId: { sort: 'asc', nulls: 'first' } },
   { clozeIndex: 'asc' },
-] satisfies Prisma.FlashcardOrderByWithRelationInput[];
+] satisfies Db.OrderBy<'flashcard'>[];

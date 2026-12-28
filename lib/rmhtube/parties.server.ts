@@ -9,7 +9,7 @@
  */
 import { notice, type NoticePreview } from '@/lib/notifications/notice-keys';
 import { refusalBody } from '@/lib/errors/codes';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -85,11 +85,14 @@ const partyInclude = {
       },
     },
   },
-} as const satisfies Prisma.RmhTubeRoomInclude;
+} as const satisfies Db.Include<'rmhTubeRoom'>;
 
-type PartyRow = Prisma.RmhTubeRoomGetPayload<{
-  include: typeof partyInclude;
-}>;
+type PartyRow = Db.Payload<
+  'rmhTubeRoom',
+  {
+    include: typeof partyInclude;
+  }
+>;
 
 const person = (u: Parameters<typeof resolveUser>[0]): PartyPerson => {
   const r = resolveUser(u);
@@ -137,8 +140,7 @@ async function dtoFor(row: PartyRow, viewerId: string | null): Promise<PartyDTO>
   return toDto(row, viewerId, await goingSet(viewerId, [row.id]));
 }
 
-const isUniqueViolation = (err: unknown): boolean =>
-  err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
+const isUniqueViolation = (err: unknown): boolean => err instanceof Db.DbError && err.code === 'P2002';
 
 /** Schedule a party: validates the window and the host's limits, then creates the room row. */
 export async function scheduleParty(

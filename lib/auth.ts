@@ -7,7 +7,8 @@ import { betterAuth } from 'better-auth';
 // export types (`Stripe.Checkout.Session`, ...). Without it the lib project fails TS2883: they live in stripe's internal
 // modules, which no import specifier reaches. Re-exported at the end, since no code here uses it.
 import type Stripe from 'stripe';
-import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import * as tables from '@/lib/db/schema/tables';
 import { prisma } from '@/lib/prisma.server';
 import { generateHandle } from '@/lib/handle.server';
 import { getStripeClient } from '@/lib/billing/stripe-client.server';
@@ -173,9 +174,7 @@ export const auth = betterAuth({
       overrides: { [RESET_IDENTIFIER_PREFIX]: { hash: hashResetIdentifier } },
     },
   },
-  database: prismaAdapter(prisma, {
-    provider: 'postgresql',
-  }),
+  database: drizzleAdapter(prisma.$drizzle, { provider: 'pg', schema: tables }),
   trustedOrigins: [
     'https://rmhstudios.com',
     'https://www.rmhstudios.com',

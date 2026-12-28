@@ -10,7 +10,7 @@
  * the scores and the row the admin saw, updates that row in place and records the admin action. The row is never
  * deleted, so the unique `[gameMode, dateKey]` never has a gap in which another writer could store a different puzzle.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
@@ -184,7 +184,7 @@ interface ReportsOfDay {
 
 /** Reports for a mode on some days: counts by kind (`groupBy`) and each report with its member's handle. */
 export async function reportsFor(mode: DailyPuzzleMode, dateKeys: string[]): Promise<Map<string, ReportsOfDay>> {
-  const where = { gameMode: mode, dateKey: { in: dateKeys } } satisfies Prisma.DailyPuzzleReportWhereInput;
+  const where = { gameMode: mode, dateKey: { in: dateKeys } } satisfies Db.Where<'dailyPuzzleReport'>;
   const [grouped, rows] = await Promise.all([
     prisma.dailyPuzzleReport.groupBy({ by: ['gameMode', 'dateKey', 'kind'], where, _count: { _all: true } }),
     prisma.dailyPuzzleReport.findMany({

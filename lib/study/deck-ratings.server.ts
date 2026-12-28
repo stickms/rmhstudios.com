@@ -11,7 +11,7 @@
  * A deck that is private or taken down by a moderator is not rateable, and a member blocked either way with its owner,
  * banned, or with a deletion pending is refused like the deck were missing or not theirs to rate.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { refusalBody, type ErrorCode } from '@/lib/errors/codes';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { prisma } from '@/lib/prisma.server';
@@ -195,11 +195,11 @@ export async function removeRating(userId: string, deckId: string): Promise<Rate
  * columns are quoted camelCase. `like` is an already-escaped `ILIKE` pattern (or null for no search). Every number is cast:
  * an untyped parameter next to an integer column is inferred as an integer, and the prior's 17.5 is not one.
  */
-export function ratedOrderQuery(like: string | null, limit: number): Prisma.Sql {
+export function ratedOrderQuery(like: string | null, limit: number): Db.Sql {
   const search = like
-    ? Prisma.sql`AND ("title" ILIKE ${like} ESCAPE '\\' OR "description" ILIKE ${like} ESCAPE '\\')`
-    : Prisma.empty;
-  return Prisma.sql`SELECT "id" FROM "flashcard_deck" WHERE "isPublic" = true AND "moderatedAt" IS NULL AND "cardCount" > 0 ${search} ORDER BY (${PRIOR_WEIGHT * PRIOR_MEAN}::float8 + "ratingSum") / (${PRIOR_WEIGHT}::float8 + "ratingCount") DESC, "cardCount" DESC, "updatedAt" DESC, "id" ASC LIMIT ${limit}::int`;
+    ? Db.sql`AND ("title" ILIKE ${like} ESCAPE '\\' OR "description" ILIKE ${like} ESCAPE '\\')`
+    : Db.empty;
+  return Db.sql`SELECT "id" FROM "flashcard_deck" WHERE "isPublic" = true AND "moderatedAt" IS NULL AND "cardCount" > 0 ${search} ORDER BY (${PRIOR_WEIGHT * PRIOR_MEAN}::float8 + "ratingSum") / (${PRIOR_WEIGHT}::float8 + "ratingCount") DESC, "cardCount" DESC, "updatedAt" DESC, "id" ASC LIMIT ${limit}::int`;
 }
 
 /**
@@ -244,11 +244,7 @@ export async function exportDeckRatings(userId: string) {
  * member's). `deleteDeck`, which the site route and the developer API share, calls it before its `deleteMany` in both of
  * its branches, then `uncountCopy` once a row was deleted.
  */
-export async function lockSourceOfCopy(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  deckId: string,
-): Promise<string | null> {
+export async function lockSourceOfCopy(tx: Db.Tx, userId: string, deckId: string): Promise<string | null> {
   const own = await tx.flashcardDeck.findFirst({ where: { id: deckId, userId }, select: { clonedFromId: true } });
   const sourceId = own?.clonedFromId ?? null;
   if (sourceId) await lockKey(tx, deckRatingLockKey(sourceId));
@@ -256,7 +252,7 @@ export async function lockSourceOfCopy(
 }
 
 /** A copy is gone: its source's `copyCount` falls by one (floored at zero, a no-op when the source is gone too). */
-export async function uncountCopy(tx: Prisma.TransactionClient, sourceId: string | null): Promise<void> {
+export async function uncountCopy(tx: Db.Tx, sourceId: string | null): Promise<void> {
   if (!sourceId) return;
   await tx.flashcardDeck.updateMany({
     where: { id: sourceId, copyCount: { gt: 0 } },

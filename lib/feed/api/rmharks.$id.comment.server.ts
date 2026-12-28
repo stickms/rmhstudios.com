@@ -3,7 +3,7 @@ import { restrictionResponse } from '@/lib/moderation/restrictions.server';
 import { deletedReplyText } from '@/lib/moderation/removed-text';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { createCommentSchema } from '@/lib/rmhark-schema';
@@ -204,13 +204,13 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
       // (perf audit §2.5). A parent's deeper/truncated replies still load via
       // `?parentId=`. Only ids come from raw SQL, so the include isn't duplicated.
       const batchIds = batch.map((parent) => parent.id);
-      const cappedIdRows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      const cappedIdRows = await prisma.$queryRaw<{ id: string }[]>(Db.sql`
           SELECT id FROM (
             SELECT id, ROW_NUMBER() OVER (
               PARTITION BY "parentId" ORDER BY "createdAt" ASC, id ASC
             ) AS rn
             FROM "rmheet_comment"
-            WHERE "rmheetId" = ${id} AND "parentId" IN (${Prisma.join(batchIds)})
+            WHERE "rmheetId" = ${id} AND "parentId" IN (${Db.join(batchIds)})
           ) t WHERE t.rn <= ${REPLY_CAP_PER_PARENT}
         `);
       const cappedIds = cappedIdRows.map((r) => r.id);

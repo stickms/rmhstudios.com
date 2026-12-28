@@ -8,7 +8,7 @@
  */
 
 import { refusalBody } from '@/lib/errors/codes';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { type ChatAccess, publishChatUpdate } from '@/lib/chat-plus/access.server';
@@ -35,7 +35,7 @@ export async function createPoll(
     meta: {
       question: poll.question,
       options: poll.options,
-    } satisfies PollMeta as unknown as Prisma.InputJsonValue,
+    } satisfies PollMeta as unknown as Db.InputJsonValue,
     dmPoll: {
       question: poll.question,
       options: poll.options.map((text) => ({ text, votes: 0 })),

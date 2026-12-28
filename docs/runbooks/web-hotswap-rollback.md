@@ -102,7 +102,7 @@ docker stop rmhstudios-prod-web-<bad-color>     # keep it around until you're su
 
 ## Migration stance — read this before touching the database
 
-**Do not reflexively revert the migration.** The deploy runs `prisma migrate deploy` _before_ the flip, so by rollback
+**Do not reflexively revert the migration.** The deploy runs `scripts/db/migrate.mjs` _before_ the flip, so by rollback
 time the new schema is already applied. Whether the previous web color is safe against it depends on the migration's
 shape:
 
@@ -112,10 +112,10 @@ shape:
 | **Widening** — enum value added, column made nullable                                                                          | Yes.                                                                                          | None.                                  |
 | **Breaking** — column/table dropped or renamed, column made `NOT NULL`, type narrowed, data backfilled-then-old-column-removed | **No** — old code may query a column that's gone or write a shape the new constraint rejects. | Escalate; see below.                   |
 
-**Reverting a migration is the more dangerous move** and is a last resort: `prisma migrate` has no down-migrations, so
-it means hand-writing and applying reverse SQL, and any writes taken since the flip (posts, coins, redemptions) that
-depend on the new schema can be **lost or corrupted** by dropping what they wrote into. For a breaking migration, prefer
-rolling _forward_ (ship a fix on the new schema) over reverting. If you must revert:
+**Reverting a migration is the more dangerous move** and is a last resort: there are no down-migrations, so it means
+hand-writing and applying reverse SQL, and any writes taken since the flip (posts, coins, redemptions) that depend on
+the new schema can be **lost or corrupted** by dropping what they wrote into. For a breaking migration, prefer rolling
+_forward_ (ship a fix on the new schema) over reverting. If you must revert:
 
 1. Take a fresh DB snapshot first (`deploy/backup/…`).
 2. Put the site in maintenance / stop writes to the affected tables.

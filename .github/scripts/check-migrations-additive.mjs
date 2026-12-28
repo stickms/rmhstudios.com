@@ -1,6 +1,6 @@
 /* eslint-disable no-console -- CI gate reporter */
 /**
- * Expand/contract gate for NEW Prisma migrations.
+ * Expand/contract gate for new migrations.
  *
  * A release is rolled back by redeploying the previous image on the already
  * migrated database (the post-deploy guard). That only works if
@@ -66,11 +66,11 @@ export function findBreakingChanges(sql) {
 export function addedMigrations(base) {
   return execFileSync(
     'git',
-    ['diff', '--name-only', '--diff-filter=A', '-z', base, 'HEAD', '--', 'prisma/migrations'],
+    ['diff', '--name-only', '--diff-filter=A', '-z', base, 'HEAD', '--', 'drizzle'],
     { encoding: 'utf8' },
   )
     .split('\0')
-    .filter((file) => /^prisma\/migrations\/[^/]+\/migration\.sql$/.test(file));
+    .filter((file) => /^drizzle\/[^/]+\/migration\.sql$/.test(file));
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

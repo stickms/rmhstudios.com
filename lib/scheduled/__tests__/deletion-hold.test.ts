@@ -59,9 +59,11 @@ vi.mock('@/lib/communities/recurring.server', () => ({
   })),
 }));
 
-import type { ScheduledPost } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { publishScheduledPost } from '@/lib/scheduled/publish.server';
 import { runDueRecurringThreads } from '@/lib/communities/recurring-jobs.server';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 const draft = { id: 'sp1', userId: 'u1', publishedId: null, content: 'hello' } as unknown as ScheduledPost;
 const NOW = new Date('2026-12-03T09:00:00Z');

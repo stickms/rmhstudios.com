@@ -37,7 +37,7 @@
  * already read it as one. Visibility and rankedness are orthogonal: every public
  * chart starts unranked, and being ranked says nothing about who can see it. The
  * long version is in the migration header
- * (`prisma/migrations/20260806170000_slice_it_rating_and_ranked_pool/`).
+ * (`drizzle/20260806170000_slice_it_rating_and_ranked_pool/`).
  */
 
 import { prisma } from '@/lib/prisma.server';

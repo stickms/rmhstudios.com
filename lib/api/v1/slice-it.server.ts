@@ -9,7 +9,7 @@
  * The runs read is the key owner's own `SliceRun` rows, newest first, keyset paged on (`createdAt`, `id`) over the
  * table's `[userId, createdAt desc]` index. `SliceRun.id` is a `BigInt`: it leaves here as a string.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
@@ -47,9 +47,9 @@ export const songMetaSelect = {
   plays: true,
   createdAt: true,
   _count: { select: { likes: true, scores: true } },
-} satisfies Prisma.SongSelect;
+} satisfies Db.Select<'song'>;
 
-type SongMetaRow = Prisma.SongGetPayload<{ select: typeof songMetaSelect }>;
+type SongMetaRow = Db.Payload<'song', { select: typeof songMetaSelect }>;
 
 export interface SliceSongV1 {
   id: string;
@@ -112,7 +112,7 @@ export async function getChartDetail(songId: string): Promise<SliceChartDetailV1
   });
   if (!song) return null;
 
-  const chartWhere = { songId: song.id, status: { in: PUBLIC_CHART_STATUSES } } satisfies Prisma.ChartWhereInput;
+  const chartWhere = { songId: song.id, status: { in: PUBLIC_CHART_STATUSES } } satisfies Db.Where<'chart'>;
   const [charts, counts, reviews] = await Promise.all([
     prisma.chart.findMany({
       where: chartWhere,
@@ -201,7 +201,7 @@ export async function getPlayer(handle: string, viewerId: string): Promise<Slice
     if (block) return null;
   }
 
-  const publicSong = { isPublic: true, takenDownAt: null } satisfies Prisma.SongWhereInput;
+  const publicSong = { isPublic: true, takenDownAt: null } satisfies Db.Where<'song'>;
   const [career, bestRows, uploads] = await Promise.all([
     prisma.player.findUnique({ where: { userId: user.id }, select: { totalScore: true, gamesPlayed: true } }),
     prisma.songLeaderboard.findMany({
@@ -277,7 +277,7 @@ const runSelect = {
   isFullCombo: true,
   isPerfect: true,
   createdAt: true,
-} satisfies Prisma.SliceRunSelect;
+} satisfies Db.Select<'sliceRun'>;
 
 /** The key owner's runs, newest first. `'invalid_cursor'` for a cursor this API did not issue. */
 export async function listRunsForKey(
@@ -294,7 +294,7 @@ export async function listRunsForKey(
           OR: [{ createdAt: { lt: new Date(cur.ms) } }, { createdAt: new Date(cur.ms), id: { lt: BigInt(cur.id) } }],
         }
       : {}),
-  } satisfies Prisma.SliceRunWhereInput;
+  } satisfies Db.Where<'sliceRun'>;
   const rows = await prisma.sliceRun.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

@@ -4,7 +4,7 @@
  * is suspended by creating one with the default schedule. Every count and queue here applies
  * `ACTIVE_REVIEW_WHERE`, or `"suspendedAt" IS NULL` in raw SQL (registry: `DUE_COUNT_READ_PATHS`).
  */
-import { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { isCardKind } from '@/lib/study/card-types';
 import { ACTIVE_REVIEW_WHERE, CARD_ORDER, REVIEWABLE_WHERE } from '@/lib/study/card-query.server';
@@ -44,7 +44,7 @@ const cardSelect = {
       backLang: true,
     },
   },
-} satisfies Prisma.FlashcardSelect;
+} satisfies Db.Select<'flashcard'>;
 
 /**
  * The never-reviewed cards also read their deck's pace (s10-03). A deck with no pace (`newPerDay` null) is the
@@ -64,11 +64,14 @@ const freshSelect = {
       extraNew: true,
     },
   },
-} satisfies Prisma.FlashcardSelect;
+} satisfies Db.Select<'flashcard'>;
 
-type CardRow = Prisma.FlashcardGetPayload<{
-  select: typeof cardSelect;
-}>;
+type CardRow = Db.Payload<
+  'flashcard',
+  {
+    select: typeof cardSelect;
+  }
+>;
 
 function deckLanguageFields(deck: { frontLang: string | null; backLang: string | null }) {
   const frontLang = readDeckLanguage(deck.frontLang);
@@ -133,7 +136,7 @@ const readableDeck = readableDeckWhere;
  * The decks a session draws scheduled cards from: every readable deck, or, for a folder session, only the
  * member's own decks in that folder (a public deck is never in anyone's folder but its owner's).
  */
-const sessionDeck = (userId: string, folderId: string | undefined, deckId?: string): Prisma.FlashcardDeckWhereInput => {
+const sessionDeck = (userId: string, folderId: string | undefined, deckId?: string): Db.Where<'flashcardDeck'> => {
   const decks = folderId
     ? {
         userId,
@@ -144,11 +147,7 @@ const sessionDeck = (userId: string, folderId: string | undefined, deckId?: stri
 };
 
 /** The decks a session draws never-reviewed cards from: the member's own and the ones they edit, or their folder. */
-const sessionFresh = (
-  userId: string,
-  folderId: string | undefined,
-  deckId?: string,
-): Prisma.FlashcardDeckWhereInput => {
+const sessionFresh = (userId: string, folderId: string | undefined, deckId?: string): Db.Where<'flashcardDeck'> => {
   const decks = folderId ? { userId, folderId } : studiedDeckWhere(userId);
   return deckId ? { AND: [decks, { id: deckId }] } : decks;
 };
@@ -331,9 +330,12 @@ export async function reviewQueue(
   };
 }
 
-type FreshRow = Prisma.FlashcardGetPayload<{
-  select: typeof freshSelect;
-}>;
+type FreshRow = Db.Payload<
+  'flashcard',
+  {
+    select: typeof freshSelect;
+  }
+>;
 
 /** A deck's pace is its owner's setting: an editor studying the deck sees it as having none. */
 const ownPaceOnly =

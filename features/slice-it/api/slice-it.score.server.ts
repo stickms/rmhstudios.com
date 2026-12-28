@@ -1,5 +1,5 @@
 import { apiRoute } from '@/lib/api/route.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { recordGamePlay } from '@/lib/quests/engine.server';
@@ -248,7 +248,7 @@ export const route = apiRoute('/api/slice-it/score', {
             notesResolved: body.notesResolved ?? null,
             difficulty,
             modPool,
-            modifiers: modifiers as unknown as Prisma.InputJsonValue,
+            modifiers: modifiers as unknown as Db.InputJsonValue,
             multiplayer: body.multiplayer,
             // Client-declared (H7/R9). Stored for the badge and the clear
             // rate; never read by anything that decides a rank or a reward.
@@ -321,7 +321,7 @@ export const route = apiRoute('/api/slice-it/score', {
           maxCombo,
           accuracy,
           speedMod: modifiers.speed,
-          modifiers: modifiers as unknown as Prisma.InputJsonValue,
+          modifiers: modifiers as unknown as Db.InputJsonValue,
           chartId: null,
           chartHash: null,
           // Denormalised from the run so `H8`'s lamp survives into the board

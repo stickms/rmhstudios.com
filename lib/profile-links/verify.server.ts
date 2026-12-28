@@ -19,10 +19,12 @@
  * (`lib/profile-links/api/profile-links.$id.verify.server.ts`) with a per-user bucket.
  */
 
-import type { ProfileLink as ProfileLinkRow } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { safeFetch, SsrfError } from '@/lib/ssrf-guard.server';
 import { htmlVerifiesHandle } from '@/lib/profile-links/rel-me';
+
+type ProfileLinkRow = Db.Row<'profileLink'>;
 
 /** 512 KB is far more than any `<head>` needs and small enough to be cheap. */
 export const MAX_VERIFY_BYTES = 512 * 1024;

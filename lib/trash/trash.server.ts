@@ -35,7 +35,7 @@
  * instead of pretending.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { feedEventBus } from '@/lib/feed-sse';
 import { linkPostHashtags, unlinkPostHashtags } from '@/lib/tags-extract.server';
@@ -60,7 +60,7 @@ import {
   type TrashPage,
 } from '@/lib/trash/types';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 export type TrashResult = { ok: true } | { ok: false; reason: RestoreRefusal };
 

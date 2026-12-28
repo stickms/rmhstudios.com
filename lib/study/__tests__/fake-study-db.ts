@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 
 /**
  * An in-memory stand-in for the Prisma calls the deck, card and review code makes on `flashcard`,
@@ -113,9 +113,9 @@ export const newFakeDb = (): FakeDb => ({ decks: [], cards: [], reviews: [], wri
 
 type Row = Record<string, unknown>;
 
-/** A write's data as the database stores it: `Prisma.DbNull` (clear a JSON column) is a plain null. */
+/** A write's data as the database stores it: `Db.DbNull` (clear a JSON column) is a plain null. */
 const stored = <T extends object>(data: T): T =>
-  Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === Prisma.DbNull ? null : v])) as T;
+  Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === Db.DbNull ? null : v])) as T;
 
 function matches(db: FakeDb, row: Row, where: Row | undefined): boolean {
   if (!where) return true;

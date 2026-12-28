@@ -1,0 +1,67 @@
+# One hard gate: the migrations and lib/db/schema describe the same database.
+#
+# `pnpm db:verify` replays drizzle/ onto an empty PostgreSQL, as deploy.sh does on production, so a history that cannot
+# build a database fails here first. It builds a second database from lib/db/schema and compares the two catalogs: a
+# table changed without a migration, or a migration the schema does not know of, is named line by line.
+name: database
+
+on:
+  pull_request:
+    paths:
+      - 'drizzle/**'
+      - 'lib/db/schema/**'
+      - 'scripts/db/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/database.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'drizzle/**'
+      - 'lib/db/schema/**'
+      - 'scripts/db/**'
+  schedule:
+    - cron: '0 6 * * 3'
+  workflow_dispatch: {}
+
+concurrency:
+  group: database-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # pgvector's image, not plain postgres:16-alpine: the embeddings migration skips itself when the extension is
+        # missing, so on a plain image the check would never compare the embedding table.
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rmh
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rmh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-deps
+      - name: The migrations and the schema agree
+        run: |
+          set +e
+          out=$(pnpm db:verify 2>&1)
+          status=$?
+          {
+            echo '### pnpm db:verify'
+            echo ''
+            echo '```'
+            echo "$out" | tail -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$out"
+          exit "$status"

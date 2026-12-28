@@ -53,7 +53,7 @@
  * changes no row and no key.
  */
 
-import type { Db } from './ledger-core';
+import type { DbHandle } from './ledger-core';
 
 /** A client that can open an interactive transaction handing out `Tx`. */
 export interface EscrowTxRunner<Tx> {
@@ -239,7 +239,7 @@ function refundHolding<Tx, M, Id>(
  * The casino hub asks this at restore ("was this stake paid, or returned?")
  * with its own client, so it takes any client.
  */
-export async function readSettledKeys<T>(db: Db, byKey: ReadonlyMap<string, T>): Promise<T[]> {
+export async function readSettledKeys<T>(db: DbHandle, byKey: ReadonlyMap<string, T>): Promise<T[]> {
   if (byKey.size === 0) return [];
   const rows = await db.coinTransaction.findMany({
     where: { idempotencyKey: { in: [...byKey.keys()] } },

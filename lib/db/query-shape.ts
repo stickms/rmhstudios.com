@@ -3,20 +3,13 @@
  * `features/*\/ui` or a `*.server.ts` may import this file (a source scan in `__tests__/query-shape.test.ts` holds it).
  *
  * A fake database accepts any argument object, so a query Postgres would reject passes the test that pins it. This
- * module rejects what Prisma rejects at run time: a field the model does not have, a `null` comparison or `nulls`
+ * module rejects what the client's types reject, for the calls a cast hides from them: a field the model does not have, a `null` comparison or `nulls`
  * ordering on a required column, a nested select of a missing column, an unknown field in `data`. It also checks that a
  * response body can be serialised (`assertJsonSafe`), which `Response.json` cannot do for a `BigInt`.
  *
- * Why the schema source and not `Prisma.dmmf`: the client's runtime model is slim. Its fields carry only `name`,
- * `kind`, `type` and `relationName`, with no `isRequired` and no `isList`, so it cannot tell an optional column from a
- * required one, which is the one fact the `null` rules need. The map is therefore parsed from `prisma/schema/**` and
- * `Prisma.dmmf` is only used by the test that cross-checks names.
- *
  * Out of scope: value types beyond `null` (tsc), raw SQL (integration runs it against Postgres).
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { type ColumnMeta, modelNames, modelOf } from './query/meta';
 
 // ── The model map ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -39,126 +32,41 @@ export interface ModelInfo {
   compound: Map<string, string[]>;
 }
 
-const SCHEMA_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'prisma', 'schema');
+const KINDS: Record<string, string> = {
+  date: 'DateTime',
+  timestamp: 'DateTime',
+  json: 'Json',
+  bigint: 'BigInt',
+  decimal: 'Decimal',
+  bytes: 'Bytes',
+};
 
-function schemaFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) out.push(...schemaFiles(full));
-    else if (entry.endsWith('.prisma')) out.push(full);
-  }
-  return out.sort();
-}
-
-/** Drop a `//` comment unless it sits inside a string literal. */
-function stripComment(line: string): string {
-  let inString = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (c === '"' && line[i - 1] !== '\\') inString = !inString;
-    else if (!inString && c === '/' && line[i + 1] === '/') return line.slice(0, i);
-  }
-  return line;
-}
-
-interface RawField {
-  name: string;
-  type: string;
-  optional: boolean;
-  list: boolean;
-}
-interface RawModel {
-  name: string;
-  fields: RawField[];
-  blockAttributes: string[];
-  fieldAttributes: Map<string, string>;
-}
-
-/** Parse one schema file into its models and enum names. Exported for the parser's own tests. */
-export function parseSchemaSource(source: string): { models: RawModel[]; enums: string[] } {
-  const models: RawModel[] = [];
-  const enums: string[] = [];
-  let current: RawModel | null = null;
-  let inEnum = false;
-  let pending = '';
-  for (const raw of source.split('\n')) {
-    const line = stripComment(raw).trim();
-    if (!current && !inEnum) {
-      const m = /^model\s+(\w+)\s*\{/.exec(line);
-      if (m) {
-        current = { name: m[1]!, fields: [], blockAttributes: [], fieldAttributes: new Map() };
-        continue;
-      }
-      const e = /^enum\s+(\w+)\s*\{/.exec(line);
-      if (e) {
-        enums.push(e[1]!);
-        inEnum = true;
-      }
-      continue;
-    }
-    if (line === '}') {
-      if (current) models.push(current);
-      current = null;
-      inEnum = false;
-      pending = '';
-      continue;
-    }
-    if (inEnum || !current || !line) continue;
-    // A field or block attribute can wrap over several lines inside its parentheses.
-    pending = pending ? `${pending} ${line}` : line;
-    if ((pending.match(/\(/g) ?? []).length !== (pending.match(/\)/g) ?? []).length) continue;
-    const field = pending;
-    pending = '';
-    if (field.startsWith('@@')) {
-      current.blockAttributes.push(field);
-      continue;
-    }
-    const f = /^(\w+)\s+(\w+)(\[\])?(\?)?\s*(.*)$/.exec(field);
-    // `Unsupported("vector(1536)")` and `@ignore` columns are not in the generated client, so no query can name them.
-    if (!f || f[2] === 'Unsupported' || /(^|\s)@ignore\b/.test(f[5] ?? '')) continue;
-    current.fields.push({ name: f[1]!, type: f[2]!, list: Boolean(f[3]), optional: Boolean(f[4]) });
-    current.fieldAttributes.set(f[1]!, f[5] ?? '');
-  }
-  return { models, enums };
+function scalarType(column: ColumnMeta): string {
+  const type = column.column.getSQLType();
+  if (KINDS[column.kind]) return KINDS[column.kind]!;
+  if (column.kind === 'number') return /double|real/.test(type) ? 'Float' : 'Int';
+  return type.startsWith('boolean') ? 'Boolean' : 'String';
 }
 
 function buildModelMap(): Map<string, ModelInfo> {
-  const rawModels: RawModel[] = [];
-  const enumNames = new Set<string>();
-  for (const file of schemaFiles(SCHEMA_DIR)) {
-    const parsed = parseSchemaSource(readFileSync(file, 'utf8'));
-    rawModels.push(...parsed.models);
-    for (const e of parsed.enums) enumNames.add(e);
-  }
-  const modelNames = new Set(rawModels.map((m) => m.name));
   const map = new Map<string, ModelInfo>();
-  for (const raw of rawModels) {
+  for (const accessor of modelNames()) {
+    const model = modelOf(accessor);
     const fields = new Map<string, FieldInfo>();
-    for (const f of raw.fields) {
-      const kind: FieldKind = modelNames.has(f.type) ? 'object' : enumNames.has(f.type) ? 'enum' : 'scalar';
-      fields.set(f.name, {
-        name: f.name,
-        type: f.type,
-        kind,
-        optional: f.optional,
-        list: f.list,
-      });
+    for (const name of model.visible) {
+      const column = model.columns.get(name)!;
+      const { enum: values } = column.column as { enum?: { enumName: string } };
+      const base = { name, optional: column.nullable && !column.list, list: column.list };
+      if (values?.enumName) fields.set(name, { ...base, type: values.enumName, kind: 'enum' });
+      else fields.set(name, { ...base, type: scalarType(column), kind: 'scalar' });
+    }
+    for (const [name, relation] of model.relations) {
+      const optional = !relation.many && (model.config.relations as Record<string, { optional?: boolean }>)[name]?.optional !== false;
+      fields.set(name, { name, type: modelOf(relation.target).label, kind: 'object', optional, list: relation.many });
     }
     const compound = new Map<string, string[]>();
-    for (const attr of raw.blockAttributes) {
-      if (!/^@@(unique|id)\s*\(/.test(attr)) continue;
-      const list = /\[([^\]]*)\]/.exec(attr)?.[1];
-      if (!list) continue;
-      const cols = list
-        .split(',')
-        .map((c) => c.trim().replace(/\(.*$/, ''))
-        .filter(Boolean);
-      if (cols.length < 2) continue;
-      const name = /\bname:\s*"([^"]+)"/.exec(attr)?.[1] ?? cols.join('_');
-      compound.set(name, cols);
-    }
-    map.set(raw.name, { name: raw.name, fields, compound });
+    for (const key of model.uniques) if (key.length > 1) compound.set(key.join('_'), key);
+    map.set(model.label, { name: model.label, fields, compound });
   }
   return map;
 }
@@ -166,13 +74,13 @@ function buildModelMap(): Map<string, ModelInfo> {
 let modelMap: Map<string, ModelInfo> | null = null;
 let accessorMap: Map<string, string> | null = null;
 
-/** Every model of the schema, parsed once per process. */
+/** Every model of the schema, read once per process. */
 export function schemaModels(): ReadonlyMap<string, ModelInfo> {
   modelMap ??= buildModelMap();
   return modelMap;
 }
 
-/** The Prisma client accessor: the model name with its first letter lowered (`RMHark` is `rMHark`). */
+/** The client's accessor: the model name with its first letter lowered (`RMHark` is `rMHark`). */
 export function modelAccessor(model: string): string {
   return model.charAt(0).toLowerCase() + model.slice(1);
 }

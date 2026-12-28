@@ -39,7 +39,7 @@ import { jamThemeErasureOps } from '@/lib/competitive/jam-themes.server';
 import { eventOverrideErasureOps } from '@/lib/events/occurrences.server';
 import { eventUpdateErasureOps } from '@/lib/events/updates.server';
 import { groupInviteErasureOps } from '@/lib/group-chat/invites.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { erasureErrorName } from '@/lib/admin/deletions';
@@ -259,7 +259,7 @@ export type ErasureTrigger = 'schedule' | 'admin';
 export async function claimErasure(
   userId: string,
   trigger: ErasureTrigger,
-  opts: { now?: Date; inTx?: (tx: Prisma.TransactionClient) => Promise<void> } = {},
+  opts: { now?: Date; inTx?: (tx: Db.Tx) => Promise<void> } = {},
 ): Promise<bigint | null> {
   const now = opts.now ?? new Date();
   return prisma.$transaction(async (tx) => {

@@ -11,7 +11,7 @@
  * succeed). Its moderators get one notice afterwards. Members, the page and the feed are not touched; there is no
  * freeze, archive or deletion here.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
@@ -59,30 +59,30 @@ const COMMUNITY_SELECT = {
   delistedReason: true,
 } as const;
 
-type CommunityCore = Prisma.CommunityGetPayload<{ select: typeof COMMUNITY_SELECT }>;
+type CommunityCore = Db.Payload<'community', { select: typeof COMMUNITY_SELECT }>;
 
 /**
  * The communities with an open report on one of their posts: report -> post -> community. Grouped in the database.
  * Table and column names are the schema's (`content_report`, `rmheet`; `"entityType"`, `"entityId"`, `"communityId"`).
  */
-export function openReportCountsSql(communityIds: string[] | null): Prisma.Sql {
-  const only = communityIds ? Prisma.sql`AND r."communityId" = ANY(${communityIds}::text[])` : Prisma.empty;
-  return Prisma.sql`
+export function openReportCountsSql(communityIds: string[] | null): Db.Sql {
+  const only = communityIds ? Db.sql`AND r."communityId" = ANY(${communityIds}::text[])` : Db.empty;
+  return Db.sql`
     SELECT r."communityId" AS "communityId", COUNT(*)::int AS n
     FROM content_report cr
     JOIN rmheet r ON r.id = cr."entityId"
     WHERE cr."entityType" = 'rmhark'
-      AND cr.status::text IN (${Prisma.join([...OPEN_REPORT_STATUSES])})
+      AND cr.status::text IN (${Db.join([...OPEN_REPORT_STATUSES])})
       AND r."communityId" IS NOT NULL
       ${only}
     GROUP BY r."communityId"`;
 }
 
 /** Joins this week against the week before, for every community with enough joins this week to be "growing". */
-export function growingCandidatesSql(now: Date): Prisma.Sql {
+export function growingCandidatesSql(now: Date): Db.Sql {
   const weekAgo = new Date(now.getTime() - COMMUNITY_WINDOW_MS);
   const twoWeeksAgo = new Date(now.getTime() - 2 * COMMUNITY_WINDOW_MS);
-  return Prisma.sql`
+  return Db.sql`
     SELECT "communityId" AS "communityId",
            (COUNT(*) FILTER (WHERE "createdAt" >= ${weekAgo}))::int AS cur,
            (COUNT(*) FILTER (WHERE "createdAt" < ${weekAgo}))::int AS prev
@@ -92,7 +92,7 @@ export function growingCandidatesSql(now: Date): Prisma.Sql {
     HAVING COUNT(*) FILTER (WHERE "createdAt" >= ${weekAgo}) >= ${GROWING_MIN_JOINS}`;
 }
 
-async function whereForFilter(filter: CommunityFilter, now: Date): Promise<Prisma.CommunityWhereInput> {
+async function whereForFilter(filter: CommunityFilter, now: Date): Promise<Db.Where<'community'>> {
   switch (filter) {
     case 'delisted':
       return { delistedAt: { not: null } };
@@ -191,7 +191,7 @@ export async function listAdminCommunities(
   opts: { filter: CommunityFilter; q?: string | undefined; cursor?: string | undefined },
   now: Date = new Date(),
 ): Promise<AdminCommunityList> {
-  const and: Prisma.CommunityWhereInput[] = [await whereForFilter(opts.filter, now)];
+  const and: Db.Where<'community'>[] = [await whereForFilter(opts.filter, now)];
   const q = opts.q?.trim();
   if (q) {
     and.push({
@@ -240,12 +240,12 @@ export async function getAdminCommunity(slug: string, now: Date = new Date()): P
       take: COMMUNITY_DETAIL_LOG_SIZE,
       select: { id: true, action: true, actorId: true, targetType: true, reason: true, createdAt: true },
     }),
-    prisma.$queryRaw<{ id: string; reason: string; entityId: string; createdAt: Date }[]>(Prisma.sql`
+    prisma.$queryRaw<{ id: string; reason: string; entityId: string; createdAt: Date }[]>(Db.sql`
       SELECT cr.id, cr.reason::text AS reason, cr."entityId" AS "entityId", cr."createdAt" AS "createdAt"
       FROM content_report cr
       JOIN rmheet r ON r.id = cr."entityId"
       WHERE cr."entityType" = 'rmhark'
-        AND cr.status::text IN (${Prisma.join([...OPEN_REPORT_STATUSES])})
+        AND cr.status::text IN (${Db.join([...OPEN_REPORT_STATUSES])})
         AND r."communityId" = ${core.id}
       ORDER BY cr."createdAt" DESC
       LIMIT ${COMMUNITY_DETAIL_REPORT_SIZE}`),

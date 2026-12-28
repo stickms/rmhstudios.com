@@ -15,7 +15,7 @@
  * insert failures do not throw, exactly like the Go `RecordJob("streak_sweep","ok")`.
  */
 import { notice, noticeColumns } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { sendPushToUser } from '@/lib/push/send.server';
 
@@ -76,8 +76,8 @@ export function streakCron(intervalMinutes?: string | number | null): string {
  * the check-in streak's row of the one `Streak` model (`kind = 'daily'`;
  * served by the `(kind, lastCheckIn)` index).
  */
-export function findAtRiskQuery(): Prisma.Sql {
-  return Prisma.sql`
+export function findAtRiskQuery(): Db.Sql {
+  return Db.sql`
     SELECT s."userId" AS "userId", s."current" AS "current"
     FROM streak s
     LEFT JOIN notification_preference np ON np."userId" = s."userId"
@@ -110,7 +110,7 @@ function notificationRow(r: Reminder) {
 
 /** The slice of Prisma the sweep needs (mockable). */
 export interface StreakDb {
-  $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
+  $queryRaw<T = unknown>(query: Db.Sql): Promise<T>;
   notification: {
     createMany(args: { data: ReturnType<typeof notificationRow>[] }): Promise<unknown>;
     create(args: { data: ReturnType<typeof notificationRow> }): Promise<unknown>;

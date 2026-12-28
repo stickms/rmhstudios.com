@@ -42,7 +42,8 @@ const h = vi.hoisted(() => {
       count: vi.fn(async (_a: unknown) => 0),
     },
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
-      state.raw.push({ sql: strings.join('?'), values });
+      const { renderSql } = await import('@/lib/db/render-sql');
+      state.raw.push(renderSql(strings, ...values));
       return state.introduced;
     }),
   };
@@ -161,7 +162,7 @@ describe('the daily count reads the review log', () => {
     for (const col of ['"userId"', '"deckId"', '"cardId"', '"reviewedAt"']) expect(sql).toContain(col);
     expect(sql).not.toMatch(/\bflashcard_review\b(?!_log)/);
     expect(values).toContain('me');
-    expect(values.some((v) => (v as { values?: unknown[] }).values?.join() === 'a,b')).toBe(true);
+    expect(values).toEqual(expect.arrayContaining(['a', 'b']));
   });
 
   it('does nothing for no decks', async () => {

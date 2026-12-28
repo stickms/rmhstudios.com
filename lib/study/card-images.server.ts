@@ -12,7 +12,7 @@
  * The storage bound is the per-member cap on cards carrying a picture they uploaded, taken under a lock.
  */
 import { refusalBody, refusalBeside } from '@/lib/errors/codes';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { ingest, IngestError, POLICIES } from '@/lib/media/ingest.server';
 import { prisma } from '@/lib/prisma.server';
@@ -20,7 +20,7 @@ import { deleteObject, getObjectRange } from '@/lib/storage/s3.server';
 import { MAX_CARD_IMAGES, fromColumns, isAnimatedWebp, type CardImageColumns } from '@/lib/study/card-images';
 import { studiedDeckWhere } from '@/lib/study/deck-access.server';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 export type UploadResult =
   | { ok: true; url: string; width: number; height: number }
@@ -49,7 +49,7 @@ export type AttachFailure = {
 
 const HAS_PICTURE = {
   OR: [{ frontImageUrl: { not: null } }, { backImageUrl: { not: null } }],
-} satisfies Prisma.FlashcardWhereInput;
+} satisfies Db.Where<'flashcard'>;
 
 /**
  * Authored cards (not copies) that carry a picture, in the decks the member owns or edits: the number the cap bounds.

@@ -12,7 +12,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import type { ScheduledPost } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { awardXp } from '@/lib/xp/engine.server';
 import { progressQuests } from '@/lib/quests/engine.server';
@@ -24,6 +24,8 @@ import { evaluateScheduledGate, type ScheduledGateOutcome } from '@/lib/schedule
 import { enqueuePostAlert } from '@/lib/communities/post-alerts.server';
 import { normalizeGifAlt } from '@/lib/feed/gif-alt';
 import { normalizeExplanation, quizAnswerOptionId } from '@/lib/feed/quiz-poll';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 interface PollPayload {
   question: string;

@@ -1,5 +1,5 @@
 import { pageSize } from '@/lib/pagination';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { DISCOVERABLE_POST_SQL } from '@/lib/communities/discovery';
 import { rmharkIncludeLite, mapRmharksWithBoundedReactions } from '@/lib/feed/map-feed-item.server';
@@ -60,7 +60,7 @@ export async function listTagFeed(
   // their unique indexes: exact for any follow count (no capped id list) and
   // nothing bound as a parameter.
   const audience = viewerId
-    ? Prisma.sql`(r.audience = 'PUBLIC'::"RMHarkAudience"
+    ? Db.sql`(r.audience = 'PUBLIC'::"RMHarkAudience"
         OR r."userId" = ${viewerId}
         OR (r.audience = 'FOLLOWERS'::"RMHarkAudience" AND EXISTS (
           SELECT 1 FROM follow f WHERE f."followerId" = ${viewerId} AND f."followingId" = r."userId"))
@@ -69,18 +69,18 @@ export async function listTagFeed(
           WHERE cm."supporterId" = ${viewerId} AND cm."creatorId" = r."userId" AND cm."expiresAt" > now()))
         OR (r.audience = 'CIRCLE'::"RMHarkAudience" AND EXISTS (
           SELECT 1 FROM close_friend cf WHERE cf."memberId" = ${viewerId} AND cf."ownerId" = r."userId")))`
-    : Prisma.sql`r.audience = 'PUBLIC'::"RMHarkAudience"`;
+    : Db.sql`r.audience = 'PUBLIC'::"RMHarkAudience"`;
   const communityVisible = viewerId
-    ? Prisma.sql`(r."communityId" IS NULL OR NOT EXISTS (
+    ? Db.sql`(r."communityId" IS NULL OR NOT EXISTS (
         SELECT 1 FROM community c WHERE c.id = r."communityId" AND c."isPrivate"
           AND NOT EXISTS (SELECT 1 FROM community_member m WHERE m."communityId" = c.id AND m."userId" = ${viewerId})))`
-    : Prisma.sql`(r."communityId" IS NULL OR NOT EXISTS (
+    : Db.sql`(r."communityId" IS NULL OR NOT EXISTS (
         SELECT 1 FROM community c WHERE c.id = r."communityId" AND c."isPrivate"))`;
   // Out of discovery (s10-17): a hashtag page offers posts to people browsing, so a delisted community's posts stay out.
-  const discoverable = Prisma.raw(DISCOVERABLE_POST_SQL);
+  const discoverable = Db.raw(DISCOVERABLE_POST_SQL);
   const hiddenClause = hidden.length
-    ? Prisma.sql`AND r."userId" <> ALL(${hidden}::text[])`
-    : Prisma.empty;
+    ? Db.sql`AND r."userId" <> ALL(${hidden}::text[])`
+    : Db.empty;
   // The cursor resumes from the cursor post's own LINK row, the same
   // (createdAt, rmheetId) the page was ordered by, so a link whose createdAt
   // drifted from its post's (one re-linked by the previous image during a
@@ -88,16 +88,16 @@ export async function listTagFeed(
   // never skips posts. The post row is the fallback when the link is gone (the
   // cursor post was unlinked between pages).
   const cursorClause = cursor
-    ? Prisma.sql`AND (ph."createdAt", ph."rmheetId") < (
+    ? Db.sql`AND (ph."createdAt", ph."rmheetId") < (
         SELECT c."createdAt", c.id FROM (
           SELECT ph2."createdAt", ph2."rmheetId" AS id, 0 AS pri FROM post_hashtag ph2
           WHERE ph2."hashtagId" = (SELECT id FROM hashtag WHERE tag = ${tag}) AND ph2."rmheetId" = ${cursor}
           UNION ALL
           SELECT "createdAt", id, 1 FROM rmheet WHERE id = ${cursor}
         ) c ORDER BY c.pri LIMIT 1)`
-    : Prisma.empty;
+    : Db.empty;
 
-  const idRows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+  const idRows = await prisma.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT ph."rmheetId" AS id
     FROM post_hashtag ph
     JOIN rmheet r ON r.id = ph."rmheetId"

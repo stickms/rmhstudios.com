@@ -21,7 +21,7 @@
  * match shared figures against the private tracker tables in the same database (a school, program, type and day).
  */
 import { randomUUID } from 'node:crypto';
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { dedupeHash } from '../engine/dedupe';
 import {
@@ -35,7 +35,7 @@ import {
 } from '../engine/tracker';
 import type { MedEventType, MedProgram } from '../engine/types';
 
-export type Tx = Prisma.TransactionClient;
+export type Tx = Db.Tx;
 
 /** Narrows a cycle, one application, or one milestone type. Omitted = the user's whole tracker. */
 export type ShareScope = { cycleYear?: number; applicationId?: string; milestoneType?: MilestoneType };
@@ -393,7 +393,7 @@ export async function withShared<T>(
   userId: string,
   scope: ShareScope,
   mutate: (tx: Tx) => Promise<T>,
-  db: PrismaClient = prisma,
+  db: Db.Database = prisma,
   now: Date = new Date(),
 ): Promise<T> {
   return db.$transaction(async (tx) => {
@@ -433,7 +433,7 @@ export async function withSharedErase<T>(
   userId: string,
   scope: ShareScope,
   deleteRows: (tx: Tx) => Promise<T>,
-  db: PrismaClient = prisma,
+  db: Db.Database = prisma,
   now: Date = new Date(),
 ): Promise<T> {
   return db.$transaction(async (tx) => {
@@ -458,7 +458,7 @@ export async function withSharedErase<T>(
  * every cycle's sharing off, and re-roll the cells. Idempotent: a re-run after a failed sweep finds nothing to do.
  * Runs BEFORE the erasure transaction, which then deletes the tracker rows.
  */
-export async function eraseSharedMedEvents(userId: string, db: PrismaClient = prisma): Promise<{ events: number }> {
+export async function eraseSharedMedEvents(userId: string, db: Db.Database = prisma): Promise<{ events: number }> {
   // Most accounts never opened the tracker: one indexed count instead of a transaction and a lock. A member whose
   // deletion is requested or finalising is signed out, so nothing can create a cycle between this read and the erasure.
   const cycles = await db.medTrackerCycle.count({ where: { userId } });

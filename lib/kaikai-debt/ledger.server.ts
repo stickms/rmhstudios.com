@@ -28,7 +28,7 @@
  * exists to protect), and *try*, so a reader never blocks behind a model call.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { createBus } from '@/lib/realtime-bus.server';
 import {
@@ -81,9 +81,9 @@ const entrySelect = {
   createdAt: true,
   addedBy: { select: { id: true, name: true, handle: true, image: true } },
   creditor: { select: { id: true, name: true, handle: true, image: true } },
-} as const satisfies Prisma.KaikaiDebtEntrySelect;
+} as const satisfies Db.Select<'kaikaiDebtEntry'>;
 
-type EntryRow = Prisma.KaikaiDebtEntryGetPayload<{ select: typeof entrySelect }>;
+type EntryRow = Db.Payload<'kaikaiDebtEntry', { select: typeof entrySelect }>;
 
 /**
  * Row → DTO.
@@ -340,7 +340,7 @@ function uuid7Ms(id: string): number | null {
 }
 
 /** Whether the model may write the next batch, or the fallback should. */
-async function modelBudgetLeft(tx: Prisma.TransactionClient, now: number): Promise<boolean> {
+async function modelBudgetLeft(tx: Db.Tx, now: number): Promise<boolean> {
   const promptId = KAIKAI_DEBT_RECEIPTS.id;
   const [hour, day] = await Promise.all([
     tx.aiUsage.count({
@@ -369,7 +369,7 @@ async function modelBudgetLeft(tx: Prisma.TransactionClient, now: number): Promi
  * names people a reader might recognise.
  */
 async function pickCreditors(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
 ): Promise<{ id: string; handle: string }[]> {
   return tx.$queryRaw<{ id: string; handle: string }[]>`
     SELECT id, handle

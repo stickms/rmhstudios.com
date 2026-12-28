@@ -5,7 +5,7 @@
  * is never a moment when a save exists in neither place. At most ten snapshots are kept per member and game; the
  * oldest are pruned in the transaction that adds the newest. List and metadata reads never select `saveData`.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import {
   SNAPSHOT_KEEP,
@@ -19,7 +19,7 @@ import { SHARED_SAVE_GAMES } from '@/lib/game-saves/registry';
 import type { SaveSummary, SnapshotSummary } from '@/lib/game-saves/saves.contract';
 
 /** The slice of a Prisma transaction these functions use. */
-export type SaveTx = Pick<Prisma.TransactionClient, 'gameSave' | 'gameSaveSnapshot'>;
+export type SaveTx = Pick<Db.Tx, 'gameSave' | 'gameSaveSnapshot'>;
 
 /** Keep a copy of the live blob, if there is one, and prune beyond `SNAPSHOT_KEEP`. Returns whether one was kept. */
 export async function snapshotBeforeWrite(
@@ -45,7 +45,7 @@ export async function snapshotBeforeWrite(
     data: {
       userId,
       gameId,
-      saveData: current.saveData as Prisma.InputJsonValue,
+      saveData: current.saveData as Db.InputJsonValue,
       sizeBytes: saveSize(current.saveData),
       reason,
     },
@@ -223,9 +223,9 @@ export async function restore(userId: string, gameId: string, source: RestoreSou
   }
 
   return prisma.$transaction(async (tx): Promise<RestoreResult> => {
-    let saveData: Prisma.InputJsonValue;
+    let saveData: Db.InputJsonValue;
     if (backupData) {
-      saveData = backupData as Prisma.InputJsonValue;
+      saveData = backupData as Db.InputJsonValue;
     } else {
       const snapshot = await tx.gameSaveSnapshot.findFirst({
         where: {
@@ -248,7 +248,7 @@ export async function restore(userId: string, gameId: string, source: RestoreSou
           ok: false,
           error: 'not-found',
         };
-      saveData = snapshot.saveData as Prisma.InputJsonValue;
+      saveData = snapshot.saveData as Db.InputJsonValue;
     }
 
     await snapshotBeforeWrite(tx, userId, gameId, 'before-restore');

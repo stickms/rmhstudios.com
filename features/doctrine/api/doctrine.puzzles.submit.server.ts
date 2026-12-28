@@ -1,5 +1,5 @@
 import { apiRoute } from '@/lib/api/route.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { doctrinePuzzleSubmitBody } from '@features/doctrine/engine/puzzle-submit-schema';
@@ -77,7 +77,7 @@ export const route = apiRoute('/api/doctrine/puzzles/submit', {
           data: {
             puzzleId,
             userId: session.user.id,
-            answer: answer as Prisma.InputJsonValue,
+            answer: answer as Db.InputJsonValue,
             timeMs,
             attempts,
             correct,

@@ -1,5 +1,7 @@
 import { prisma, prismaRead } from "@/lib/prisma.server";
-import type { NewsArticle as PrismaNewsArticle, Prisma } from "@prisma/client";
+import type { Db } from '@/lib/db';
+
+type PrismaNewsArticle = Db.Row<'newsArticle'>;
 
 export type NewsArticle = PrismaNewsArticle;
 
@@ -54,7 +56,7 @@ export interface NewsFrontQuery {
     page?: number | undefined;
 }
 
-function frontWhere({ category, q }: NewsFrontQuery): Prisma.NewsArticleWhereInput {
+function frontWhere({ category, q }: NewsFrontQuery): Db.Where<'newsArticle'> {
     const terms = (q ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 6);
     return {
         status: "PUBLISHED",

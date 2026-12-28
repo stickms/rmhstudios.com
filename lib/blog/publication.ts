@@ -5,7 +5,7 @@
  * A Log is `draft` (only admins see it), `scheduled` (a draft with a time; the per-minute job publishes it) or
  * `published`. `published` is also the database default, so a release that knows no status keeps creating live Logs.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 export const LOG_STATUSES = ['draft', 'scheduled', 'published'] as const;
 export type LogStatus = (typeof LOG_STATUSES)[number];
@@ -56,7 +56,7 @@ export function publishedLogWhere(
   opts: {
     newsroom?: boolean;
   } = {},
-): Prisma.BlogPostWhereInput {
+): Db.Where<'blogPost'> {
   return {
     status: 'published',
     publishedAt: {

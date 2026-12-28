@@ -10,7 +10,7 @@
  *   `restoreVersion` (which saves) lives there.
  * - Worst case a member stores `MAX_VERSION_BYTES_PER_MEMBER` (20 MB) of versions.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { overflowByBytes, MAX_VERSIONS_PER_PROJECT, shouldCapture, trackCountOf } from '@/lib/studio/project-history';
 import type { ProjectVersion, ProjectVersionSummary } from '@/lib/studio/project-history.contract';
@@ -58,11 +58,7 @@ export interface ReplacedVersion {
 }
 
 /** Keep the version a save is replacing, unless the 10-minute window says it is too close to the last kept one. */
-export async function captureVersion(
-  tx: Prisma.TransactionClient,
-  replaced: ReplacedVersion,
-  isRestore: boolean,
-): Promise<string | null> {
+export async function captureVersion(tx: Db.Tx, replaced: ReplacedVersion, isRestore: boolean): Promise<string | null> {
   const newest = await tx.studioProjectRevision.findFirst({
     where: { projectId: replaced.projectId },
     orderBy: { savedAt: 'desc' },
@@ -75,7 +71,7 @@ export async function captureVersion(
       userId: replaced.userId,
       revision: replaced.revision,
       name: replaced.name,
-      data: replaced.data as Prisma.InputJsonValue,
+      data: replaced.data as Db.InputJsonValue,
       sizeBytes: replaced.sizeBytes,
       trackCount: trackCountOf(replaced.data),
       savedAt: replaced.savedAt,
@@ -91,7 +87,7 @@ export async function captureVersion(
  * repeated); the caps are then enforced on the rest.
  */
 export async function trimVersions(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   userId: string,
   projectId: string,
   protectIds: readonly string[] = [],

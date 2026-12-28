@@ -14,7 +14,7 @@ import {
   transferCoinsOn,
   getBalanceOn,
   STARTING_BALANCE,
-  type Db,
+  type DbHandle,
   type LedgerOptions,
   type LedgerResult,
 } from '@/lib/economy/ledger-core';
@@ -26,7 +26,7 @@ export {
   InvalidAmountError,
 } from '@/lib/economy/ledger-core';
 
-export type { Db, LedgerOptions, LedgerResult } from '@/lib/economy/ledger-core';
+export type { DbHandle, LedgerOptions, LedgerResult } from '@/lib/economy/ledger-core';
 
 /** FAUCET — create `amount` coins and credit them to `userId`. */
 export function creditCoins(
@@ -57,7 +57,7 @@ export function transferCoins(
 }
 
 /** Current balance, or 0 for a user with no profile row yet. */
-export function getBalance(userId: string, db: Db = prisma): Promise<number> {
+export function getBalance(userId: string, db: DbHandle = prisma): Promise<number> {
   return getBalanceOn(db, userId);
 }
 

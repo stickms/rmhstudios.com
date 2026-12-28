@@ -114,7 +114,7 @@ scripted player instead of the engine, served on the app's origin through Playwr
 ### Local requirements
 
 1. Postgres 16 (CI: `pgvector/pgvector:pg16`; without pgvector the embeddings migration skips itself) with the schema:
-   `DATABASE_URL=postgresql://… pnpm exec prisma migrate deploy`. On a machine with Debian's postgresql-16 but no access
+   `DATABASE_URL=postgresql://… node scripts/db/migrate.mjs`. On a machine with Debian's postgresql-16 but no access
    to the `postgres` role, an isolated trust-auth cluster works: `pg_createcluster 16 e2e -p 5433 -- --auth=trust`,
    `pg_ctlcluster 16 e2e start`, `createdb -h 127.0.0.1 -p 5433 -U postgres rmh_balatro_e2e`.
 2. `DATABASE_URL` and `BETTER_AUTH_SECRET` (32+ chars) in the environment. Accounts are made through

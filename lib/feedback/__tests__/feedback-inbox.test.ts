@@ -5,6 +5,7 @@
  * status change is audited in the same transaction, and the export leaves out the internal note.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderSql } from '@/lib/db/render-sql';
 
 interface Row {
   id: string;
@@ -767,14 +768,16 @@ describe('s06-05 feedback inbox: export and search SQL', () => {
 
   it('searches the real table by its mapped name and quoted camelCase columns, over a bounded window', async () => {
     const { searchSql } = await import('@/lib/feedback/inbox.server');
-    const q = searchSql(
-      {
-        q: '50%_off',
-        status: 'new',
-        category: 'bug',
-        after: `${Date.UTC(2026, 0, 1)}_fb9`,
-      },
-      26,
+    const q = renderSql(
+      searchSql(
+        {
+          q: '50%_off',
+          status: 'new',
+          category: 'bug',
+          after: `${Date.UTC(2026, 0, 1)}_fb9`,
+        },
+        26,
+      ),
     );
     expect(q.sql).toContain('FROM "feedback"');
     expect(q.sql).toContain('"createdAt"');

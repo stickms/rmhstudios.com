@@ -10,7 +10,7 @@
  * The ledger, the persisted minimum interval and the stale-run close copy `run-rmh-publish.ts` (the enum has no
  * "derived" source, so the ledger row is `source = 'RMH'`, job `forecast`). Log lines carry counts only.
  */
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { cycleEndOn, dayOfCycle, defaultDayZero } from '../engine/cycle';
 import { floorWhere } from '../engine/floor';
 import { CHARTED_TYPES, resolveCycleYear, utcDayOf, type StoredCountRow } from '../engine/public-read';
@@ -41,7 +41,7 @@ export interface ForecastDeps {
   /** The structural client: every read and write of the forecast tables. */
   prisma: MedPrisma;
   /** The real client: the wait curves are one raw statement. */
-  db: PrismaClient;
+  db: Db.Database;
   now?: () => Date;
   log: Logger;
   shouldStop?: () => boolean;

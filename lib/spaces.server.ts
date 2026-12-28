@@ -24,7 +24,7 @@
  * user.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { isRestricted } from '@/lib/moderation/restrictions.server';
 import { refusalBody } from '@/lib/errors/codes';
@@ -72,7 +72,7 @@ const spaceSelect = {
   community: { select: { id: true, slug: true, name: true, icon: true, color: true } },
 } as const;
 
-type SpaceRow = Prisma.GroupCallGetPayload<{ select: typeof spaceSelect }>;
+type SpaceRow = Db.Payload<'groupCall', { select: typeof spaceSelect }>;
 
 /** The room's status in the Space vocabulary the wire and the UI speak. */
 function spaceStatus(status: SpaceRow['status']): SpaceView['status'] {
@@ -92,7 +92,7 @@ const messageUserSelect = {
   profile: { select: { displayName: true, customImage: true } },
 } as const;
 
-type MessageUserRow = Prisma.UserGetPayload<{ select: typeof messageUserSelect }>;
+type MessageUserRow = Db.Payload<'user', { select: typeof messageUserSelect }>;
 
 function shapeMessageAuthor(u: MessageUserRow): SpaceMessageView['author'] {
   const display = resolveUserDisplay(u);
@@ -159,7 +159,7 @@ export async function createSpace(input: CreateSpaceInput): Promise<SpaceView> {
       status: 'SCHEDULED',
       scheduledAt: input.scheduledAt ?? null,
       // pinned is optional Json — only set it when provided (defaults to null).
-      pinned: input.pinned ? (input.pinned as unknown as Prisma.InputJsonValue) : undefined,
+      pinned: input.pinned ? (input.pinned as unknown as Db.InputJsonValue) : undefined,
       recordChat: input.recordChat ?? true,
     },
     select: spaceSelect,

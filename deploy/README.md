@@ -19,7 +19,7 @@ Terraform DNS config.
 | `apache/`                        | vhosts (`rmhstudios.conf` — the front door + security headers/CSP) + the active-web-port include the hotswap flips |
 | `hotswap-web.sh`                 | blue/green web swap: start new container on the spare port (7005 ⇄ 7015), health-gate, flip Apache, smoke-test + bake, auto-rollback on sustained failure, then remove the old one |
 | `prefetch-images.sh`             | pulls a release's images by digest before its deploy (CI's `prefetch` request for a merge or an approved pull request, or a deploy waiting for the lock) and tags them `prefetch-*`; never touches containers, and removes only pull requests' own prefetch tags (*Pre-merge prefetch*) |
-| `migrate-policy.sh`              | when `deploy.sh` may skip the Prisma migration check (no migration changed since the last successful release) |
+| `migrate-policy.sh`              | when `deploy.sh` may skip the migration check (no migration changed since the last successful release) |
 | `bake-policy.sh`                 | the bake's rollback policy, and when a waiting newer release may cut the bake short |
 | `smoke-test.sh`                  | post-deploy smoke test of the real user path through Apache (`/`, `/api/ready`, RSS, sitemap — content-asserted); run by the hotswap, or by hand |
 | `docker/`                        | Docker daemon config / helpers                                      |
@@ -53,7 +53,7 @@ Terraform DNS config.
    no longer leaves it uncreated.
 3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord): `git reset --hard <sha>` → **pull** the two GHCR
    images →
-   `prisma migrate deploy` in a throwaway container → DB pool sizing → the new web container is **prepared** in the
+   `scripts/db/migrate.mjs` in a throwaway container → DB pool sizing → the new web container is **prepared** in the
    background (`hotswap-web.sh prepare`) while `docker compose up -d --scale web=0` (everything except web) runs → **blue/green flip** (`hotswap-web.sh flip`) → smoke gate → health checks → Apache vhost sync →
    **validated** → success notifications (the card in the background, the on-call resolves inline) → the rest of the
    **bake** (still under the lock; a rollback in it is reported as one) → the best-effort tail's join, the **patch
@@ -152,8 +152,8 @@ Three things keep merge-to-live short without weakening a gate:
   release that uses it or after the 2 h expiry; the free-disk skip still applies) and answers a drop 400, which CI
   only logs. Restart it soon after this change lands.
 - **The migration check is skipped when no migration changed.** `deploy/migrate-policy.sh` lets `deploy.sh` skip
-  `prisma migrate deploy` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
-  release to reach the migrate stage is the last successful one and `git diff <its sha> <target> -- prisma/migrations`
+  `scripts/db/migrate.mjs` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
+  release to reach the migrate stage is the last successful one and `git diff <its sha> <target> -- drizzle`
   is empty. Every doubt runs the check as before: no successful release on record, a later release that migrated and
   did not succeed, a commit missing from the clone, a diff error, or `DEPLOY_FORCE_MIGRATE_CHECK=1`. The check also
   proved the database reachable before any service restarted; when it is skipped, the pool-sizing step that follows
@@ -172,17 +172,14 @@ Three things keep merge-to-live short without weakening a gate:
   (`DEPLOY_POOL_PLAN_TIMEOUT_SECONDS`, 60); or when the answer has no `db-budget:` line or could not read
   `max_connections`. The throwaway container uses the new image and the new compose file, so its answer is the
   reachability proof whenever the live one is refused. `DEPLOY_POOL_PLAN_LIVE=0` turns it off.
-  When the check runs it is one `migrate deploy` container (it used to be `migrate status`, then a second container for
-  `deploy` when something was pending). Deploy applies what is pending and is a no-op when nothing is. A failure is
-  read from its output (`migrate_failure_kind` in `deploy/migrate-policy.sh`). Two kinds are retried up to
-  `MIGRATION_RETRIES` (10) times, 5 s apart, as the old `migrate status` loop retried every failure that had not
-  reached the migrations: a container that never started (no output from Prisma at all, e.g. a daemon error while the
-  pull is still extracting), which then fails the release as "migration container did not start", and a database that
-  refused the connection before any migration started (P1000-P1003, P1010, P1011, P1017, Postgres starting up (57P03)
-  or out of slots (53300), a refused or reset connection; no `Applying migration`), which then fails it as "database
-  not reachable". Any sign a migration started, a migration-state error (P3xxx), a lock timeout and Prisma output
-  nobody has classified fail it at once as "database migration failed", never retried, because a failed migration can
-  be partly applied.
+  When the check runs it is one container of `node scripts/db/migrate.mjs`: it applies what is pending and is a no-op
+  when nothing is. A failure is read from its output (`migrate_failure_kind` in `deploy/migrate-policy.sh`). Two kinds
+  are retried up to `MIGRATION_RETRIES` (10) times, 5 s apart: a container that never started (nothing from the script,
+  e.g. a daemon error while the pull is still extracting), which then fails the release as "migration container did not
+  start", and a line `Database not reachable` before any `Applying migration`, which then fails it as "database not
+  reachable". Any sign a migration started, or one on record as failed, fails it at once as "database migration failed",
+  never retried, because a failed migration can be partly applied. Put the database right by hand, then record it:
+  `node scripts/db/migrate.mjs resolve <name> applied` (or `rolled-back` to run it again).
 - **Every step is timed in the release journal.** Each step adds `{ name, seconds, at }` to the release's `steps`
   list, next to the phase events, so a slow stage can be attributed without webhook.log: `migration-check` and
   `pool-sizing` make up the migrate stage, `health-join` and friends the health stage. The timings (this script's and

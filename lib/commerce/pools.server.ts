@@ -49,7 +49,7 @@
  * `lib/economy/escrow.server.ts`); this module supplies the pool's claims and
  * its ledger keys.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { InsufficientFundsError } from '@/lib/economy/ledger.server';
 import {
@@ -379,7 +379,7 @@ export async function contribute(
  * contributor's settle, or by the sweep — and we must not pay.
  */
 async function settlePool(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   pool: { id: string; purpose: PoolPurpose; targetId: string | null; raised: number },
 ): Promise<boolean> {
   if (!pool.targetId) return false;

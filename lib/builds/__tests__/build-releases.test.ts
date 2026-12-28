@@ -3,7 +3,7 @@
  * An in-memory stand-in for Prisma; no database.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { RATE_LIMIT_MULTIPLIER } from '@/lib/rate-limit';
 
 type Vis = 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
@@ -49,7 +49,7 @@ vi.mock('@/lib/prisma.server', () => ({
         data: { buildId: string; version: string; changelog: string | null; commitHash: string | null };
       }) => {
         if (db.versions.some((v) => v.buildId === data.buildId && v.version === data.version)) {
-          throw new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' });
+          throw new Db.DbError('unique', { code: 'P2002' });
         }
         const row = { id: `v${++db.seq}`, createdAt: new Date(1_700_000_000_000 + db.seq * 1000), ...data };
         db.versions.push(row);

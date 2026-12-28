@@ -3,7 +3,7 @@
  * has no `userId`, so the member's `DoctrineReputation.id` is read first (unique on `userId`) and every ledger read
  * is by `reputationId`, which `[reputationId, createdAt desc]` indexes. `reason` and `metadata` are never selected.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import {
   EXPORT_ROW_LIMIT,
@@ -63,7 +63,7 @@ export async function listLedger(userId: string, token?: string, now: Date = new
   const where = {
     reputationId,
     ...(cursor ? { OR: [{ createdAt: { lt: cursor.at } }, { createdAt: cursor.at, id: { lt: cursor.id } }] } : {}),
-  } satisfies Prisma.DoctrineReputationLedgerWhereInput;
+  } satisfies Db.Where<'doctrineReputationLedger'>;
   const found = await prisma.doctrineReputationLedger.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

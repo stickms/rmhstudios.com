@@ -8,7 +8,7 @@
  *
  * `.server.ts`: never import from a component.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { cached, invalidateCached } from '@/lib/cached.server';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
@@ -169,11 +169,7 @@ export async function toggleRepostMute(
  * Blocking someone makes the repost-mute row dead weight (a block already hides everything), so it goes in the same
  * transaction as the block. The caller drops the cached list once the transaction commits.
  */
-export async function clearRepostMuteForBlock(
-  tx: Prisma.TransactionClient,
-  blockerId: string,
-  blockedId: string,
-): Promise<void> {
+export async function clearRepostMuteForBlock(tx: Db.Tx, blockerId: string, blockedId: string): Promise<void> {
   await tx.repostMute.deleteMany({
     where: {
       userId: blockerId,
@@ -183,7 +179,7 @@ export async function clearRepostMuteForBlock(
 }
 
 /** `escape` for a LIKE-free `contains`: Prisma parameterises it, so the text only needs trimming. */
-function searchWhere(q: string): Prisma.RepostMuteWhereInput {
+function searchWhere(q: string): Db.Where<'repostMute'> {
   return {
     target: {
       OR: [
@@ -260,7 +256,7 @@ export async function listRepostMutes(
 
   const cursor = decodeCursor(opts.cursor);
   const q = opts.q?.trim();
-  const where: Prisma.RepostMuteWhereInput = {
+  const where: Db.Where<'repostMute'> = {
     userId,
     ...(q ? searchWhere(q) : {}),
     ...(cursor

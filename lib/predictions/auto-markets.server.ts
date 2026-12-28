@@ -1,10 +1,10 @@
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { resolvePrediction } from './predictions.server';
 import { getResolver } from './resolvers.server';
 import { seedElectionMarkets } from '@/lib/elections/markets.server';
 
-type Db = PrismaClient;
+type DbHandle = Db.Database;
 
 // Self-referential markets: markets whose outcome the platform already knows.
 // Seeders create them from live platform data; the tick settles them via the
@@ -17,7 +17,7 @@ const DEFAULT_BUILD_WINDOW_DAYS = 3;
  * Seed a "will the top seed win?" market when a tournament starts. Idempotent per
  * tournament (won't create a second market for the same subject). Best-effort.
  */
-export async function seedTournamentMarket(tournamentId: string, db: Db = prisma): Promise<boolean> {
+export async function seedTournamentMarket(tournamentId: string, db: DbHandle = prisma): Promise<boolean> {
   try {
     const subjectUrl = `/tournaments/${tournamentId}`;
     const existing = await db.prediction.findFirst({
@@ -59,7 +59,7 @@ export async function seedTournamentMarket(tournamentId: string, db: Db = prisma
  * gaining traction. Bounded by the open-auto cap. Best-effort.
  */
 export async function seedTrendingBuildMarkets(
-  db: Db = prisma,
+  db: DbHandle = prisma,
   opts: { cap?: number } = {},
 ): Promise<number> {
   const cap = opts.cap ?? OPEN_AUTO_CAP;
@@ -122,7 +122,7 @@ export async function seedTrendingBuildMarkets(
  * no-ops on already-resolved markets.
  */
 export async function resolveDueAutoMarkets(
-  db: Db = prisma,
+  db: DbHandle = prisma,
   opts: { max?: number } = {},
 ): Promise<number> {
   const max = opts.max ?? 20;
@@ -158,7 +158,7 @@ export async function resolveDueAutoMarkets(
 }
 
 /** One full tick: seed fresh markets, then settle anything now decided. */
-export async function runAutoMarketTick(db: Db = prisma): Promise<{ seeded: number; resolved: number }> {
+export async function runAutoMarketTick(db: DbHandle = prisma): Promise<{ seeded: number; resolved: number }> {
   const seeded = (await seedTrendingBuildMarkets(db)) + (await seedElectionMarkets(db));
   const resolved = await resolveDueAutoMarkets(db);
   return { seeded, resolved };

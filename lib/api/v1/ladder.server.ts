@@ -10,7 +10,7 @@
  * public fields and the timeline. Offers and pay figures, resumes and their versions, cover letters, referral names,
  * contact e-mails and the outcome text are never selected, so they cannot be returned by mistake.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { RATE_LIMIT_POLICIES, rateLimit } from '@/lib/rate-limit';
@@ -93,7 +93,7 @@ const applicationSelect = {
       company: { select: { name: true } },
     },
   },
-} satisfies Prisma.LadderApplicationSelect;
+} satisfies Db.Select<'ladderApplication'>;
 
 const eventSelect = {
   id: true,
@@ -102,10 +102,10 @@ const eventSelect = {
   toStatus: true,
   data: true,
   createdAt: true,
-} satisfies Prisma.LadderApplicationEventSelect;
+} satisfies Db.Select<'ladderApplicationEvent'>;
 
-type ApplicationRow = Prisma.LadderApplicationGetPayload<{ select: typeof applicationSelect }>;
-type EventRow = Prisma.LadderApplicationEventGetPayload<{ select: typeof eventSelect }>;
+type ApplicationRow = Db.Payload<'ladderApplication', { select: typeof applicationSelect }>;
+type EventRow = Db.Payload<'ladderApplicationEvent', { select: typeof eventSelect }>;
 
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
@@ -159,7 +159,7 @@ export async function listApplicationsForKey(
     ...(cur
       ? { OR: [{ updatedAt: { lt: new Date(cur.ms) } }, { updatedAt: new Date(cur.ms), id: { lt: cur.id } }] }
       : {}),
-  } satisfies Prisma.LadderApplicationWhereInput;
+  } satisfies Db.Where<'ladderApplication'>;
   const rows = await prisma.ladderApplication.findMany({
     where,
     orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],

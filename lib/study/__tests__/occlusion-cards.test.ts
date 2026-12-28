@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { newFakeDb, type FakeCard, type FakeDb } from './fake-study-db';
 
 const db = vi.hoisted(() => ({
@@ -396,13 +397,10 @@ describe('the account export', () => {
 });
 
 describe('due counts', () => {
-  const schema = readFileSync('prisma/schema/rmhstudy.prisma', 'utf8');
-  const flashcardModel = schema.slice(schema.indexOf('model Flashcard {'), schema.indexOf('model FlashcardReview {'));
-
   it('the raw SQL leaves authored occlusion rows out, by the real table and column names', () => {
-    expect(flashcardModel).toContain('@@map("flashcard")');
+    expect(tableOf('flashcard')).toBe('flashcard');
     for (const column of ['kind', 'sourceId', 'deckId', 'occlusion']) {
-      expect(flashcardModel).toMatch(new RegExp(`\\n\\s+${column}\\s`));
+      expect(columnOf('flashcard', column)?.column, column).toBe(column);
     }
     const sources: [string, string][] = [
       ['lib/study/queue.server.ts', `NOT (c."kind" = 'occlusion' AND c."sourceId" IS NULL)`],
@@ -412,7 +410,7 @@ describe('due counts', () => {
     for (const [file, needle] of sources) expect(readFileSync(file, 'utf8')).toContain(needle);
   });
 
-  it('every Prisma read of reviewable cards leaves them out through the one shared filter', async () => {
+  it('every read of reviewable cards leaves them out through the one shared filter', async () => {
     const { REVIEWABLE_WHERE } = await import('@/lib/study/card-query.server');
     expect(REVIEWABLE_WHERE).toEqual({ NOT: { kind: { in: ['cloze', 'occlusion'] }, sourceId: null } });
   });

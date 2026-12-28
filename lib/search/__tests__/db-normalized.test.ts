@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Prisma } from '@prisma/client';
+import { renderSql } from '@/lib/db/render-sql';
+import { Db } from '@/lib/db';
 import { fuzzyAny, fuzzyTerms, sqlRank } from '../db.server';
 
 // The common-query people plan folds each column once per row and hands the
@@ -7,21 +8,25 @@ import { fuzzyAny, fuzzyTerms, sqlRank } from '../db.server';
 describe('normalized fuzzy predicates', () => {
   const terms = fuzzyTerms('Ada');
   it('folds the column per predicate by default', () => {
-    const sql = fuzzyAny([Prisma.sql`u."name"`], terms).sql;
+    const sql = renderSql(fuzzyAny([Db.sql`u."name"`], terms)).sql;
     expect(sql).toContain('rmh_search_norm(u."name")');
   });
   it('uses the supplied folded column as is', () => {
-    const col = Prisma.raw('s.n_name');
+    const col = Db.raw('s.n_name');
     expect(
-      fuzzyAny([col], terms, {
-        normalized: true,
-      }).sql,
+      renderSql(
+        fuzzyAny([col], terms, {
+          normalized: true,
+        }),
+      ).sql,
     ).not.toContain('rmh_search_norm');
     expect(
-      sqlRank([col], terms, {
-        normalized: true,
-      }).sql,
+      renderSql(
+        sqlRank([col], terms, {
+          normalized: true,
+        }),
+      ).sql,
     ).not.toContain('rmh_search_norm');
-    expect(sqlRank([col], terms).sql).toContain('rmh_search_norm');
+    expect(renderSql(sqlRank([col], terms)).sql).toContain('rmh_search_norm');
   });
 });

@@ -13,7 +13,7 @@ architecture and `docs/website-improvement-plan.md` for the current priorities.
 
 ```bash
 pnpm install
-pnpm db:push          # apply the Prisma schema to your local DB
+pnpm db:migrate       # create the tables in your local DB, and keep them current
 pnpm hooks:install    # once per clone — wires the commit gate into git
 pnpm dev              # Vite SSR app + WebSocket servers → http://localhost:7005
 ```

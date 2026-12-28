@@ -43,6 +43,10 @@ describe('check-declaration-imports', () => {
     );
     const out = path.join(root, '.cache/tsc/site/app');
     mkdirSync(out, { recursive: true });
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(path.join(root, 'app/router.tsx'), '');
+    // Left over from a source that is gone: tsc keeps what it emitted, and nothing imports it any more.
+    writeFileSync(path.join(out, 'deleted.d.ts'), 'import type { Y } from "removed-package";');
     writeFileSync(
       path.join(out, 'router.d.ts'),
       [

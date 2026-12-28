@@ -1,11 +1,11 @@
 /**
  * Card types are a member's data: reversible and cloze cards generate sibling rows, each with its own
  * review state, and the owner's edits must regenerate them without losing a schedule that still applies.
- * Prisma is replaced by `fake-study-db.ts`, which models the self-relation and its cascade, so what is
+ * The client is replaced by `fake-study-db.ts`, which models the self-relation and its cascade, so what is
  * asserted is the rows that end up in the tables.
  */
-import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
 import { newFakeDb, type FakeDb } from './fake-study-db';
 
@@ -494,13 +494,10 @@ describe('practice-test results', () => {
 });
 
 describe('statistics', () => {
-  const schema = readFileSync('prisma/schema/rmhstudy.prisma', 'utf8');
-  const flashcardModel = schema.slice(schema.indexOf('model Flashcard {'), schema.indexOf('model FlashcardReview {'));
-
   it('the raw SQL names the real table and quoted camelCase columns, and skips authored cloze rows', async () => {
-    expect(flashcardModel).toContain('@@map("flashcard")');
+    expect(tableOf('flashcard')).toBe('flashcard');
     for (const column of ['kind', 'sourceId', 'deckId'])
-      expect(flashcardModel).toMatch(new RegExp(`\\n\\s+${column}\\s`));
+      expect(columnOf('flashcard', column)?.column, column).toBe(column);
 
     await getStudyStats('me', { timeZone: 'UTC' });
     const sql = queryRaw.mock.calls.map((c) => (c as unknown as [TemplateStringsArray])[0].join('?')).join('\n');

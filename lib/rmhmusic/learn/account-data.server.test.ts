@@ -1,6 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { modelsOf } from '@/lib/db/schema-facts';
+import * as musicTables from '@/lib/db/schema/rmhmusic';
 
 /**
  * Owner decision Q4 (Phase 6): EVERY RMH Music table joins the account data export and the
@@ -68,19 +70,11 @@ import { exportMusicData, musicErasureOps } from './account-data.server';
 
 const root = join(__dirname, '..', '..', '..');
 
-/** Every RMH Music model in the schema, as its Prisma client delegate name. */
-function musicModels(): string[] {
-  const dir = join(root, 'prisma', 'schema');
-  const names = new Set<string>();
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.prisma'))) {
-    const src = readFileSync(join(dir, file), 'utf8');
-    for (const m of src.matchAll(/^model (\w+) \{/gm)) {
-      const name = m[1]!;
-      if (file === 'rmhmusic.prisma' || /^Music/.test(name)) names.add(name[0]!.toLowerCase() + name.slice(1));
-    }
-  }
-  return [...names].sort();
-}
+/** Every RMH Music model in the schema, by its accessor: the music file's tables, and any `music…` table elsewhere. */
+const musicModels = (): string[] =>
+  modelsOf()
+    .filter((model) => model in musicTables || /^music/.test(model))
+    .sort();
 
 describe('RMH Music account data — every table, both ways', () => {
   it('finds the music tables in the schema', () => {

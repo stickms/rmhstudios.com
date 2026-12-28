@@ -11,7 +11,7 @@
  *  - {@link sendDailySubscriptionEmails} (17:00 UTC) emails members who turned email on for a subscription: at most
  *    one message a day, up to 20 items, with its own one-click unsubscribe list (`logs`).
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { createNotification } from '@/lib/notifications.server';
@@ -213,7 +213,7 @@ export async function createSubscription(
     return viewOf(row);
   } catch (error) {
     // A second press that raced the first: the unique key refused it, so the row is there.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (error instanceof Db.DbError && error.code === 'P2002') {
       const row = await prisma.readingSubscription.findUnique({
         where,
         select: viewSelect,
@@ -334,7 +334,7 @@ async function attachStories<
   T extends {
     slug: string;
   },
->(db: Pick<Prisma.TransactionClient, 'newsStoryArticle'>, articles: readonly T[]): Promise<Map<string, string>> {
+>(db: Pick<Db.Tx, 'newsStoryArticle'>, articles: readonly T[]): Promise<Map<string, string>> {
   if (articles.length === 0) return new Map();
   const links = await db.newsStoryArticle.findMany({
     where: {
@@ -359,7 +359,7 @@ async function attachStories<
  * (`publishedAt`), so a draft is never seen and a scheduled Log is seen once, when the publish job sets it.
  */
 async function newBlogItems(
-  db: Pick<Prisma.TransactionClient, 'blogPost'>,
+  db: Pick<Db.Tx, 'blogPost'>,
   after: Date,
   take: number,
   order: 'asc' | 'desc',
@@ -421,7 +421,7 @@ async function newBlogItems(
  * left out: following a category is a follow of what the site writes, and a notification per headline would bury it.
  */
 async function newNewsItems(
-  db: Pick<Prisma.TransactionClient, 'newsArticle' | 'newsStoryArticle'>,
+  db: Pick<Db.Tx, 'newsArticle' | 'newsStoryArticle'>,
   after: Date,
   take: number,
   order: 'asc' | 'desc',
@@ -556,7 +556,7 @@ export async function fanOutNewItems(now: Date = new Date()): Promise<FanOutResu
  * {@link FANOUT_MAX_NOTIFICATIONS}. Returns how many were written and which items were handled, in order.
  */
 async function notifyForItems(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   items: readonly ReadingItem[],
 ): Promise<{
   notified: number;
@@ -643,8 +643,8 @@ async function notifyForItems(
 }
 
 /** The `(kind, target)` pairs that can match any of `items`, so the lookup uses the index. */
-function subscriptionFilter(items: readonly ReadingItem[]): Prisma.ReadingSubscriptionWhereInput[] {
-  const filters: Prisma.ReadingSubscriptionWhereInput[] = [];
+function subscriptionFilter(items: readonly ReadingItem[]): Db.Where<'readingSubscription'>[] {
+  const filters: Db.Where<'readingSubscription'>[] = [];
   const tags = new Set<string>();
   const categories = new Set<string>();
   const stories = new Set<string>();

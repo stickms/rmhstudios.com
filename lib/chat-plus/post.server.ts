@@ -8,7 +8,7 @@
  * are decided in exactly one place.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { notifyUser, type MessagePayload } from '@/lib/message-events';
 import { publishGroupMessage, type GroupMessagePayload } from '@/lib/group-events';
@@ -45,7 +45,7 @@ export interface PostInput {
   /** Descriptions, index-aligned with `imageUrls` (a forward copies them). */
   imageAlts?: string[];
   kind?: string;
-  meta?: Prisma.InputJsonValue;
+  meta?: Db.InputJsonValue;
   forwardCount?: number;
   /** Group legacy poll columns (used by `/poll` in a group chat). */
   poll?: { question: string; options: string[] };
@@ -156,7 +156,7 @@ export async function postChatMessage(
     return { kind: 'dm', message: payload };
   }
 
-  const ops: Prisma.PrismaPromise<unknown>[] = [
+  const ops: Db.DbPromise<unknown>[] = [
     prisma.chatMessage.create({
       data: {
         chatId: access.id,
@@ -259,7 +259,7 @@ export async function postSystemLine(
     senderId: actorId,
     content: systemFallback(action),
     kind: action.action === 'tip' ? 'tip' : 'system',
-    meta: action as unknown as Prisma.InputJsonValue,
+    meta: action as unknown as Db.InputJsonValue,
     silent: true,
     noExpiry: true,
   });

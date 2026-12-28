@@ -3,7 +3,7 @@
  * calibration profile (G7) and devil's advocate (I3). Server-only.
  */
 import { z } from 'zod';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { cached } from '@/lib/cached.server';
 import { OVERFETCH_CAP } from '@/lib/game/leaderboard-privacy';
@@ -247,7 +247,7 @@ export async function listComments(predictionId: string, viewerId?: string, curs
     ...(at
       ? { OR: [{ createdAt: { lt: at.createdAt } }, { createdAt: at.createdAt, id: { lt: at.id } }] }
       : {}),
-  } satisfies Prisma.PredictionCommentWhereInput;
+  } satisfies Db.Where<'predictionComment'>;
   const rows = await prisma.predictionComment.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

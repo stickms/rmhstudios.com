@@ -4,7 +4,7 @@
  * two endpoint modules only identify the caller and translate the outcome.
  */
 import { refusalBody } from '@/lib/errors/codes';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { emitBuildReleased } from '@/lib/webhooks/activity-emit.server';
 import { watchBuildRelease } from '@/lib/discovery/watch.server';
@@ -103,7 +103,7 @@ export async function createRelease(
     release = view(row);
     released = row.createdAt;
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (e instanceof Db.DbError && e.code === 'P2002') {
       return { ok: false, status: 409, ...refusalBody('BUILD_VERSION_EXISTS') };
     }
     throw e;

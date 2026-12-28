@@ -16,7 +16,7 @@
  * and, from `./own-jobs`, `catalogJobWhere()`, `catalogCompanyWhere()`, `ownerOrCatalogJobWhere(userId)`.
  */
 import { randomUUID } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { refusalBody, type ErrorCode } from '@/lib/errors/codes';
@@ -113,7 +113,7 @@ export function ownJobColumns(body: OwnJobBody) {
   };
 }
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 /** A catalogue company the typed name matches (read-only, shared), else the member's own company row. */
 async function resolveCompany(tx: Tx, userId: string, name: string): Promise<string> {

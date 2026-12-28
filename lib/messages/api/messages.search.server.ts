@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { searchConversationsApi } from '@/lib/messages/messages.contract';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { requestOut } from '@/lib/messages/requests';
 import { dmChatSelect, dmKeyOf, dmsOf, inboxVisibleTo, toDmRow } from '@/lib/chat/chat.server';
@@ -117,7 +117,7 @@ export const route = apiRoute('/api/messages/search', {
         ? await prisma.$queryRaw<{ chatId: string; content: string }[]>`
                 SELECT DISTINCT ON ("chatId") "chatId", "content"
                 FROM "chat_message"
-                WHERE "chatId" IN (${Prisma.join(ids)})
+                WHERE "chatId" IN (${Db.join(ids)})
                   AND "content" ILIKE ${like}
                   AND "deletedAt" IS NULL
                   AND ("expiresAt" IS NULL OR "expiresAt" > ${new Date()})

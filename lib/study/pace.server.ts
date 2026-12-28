@@ -2,7 +2,7 @@
  * A deck's study pace: the daily new-card count from the review log, the owner's pace and test date, "Learn more"
  * and the seven-day forecast. Opt-in: a deck whose `newPerDay` is null is never counted here.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { REVIEWABLE_WHERE } from '@/lib/study/card-query.server';
 import { forecast as bucketForecast } from '@/lib/study/stats';
@@ -37,7 +37,7 @@ export async function newIntroducedToday(
     SELECT l."deckId" AS "deckId", count(DISTINCT l."cardId")::int AS "n"
     FROM flashcard_review_log l
     WHERE l."userId" = ${userId}
-      AND l."deckId" IN (${Prisma.join([...deckIds])})
+      AND l."deckId" IN (${Db.join([...deckIds])})
       AND l."reviewedAt" >= ${dayStart}
       AND NOT EXISTS (
         SELECT 1 FROM flashcard_review_log p
@@ -108,7 +108,7 @@ export async function setDeckPace(
   const today = todayKey(now, tz);
   if (typeof input.testDate === 'string' && !isValidTestDate(input.testDate, today))
     return { ok: false, status: 400, error: 'Invalid test date' };
-  const data: Prisma.FlashcardDeckUpdateManyMutationInput = {};
+  const data: Db.UpdateRow<'flashcardDeck'> = {};
   if (input.newPerDay !== undefined) data.newPerDay = input.newPerDay;
   if (input.testDate !== undefined) data.testDate = input.testDate;
   const res = await prisma.flashcardDeck.updateMany({ where: { id: deckId, userId }, data });

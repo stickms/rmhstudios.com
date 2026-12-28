@@ -2,7 +2,7 @@
  * Announcement discussion — server logic. Server-only.
  * Contract: ./blog-comments.contract.ts
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -48,7 +48,7 @@ export function visibleCommentsWhere(
   postId: string,
   hiddenAuthorIds: readonly string[],
   now: Date = new Date(),
-): Prisma.BlogCommentWhereInput {
+): Db.Where<'blogComment'> {
   return {
     postId,
     deletedAt: null,

@@ -41,12 +41,12 @@ import {
   type Tx,
 } from './share-sync.server';
 
-type Db = Pick<Tx, 'medTrackerCycle' | 'medTrackerApplication' | 'medTrackerMilestone' | 'medSchool'>;
+type DbHandle = Pick<Tx, 'medTrackerCycle' | 'medTrackerApplication' | 'medTrackerMilestone' | 'medSchool'>;
 
 const day = (d: Date): string => d.toISOString().slice(0, 10);
 const typeOrder = new Map(MILESTONE_TYPES.map((t, i) => [t, i]));
 
-async function applicationDtos(db: Db, appIds: readonly string[]): Promise<TrackerApplicationDto[]> {
+async function applicationDtos(db: DbHandle, appIds: readonly string[]): Promise<TrackerApplicationDto[]> {
   if (appIds.length === 0) return [];
   const apps = await db.medTrackerApplication.findMany({
     where: { id: { in: [...appIds] } },
@@ -85,7 +85,7 @@ async function applicationDtos(db: Db, appIds: readonly string[]): Promise<Track
 
 /** The application when it hangs from one of this user's cycles, with that cycle's year; else null. */
 async function owned(
-  db: Db,
+  db: DbHandle,
   userId: string,
   applicationId: string,
 ): Promise<{ id: string; cycleId: string; cycleYear: number } | null> {
@@ -271,7 +271,11 @@ export async function importMilestones(
   userId: string,
   i: {
     cycleYear: number;
-    rows: { slug: string; program: MedProgram; milestones: { type: MilestoneType; date: string; overwrite: boolean }[] }[];
+    rows: {
+      slug: string;
+      program: MedProgram;
+      milestones: { type: MilestoneType; date: string; overwrite: boolean }[];
+    }[];
   },
   now: Date = new Date(),
 ): Promise<MedImportSaveRes | { cap: { existing: number; adding: number } } | null> {
@@ -291,11 +295,15 @@ export async function importMilestones(
         invalid: 0,
       };
       // The same school and program twice in the body is one application.
-      const wanted = new Map<string, { slug: string; program: MedProgram; milestones: Map<MilestoneType, { date: string; overwrite: boolean }> }>();
+      const wanted = new Map<
+        string,
+        { slug: string; program: MedProgram; milestones: Map<MilestoneType, { date: string; overwrite: boolean }> }
+      >();
       for (const r of i.rows) {
         const key = `${r.slug}|${r.program}`;
         const w = wanted.get(key) ?? { slug: r.slug, program: r.program, milestones: new Map() };
-        for (const m of r.milestones) if (!w.milestones.has(m.type)) w.milestones.set(m.type, { date: m.date, overwrite: m.overwrite });
+        for (const m of r.milestones)
+          if (!w.milestones.has(m.type)) w.milestones.set(m.type, { date: m.date, overwrite: m.overwrite });
         wanted.set(key, w);
       }
       const schools = await tx.medSchool.findMany({
@@ -304,7 +312,10 @@ export async function importMilestones(
       });
       const idOf = new Map(schools.map((s) => [s.slug, s.id]));
 
-      let cycle = await tx.medTrackerCycle.findFirst({ where: { userId, cycleYear: i.cycleYear }, select: { id: true } });
+      let cycle = await tx.medTrackerCycle.findFirst({
+        where: { userId, cycleYear: i.cycleYear },
+        select: { id: true },
+      });
       const existing = cycle
         ? await tx.medTrackerApplication.findMany({
             where: { cycleId: cycle.id },
@@ -328,7 +339,11 @@ export async function importMilestones(
         const key = `${schoolId}|${w.program}`;
         let appId = appOf.get(key);
         // Dates first: a school none of whose dates is writable is not added for nothing.
-        const dates = [...w.milestones].map(([type, m]) => ({ type, ...m, bad: milestoneDateProblem(i.cycleYear, m.date, now) !== null }));
+        const dates = [...w.milestones].map(([type, m]) => ({
+          type,
+          ...m,
+          bad: milestoneDateProblem(i.cycleYear, m.date, now) !== null,
+        }));
         out.invalid += dates.filter((d) => d.bad).length;
         const good = dates.filter((d) => !d.bad);
         if (good.length === 0) continue;
@@ -336,17 +351,22 @@ export async function importMilestones(
           // The cycle is made when the first school needs it: an import with nothing to write makes nothing.
           if (!cycle) {
             await upsertCycleRow(tx, userId, i.cycleYear, { shareAnonymously: false, homeState });
-            cycle = await tx.medTrackerCycle.findFirst({ where: { userId, cycleYear: i.cycleYear }, select: { id: true } });
+            cycle = await tx.medTrackerCycle.findFirst({
+              where: { userId, cycleYear: i.cycleYear },
+              select: { id: true },
+            });
             if (!cycle) throw new Error('cycle was not created');
           }
           appId = (await createApplicationRow(tx, { cycleId: cycle.id, schoolId, program: w.program })).id;
           out.schoolsAdded += 1;
         }
         const have = new Map(
-          (await tx.medTrackerMilestone.findMany({ where: { applicationId: appId }, select: { type: true, date: true } })).map((m) => [
-            m.type as MilestoneType,
-            day(m.date),
-          ]),
+          (
+            await tx.medTrackerMilestone.findMany({
+              where: { applicationId: appId },
+              select: { type: true, date: true },
+            })
+          ).map((m) => [m.type as MilestoneType, day(m.date)]),
         );
         for (const d of good) {
           const was = have.get(d.type);

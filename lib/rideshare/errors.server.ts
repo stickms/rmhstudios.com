@@ -16,17 +16,17 @@ export function diagnoseServerError(error: unknown): { status: number; error: st
     };
   }
 
-  // Prisma: table/relation not migrated yet (P2021), or missing column (P2022).
+  // Database: table/relation not migrated yet (P2021), or missing column (P2022).
   if (code === 'P2021' || /relation "[^"]*" does not exist|table .* does not exist/i.test(msg)) {
     return {
       status: 503,
-      error: 'The rideshare database tables aren’t set up yet. Run the migrations: `pnpm db:migrate:prod` (or `pnpm db:push`).',
+      error: 'The rideshare database tables aren’t set up yet. Run the migrations: `pnpm db:migrate`.',
     };
   }
   if (code === 'P2022' || /column .* does not exist/i.test(msg)) {
     return {
       status: 503,
-      error: 'The rideshare database is missing a recent column. Run the latest migrations: `pnpm db:migrate:prod`.',
+      error: 'The rideshare database is missing a recent column. Run the latest migrations: `pnpm db:migrate`.',
     };
   }
 

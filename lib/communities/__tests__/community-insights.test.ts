@@ -1,10 +1,11 @@
 /**
  * s03-15 community insights: moderators only, every membership change writes exactly one event,
  * the raw SQL names the real tables and columns of the schema, and the answer is cached per
- * community, range and zone. Prisma is stood in for.
+ * community, range and zone. The database client is stood in for.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnNamesOf, columnOf, modelsOf, tableOf } from '@/lib/db/schema-facts';
 import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
 
 const h = vi.hoisted(() => {
@@ -406,21 +407,14 @@ describe('membership events', () => {
   });
 });
 
-/** Every `@@map` table of the schema, with its model's field names. */
-function schemaTables(): Map<string, Set<string>> {
-  const dir = 'prisma/schema';
-  const tables = new Map<string, Set<string>>();
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.prisma'))) {
-    const src = readFileSync(`${dir}/${file}`, 'utf8');
-    for (const block of src.match(/^model \w+ \{[\s\S]*?^\}/gm) ?? []) {
-      const map = /@@map\("([^"]+)"\)/.exec(block)?.[1];
-      if (!map) continue;
-      const fields = new Set([...block.matchAll(/^\s{2}(\w+)\s+\S/gm)].map((m) => m[1]!));
-      tables.set(map, fields);
-    }
-  }
-  return tables;
-}
+/** Every table of the schema, with its column names. */
+const schemaTables = (): Map<string, Set<string>> =>
+  new Map(
+    modelsOf().map((model) => [
+      tableOf(model),
+      new Set(columnNamesOf(model).map((field) => columnOf(model, field)!.column)),
+    ]),
+  );
 
 describe('the insights SQL', () => {
   it('names real tables and real columns', async () => {
@@ -431,7 +425,7 @@ describe('the insights SQL', () => {
 
     const tables = schemaTables();
     const used = new Set([...sql.matchAll(/(?:FROM|JOIN)\s+"([a-z_]+)"/g)].map((m) => m[1]!));
-    // The real @@map names of RMHark, its reactions, likes and comments, and the new event table.
+    // The real table names of RMHark, its reactions, likes and comments, and the new event table.
     for (const name of [
       'rmheet',
       'rmheet_reaction',
@@ -478,7 +472,7 @@ describe('the insights SQL', () => {
   });
 
   it('the migration creates the table the SQL reads, with its index', () => {
-    const sql = readFileSync('prisma/migrations/20261123030000_s03_community_member_events/migration.sql', 'utf8');
+    const sql = readFileSync('drizzle/20261123030000_s03_community_member_events/migration.sql', 'utf8');
     expect(sql).toContain('CREATE TABLE "community_member_event"');
     expect(sql).toContain('("communityId", "createdAt")');
     expect(sql).not.toMatch(/DROP|ALTER TABLE "(?!community_member_event)/);

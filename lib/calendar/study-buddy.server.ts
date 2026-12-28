@@ -13,7 +13,7 @@
  * matches expire in `sweepStudyBuddy`.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
 import { loadPeople } from './people.server';
@@ -185,7 +185,7 @@ export async function requestMatch(
     })
     .catch((e: unknown) => {
       // A room-code collision is a 1-in-a-billion retry; surface as a soft failure.
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+      if (e instanceof Db.DbError && e.code === 'P2002')
         return 'retry' as const;
       throw e;
     });

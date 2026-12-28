@@ -1,9 +1,10 @@
 /**
  * Build insights (s04-05), the mission-critical half: only the owner (or an admin) reads a build's numbers, the raw SQL
- * names real tables and columns, and the answer carries counts only. In-memory stand-in for Prisma; no database.
+ * names real tables and columns, and the answer carries counts only. An in-memory stand-in; no database.
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnNamesOf, columnOf, modelsOf, tableOf } from '@/lib/db/schema-facts';
 
 const db = vi.hoisted(() => ({
   builds: [] as {
@@ -280,19 +281,14 @@ describe('the answer', () => {
   });
 });
 
-/** Every `@@map` table of the schema, with its model's field names. */
-function schemaTables(): Map<string, Set<string>> {
-  const tables = new Map<string, Set<string>>();
-  for (const file of readdirSync('prisma/schema').filter((f) => f.endsWith('.prisma'))) {
-    const src = readFileSync(`prisma/schema/${file}`, 'utf8');
-    for (const block of src.match(/^model \w+ \{[\s\S]*?^\}/gm) ?? []) {
-      const map = /@@map\("([^"]+)"\)/.exec(block)?.[1];
-      if (!map) continue;
-      tables.set(map, new Set([...block.matchAll(/^\s{2}(\w+)\s+\S/gm)].map((m) => m[1]!)));
-    }
-  }
-  return tables;
-}
+/** Every table of the schema, with its column names. */
+const schemaTables = (): Map<string, Set<string>> =>
+  new Map(
+    modelsOf().map((model) => [
+      tableOf(model),
+      new Set(columnNamesOf(model).map((field) => columnOf(model, field)!.column)),
+    ]),
+  );
 
 describe('the insights SQL', () => {
   it('names real tables and quoted camelCase columns', async () => {
@@ -330,16 +326,13 @@ describe('the insights SQL', () => {
       build_unlock: '20261124040102_s04_build_unlock_index',
     };
     for (const [table, dir] of Object.entries(dirs)) {
-      const sql = readFileSync(`prisma/migrations/${dir}/migration.sql`, 'utf8');
+      const sql = readFileSync(`drizzle/${dir}/migration.sql`, 'utf8');
       expect(sql).toContain(`CREATE INDEX CONCURRENTLY IF NOT EXISTS "${table}_buildId_createdAt_idx"`);
       expect(sql).toContain(`ON "${table}" ("buildId", "createdAt")`);
       expect(sql.match(/CREATE INDEX/g)).toHaveLength(1);
       expect(sql).not.toMatch(/DROP|ALTER TABLE|CREATE TABLE/);
     }
-    const repair = readFileSync(
-      'prisma/migrations/20261124040103_s04_build_insights_indexes_ensure_valid/migration.sql',
-      'utf8',
-    );
+    const repair = readFileSync('drizzle/20261124040103_s04_build_insights_indexes_ensure_valid/migration.sql', 'utf8');
     for (const table of Object.keys(dirs)) expect(repair).toContain(`'${table}'`);
     expect(repair).toContain('indisvalid');
   });

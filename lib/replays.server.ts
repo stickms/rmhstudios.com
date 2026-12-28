@@ -11,7 +11,7 @@
  * work (see `saveReplay` note) — not built here.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { getReplayable, REPLAY_SIZE_CAP, replayScoreIsTrusted, type ReplayData } from '@/lib/game/replay';
@@ -132,7 +132,7 @@ export async function saveReplay(input: SaveReplayInput): Promise<SavedReplay> {
       version: def.version,
       score,
       durationMs,
-      data: data as Prisma.InputJsonValue,
+      data: data as Db.InputJsonValue,
       sizeBytes,
       visibility,
     },
@@ -395,7 +395,7 @@ export async function boardForGame(game: string, viewerId: string | null): Promi
  * entries, which stay as board history under the tombstone like the entry itself. Async because the proofs are
  * looked up first (the link is a plain string, so no relation filter can express it).
  */
-export async function replayErasureOps(userId: string): Promise<Prisma.PrismaPromise<unknown>[]> {
+export async function replayErasureOps(userId: string): Promise<Db.DbPromise<unknown>[]> {
   const mine = await prisma.gameReplay.findMany({ where: { userId }, select: { id: true } });
   // Tests that stub prisma with a recording proxy answer a list read with an op object, not rows.
   const proofs = Array.isArray(mine) ? await speedrunProofIds(mine.map((r) => r.id)) : new Set<string>();

@@ -46,8 +46,8 @@
 import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
 
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import type { Db } from '@/lib/db';
+import { openDatabase } from '@/lib/db/open.server';
 import {
   startScheduledConsumer,
   type ScheduledConsumer,
@@ -152,10 +152,7 @@ installProcessGuards(
 
 // ─── Prisma Client (standalone for worker process) ──────────────
 
-// Typecheck cost: the annotation plus the cast stop the checker comparing `PrismaClient<{ adapter }>` with the
-// `PrismaClient` that `ForecastDeps.db` asks for, member by member over every model (14.7 s and ~3 GB for this one
-// file, most of the site project's checking time). Same reason as lib/prisma.server.ts's `Extendable`.
-function createPrisma(): PrismaClient {
+function createPrisma(): Db.Database {
   const connectionString =
     process
       .env
@@ -166,18 +163,7 @@ function createPrisma(): PrismaClient {
     throw new Error(
       'DATABASE_URL required',
     );
-  const adapter =
-    new PrismaPg(
-      {
-        connectionString,
-        max: 3,
-      },
-    );
-  return new PrismaClient(
-    {
-      adapter,
-    },
-  ) as unknown as PrismaClient;
+  return openDatabase(connectionString, { max: 3 });
 }
 
 const prisma =

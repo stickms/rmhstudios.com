@@ -14,7 +14,7 @@
  * `deadline.server`, never this module (the import-cycle ratchet).
  */
 import { notice, type NoticePreview } from '@/lib/notifications/notice-keys';
-import type { Prisma, PrismaClient, TournamentMatch } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { PgBoss } from 'pg-boss';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
@@ -33,10 +33,12 @@ import {
   proposalProblem,
 } from './scheduling';
 
+type TournamentMatch = Db.Row<'tournamentMatch'>;
+
 export { stampDeadline, stampTournamentDeadlines } from './deadline.server';
 
-type Db = PrismaClient;
-type Tx = Prisma.TransactionClient;
+type DbHandle = Db.Database;
+type Tx = Db.Tx;
 
 export const MATCH_SCHEDULE_QUEUE = 'tournament-match-schedule';
 export const MATCH_SCHEDULE_CRON = '* * * * *';
@@ -166,7 +168,7 @@ async function notify(
   );
 }
 
-async function blockedEitherWay(db: Db | Tx, a: string, b: string): Promise<boolean> {
+async function blockedEitherWay(db: DbHandle | Tx, a: string, b: string): Promise<boolean> {
   const row = await db.userBlock.findFirst({
     where: {
       OR: [
@@ -201,7 +203,7 @@ export async function updateDeadlineSettings(
     isAdmin?: boolean;
     matchDeadlineHours: number | null;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   if (opts.matchDeadlineHours != null && !isDeadlineHours(opts.matchDeadlineHours)) {
     throw new TournamentError('Pick a listed match deadline', 'BAD_DEADLINE', 400);
@@ -246,7 +248,7 @@ export async function proposeTime(
     userId: string;
     at: Date;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
   now: Date = new Date(),
 ): Promise<void> {
   const out = await db.$transaction(async (tx) => {
@@ -303,7 +305,7 @@ export async function acceptTime(
     userId: string;
     proposedAt: Date;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
   now: Date = new Date(),
 ): Promise<{
   scheduledAt: Date;
@@ -363,7 +365,7 @@ export async function setTimeAsHost(
     isAdmin?: boolean;
     at: Date | null;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
   now: Date = new Date(),
 ): Promise<void> {
   const l = await db.$transaction(async (tx) => {
@@ -417,7 +419,7 @@ export async function awardWalkover(
     isAdmin?: boolean;
     winnerEntrantId: string;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
   now: Date = new Date(),
 ): Promise<{
   settled: boolean;
@@ -503,7 +505,7 @@ export async function awardWalkover(
  * been claimed. At most `limit` matches of each kind per run.
  */
 export async function runScheduleNotices(
-  db: Db = prisma,
+  db: DbHandle = prisma,
   now: Date = new Date(),
   limit: number = SCHEDULE_NOTICE_BATCH,
 ): Promise<{

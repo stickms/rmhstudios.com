@@ -6,7 +6,8 @@
  * redacted and capped at 8 KB.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Prisma } from '@prisma/client';
+import { renderSql } from '@/lib/db/render-sql';
+import { Db } from '@/lib/db';
 
 const h = vi.hoisted(() => ({
   session: null as {
@@ -60,8 +61,8 @@ vi.mock('@/lib/jobs/boss.server', () => ({
 }));
 vi.mock('@/lib/prisma.server', () => {
   const prisma = {
-    $queryRaw: vi.fn(async (q: { sql: string; values: unknown[] }) => {
-      h.raw.push({ sql: q.sql, values: q.values });
+    $queryRaw: vi.fn(async (q: Db.Sql) => {
+      h.raw.push(renderSql(q));
       return h.rawRows;
     }),
     // pg-boss statements run on the transaction connection through this adapter.
@@ -655,7 +656,7 @@ describe('s05-02 admin jobs: raw SQL names pg-boss tables and columns', () => {
   });
 
   it('the schema is a constant identifier, not a bind parameter', () => {
-    expect(Prisma.raw('"pgboss"."job"').sql).toBe('"pgboss"."job"');
+    expect(renderSql(Db.raw('"pgboss"."job"'))).toMatchObject({ values: [], sql: '"pgboss"."job"' });
   });
 });
 

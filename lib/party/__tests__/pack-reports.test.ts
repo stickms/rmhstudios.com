@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 
 /**
  * s13-16: RMHBox packs in the site's report queue. A fake database holds packs and content reports; the lock is
@@ -357,7 +358,7 @@ describe('the report type', () => {
 });
 
 describe('the migration', () => {
-  const sql = read('prisma/migrations/20261220030100_s13_pack_reports/migration.sql');
+  const sql = read('drizzle/20261220030100_s13_pack_reports/migration.sql');
   it('adds the two columns and stamps the packs three reports hid', () => {
     expect(sql).toContain('ALTER TABLE "rmhbox_pack" ADD COLUMN "moderatedAt" TIMESTAMP(3)');
     expect(sql).toContain('ALTER TABLE "rmhbox_pack" ADD COLUMN "autoHiddenAt" TIMESTAMP(3)');
@@ -376,10 +377,10 @@ describe('the migration', () => {
     expect(sql.match(/INSERT INTO/g)).toHaveLength(1);
   });
   it('names real schema tables and columns', () => {
-    const schema = read('prisma/schema/games/rmhbox.prisma');
-    expect(schema).toContain('@@map("rmhbox_pack_report")');
-    expect(schema).toMatch(/moderatedAt\s+DateTime\?/);
-    expect(schema).toMatch(/autoHiddenAt\s+DateTime\?/);
-    expect(read('prisma/schema/moderation.prisma')).toContain('@@map("content_report")');
+    expect(tableOf('rmhboxPack')).toBe('rmhbox_pack');
+    expect(tableOf('rmhboxPackReport')).toBe('rmhbox_pack_report');
+    for (const column of ['moderatedAt', 'autoHiddenAt'])
+      expect(columnOf('rmhboxPack', column)).toMatchObject({ column, type: 'timestamp (3)', nullable: true });
+    expect(tableOf('contentReport')).toBe('content_report');
   });
 });

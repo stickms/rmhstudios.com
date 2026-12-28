@@ -11,7 +11,7 @@
  *
  * **The backfill.** `poolOfStoredRow` / `difficultyOfStoredRow` are the
  * TypeScript mirror of the `CASE` expression in
- * `prisma/migrations/20260806160500_slice_it_leaderboard_rekey/migration.sql`.
+ * `drizzle/20260806160500_slice_it_leaderboard_rekey/migration.sql`.
  * That SQL runs exactly once, against a database this repo's test suite does not
  * have, and if it is wrong every historical row lands on the wrong board with no
  * way to tell after the fact. Testing the mirror is not testing the SQL — the
@@ -357,7 +357,7 @@ describe('the modifiers that landed after the backfill was written', () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const sql = readFileSync(
-      join(process.cwd(), 'prisma/migrations/20260806180000_slice_it_pool_flags_backfill/migration.sql'),
+      join(process.cwd(), 'drizzle/20260806180000_slice_it_pool_flags_backfill/migration.sql'),
       'utf8',
     );
 

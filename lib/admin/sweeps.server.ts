@@ -20,7 +20,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
@@ -184,7 +184,7 @@ export function windowWhere(w: WindowSpec): { userId: string; createdAt: { gte: 
 }
 
 async function countKinds(
-  db: Prisma.TransactionClient | typeof prisma,
+  db: Db.Tx | typeof prisma,
   w: WindowSpec,
   kinds: { includePosts: boolean; includeReplies: boolean },
 ): Promise<{ posts: number; replies: number }> {
@@ -208,7 +208,7 @@ interface Subject {
   handle: string | null;
 }
 
-async function loadSubject(db: Prisma.TransactionClient | typeof prisma, id: string): Promise<Subject> {
+async function loadSubject(db: Db.Tx | typeof prisma, id: string): Promise<Subject> {
   const subject = await db.user.findUnique({
     where: { id },
     select: { id: true, isAdmin: true, createdAt: true, banReason: true, handle: true },

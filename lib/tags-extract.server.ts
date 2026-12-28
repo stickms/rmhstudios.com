@@ -10,10 +10,10 @@
  * transaction, and `unlinkPostHashtags(tx, postId)` when a post is deleted.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 
 /** Hashtags in a `.$transaction` accept either the client or a tx client. */
-type Tx = Prisma.TransactionClient;
+type Tx = Db.Tx;
 
 // A tag is '#', then 1–64 letters/numbers/underscores (Unicode-aware).
 const TAG_RE = /#([\p{L}\p{N}_]{1,64})/gu;

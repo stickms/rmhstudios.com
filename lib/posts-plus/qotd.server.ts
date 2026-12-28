@@ -14,7 +14,7 @@
  * (./qotd-checkin.server.ts, called from the comment path).
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { cached, invalidateCachedPrefix } from '@/lib/cached.server';
 import { MAX_COMMENT_LENGTH } from '@/lib/rmhark-limits';
@@ -32,7 +32,7 @@ export interface QotdPromptView {
 const PROMPT_CACHE_MS = 60_000;
 
 function isUniqueViolation(e: unknown): boolean {
-  return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+  return e instanceof Db.DbError && e.code === 'P2002';
 }
 
 /**
@@ -144,7 +144,7 @@ async function findThread(dayKey: string): Promise<{ postId: string; href: strin
  * so their likes and replies are not lost. A reply is text only: an answer with a picture, a GIF or a poll gets a
  * link to the original post after its text. Returns how many were copied. Inside the transaction that makes the post.
  */
-async function copyLegacyAnswers(tx: Prisma.TransactionClient, dayKey: string, postId: string): Promise<number> {
+async function copyLegacyAnswers(tx: Db.Tx, dayKey: string, postId: string): Promise<number> {
   const now = new Date();
   const legacy = await tx.qotdAnswer.findMany({
     where: {

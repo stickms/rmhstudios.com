@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { CHAMBER_RESOLVER, RACE_RESOLVER, resolveChamber, resolveRace } from '@/lib/elections/markets';
 import { snapshotForDate } from '@/lib/elections/markets.server';
 
@@ -14,7 +14,7 @@ export type ResolverOutcome = 'YES' | 'NO' | null;
 export interface MarketResolver {
   key: string;
   /** `params` is the market's stored `resolverParams` JSON. */
-  resolve(params: Record<string, unknown>, db: PrismaClient): Promise<ResolverOutcome>;
+  resolve(params: Record<string, unknown>, db: Db.Database): Promise<ResolverOutcome>;
 }
 
 /** "Will the #1 seed win this tournament?" — resolves once the bracket completes. */

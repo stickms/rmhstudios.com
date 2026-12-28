@@ -26,7 +26,7 @@ import { prisma } from '@/lib/prisma.server';
 import { notifyAdminsOfReview } from '@/lib/admin-review.server';
 import { notice } from '@/lib/notifications/notice-keys';
 import { redisRateLimit } from '@/lib/redis.server';
-import type { ReportReason } from '@prisma/client';
+import type { ReportReason } from '@/lib/db/schema/tables';
 import { meteredAiFetch } from '../ai/metered-fetch.server';
 import { cached } from '@/lib/cached.server';
 import { createHash } from 'node:crypto';

@@ -1,11 +1,10 @@
 /**
  * The nightly prune of Slice It chart revisions. Mission-critical because it deletes a member's work: named and
  * published versions are never touched, the newest 30 autosaves and one autosave a day for 30 days stay, and the raw
- * SQL names the real table (`"ChartRevision"`, no `@@map`) and real quoted columns.
+ * SQL names the real table (`"ChartRevision"`) and real quoted columns.
  */
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 
 const h = vi.hoisted(() => ({
   queries: [] as Array<{ sql: string; values: unknown[] }>,
@@ -155,17 +154,13 @@ describe('pruneRevisions (the sweep)', () => {
 });
 
 describe('names against the schema', () => {
-  const schema = readFileSync(path.resolve(__dirname, '../../../../prisma/schema/games/slice-it.prisma'), 'utf8');
-  const model = /model ChartRevision \{([\s\S]*?)\n\}/.exec(schema)?.[1] ?? '';
-
-  it('ChartRevision has no @@map, so the table is "ChartRevision"', () => {
-    expect(model).not.toBe('');
-    expect(model).not.toContain('@@map');
+  it('the table is "ChartRevision"', () => {
+    expect(tableOf('chartRevision')).toBe('ChartRevision');
   });
 
-  it('every column the SQL quotes is a field of the model', () => {
+  it('every column the SQL quotes is a column of the table', () => {
     for (const column of ['id', 'chartId', 'kind', 'createdAt', 'notes', 'label']) {
-      expect(model).toMatch(new RegExp(`^\\s+${column}\\s`, 'm'));
+      expect(columnOf('chartRevision', column)?.column, column).toBe(column);
     }
   });
 

@@ -3,12 +3,12 @@
  * `recordPersonalBest` when a run is a first score or a new best; the endpoint reads, and clears,
  * the caller's own rows. Nothing here reads another member's history.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { PERSONAL_BEST_KEEP, type personalBestsSchema } from '@/lib/game/personal-bests-schema';
 import type { z } from 'zod';
 
-type Db = Pick<Prisma.TransactionClient, 'gamePersonalBest' | '$executeRaw'>;
+type DbHandle = Pick<Db.Tx, 'gamePersonalBest' | '$executeRaw'>;
 
 export interface PersonalBestInput {
   userId: string;
@@ -25,7 +25,7 @@ export interface PersonalBestInput {
  * newest {@link PERSONAL_BEST_KEEP} for that member and game; a run that is not a record never
  * reaches this function, so ordinary submissions pay nothing.
  */
-export async function recordPersonalBest(db: Db, input: PersonalBestInput): Promise<boolean> {
+export async function recordPersonalBest(db: DbHandle, input: PersonalBestInput): Promise<boolean> {
   const { count } = await db.gamePersonalBest.createMany({
     data: [
       {

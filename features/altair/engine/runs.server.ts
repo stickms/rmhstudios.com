@@ -6,7 +6,7 @@
  * are keyset-paged on `(time, id)` and fetch one extra row to know whether a next page exists. A teammate's name
  * is read now from their user row (never the copied `AltairMatchPlayer.userName`).
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { userChipSelect } from '@/lib/user-display';
 import { DELETED_USER_ID } from '@/lib/account/deleted-user';
@@ -80,7 +80,7 @@ export async function listSoloRuns(userId: string, token?: string): Promise<Solo
           OR: [{ issuedAt: { lt: cursor.at } }, { issuedAt: cursor.at, id: { lt: cursor.id } }],
         }
       : {}),
-  } satisfies Prisma.AltairSoloRunWhereInput;
+  } satisfies Db.Where<'altairSoloRun'>;
   const rows = await prisma.altairSoloRun.findMany({
     where,
     orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
@@ -145,7 +145,7 @@ export async function listCoopMatches(userId: string, token?: string): Promise<C
           OR: [{ createdAt: { lt: cursor.at } }, { createdAt: cursor.at, id: { lt: cursor.id } }],
         }
       : {}),
-  } satisfies Prisma.AltairMatchPlayerWhereInput;
+  } satisfies Db.Where<'altairMatchPlayer'>;
   const rows = await prisma.altairMatchPlayer.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

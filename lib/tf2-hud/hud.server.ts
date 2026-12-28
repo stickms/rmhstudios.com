@@ -12,7 +12,7 @@
  */
 
 import { createHash, randomBytes } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { contentTypeForFilename } from '@/lib/storage/keys';
 import { getObject, putObject } from '@/lib/storage/s3.server';
@@ -60,9 +60,9 @@ const BLOB_PREFIX = 'tf2-hud/blobs/';
 const hudInclude = {
   owner: { select: userDisplaySelect },
   forkOf: { select: { id: true, slug: true, title: true, visibility: true } },
-} satisfies Prisma.Tf2HudInclude;
+} satisfies Db.Include<'tf2Hud'>;
 
-type HudRow = Prisma.Tf2HudGetPayload<{ include: typeof hudInclude }>;
+type HudRow = Db.Payload<'tf2Hud', { include: typeof hudInclude }>;
 
 /* ───────────────────────────── helpers ───────────────────────────── */
 
@@ -145,7 +145,7 @@ async function uniqueSlug(title: string): Promise<string> {
   return `${base}-${randomBytes(6).toString('hex')}`;
 }
 
-function parseManifest(json: Prisma.JsonValue): ManifestEntry[] {
+function parseManifest(json: Db.JsonValue): ManifestEntry[] {
   return Array.isArray(json) ? (json as unknown as ManifestEntry[]) : [];
 }
 
@@ -317,7 +317,7 @@ export async function listHuds(
   // The public list leaves out removed HUDs and those by banned authors and by members blocked either way; the
   // owner's own list keeps a removed HUD (marked).
   const hidden = args.mine ? [] : await getHiddenAuthorIds(args.userId);
-  const where: Prisma.Tf2HudWhereInput = args.mine
+  const where: Db.Where<'tf2Hud'> = args.mine
     ? { ownerId: args.userId! }
     : {
         visibility: 'PUBLIC',
@@ -325,7 +325,7 @@ export async function listHuds(
         ownerId: { notIn: hidden },
         owner: notBannedWhere(new Date()),
       };
-  const and: Prisma.Tf2HudWhereInput[] = [];
+  const and: Db.Where<'tf2Hud'>[] = [];
   if (args.q) {
     and.push({
       OR: [
@@ -338,7 +338,7 @@ export async function listHuds(
   if (args.tag) and.push({ tags: { has: args.tag } });
   if (and.length) where.AND = and;
 
-  const orderBy: Prisma.Tf2HudOrderByWithRelationInput[] =
+  const orderBy: Db.OrderBy<'tf2Hud'>[] =
     args.sort === 'new'
       ? [{ updatedAt: 'desc' }, { id: 'desc' }]
       : args.sort === 'forks'
@@ -497,7 +497,7 @@ async function writeVersion(hudId: string, input: VersionInput): Promise<void> {
       : null;
 
     const data = {
-      manifest: input.manifest.entries as unknown as Prisma.InputJsonValue,
+      manifest: input.manifest.entries as unknown as Db.InputJsonValue,
       fileCount: input.manifest.fileCount,
       totalBytes: input.manifest.totalBytes,
     };
@@ -592,7 +592,7 @@ export async function updateHud(a: UpdateArgs): Promise<HudDetail> {
     throw new HudError(WORKSHOP_CONTENT_REMOVED, 409);
   }
   const checked = a.manifest ? await checkManifest(a.userId, a.manifest) : null;
-  const meta: Prisma.Tf2HudUpdateInput = {};
+  const meta: Db.Update<'tf2Hud'> = {};
   if (a.title !== undefined) meta.title = a.title;
   if (a.description !== undefined) meta.description = a.description;
   if (a.tags !== undefined) meta.tags = a.tags;

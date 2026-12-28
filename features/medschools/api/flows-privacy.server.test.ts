@@ -14,7 +14,7 @@ const code = (f: string) =>
 const sources = (...roots: string[]) =>
   roots
     .flatMap((r) => globSync(`${r}/**/*.{ts,tsx}`).map(String))
-    .filter((f) => !/node_modules|\.test\.|\.gen\./.test(f))
+    .filter((f) => !/node_modules|\.test\.|\.gen\.|^lib\/db\/schema\//.test(f))
     .sort();
 
 const ALLOWED = new Set([

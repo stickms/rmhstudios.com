@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, indexesOf, tableOf } from '@/lib/db/schema-facts';
 import { newFakeDb, type FakeDb } from './fake-study-db';
 
 const db = vi.hoisted(() => ({
@@ -58,7 +59,8 @@ vi.mock('@/lib/prisma.server', async () => {
     prisma: {
       ...prisma,
       $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
-        raw.push({ sql: strings.join('?'), values });
+        const { renderSql } = await import('@/lib/db/render-sql');
+        raw.push(renderSql(strings, ...values));
         return [] as unknown[];
       }),
       flashcardReviewLog: { findFirst: vi.fn(async () => null) },
@@ -195,7 +197,11 @@ describe('inviting', () => {
   });
 
   it('refuses a handle that stays ambiguous with no canonical row', async () => {
-    db.users = [...(db.users as ReturnType<typeof user>[]), user('x1', { handle: 'Zed' }), user('x2', { handle: 'ZED' })];
+    db.users = [
+      ...(db.users as ReturnType<typeof user>[]),
+      user('x1', { handle: 'Zed' }),
+      user('x2', { handle: 'ZED' }),
+    ];
     expect(refused(await editors.inviteEditor('owner', 'd1', 'zed', NOW))).toMatchObject({ status: 404 });
     expect(editorRows()).toHaveLength(0);
   });
@@ -695,15 +701,8 @@ describe('the editor studies on their own schedule', () => {
   });
 
   it('due counts and statistics name the real table and quoted columns, and the pace columns are the owner’s only', async () => {
-    const flat = (value: unknown): string =>
-      typeof value === 'object' && value !== null && 'strings' in value
-        ? (value as unknown as { strings: string[]; values: unknown[] }).strings.reduce(
-            (out, piece, i) => out + piece + (i < (value as unknown as { values: unknown[] }).values.length ? '?' : ''),
-            '',
-          )
-        : '';
     await dueByDeck('ed', NOW);
-    const sql = raw[0]!.sql + raw[0]!.values.map(flat).join('');
+    const sql = raw[0]!.sql;
     expect(sql).toMatch(/FROM deck_editor e/);
     expect(sql).toMatch(/e\."deckId" = d\."id" AND e\."userId" = \? AND e\."status" = 'accepted'/);
     // A banned editor is not an editor (the same rule as `deckRole`).
@@ -712,21 +711,19 @@ describe('the editor studies on their own schedule', () => {
     expect(sql).toMatch(/"suspendedAt" IS NULL/);
     raw.length = 0;
     await getStudyStats('ed', { timeZone: 'UTC' });
-    const decks = raw.map((r) => r.sql + r.values.map(flat).join('')).find((s) => s.includes('flashcard_deck d'))!;
+    const decks = raw.map((r) => r.sql).find((s) => s.includes('flashcard_deck d'))!;
     expect(decks).toMatch(
       /deck_editor e WHERE e\."deckId" = d\."id" AND e\."userId" = \? AND e\."status" = 'accepted'/,
     );
   });
 
   it('the table and columns the SQL names are the schema’s', () => {
-    const schema = readFileSync(join(__dirname, '..', '..', '..', 'prisma/schema/rmhstudy.prisma'), 'utf8');
-    const model = schema.slice(schema.indexOf('model DeckEditor {'));
-    const body = model.slice(0, model.indexOf('\n}\n'));
-    expect(body).toMatch(/@@map\("deck_editor"\)/);
-    for (const column of ['deckId', 'userId', 'status']) expect(body).toMatch(new RegExp(`\\n  ${column}\\s`));
-    expect(body).toMatch(/@@id\(\[deckId, userId\]\)/);
+    expect(tableOf('deckEditor')).toBe('deck_editor');
+    for (const column of ['deckId', 'userId', 'status'])
+      expect(columnOf('deckEditor', column)?.column, column).toBe(column);
+    expect(indexesOf('deckEditor').find((i) => i.name === 'deck_editor_pkey')?.columns).toEqual(['deckId', 'userId']);
     const migration = readFileSync(
-      join(__dirname, '..', '..', '..', 'prisma/migrations/20261201020200_s11_deck_coeditors/migration.sql'),
+      join(__dirname, '..', '..', '..', 'drizzle/20261201020200_s11_deck_coeditors/migration.sql'),
       'utf8',
     );
     expect(migration).toMatch(/CREATE TABLE "deck_editor"/);

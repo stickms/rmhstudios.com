@@ -23,18 +23,18 @@ handles become `:id`, at most 4 segments, static assets are `static:<ext>`), cap
 
 ## What each metric means, and when to worry
 
-| Metric                 | Meaning                                                        | Amber / red         |
-| ---------------------- | -------------------------------------------------------------- | ------------------- |
-| Latency p95            | 95th percentile request time, last 5 minutes                   | > 1 s / > 2.5 s     |
-| 5xx rate               | share of responses with status 5xx                             | > 1 % / > 5 %       |
-| Event-loop delay p99   | how late timers fire; the direct measure of a blocked loop     | > 100 ms / > 500 ms |
-| Event-loop utilization | fraction of time the loop was busy (0..1)                      | > 0.8 / > 0.95      |
-| CPU throttled          | share of CFS periods the container was throttled (cgroup)      | > 10 % / > 30 %     |
-| Heap used              | V8 heap vs `--max-old-space-size`                              | > 80 % / > 92 %     |
-| Container memory       | cgroup memory vs limit; at the limit the kernel OOM-kills      | > 85 % / > 95 %     |
-| Pool waiting           | queries queued for a Prisma/pg connection                      | > 0 / >= 5          |
-| Avg query              | mean Prisma operation time (includes waiting for a connection) | > 50 ms / > 200 ms  |
-| Queries / req          | per route; many per request is an N+1                          | >= 15 flagged       |
+| Metric                 | Meaning                                                     | Amber / red         |
+| ---------------------- | ----------------------------------------------------------- | ------------------- |
+| Latency p95            | 95th percentile request time, last 5 minutes                | > 1 s / > 2.5 s     |
+| 5xx rate               | share of responses with status 5xx                          | > 1 % / > 5 %       |
+| Event-loop delay p99   | how late timers fire; the direct measure of a blocked loop  | > 100 ms / > 500 ms |
+| Event-loop utilization | fraction of time the loop was busy (0..1)                   | > 0.8 / > 0.95      |
+| CPU throttled          | share of CFS periods the container was throttled (cgroup)   | > 10 % / > 30 %     |
+| Heap used              | V8 heap vs `--max-old-space-size`                           | > 80 % / > 92 %     |
+| Container memory       | cgroup memory vs limit; at the limit the kernel OOM-kills   | > 85 % / > 95 %     |
+| Pool waiting           | queries queued for a connection                             | > 0 / >= 5          |
+| Avg query              | mean database call time (includes waiting for a connection) | > 50 ms / > 200 ms  |
+| Queries / req          | per route; many per request is an N+1                       | >= 15 flagged       |
 
 Slow queries (>= `PERF_SLOW_QUERY_MS`, default 250) are kept in a ring of 50. The Database tab's Postgres diagnostics
 are fixed catalog queries with a 3 s statement timeout, loaded only when the tab opens.

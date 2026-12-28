@@ -4,7 +4,7 @@
  * membership and records a `ListLeave`, which `addMember` and `replaceListMembers` (`lists.server.ts`) honour under the
  * list's membership lock, so the owner can never add the member back. The owner is not told.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
@@ -15,7 +15,7 @@ import { LISTS_ON_PAGE, type ListOnRow, type ListsOnPage } from '@/lib/lists/lis
 /** What anyone but the owner may see of a list: public by either flag, or unlisted. */
 const SEEN_BY_OTHERS = {
   OR: [{ isPublic: true }, { visibility: { in: ['PUBLIC', 'UNLISTED'] } }],
-} satisfies Prisma.CustomFeedWhereInput;
+} satisfies Db.Where<'customFeed'>;
 
 type OwnerRow = Parameters<typeof resolveUser>[0];
 

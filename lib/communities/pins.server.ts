@@ -11,7 +11,7 @@
  * `lib/communities/__tests__/pins-feed.test.ts` holds that a pinned row goes through that mapper and nowhere else.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { logModAction } from '@/lib/communities/modlog.server';
@@ -125,7 +125,7 @@ export async function pinnedAmong(communityId: string, postIds: readonly string[
 }
 
 /** Close the gaps after a removal so positions stay 0..n-1. Runs inside the caller's transaction (and its lock). */
-async function repack(tx: Prisma.TransactionClient, communityId: string): Promise<string[]> {
+async function repack(tx: Db.Tx, communityId: string): Promise<string[]> {
   const rows = await tx.communityPinnedPost.findMany({
     where: { communityId, ...LIVE },
     orderBy: { position: 'asc' },

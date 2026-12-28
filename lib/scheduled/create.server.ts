@@ -7,7 +7,7 @@
  * requests at the cap cannot both pass the count. Every refusal is a plain value (`{ ok: false }`)
  * that the caller turns into its own error shape; nothing here throws for a refusal.
  */
-import { Prisma, type ScheduledPost } from '@prisma/client';
+import { Db } from '@/lib/db';
 import type { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
@@ -26,6 +26,8 @@ import { capsuleDateError } from '@/lib/posts-plus/constants';
 import { normalizeGifAlt } from '@/lib/feed/gif-alt';
 import { normalizeContentWarning } from '@/lib/feed/content-warning';
 import type { createScheduledSchema } from '@/lib/scheduled/scheduled-schema';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 /** Drafts and scheduled posts a member may keep at once (published rows do not count). */
 export const MAX_PENDING = 50;
@@ -290,7 +292,7 @@ export async function updateScheduledPost(
         : {}),
       ...(cw ?? {}),
       ...(d.communityId !== undefined ? { communityId: d.communityId } : {}),
-      ...(d.poll !== undefined ? { poll: d.poll ?? Prisma.JsonNull } : {}),
+      ...(d.poll !== undefined ? { poll: d.poll ?? Db.JsonNull } : {}),
       ...(d.imageUrls !== undefined || d.imageAlts !== undefined ? { imageUrls, imageAlts } : {}),
       ...(scheduledAt !== undefined ? { scheduledAt } : {}),
     },

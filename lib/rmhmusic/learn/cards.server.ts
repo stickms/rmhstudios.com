@@ -3,7 +3,7 @@
  * by Practice and written only by a Practice review. The schedule itself is the pure
  * `srs/schedule.ts`; this file reads and writes rows, always with the server's clock.
  */
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import type { CardRow } from './content/practice';
 import type { ReviewInput } from './schemas';
@@ -113,7 +113,7 @@ export async function applyReviews(
       })),
       skipDuplicates: true,
     });
-    await tx.$queryRaw`SELECT "id" FROM "music_learn_card" WHERE "userId" = ${userId} AND "cardId" IN (${Prisma.join(ids)}) ORDER BY "cardId" FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "music_learn_card" WHERE "userId" = ${userId} AND "cardId" IN (${Db.join(ids)}) ORDER BY "cardId" FOR UPDATE`;
     const stored = await tx.musicLearnCard.findMany({
       where: { userId, cardId: { in: ids } },
       select: SELECT,

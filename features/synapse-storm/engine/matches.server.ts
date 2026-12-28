@@ -9,7 +9,7 @@
  *
  * Scores are client-claimed. Nothing here feeds a board, a quest or an achievement.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { userChipSelect } from '@/lib/user-display';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
@@ -94,7 +94,7 @@ export async function listMyMatches(userId: string, token?: string, rivalUserId?
           OR: [{ lastUpdateAt: { lt: cursor.at } }, { lastUpdateAt: cursor.at, id: { lt: cursor.id } }],
         }
       : {}),
-  } satisfies Prisma.SSPlayerMatchWhereInput;
+  } satisfies Db.Where<'sSPlayerMatch'>;
   const rows = await prisma.sSPlayerMatch.findMany({
     where,
     orderBy: [{ lastUpdateAt: 'desc' }, { id: 'desc' }],

@@ -15,7 +15,7 @@
  *   and `lib/account/__tests__/message-edits-erasure.test.ts` are the record of what happens to it.
  */
 import type { PgBoss } from 'pg-boss';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 
 /** How long a prior revision stays readable. Matches the moderation window. */
@@ -40,7 +40,7 @@ export interface PriorRevision {
 }
 
 /** The slice of a transaction client the snapshot needs. */
-export type EditTx = Pick<Prisma.TransactionClient, 'chatMessageEdit'>;
+export type EditTx = Pick<Db.Tx, 'chatMessageEdit'>;
 
 /**
  * Snapshot the text a message had *before* an edit overwrites it. Call it inside the edit's transaction, right before

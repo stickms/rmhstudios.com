@@ -3,11 +3,13 @@
  * mapping from a stored row to what the page shows. No Prisma client and no I/O (the Prisma names here are types
  * only), so it is tested without a database and the schemas can share it.
  */
-import type { Prisma, ResearchSavedWork } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { initials, splitName } from '../cite';
 import { toCiteRecord, type CiteRecord } from '../cite-record';
 import { LIBRARY_LIMITS, type LibrarySort, type SavedWorkView } from '../library.contract';
 import type { Work } from '../scholar/types';
+
+type ResearchSavedWork = Db.Row<'researchSavedWork'>;
 
 // ── paper addresses ──────────────────────────────────────────────────────
 
@@ -206,7 +208,7 @@ export interface LibraryCursor {
   id: string;
 }
 
-export function orderFor(sort: LibrarySort): Prisma.ResearchSavedWorkOrderByWithRelationInput[] {
+export function orderFor(sort: LibrarySort): Db.OrderBy<'researchSavedWork'>[] {
   switch (sort) {
     case 'added':
       return [{ createdAt: 'desc' }, { id: 'desc' }];
@@ -237,7 +239,7 @@ export function cursorFor(row: Pick<ResearchSavedWork, 'id' | 'createdAt' | 'upd
  * is earlier in the list, undated papers come after every dated one, and the id settles rows that tie. Titles compare
  * under the column's collation on both sides, so the order and the comparison agree.
  */
-export function keysetWhere(c: LibraryCursor): Prisma.ResearchSavedWorkWhereInput {
+export function keysetWhere(c: LibraryCursor): Db.Where<'researchSavedWork'> {
   switch (c.sort) {
     case 'added': {
       const at = new Date(c.value as string);

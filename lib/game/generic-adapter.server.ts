@@ -23,7 +23,7 @@
  * "unknown game" meaning the same thing on this path as on the bespoke one.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma, prismaRead } from '@/lib/prisma.server';
 import { getGameScoreRules, type GameScoreRules } from '@/lib/game/registry';
 import { userNotHiddenWhere } from '@/lib/game/leaderboard-privacy';
@@ -104,7 +104,7 @@ function clamp(value: number, ceiling: number | undefined): number {
 }
 
 /** `desc` for a high-score game, `asc` for a time/stroke-count game. */
-function scoreOrder(rules: GameScoreRules): Prisma.SortOrder {
+function scoreOrder(rules: GameScoreRules): Db.SortOrder {
   return rules.direction === 'lower-is-better' ? 'asc' : 'desc';
 }
 
@@ -154,7 +154,7 @@ function toRows(rows: StatRow[], startRank: number): LeaderboardRow[] {
  */
 export async function genericLeaderboardRows(
   gameId: string,
-  opts: { where?: Prisma.GameStatWhereInput; skip?: number; take: number },
+  opts: { where?: Db.Where<'gameStat'>; skip?: number; take: number },
 ): Promise<LeaderboardRow[]> {
   const rules = requireRules(gameId);
   const skip = Math.max(0, Math.trunc(opts.skip ?? 0));
@@ -198,7 +198,7 @@ export function genericAdapter(gameId: string): GameAdapter {
       // `meta` is stamped with the record run, not the latest one: it exists to
       // describe the score on the board, and a later worse run would otherwise
       // relabel a record with the circumstances of a different game.
-      const meta = (ctx.meta ?? {}) as Prisma.InputJsonValue;
+      const meta = (ctx.meta ?? {}) as Db.InputJsonValue;
 
       // Ensure the row exists and accumulate what is safe to accumulate, then
       // raise each best with a CONDITIONAL update. Read-then-`Math.max` is the

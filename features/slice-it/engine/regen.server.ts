@@ -16,7 +16,7 @@
  * bulk, at night, with no request to trace it to.
  */
 
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { decodeAudio } from '@/lib/audio/decode.server';
 
@@ -187,7 +187,7 @@ const unreadableSongs = new Set<string>();
  */
 async function staleAnalysisSongIds(limit: number): Promise<string[]> {
   const skip = [...unreadableSongs];
-  const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+  const rows = await prisma.$queryRaw<{ id: string }[]>(Db.sql`
     SELECT s.id
     FROM "Song" s
     WHERE s."analysisState" = 'ready'
@@ -199,7 +199,7 @@ async function staleAnalysisSongIds(limit: number): Promise<string[]> {
           ELSE 1
         END
       ) < ${BEATMAP_VERSION}
-      ${skip.length > 0 ? Prisma.sql`AND s.id NOT IN (${Prisma.join(skip)})` : Prisma.empty}
+      ${skip.length > 0 ? Db.sql`AND s.id NOT IN (${Db.join(skip)})` : Db.empty}
     ORDER BY s.id
     LIMIT ${limit}
   `);

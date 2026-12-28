@@ -3,7 +3,7 @@
  * the list cursor reads back exactly and refuses anything else, a stored row maps to the view the page shows, and the
  * snapshot taken from a paper fits its columns.
  */
-import type { ResearchSavedWork } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { describe, expect, it } from 'vitest';
 import { CITE_FORMATS } from '../cite';
 import type { CiteRecord } from '../cite-record';
@@ -33,6 +33,8 @@ import {
   libraryUpdateBody,
 } from '../library/schemas';
 import type { Work } from '../scholar/types';
+
+type ResearchSavedWork = Db.Row<'researchSavedWork'>;
 
 const WORK: Work = {
   id: 'W2045435533',

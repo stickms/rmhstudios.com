@@ -11,7 +11,7 @@
  * `account-data.server.test.ts` reads the model list from the schema and fails for a music table
  * that is missing from either function, so a new table cannot be forgotten.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 
 /** Bound per collection, as the export route bounds every other one. */
@@ -141,7 +141,7 @@ export async function exportMusicData(userId: string) {
 }
 
 /** One `deleteMany` per RMH Music table, for `anonymizeAccount`'s transaction. */
-export function musicErasureOps(userId: string): Prisma.PrismaPromise<unknown>[] {
+export function musicErasureOps(userId: string): Db.DbPromise<unknown>[] {
   return [
     prisma.musicLearnProfile.deleteMany({
       where: {

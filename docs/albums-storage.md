@@ -12,7 +12,7 @@ Albums are now **database-backed** (`Album` / `AlbumSlide`) with all media in **
 
 ## What changed
 
-- `prisma/schema/` (per-domain files) — `Album` + `AlbumSlide` models (migration `20260629000000_add_albums`).
+- `lib/db/schema/` (per-domain files) — `Album` + `AlbumSlide` models (migration `20260629000000_add_albums`).
 - `lib/albums.ts` — now just the shared client-safe types.
 - `lib/albums.server.ts` — reads the DB, resolves storage keys → URLs.
 - `lib/albums.admin.server.ts` — create/edit/delete albums + slides; image → WebP (full/web/thumb), video → compressed
@@ -38,7 +38,7 @@ the code.
 
 1. **Apply the DB migration** (creates the `album` / `album_slide` tables):
    ```sh
-   pnpm db:migrate:prod      # prisma migrate deploy
+   pnpm db:migrate
    ```
 2. **Seed the existing Alex Wu album** into storage + DB. **Completed on 2026-11-09 and the script
    (`scripts/migrate-albums-to-storage.ts`, the `albums:migrate` command) was removed; see git history** if it is ever

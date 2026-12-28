@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SLIM_SERVICES } from '../../scripts/build-servers.mjs';
+import { SERVICES } from '../../scripts/build-servers.mjs';
 
 const root = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -44,7 +44,7 @@ describe('medschools-worker wiring', () => {
     }
     expect(scripts.build).toContain('pnpm run build:servers');
     expect(scripts['build:servers']).toBe('node scripts/build-servers.mjs');
-    expect(SLIM_SERVICES).toContain('medschools-worker');
+    expect(SERVICES).toContain('medschools-worker');
   });
 
   it('the Dockerfile bundles it and asserts the output exists', () => {

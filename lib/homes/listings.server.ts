@@ -6,7 +6,7 @@
  * providers, scraping, or generated data.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { resolveCenter } from './geo.server';
 import { haversineKm } from './distance';
@@ -35,9 +35,9 @@ const authorSelect = {
   image: true,
   handle: true,
   username: true,
-} satisfies Prisma.UserSelect;
+} satisfies Db.Select<'user'>;
 
-type ListingRow = Prisma.HomeListingGetPayload<{
+type ListingRow = Db.Payload<'homeListing', {
   include: { author: { select: typeof authorSelect }; favorites: true };
 }>;
 
@@ -102,7 +102,7 @@ function includeFor(viewerId: string | null) {
   return {
     author: { select: authorSelect },
     favorites: viewerId ? { where: { userId: viewerId } } : { where: { userId: '' } },
-  } satisfies Prisma.HomeListingInclude;
+  } satisfies Db.Include<'homeListing'>;
 }
 
 /** Degrees of latitude per km (longitude scaled by cos(lat) at call site). */
@@ -133,11 +133,11 @@ export async function browseListings(
   }
 
   // s12-16 member-reports: a listing a moderator removed is never browsed (its status is REMOVED too).
-  const where: Prisma.HomeListingWhereInput = { status: 'ACTIVE', moderatedAt: null };
+  const where: Db.Where<'homeListing'> = { status: 'ACTIVE', moderatedAt: null };
   if (filters.listingType !== 'any') where.listingType = filters.listingType;
   if (filters.propertyTypes.length) where.propertyType = { in: filters.propertyTypes };
   if (filters.minPrice != null || filters.maxPrice != null) {
-    const pc: Prisma.IntFilter = {};
+    const pc: Db.IntFilter = {};
     if (filters.minPrice != null) pc.gte = Math.round(filters.minPrice * 100);
     if (filters.maxPrice != null) pc.lte = Math.round(filters.maxPrice * 100);
     where.priceCents = pc;
@@ -153,7 +153,7 @@ export async function browseListings(
     where.lng = { gte: box.minLng, lte: box.maxLng };
   }
 
-  const orderBy: Prisma.HomeListingOrderByWithRelationInput =
+  const orderBy: Db.OrderBy<'homeListing'> =
     filters.sort === 'price_asc'
       ? { priceCents: 'asc' }
       : filters.sort === 'price_desc'
@@ -208,7 +208,7 @@ export async function getListing(
   return (await toDTOs([row], viewerId))[0] ?? null;
 }
 
-export function toCreateData(input: ListingInput): Prisma.HomeListingUncheckedCreateInput {
+export function toCreateData(input: ListingInput): Db.Create<'homeListing'> {
   const images = input.images.slice(0, 12);
   return {
     authorId: '', // set by caller

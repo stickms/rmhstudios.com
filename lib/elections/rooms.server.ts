@@ -1,15 +1,17 @@
 /** Watch-room persistence and permissions. Server-only. */
 
 import { randomInt } from 'node:crypto';
-import type { ElectionRoom, Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { publishRoomConfig } from './chat.server';
 import { defaultRoomConfig, isRoomCode, sanitizeRoomConfig, type RoomConfig } from './room-config';
 import { MAX_ROOMS_PER_USER, describeConfig, generateRoomCode, roomExpiry, type RoomListItem, type RoomView } from './rooms';
 
+type ElectionRoom = Db.Row<'electionRoom'>;
+
 const withOwner = { owner: { select: userDisplaySelect } } as const;
-type RoomRow = ElectionRoom & { owner: Prisma.UserGetPayload<{ select: typeof userDisplaySelect }> | null };
+type RoomRow = ElectionRoom & { owner: Db.Payload<'user', { select: typeof userDisplaySelect }> | null };
 
 function ownerView(row: RoomRow): RoomView['owner'] {
   if (!row.owner) return null;
@@ -51,7 +53,7 @@ export async function createRoom(
     const code = generateRoomCode((max) => randomInt(max));
     try {
       const row = await prisma.electionRoom.create({
-        data: { code, name: input.name, visibility: input.visibility, ownerId: userId, electionDate: input.electionDate, config: config as unknown as Prisma.InputJsonValue, expiresAt },
+        data: { code, name: input.name, visibility: input.visibility, ownerId: userId, electionDate: input.electionDate, config: config as unknown as Db.InputJsonValue, expiresAt },
         include: withOwner,
       });
       return { ok: true, room: toRoomView(row, userId) };
@@ -92,10 +94,10 @@ export async function updateRoom(
   const row = await getRoom(code);
   if (!row) return { ok: false, status: 404, error: 'Room not found.' };
   if (row.ownerId !== userId) return { ok: false, status: 403, error: 'Only the host can change this room.' };
-  const data: Prisma.ElectionRoomUpdateInput = {};
+  const data: Db.Update<'electionRoom'> = {};
   if (patch.name !== undefined) data.name = patch.name;
   if (patch.visibility !== undefined) data.visibility = patch.visibility;
-  if (patch.config !== undefined) data.config = sanitizeRoomConfig(patch.config) as unknown as Prisma.InputJsonValue;
+  if (patch.config !== undefined) data.config = sanitizeRoomConfig(patch.config) as unknown as Db.InputJsonValue;
   const updated = await prisma.electionRoom.update({ where: { code }, data, include: withOwner });
   if (patch.config !== undefined) publishRoomConfig(`room:${code}`, sanitizeRoomConfig(updated.config));
   return { ok: true, room: toRoomView(updated, userId) };

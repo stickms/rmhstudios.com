@@ -9,7 +9,7 @@
  * never holds a post for review, a post AutoMod would hold or flag is refused instead (`automod_held`).
  * Time capsules are listed but never created, changed, published or discarded through the API.
  */
-import type { ScheduledPost } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import type { z } from 'zod';
 import { prisma } from '@/lib/prisma.server';
 import { restrictionMessage } from '@/lib/moderation/restrictions.server';
@@ -40,6 +40,8 @@ import {
   type scheduledListQuery,
 } from '@/lib/api/v1/scheduled-schema';
 import type { ApiContext } from '@/lib/api/with-developer-api.server';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 export const HELD_MESSAGE = 'This post would be held for review; post it directly so moderators can review it';
 

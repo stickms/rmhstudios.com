@@ -6,7 +6,7 @@
  * purchased styling everywhere the feed shows an author.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { resolveEquippedCosmetics, type EquippedCosmetics } from '@/lib/shop/equipped';
 
 /**
@@ -29,7 +29,7 @@ import { resolveEquippedCosmetics, type EquippedCosmetics } from '@/lib/shop/equ
  * | `userDisplaySelect`  | anywhere an author is rendered (the default)             |
  * | `userProfileSelect`  | profile headers — adds the denormalized counts + join date |
  *
- * All three are `as const satisfies Prisma.UserSelect`: `as const` keeps the
+ * All three are `as const satisfies Db.Select<'user'>`: `as const` keeps the
  * literal `true`s that Prisma's `GetPayload` needs to infer a result type, and
  * `satisfies` catches a field renamed in the schema at compile time instead of
  * at query time.
@@ -59,7 +59,7 @@ export const userDisplaySelect = {
       itemId: true,
     },
   },
-} as const satisfies Prisma.UserSelect;
+} as const satisfies Db.Select<'user'>;
 
 /**
  * Profile headers: everything `userDisplaySelect` resolves, plus the
@@ -76,7 +76,7 @@ export const userProfileSelect = {
   followingCount: true,
   postCount: true,
   createdAt: true,
-} as const satisfies Prisma.UserSelect;
+} as const satisfies Db.Select<'user'>;
 
 /**
  * The minimum that renders a clickable author chip: a link target and a label.
@@ -91,7 +91,7 @@ export const userChipSelect = {
   handle: true,
   name: true,
   image: true,
-} as const satisfies Prisma.UserSelect;
+} as const satisfies Db.Select<'user'>;
 
 type UserWithProfile = {
   name: string | null;

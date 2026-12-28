@@ -3,7 +3,7 @@
  * report that lands in the community's own mod queue, and the rule a removal cites.
  */
 import { hashScoped } from '@/lib/hash-ip.server';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { logModAction } from '@/lib/communities/modlog.server';
 import { canViewPost } from '@/lib/feed/audience.server';
@@ -290,7 +290,7 @@ export async function reportPostToMods(args: {
           action: 'report',
           ruleName: rule.title.slice(0, 60),
           snapshot: post.content.slice(0, 300),
-          payload: payload as unknown as Prisma.InputJsonValue,
+          payload: payload as unknown as Db.InputJsonValue,
         },
       });
       return {
@@ -318,7 +318,7 @@ export async function reportPostToMods(args: {
         id: open.id,
       },
       data: {
-        payload: next as unknown as Prisma.InputJsonValue,
+        payload: next as unknown as Db.InputJsonValue,
       },
     });
     return {
@@ -371,7 +371,7 @@ export async function recordCitation(itemId: string, rule: CommunityRuleDTO): Pr
       id: itemId,
     },
     data: {
-      payload: next as unknown as Prisma.InputJsonValue,
+      payload: next as unknown as Db.InputJsonValue,
     },
   });
 }

@@ -13,7 +13,7 @@
  * a `TrackerObservationRow` lives in memory for one run and is never logged, stored or thrown; a failing query is
  * reported with a fixed message because a database error can carry bound values.
  */
-import type { PrismaClient } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import {
   KM_CREATE_INVITES,
   KM_CREATE_MEMBERS,
@@ -49,7 +49,7 @@ export interface WaitCurveResult {
  * when the member entered no COMPLETE, the chance line's rule, `completeDateOf`), the
  * INTERVIEW date is the event, and the earliest REJECTION, WITHDRAWN or ACCEPTANCE date is the censoring date.
  */
-export async function loadObservationRows(db: Pick<PrismaClient, '$queryRaw'>): Promise<TrackerObservationRow[]> {
+export async function loadObservationRows(db: Pick<Db.Database, '$queryRaw'>): Promise<TrackerObservationRow[]> {
   try {
     return await db.$queryRaw<TrackerObservationRow[]>`
       SELECT a."schoolId" AS "schoolId",
@@ -137,7 +137,7 @@ export function worthRefreshing(
 
 export async function runWaitCurves(deps: {
   prisma: MedPrisma;
-  db: Pick<PrismaClient, '$queryRaw'>;
+  db: Pick<Db.Database, '$queryRaw'>;
   asOf: string;
   log: Logger;
 }): Promise<{ curves: number; removed: number; kept: number }> {

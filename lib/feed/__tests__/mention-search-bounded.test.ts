@@ -19,6 +19,7 @@ vi.mock('@/lib/search/db.server', () => ({
 }));
 
 import { searchMentionUsers } from '../mention-search.server';
+import { renderSql } from '@/lib/db/render-sql';
 
 const u = (id: string) => ({
   id,
@@ -136,10 +137,7 @@ describe('searchMentionUsers', () => {
   it('orders the query-path candidate LIMIT by exact match, relation, handle, id', async () => {
     db.$queryRaw.mockResolvedValue([]);
     await searchMentionUsers('x', 'v');
-    const sql = db.$queryRaw.mock.calls[0][0] as {
-      strings: string[];
-    };
-    const text = sql.strings.join('?');
+    const text = renderSql(db.$queryRaw.mock.calls[0][0]).sql;
     expect(text).toMatch(/ORDER BY[\s\S]*"handle" ASC, "id" ASC\s+LIMIT 50/);
     expect(text).toContain('"follow"');
   });

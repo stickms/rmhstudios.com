@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf } from '@/lib/db/schema-facts';
 
 // s14-17: publishing asks the author's `post` timeout; these tests are not about it (restriction-paths and
 // scheduled-restricted.test.ts are), so nobody is timed out here.
@@ -360,14 +361,19 @@ describe('a scheduled post carries the reason to the published post', () => {
 
 describe('the schema and the migration', () => {
   it('adds the reason to both tables and the preference, additively', () => {
-    const sql = read('prisma/migrations/20261126070000_s06_content_warnings/migration.sql');
+    const sql = read('drizzle/20261126070000_s06_content_warnings/migration.sql');
     expect(sql).toContain('ALTER TABLE "rmheet" ADD COLUMN     "contentWarning" VARCHAR(80)');
     expect(sql).toContain('ALTER TABLE "scheduled_post" ADD COLUMN     "contentWarning" VARCHAR(80)');
     expect(sql).toContain(
       'ALTER TABLE "user_profile" ADD COLUMN     "showContentWarnings" BOOLEAN NOT NULL DEFAULT false',
     );
     expect(sql).not.toMatch(/DROP|ALTER COLUMN|RENAME/i);
-    expect(read('prisma/schema/social.prisma')).toMatch(/contentWarning\s+String\?\s+@db\.VarChar\(80\)/);
-    expect(read('prisma/schema/profile.prisma')).toMatch(/showContentWarnings\s+Boolean\s+@default\(false\)/);
+    for (const model of ['rMHark', 'scheduledPost'])
+      expect(columnOf(model, 'contentWarning'), model).toMatchObject({ type: 'varchar(80)', nullable: true });
+    expect(columnOf('userProfile', 'showContentWarnings')).toMatchObject({
+      type: 'boolean',
+      nullable: false,
+      default: false,
+    });
   });
 });

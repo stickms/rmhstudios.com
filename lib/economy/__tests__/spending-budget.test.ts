@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, tableOf } from '@/lib/db/schema-facts';
 
 /**
  * Monthly spending budget (s04-07). Money, so the properties are tested against
@@ -492,17 +493,12 @@ describe('the 80% notice', () => {
 
 describe('raw SQL and schema names', () => {
   it('uses real names: the lock touches no table, and the migration targets the mapped table', () => {
-    const schema = readFileSync(join(process.cwd(), 'prisma/schema/auth.prisma'), 'utf8');
-    const model = schema.slice(schema.indexOf('model UserPlayLimits'));
-    expect(model.slice(0, model.indexOf('@@map("user_play_limits")'))).toContain('spendNoticeMonth');
-    const sql = readFileSync(
-      join(process.cwd(), 'prisma/migrations/20261124020000_s04_spending_budget/migration.sql'),
-      'utf8',
-    );
+    expect(tableOf('userPlayLimits')).toBe('user_play_limits');
+    const sql = readFileSync(join(process.cwd(), 'drizzle/20261124020000_s04_spending_budget/migration.sql'), 'utf8');
     expect(sql).toContain('ALTER TABLE "user_play_limits"');
     for (const col of ['monthlySpendCap', 'pendingSpendCap', 'pendingSpendCapAt', 'spendNoticeMonth']) {
       expect(sql).toContain(`"${col}"`);
-      expect(model).toContain(col);
+      expect(columnOf('userPlayLimits', col)?.column, col).toBe(col);
     }
   });
 

@@ -10,7 +10,7 @@
  * hour produce one notification.
  */
 import { notice } from '@/lib/notifications/notice-keys';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -42,7 +42,7 @@ export type FeedbackSaveOutcome = 'unchanged' | 'created' | 'edited' | 'cleared'
  * teammate, or banned, cannot leave feedback (the rating itself stands). A piece a moderator removed stays removed.
  */
 export async function saveFeedback(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   input: {
     entry: { id: string; userId: string };
     ratingId: string;

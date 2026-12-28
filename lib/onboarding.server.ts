@@ -5,7 +5,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import type { ShopItemKind } from '@prisma/client';
+import type { ShopItemKind } from '@/lib/db/schema/tables';
 import { prisma } from '@/lib/prisma.server';
 import { streakKey } from '@/lib/streaks/kinds';
 import { DM_KIND } from '@/lib/chat/chat.server';

@@ -8,12 +8,10 @@ packages:
 
 # Dependencies allowed to run install scripts. The rest are listed so that an install does not fail on an unreviewed one.
 allowBuilds:
-  '@prisma/engines': false
   '@swc/core': true
   core-js: false
   es5-ext: false
   esbuild: true
-  prisma: false
   protobufjs: false
   sharp: false
   unrs-resolver: false
@@ -28,10 +26,6 @@ minimumReleaseAgeExclude:
   - '@ffmpeg/types@0.13.0'
 
 publicHoistPattern:
-  # Hoist the generated Prisma client to node_modules/.prisma so that Nitro's externalized @prisma/client chunk can
-  # resolve `.prisma/client/default` at runtime. Without this, pnpm keeps .prisma buried in .pnpm/... and Node.js cannot
-  # find it from .output/server/.
-  - '.prisma*'
   # The TypeScript projects (tsconfig.json) see each other through emitted declarations, and the route tree's names its
   # types from @tanstack/react-router's own dependencies. Unhoisted, those imports resolve to nothing, and with
   # skipLibCheck every route type above the site project becomes `any` with no error. Hoisting makes them resolve to the
@@ -41,6 +35,8 @@ publicHoistPattern:
   - '@tanstack/history'
 
 overrides:
+  # Better Auth ships an adapter for every ORM; ours is the Drizzle one.
+  'better-auth>@better-auth/prisma-adapter': '-'
   'satori>fflate': '0.7.5'
   'quick-temp>rimraf': '^6.1.4'
   'anymatch>picomatch': '4.0.7'

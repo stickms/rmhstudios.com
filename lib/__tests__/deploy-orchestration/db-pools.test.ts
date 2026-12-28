@@ -40,7 +40,7 @@ describe('production deploy orchestration', () => {
       );
       expect(readFileSync(join(dir, 'up-pool'), 'utf8').trim()).toBe('9');
       // It also proves the database reachable, so the skipped migration check stays skipped.
-      expect(docker).not.toContain('migrate deploy');
+      expect(docker).not.toContain('scripts/db/migrate.mjs');
       expect(result.stdout).toContain('The live web container rmhstudios-prod-web-blue answered in');
     }, 25_000);
 

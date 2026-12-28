@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { columnOf, indexesOf } from '@/lib/db/schema-facts';
 
 const state = vi.hoisted(() => ({
   card: null as null | Record<string, unknown>,
@@ -204,21 +205,30 @@ describe('the index and the column', () => {
   const name = 'flashcard_review_log_userId_cardId_reviewedAt_idx';
 
   it('declares them in the schema', () => {
-    const schema = read('prisma/schema/rmhstudy.prisma');
-    expect(schema).toMatch(/resetAt\s+DateTime\?/);
-    expect(schema).toContain('@@index([userId, cardId, reviewedAt])');
+    expect(columnOf('flashcardReview', 'resetAt')).toMatchObject({
+      column: 'resetAt',
+      type: 'timestamp (3)',
+      nullable: true,
+    });
+    expect(indexesOf('flashcardReviewLog')).toContainEqual({
+      name,
+      columns: ['userId', 'cardId', 'reviewedAt'],
+      desc: [],
+      unique: false,
+      where: undefined,
+    });
   });
 
   it('builds the index alone and CONCURRENTLY, then repairs an invalid one', () => {
-    const build = strip(read('prisma/migrations/20261202030201_s12_card_history_index/migration.sql'));
+    const build = strip(read('drizzle/20261202030201_s12_card_history_index/migration.sql'));
     expect(build.match(/;/g)).toHaveLength(1);
     expect(build).toContain('CREATE INDEX CONCURRENTLY');
     expect(build).toContain(`"${name}"`);
     expect(build).toContain('"flashcard_review_log" ("userId", "cardId", "reviewedAt")');
-    const ensure = read('prisma/migrations/20261202030202_s12_card_history_index_ensure_valid/migration.sql');
+    const ensure = read('drizzle/20261202030202_s12_card_history_index_ensure_valid/migration.sql');
     expect(ensure).toContain('indisvalid');
     expect(ensure).toContain(name);
-    expect(strip(read('prisma/migrations/20261202030200_s12_card_history/migration.sql'))).toContain(
+    expect(strip(read('drizzle/20261202030200_s12_card_history/migration.sql'))).toContain(
       'ALTER TABLE "flashcard_review" ADD COLUMN IF NOT EXISTS "resetAt"',
     );
   });

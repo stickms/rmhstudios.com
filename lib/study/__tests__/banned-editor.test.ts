@@ -31,7 +31,8 @@ vi.mock('@/lib/prisma.server', async () => {
     prisma: {
       ...prisma,
       $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
-        raw.push({ sql: strings.join('?'), values });
+        const { renderSql } = await import('@/lib/db/render-sql');
+        raw.push(renderSql(strings, ...values));
         return [] as unknown[];
       }),
       flashcardReview: { ...prisma.flashcardReview, count: vi.fn(async () => 0) },
@@ -47,15 +48,6 @@ const { listDecks } = await import('@/lib/study.server');
 const { prisma } = await import('@/lib/prisma.server');
 
 const DAY = 86_400_000;
-
-/** Every part of a tagged-template query, nested fragments included, as one string. */
-const flat = (r: { sql: string; values: unknown[] }) =>
-  r.sql +
-  r.values
-    .map((v) =>
-      typeof v === 'object' && v !== null && 'strings' in v ? (v as { strings: string[] }).strings.join('?') : '',
-    )
-    .join('');
 
 beforeEach(() => {
   Object.assign(db, newFakeDb());
@@ -123,7 +115,7 @@ describe('a banned editor and the readers built on them', () => {
   it('the due counts and the statistics carry the ban in their SQL, on the real tables and columns', async () => {
     await dueByDeck('ed', new Date());
     await getStudyStats('ed', { timeZone: 'UTC' });
-    const queries = raw.map(flat);
+    const queries = raw.map((r) => r.sql);
     const due = queries.find((q) => q.includes('MAX(CASE WHEN d."userId"'))!;
     const stats = queries.find((q) => q.includes('flashcard_deck d'))!;
     for (const q of [due, stats]) {

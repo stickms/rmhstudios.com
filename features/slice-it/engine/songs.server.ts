@@ -306,7 +306,7 @@ export function viewerSongJoins(viewerId: string | null) {
 /**
  * What {@link toSliceSong} needs off a row.
  *
- * Structural rather than `Prisma.SongGetPayload<…>`: the two callers select
+ * Structural rather than `Db.Payload<'song', …>`: the two callers select
  * slightly different things (the single-song read adds `analysisData`, the
  * signed-in paths add `likes`/`songPlays`), and pinning it to one generated
  * payload type would force a cast at every call site instead of here.

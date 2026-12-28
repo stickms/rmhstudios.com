@@ -1,6 +1,6 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import { pageSize } from '@/lib/pagination';
-import type { Prisma, PrismaClient, Tournament, TournamentMatch } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { createNotification } from '@/lib/notifications.server';
@@ -26,7 +26,10 @@ import { emitMatchSettled } from '@/lib/webhooks/activity-emit.server';
 import { stampDeadline, stampTournamentDeadlines } from './deadline.server';
 import { isDeadlineHours } from './scheduling';
 
-type Db = PrismaClient;
+type Tournament = Db.Row<'tournament'>;
+type TournamentMatch = Db.Row<'tournamentMatch'>;
+
+type DbHandle = Db.Database;
 
 export { TournamentError };
 
@@ -57,7 +60,7 @@ export async function createTournament(
     /** How the field is seeded at the start; sign-up order when left out. */
     seeding?: SeedingMethod;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<string> {
   if (!getWagerGame(opts.gameId)) {
     throw new TournamentError('Game is not eligible', 'INELIGIBLE_GAME', 400);
@@ -125,7 +128,7 @@ export async function createTournament(
 
 export async function registerForTournament(
   opts: { tournamentId: string; userId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   try {
     await db.$transaction(async (tx) => {
@@ -196,7 +199,7 @@ export async function registerForTournament(
 /** Withdraw before the tournament starts; refunds the entry fee. */
 export async function withdrawFromTournament(
   opts: { tournamentId: string; userId: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   await db.$transaction(async (tx) => {
     const t = await tx.tournament.findUnique({ where: { id: opts.tournamentId } });
@@ -240,7 +243,7 @@ const REFUND_NOTES: Record<RefundReason, string> = {
  * already claimed the tournament row. Answers whether this call removed them.
  */
 export async function refundEntrant(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   t: Pick<Tournament, 'id' | 'entryFeeCoins'>,
   entrant: { id: string; userId: string },
   reason: RefundReason,
@@ -269,7 +272,7 @@ export async function refundEntrant(
 
 export async function startTournament(
   opts: { tournamentId: string; byUserId: string; isAdmin?: boolean },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   const t = await db.tournament.findUnique({ where: { id: opts.tournamentId } });
   if (!t) throw new TournamentError('Tournament not found', 'NOT_FOUND', 404);
@@ -293,7 +296,7 @@ export async function startTournament(
   const removedUserIds: string[] = [];
   // The method is read under the lock, so a change racing the start is either seen or refused.
   let seeding: string | undefined;
-  const takeField = async (tx: Prisma.TransactionClient) => {
+  const takeField = async (tx: Db.Tx) => {
     const all = await tx.tournamentEntrant.findMany({
       where: { tournamentId: t.id },
       orderBy: { joinedAt: 'asc' },
@@ -323,7 +326,7 @@ export async function startTournament(
     const droppedIds = new Set(dropped.map((e) => e.id));
     return all.filter((e) => !droppedIds.has(e.id));
   };
-  const claimStart = async (tx: Prisma.TransactionClient, extra: { swissRounds?: number }) => {
+  const claimStart = async (tx: Db.Tx, extra: { swissRounds?: number }) => {
     const claimed = await tx.tournament.updateMany({
       where: { id: t.id, status: 'REGISTRATION' },
       data: { status: 'LIVE', startedAt: new Date(), ...extra },
@@ -453,7 +456,7 @@ async function notifyRemovedNoShows(
 
 /** Persist one Swiss round; a bye is recorded as an already-won match. */
 async function createSwissRound(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   tournamentId: string,
   round: number,
   pairs: readonly Pairing[],
@@ -487,7 +490,7 @@ async function createSwissRound(
  * when no rematch-free pairing remains. Safe to race: the unique
  * (tournament, round, slot) index makes a duplicate next-round insert fail.
  */
-async function advanceSwiss(tournamentId: string, db: Db): Promise<boolean> {
+async function advanceSwiss(tournamentId: string, db: DbHandle): Promise<boolean> {
   const t = await db.tournament.findUnique({ where: { id: tournamentId } });
   if (!t || t.status !== 'LIVE' || t.format !== 'SWISS') return false;
   const matches = await db.tournamentMatch.findMany({ where: { tournamentId } });
@@ -516,7 +519,7 @@ async function advanceSwiss(tournamentId: string, db: Db): Promise<boolean> {
 
 /** Put an entrant into one slot of a match; the match is READY once both slots are filled. */
 async function fillSlot(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   matchId: string,
   slot: number | null,
   entrantId: string,
@@ -532,7 +535,7 @@ async function fillSlot(
 }
 
 async function advanceIntoNext(
-  tx: Prisma.TransactionClient,
+  tx: Db.Tx,
   match: TournamentMatch,
   winnerEntrantId: string,
   loserId: string | null,
@@ -558,9 +561,9 @@ export async function settleMatch(
     winnerEntrantId: string;
     source: string;
     /** Runs inside the settling transaction, only when this call is the one that settled (s07-06: the walkover's audit row). */
-    inTx?: (tx: Prisma.TransactionClient) => Promise<void>;
+    inTx?: (tx: Db.Tx) => Promise<void>;
   },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<{ settled: boolean; tournamentComplete: boolean }> {
   const outcome = await db.$transaction(async (tx) => {
     const match = await tx.tournamentMatch.findUnique({ where: { id: opts.matchId } });
@@ -677,7 +680,7 @@ export async function settleMatch(
 }
 
 /** Compute placements + distribute the prize pool. Idempotent. */
-async function maybeCompleteTournament(tournamentId: string, db: Db): Promise<boolean> {
+async function maybeCompleteTournament(tournamentId: string, db: DbHandle): Promise<boolean> {
   return db.$transaction(async (tx) => {
     const t = await tx.tournament.findUnique({ where: { id: tournamentId } });
     if (!t || t.status !== 'LIVE') return false;
@@ -760,7 +763,7 @@ async function maybeCompleteTournament(tournamentId: string, db: Db): Promise<bo
 /** Cancel a tournament, close its open matches, and refund all escrowed coins (fees + seed). */
 export async function cancelTournament(
   opts: { tournamentId: string; byUserId: string; isAdmin?: boolean },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   await db.$transaction(async (tx) => {
     const t = await tx.tournament.findUnique({ where: { id: opts.tournamentId } });
@@ -821,7 +824,7 @@ export async function cancelTournament(
 /** Attach a hub session ref to a match (for the authoritative report to find). */
 export async function linkTournamentMatchSession(
   opts: { tournamentId: string; matchId: string; userId: string; gameSessionRef: string },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   const match = await db.tournamentMatch.findUnique({ where: { id: opts.matchId } });
   if (!match || match.tournamentId !== opts.tournamentId) {
@@ -951,7 +954,7 @@ function serializeSummary(t: Tournament & { _count: { entrants: number } }): Ser
 
 export async function listTournaments(
   opts: { status?: 'REGISTRATION' | 'LIVE' | 'COMPLETE'; take?: number },
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<SerializedTournament[]> {
   const take = pageSize(opts.take, 30, 60);
   const rows = await db.tournament.findMany({
@@ -966,7 +969,7 @@ export async function listTournaments(
 export async function getTournament(
   id: string,
   viewerId?: string | null,
-  db: Db = prisma,
+  db: DbHandle = prisma,
   viewerIsAdmin = false,
 ): Promise<SerializedTournament | null> {
   const t = await db.tournament.findUnique({
@@ -1041,7 +1044,7 @@ export async function getTournament(
 /** Notify entrants when a tournament goes live (best-effort). */
 export async function notifyTournamentStarted(
   tournamentId: string,
-  db: Db = prisma,
+  db: DbHandle = prisma,
 ): Promise<void> {
   const [entrants, t] = await Promise.all([
     db.tournamentEntrant.findMany({

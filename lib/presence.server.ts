@@ -27,7 +27,7 @@
  * `filterOnlineUsers` in hot-counters.server.ts for why that distinction matters.
  */
 
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { getFollowingIds } from '@/lib/social/follow-graph.server';
@@ -98,7 +98,7 @@ async function onlineFollowIds(viewerId: string): Promise<OnlineFollows> {
  * follow the viewer back, and following needs no approval. That surface uses
  * {@link presenceAudienceWhere}.
  */
-function visibilityFilter(): Prisma.UserWhereInput {
+function visibilityFilter(): Db.Where<'user'> {
   return {
     OR: [{ profile: null }, { profile: { presenceVisibility: { not: 'nobody' } } }],
   };
@@ -111,7 +111,7 @@ function visibilityFilter(): Prisma.UserWhereInput {
  * user with no profile row (the default is `mutuals`), admit only a mutual;
  * `nobody`, and any value this list does not know, admit no one.
  */
-export function presenceAudienceWhere(mutualIds: string[]): Prisma.UserWhereInput {
+export function presenceAudienceWhere(mutualIds: string[]): Db.Where<'user'> {
   return {
     OR: [
       { profile: { presenceVisibility: 'followers' } },
@@ -127,8 +127,8 @@ export function presenceAudienceWhere(mutualIds: string[]): Prisma.UserWhereInpu
 function onlineRowsWhere(
   follows: OnlineFollows,
   ids: string[],
-  audience: Prisma.UserWhereInput = visibilityFilter(),
-): Prisma.UserWhereInput {
+  audience: Db.Where<'user'> = visibilityFilter(),
+): Db.Where<'user'> {
   return {
     id: { in: ids },
     isBot: false,

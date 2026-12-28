@@ -1,5 +1,5 @@
 import { notice } from '@/lib/notifications/notice-keys';
-import { Prisma } from '@prisma/client';
+import { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { userChipSelect } from '@/lib/user-display';
 import { recordAdminActionIn } from '@/lib/admin-audit.server';
@@ -49,7 +49,7 @@ export async function createFeedback(userId: string, input: FeedbackInput) {
       assistiveTech: input.category === 'accessibility' ? (input.assistiveTech ?? null) : null,
       ...(context
         ? {
-            context: context as Prisma.InputJsonValue,
+            context: context as Db.InputJsonValue,
           }
         : {}),
     },
@@ -80,16 +80,16 @@ export interface AdminListFilter {
  * The ids a text search matches: ILIKE over the newest SEARCH_WINDOW rows only (the table grows without bound), the
  * other filters and the keyset applied to that window. Raw SQL over the `feedback` table's quoted camelCase columns.
  */
-export function searchSql(f: AdminListFilter, take: number): Prisma.Sql {
+export function searchSql(f: AdminListFilter, take: number): Db.Sql {
   const cursor = f.after ? decodeCursor(f.after) : null;
-  const where: Prisma.Sql[] = [Prisma.sql`"message" ILIKE ${likePattern(f.q ?? '')} ESCAPE '\\'`];
-  if (f.status) where.push(Prisma.sql`"status" = ${f.status}`);
-  if (f.category) where.push(Prisma.sql`"category" = ${f.category}`);
-  if (cursor) where.push(Prisma.sql`("createdAt", "id") < (${cursor.createdAt}, ${cursor.id})`);
-  return Prisma.sql`SELECT "id" FROM (
+  const where: Db.Sql[] = [Db.sql`"message" ILIKE ${likePattern(f.q ?? '')} ESCAPE '\\'`];
+  if (f.status) where.push(Db.sql`"status" = ${f.status}`);
+  if (f.category) where.push(Db.sql`"category" = ${f.category}`);
+  if (cursor) where.push(Db.sql`("createdAt", "id") < (${cursor.createdAt}, ${cursor.id})`);
+  return Db.sql`SELECT "id" FROM (
     SELECT "id", "message", "status", "category", "createdAt" FROM "feedback"
     ORDER BY "createdAt" DESC, "id" DESC LIMIT ${SEARCH_WINDOW}
-  ) AS "recent" WHERE ${Prisma.join(where, ' AND ')}
+  ) AS "recent" WHERE ${Db.join(where, ' AND ')}
   ORDER BY "createdAt" DESC, "id" DESC LIMIT ${take}`;
 }
 
@@ -103,7 +103,7 @@ const rowSelect = {
   user: {
     select: userChipSelect,
   },
-} satisfies Prisma.FeedbackSelect;
+} satisfies Db.Select<'feedback'>;
 
 export async function listForAdmin(f: AdminListFilter): Promise<{
   rows: AdminFeedbackRow[];
@@ -117,9 +117,12 @@ export async function listForAdmin(f: AdminListFilter): Promise<{
   const limit = f.limit ?? INBOX_PAGE_SIZE;
   const take = limit + 1;
   let found: Array<
-    Prisma.FeedbackGetPayload<{
-      select: typeof rowSelect;
-    }>
+    Db.Payload<
+      'feedback',
+      {
+        select: typeof rowSelect;
+      }
+    >
   >;
   if (f.q) {
     const ids = (
@@ -257,12 +260,15 @@ const detailSelect = {
   user: {
     select: userChipSelect,
   },
-} satisfies Prisma.FeedbackSelect;
+} satisfies Db.Select<'feedback'>;
 
 function toDetail(
-  r: Prisma.FeedbackGetPayload<{
-    select: typeof detailSelect;
-  }>,
+  r: Db.Payload<
+    'feedback',
+    {
+      select: typeof detailSelect;
+    }
+  >,
 ): AdminFeedbackDetail {
   return {
     id: r.id,

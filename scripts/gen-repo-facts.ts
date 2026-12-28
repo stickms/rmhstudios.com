@@ -11,7 +11,7 @@
  * (through `pnpm gen`) write them, so a checkout always has numbers that match its own
  * tree, and a merge can never conflict on them.
  *
- * Split by category (`prisma`, `routes`, `i18n`, `tests`, `ui`, `ci`) so a reader opens the
+ * Split by category (`database`, `routes`, `i18n`, `tests`, `ui`, `ci`) so a reader opens the
  * one file it needs; `index.json` lists them. Deterministic: no dates, no commit shas,
  * sorted keys. Counted from tracked files (`git ls-files`, which includes staged ones), so
  * the output only changes when the tracked tree does.
@@ -45,29 +45,22 @@ const lines = (text: string): number =>
   text.length === 0 ? 0 : text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
 const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8');
 
-// The schema is a folder of per-domain files (redesign audit C3).
-const schemaFiles = tracked('prisma/schema/**').filter((f) => f.endsWith('.prisma'));
-const schemaTexts = schemaFiles.map(read);
-const schema = schemaTexts.join('\n');
+const schemaFiles = tracked('lib/db/schema/**');
+const schema = schemaFiles.map(read).join('\n');
 const routes = tracked('app/routes/**');
 const apiRoutes = routes.filter((f) => f.startsWith('app/routes/api/'));
 const css = tracked('*.css');
-const migrations = new Set(
-  tracked('prisma/migrations/**')
-    .map((f) => f.split('/')[2])
-    .filter((d) => d && d !== 'migration_lock.toml'),
-);
+const migrations = tracked('drizzle/**').filter((f) => f.endsWith('/migration.sql'));
 
 const SCRIPT = 'scripts/gen-repo-facts.ts';
 
 const categories: Record<string, { source: string; facts: Record<string, number> }> = {
-  prisma: {
-    source: 'prisma/schema/** and prisma/migrations/**',
+  database: {
+    source: 'lib/db/schema/** and drizzle/**',
     facts: {
-      prismaEnums: (schema.match(/^enum /gm) ?? []).length,
-      prismaMigrations: migrations.size,
-      prismaModels: (schema.match(/^model /gm) ?? []).length,
-      prismaSchemaLines: schemaTexts.reduce((n, s) => n + lines(s), 0),
+      databaseEnums: (schema.match(/ = pgEnum\(/g) ?? []).length,
+      databaseMigrations: migrations.length,
+      databaseTables: (schema.match(/ = pgTable\(/g) ?? []).length,
     },
   },
   routes: {

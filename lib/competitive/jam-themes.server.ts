@@ -7,7 +7,7 @@
  */
 import { notice } from '@/lib/notifications/notice-keys';
 import type { PgBoss } from 'pg-boss';
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { ERROR_CODES, type ErrorCode } from '@/lib/errors/codes';
@@ -31,10 +31,10 @@ const VOTER_PAGE = 200;
 export const candidatesLockKey = (jamId: string) => `jam-theme-candidates:${jamId}`;
 export const voteLockKey = (jamId: string, userId: string) => `jam-theme-vote:${jamId}:${userId}`;
 
-type Db = Prisma.TransactionClient | typeof prisma;
+type DbHandle = Db.Tx | typeof prisma;
 
 /** A banned member's marks are not counted (a deleted account is a ban tombstone, and its votes are erased). */
-function notBanned(now: Date): Prisma.UserWhereInput {
+function notBanned(now: Date): Db.Where<'user'> {
   return {
     OR: [
       {
@@ -50,7 +50,7 @@ function notBanned(now: Date): Prisma.UserWhereInput {
 }
 
 /** One grouped query: marks per candidate of a jam, banned voters filtered out. */
-export async function countMarks(db: Db, jamId: string, now: Date): Promise<Map<string, number>> {
+export async function countMarks(db: DbHandle, jamId: string, now: Date): Promise<Map<string, number>> {
   const grouped = await db.gameJamThemeVote.groupBy({
     by: ['candidateId'],
     where: {
@@ -64,7 +64,7 @@ export async function countMarks(db: Db, jamId: string, now: Date): Promise<Map<
   return new Map(grouped.map((g) => [g.candidateId, g._count._all]));
 }
 
-async function listCandidates(db: Db, jamId: string) {
+async function listCandidates(db: DbHandle, jamId: string) {
   return db.gameJamThemeCandidate.findMany({
     where: {
       jamId,
@@ -81,7 +81,7 @@ async function listCandidates(db: Db, jamId: string) {
 }
 
 /** The winning candidate of a jam right now (count, then listing order). */
-export async function computeWinner(db: Db, jamId: string, now: Date) {
+export async function computeWinner(db: DbHandle, jamId: string, now: Date) {
   const candidates = await listCandidates(db, jamId);
   if (candidates.length === 0) return null;
   const id = winnerOf(candidates, await countMarks(db, jamId, now));

@@ -54,11 +54,13 @@ vi.mock('@/lib/communities/post-gate.server', () => ({ prepareCommunityPost: vi.
 vi.mock('@/lib/communities/bans.server', () => ({ activeSanction: vi.fn(async () => null) }));
 vi.mock('@/lib/communities/settings.server', () => ({ getCommunitySettings: vi.fn() }));
 
-import type { ScheduledPost } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { publishDueForUser, publishScheduledPost } from '@/lib/scheduled/publish.server';
 import { publishScheduledForKey } from '@/lib/api/v1/scheduled.server';
 import { publishDueScheduled } from '@/lib/posts-plus/capsules.server';
 import { clearRestrictionCache } from '@/lib/moderation/restrictions-core';
+
+type ScheduledPost = Db.Row<'scheduledPost'>;
 
 const draft = {
   id: 'sp1',

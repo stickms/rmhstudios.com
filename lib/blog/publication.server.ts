@@ -3,7 +3,7 @@
  * admin-side reads of Logs that are not live. Everything public reads Logs through `publishedLogWhere`
  * (`lib/blog/publication.ts`); this file and the admin module are the only places allowed to see a draft.
  */
-import type { Prisma } from '@prisma/client';
+import type { Db } from '@/lib/db';
 import { prisma } from '@/lib/prisma.server';
 import { userChipSelect } from '@/lib/user-display';
 import { pingIndexNow } from '@/lib/seo/indexnow.server';
@@ -136,7 +136,7 @@ export interface RevisionInput {
   content: string;
 }
 
-type RevisionDb = Pick<Prisma.TransactionClient, 'blogPostRevision'>;
+type RevisionDb = Pick<Db.Tx, 'blogPostRevision'>;
 
 /** Record one saved version of a Log and prune the oldest beyond {@link MAX_REVISIONS_PER_LOG}. */
 export async function saveRevision(db: RevisionDb, input: RevisionInput): Promise<void> {
