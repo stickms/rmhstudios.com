@@ -255,6 +255,7 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmh-reading-ruler',
       'rmh-reader-sync-off',
       'rmh-epub-theme',
+      'rmh-reader-look',
       'rmh-tf2-ctrlw-hint',
       'rmh-device-clear-on-sign-out',
       'rmhmusic-mode',

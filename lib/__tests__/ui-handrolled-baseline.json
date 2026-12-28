@@ -276,10 +276,10 @@
     "button": 2
   },
   "components/library/BookReader.tsx": {
-    "button": 17
+    "button": 15
   },
   "components/library/EpubReader.tsx": {
-    "button": 5
+    "button": 4
   },
   "components/library/FindPanel.tsx": {
     "button": 1

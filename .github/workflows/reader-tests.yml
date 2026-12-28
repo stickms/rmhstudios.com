@@ -10,6 +10,7 @@ on:
   pull_request:
     paths: &reader
       - 'lib/library/epub-*.ts'
+      - 'lib/library/book-style.ts'
       - 'testing/reader-e2e/**'
       - 'vitest.reader.config.ts'
       - 'scripts/epic/browser.ts'

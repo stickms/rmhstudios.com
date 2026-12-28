@@ -35,13 +35,13 @@ a path outside it answered _"No test files found."_ See [Discovery](#discovery) 
 site's conventions — the design/tab gate, the game-viewport contract, the filter-cost budget, the theme-token and
 colour-vision contracts, the API-handler adoption backlog, the i18n catalog and namespace integrity, the rAF-loop
 allowlist, the server-bundle copy check, the FOUC contract and the test-discovery gate — plus oxlint on the changed
-files, the `lint:ratchet` and `a11y:ratchet` lint ratchets, `tsc`, and the generated-docs freshness checks. The class-string conventions (raw palette colours, hardcoded
-radii, `transition-all`, dead `tailwindcss-animate` classes) are not tests: they are oxlint
-`local/no-raw-palette-color`, `local/no-hardcoded-radius`, `local/no-transition-all` and
-`local/no-dead-animate-classes`, scoped by `eslint-local-rules/design-scope.js` through `scripts/gen-oxlintrc.mjs`. That subset is deliberately the fast
-one (measure with `time pnpm check:consistency --fast`). It is wired into `git commit` by `.githooks/pre-commit`
-(`pnpm hooks:install`) and by `.claude/hooks/commit-gate.sh` in agent sessions. A new guard test belongs in the
-`GATE_TESTS` list in `scripts/check-consistency.sh`.
+files, the `lint:ratchet` and `a11y:ratchet` lint ratchets, `tsc`, and the generated-docs freshness checks. The
+class-string conventions (raw palette colours, hardcoded radii, `transition-all`, dead `tailwindcss-animate` classes)
+are not tests: they are oxlint `local/no-raw-palette-color`, `local/no-hardcoded-radius`, `local/no-transition-all` and
+`local/no-dead-animate-classes`, scoped by `eslint-local-rules/design-scope.js` through `scripts/gen-oxlintrc.mjs`. That
+subset is deliberately the fast one (measure with `time pnpm check:consistency --fast`). It is wired into `git commit`
+by `.githooks/pre-commit` (`pnpm hooks:install`) and by `.claude/hooks/commit-gate.sh` in agent sessions. A new guard
+test belongs in the `GATE_TESTS` list in `scripts/check-consistency.sh`.
 
 ### The commit gate's budget
 
@@ -109,35 +109,34 @@ site project is still about 1.2 million lines in one program, so a cold run and 
 a change to a declaration the site imports rechecks the site. The cold run does not fit in 4 GB; that needs the site
 project split (AR1 steps 3 and 4). A site change loads neither other project's source, which `tsc -b --verbose` shows.
 
-**By 2026-12-06 the cold site check no longer fits a 16 GB CI runner.** The CI command (`GOMEMLIMIT=6GiB GOGC=25 tsc -b
---singleThreaded`) passed 13.6 GB and was killed after 229 s on the 15 GB cloud box. In CI, a pull request that
-rechecks most of the site (a global `.d.ts` or `declare module` augmentation, a database schema change, no restored cache)
-can exhaust the runner, which then stops answering until GitHub ends the job about 25 minutes later. The CI typecheck
-therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while the machine or its cgroup still has
-1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory. The job restores
-the newest build info (`.cache/tsc`) and every passing run saves its own: a pull request's first push starts from
-main's, and each later push from its own previous passing push, in the pull request's cache scope, which no other pull
-request reads. The key has a dependency segment (the lockfile and `pnpm-workspace.yaml`) and a config segment (`tsconfig*.json`). A
-dependency change starts cold, because a build info from another dependency layout can keep an import resolution that
-no longer holds. A config change falls back to the newest entry with the same dependencies and the log says so: a new
-tsc process re-resolves every import and `tsc -b` rebuilds a project whose root files or options changed (one line
-added to a tsconfig's `files` ran cold at 489 s and 11.0 GB before the split, and rebuilds in under 30 s warm). An
-entry is about 7 MB. A pull request holds one at a
-time (web-ci's `prune-typecheck-cache` job deletes the entries a passing push supersedes) and none once it closes
-(`pr-cache-cleanup.yml`), so the typecheck adds about 7 MB per open pull request to the 10 GB repository cache, beside
-the `setup-deps` entries that only main saves.
+**By 2026-12-06 the cold site check no longer fits a 16 GB CI runner.** The CI command
+(`GOMEMLIMIT=6GiB GOGC=25 tsc -b --singleThreaded`) passed 13.6 GB and was killed after 229 s on the 15 GB cloud box. In
+CI, a pull request that rechecks most of the site (a global `.d.ts` or `declare module` augmentation, a database schema
+change, no restored cache) can exhaust the runner, which then stops answering until GitHub ends the job about 25 minutes
+later. The CI typecheck therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while the machine or
+its cgroup still has 1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory.
+The job restores the newest build info (`.cache/tsc`) and every passing run saves its own: a pull request's first push
+starts from main's, and each later push from its own previous passing push, in the pull request's cache scope, which no
+other pull request reads. The key has a dependency segment (the lockfile and `pnpm-workspace.yaml`) and a config segment
+(`tsconfig*.json`). A dependency change starts cold, because a build info from another dependency layout can keep an
+import resolution that no longer holds. A config change falls back to the newest entry with the same dependencies and
+the log says so: a new tsc process re-resolves every import and `tsc -b` rebuilds a project whose root files or options
+changed (one line added to a tsconfig's `files` ran cold at 489 s and 11.0 GB before the split, and rebuilds in under 30
+s warm). An entry is about 7 MB. A pull request holds one at a time (web-ci's `prune-typecheck-cache` job deletes the
+entries a passing push supersedes) and none once it closes (`pr-cache-cleanup.yml`), so the typecheck adds about 7 MB
+per open pull request to the 10 GB repository cache, beside the `setup-deps` entries that only main saves.
 
 **Since 2026-12-07 the typecheck is six projects (AR1 step 3).** `tsconfig.json` lists core, engine, lib (the shared
-logic and each feature's engine and contracts), backend (`server/`, every endpoint and the route table), site (the
-React app) and tests, and `tsc -b` builds them one program at a time. The site keeps the routes, `components/` and the
-feature UI together because TanStack Router types every link and search param from the route tree `app/router.tsx`
-registers: below the routes, those files would compile against an untyped router with no error. Cold, single-threaded
-with the CI flags on the 15 GB cloud box, the whole build is 354 s at an 11.6 GB peak (lib 34 s, backend 12 s, site
-255 s, tests 45 s), where the single program was killed at 13.6 GB. The tests import `app/router` through
-`testing/router-register.ts` for the same reason. The projects see each other through declarations in `.cache/tsc`,
-and an import in one that does not resolve from the root (a dependency's dependency, which pnpm does not link there)
-is `any` under `skipLibCheck`, silently: `pnpm typecheck` and CI run `.github/scripts/check-declaration-imports.mjs`
-after the build, and `pnpm-workspace.yaml` hoists the two TanStack packages the route types name.
+logic and each feature's engine and contracts), backend (`server/`, every endpoint and the route table), site (the React
+app) and tests, and `tsc -b` builds them one program at a time. The site keeps the routes, `components/` and the feature
+UI together because TanStack Router types every link and search param from the route tree `app/router.tsx` registers:
+below the routes, those files would compile against an untyped router with no error. Cold, single-threaded with the CI
+flags on the 15 GB cloud box, the whole build is 354 s at an 11.6 GB peak (lib 34 s, backend 12 s, site 255 s, tests 45
+s), where the single program was killed at 13.6 GB. The tests import `app/router` through `testing/router-register.ts`
+for the same reason. The projects see each other through declarations in `.cache/tsc`, and an import in one that does
+not resolve from the root (a dependency's dependency, which pnpm does not link there) is `any` under `skipLibCheck`,
+silently: `pnpm typecheck` and CI run `.github/scripts/check-declaration-imports.mjs` after the build, and
+`pnpm-workspace.yaml` hoists the two TanStack packages the route types name.
 
 **Since 2026-12-22 the build splits the site at the router.** The typecheck was the last job to finish on 27 of the 45
 pull-request commits before that date, and its step took over 3 minutes on 32 of them although its cache was restored.
@@ -243,23 +242,23 @@ Per-file overhead (transform + module graph) dominates, which is why deleting wh
 micro-optimising the slowest ones did not: after the six fastest-file fixes the suite was still 37s, and it was file
 _count_ that took it to 20s.
 
-**Two projects, split by isolation (2026-11-27).** A blanket `--no-isolate` took the pre-trim suite from ~37 s to
-~20 s but failed nine files (shared `vi.mock` registry), and `lib/rmhladder/pipeline/{run,process-source}.test.ts`
-failed _on a different set of seeds every_ `--sequence.shuffle` because their in-memory database doubles are module
-state. Re-measured on vitest 5.1.2: `--no-isolate` fails 2484 tests in 377 files. So the suite is two vitest projects
+**Two projects, split by isolation (2026-11-27).** A blanket `--no-isolate` took the pre-trim suite from ~37 s to ~20 s
+but failed nine files (shared `vi.mock` registry), and `lib/rmhladder/pipeline/{run,process-source}.test.ts` failed _on
+a different set of seeds every_ `--sequence.shuffle` because their in-memory database doubles are module state.
+Re-measured on vitest 5.1.2: `--no-isolate` fails 2484 tests in 377 files. So the suite is two vitest projects
 (`vitest.config.ts`): `isolated`, a fresh module registry per file, for every file whose source matches
 `NEEDS_OWN_REGISTRY` (`vi.mock`, `vi.doMock`, `vi.stubGlobal`, `vi.stubEnv`, `vi.useFakeTimers`, `vi.setSystemTime`,
 `vi.resetModules`, `vi.spyOn`, `vi.hoisted`) or named in `vitest.isolated-files.json`; and `shared`, `isolate: false`,
 for the rest (about half the files). Measured on 4 cores: 247 s all-isolated, ~205 s split; the shared project passed
-two plain runs and two shuffled-file-order runs on 2 workers. Order-dependent red is still worse than slow green: a
-file that fails only in `shared` goes in the JSON list, and the list only shrinks.
+two plain runs and two shuffled-file-order runs on 2 workers. Order-dependent red is still worse than slow green: a file
+that fails only in `shared` goes in the JSON list, and the list only shrinks.
 
 To get logs back while debugging: `LOG_LEVEL=debug pnpm test <path>`.
 
-**On Bun, locally (pilot, 2026-12-28).** `pnpm test:bun [path…]` runs the same files on Bun's test runner. A
-file that does not pass there is run again in Vitest, and that answer counts. The whole suite took 206 s that way against
-344 s on Vitest (4 cores); 2,511 of 2,551 files passed on Bun itself. It uses the `bun` on your PATH, or fetches a pinned
-one. CI, the commit gate and `pnpm test` stay on Vitest.
+**On Bun, locally (pilot, 2026-12-28).** `pnpm test:bun [path…]` runs the same files on Bun's test runner. A file that
+does not pass there is run again in Vitest, and that answer counts. The whole suite took 206 s that way against 344 s on
+Vitest (4 cores); 2,511 of 2,551 files passed on Bun itself. It uses the `bun` on your PATH, or fetches a pinned one.
+CI, the commit gate and `pnpm test` stay on Vitest.
 
 **Worker threads, not `vmThreads` (measured 2026-12-28).** `vmThreads` with the module cache took about a tenth off the
 whole suite and failed three tests that pass on threads, so the suite stays where it is.
@@ -323,8 +322,8 @@ variable `scripts/perf/canvas2d-probe.mjs` reads; both epic launch sites go thro
 `pnpm test:reader`, gated by `reader-tests.yml` when the reader's EPUB code or `@likecoin/epub-ts` changes. It builds a
 small EPUB, opens it with `lib/library/epub-raster.ts` in Chromium and compares every page the reader draws with a
 screenshot of the same screen: no two pages alike, the text where the browser puts it, a cover inside an SVG drawn, from
-right to left and in vertical lines too. A page is a picture, so nothing else sees that it is the wrong one. It takes
-`CHROME_PATH` as the epic suite does.
+right to left and in vertical lines too, and once more in a face, size and line spacing the reader chose. A page is a
+picture, so nothing else sees that it is the wrong one. It takes `CHROME_PATH` as the epic suite does.
 
 #### Game suites (`vitest.tf2.config.ts`, `vitest.balatro.config.ts`)
 
@@ -417,22 +416,22 @@ material they measured.
 
 `pnpm test:integration`. Black-box tests of real user flows against a **running, built** app and a **real** Postgres —
 the layer the main suite deliberately never touches. Blocking on every PR that can change an image, against the
-production web image (`candidate-image.yml`, `scripts/ci/integration-against-image.sh`), and on main and nightly
-against an x64 build (the `integration` job in `ci-checks.yml`). `casino-restart.test.ts` is the exception: it never
-talks to the app, so `vitest.integration.config.ts` leaves it out and it runs from `vitest.casino-restart.config.ts`
-in the `casino-restart` job of `ci-checks.yml` (below).
+production web image (`candidate-image.yml`, `scripts/ci/integration-against-image.sh`), and on main and nightly against
+an x64 build (the `integration` job in `ci-checks.yml`). `casino-restart.test.ts` is the exception: it never talks to
+the app, so `vitest.integration.config.ts` leaves it out and it runs from `vitest.casino-restart.config.ts` in the
+`casino-restart` job of `ci-checks.yml` (below).
 
-| File                     | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.test.ts`           | email sign-up → session → handle assigned; sign-out revokes the session; wrong password sets no session; writes need a session                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `posts.test.ts`          | create + read back; invalid body → 400 and nothing written; another user's like (toggle) and comment; only the author can delete (soft delete → tombstone)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `coins.test.ts`          | a tip moves exactly the amount and writes one ledger row; overdraft and self-tip are refused with every balance unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `developer-api.test.ts`  | free accounts cannot mint keys; a paid key authenticates `/api/v1/me`; revoked and made-up keys → 401; scopes (read-only key cannot post, `write:posts` can)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `stripe-webhook.test.ts` | signed `customer.subscription.created/updated/deleted` events POSTed to `/api/auth/stripe/webhook`: bad/forged/missing signature gives 4xx and no row; created grants the tier (visible in the session's `tier`); replays are idempotent (one row); updated changes plan; deleted downgrades to free; unknown customer grants nothing                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `account-merge.test.ts`  | joining an empty account (lib/auth/consolidation.server.ts): an account with history is never offered it; a browser that did not start the merge, and a session older than the merge, cannot finish it; the real flow moves the sign-in and closes the empty account; no replay; placeholder addresses cannot be signed up or switched to; an old session cannot change sign-in methods                                                                                                                                                                                                                                                                                                                                                                          |
-| `public.test.ts`         | `/api/ready`, the OpenAPI 3.1 spec, `/` SSR and the sitemap — the deploy smoke probes, run before merge                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| File                     | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.test.ts`           | email sign-up → session → handle assigned; sign-out revokes the session; wrong password sets no session; writes need a session                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `posts.test.ts`          | create + read back; invalid body → 400 and nothing written; another user's like (toggle) and comment; only the author can delete (soft delete → tombstone)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `coins.test.ts`          | a tip moves exactly the amount and writes one ledger row; overdraft and self-tip are refused with every balance unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `developer-api.test.ts`  | free accounts cannot mint keys; a paid key authenticates `/api/v1/me`; revoked and made-up keys → 401; scopes (read-only key cannot post, `write:posts` can)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `stripe-webhook.test.ts` | signed `customer.subscription.created/updated/deleted` events POSTed to `/api/auth/stripe/webhook`: bad/forged/missing signature gives 4xx and no row; created grants the tier (visible in the session's `tier`); replays are idempotent (one row); updated changes plan; deleted downgrades to free; unknown customer grants nothing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `account-merge.test.ts`  | joining an empty account (lib/auth/consolidation.server.ts): an account with history is never offered it; a browser that did not start the merge, and a session older than the merge, cannot finish it; the real flow moves the sign-in and closes the empty account; no replay; placeholder addresses cannot be signed up or switched to; an old session cannot change sign-in methods                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `public.test.ts`         | `/api/ready`, the OpenAPI 3.1 spec, `/` SSR and the sitemap — the deploy smoke probes, run before merge                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `medschools-ask.test.ts` | RMH Med Schools AI Q&A (phase 6): 401 and no public cache signed out; the daily cap, the shared budget and the in-flight lease (`MEDSCHOOLS_QA_BUSY`, reservation rows `medschools-qa-ask`) stop a question before any model call; citations name retrieved rows only; a suppressed RMH figure never reaches the prompt; an ungrounded number is dropped; planted text in a stored interview question is data and is never obeyed; the member's own estimate comes back beside the answer and is never shown to the model; the question is in no table. The model cases run against `lib/fake-deepseek.ts`, hosted by the test on `INTEGRATION_AI_FAKE_PORT` (the app gets `DEEPSEEK_API_KEY=integration-fake` and `DEEPSEEK_BASE_URL=http://127.0.0.1:<port>/v1`); CI sets both, and without the port those cases are skipped. The fake lives only while this file runs (files run one at a time); in CI the app is started pointing at it, so every other integration file sees an AI-configured app whose provider is a closed port. None of them calls an AI route (a test that does must host a fake of its own, or expect `AI_UNAVAILABLE`) |
-| `casino-restart.test.ts` | a deploy during an open blackjack round and during a baccarat deal (third-pass audit OP3): each settles to the same players with the cards, results, balances and ledger rows of the same round with no restart; an absent player is still paid. About 20 s on a quarter-speed table clock. Not through the web app: see below                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `casino-restart.test.ts` | a deploy during an open blackjack round and during a baccarat deal (third-pass audit OP3): each settles to the same players with the cards, results, balances and ledger rows of the same round with no restart; an absent player is still paid. About 20 s on a quarter-speed table clock. Not through the web app: see below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 How it works: `global-setup.ts` waits for `/api/ready`, then signs up the shared cast (`alice`, `bob`, `carol`) once and
 hands their cookies to the files via `inject()`. `lib/client.ts` is a cookie-jar `fetch` client (it sends the `Origin`
@@ -469,26 +468,25 @@ replay protection is covered for the webhook only.
 
 **The casino restart test runs the hub tier in the test process.** It is the one file that does not talk to the web app.
 It starts a real Socket.IO server with the casino handlers (`features/casino/server`), connects `socket.io-client`
-players, and uses the hub's own database client and `ledger-core` on the suite's Postgres. A restart is the casino part of
-the hub's shutdown sequence (`CASINO_SHUTDOWN_REFUNDS`, `io.close()`, close the store and the database) followed by
+players, and uses the hub's own database client and `ledger-core` on the suite's Postgres. A restart is the casino part
+of the hub's shutdown sequence (`CASINO_SHUTDOWN_REFUNDS`, `io.close()`, close the store and the database) followed by
 `vi.resetModules()` and a second server that restores before it listens. It is not a second OS process, the hub's
 session middleware is replaced by one that reads the user id from the handshake, and the shoe is stacked so the two
 rounds can be compared card for card. The table store is Redis when `INTEGRATION_REDIS_STATE_URL` is set (the CI job
-runs a `redis:7.4-alpine` service and sets it; each simulated process opens its own connection) and one in-memory
-store carried across otherwise; the describe title names the one that ran. If the variable is set and Redis is
-unreachable the test fails. Use a throwaway Redis: the test writes `casino:table:blackjack:*` and
-`casino:table:baccarat:*`.
+runs a `redis:7.4-alpine` service and sets it; each simulated process opens its own connection) and one in-memory store
+carried across otherwise; the describe title names the one that ran. If the variable is set and Redis is unreachable the
+test fails. Use a throwaway Redis: the test writes `casino:table:blackjack:*` and `casino:table:baccarat:*`.
 
 It seeds its own users directly and needs no app, so it has its own config with the same aliases and no `globalSetup`:
 `DATABASE_URL=… INTEGRATION_REDIS_STATE_URL=… pnpm exec vitest run --config vitest.casino-restart.config.ts` against a
 migrated database. CI runs it in `ci-checks.yml`'s `casino-restart` job (a Postgres and a Redis service, a migration,
 then the file), wherever the checks run: every pull request that is not docs-only, main, the nightly run and the full
-run after a promoted merge. The candidate image's run does not include it: it proves nothing about the image, and it
-was 65 s of that 90 s suite. The tables run on their own clocks at a quarter of their length:
-`features/casino/server/clock.ts` scales every blackjack, baccarat and roulette phase timer by
-`CASINO_TEST_CLOCK_SCALE` (the test sets 0.25), so each round keeps the order of its events. Production ignores the
-variable (the hub runs with `NODE_ENV=production`) and keeps its 20 s betting window and 10 s restore delay; set
-`CASINO_TEST_CLOCK_SCALE=1` to run the test on the real clocks (about 65 s).
+run after a promoted merge. The candidate image's run does not include it: it proves nothing about the image, and it was
+65 s of that 90 s suite. The tables run on their own clocks at a quarter of their length:
+`features/casino/server/clock.ts` scales every blackjack, baccarat and roulette phase timer by `CASINO_TEST_CLOCK_SCALE`
+(the test sets 0.25), so each round keeps the order of its events. Production ignores the variable (the hub runs with
+`NODE_ENV=production`) and keeps its 20 s betting window and 10 s restore delay; set `CASINO_TEST_CLOCK_SCALE=1` to run
+the test on the real clocks (about 65 s).
 
 Out of scope (each needs external services): live Stripe checkout, OAuth providers, the Socket.IO hubs other than the
 casino restart above, email delivery.
@@ -554,21 +552,21 @@ Quality workflows live in `.github/workflows/`. The release graph and operator a
 that touch tests/quality (every web job sets up through `.github/actions/setup-deps`, which restores `node_modules` from
 a cache keyed on the lockfile + runner OS/arch and only installs on a miss):
 
-| Workflow                                             | Runs                                                                                                                         | Gate?                                                                                     |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `ci-checks.yml` (`typecheck`, `lint`, via `web-ci`/`deploy`) | `tsc -b`; `oxlint` → `lint:ratchet` → `lint:types` → `a11y:ratchet` → docs freshness                                 | **all block**                                                                             |
-| `ci-checks.yml` (`test (1/3)` … `test (3/3)`)        | `pnpm test --shard=N/3`; on a pull request only the affected test files (below), on main and nightly the whole suite         | **blocks**                                                                                |
-| `ci-checks.yml` (`audit`)                            | `pnpm audit --prod --audit-level=high`; on a pull request only when an install input changed                                 | blocks on high-severity prod advisories                                                   |
-| `ci-checks.yml` (`integration`)                      | x64 `build:frontend` → Postgres → migrate → boot `.output/server` → `pnpm test:integration`; main (unpromoted) and nightly   | **blocks**; see §8                                                                        |
-| `candidate-image.yml` (`build`, `test`, `candidate-image`) | the production ARM images, built once with the production config → smoke → the integration suite against the web image | **blocks** once the ruleset requires `candidate-image` (recommended); see below                              |
-| `web-ci.yml` (`site-rest`)                           | checked build → serve → `testing/e2e/site-rest.mjs` (zero frames at rest with motion reduced, the globe)                     | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6                     |
-| `deploy.yml` (`ci`, `integration`)                   | the same `ci-checks.yml` on the merged commit (skipped when the commit's images are promoted, below)                         | **block the deployment** (`deploy-gate`)                                                  |
-| `ci-after-promotion.yml` (`checks`)                  | the whole of `ci-checks.yml`'s checks after a promoted push, beside the release, in its own run that nothing cancels         | turns main red; does not hold, fail or roll back the release                              |
-| `epic-tests.yml`                                     | `playwright install chromium` → `pnpm test:epic`                                                                             | blocks; **path-filtered** to `scripts/epic/**`                                            |
-| `reader-tests.yml` | `pnpm test:reader`: the EPUB reader's pages in Chromium | blocks; **path-filtered** to the reader's EPUB code and `pnpm-lock.yaml` |
-| `web-ci.yml` (`go-test`)                             | `go-test.yml` on every pull request (seconds without a Go change); `go-credit` then posts `ci/go-verified-tree`              | non-blocking; a pass lets the merge skip Bazel on main                                    |
-| `toolbox-tests.yml`                                  | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                                            | blocks                                                                                    |
-| `product-tests.yml`                                  | `pnpm test:product` (vitest.product.config.ts), on any TypeScript change                                                     | blocks                                                                                    |
+| Workflow                                                     | Runs                                                                                                                       | Gate?                                                                           |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `ci-checks.yml` (`typecheck`, `lint`, via `web-ci`/`deploy`) | `tsc -b`; `oxlint` → `lint:ratchet` → `lint:types` → `a11y:ratchet` → docs freshness                                       | **all block**                                                                   |
+| `ci-checks.yml` (`test (1/3)` … `test (3/3)`)                | `pnpm test --shard=N/3`; on a pull request only the affected test files (below), on main and nightly the whole suite       | **blocks**                                                                      |
+| `ci-checks.yml` (`audit`)                                    | `pnpm audit --prod --audit-level=high`; on a pull request only when an install input changed                               | blocks on high-severity prod advisories                                         |
+| `ci-checks.yml` (`integration`)                              | x64 `build:frontend` → Postgres → migrate → boot `.output/server` → `pnpm test:integration`; main (unpromoted) and nightly | **blocks**; see §8                                                              |
+| `candidate-image.yml` (`build`, `test`, `candidate-image`)   | the production ARM images, built once with the production config → smoke → the integration suite against the web image     | **blocks** once the ruleset requires `candidate-image` (recommended); see below |
+| `web-ci.yml` (`site-rest`)                                   | checked build → serve → `testing/e2e/site-rest.mjs` (zero frames at rest with motion reduced, the globe)                   | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6           |
+| `deploy.yml` (`ci`, `integration`)                           | the same `ci-checks.yml` on the merged commit (skipped when the commit's images are promoted, below)                       | **block the deployment** (`deploy-gate`)                                        |
+| `ci-after-promotion.yml` (`checks`)                          | the whole of `ci-checks.yml`'s checks after a promoted push, beside the release, in its own run that nothing cancels       | turns main red; does not hold, fail or roll back the release                    |
+| `epic-tests.yml`                                             | `playwright install chromium` → `pnpm test:epic`                                                                           | blocks; **path-filtered** to `scripts/epic/**`                                  |
+| `reader-tests.yml`                                           | `pnpm test:reader`: the EPUB reader's pages in Chromium                                                                    | blocks; **path-filtered** to the reader's EPUB code and `pnpm-lock.yaml`        |
+| `web-ci.yml` (`go-test`)                                     | `go-test.yml` on every pull request (seconds without a Go change); `go-credit` then posts `ci/go-verified-tree`            | non-blocking; a pass lets the merge skip Bazel on main                          |
+| `toolbox-tests.yml`                                          | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                                          | blocks                                                                          |
+| `product-tests.yml`                                          | `pnpm test:product` (vitest.product.config.ts), on any TypeScript change                                                   | blocks                                                                          |
 
 The repository ruleset requires `required-checks` (web-ci) with strict up-to-date branches, and should also require
 `candidate-image`. Without it, auto-merge lands a pull request as soon as `required-checks` passes, about ten minutes
@@ -583,64 +581,64 @@ compression); its `test` job pulls them by digest and runs `scripts/ci/candidate
 refusal without its secret, and the integration suite against the web image (`scripts/ci/integration-against-image.sh`:
 the integration job's Postgres, migration, environment and fake DeepSeek, with the app as the image's own process), side
 by side, each with its own log and verdict. While `build` builds, `test` migrates the suite's Postgres with main's
-`latest` web image (`integration-against-image.sh prepare`), so the candidate's own `scripts/db/migrate.mjs` applies only the pull
-request's new migrations, as on the production database; only when every file of main's `drizzle/` is in the
-checkout byte for byte, and a prepare that failed or never finished means a fresh database. The from-scratch migration
-still runs nightly in ci-checks' `integration` job. Both test paths share `.github/actions/candidate-test`; a fork's or
-Dependabot's images, which are never pushed, are tested inside `build-local`: the same steps as `build` (a YAML anchor)
-with a token that can only read, so a Dependabot action bump never runs new action code with `packages: write`
-(`.github/dependabot.yml` also holds every bump back for a 7-day cooldown). `build` can push packages, so it runs no
-dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a private
-`DOCKER_CONFIG` that only the BuildKit builder, the login and the image step read; the install and the suite run in
-`test`, whose token can only read.
-`build` and `test` both start with `seed`, not after it. `build` boots the BuildKit builder in the background before its
-checkout (`docker buildx create --bootstrap`, no setup-buildx-action), and fetches the catalogs in the background while
-it waits (at most a minute, then it encodes cold) for the seed; `test` starts the smoke's
-Postgres, pulls main's images (most of the candidate's layers) and installs, then waits for the `candidate-digests`
-artifact `build` uploads (`scripts/ci/await-run-artifact.mjs`, which polls the run's jobs and artifacts with
-`actions: read`). The run's API requests share the repository's 1,000 an hour with every other run, so the wait polls
-every 30 s (60 s after ten minutes), every 10 s from 90 to 330 s in (where `build`'s upload usually lands, so the tests
-start within seconds of it), reads the jobs only every third round while `build` runs, and waits for the limit's reset
-when the API refuses for it: about 55 requests for a 15-minute build, about 20 for a usual three-minute one. It waits 45 minutes, or longer while
-`build` still runs, until 2 minutes past build's own 50-minute limit. A build that succeeds without images (no image
-can change) ends `test` with nothing tested; a build that fails or is cancelled fails `test` too. `test` does not depend
-on `build`, so only then does "Re-run failed jobs" re-run both; a passing `test` would keep its first attempt's "nothing
-tested" and the check could never pass again. The digests artifact is kept 14 days, so `test` alone can be re-run
-after a flaky suite; past that it fails and says to re-run all jobs. `test` runs even when `seed` says no image can
-change, only without getting ready first: `build` classifies again for itself, and if its base fetch fails where
-`seed`'s did not, it builds and pushes images only `test` can test. The required check then requires that `test`
-tested exactly the tree and digests `build` reported. The bundle budget and the entry-composition guard run in the
-image's `build-gates` stage, beside the runner. They read a hardlinked copy of the Vite output and its client maps, and
-the runner copies an empty directory from that stage, so a failing gate still means no image.
+`latest` web image (`integration-against-image.sh prepare`), so the candidate's own `scripts/db/migrate.mjs` applies
+only the pull request's new migrations, as on the production database; only when every file of main's `drizzle/` is in
+the checkout byte for byte, and a prepare that failed or never finished means a fresh database. The from-scratch
+migration still runs nightly in ci-checks' `integration` job. Both test paths share `.github/actions/candidate-test`; a
+fork's or Dependabot's images, which are never pushed, are tested inside `build-local`: the same steps as `build` (a
+YAML anchor) with a token that can only read, so a Dependabot action bump never runs new action code with
+`packages: write` (`.github/dependabot.yml` also holds every bump back for a 7-day cooldown). `build` can push packages,
+so it runs no dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a
+private `DOCKER_CONFIG` that only the BuildKit builder, the login and the image step read; the install and the suite run
+in `test`, whose token can only read. `build` and `test` both start with `seed`, not after it. `build` boots the
+BuildKit builder in the background before its checkout (`docker buildx create --bootstrap`, no setup-buildx-action), and
+fetches the catalogs in the background while it waits (at most a minute, then it encodes cold) for the seed; `test`
+starts the smoke's Postgres, pulls main's images (most of the candidate's layers) and installs, then waits for the
+`candidate-digests` artifact `build` uploads (`scripts/ci/await-run-artifact.mjs`, which polls the run's jobs and
+artifacts with `actions: read`). The run's API requests share the repository's 1,000 an hour with every other run, so
+the wait polls every 30 s (60 s after ten minutes), every 10 s from 90 to 330 s in (where `build`'s upload usually
+lands, so the tests start within seconds of it), reads the jobs only every third round while `build` runs, and waits for
+the limit's reset when the API refuses for it: about 55 requests for a 15-minute build, about 20 for a usual
+three-minute one. It waits 45 minutes, or longer while `build` still runs, until 2 minutes past build's own 50-minute
+limit. A build that succeeds without images (no image can change) ends `test` with nothing tested; a build that fails or
+is cancelled fails `test` too. `test` does not depend on `build`, so only then does "Re-run failed jobs" re-run both; a
+passing `test` would keep its first attempt's "nothing tested" and the check could never pass again. The digests
+artifact is kept 14 days, so `test` alone can be re-run after a flaky suite; past that it fails and says to re-run all
+jobs. `test` runs even when `seed` says no image can change, only without getting ready first: `build` classifies again
+for itself, and if its base fetch fails where `seed`'s did not, it builds and pushes images only `test` can test. The
+required check then requires that `test` tested exactly the tree and digests `build` reported. The bundle budget and the
+entry-composition guard run in the image's `build-gates` stage, beside the runner. They read a hardlinked copy of the
+Vite output and its client maps, and the runner copies an empty directory from that stage, so a failing gate still means
+no image.
 
-**A change no image can see reuses the base commit's images.** When every file a same-repository pull request changes
-is outside the build contexts (`.dockerignore`, and `exchange/.dockerignore` under `exchange/`, matched by BuildKit's own
+**A change no image can see reuses the base commit's images.** When every file a same-repository pull request changes is
+outside the build contexts (`.dockerignore`, and `exchange/.dockerignore` under `exchange/`, matched by BuildKit's own
 rules, `github.com/moby/patternmatcher`; a pattern it cannot reproduce exactly builds) and none defines or feeds the
 build (a Dockerfile, an ignore file, `docker-bake.hcl`, this workflow or `deploy.yml`, `static-asset-versions.mjs`,
-`i18n-pull.sh`, `public/music`, `public/sprites`), `build` reads the base commit's images (`<image>:<base sha>`, by
-the digest the tag names now) and reuses them only when they were built with this run's catalogs commit, layer
-compression, static asset versions, production variables (the config hash) and this month's Chromium refresh. Then it
-copies their manifests to `candidate-<tree>` instead of baking, and `test` and the statuses proceed exactly as for
-built images: the smoke and the integration suite still run against those digests. This covers pull requests that
-change only workflows, `deploy/` or `testing/`. Anything unknown or unreadable builds (`scripts/ci/reuse-base-images.mjs`,
-`lib/__tests__/ci-reuse-base-images.test.ts`). deploy.yml's own build records the catalogs commit on web and full as
-the candidate build does, so a base commit main built itself qualifies as well as a promoted one; images main built
-before that annotation are never reused. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
-build for `site-rest` and `payload-diagnostics`.
+`i18n-pull.sh`, `public/music`, `public/sprites`), `build` reads the base commit's images (`<image>:<base sha>`, by the
+digest the tag names now) and reuses them only when they were built with this run's catalogs commit, layer compression,
+static asset versions, production variables (the config hash) and this month's Chromium refresh. Then it copies their
+manifests to `candidate-<tree>` instead of baking, and `test` and the statuses proceed exactly as for built images: the
+smoke and the integration suite still run against those digests. This covers pull requests that change only workflows,
+`deploy/` or `testing/`. Anything unknown or unreadable builds (`scripts/ci/reuse-base-images.mjs`,
+`lib/__tests__/ci-reuse-base-images.test.ts`). deploy.yml's own build records the catalogs commit on web and full as the
+candidate build does, so a base commit main built itself qualifies as well as a promoted one; images main built before
+that annotation are never reused. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates)
+and keep the build for `site-rest` and `payload-diagnostics`.
 
 **Image build gates.** That empty-directory edge keeps `build-gates` on the image's critical path: the exporter starts
 only when the whole runner graph is solved. After the Vite stage the image waits for the longer of the gates' RUN and
 the runner's three copies from `vite-builder` (traced, output, nitro), so the separate stage saves only the overlap with
 those copies, not the gates' whole time. Most of the drop from the ~13 s the gates took inline came from the budget
 script compressing each file once, in parallel (11.5 s to about 4 s). The gates' three checks (budget, entry
-composition, and the static layer's sha256 equality over ~310 MB, which the inline layout did not have) run side by
-side through `scripts/docker/parallel.mjs`, which fails the RUN if any of them fails, so the RUN takes about as long as
-the slowest one: measured locally on 4 cores (2026-12-09, warm cache) the budget took 3.0 s, entry composition 1.0 s and
-the static-layer check 0.5 s, 4.4 s in series and 3.1 s side by side. The pre-paint bundle and the island build run side
-by side the same way before `vite build` (in that build, pre-paint 5.5 s cold beside the islands' 23.7 s). On CI,
-compare `[web build-gates` with the runner's `--from=vite-builder` copies in the bake log to see which branch is longer.
-The server render must link only sheets the client build wrote: `scripts/check-ssr-css-hash.mjs` checks the two
-entry sheets by name and every other `/assets/*.css` the render references by existence.
+composition, and the static layer's sha256 equality over ~310 MB, which the inline layout did not have) run side by side
+through `scripts/docker/parallel.mjs`, which fails the RUN if any of them fails, so the RUN takes about as long as the
+slowest one: measured locally on 4 cores (2026-12-09, warm cache) the budget took 3.0 s, entry composition 1.0 s and the
+static-layer check 0.5 s, 4.4 s in series and 3.1 s side by side. The pre-paint bundle and the island build run side by
+side the same way before `vite build` (in that build, pre-paint 5.5 s cold beside the islands' 23.7 s). On CI, compare
+`[web build-gates` with the runner's `--from=vite-builder` copies in the bake log to see which branch is longer. The
+server render must link only sheets the client build wrote: `scripts/check-ssr-css-hash.mjs` checks the two entry sheets
+by name and every other `/assets/*.css` the render references by existence.
 
 **Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs` (about
 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
@@ -664,8 +662,8 @@ coverage. Refresh them from a whole-suite run (main, nightly or ci-after-promoti
 then `node scripts/ci/vitest-timings.mjs run.log --source "<id>"`. Both files match select-tests' global `vitest*` rule,
 so a change to either runs the whole suite. A test file that alone takes most of a shard (as
 `deploy-orchestration.test.ts` did, 174 s) is split into files instead: a file runs on one worker. For the same reason
-the `deploy.sh` and `hotswap-web.sh` files under `lib/__tests__/deploy-orchestration/` and `deploy/__tests__/` stay
-near 30 s each on CI or less (the 41-84 s files were split again on 2026-12-13).
+the `deploy.sh` and `hotswap-web.sh` files under `lib/__tests__/deploy-orchestration/` and `deploy/__tests__/` stay near
+30 s each on CI or less (the 41-84 s files were split again on 2026-12-13).
 
 **Promotion: main ships what the pull request tested.** For a same-repository pull request, candidate-image's `build`
 pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`). Only after `test` passes against
@@ -682,87 +680,86 @@ GHCR (fetched by digest and hashed), and the production build variables, the lay
 lands while the head's candidate-image run is still queued or running (and `ci/verified-tree` already names the tree),
 `changes` waits for that run, polling every 20 s for up to `vars.DEPLOY_PROMOTION_WAIT_SECONDS` (1200 when unset, 0
 never waits, 1500 at most, inside the job's 30-minute timeout). The run has less left to do than a fresh build followed
-by the integration suite. Only this repository's runs count, a failed request during the wait is retried, whether a
-run exists or is still going is never evidence, and a wait that runs out takes the full path. Then `ci`,
-`integration`, `build` and `deploy-gate` skip, and one job, `release-promoted` (after `changes` and `go-test`, and
-after `assets` when that runs), releases the commit: it decides like the gate (`changes` and `go-test` passed, the
-assets synced or proven on the CDN, three well-formed digests), checks the deploy variables, posts the Discord embed,
-checks the static assets' completion markers on the CDN when `assets` was skipped, triggers the VPS with the promoted
-digests, and only then retags them as the commit SHA and `latest` (`docker buildx imagetools create`, registry side,
-three tries; a failure does not fail the run but is reported as an error annotation, in the summary and on Discord,
-because a digest-less `deploy.sh production <sha>` pulls `:<sha>`). Its decision step itself fails on a blocked push,
-so the Discord checklist's "Images promoted" row reads red. The markers recheck fails only on a definite miss (404, or
-a marker naming another namespace); a timeout, a 403 challenge or a 5xx only warns. It checks out `.github/scripts` alone and runs no dependency code, restores no cache and
-uses no local action, which `lib/__tests__/ci-promotion.test.ts` pins, since it holds the webhook secrets and a
-`packages: write` token. `release-completion` waits for whichever job triggered, when the listener accepted the
-release or its answer was lost (`delivery=unknown`), never for a release the listener refused; afterwards it asks the
-host to drop the merged pull request's pre-merge prefetch. The `assets` job runs for a promoted
+by the integration suite. Only this repository's runs count, a failed request during the wait is retried, whether a run
+exists or is still going is never evidence, and a wait that runs out takes the full path. Then `ci`, `integration`,
+`build` and `deploy-gate` skip, and one job, `release-promoted` (after `changes` and `go-test`, and after `assets` when
+that runs), releases the commit: it decides like the gate (`changes` and `go-test` passed, the assets synced or proven
+on the CDN, three well-formed digests), checks the deploy variables, posts the Discord embed, checks the static assets'
+completion markers on the CDN when `assets` was skipped, triggers the VPS with the promoted digests, and only then
+retags them as the commit SHA and `latest` (`docker buildx imagetools create`, registry side, three tries; a failure
+does not fail the run but is reported as an error annotation, in the summary and on Discord, because a digest-less
+`deploy.sh production <sha>` pulls `:<sha>`). Its decision step itself fails on a blocked push, so the Discord
+checklist's "Images promoted" row reads red. The markers recheck fails only on a definite miss (404, or a marker naming
+another namespace); a timeout, a 403 challenge or a 5xx only warns. It checks out `.github/scripts` alone and runs no
+dependency code, restores no cache and uses no local action, which `lib/__tests__/ci-promotion.test.ts` pins, since it
+holds the webhook secrets and a `packages: write` token. `release-completion` waits for whichever job triggered, when
+the listener accepted the release or its answer was lost (`delivery=unknown`), never for a release the listener refused;
+afterwards it asks the host to drop the merged pull request's pre-merge prefetch. The `assets` job runs for a promoted
 push only when `changes` could not read every namespace's completion marker on the public CDN
-(`.github/scripts/asset-markers.mjs probe`; `scripts/sync-static-assets-to-r2.mjs` writes `static/<hash>/<dir>.complete.json`
-after a full pass over that namespace); any doubt runs the full sync, as on an unpromoted push. `changes` also writes
-its answer as a stable `code` output and a `promotion promoted=… certain=… code=…` notice on the job, which the
-delivery-metrics workflow (`dora-metrics.mjs`) counts into a promotion rate with the reasons for each no.
-`ci-after-promotion.yml` runs the whole check set beside the release. That is a workflow of its own, with one
-concurrency group per commit and no cancelling, so a later push cannot stop it and its result does not fail the deploy
-run (which the asset syncs and the delivery metrics read). Its `decide` job reads the evidence again a little after
-`deploy.yml` did, so it fails toward testing: it skips the suite only on a certain no from `promotion.mjs`, one that
-rests on what cannot change after the push (a manual run, another ref, no pull request merged as the commit). Any no
-about the statuses is uncertain, because a status can still be posted after the push (a candidate run finishing or
-re-run, a required-checks re-run) and the two workflows read them minutes apart; so is a request error or a catalogs,
-registry or variable mismatch. Strict up-to-date branches make the tested tree the landed
-tree; a fork's read-only token can neither push an image nor post a status, so a fork never promotes; any missing piece
-takes the full build path. The trust model, including which jobs can write the evidence, is in the header of
+(`.github/scripts/asset-markers.mjs probe`; `scripts/sync-static-assets-to-r2.mjs` writes
+`static/<hash>/<dir>.complete.json` after a full pass over that namespace); any doubt runs the full sync, as on an
+unpromoted push. `changes` also writes its answer as a stable `code` output and a
+`promotion promoted=… certain=… code=…` notice on the job, which the delivery-metrics workflow (`dora-metrics.mjs`)
+counts into a promotion rate with the reasons for each no. `ci-after-promotion.yml` runs the whole check set beside the
+release. That is a workflow of its own, with one concurrency group per commit and no cancelling, so a later push cannot
+stop it and its result does not fail the deploy run (which the asset syncs and the delivery metrics read). Its `decide`
+job reads the evidence again a little after `deploy.yml` did, so it fails toward testing: it skips the suite only on a
+certain no from `promotion.mjs`, one that rests on what cannot change after the push (a manual run, another ref, no pull
+request merged as the commit). Any no about the statuses is uncertain, because a status can still be posted after the
+push (a candidate run finishing or re-run, a required-checks re-run) and the two workflows read them minutes apart; so
+is a request error or a catalogs, registry or variable mismatch. Strict up-to-date branches make the tested tree the
+landed tree; a fork's read-only token can neither push an image nor post a status, so a fork never promotes; any missing
+piece takes the full build path. The trust model, including which jobs can write the evidence, is in the header of
 `promotion.mjs`.
 
 **Lighter checkouts.** Jobs check out only what they read (non-cone sparse patterns). A job that drops `public/` or
 keeps only a few paths fetches trees without blobs (`filter: blob:none`, which actions/checkout applies to any sparse
 checkout on its own); a job that keeps `public/` sets `filter: blob:limit=1g`, which leaves out no file, because a
 partial clone asks for its 24k blobs at checkout (36-46 s) where one pack takes about 20 s
-(`lib/__tests__/ci-checkouts.test.ts`). Typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it) and the book
-images under `docs/indonesia-history/assets/img/` (228 MB); lint, the unit shards and the x64 integration build drop only
-those book images (the suite reads `public/` and `docs/` as data); the image builds drop what `.dockerignore` excludes
-anyway, `docs/` (except the workspace manifests pnpm needs), `data/balatro`, `testing/`, `deploy/` and the root `*.md`
-but `README.md` (a fork's build checks `testing/` and `deploy/` out again before it runs the tests);
-candidate-image's `test` drops `public/` and `data/balatro` (the suite talks to the image over HTTP). The static asset
-versions still read `public/music` and `public/sprites`, so the builds keep those. Each exclusion is justified in a
-comment beside it.
+(`lib/__tests__/ci-checkouts.test.ts`). Typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it)
+and the book images under `docs/indonesia-history/assets/img/` (228 MB); lint, the unit shards and the x64 integration
+build drop only those book images (the suite reads `public/` and `docs/` as data); the image builds drop what
+`.dockerignore` excludes anyway, `docs/` (except the workspace manifests pnpm needs), `data/balatro`, `testing/`,
+`deploy/` and the root `*.md` but `README.md` (a fork's build checks `testing/` and `deploy/` out again before it runs
+the tests); candidate-image's `test` drops `public/` and `data/balatro` (the suite talks to the image over HTTP). The
+static asset versions still read `public/music` and `public/sprites`, so the builds keep those. Each exclusion is
+justified in a comment beside it.
 
 **Image variants are seeded.** Every image build restores `.cache/variants-seed` (actions cache
 `image-variants-arm-v1-<encoder hash>-<public/images hash>`, falling back to the newest seed of the same encoder) and
 passes it to the image-variants stage, so only new or changed masters are encoded. In candidate-image the restore runs
 in its own `seed` job, which holds no write token, and reaches `build` as an artifact (which `build` waits for, a minute
-at most): a pull request's cache scope can
-be written by its own dependency code (any job that runs `pnpm install`), and an actions/cache restore can write outside
-its path, so no job that can push packages or post statuses restores a cache (`lib/__tests__/ci-promotion.test.ts`
-pins it). On main, a build that did not
-restore the exact set saves its own export (`variants-export`) as the next seed; `build-cache.yml` does the same after a
-promoted push. **The VPS prefetches**: as soon as main's images are in GHCR the host is asked to pull them, so it pulls
-while the rest of CI finishes: from `changes` the moment promotion says yes, or from the build job once it pushed.
-Earlier still, candidate-image's final job asks for a pull request's tested images once they passed, when the pull
-request is approved or set to auto-merge (deploy/README.md, "Pre-merge prefetch"). **Go tests run only for Go
-changes**: `go-test` (its own reusable workflow, `go-test.yml`, whose check run is `go-test / go-test`) diffs the push
-against its `before` commit in a blobless clone first and skips the Bazel checkout and tests when nothing the Bazel test
-can read changed (`.github/scripts/go-changes.mjs`: `go-services/`, `bazel/`, the root BUILD/MODULE/WORKSPACE/`.bazel*`
-files with `.bazeliskrc`, `tools/bazel`, any BUILD or `.bzl` file, `scripts/preflight.sh` and `go-test.yml`;
-`ci-promotion.test.ts` pins the list and that every label under `go-services/` and `bazel/` stays inside it); a missing
-or unfetchable `before`, or any diff error, runs them. `deploy.yml` itself is not on the list, since it only calls
-`go-test.yml`: a push that edits its other jobs no longer holds a promoted release for the ~70 s Bazel run. `build-cache.yml` also saves the ARM
-`node_modules` tree that candidate-image's `test` restores for its integration run.
+at most): a pull request's cache scope can be written by its own dependency code (any job that runs `pnpm install`), and
+an actions/cache restore can write outside its path, so no job that can push packages or post statuses restores a cache
+(`lib/__tests__/ci-promotion.test.ts` pins it). On main, a build that did not restore the exact set saves its own export
+(`variants-export`) as the next seed; `build-cache.yml` does the same after a promoted push. **The VPS prefetches**: as
+soon as main's images are in GHCR the host is asked to pull them, so it pulls while the rest of CI finishes: from
+`changes` the moment promotion says yes, or from the build job once it pushed. Earlier still, candidate-image's final
+job asks for a pull request's tested images once they passed, when the pull request is approved or set to auto-merge
+(deploy/README.md, "Pre-merge prefetch"). **Go tests run only for Go changes**: `go-test` (its own reusable workflow,
+`go-test.yml`, whose check run is `go-test / go-test`) diffs the push against its `before` commit in a blobless clone
+first and skips the Bazel checkout and tests when nothing the Bazel test can read changed
+(`.github/scripts/go-changes.mjs`: `go-services/`, `bazel/`, the root BUILD/MODULE/WORKSPACE/`.bazel*` files with
+`.bazeliskrc`, `tools/bazel`, any BUILD or `.bzl` file, `scripts/preflight.sh` and `go-test.yml`; `ci-promotion.test.ts`
+pins the list and that every label under `go-services/` and `bazel/` stays inside it); a missing or unfetchable
+`before`, or any diff error, runs them. `deploy.yml` itself is not on the list, since it only calls `go-test.yml`: a
+push that edits its other jobs no longer holds a promoted release for the ~70 s Bazel run. `build-cache.yml` also saves
+the ARM `node_modules` tree that candidate-image's `test` restores for its integration run.
 
-**The web image reuses its unchanged layers.** The static layer (the verbatim `public/` files and Nitro's `.gz` of
-them, about 310 MB) is built from `public/` and the variants in its own stage (`public-static`, saved by
-`build-cache.yml` as `cache-static`). A build after a code-only change finds it cached instead of gzipping it again.
-`build-gates` fails the image if that layer differs, file for file and by sha256, from what the Vite/Nitro build split
-out (`scripts/docker/static-layer.mjs verify`), so a Nitro change in what it compresses cannot ship a stale layer.
-The runner's other stable layers are cached inline in the image and read back from `latest` (`docker-bake.hcl`
-`web`). A hit reuses identical bytes only, and `force-compression` converts only blobs in another compression. The
-pins are in `lib/__tests__/dockerfile-stable-layers.test.ts`, `lib/__tests__/static-layer.test.ts` and
+**The web image reuses its unchanged layers.** The static layer (the verbatim `public/` files and Nitro's `.gz` of them,
+about 310 MB) is built from `public/` and the variants in its own stage (`public-static`, saved by `build-cache.yml` as
+`cache-static`). A build after a code-only change finds it cached instead of gzipping it again. `build-gates` fails the
+image if that layer differs, file for file and by sha256, from what the Vite/Nitro build split out
+(`scripts/docker/static-layer.mjs verify`), so a Nitro change in what it compresses cannot ship a stale layer. The
+runner's other stable layers are cached inline in the image and read back from `latest` (`docker-bake.hcl` `web`). A hit
+reuses identical bytes only, and `force-compression` converts only blobs in another compression. The pins are in
+`lib/__tests__/dockerfile-stable-layers.test.ts`, `lib/__tests__/static-layer.test.ts` and
 `lib/__tests__/vite-build-config.test.ts`.
 
 **Where enforcement lives.** web-ci's Test step is a hard gate on the PR, and the deploy's own `ci` matrix re-runs the
-suite on the merge result as a hard gate too, unless the commit's images are promoted, when `ci-after-promotion.yml` runs
-it without holding the release. It used to be advisory on the premise that `main` is reached only through a PR — but
-nothing enforced that, so a direct push or a merge over a red PR could ship untested code. A direct push has no pull
+suite on the merge result as a hard gate too, unless the commit's images are promoted, when `ci-after-promotion.yml`
+runs it without holding the release. It used to be advisory on the premise that `main` is reached only through a PR —
+but nothing enforced that, so a direct push or a merge over a red PR could ship untested code. A direct push has no pull
 request, so it is never promoted and always takes the full path.
 
 The web-ci test step was advisory for a long stretch, for a reason that no longer holds: `i18n-catalogs` was permanently
@@ -807,10 +804,10 @@ anything the previous release uses. Do it as expand → ship → contract. A del
 
 ### Merge queue and delivery metrics
 
-`web-ci.yml` still listens for `merge_group`, treated like a PR except that it keeps the x64 frontend build (candidate-image
-does not run on `merge_group`). The repository does not use a merge queue: it is not under a GitHub organization, and
-strict up-to-date required checks give the same guarantee that the tested tree is the landed tree, which promotion relies
-on.
+`web-ci.yml` still listens for `merge_group`, treated like a PR except that it keeps the x64 frontend build
+(candidate-image does not run on `merge_group`). The repository does not use a merge queue: it is not under a GitHub
+organization, and strict up-to-date required checks give the same guarantee that the tested tree is the landed tree,
+which promotion relies on.
 
 `dora-metrics.yml` posts deploy frequency, merge→deployed lead time, change-failure rate and time-to-restore to the run
 summary every Monday (and on demand), computed from the deploy workflow's own run history.

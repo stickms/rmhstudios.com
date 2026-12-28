@@ -8,7 +8,7 @@
  * instead of offering highlights it cannot anchor.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -43,6 +43,7 @@ export default function ReaderTextView({
   source,
   jump,
   passage,
+  style,
   onClose,
 }: {
   book: { slug: string; title: string };
@@ -51,6 +52,8 @@ export default function ReaderTextView({
   jump?: FindTarget | null;
   /** A `?p=` passage code: opens its page or chapter and marks the passage. */
   passage?: string;
+  /** The reader's colours and type, as custom properties. */
+  style?: CSSProperties | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation('f-reading');
@@ -182,6 +185,7 @@ export default function ReaderTextView({
     <div
       ref={rootRef}
       className="rf-textview"
+      style={style}
       role="region"
       aria-label={t('text-view-region', {
         title: book.title,

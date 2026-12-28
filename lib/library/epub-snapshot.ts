@@ -11,6 +11,8 @@
  * from the frame's, and it lost pictures inside an SVG, which most covers are.
  */
 
+import { FACES, facesFor } from './book-style';
+
 const XHTML = 'http://www.w3.org/1999/xhtml';
 const SVG = 'http://www.w3.org/2000/svg';
 /** What XML cannot hold, which a book's text sometimes does. */
@@ -33,6 +35,25 @@ function dataUrl(blob: Blob): Promise<string> {
   });
 }
 
+const cssOf = (root: HTMLElement, except: Element) =>
+  [...root.querySelectorAll('style')].map((el) => (el === except ? '' : (el.textContent ?? ''))).join('\n');
+
+const faceFiles = new Map<string, Promise<string>>();
+
+async function inlineFaces(css: string, load: LoadBlob): Promise<string> {
+  const files = new Map<string, string>();
+  for (const [, url] of css.matchAll(/url\('([^']+)'\)/g)) {
+    let file = faceFiles.get(url!);
+    if (!file) {
+      file = load(url!).then(dataUrl);
+      faceFiles.set(url!, file);
+      file.catch(() => faceFiles.delete(url!));
+    }
+    files.set(url!, await file.catch(() => 'data:,'));
+  }
+  return css.replace(/url\('([^']+)'\)/g, (_, url) => `url('${files.get(url)}')`);
+}
+
 /** The section as markup that needs nothing outside itself. An SVG drawn as a picture may load nothing. */
 export async function sectionMarkup(doc: Document, load: LoadBlob = fetchBlob): Promise<string> {
   const root = doc.documentElement.cloneNode(true) as HTMLElement;
@@ -49,6 +70,13 @@ export async function sectionMarkup(doc: Document, load: LoadBlob = fetchBlob): 
     style.textContent = css;
     if (link.media) style.media = link.media;
     link.replaceWith(style);
+  }
+  // The reader's own face, cut down to the scripts this section is written in. The files are the site's, not the book's.
+  const faces = root.querySelector(`style[${FACES}]`);
+  if (faces) {
+    const italic =
+      root.querySelector('i, em, cite, dfn, var, address') !== null || /italic|oblique/.test(cssOf(root, faces));
+    faces.textContent = await inlineFaces(facesFor(faces.textContent ?? '', root.textContent ?? '', italic), load);
   }
   // In the frame a page's `overflow: hidden` belongs to the frame's window. Here the page is a plain box and would cut
   // its own text off after the first screen; the box around it does the cutting.
@@ -81,7 +109,7 @@ export class SectionSnapshot {
     const frame = box.querySelector('iframe');
     const doc = frame?.contentDocument;
     if (!frame || !doc?.body) throw new Error('no section on screen');
-    // The reading theme is written onto the page, so a change of theme needs new markup.
+    // A right-to-left or a fixed page gets its size written onto it after it is shown.
     const style = `${doc.documentElement.style.cssText}|${doc.body.style.cssText}`;
     if (this.kept?.doc !== doc || this.kept.style !== style) this.kept = { doc, style, markup: sectionMarkup(doc) };
     const markup = await this.kept.markup;

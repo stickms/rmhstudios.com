@@ -56,6 +56,12 @@ import { ReaderDetails } from './ReaderDetails';
 import { ReaderStagePlaceholder } from './ReaderShell';
 import { flyBookClose, signalBookReady, type ClosingPage } from './book-flight';
 import { returnToShelf } from './flight-kit';
+import { LookMenu } from './LookMenu';
+import { ReaderBackdrop } from './ReaderBackdrop';
+import { textViewStyle, useAround, useReaderLook } from './useReaderLook';
+import { lookColors } from '@/lib/library/reader-look';
+import type { PictureBox } from '@/lib/library/page-ambience';
+import { ensureFontSheet } from '@/lib/appearance/apply-fonts';
 import { Slider } from '@/components/ui/slider';
 import { FindPanel } from './FindPanel';
 import { ReaderReadingTools, type ReaderTextSource } from '@/components/reading/ReaderReadingTools';
@@ -179,6 +185,10 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
   const [chapters, setChapters] = useState<Chapter[]>(() =>
     book.toc.map((tc) => ({ title: tc.title, page: tc.page, depth: tc.depth ?? 0 })),
   );
+  const { look, change: changeLook } = useReaderLook('pdf');
+  // The pages are printed in black on white: a theme re-inks them on the stage, so it is there at once.
+  const colors = look.theme === 'original' ? undefined : lookColors(look);
+  const [spread, setSpread] = useState({ left: 0, right: 0 });
   const [editingPage, setEditingPage] = useState(false);
   const [quality, setQuality] = useState<PageQuality>(DEFAULT_QUALITY);
   const [zoom, setZoom] = useState(1);
@@ -342,6 +352,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
   const onPageChange = useCallback(
     ({ label, page, left, right }: { label: string; page: number; k: number; left: number; right: number }) => {
       spreadRef.current = { left, right };
+      setSpread(spreadRef.current);
       setPageLabel(label);
       setCurPage(page);
       curPageRef.current = page;
@@ -350,6 +361,17 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
     },
     [setPage],
   );
+
+  const { style: aroundStyle, backdrop } = useAround(
+    look,
+    spread.left ? getTex(spread.left) : undefined,
+    spread.right ? getTex(spread.right) : undefined,
+    colors,
+  );
+  const textStyle = useMemo(() => textViewStyle(look), [look]);
+  useEffect(() => {
+    if (look.font !== 'book') ensureFontSheet(look.font);
+  }, [look.font]);
 
   const loadPageText = useCallback(async (n: number) => {
     const page = await pdfRef.current?.getPage(n);
@@ -546,8 +568,13 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
     ready={status === 'ready'}
     stageEl={readerRef.current?.querySelector<HTMLElement>('.lib-reader__stage') ?? null}
     findJump={findJump}
+    textStyle={textStyle}
+    rows={compact}
     Dropdown={Dropdown}
   />
+  );
+  const lookMenu = (
+    <>{status === 'ready' && <LookMenu kind="pdf" look={look} onChange={changeLook} Dropdown={Dropdown} />}</>
   );
   const qualityMenu = <>{status === 'ready' && <QualityMenu quality={quality} onChange={setQuality} />}</>;
 
@@ -556,6 +583,8 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
       ref={readerRef}
       tabIndex={-1}
       className="lib-reader"
+      data-around={look.around === 'site' ? undefined : look.around}
+      style={aroundStyle}
       onKeyDown={(e) => {
         // Mod+F finds in the book only while focus is inside the reader; elsewhere the browser keeps it.
         if (status !== 'ready' || !isFindShortcut(e.nativeEvent) || !shouldOpenFind(e.target)) return;
@@ -563,6 +592,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
         openFind();
       }}
     >
+      {backdrop && <ReaderBackdrop backdrop={backdrop} />}
       <header className="lib-reader__bar">
         <Link
           to="/library"
@@ -571,11 +601,13 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
           onClick={(e) => {
             if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             // The book closes in your hands and flies back onto its shelf (book-flight.ts); under Still, the link.
-            const page = (n: number) => (n > 0 ? (storeRef.current?.getTexture(n)?.image as ClosingPage | undefined) : undefined);
+            const texture = (n: number) => (n > 0 ? storeRef.current?.getTexture(n) : undefined);
+            const page = (n: number) => texture(n)?.image as ClosingPage | undefined;
+            const pictures = (n: number) => (texture(n)?.userData.pictures ?? []) as PictureBox[];
             const back = () => returnToShelf(() => navigate({ to: '/library', viewTransition: false }));
             const { left, right } = spreadRef.current;
             const flying = flyBookClose(
-              { slug: book.slug, title: book.title, hue: book.hue, coverUrl: book.coverUrl, left: page(left), right: page(right) },
+              { slug: book.slug, title: book.title, hue: book.hue, coverUrl: book.coverUrl, left: page(left), right: page(right), ink: colors && { colors, left: pictures(left), right: pictures(right) } },
               back,
             );
             if (flying) e.preventDefault();
@@ -596,9 +628,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
                 <>
                   {chapterMenu}
                   {status === 'ready' && (
-                    <button
-                      type="button"
-                      className="lib-reader__row"
+                    <MenuRow
                       onClick={() => {
                         close();
                         openFind();
@@ -606,14 +636,13 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
                     >
                       <Search size={16} />
                       <span>{ts('panel-title', { defaultValue: 'Find in book' })}</span>
-                    </button>
+                    </MenuRow>
                   )}
                   {marksMenu}
                   {readingTools}
+                  {lookMenu}
                   {qualityMenu}
-                  <button
-                    type="button"
-                    className="lib-reader__row"
+                  <MenuRow
                     onClick={(event) => {
                       const trigger = event.currentTarget;
                       close();
@@ -622,10 +651,8 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
                   >
                     <Info size={16} />
                     <span>{t('book-details', { defaultValue: 'Book details' })}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="lib-reader__row"
+                  </MenuRow>
+                  <MenuRow
                     onClick={() => {
                       close();
                       toggleFullscreen();
@@ -633,7 +660,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
                   >
                     {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
                     <span>{fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })}</span>
-                  </button>
+                  </MenuRow>
                   <a href={book.url} download className="lib-reader__row" onClick={close}>
                     <Download size={16} />
                     <span>{t("download-pdf", { defaultValue: "Download PDF" })}</span>
@@ -646,6 +673,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
               {findButton}
               {marksMenu}
               {readingTools}
+              {lookMenu}
               {qualityMenu}
               <IconButton icon={Info} label={t('book-details', { defaultValue: 'Book details' })} size="icon-sm" onClick={(event) => openDetails(event.currentTarget)} />
               <button type="button" className="lib-reader__btn lib-reader__desktop-action" onClick={toggleFullscreen} aria-keyshortcuts="F" aria-label={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })} title={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })}>
@@ -686,6 +714,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
                 zoom={zoom}
                 onPageChange={onPageChange}
                 onRasterWidth={setDisplayWidth}
+                ink={colors}
               />
             </div>
             {numPages > 1 && (
@@ -882,8 +911,17 @@ function FoldRow({ icon, label, on, children }: DropdownProps) {
   );
 }
 
+/** One action in {@link MoreMenu}. */
+export function MenuRow({ onClick, children }: { onClick: React.MouseEventHandler<HTMLButtonElement>; children: React.ReactNode }) {
+  return (
+    <button type="button" className="lib-reader__row" onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
 /** The phone header's ⋯ button and the panel it opens. Its children render as rows. */
-function MoreMenu({ label, children }: { label: string; children: (close: () => void) => React.ReactNode }) {
+export function MoreMenu({ label, children }: { label: string; children: (close: () => void) => React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const { present, state } = usePopPresence(open);
   const ref = useRef<HTMLDivElement>(null);

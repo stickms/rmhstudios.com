@@ -36,7 +36,10 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import * as THREE from 'three';
+import { parseHex } from '@/lib/appearance/contrast';
 import { surfaceDprFor } from '@/lib/display-scale';
+import { MAX_PICTURES, type PictureBox } from '@/lib/library/page-ambience';
+import { INK_KEEP, type PaperColors } from '@/lib/library/reader-look';
 import { useDisplayScale } from '@/hooks/useDisplayScale';
 import '@/components/library/library.css';
 import { IconButton } from '@/components/ui/icon-button';
@@ -122,6 +125,10 @@ export type BookCanvasProps = {
   onRasterWidth?: (deviceWidthPx: number) => void;
   /** Parent stashes a `goToPage(n)` fn here so the toolbar can jump to any page. */
   seek?: React.MutableRefObject<((page: number) => void) | null>;
+  /** The colour of a page that is not drawn yet, when it is not white. */
+  blank?: string | undefined;
+  /** Show the pages, which are black on white, in these colours. */
+  ink?: PaperColors | undefined;
 };
 
 export function BookCanvas({
@@ -134,9 +141,13 @@ export function BookCanvas({
   onPageChange,
   onRasterWidth,
   seek,
+  blank,
+  ink,
 }: BookCanvasProps) {
   const { t } = useTranslation('c-library');
   const wrapRef = useRef<HTMLDivElement>(null);
+  const [dye] = useState(makeDye);
+  useLayoutEffect(() => setDye(dye, ink), [dye, ink]);
   const [k, setK] = useState(0);
   // Every leaf in the air, oldest first. Turns chain: a new one starts while earlier ones are
   // still settling, so fast flipping shows a rippling stack of pages instead of dropping or
@@ -677,6 +688,8 @@ export function BookCanvas({
             turns={turns}
             motions={motions}
             getTex={getTex}
+            blank={blank}
+            dye={dye}
             onLeafDone={onLeafDone}
           />
         </Canvas>
@@ -684,10 +697,10 @@ export function BookCanvas({
 
       <IconButton icon={ChevronLeft} label={t('previous-page', {
           defaultValue: 'Previous page',
-        })} size="icon-sm" onClick={() => navClick('prev')} onPointerDown={(e) => { e.preventDefault(); startHold('prev'); }} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} disabled={!canPrev} />
+        })} size="icon-sm" showTooltip={false} className="lib-reader__nav lib-reader__nav--prev" onClick={() => navClick('prev')} onPointerDown={(e) => { e.preventDefault(); startHold('prev'); }} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} disabled={!canPrev} />
       <IconButton icon={ChevronRight} label={t('next-page', {
           defaultValue: 'Next page',
-        })} size="icon-sm" onClick={() => navClick('next')} onPointerDown={(e) => { e.preventDefault(); startHold('next'); }} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} disabled={!canNext} />
+        })} size="icon-sm" showTooltip={false} className="lib-reader__nav lib-reader__nav--next" onClick={() => navClick('next')} onPointerDown={(e) => { e.preventDefault(); startHold('next'); }} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} disabled={!canNext} />
     </div>
   );
 }
@@ -745,10 +758,12 @@ type SceneProps = {
   turns: Turn[];
   motions: React.RefObject<Map<number, LeafMotion>>;
   getTex: (n: number) => THREE.Texture | undefined;
+  blank: string | undefined;
+  dye: Dye;
   onLeafDone: (id: number) => void;
 };
 
-function Scene({ aspect, single, contentW, contentH, base, turns, motions, getTex, onLeafDone }: SceneProps) {
+function Scene({ aspect, single, contentW, contentH, base, turns, motions, getTex, blank, dye, onLeafDone }: SceneProps) {
   // Centre the content: a single page hinges at its left edge, so shift it so the
   // page (not the spine) is centred; a two-page spread is already centred at x=0.
   const groupX = single ? -aspect / 2 : 0;
@@ -758,8 +773,8 @@ function Scene({ aspect, single, contentW, contentH, base, turns, motions, getTe
       <Fit width={contentW} height={contentH} />
       <group position={[groupX, 0, 0]}>
         {/* Static pages painted under the turning leaves. */}
-        {base.left > 0 && <PageMesh tex={getTex(base.left)} cx={-aspect / 2} w={aspect} side={-1} />}
-        {base.right > 0 && <PageMesh tex={getTex(base.right)} cx={aspect / 2} w={aspect} side={1} />}
+        {base.left > 0 && <PageMesh tex={getTex(base.left)} cx={-aspect / 2} w={aspect} side={-1} blank={blank} dye={dye} />}
+        {base.right > 0 && <PageMesh tex={getTex(base.right)} cx={aspect / 2} w={aspect} side={1} blank={blank} dye={dye} />}
 
         {turns.map((turn, index) => {
           const motion = motions.current.get(turn.id);
@@ -775,6 +790,8 @@ function Scene({ aspect, single, contentW, contentH, base, turns, motions, getTe
               frontTex={getTex(turn.front)}
               backTex={turn.back ? getTex(turn.back) : undefined}
               motion={motion}
+              blank={blank}
+              dye={dye}
               onDone={onLeafDone}
               hasLeft={base.left > 0}
               hasRight={base.right > 0}
@@ -820,17 +837,103 @@ const PAGE_FRAGMENT = `#include <dithering_fragment>
          float _lit = mix(1.0, mix(0.72, 1.0, clamp(abs(vLit) / 0.92, 0.0, 1.0)), vLift);
          gl_FragColor.rgb *= _gutter * _lit;`;
 
+/**
+ * The reader's page and text colours, shared by every sheet of the book, so a change of colour is a change of three
+ * numbers. The sum is `inkPixel`'s: lightness runs from the text colour to the page colour and a pixel's own colour
+ * stays on top. A picture keeps its colours on a dark page and lies on the paper of a light one.
+ */
+type Dye = {
+  uInk: { value: number };
+  uPaper: { value: THREE.Vector3 };
+  uText: { value: THREE.Vector3 };
+};
+
+function makeDye(): Dye {
+  return { uInk: { value: 0 }, uPaper: { value: new THREE.Vector3() }, uText: { value: new THREE.Vector3() } };
+}
+
+function setDye(dye: Dye, colors: PaperColors | undefined): void {
+  dye.uInk.value = colors ? 1 : 0;
+  if (!colors) return;
+  // The sum is done on the colours as the screen gets them.
+  const rgb = (hex: string, to: THREE.Vector3) => {
+    const { r, g, b } = parseHex(hex);
+    to.set(r / 255, g / 255, b / 255);
+  };
+  rgb(colors.page, dye.uPaper.value);
+  rgb(colors.text, dye.uText.value);
+}
+
+const DYE_UNIFORMS = `
+  uniform float uInk;
+  uniform vec3 uPaper;
+  uniform vec3 uText;
+  uniform vec4 uPicture[${MAX_PICTURES}];
+`;
+const LUMA = 'vec3(0.2126, 0.7152, 0.0722)';
+const DYE_FRAGMENT = `
+         if (uInk > 0.5) {
+           vec3 _own = gl_FragColor.rgb;
+           float _light = dot(_own, ${LUMA});
+           vec3 _inked = clamp(mix(uText, uPaper, _light) + (_own - _light) * ${INK_KEEP}, 0.0, 1.0);
+           #ifdef USE_MAP
+             vec2 _at = vec2(vMapUv.x, 1.0 - vMapUv.y);
+             float _picture = 0.0;
+             for (int i = 0; i < ${MAX_PICTURES}; i++) {
+               vec4 _b = uPicture[i];
+               if (_at.x >= _b.x && _at.y >= _b.y && _at.x <= _b.z && _at.y <= _b.w) _picture = 1.0;
+             }
+             vec3 _kept = dot(uPaper, ${LUMA}) > 0.66 ? _own * uPaper : _own;
+             _inked = mix(_inked, _kept, _picture);
+           #endif
+           gl_FragColor.rgb = _inked;
+         }`;
+
+/** The rest of a sheet's fragment shader: its colours, then its shading. */
+const dyed = (fragment: string) =>
+  DYE_UNIFORMS +
+  PAGE_VARYINGS +
+  fragment.replace('#include <dithering_fragment>', PAGE_FRAGMENT.replace('\n', `${DYE_FRAGMENT}\n`));
+
+/** Where the page's pictures are, as the shader reads them. An empty box holds no point. */
+function pictureUniform(tex: THREE.Texture | null | undefined): THREE.Vector4[] {
+  const boxes = (tex?.userData.pictures ?? []) as PictureBox[];
+  return Array.from({ length: MAX_PICTURES }, (_, i) => new THREE.Vector4(...(boxes[i] ?? [1, 1, 0, 0])));
+}
+
 /** A flat, unshaded page plane. `side` is +1 for the right page, -1 for the left. */
-function PageMesh({ tex, cx, w, side }: { tex?: THREE.Texture; cx: number; w: number; side: 1 | -1 }) {
+function PageMesh({
+  tex,
+  cx,
+  w,
+  side,
+  blank = '#f1f1ee',
+  dye,
+}: {
+  tex?: THREE.Texture;
+  cx: number;
+  w: number;
+  side: 1 | -1;
+  blank?: string | undefined;
+  dye: Dye;
+}) {
   // A page that mounts with its texture already in hand (the left page the first time a turn
   // lands off the cover) must be created WITH the map: assigning it in the effect below would
   // paint the first frame as blank paper, a flash right as the leaf hands over.
   const latestTex = useRef(tex);
   latestTex.current = tex;
+  const latestBlank = useRef(blank);
+  latestBlank.current = blank;
+  const [pictures] = useState(() => ({ value: pictureUniform(tex) }));
   const mat = useMemo(() => {
     const first = latestTex.current;
-    const m = new THREE.MeshBasicMaterial({ map: first ?? null, color: first ? '#ffffff' : '#f1f1ee', toneMapped: false });
+    const m = new THREE.MeshBasicMaterial({
+      map: first ?? null,
+      color: first ? '#ffffff' : latestBlank.current,
+      toneMapped: false,
+    });
     m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, dye, { uPicture: pictures });
       sh.vertexShader =
         PAGE_VARYINGS +
         sh.vertexShader.replace(
@@ -840,19 +943,20 @@ function PageMesh({ tex, cx, w, side }: { tex?: THREE.Texture; cx: number; w: nu
            vLit = 0.92;
            vLift = 0.0;`,
         );
-      sh.fragmentShader = PAGE_VARYINGS + sh.fragmentShader.replace('#include <dithering_fragment>', PAGE_FRAGMENT);
+      sh.fragmentShader = dyed(sh.fragmentShader);
     };
     return m;
-  }, [w, side]);
+  }, [w, side, dye, pictures]);
   useEffect(() => () => mat.dispose(), [mat]);
   // A material first compiled without a `map` won't enable the USE_MAP shader path
   // just because a map is later assigned — force a recompile when the texture arrives
   // so the page stops showing the blank fallback colour.
   useEffect(() => {
     mat.map = tex ?? null;
-    mat.color.set(tex ? '#ffffff' : '#f1f1ee');
+    mat.color.set(tex ? '#ffffff' : blank);
+    pictures.value = pictureUniform(tex);
     mat.needsUpdate = true;
-  }, [tex, mat]);
+  }, [tex, mat, blank, pictures]);
   return (
     <mesh position={[cx, 0, 0]} material={mat}>
       <planeGeometry args={[w, 1]} />
@@ -915,6 +1019,8 @@ function Leaf({
   frontTex,
   backTex,
   motion,
+  blank,
+  dye,
   onDone,
   hasLeft,
   hasRight,
@@ -929,6 +1035,8 @@ function Leaf({
   frontTex?: THREE.Texture;
   backTex?: THREE.Texture;
   motion: LeafMotion;
+  blank: string | undefined;
+  dye: Dye;
   onDone: (id: number) => void;
   /** Whether a static page lies under each side: the shadow only falls on paper. */
   hasLeft: boolean;
@@ -955,8 +1063,8 @@ function Leaf({
   // the same GPU image but carries its own UV transform — and flip it horizontally.
   // The clone is ours to dispose; the store-owned front texture is never disposed here.
   const frontMat = useMemo(
-    () => makeLeafMaterial(frontTex ?? null, THREE.FrontSide, w, side, planeOffset, uniforms, '#fbfbf9'),
-    [frontTex, w, side, planeOffset, uniforms],
+    () => makeLeafMaterial(frontTex ?? null, THREE.FrontSide, w, side, planeOffset, uniforms, dye, blank ?? '#fbfbf9'),
+    [frontTex, w, side, planeOffset, uniforms, dye, blank],
   );
   const backMat = useMemo(() => {
     let map: THREE.Texture | null = null;
@@ -967,8 +1075,8 @@ function Leaf({
       map.offset.x = 1;
       map.needsUpdate = true;
     }
-    return makeLeafMaterial(map, THREE.BackSide, w, side, planeOffset, uniforms, '#f1efe9');
-  }, [backTex, w, side, planeOffset, uniforms]);
+    return makeLeafMaterial(map, THREE.BackSide, w, side, planeOffset, uniforms, dye, blank ?? '#f1efe9');
+  }, [backTex, w, side, planeOffset, uniforms, dye, blank]);
   // Only the single-page leaf's back face fades out (see useFrame); enabling
   // transparency lets its opacity take effect without changing how the opaque
   // two-page leaf — or the real page content on the front face — renders/sorts.
@@ -1148,6 +1256,7 @@ function makeLeafMaterial(
   side: number,
   planeOffset: number,
   u: LeafUniforms,
+  dye: Dye,
   blank: string,
 ): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({
@@ -1156,7 +1265,9 @@ function makeLeafMaterial(
     side: faceSide,
     toneMapped: false,
   });
+  const pictures = { value: pictureUniform(map) };
   m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, dye, { uPicture: pictures });
     sh.uniforms.uProgress = u.uProgress;
     sh.uniforms.uBend = u.uBend;
     sh.uniforms.uTilt = u.uTilt;
@@ -1178,7 +1289,7 @@ function makeLeafMaterial(
          vLit = dot(vec2(-uSide * sin(_theta), cos(_theta)), normalize(vec2(-0.4, 0.92)));
          vLift = sin(uProgress * 3.14159265);`,
       );
-    sh.fragmentShader = PAGE_VARYINGS + sh.fragmentShader.replace('#include <dithering_fragment>', PAGE_FRAGMENT);
+    sh.fragmentShader = dyed(sh.fragmentShader);
   };
   return m;
 }

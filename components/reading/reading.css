@@ -225,9 +225,11 @@ html ::highlight(rf-find) {
   background: var(--site-bg);
   color: var(--site-text);
 }
+/* The reader's face, size and spacing (components/library/useReaderLook.ts). */
 .rf-textview__body {
-  font-size: 1.0625rem;
-  line-height: 1.75;
+  font-family: var(--rf-text-font, inherit);
+  font-size: calc(1.0625rem * var(--rf-text-size, 1));
+  line-height: var(--rf-text-line, 1.75);
 }
 .rf-textview__body p {
   margin-block: 0 1em;
