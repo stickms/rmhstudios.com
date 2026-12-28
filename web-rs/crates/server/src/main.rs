@@ -77,7 +77,15 @@ impl Site {
         if visitor.session && !self.members {
             return None;
         }
+        if let Some((status, to)) = site_ui::pages::redirect(request.uri().path(), request.uri().query()) {
+            let mut response = text(StatusCode::from_u16(status).ok()?, "");
+            response.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to).ok()?);
+            return Some(response);
+        }
         let (page, address, named) = site_ui::find(request.uri().path(), request.uri().query())?;
+        if page.full_pictures && visitor.data_saver {
+            return None;
+        }
         // A page that loads no script is the same either way.
         let has_css = !(page.script || visitor.session) || visitor.has_css(self.documents.css_cookie());
         let language = named.unwrap_or_else(|| visitor.language());

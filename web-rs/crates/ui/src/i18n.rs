@@ -24,10 +24,15 @@ static ISLAND_WORDS: &[(&str, &[&str])] = include!(concat!(env!("OUT_DIR"), "/is
 pub const URL_LOCALES: [&str; 8] = ["zh", "ar", "hi", "es", "fr", "pt", "ru", "ja"];
 
 /// Every page with an address per language (`lib/i18n/localized-paths.ts`), those React still draws included, because
-/// links to them carry the language too. Titles under `/games/` are in it as well: see {@link is_localized}.
+/// links to them carry the language too. Titles under `/games/` are in it as well, on the
+/// server: only it has the list of them.
 const LOCALIZED: [&str; 7] = ["/", "/games", "/library", "/privacy", "/terms", "/cookies", "/copyright"];
 
 pub fn is_localized(path: &str) -> bool {
+    #[cfg(feature = "ssr")]
+    if crate::pages::games::is_localized(path) {
+        return true;
+    }
     LOCALIZED.contains(&path)
 }
 

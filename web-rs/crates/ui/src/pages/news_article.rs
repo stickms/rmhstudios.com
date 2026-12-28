@@ -1,0 +1,382 @@
+//! One wire article (`app/routes/_site/news/$slug.tsx`). `browser/reading.rs` works its controls.
+
+use leptos::prelude::*;
+use serde::Deserialize;
+
+use super::news::{Story, byline, categories, category_name, feed, row};
+use super::{Answers, Drawn, Head, Image, drawn};
+use crate::address::{Address, href, segment};
+use crate::i18n::use_t;
+use crate::icons::{Icon, icon};
+use crate::layout::PageLayout;
+use crate::ui::{ButtonLink, Size, Variant};
+use crate::viewer::use_user;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Article {
+    title: String,
+    description: String,
+    category: String,
+    image: Option<String>,
+    source_url: String,
+    source_publisher: String,
+    published_at: String,
+    summary: Option<Summary>,
+    story: Option<StoryRef>,
+    related: Vec<Story>,
+    discussion: Discussion,
+    ads: bool,
+}
+
+#[derive(Deserialize)]
+struct Summary {
+    tldr: String,
+    points: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct StoryRef {
+    slug: String,
+    title: String,
+    count: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Discussion {
+    post_href: Option<String>,
+    comment_count: usize,
+    repost_count: usize,
+    reposted: bool,
+    closed: bool,
+}
+
+pub fn asks(address: &Address) -> Vec<String> {
+    vec![format!("/api/news/article/{}", segment(address.param("slug")))]
+}
+
+pub fn article(address: &Address, answers: &Answers) -> Option<Drawn> {
+    // A 404 (no such story, or one React draws) and a build with an ad unit both go to React.
+    let article: Article = answers.found(0)?;
+    if article.ads {
+        return None;
+    }
+    let slug = address.param("slug");
+    let described = article
+        .summary
+        .as_ref()
+        .map(|summary| summary.tldr.clone())
+        .filter(|tldr| !tldr.is_empty())
+        .or_else(|| Some(article.description.clone()).filter(|text| !text.is_empty()))
+        .unwrap_or_else(|| format!("{} — via {}.", article.title, article.source_publisher));
+    let picture = article.image.clone().filter(|image| !image.is_empty());
+    let head = Head {
+        title: format!("{} | RMH News", article.title),
+        description: described,
+        path: format!("/news/{slug}"),
+        kind: "article",
+        // The root's 1200 by 630 stays on React's page, whatever the outlet's picture measures.
+        image: picture.clone().map(|url| Image { url, size: Some((1200, 630)), alt: None }),
+        hidden: true,
+        picture,
+        feed: Some(feed()),
+        ..Head::default()
+    };
+    Some(drawn(view(article, slug.to_owned()))?.with_head(head))
+}
+
+fn view(article: Article, slug: String) -> impl IntoView {
+    let t = use_t("c-news");
+    let copy = use_t("c-blog").s("copy-link", "Copy Link");
+    let publisher = article.source_publisher.clone();
+    let known = categories(t).iter().any(|(id, _)| *id == article.category);
+    let all = href("/news", &[("category", known.then_some(article.category.as_str()))]);
+    let in_category = category_name(&article.category);
+    let title = article.title.clone();
+    view! {
+        <PageLayout
+            title=article.title.clone()
+            back_to="/news"
+            back_label=t.s("back-to-rmh-news", "Back to RMH News").to_owned()
+            user_text=true
+        >
+            <article class="orbit-article space-y-6 pb-12">
+                <div
+                    class="flex flex-wrap items-center gap-x-4 gap-y-2"
+                    style=format!("view-transition-name:liquid-news-{slug}")
+                >
+                    {byline(&article.category, &publisher, &article.published_at)}
+                    <button
+                        data-slot="button"
+                        data-variant="ghost"
+                        data-size="icon-sm"
+                        class=format!("{} ms-auto", Variant::Ghost.class(Size::IconSm))
+                        type="button"
+                        aria-label=copy
+                        title=copy
+                    >
+                        {icon(Icon::Share2, "")}
+                        <span class="sr-only" role="status" aria-live="polite"></span>
+                    </button>
+                </div>
+                {article.story.map(banner)}
+                {article
+                    .image
+                    .filter(|src| !src.is_empty())
+                    .map(|src| {
+                        view! {
+                            <div class="overflow-hidden rounded-(--lq-media-radius) bg-(--lq-pool-2) aspect-[16/9] w-full">
+                                <img
+                                    src=src
+                                    alt=title
+                                    loading="eager"
+                                    decoding="async"
+                                    referrerpolicy="no-referrer"
+                                    class="block h-full w-full object-cover"
+                                />
+                            </div>
+                        }
+                    })}
+                {summary(article.summary, &publisher)}
+                <section aria-labelledby="news-excerpt-heading" class="orbit-panel space-y-3">
+                    <h2 id="news-excerpt-heading" class="t-label">
+                        {t.with("excerpt-heading", "From {{publisher}}", &[("publisher", &publisher)])}
+                    </h2>
+                    {(!article.description.is_empty())
+                        .then(|| view! { <p class="t-prose text-site-text">{article.description}</p> })}
+                    <a
+                        href=article.source_url
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-slot="button"
+                        data-variant="primary"
+                        data-size="default"
+                        class=Variant::Primary.class(Size::Default)
+                    >
+                        {t.with("read-at-publisher", "Read at {{publisher}}", &[("publisher", &publisher)])}
+                        {icon(Icon::ExternalLink, "size-4")}
+                    </a>
+                </section>
+                {discussion(article.discussion, &slug)}
+                {(!article.related.is_empty())
+                    .then(|| {
+                        view! {
+                            <section aria-labelledby="news-related-heading" class="orbit-section">
+                                <div class="orbit-section__head">
+                                    <h2 id="news-related-heading" class="orbit-section__title">
+                                        {t.with(
+                                            "more-in-category",
+                                            "More in {{category}}",
+                                            &[("category", &in_category)],
+                                        )}
+                                    </h2>
+                                    <a href=all class="t-body text-site-text-muted underline">
+                                        {t.s("see-all", "See all")}
+                                    </a>
+                                </div>
+                                <ul class="orbit-rows">
+                                    {article
+                                        .related
+                                        .into_iter()
+                                        .map(|story| row(story, false))
+                                        .collect_view()}
+                                </ul>
+                            </section>
+                        }
+                    })}
+            </article>
+        </PageLayout>
+    }
+}
+
+/// "Part of …", with the follow button a member gets (`StoryBanner.tsx`).
+fn banner(story: StoryRef) -> impl IntoView {
+    let t = use_t("news-stories");
+    view! {
+        <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-site-border">
+            <a
+                href=format!("/news/stories/{}", segment(&story.slug))
+                class="row-hover inline-flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-sm text-site-text"
+            >
+                {icon(Icon::Layers, "size-4 shrink-0 text-site-accent")}
+                <span class="min-w-0 truncate">
+                    <span class="text-site-text-muted">{t.s("part-of", "Part of")}</span>
+                    " "
+                    <bdi class="font-semibold">{story.title}</bdi>
+                </span>
+                <span class="shrink-0 text-site-text-muted">
+                    {t.count("story-count", "{{count}} article", "{{count}} articles", story.count)}
+                </span>
+            </a>
+            {super::news_stories::follow_button("me-3")}
+        </div>
+    }
+}
+
+/// The stored summary, or its shape while the browser asks for one (`NewsSummary.tsx`).
+fn summary(summary: Option<Summary>, publisher: &str) -> impl IntoView + use<> {
+    let t = use_t("c-news");
+    let waiting = summary.is_none();
+    let line = |variant: &'static str, widths: &'static [&'static str]| {
+        view! {
+            <div data-slot="skeleton-text" aria-hidden="true">
+                {widths
+                    .iter()
+                    .map(|width| {
+                        view! {
+                            <div class=format!("{variant} flex h-[1lh] items-center")>
+                                <div
+                                    data-slot="skeleton"
+                                    class="rounded-site-sm bg-site-bg-subtle h-[0.72em] max-w-full"
+                                    style=format!("inline-size:{width}")
+                                ></div>
+                            </div>
+                        }
+                    })
+                    .collect_view()}
+            </div>
+        }
+    };
+    let body = match summary {
+        Some(summary) => view! {
+            <div>
+                <p class="t-prose text-site-text">{summary.tldr}</p>
+                <ul class="t-post mt-3 list-disc space-y-1.5 ps-5 text-site-text">
+                    {summary.points.into_iter().map(|point| view! { <li>{point}</li> }).collect_view()}
+                </ul>
+            </div>
+        }
+        .into_any(),
+        None => view! {
+            <div role="status">
+                <span class="sr-only">{t.s("summary-loading", "Writing the summary")}</span>
+                <div aria-hidden="true">
+                    {line("t-prose", &["100%", "70%"])}
+                    <div class="mt-3 space-y-1.5 ps-5">
+                        {line("t-post", &["92%"])} {line("t-post", &["80%"])} {line("t-post", &["88%"])}
+                        {line("t-post", &["64%"])}
+                    </div>
+                </div>
+            </div>
+        }
+        .into_any(),
+    };
+    view! {
+        <section
+            aria-labelledby="news-summary-heading"
+            aria-busy=if waiting { "true" } else { "false" }
+            class="orbit-panel space-y-3"
+        >
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="news-summary-heading" class="t-heading">
+                    {t.s("summary-heading", "Summary")}
+                </h2>
+                <p class="t-meta">
+                    {t.with(
+                        "summary-source",
+                        "Written by AI from the {{publisher}} article",
+                        &[("publisher", &publisher)],
+                    )}
+                </p>
+            </div>
+            {body}
+        </section>
+    }
+}
+
+/// A button's label beside the spinner it shows while busy (`Button` with `loading`).
+fn busy_content(label: impl IntoView) -> impl IntoView {
+    const CELL: &str = "col-start-1 row-start-1 inline-flex items-center justify-center gap-[inherit]";
+    view! {
+        <span data-slot="button-content" class="inline-grid min-w-0 items-center justify-items-center gap-[inherit]">
+            <span class=CELL>{label}</span>
+            <span class=format!("{CELL} invisible") aria-hidden="true">
+                {icon(Icon::LoaderCircle, "")}
+            </span>
+        </span>
+    }
+}
+
+/// Comments and reposts (`NewsDiscussion.tsx`). Signed out, both lead to sign-in and back.
+fn discussion(state: Discussion, slug: &str) -> impl IntoView + use<> {
+    let t = use_t("c-news");
+    let comments = t.count("discussion-comments", "{{count}} comment", "{{count}} comments", state.comment_count);
+    let reposts = t.count("discussion-reposts", "{{count}} repost", "{{count}} reposts", state.repost_count);
+    let comment = t.s("comment", "Comment");
+    let comment_label = move || view! { {icon(Icon::MessageCircle, "size-4")} {comment} };
+    let repost_icon = move || icon(Icon::Repeat2, "size-4");
+    let class = Variant::Default.class(Size::Default);
+    let body = if state.closed {
+        view! {
+            <p class="t-body text-site-text-muted">
+                {t.s("discussion-closed", "Comments are closed for this story.")}
+            </p>
+        }
+        .into_any()
+    } else {
+        let read = state.post_href.clone().filter(|_| state.comment_count > 0);
+        let controls = if use_user().is_none() {
+            let login = href("/login", &[("callbackURL", Some(&format!("/news/{slug}")))]);
+            view! {
+                <ButtonLink to=login.clone()>{comment_label()}</ButtonLink>
+                <ButtonLink to=login>{repost_icon()} {t.s("repost", "Repost")}</ButtonLink>
+            }
+            .into_any()
+        } else {
+            let first = match state.post_href {
+                Some(to) => view! {
+                    <a data-slot="button" data-variant="default" data-size="default" class=class href=to>
+                        {comment_label()}
+                    </a>
+                }
+                .into_any(),
+                None => view! {
+                    <button data-slot="button" data-variant="default" data-size="default" class=class>
+                        {busy_content(comment_label())}
+                    </button>
+                }
+                .into_any(),
+            };
+            let label = if state.reposted { t.s("reposted-label", "Reposted") } else { t.s("repost", "Repost") };
+            view! {
+                {first}
+                <button
+                    data-slot="button"
+                    data-variant="default"
+                    data-size="default"
+                    class=class
+                    aria-pressed=if state.reposted { "true" } else { "false" }
+                >
+                    {busy_content(view! { {repost_icon()} {label} })}
+                </button>
+            }
+            .into_any()
+        };
+        view! {
+            <div class="flex flex-wrap items-center gap-2">
+                {controls}
+                {read
+                    .map(|to| {
+                        view! {
+                            <a href=to class="t-body ms-auto text-site-text-muted underline">
+                                {t.s("read-comments", "Read the comments")}
+                            </a>
+                        }
+                    })}
+            </div>
+        }
+        .into_any()
+    };
+    view! {
+        <section aria-labelledby="news-discussion-heading" class="orbit-panel space-y-3">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="news-discussion-heading" class="t-heading">
+                    {t.s("discussion-heading", "Discussion")}
+                </h2>
+                <p class="t-meta">{format!("{comments} · {reposts}")}</p>
+            </div>
+            {body}
+        </section>
+    }
+}

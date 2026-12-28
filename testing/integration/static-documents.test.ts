@@ -64,8 +64,9 @@ describe('static documents', () => {
     expect(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').length).toBeGreaterThan(2000);
   });
 
-  it('an ordinary page still boots the app', async () => {
-    const h = await html('/games');
+  it('an ordinary page of the app still boots it', async () => {
+    // One Rust does not draw yet (web-rs/crates/ui/src/pages/mod.rs).
+    const h = await html('/explore');
     expect(moduleScripts(h).length).toBeGreaterThan(0);
     // The app's links are client-side navigations: no speculation rules (see __root.tsx).
     expect(h).not.toContain('type="speculationrules"');

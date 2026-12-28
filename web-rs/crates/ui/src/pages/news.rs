@@ -29,7 +29,7 @@ struct Front {
 /// A headline, as every list of them shows it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Story {
+pub(super) struct Story {
     slug: String,
     title: String,
     description: String,
@@ -48,7 +48,7 @@ impl Front {
 }
 
 /// The categories, with their names.
-fn categories(t: T) -> [(&'static str, &'static str); 12] {
+pub(super) fn categories(t: T) -> [(&'static str, &'static str); 12] {
     [
         ("World", t.s("cat-world", "World")),
         ("Politics", t.s("cat-politics", "Politics")),
@@ -112,14 +112,7 @@ pub fn front(address: &Address, answers: &Answers) -> Option<Drawn> {
             (page.title.to_owned(), page.description.to_owned())
         }
     };
-    Some(page.with_head(Head {
-        title,
-        description,
-        path,
-        picture,
-        feed: Some(("RMH News", "/news/rss.xml")),
-        ..Head::default()
-    }))
+    Some(page.with_head(Head { title, description, path, picture, feed: Some(feed()), ..Head::default() }))
 }
 
 /// The lead story with four headlines beside it, when there is one; everything after is rows.
@@ -253,6 +246,10 @@ fn lead_view(lead: Story, beside: Vec<Story>) -> impl IntoView {
     }
 }
 
+pub(super) fn feed() -> (String, String) {
+    ("RMH News".to_owned(), "/news/rss.xml".to_owned())
+}
+
 fn story_path(slug: &str) -> String {
     format!("/news/{}", segment(slug))
 }
@@ -262,7 +259,7 @@ fn has_picture(story: &Story) -> bool {
 }
 
 /// One headline as a row. `compact` leaves the excerpt out.
-fn row(story: Story, compact: bool) -> impl IntoView {
+pub(super) fn row(story: Story, compact: bool) -> impl IntoView {
     let size = if compact {
         "shrink-0 aspect-square w-16 rounded-[calc(var(--lq-media-radius,20px)*0.7)]"
     } else {
@@ -308,13 +305,20 @@ fn picture(src: Option<String>, class: &'static str, eager: bool) -> impl IntoVi
 
 /// "Science · BBC News · 2h".
 fn meta(story: &Story) -> impl IntoView + use<> {
-    let named = categories(use_t("c-news")).into_iter().find(|(id, _)| *id == story.category);
-    let category = named.map_or_else(|| story.category.clone(), |(_, name)| name.to_owned());
+    byline(&story.category, &story.source_publisher, &story.published_at)
+}
+
+pub(super) fn category_name(category: &str) -> String {
+    let named = categories(use_t("c-news")).into_iter().find(|(id, _)| *id == category);
+    named.map_or_else(|| category.to_owned(), |(_, name)| name.to_owned())
+}
+
+pub(super) fn byline(category: &str, publisher: &str, published_at: &str) -> impl IntoView + use<> {
+    let category = category_name(category);
     let parts = [
         (!category.is_empty()).then(|| view! { <span>{category}</span> }.into_any()),
-        (!story.source_publisher.is_empty())
-            .then(|| view! { <span>{story.source_publisher.clone()}</span> }.into_any()),
-        Moment::read(&story.published_at).map(|at| view! { <RelativeTime at=at /> }.into_any()),
+        (!publisher.is_empty()).then(|| view! { <span>{publisher.to_owned()}</span> }.into_any()),
+        Moment::read(published_at).map(|at| view! { <RelativeTime at=at /> }.into_any()),
     ];
     let parts = parts.into_iter().flatten().enumerate();
     view! {

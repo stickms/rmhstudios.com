@@ -7,6 +7,8 @@ mod empty;
 pub mod keys;
 pub mod markdown;
 #[cfg(feature = "ssr")]
+mod post;
+#[cfg(feature = "ssr")]
 mod tabs;
 #[cfg(feature = "ssr")]
 mod time;
@@ -16,6 +18,8 @@ pub use button::ButtonLink;
 pub use button::{Size, Variant};
 #[cfg(feature = "ssr")]
 pub use empty::EmptyState;
+#[cfg(feature = "ssr")]
+pub use post::{Post, PostCard, User};
 #[cfg(feature = "ssr")]
 pub use tabs::{PageTabs, Tab};
 #[cfg(feature = "ssr")]

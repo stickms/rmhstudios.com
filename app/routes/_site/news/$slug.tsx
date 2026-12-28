@@ -15,10 +15,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import { setResponseHeader } from '@tanstack/react-start/server';
 import { isAdminRequest } from '@/lib/auth/server-fn-guards.server';
-import { getNewsArticleBySlug, getRelatedNews } from '@/lib/news';
-import { storedSummary } from '@/lib/news-wire/summary.server';
-import { getDiscussionState } from '@/lib/news-wire/discussion.server';
-import { EMPTY_DISCUSSION } from '@/lib/news-wire/discussion';
+import { loadNewsArticle } from '@/lib/news-wire/article-page.server';
 import { parsePassageSearch } from '@/lib/library/passage-search';
 import { buildCanonical, buildMeta, SITE_URL } from '@/lib/seo';
 import { articleSchema, jsonLdScript } from '@/lib/schema';
@@ -28,7 +25,6 @@ import { useTranslation } from 'react-i18next';
 import { readingTimeMinutes } from '@/lib/reading-time';
 import { ArticleBody } from '@/components/reading/ArticleBody';
 import { StoryBanner } from '@/components/reading/StoryBanner';
-import { getStoryForArticle } from '@/lib/reading/stories.server';
 import { AdSlot } from '@/components/ads/AdSlot';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Button } from '@/components/ui/button';
@@ -42,31 +38,12 @@ import { ExternalLink } from 'lucide-react';
 const fetchArticle = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(async ({ data: slug }) => {
-    const article = await getNewsArticleBySlug(slug);
-    if (!article) return null;
     // A STAGING article is unpublished: the listing, feed and sitemap already hide it, and a server function is
     // its own HTTP endpoint, so this one has to as well. An admin may preview it, and that view is never cached.
-    if (article.status !== 'PUBLISHED') {
-      if (!(await isAdminRequest())) return null;
-      setResponseHeader('Cache-Control', 'private, no-store');
-    }
-    const { summary: rawSummary, discordMessageId: _discord, ...rest } = article;
-    void _discord;
-    const [story, related, discussion] = await Promise.all([
-      // L5: "Part of story: X" is part of the server HTML, so it never shifts the layout.
-      getStoryForArticle(slug),
-      getRelatedNews(article.category, slug, 5),
-      // The public counts only (no viewer): this HTML is cached for every anonymous reader.
-      getDiscussionState(slug, null),
-    ]);
-    // The cached summary rides in the HTML; a missing one is requested by the browser after paint, never here.
-    return {
-      ...rest,
-      summary: storedSummary({ summary: rawSummary }),
-      story,
-      related,
-      discussion: discussion ?? EMPTY_DISCUSSION,
-    };
+    // The public counts only (no viewer): this HTML is cached for every anonymous reader.
+    const article = await loadNewsArticle(slug, null, isAdminRequest);
+    if (article && article.status !== 'PUBLISHED') setResponseHeader('Cache-Control', 'private, no-store');
+    return article;
   });
 
 export const Route = createFileRoute('/_site/news/$slug')({

@@ -154,7 +154,7 @@ pub fn stem_groups(pref: &SidebarPref, member: bool, admin: bool, risk_hidden: b
 }
 
 /// A page that stakes coins (`lib/economy/risk-surfaces.ts`).
-fn is_risk_surface(href: &str) -> bool {
+pub fn is_risk_surface(href: &str) -> bool {
     is_within(href, "/predictions") || is_within(href, "/wager")
 }
 
@@ -168,7 +168,7 @@ impl Place {
         if self.href == "/" { Section::Feed.word(t) } else { self.word(t) }
     }
 
-    fn word(&self, t: T) -> &'static str {
+    pub fn word(&self, t: T) -> &'static str {
         t.s(self.key, self.label)
     }
 

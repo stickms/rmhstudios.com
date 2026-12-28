@@ -4,7 +4,9 @@
 //! Everything is drawn on the server. What needs script is an island (`islands/`), and only islands are in the browser's
 //! build: a page, the shell and the navigation never are.
 
-#[cfg(feature = "ssr")]
+// The pages drawn as one deep view type ask the compiler for more than its usual depth.
+#![recursion_limit = "256"]
+
 pub mod address;
 pub mod avatar;
 #[cfg(feature = "hydrate")]

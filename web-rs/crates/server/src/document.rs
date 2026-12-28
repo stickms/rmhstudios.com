@@ -110,6 +110,12 @@ fn draw(
     };
     let member = viewer.user.is_some();
     let scripted = page.script || member;
+    let with_data = page.data.map(|name| {
+        let mut all = answers.0.clone();
+        all.extend(bridge.data_answers.get(name).cloned());
+        Answers(all)
+    });
+    let answers = with_data.as_ref().unwrap_or(answers);
     let Body { html: body, head: own_head, status } =
         page.body(&asked.address, answers, Reader { locale, address, year, viewer })?;
     // An address that names no language has one head, in English, whatever language its reader gets.
@@ -165,7 +171,8 @@ fn draw(
         "link",
         &format!(
             r#"<{}>; rel=preload; as=style, <{}>; rel=preload; as=font; type="font/woff2"; crossorigin"#,
-            bridge.site_sheet, font
+            if page.bare { &bridge.css[page.route][0] } else { &bridge.site_sheet },
+            font
         ),
     );
     if address.is_none() {
@@ -284,12 +291,15 @@ fn head(
         let _ =
             write!(out, r#"<link rel="preload" as="font" type="font/woff2" href="{font}" crossorigin="anonymous">"#);
     }
-    let _ = write!(out, r#"<link rel="canonical" href="{}">"#, Escaped(&url));
-    if let Some((title, path)) = said.feed {
+    if !said.no_canonical {
+        let _ = write!(out, r#"<link rel="canonical" href="{}">"#, Escaped(&url));
+    }
+    if let Some((title, path)) = &said.feed {
         let _ = write!(
             out,
-            r#"<link rel="alternate" type="application/rss+xml" title="{}" href="{SITE}{path}">"#,
-            Escaped(title)
+            r#"<link rel="alternate" type="application/rss+xml" title="{}" href="{SITE}{}">"#,
+            Escaped(title),
+            Escaped(path)
         );
     }
     if page.seo.is_some() {
