@@ -5,7 +5,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // node:dns/promises#lookup and issues requests via undici's fetch; we replace
 // both. The Agent is a no-op whose only contract here is a `destroy()` method.
 // vi.hoisted so the mock fns exist before the hoisted vi.mock factories run.
-const { lookupMock, fetchMock } = vi.hoisted(() => ({
+const { lookupMock, fetchMock, runtime } = vi.hoisted(() => ({
+  runtime: { agentIsAStub: false },
   lookupMock: vi.fn<
     (
       host: string,
@@ -24,9 +25,7 @@ vi.mock('node:dns/promises', () => ({
 }));
 vi.mock('undici', () => ({
   Agent: class FakeAgent {
-    destroy() {
-      return Promise.resolve();
-    }
+    destroy: unknown = runtime.agentIsAStub ? undefined : () => Promise.resolve();
   },
   fetch: (...args: unknown[]) => fetchMock(...args),
 }));
@@ -48,6 +47,14 @@ function res(init: { status: number; location?: string; body?: ReadableStream<Ui
 beforeEach(() => {
   lookupMock.mockReset();
   fetchMock.mockReset();
+  runtime.agentIsAStub = false;
+});
+
+it('sends nothing on a runtime whose Agent cannot pin the address (Bun)', async () => {
+  runtime.agentIsAStub = true;
+  lookupMock.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+  await expect(safeFetch('https://example.com/a.png')).rejects.toThrow(SsrfError);
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 describe('isPrivateIp', () => {

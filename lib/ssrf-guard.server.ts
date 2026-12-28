@@ -307,6 +307,10 @@ export async function safeFetch(urlStr: string, opts: SafeFetchOptions = {}): Pr
       },
     },
   });
+  // Bun answers `undici` with its own stand-in, whose Agent does nothing: the fetch would work and the pin would not.
+  if (typeof dispatcher.destroy !== 'function') {
+    throw new SsrfError('This runtime cannot pin the address of an outbound request');
+  }
 
   try {
     let current = urlStr;
