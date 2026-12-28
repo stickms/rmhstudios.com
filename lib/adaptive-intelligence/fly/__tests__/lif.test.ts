@@ -2,12 +2,15 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { CORES } from '@/scripts/wasm/cores.mjs';
 import { decodeGraph, graphFromEdges } from '../graph';
 import { FlyBrain } from '../lif';
 import { SHIU_PARAMS } from '../params';
 import type { FlyMeta } from '../protocol';
 import { BrainRunner } from '../runner';
 import { FLY_DATASET } from '../dataset';
+
+const core = new WebAssembly.Module(readFileSync(CORES.fly.wasmPath));
 
 const steps = (ms: number) => Math.round(ms / SHIU_PARAMS.dt);
 
@@ -22,7 +25,7 @@ function spikesOf(brain: FlyBrain, neuron: number, ms: number): number {
 
 describe('the leaky integrate-and-fire network', () => {
   it('leaves an undriven network silent and at rest', () => {
-    const brain = new FlyBrain(graphFromEdges(3, [{ pre: 0, post: 1, synapses: 50 }]));
+    const brain = new FlyBrain(core, graphFromEdges(3, [{ pre: 0, post: 1, synapses: 50 }]));
     let total = 0;
     for (let s = 0; s < steps(500); s++) {
       brain.advance();
@@ -34,7 +37,7 @@ describe('the leaky integrate-and-fire network', () => {
   });
 
   it('fires a Poisson-driven neuron at the drive rate', () => {
-    const brain = new FlyBrain(graphFromEdges(1, []), {}, 42);
+    const brain = new FlyBrain(core, graphFromEdges(1, []), {}, 42);
     brain.setDrive('d', [0], 100);
     const n = spikesOf(brain, 0, 10_000);
     // one input is enough for a spike (W_syn x 250 is far over the 7 mV gap); about 1000 expected in 10 s
@@ -43,10 +46,10 @@ describe('the leaky integrate-and-fire network', () => {
   });
 
   it('integrates one input exactly: the alpha-shaped response of the paper', () => {
-    const brain = new FlyBrain(graphFromEdges(2, [{ pre: 0, post: 1, synapses: 10 }]));
+    const brain = new FlyBrain(core, graphFromEdges(2, [{ pre: 0, post: 1, synapses: 10 }]));
     brain.g[1] = 10 * SHIU_PARAMS.wSyn;
     // wake neuron 1 through a zero-weight path: drive it at rate 0 is a no-op, so poke the state directly
-    (brain as unknown as { wake(i: number): void }).wake(1);
+    brain.wake(1);
     const t = 3; // ms
     for (let s = 0; s < steps(t); s++) brain.advance();
     const { tauM, tauSyn, wSyn } = SHIU_PARAMS;
@@ -57,9 +60,9 @@ describe('the leaky integrate-and-fire network', () => {
   });
 
   it('delivers a spike after the synaptic delay', () => {
-    const brain = new FlyBrain(graphFromEdges(2, [{ pre: 0, post: 1, synapses: 5 }]));
+    const brain = new FlyBrain(core, graphFromEdges(2, [{ pre: 0, post: 1, synapses: 5 }]));
     brain.u[0] = 100;
-    (brain as unknown as { wake(i: number): void }).wake(0);
+    brain.wake(0);
     brain.advance(); // neuron 0 spikes in step 0
     expect(Array.from(brain.spikes.subarray(0, brain.spikeCount))).toEqual([0]);
     const delay = steps(SHIU_PARAMS.delay);
@@ -72,9 +75,9 @@ describe('the leaky integrate-and-fire network', () => {
   });
 
   it('holds a neuron refractory for 2.2 ms after a spike', () => {
-    const brain = new FlyBrain(graphFromEdges(1, []));
+    const brain = new FlyBrain(core, graphFromEdges(1, []));
     brain.u[0] = 100;
-    (brain as unknown as { wake(i: number): void }).wake(0);
+    brain.wake(0);
     brain.advance();
     expect(brain.spikeCount).toBe(1);
     brain.u[0] = 100; // input during the refractory period cannot make it fire
@@ -92,11 +95,11 @@ describe('the leaky integrate-and-fire network', () => {
       { pre: 0, post: 2, synapses: 40 },
       { pre: 1, post: 2, synapses: 80 },
     ];
-    const excited = new FlyBrain(graphFromEdges(3, edges, [1]), {}, 7);
+    const excited = new FlyBrain(core, graphFromEdges(3, edges, [1]), {}, 7);
     excited.setDrive('a', [0], 200);
     const alone = spikesOf(excited, 2, 2000);
 
-    const both = new FlyBrain(graphFromEdges(3, edges, [1]), {}, 7);
+    const both = new FlyBrain(core, graphFromEdges(3, edges, [1]), {}, 7);
     both.setDrive('a', [0], 200);
     both.setDrive('b', [1], 200);
     const inhibited = spikesOf(both, 2, 2000);
@@ -107,7 +110,7 @@ describe('the leaky integrate-and-fire network', () => {
 
   it('is deterministic for a seed', () => {
     const run = (seed: number) => {
-      const b = new FlyBrain(graphFromEdges(4, [{ pre: 0, post: 1, synapses: 30 }]), {}, seed);
+      const b = new FlyBrain(core, graphFromEdges(4, [{ pre: 0, post: 1, synapses: 30 }]), {}, seed);
       b.setDrive('d', [0, 2], 80);
       const out: number[] = [];
       for (let s = 0; s < steps(300); s++) {
@@ -148,7 +151,7 @@ describe('the shipped connectome', () => {
   });
 
   it('extends the proboscis motor neuron at sugar: 100 Hz sugar GRN input drives MN9', () => {
-    const runner = new BrainRunner(graph, meta, 1);
+    const runner = new BrainRunner(core, graph, meta, 1);
     runner.setDrive('sugar', 100);
     runner.run(steps(600));
     const frame = runner.endFrame({ rtf: 0, capacity: 0, running: true });

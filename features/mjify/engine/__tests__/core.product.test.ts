@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_WASM_PATH } from '../../../../scripts/mjify/core-hash.mjs';
+import { CORES } from '../../../../scripts/wasm/cores.mjs';
 import { ALGORITHM_FAST, type MjifyCoreExports } from '../abi';
 import {
   APP_DST_FORCE,
@@ -116,7 +116,7 @@ function solve(index: number, spp: number): Solve {
 }
 
 beforeAll(async () => {
-  const { instance } = await WebAssembly.instantiate(readFileSync(CORE_WASM_PATH), {});
+  const { instance } = await WebAssembly.instantiate(readFileSync(CORES.mjify.wasmPath), {});
   core = instance.exports as unknown as MjifyCoreExports;
   target = new Uint8Array(await sharp(path.join(ASSETS, 'marlonjack-128.png')).removeAlpha().raw().toBuffer());
   weights = new Uint8Array(await sharp(path.join(ASSETS, 'weights-128.png')).extractChannel(0).raw().toBuffer());

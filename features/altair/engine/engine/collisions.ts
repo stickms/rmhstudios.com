@@ -165,14 +165,13 @@ export function handleCollisions(
     // Check collision with enemies
     for (const e of world.enemies) {
       if (e.intangible || e.hp <= 0) continue;
-      if (proj.hitEnemyIds.has(e.id)) continue;
 
       const dx = e.x - proj.x;
       const dy = e.y - proj.y;
       const distSq = dx * dx + dy * dy;
       const combinedR = e.radius + proj.radius;
 
-      if (distSq <= combinedR * combinedR) {
+      if (distSq <= combinedR * combinedR && !proj.hitEnemyIds.has(e.id)) {
         proj.hitEnemyIds.add(e.id);
 
         // Mark damage multiplier

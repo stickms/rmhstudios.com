@@ -62,8 +62,8 @@ export class BrainRunner {
   private frameStart = 0;
   private frameSteps = 0;
 
-  constructor(graph: FlyGraph, meta: FlyMeta, seed: number) {
-    this.brain = new FlyBrain(graph, {}, seed);
+  constructor(core: WebAssembly.Module, graph: FlyGraph, meta: FlyMeta, seed: number) {
+    this.brain = new FlyBrain(core, graph, {}, seed);
     this.meta = meta;
     this.readouts = readoutNeurons(meta);
     this.readoutOf = new Int16Array(graph.n).fill(-1);
