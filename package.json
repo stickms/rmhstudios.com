@@ -149,7 +149,7 @@
     "@tensorflow/tfjs-backend-cpu": "3.21.0",
     "@tensorflow/tfjs-backend-webgl": "3.21.0",
     "@tensorflow/tfjs-converter": "3.21.0",
-    "@tensorflow/tfjs-core": "3.21.0",
+    "@tensorflow/tfjs-core": "4.22.0",
     "@twemoji/api": "^17.0.3",
     "better-auth": "^1.7.31",
     "canvas-confetti": "^1.9.4",
