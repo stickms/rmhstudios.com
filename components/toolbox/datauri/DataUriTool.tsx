@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Tabs } from '@/components/ui/tabs';
+import { FileDrop } from '@/components/toolbox/convert/ui/FileDrop';
 import { AreaField, NumberField } from '@/components/toolbox/fields';
 import { FieldError, ResultRow, ToolFrame, ToolSection, ToolSwitch } from '@/components/toolbox/ToolFrame';
 import { formatBytes } from '@/lib/toolbox/image-resize';
@@ -20,6 +19,7 @@ export function DataUriTool() {
   const [mode, setMode] = useState<Mode>('encode');
   const [uri, setUri] = useState('');
   const [fileInfo, setFileInfo] = useState<{ name: string; bytes: number } | null>(null);
+  const [notPicture, setNotPicture] = useState(false);
   const [pasted, setPasted] = useState('');
   const [svg, setSvg] = useState('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24.000 24.000" width="24" height="24">\n  <!-- an icon -->\n  <title>Dot</title>\n  <circle cx="12.000" cy="12.000" r="8.500000" fill="#2563eb"/>\n</svg>');
   const [precision, setPrecision] = useState('2');
@@ -27,6 +27,9 @@ export function DataUriTool() {
 
   const onFile = (file: File | undefined) => {
     if (!file) return;
+    // A dropped or pasted file can be of any kind.
+    setNotPicture(!file.type.startsWith('image/'));
+    if (!file.type.startsWith('image/')) return;
     const reader = new FileReader();
     reader.onload = () => {
       setUri(String(reader.result));
@@ -54,10 +57,17 @@ export function DataUriTool() {
       />
       {mode === 'encode' && (
         <>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="du-file">{t('du-file', { defaultValue: 'Choose a picture' })}</Label>
-            <Input id="du-file" type="file" accept="image/*" onChange={(e) => onFile(e.target.files?.[0])} />
-          </div>
+          <FileDrop
+            multiple={false}
+            accept="image/*"
+            label={t('du-drop-label', { defaultValue: 'Choose a picture to encode' })}
+            hint={t('fx-drop-hint', { defaultValue: 'The file stays on this device. A new file replaces the one here.' })}
+            buttonLabel={t('du-file', { defaultValue: 'Choose a picture' })}
+            addLabel={t('du-replace', { defaultValue: 'Choose another picture' })}
+            compact={fileInfo !== null}
+            onFiles={(files) => onFile(files[0])}
+          />
+          {notPicture && <FieldError>{t('cb-error', { defaultValue: 'That file could not be read as a picture.' })}</FieldError>}
           {uri && fileInfo && (
             <>
               <ToolSection title={t('du-info', { defaultValue: 'Size' })}>

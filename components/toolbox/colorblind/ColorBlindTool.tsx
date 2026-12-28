@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FileDrop } from '@/components/toolbox/convert/ui/FileDrop';
 import { AreaField, LabeledSelect } from '@/components/toolbox/fields';
 import { FieldError, ToolFrame, ToolSection } from '@/components/toolbox/ToolFrame';
 import { VISIONS, simulate, simulateImageData, type Vision } from '@/lib/toolbox/colorblind';
@@ -107,10 +106,16 @@ export function ColorBlindTool() {
         </ul>
       </ToolSection>
       <ToolSection title={t('cb-picture', { defaultValue: 'A picture' })}>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="cb-file">{t('cb-file', { defaultValue: 'Choose a picture' })}</Label>
-          <Input id="cb-file" type="file" accept="image/*" onChange={(e) => onFile(e.target.files?.[0])} />
-        </div>
+        <FileDrop
+          multiple={false}
+          accept="image/*"
+          label={t('cb-drop-label', { defaultValue: 'Choose a picture to check' })}
+          hint={t('fx-drop-hint', { defaultValue: 'The file stays on this device. A new file replaces the one here.' })}
+          buttonLabel={t('du-file', { defaultValue: 'Choose a picture' })}
+          addLabel={t('du-replace', { defaultValue: 'Choose another picture' })}
+          compact={loaded}
+          onFiles={(files) => onFile(files[0])}
+        />
         {error && <FieldError>{t('cb-error', { defaultValue: 'That file could not be read as a picture.' })}</FieldError>}
         <div className="grid gap-4 sm:grid-cols-2" hidden={!loaded}>
           <figure className="flex min-w-0 flex-col gap-2">

@@ -12,6 +12,8 @@ import { formatBytes } from '@/lib/toolbox/image-resize';
 import { familyFields } from '@/lib/toolbox/metadata/fields';
 import * as S from '@/lib/toolbox/metadata/session';
 import { FRONT_COVER, type CustomTag, type FieldId, type Picture } from '@/lib/toolbox/metadata/types';
+import { PasteFilesButton } from '../PasteFilesButton';
+import { usePasteButton } from '../use-file-paste';
 import { infoLine, pictureTypes } from './copy';
 import { CoverBox, Thumb, useBlobUrl } from './CoverBox';
 import { coverFrom, pictureBlob, pictureName } from './cover-image';
@@ -103,8 +105,22 @@ function OtherPictures({ file, pictures, main, m }: { file: OpenFile; pictures: 
     const p = await coverFrom(blob, { limit: m.coverLimit });
     m.apply((d) => S.setPictures(d, file.id, [...(d.drafts[file.id]?.tags.pictures ?? []), { ...p, type: 4 }]));
   };
+  const take = (files: Iterable<File> | null) => {
+    const chosen = [...(files ?? [])].find((f) => f.type.startsWith('image/'));
+    if (chosen) add(chosen).catch(() => toast.error(t('md-cover-failed', { defaultValue: 'This browser cannot open that picture. Try a JPEG or PNG.' })));
+    return Boolean(chosen);
+  };
+  const pasting = usePasteButton(take, 'image/*');
   return (
-    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
+    <div
+      role="group"
+      aria-labelledby={headingId}
+      className="flex flex-col gap-2"
+      onPaste={(e) => {
+        // The page itself takes pasted files as files to edit. Here a picture is one more for this file.
+        if (take(e.clipboardData.files)) e.nativeEvent.stopPropagation();
+      }}
+    >
       <h3 id={headingId} className="t-label">
         {t('md-other-pictures', { defaultValue: 'Other pictures' })}
       </h3>
@@ -131,11 +147,12 @@ function OtherPictures({ file, pictures, main, m }: { file: OpenFile; pictures: 
           <IconButton icon={Trash2} label={t('md-picture-remove', { defaultValue: 'Remove the picture' })} onClick={() => set(pictures.filter((x) => x !== p))} />
         </div>
       ))}
-      <div>
+      <div className="flex flex-wrap items-center gap-3">
         <Button onClick={() => document.getElementById(pick)?.click()}>
           <Plus aria-hidden />
           {t('md-picture-add', { defaultValue: 'Add a picture' })}
         </Button>
+        <PasteFilesButton pasting={pasting} />
         <Input
           id={pick}
           type="file"
@@ -144,8 +161,7 @@ function OtherPictures({ file, pictures, main, m }: { file: OpenFile; pictures: 
           aria-hidden
           className="sr-only"
           onChange={(e) => {
-            const chosen = e.target.files?.[0];
-            if (chosen) add(chosen).catch(() => toast.error(t('md-cover-failed', { defaultValue: 'This browser cannot open that picture. Try a JPEG or PNG.' })));
+            take(e.target.files);
             e.target.value = '';
           }}
         />
