@@ -229,6 +229,29 @@ client build (`vite.config.ts`). Every environment keeps fonts out of stylesheet
 compile to the same bytes, and the same name, on client and server. `scripts/check-ssr-css-hash.mjs` then checks that
 every sheet the server render links exists in the client output.
 
+### Why the services run on Node and not Bun
+
+Measured on 2026-12-28 with Bun 1.5.0 and Node 26.15.1: the production build under `server/web-cluster.mjs`, two workers
+on two cores, inside the web container's 2304 MB limit, two runs each.
+
+|                                | Node                     | Bun                                                                |
+| ------------------------------ | ------------------------ | ------------------------------------------------------------------ |
+| Pages a second, 16 connections | 151 to 217               | 187 to 236 (12 to 25% more, by page)                               |
+| 30 s burst of 150 connections  | no failures, 1.7 GB peak | a worker killed for memory in both runs, 69 and 85 failed requests |
+| Hubs, idle                     | 138 to 149 MB each       | 80 to 97 MB each                                                   |
+| Pinned address in `safeFetch`  | enforced                 | not enforced: Bun replaces `undici` with a stand-in                |
+
+- With a 5 GB limit Bun peaked at 3.35 GB, failed nothing and was better in the burst than Node: 200 pages a second
+  against 151 to 156, and 1.5 s against 14 s for the slowest 1%. A deploy runs two web containers at once.
+- `BUN_JSC_forceRAMSize` at 1000, 1200 and 1500 MB did not keep the burst under the limit. Bun has no equal of
+  `--max-old-space-size`.
+- The pin stops a host from passing the address check and then resolving somewhere private (issue #407). `safeFetch`
+  refuses to send on such a runtime, so on Bun every feature that fetches a member's URL would fail.
+- The admin profiler's flame graphs use `node:inspector`, which has not been tried on Bun.
+
+CI tests on Node because that is what ships. The unit suite passes on Bun too: `pnpm test:bun` ([testing](testing.md)).
+Try again when Bun honours an undici `Agent` and the host can give each web container about 3.5 GB.
+
 ## 3. Deploy pipeline (push → production)
 
 **Browser WebAssembly.** A few games load WebAssembly in the browser (for example `features/mjify/engine/core-loader.ts`
