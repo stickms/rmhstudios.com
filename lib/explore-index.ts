@@ -12,8 +12,9 @@
  * in every browser.
  */
 
-export const HUB_IDS = ['games', 'apps', 'people', 'communities', 'tags', 'library', 'writing', 'posts'] as const;
-export type HubId = (typeof HUB_IDS)[number];
+import type { HubId } from './explore-hubs';
+
+export { HUB_IDS, type HubId } from './explore-hubs';
 
 /**
  * The wide space is square: from 1152px the map is as tall as it is wide (the hero's row is never shorter than the
@@ -37,8 +38,6 @@ export interface IndexHubInput {
   id: HubId;
   href: string;
   leaves: IndexLeafInput[];
-  /** The hub's real size where it is known and larger than the leaves loaded. Absent: the leaves are all of it. */
-  total?: number;
 }
 
 export interface Point {
@@ -56,8 +55,6 @@ export interface IndexHub {
   href: string;
   /** How many things the hub holds (its leaves). */
   count: number;
-  /** The hub's real size (a catalog's length, a head count), for its label; `count` when only the leaves are known. */
-  total: number;
   wide: Point;
   tall: Point;
   leaves: IndexLeaf[];
@@ -229,14 +226,13 @@ const NAME_CHARS: Record<HubId, number> = {
 };
 
 /**
- * The box a hub's name covers (`.xi-hub__label`: 12px mono beside the hub, from 12px above its centre to 4px below, its
- * count after it), grown by half a leaf's picture (10px) so no picture's centre comes near it, in the layout's units
+ * The box a hub's name covers (`.xi-hub__label`: 12px mono beside the hub, from 12px above its centre to 4px below), grown by half a leaf's picture (10px) so no picture's centre comes near it, in the layout's units
  * at a small map of that layout (`px`: CSS pixels per unit; 0.45 at 1024px, 0.34 on a 390px phone), where the name is
  * largest in units. It is on the hub's right, or its left where the stylesheet flips it (`data-flip-wide`,
  * `data-flip-tall`). Other languages' names differ in length; English sets the size.
  */
-function nameBox(hub: Point, id: HubId, total: number, px: number, flip: boolean): Box {
-  const width = 7.2 * NAME_CHARS[id] + 5 * String(total).length + 10;
+function nameBox(hub: Point, id: HubId, px: number, flip: boolean): Box {
+  const width = 7.2 * NAME_CHARS[id] + 5;
   const near = (6 - 10) / px;
   const far = (6 + width + 10) / px;
   return {
@@ -261,7 +257,6 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
         id: hub.id,
         href: hub.href,
         count: hub.leaves.length,
-        total: Math.max(hub.total ?? 0, hub.leaves.length),
         wide: { x: round1(wideSeat.x), y: round1(wideSeat.y) },
         tall: { x: round1(tallSeat.x), y: round1(tallSeat.y) },
         leaves: leaves.map((leaf, i) => ({ ...leaf, wide: wide[i]!, tall: tall[i]! })),
@@ -273,7 +268,7 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
   relax(
     hubs.map((h) => h.wide),
     hubs.flatMap((h) => h.leaves.map((l) => l.wide)),
-    hubs.map((h) => nameBox(h.wide, h.id, h.total, 0.45, h.wide.x > 800)),
+    hubs.map((h) => nameBox(h.wide, h.id, 0.45, h.wide.x > 800)),
     50,
     1000,
     WIDE_H,
@@ -282,7 +277,7 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
   relax(
     hubs.map((h) => h.tall),
     hubs.flatMap((h) => h.leaves.map((l) => l.tall)),
-    hubs.map((h) => nameBox(h.tall, h.id, h.total, 0.34, h.tall.x > 600)),
+    hubs.map((h) => nameBox(h.tall, h.id, 0.34, h.tall.x > 600)),
     92,
     1000,
     TALL_H,

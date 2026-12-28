@@ -42,7 +42,6 @@ export function buildExploreIndex(
     {
       id: 'people',
       href: '/explore?tab=people',
-      total: stats?.people ?? undefined,
       leaves: discovery.suggestedUsers.map((u) => ({
         key: u.id,
         title: u.name || u.username || u.handle || '',

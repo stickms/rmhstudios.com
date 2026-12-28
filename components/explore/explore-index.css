@@ -279,13 +279,6 @@
   left: auto;
   right: calc(50% + 6px);
 }
-.xi-hub__count {
-  /* Inline after the name at the 12px floor, muted, on the label's baseline: not a superscript. */
-  font-size: 12px;
-  font-weight: 500;
-  vertical-align: baseline;
-  color: color-mix(in oklab, var(--xw-label) 62%, var(--xw-panel));
-}
 
 /* A leaf with no picture is a dot. */
 .xi-leaf__dot {

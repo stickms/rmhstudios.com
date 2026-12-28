@@ -17,7 +17,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatCount } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import {
   HUB_IDS,
@@ -32,7 +31,8 @@ import {
   type IndexHub,
   type Point,
 } from '@/lib/explore-index';
-import { OVERVIEW, VIEW_SEARCH, type ExploreTabId } from '@/components/feed/explore-tabs';
+import { VIEW_SEARCH } from '@/components/feed/explore-search';
+import { OVERVIEW, type ExploreTabId } from '@/components/feed/explore-tabs';
 import { webCanvas } from './web/ref';
 import './explore-index.css';
 
@@ -172,9 +172,7 @@ function Cluster({ hub, label }: { hub: IndexHub; label: string }) {
         data-flip-tall={hub.tall.x > 600 ? '' : undefined}
       >
         <span className="xi-hub__mark" aria-hidden />
-        <span className="xi-hub__label">
-          {label} <span className="xi-hub__count">{formatCount(hub.total)}</span>
-        </span>
+        <span className="xi-hub__label">{label}</span>
       </NodeLink>
       {hub.leaves.map((leaf) => (
         <NodeLink

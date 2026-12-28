@@ -23,7 +23,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatCount } from '@/lib/utils';
 import type { ExploreIndexModel, IndexHub } from '@/lib/explore-index';
 import { exploreHref, useHubLabels, useStatCaption } from '../ExploreIndex';
 import { collapseNebula, nebulaCanvas } from './ref';
@@ -86,9 +85,7 @@ function Planet({ hub, n, label }: { hub: IndexHub; n: number; label: string }) 
         style={seat(hub.wide, hub.tall)}
         flip={hub.wide.x > 780}
       >
-        <span className="xn-label xn-hub__label">
-          {label} <span className="xn-hub__count">{formatCount(hub.total)}</span>
-        </span>
+        <span className="xn-label xn-hub__label">{label}</span>
       </Body>
       {hub.leaves.map((leaf, j) => (
         <Body

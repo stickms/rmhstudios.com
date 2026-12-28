@@ -1,6 +1,6 @@
 /* Explore's sections (components/explore/ExploreSections.tsx), Meniscus (docs/design-language.md section 11,
-   "Explore"): a section per hub after the hero. Its head is the hub's name as a 21.25 title with its size in muted
-   tabular figures and a quiet "See all" pill at the end; under it, its things. Games and apps run as a sideways row of
+   "Explore"): a section per hub after the hero. Its head is the hub's name as a 21.25 title, with no
+   count (owner, 2026-12-28), and a quiet "See all" pill at the end; under it, its things. Games and apps run as a sideways row of
    4:5 pool tiles (the releases row), each holding its art as a concentric square: tile 28, art 20 (the tile less its
    8px inset), the name under the art. The other hubs are Explore's rows on the ground, the posts are feed rows. No
    panels, no hairline boxes, no mono and no numbers. Static paints only; the row scrolls natively with an inline-end
@@ -42,15 +42,6 @@
   font-weight: 600;
   line-height: 28px;
   letter-spacing: -0.01em;
-}
-.xs-head__count {
-  position: static;
-  color: var(--site-text-muted);
-  font-size: 13.6px;
-  font-weight: 500;
-  line-height: 20px;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
 }
 /* "See all": a small quiet pill (36px, a 44px hit area). */
 .xs-head__all {
@@ -334,12 +325,10 @@ html[data-jelly-motion='still'] .xs-art:active {
   [dir='rtl'] .site-shell__frame:has([data-shell-margin='off']) .xs-section .xs-cards--art:not([data-end]) {
     mask-image: linear-gradient(to left, black calc(100% - 96px), transparent);
   }
-  /* The strip runs as far, so every view has its name in it without scrolling; the field stays a reading column wide. */
-  .explore-column:not(:has(> .xn)) > .page-controls > :first-child {
-    inline-size: calc(100vw - var(--frame-start) - var(--shell-nav) - var(--shell-gap) - 32px);
-  }
-  /* Over the map the controls are a card (nebula.css), as wide as its tabs. */
-  .explore-column:has(> .xn) > .page-controls {
+  /* The tabs and the search field are one box, as wide as the tabs' names, and the same on every view (owner,
+     2026-12-28: the search bar "should stay the same width across all its tabs"), so neither moves from tab to tab.
+     Over the map it is a card (nebula.css). */
+  .explore-column > .page-controls {
     inline-size: max-content;
     min-inline-size: 100%;
     max-inline-size: calc(100vw - var(--frame-start) - var(--shell-nav) - var(--shell-gap) - 32px);

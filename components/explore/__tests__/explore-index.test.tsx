@@ -92,13 +92,8 @@ describe('ExploreIndex', () => {
     expect(renderToString(<ExploreIndex model={{ hubs: [], stats: [], ties: [] }} />)).toBe('');
   });
 
-  it('labels each hub with its real size, on the baseline', () => {
-    const withTotal = layoutExploreIndex([
-      { id: 'people', href: '/explore?tab=people', leaves: [{ key: 'u', title: 'Ana', href: '/u/ana' }], total: 24 },
-    ]);
-    expect(renderToString(<ExploreIndex model={withTotal} />)).toMatch(
-      /People(<!-- -->)? <span class="xi-hub__count">24<\/span>/,
-    );
+  it('names each hub with no count beside the name', () => {
+    expect(renderToString(<ExploreIndex model={model} />)).toMatch(/class="xi-hub__label[^"]*"[^>]*>People<\/span>/);
   });
 
   it('draws a stat card for each known number, and no stats block without one', () => {

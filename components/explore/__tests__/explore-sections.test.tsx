@@ -64,7 +64,6 @@ const model = layoutExploreIndex([
     id: 'people',
     href: '/explore?tab=people',
     leaves: [{ key: 'u', title: 'Ana', href: '/u/ana', image: '/a.png', round: true }],
-    total: 24,
   },
   { id: 'tags', href: '/explore?tab=tags', leaves: [{ key: 'rust', title: '#rust', href: '/tag/rust' }] },
   { id: 'posts', href: '/', leaves: [{ key: 'p1', title: 'Hello', href: '/u/ana/post/p1' }] },
@@ -99,6 +98,10 @@ describe('ExploreSections', () => {
     expect(html).not.toContain('data-xw-canvas');
     expect(html).not.toContain('xs-title');
     expect(html).not.toContain('xs-head__num');
+  });
+
+  it('names a section with no count beside the name', () => {
+    expect(html).toMatch(/<h2 id="[^"]+" class="xs-head__name">Games<\/h2>/);
   });
 
   it('runs games and apps as a row of art tiles, each a link with its name in text', () => {

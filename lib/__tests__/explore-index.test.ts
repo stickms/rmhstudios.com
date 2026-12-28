@@ -75,19 +75,9 @@ describe('the explore index layout', () => {
   });
 });
 
-describe('the explore index totals and stats', () => {
+describe('the explore index stats', () => {
   it('a hub with no leaves is left out of hubs', () => {
     expect(layoutExploreIndex(input).hubs.some((h) => h.id === 'tags')).toBe(false);
-  });
-
-  it('total falls back to count, and honours a larger real total', () => {
-    const model = layoutExploreIndex([
-      { id: 'games', href: '/games', leaves: leaves(20, 'g') },
-      { id: 'people', href: '/explore?tab=people', leaves: leaves(5, 'p'), total: 1200 },
-    ]);
-    expect(model.hubs[0]!.total).toBe(20);
-    expect(model.hubs[1]!.total).toBe(1200);
-    expect(model.hubs[1]!.count).toBe(5);
   });
 
   it('stats drops a null or zero value', () => {
