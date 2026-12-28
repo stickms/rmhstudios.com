@@ -5,7 +5,7 @@ import { isKnownWord, isMultiSyllableRhyme, isValidRhyme, loadRootWords } from '
 
 describe('Rhyme Time word list', () => {
   it('is what the script makes from the dictionary', () => {
-    execFileSync('pnpm', ['exec', 'tsx', 'scripts/gen-rhyme-words.ts', '--check'], { stdio: 'pipe' });
+    execFileSync('node_modules/.bin/tsx', ['scripts/gen-rhyme-words.ts', '--check'], { stdio: 'pipe' });
   }, 60_000);
 
   it('finds every word in it, the first and the last included', () => {

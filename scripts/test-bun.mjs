@@ -76,8 +76,9 @@ const run = spawnSync(
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 1 << 29,
-    // CI: a snapshot that is missing is a failure, never a line added to the file Vitest wrote.
-    env: { ...process.env, CI: '1', NODE_ENV: 'test', LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent' },
+    // CI: a snapshot that is missing is a failure, never a line added to the file Vitest wrote. The setup file takes
+    // the value away again, so a test that asks whether this is CI hears the truth.
+    env: { ...process.env, CI: process.env.CI || 'snapshots', NODE_ENV: 'test', LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent' },
   },
 );
 const seconds = ((performance.now() - started) / 1000).toFixed(1);

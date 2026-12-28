@@ -8,6 +8,8 @@ import { plugin, spawn as bunSpawn } from 'bun';
 import { FRAMER_MOTION_INTERNALS } from '../framer-motion-internals.mjs';
 import { I18N_RUNTIME_ALIASES } from '../i18n-runtime-aliases.mjs';
 
+if (process.env.CI === 'snapshots') delete process.env.CI;
+
 plugin({
   name: 'site aliases',
   setup(build) {
