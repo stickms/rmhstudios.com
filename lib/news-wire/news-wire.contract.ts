@@ -2,6 +2,8 @@
  * Contract for the RMH News summary endpoint (lib/news-wire/api/news.summary.server.ts). Client-safe.
  */
 import { endpoint } from '@/lib/contract/endpoint';
+import type { NewsCategory } from './categories';
+import type { NewsFrontPage } from './front.server';
 import type { SummaryResult } from './summary';
 import type { NewsDiscussionState } from './discussion';
 
@@ -14,6 +16,12 @@ export const requestNewsSummaryApi = endpoint<{
   body: { slug: string };
   res: SummaryResult;
 }>()({ method: 'POST', path: '/api/news/summary' });
+
+/** One page of the headlines (`/news`), newest first. */
+export const getNewsFrontApi = endpoint<{
+  query: { category?: NewsCategory; q?: string; page?: number };
+  res: NewsFrontPage;
+}>()({ method: 'GET', path: '/api/news/front' });
 
 /** The article's discussion: counts, the post page, and whether the viewer reposted it. 404 for an unknown slug. */
 export const getNewsDiscussionApi = endpoint<{

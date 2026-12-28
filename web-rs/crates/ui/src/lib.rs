@@ -4,8 +4,14 @@
 //! Everything is drawn on the server. What needs script is an island (`islands/`), and only islands are in the browser's
 //! build: a page, the shell and the navigation never are.
 
+#[cfg(feature = "ssr")]
+pub mod address;
+pub mod avatar;
 #[cfg(feature = "hydrate")]
 pub mod browser;
+pub mod calc;
+pub mod dates;
+pub mod globe;
 pub mod i18n;
 #[rustfmt::skip] // generated
 pub mod icons;
@@ -20,9 +26,13 @@ pub mod nav;
 pub mod pages;
 #[cfg(feature = "ssr")]
 pub mod shell;
+pub mod stem;
 
+pub mod ui;
 #[cfg(feature = "ssr")]
 pub mod viewer;
 
+#[cfg(feature = "ssr")]
+pub use address::Address;
 #[cfg(feature = "ssr")]
 pub use pages::{Page, find};

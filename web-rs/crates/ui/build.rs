@@ -1,4 +1,5 @@
-//! Finds the words the islands say, so that a page carries the translations of those and no others.
+//! Finds the words the browser says (the islands', and the behaviours'), so that a page carries the translations of those
+//! and no others.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -11,9 +12,11 @@ fn literals<'a>(code: &'a str, name: &str) -> impl Iterator<Item = &'a str> {
 }
 
 fn main() {
-    println!("cargo::rerun-if-changed=src/islands");
     let mut words = BTreeMap::<String, BTreeSet<String>>::new();
-    let mut folders = vec![Path::new("src/islands").to_path_buf()];
+    let mut folders: Vec<_> = ["src/islands", "src/browser", "src/calc"].map(Path::new).map(Path::to_path_buf).into();
+    for folder in &folders {
+        println!("cargo::rerun-if-changed={}", folder.display());
+    }
     while let Some(folder) = folders.pop() {
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             let path = entry.path();

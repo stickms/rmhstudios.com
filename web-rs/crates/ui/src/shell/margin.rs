@@ -1,11 +1,12 @@
 use leptos::prelude::*;
 
-use super::bar::SignInLink;
+use super::bar::Account;
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
 use crate::layout::SkeletonLine;
 use crate::link::Link;
 use crate::nav::foot_links;
+use crate::viewer::{scripted, use_user};
 
 /// The desktop's end column: search, the account, the room of the lists that come with script, and the footer links.
 #[component]
@@ -13,6 +14,7 @@ pub fn MarginColumn() -> impl IntoView {
     let t = use_t("feed");
     let search = t.s("search", "Search");
     let to_top = use_t("c-ui").s("back-to-top", "Back to top");
+    let member = use_user().is_some();
     view! {
         <div class="back-to-top-sentinel" style="top:4px" aria-hidden="true"></div>
         <div class="back-to-top-sentinel" style="top:600px" aria-hidden="true"></div>
@@ -37,7 +39,7 @@ pub fn MarginColumn() -> impl IntoView {
                             "/"
                         </kbd>
                     </form>
-                    <SignInLink />
+                    <Account />
                 </div>
             </div>
             <div class="site-margin__track">
@@ -48,9 +50,19 @@ pub fn MarginColumn() -> impl IntoView {
                     </div>
                     <div class="site-margin__dock">
                         <div class="site-margin__actions">
+                            // The composer is not ported: /share opens it, as this link does without script.
+                            {member
+                                .then(|| {
+                                    view! {
+                                        <a href="/share" class="site-margin__write">
+                                            {icon(Icon::PenLine, "h-5 w-5 shrink-0")}
+                                            <span>{t.s("shell-write-post", "Write a post")}</span>
+                                        </a>
+                                    }
+                                })}
                             <button
                                 type="button"
-                                data-solo="true"
+                                data-solo=(!member).then_some("true")
                                 inert=""
                                 aria-label=to_top
                                 title=to_top
@@ -74,6 +86,16 @@ pub fn MarginColumn() -> impl IntoView {
                 </div>
             </div>
         </aside>
+        // The icons of the rows that `browser/margin.rs` draws.
+        {scripted()
+            .then(|| {
+                view! {
+                    <template id="margin-icons">
+                        {icon(Icon::ChevronRight, "rtl:-scale-x-100")} {icon(Icon::Circle, "")}
+                        {icon(Icon::CircleCheck, "")} {icon(Icon::BookOpen, "")}
+                    </template>
+                }
+            })}
     }
 }
 
@@ -125,5 +147,25 @@ fn ListsReserve() -> impl IntoView {
                 })
                 .collect_view()}
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::calc::margin::SECTIONS;
+    use crate::i18n::Locale;
+
+    #[test]
+    fn the_reserve_holds_the_most_rows_of_every_section() {
+        let owner = Owner::new();
+        let html = owner.with(|| {
+            provide_context(Locale::ENGLISH);
+            view! { <ListsReserve /> }.to_html()
+        });
+        for (id, _) in SECTIONS {
+            assert!(html.contains(&format!("--rows:var(--margin-{id}, 0)")), "{id}");
+        }
+        assert_eq!(html.matches("<li").count(), SECTIONS.iter().map(|s| s.1).sum::<usize>());
     }
 }

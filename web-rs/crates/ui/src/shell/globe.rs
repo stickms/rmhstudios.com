@@ -1,5 +1,6 @@
 //! The globe that opens the navigation (`GlobeNav`, `GlobeBezel`, `GlobeFirstPaint`, `GlobeBar`), as its first frame
-//! draws it. With no script it cannot open, so a link to the page of sections lies over it.
+//! draws it. `browser::globe` runs over it. On a page that loads no script the globe cannot open, and a link to the page of
+//! sections lies over it.
 
 use std::f64::consts::PI;
 use std::fmt::Write;
@@ -7,27 +8,70 @@ use std::sync::LazyLock;
 
 use leptos::prelude::*;
 
+use crate::avatar::UserAvatar;
+use crate::globe::points::place_points;
 use crate::i18n::use_t;
 use crate::icons::{Icon, icon};
-use crate::link::{Link, current_path, link_state, localized};
+use crate::link::{Link, current_path, is_within, link_state, localized};
 use crate::nav::{Access, PLACES, Place, SECTIONS, Section};
+use crate::viewer::{User, scripted, use_viewer};
 
-/// The places a signed-out reader's globe carries.
-fn pins() -> impl Iterator<Item = &'static Place> {
-    PLACES.iter().filter(|p| p.access == Access::Everyone)
+/// The places this reader's globe carries. A self-excluded member gets no coin games (W8).
+fn pins(user: Option<&User>, risk_hidden: bool) -> Vec<&'static Place> {
+    let admin = user.is_some_and(|u| u.is_admin);
+    PLACES
+        .iter()
+        .filter(|p| match p.access {
+            Access::Everyone => true,
+            Access::Members => user.is_some(),
+            Access::Admins => admin,
+        })
+        .filter(|p| !(risk_hidden && (is_within(p.href, "/predictions") || is_within(p.href, "/wager"))))
+        .collect()
+}
+
+/// Where a section lands. "You" is the reader's own page.
+fn section_href(section: Section, user: Option<&User>) -> String {
+    match section {
+        Section::Feed => localized("/"),
+        Section::Inbox => localized("/messages"),
+        Section::Explore => localized("/explore"),
+        Section::Create => localized("/create"),
+        Section::Games => localized("/games"),
+        Section::You => user.map_or_else(|| localized("/login"), profile_href),
+    }
+}
+
+fn profile_href(user: &User) -> String {
+    let name = user.handle.as_deref().filter(|h| !h.is_empty()).unwrap_or(&user.id);
+    format!("/u/{name}")
 }
 
 #[component]
 pub fn GlobeNav() -> impl IntoView {
     let t = use_t("feed");
-    let path = current_path();
+    let path = &*current_path();
+    let (user, risk_hidden) = use_viewer().with_value(|v| (v.user.clone(), v.risk_hidden));
+    let member = user.is_some();
     let open = t.s("shell-globe-open", "Open navigation");
-    let current = pins().position(|p| p.is_current(path));
+    let places = pins(user.as_ref(), risk_hidden);
+    let count = places.len();
+    let current = places.iter().position(|p| p.is_current(path));
     // The sections either side of this page's, which a swipe on the docked globe steps to.
-    let ring = SECTIONS.iter().copied().filter(|s| *s != Section::You).collect::<Vec<_>>();
+    let ring = SECTIONS.iter().copied().filter(|s| member || *s != Section::You).collect::<Vec<_>>();
     let here = ring.iter().position(|s| Some(*s) == Section::of(path));
     let previous = here.and_then(|i| i.checked_sub(1)).map(|i| ring[i]);
     let next = ring.get(here.map_or(0, |i| i + 1)).copied();
+    // Where the script goes on a swipe.
+    let to = |s: Section| scripted().then(|| section_href(s, user.as_ref()));
+    let (to_previous, to_next) = (previous.and_then(to), next.and_then(to));
+    let fallback = view! {
+        <a class="globe-nav__fallback" href="/sections">
+            {open}
+        </a>
+    };
+    // With script running, the link over the globe is only for a browser with scripting off.
+    let fallback = if scripted() { view! { <noscript>{fallback}</noscript> }.into_any() } else { fallback.into_any() };
     view! {
         <div class="globe-nav" data-floating="hub">
             <div class="globe-nav__veil" aria-hidden="true"></div>
@@ -50,21 +94,35 @@ pub fn GlobeNav() -> impl IntoView {
                     aria-label=open
                 >
                     <span class="globe-nav__first" aria-hidden="true">
-                        <svg viewBox="-61 -61 122 122" focusable="false" inner_html=PLANET.as_str()></svg>
+                        <svg viewBox="-61 -61 122 122" focusable="false" inner_html=planet(count)></svg>
                     </span>
                 </button>
                 <span class="globe-nav__peek" aria-hidden="true">
                     {previous
-                        .map(|s| view! { <span data-side="prev">{icon(Icon::ChevronLeft, "")} {s.word(t)}</span> })}
-                    {next.map(|s| view! { <span data-side="next">{s.word(t)} {icon(Icon::ChevronRight, "")}</span> })}
+                        .map(|s| {
+                            view! {
+                                <span data-side="prev" data-to=to_previous>
+                                    {icon(Icon::ChevronLeft, "")}
+                                    {s.word(t)}
+                                </span>
+                            }
+                        })}
+                    {next
+                        .map(|s| {
+                            view! {
+                                <span data-side="next" data-to=to_next>
+                                    {s.word(t)}
+                                    {icon(Icon::ChevronRight, "")}
+                                </span>
+                            }
+                        })}
                 </span>
-                <a class="globe-nav__fallback" href="/sections">
-                    {open}
-                </a>
+                {fallback}
             </div>
             <nav id="globe-pins" class="globe-nav__pins" inert="" aria-label=t.s("shell-sections-label", "Sections")>
                 <span class="globe-nav__reticle" aria-hidden="true"></span>
-                {pins()
+                {places
+                    .into_iter()
                     .enumerate()
                     .map(|(i, place)| {
                         let here = current == Some(i);
@@ -100,14 +158,54 @@ pub fn GlobeNav() -> impl IntoView {
 #[component]
 fn GlobeBar() -> impl IntoView {
     let t = use_t("feed");
+    let user = use_viewer().with_value(|v| v.user.clone());
     let (sign_in, search, settings) =
         (t.s("shell-sign-in", "Sign in"), t.s("search", "Search"), t.s("settings", "Settings"));
-    view! {
-        <div class="globe-nav__bar" role="group" aria-label=t.s("shell-account-menu-label", "Account") inert="">
+    let account = match &user {
+        Some(user) => {
+            let profile = t.s("profile", "Profile");
+            let name =
+                user.name.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| t.s("shell-you-fallback", "You").into());
+            let label = t.with("shell-your-profile", "Your profile, {{name}}", &[("name", &name)]).into_owned();
+            let image = user.image.clone().filter(|i| !i.is_empty());
+            let href = profile_href(user);
+            let here = is_within(&current_path(), &href);
+            view! {
+                <a
+                    class=if here { "globe-nav__bar-item active" } else { "globe-nav__bar-item" }
+                    data-globe-stop=""
+                    aria-label=label
+                    title=profile
+                    href=href
+                    data-status=here.then_some("active")
+                    aria-current=here.then_some("page")
+                >
+                    <UserAvatar src=image size=22 fallback_name=name.clone() />
+                    <span class="globe-nav__bar-label">{profile}</span>
+                </a>
+            }
+            .into_any()
+        }
+        None => view! {
             <Link to="/login" class="globe-nav__bar-item" {..} data-globe-stop="" title=sign_in>
                 {icon(Icon::LogIn, "")}
                 <span class="globe-nav__bar-label">{sign_in}</span>
             </Link>
+        }
+        .into_any(),
+    };
+    let sign_out = user.is_some().then(|| {
+        let words = t.s("sign-out", "Sign out");
+        view! {
+            <button type="button" class="globe-nav__bar-item" data-globe-stop="" data-sign-out="" title=words>
+                {icon(Icon::LogOut, "")}
+                <span class="globe-nav__bar-label">{words}</span>
+            </button>
+        }
+    });
+    view! {
+        <div class="globe-nav__bar" role="group" aria-label=t.s("shell-account-menu-label", "Account") inert="">
+            {account}
             <button type="button" class="globe-nav__bar-item" data-globe-stop="" title=search>
                 {icon(Icon::Search, "")}
                 <span class="globe-nav__bar-label">{search}</span>
@@ -116,6 +214,7 @@ fn GlobeBar() -> impl IntoView {
                 {icon(Icon::Settings, "")}
                 <span class="globe-nav__bar-label">{settings}</span>
             </Link>
+            {sign_out}
         </div>
     }
 }
@@ -154,7 +253,7 @@ static BEZEL: LazyLock<String> = LazyLock::new(|| {
 
 /// The planet before its WebGL body draws, and for good without script: halftone dots, the graticule, a dot per place
 /// where the body will put it (lib/globe/points.ts), and the orbit ring with its far half behind.
-static PLANET: LazyLock<String> = LazyLock::new(|| {
+fn planet(n: usize) -> String {
     const R: f64 = 50.0;
     let ring_r = R * 1.12;
     let ring = |front: u8| {
@@ -186,23 +285,35 @@ static PLANET: LazyLock<String> = LazyLock::new(|| {
             write!(out, r#"<ellipse cx="0" cy="0" rx="{}" ry="50"></ellipse>"#, Fixed::<2>(deg.to_radians().sin() * R));
     }
     out += "</g>";
-    let n = pins().count();
-    for i in 0..n {
-        // The Fibonacci sphere: the same list always puts the same place on the same face.
-        let lat = (1.0 - 2.0 * (i as f64 + 0.5) / n as f64).asin();
-        let lon = ((i as f64 * 180.0 * (3.0 - 5.0_f64.sqrt())) % 360.0 - 180.0).to_radians();
-        let (x, y, z) = (lat.cos() * lon.sin(), -lat.sin(), lat.cos() * lon.cos());
-        if z > 0.05 {
-            let edge = ((z - 0.05) / 0.25).clamp(0.0, 1.0);
+    for p in place_points(n) {
+        if p.bz > 0.05 {
+            let edge = ((p.bz - 0.05) / 0.25).clamp(0.0, 1.0);
             let _ = write!(
                 out,
                 r#"<circle class="globe-nav__first-pin" r="3.4" cx="{}" cy="{}" opacity="{}"></circle>"#,
-                Fixed::<2>(x * R),
-                Fixed::<2>(y * R),
+                Fixed::<2>(p.bx * R),
+                Fixed::<2>(p.by * R),
                 Fixed::<2>(edge * edge * (3.0 - 2.0 * edge))
             );
         }
     }
     out += &ring(1);
     out
-});
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_reader_is_carried_to_the_places_they_may_see() {
+        let ids = |user: Option<&User>, hidden| pins(user, hidden).iter().map(|p| p.id).collect::<Vec<_>>();
+        let member = User { id: "u1".into(), ..User::default() };
+        let admin = User { is_admin: true, ..member.clone() };
+        assert!(!ids(None, false).contains(&"/messages") && ids(None, false).len() == 12);
+        assert!(ids(Some(&member), false).contains(&"/messages") && !ids(Some(&member), false).contains(&"/admin"));
+        assert!(ids(Some(&admin), false).len() == 14);
+        assert!(!ids(Some(&member), true).contains(&"/predictions"));
+        assert_eq!(profile_href(&User { handle: Some("ada".into()), ..member }), "/u/ada");
+    }
+}

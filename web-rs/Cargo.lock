@@ -1538,6 +1538,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "bytes",
+ "futures-util",
  "http",
  "http-body-util",
  "hyper",
@@ -1563,6 +1564,7 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+ "wasm_split_helpers",
  "web-sys",
 ]
 

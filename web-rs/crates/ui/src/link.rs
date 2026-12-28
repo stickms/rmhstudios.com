@@ -1,13 +1,15 @@
 //! Links between pages, as TanStack's `<Link>` draws them: the page they lead to marks them current.
 
+use std::borrow::Cow;
+use std::sync::Arc;
+
 use leptos::prelude::*;
 
-/// The path being drawn, without its language (`/privacy` at `/es/privacy`).
-#[derive(Clone, Copy)]
-pub struct CurrentPath(pub &'static str);
+use crate::address::Address;
 
-pub fn current_path() -> &'static str {
-    expect_context::<CurrentPath>().0
+/// The path being drawn, without its language (`/privacy` at `/es/privacy`).
+pub fn current_path() -> Arc<str> {
+    expect_context::<StoredValue<Address>>().with_value(|address| address.path.clone())
 }
 
 /// Whether `path` is `href` or a page under it. `/` is only itself.
@@ -16,9 +18,17 @@ pub fn is_within(path: &str, href: &str) -> bool {
 }
 
 /// What a link to `to` says of itself on the page being drawn: its class, and `active` for `data-status` when it leads
-/// to this page or one above it.
+/// to this page or one above it. A link with a query is current only where every part of it holds.
 pub fn link_state(to: &str, class: &'static str) -> (String, Option<&'static str>) {
-    match (is_within(current_path(), to), class) {
+    let (path, query) = to.split_once('?').map_or((to, None), |(path, query)| (path, Some(query)));
+    let current = expect_context::<StoredValue<Address>>().with_value(|address| {
+        is_within(&address.path, path)
+            && query.is_none_or(|query| {
+                let wanted = Address::matched("/", "/", Some(query)).unwrap_or_default();
+                wanted.holds_in(address)
+            })
+    });
+    match (current, class) {
         (false, class) => (class.to_owned(), None),
         (true, "") => ("active".to_owned(), Some("active")),
         (true, class) => (format!("{class} active"), Some("active")),
@@ -26,17 +36,21 @@ pub fn link_state(to: &str, class: &'static str) -> (String, Option<&'static str
 }
 
 #[component]
-pub fn Link(to: &'static str, #[prop(default = "")] class: &'static str, children: Children) -> impl IntoView {
-    let (class, status) = link_state(to, class);
+pub fn Link(
+    #[prop(into)] to: Cow<'static, str>,
+    #[prop(default = "")] class: &'static str,
+    children: Children,
+) -> impl IntoView {
+    let (class, status) = link_state(&to, class);
     view! {
-        <a class=class href=localized(to) data-status=status aria-current=status.map(|_| "page")>
+        <a class=class href=localized(&to) data-status=status aria-current=status.map(|_| "page")>
             {children()}
         </a>
     }
 }
 
 /// `to` in the address's language: a page that has a Spanish address links to Spanish pages where there is one.
-pub fn localized(to: &'static str) -> String {
+pub fn localized(to: &str) -> String {
     match use_context::<AddressLocale>() {
         Some(AddressLocale(code)) if crate::pages::is_localized(to) => crate::pages::with_locale(code, to),
         _ => to.to_owned(),

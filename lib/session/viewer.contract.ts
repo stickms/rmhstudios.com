@@ -7,6 +7,8 @@ export interface ViewerPage {
   /** Null when the session cookie names nobody any more. */
   user: Viewer['user'];
   layout: Viewer['layoutSeed'];
+  /** They have excluded themselves from the coin games, which are then not listed (lib/economy/risk-surfaces.ts). */
+  riskHidden: boolean;
   /** The `#rmh-prepaint` block, with the account's appearance in it. */
   prepaint: string;
   /** The reader's faces: `<html data-font-*>` for each that is not the default, and what the head links for them. */

@@ -7,3 +7,9 @@ use wasm_bindgen::prelude::wasm_bindgen;
 pub fn start() {
     site_ui::browser::start();
 }
+
+/// Called once, after every island has started.
+#[wasm_bindgen]
+pub fn attach() {
+    site_ui::browser::attach();
+}

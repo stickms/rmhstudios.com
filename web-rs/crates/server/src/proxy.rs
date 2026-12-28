@@ -15,6 +15,7 @@ use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioTimer};
 use serde::Deserialize;
+use site_ui::pages::Answer;
 use site_ui::viewer::Viewer;
 
 use crate::{Body, text};
@@ -75,27 +76,29 @@ impl Upstream {
 }
 
 impl Upstream {
-    /// Asks the app who a request's reader is (`lib/api/routes/viewer.server.ts`). None if it did not say in time.
-    pub async fn viewer(&self, request: &HeaderMap) -> Option<ViewerPage> {
+    /// `GET path` from the app, for the reader who sent `reader`. None if there was no whole answer.
+    pub async fn get(&self, path: &str, reader: &HeaderMap) -> Option<Answer> {
         let mut ask =
-            Request::get(format!("http://{}/api/viewer", self.authority)).body(Body::Left(Full::default())).ok()?;
+            Request::get(format!("http://{}{path}", self.authority)).body(Body::Left(Full::default())).ok()?;
         // What the session and the rate limit read: the cookie, and the address Apache wrote down.
         for name in ["cookie", "host", "user-agent", "x-forwarded-for", "x-forwarded-proto"] {
-            for value in request.get_all(name) {
+            for value in reader.get_all(name) {
                 ask.headers_mut().append(HeaderName::from_static(name), value.clone());
             }
         }
-        let answer = async {
-            let answer = self.client.request(ask).await.ok()?;
-            let ok = answer.status().is_success();
-            let body = answer.into_body().collect().await.ok()?.to_bytes();
-            if ok {
-                serde_json::from_slice(&body).map_err(|e| eprintln!("[rmh-web] /api/viewer: {e}")).ok()
-            } else {
-                None
-            }
-        };
-        tokio::time::timeout(VIEWER_TIMEOUT, answer).await.ok()?
+        let answer = self.client.request(ask).await.ok()?;
+        let status = answer.status().as_u16();
+        let body = answer.into_body().collect().await.ok()?.to_bytes();
+        Some(Answer { status, body: (&*body).into() })
+    }
+
+    /// Asks the app who a request's reader is (`lib/api/routes/viewer.server.ts`). None if it did not say in time.
+    pub async fn viewer(&self, reader: &HeaderMap) -> Option<ViewerPage> {
+        let answer = tokio::time::timeout(VIEWER_TIMEOUT, self.get("/api/viewer", reader)).await.ok()??;
+        if answer.status != 200 {
+            return None;
+        }
+        serde_json::from_slice(&answer.body).map_err(|e| eprintln!("[rmh-web] /api/viewer: {e}")).ok()
     }
 }
 

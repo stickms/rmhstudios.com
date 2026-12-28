@@ -15,6 +15,12 @@ describe('pre-paint steps', () => {
     expect(runPrepaint().html.lang).toBe('en');
   });
 
+  it('locale: a reader with no cookie keeps the language the server chose from their browser', () => {
+    const first = runPrepaint({ lang: 'ar' });
+    expect([first.html.lang, first.attrs.get('dir')]).toEqual(['ar', 'rtl']);
+    expect(runPrepaint({ lang: 'ar', cookie: 'rmh-lang=en' }).attrs.get('dir')).toBe('ltr');
+  });
+
   it('platform: marks iOS WebKit, not iOS Chrome or desktop', () => {
     const safari =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';

@@ -11,8 +11,9 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEFAULT_FONTS, FONT_CATALOGUE } from '@/lib/appearance/fonts';
 import { buildCspPolicy, FRAME_ANCESTORS, REPORTING_ENDPOINTS } from '@/lib/csp/policy.server';
+import { cookieScript, CSS_COOKIE, cssVersionOf } from '@/lib/critical-css/transform';
 import { LOCALES } from '@/lib/i18n/config';
-import { OG_CARD_VERSION } from '@/lib/og/static-card-index';
+import { cardVersionFor, OG_CARD_VERSION, STATIC_CARD_INDEX } from '@/lib/og/static-card-index';
 import { buildPrepaintConfig, PREPAINT_BODY_SCRIPT, serializePrepaintConfig } from '@/lib/prepaint/config';
 import { PREPAINT_CODE } from '@/lib/prepaint/generated';
 import { jsonLdScript, organizationSchema, websiteSchema } from '@/lib/schema';
@@ -71,6 +72,26 @@ function catalogs() {
   return out;
 }
 
+/** How each language writes a day, month by month, with `{d}` and `{y}` for the numbers (`Day` in `src/dates.rs`). */
+const days = () => {
+  const forms: Intl.DateTimeFormatOptions[] = [
+    { month: 'short', day: 'numeric' },
+    { dateStyle: 'medium' },
+    { dateStyle: 'long' },
+  ];
+  const write = (locale: string, form: Intl.DateTimeFormatOptions, month: number) =>
+    new Intl.DateTimeFormat(locale, { ...form, timeZone: 'UTC' })
+      .formatToParts(Date.UTC(2026, month, 22))
+      .map(({ type, value }) => (type === 'day' ? '{d}' : type === 'year' ? '{y}' : value))
+      .join('');
+  return Object.fromEntries(
+    LOCALES.filter((locale) => locale !== 'en').map((locale) => [
+      locale,
+      forms.map((form) => Array.from({ length: 12 }, (_, month) => write(locale, form, month))),
+    ]),
+  );
+};
+
 const sheets = (mono: boolean) =>
   Object.fromEntries(
     FONT_CATALOGUE.filter((font) => (font.kind === 'mono') === mono).map((font) => [
@@ -80,12 +101,21 @@ const sheets = (mono: boolean) =>
     ]),
   );
 
-const rulesHash = createHash('sha256').update(STATIC_DOCUMENT_SPECULATION_RULES).digest('base64');
+const siteSheet = asset('site-tier', 'css');
+const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
+const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
+
+const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 const bridge = {
-  siteSheet: asset('site-tier', 'css'),
+  siteSheet,
+  // What a browser with the current sheets says, and the script that makes it say so (lib/critical-css).
+  cssCookie,
   latinFont: asset(`${DEFAULT_FONTS.main}-latin-400-normal`, 'woff2'),
   css: await stylesheets(),
+  // What React loads with chunks of its own, so that no route lists it: for a page with script, and for a member's.
+  scriptedSheets: [asset('Altimeter', 'css'), asset('dialog', 'css'), asset('spine', 'css')],
+  memberSheets: [asset('AccountMenu', 'css')],
   prepaint: {
     config: serializePrepaintConfig(buildPrepaintConfig({ fonts: { t: sheets(false), m: sheets(true) } })),
     head: PREPAINT_CODE,
@@ -94,15 +124,19 @@ const bridge = {
   jsonLd: jsonLdScript([organizationSchema(), websiteSchema()]).children,
   speculationRules: STATIC_DOCUMENT_SPECULATION_RULES,
   viewTransitionCss: STATIC_DOCUMENT_VIEW_TRANSITION_CSS,
+  cards: Object.fromEntries(STATIC_CARD_INDEX.map(([path, file]) => [path, { file, version: cardVersionFor(file) }])),
   cardVersion: OG_CARD_VERSION,
   csp: {
     enforced: FRAME_ANCESTORS,
-    // These pages run three inline scripts, the same bytes on every request, so each is named by its hash. With no
+    // These pages run the same inline scripts, the same bytes on every request, so each is named by its hash. With no
     // nonce the whole document is the same on every request too, and is drawn once.
-    reportOnly: buildCspPolicy({ hashes: [rulesHash] }),
+    reportOnly: buildCspPolicy({ hashes: [hash(STATIC_DOCUMENT_SPECULATION_RULES), hash(cssCookie.script)] }),
     reportingEndpoints: REPORTING_ENDPOINTS,
   },
+  // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
+  ads: Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()),
   catalogs: catalogs(),
+  days: days(),
 };
 
 const file = join(output, 'server/web-rs.json');

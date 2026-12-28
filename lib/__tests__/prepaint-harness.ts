@@ -14,6 +14,8 @@ export interface PrepaintRun {
   storage?: Record<string, string>;
   path?: string;
   cookie?: string;
+  /** The language the server wrote on `<html>`. */
+  lang?: string;
   /** The config block. Default: the real one for a plain site-tier request. */
   config?: PrepaintConfig;
   userAgent?: string;
@@ -54,7 +56,7 @@ export function runPrepaint(opts: PrepaintRun = {}) {
     setProperty: (k: string, v: string) => props.set(k, v),
   };
   const html = {
-    lang: '',
+    lang: opts.lang ?? '',
     style,
     classList: {
       add: (v: string) => classes.add(v),

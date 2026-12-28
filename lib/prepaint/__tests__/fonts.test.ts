@@ -92,7 +92,11 @@ describe('pre-paint fonts step', () => {
   it('without the config block (the Discord head) it does nothing', () => {
     store = new Map([['rmh-font-main', 'inter']]);
     (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store.get(k) ?? null };
-    const html = { setAttribute: () => { throw new Error('touched'); } };
+    const html = {
+      setAttribute: () => {
+        throw new Error('touched');
+      },
+    };
     expect(() => fontsStep({ cfg: {}, html } as unknown as PrepaintCtx)).not.toThrow();
   });
 });
@@ -116,12 +120,18 @@ describe('account seed: this device keeps its own appearance while sync is off',
         cookieOut = v;
       },
     };
-    accountSeedStep({ doc, cfg: { seed: { 'rmh-style': 'default', 'rmh-font-main': 'lora' } } } as unknown as PrepaintCtx);
+    accountSeedStep({
+      doc,
+      cfg: { seed: { 'rmh-style': 'default', 'rmh-font-main': 'lora' } },
+    } as unknown as PrepaintCtx);
     return { mem, cookie: cookieOut };
   }
 
   it('sync off in storage: the account seed is not applied, even when the cookie has expired', () => {
-    const { mem, cookie } = seedRun({ 'rmh-appearance-sync': '0', 'rmh-style': 'graphite', 'rmh-font-main': 'inter' }, '');
+    const { mem, cookie } = seedRun(
+      { 'rmh-appearance-sync': '0', 'rmh-style': 'graphite', 'rmh-font-main': 'inter' },
+      '',
+    );
     expect(mem.get('rmh-style')).toBe('graphite');
     expect(mem.get('rmh-font-main')).toBe('inter');
     // …and the expired cookie is written back, so the next request skips the seed on the server too.

@@ -9,7 +9,7 @@ publish.workspace = true
 [features]
 default = ["ssr"]
 ssr = ["leptos/ssr", "dep:icu_locale_core", "dep:icu_plurals"]
-hydrate = ["leptos/hydrate", "dep:js-sys", "dep:wasm-bindgen-futures", "dep:web-sys"]
+hydrate = ["leptos/hydrate", "dep:js-sys", "dep:wasm-bindgen-futures", "dep:wasm_split_helpers", "dep:web-sys"]
 
 [dependencies]
 leptos = { workspace = true, features = ["islands"] }
@@ -20,22 +20,99 @@ icu_locale_core = { version = "2", optional = true }
 icu_plurals = { version = "2", optional = true }
 js-sys = { version = "0.3", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
+wasm_split_helpers = { version = "0.2", optional = true }
 
 [dependencies.web-sys]
 version = "0.3"
 optional = true
 features = [
     "AbortSignal",
+    "AddEventListenerOptions",
+    "Animation",
+    "AnimationPlayState",
+    "Blob",
+    "BlobPropertyBag",
+    "BroadcastChannel",
+    "CanvasRenderingContext2d",
+    "Clipboard",
+    "CssStyleDeclaration",
+    "CustomEvent",
+    "CustomEventInit",
     "Document",
+    "DocumentFragment",
+    "DomRect",
+    "DomRectList",
+    "DomStringList",
+    "DomTokenList",
     "Element",
+    "Event",
     "EventSource",
+    "EventTarget",
+    "FocusEvent",
+    "FocusOptions",
     "Headers",
+    "HtmlBodyElement",
+    "HtmlCanvasElement",
+    "HtmlCollection",
+    "HtmlDocument",
     "HtmlElement",
+    "HtmlImageElement",
+    "HtmlInputElement",
+    "HtmlTemplateElement",
+    "HtmlTextAreaElement",
+    "IdbDatabase",
+    "IdbFactory",
+    "IdbObjectStore",
+    "IdbOpenDbRequest",
+    "IdbRequest",
+    "IdbTransaction",
+    "IdbTransactionMode",
+    "ImageData",
+    "IntersectionObserver",
+    "IntersectionObserverEntry",
+    "KeyboardEvent",
+    "Location",
+    "MediaQueryList",
     "MessageEvent",
+    "MouseEvent",
+    "MutationObserver",
+    "MutationObserverInit",
+    "MutationRecord",
+    "Navigator",
+    "Node",
+    "NodeList",
     "PageTransitionEvent",
+    "Performance",
+    "PerformanceObserver",
+    "PerformanceObserverInit",
+    "PointerEvent",
+    "Range",
+    "RegistrationOptions",
     "RequestInit",
+    "ResizeObserver",
     "Response",
+    "ScrollBehavior",
+    "ScrollIntoViewOptions",
+    "ScrollLogicalPosition",
+    "ScrollToOptions",
+    "Selection",
+    "ServiceWorker",
+    "ServiceWorkerContainer",
+    "ServiceWorkerRegistration",
+    "Storage",
+    "StorageEvent",
+    "Text",
+    "TouchEvent",
+    "TouchList",
+    "TransitionEvent",
     "VisibilityState",
+    "VisualViewport",
+    "WebGlBuffer",
+    "WebGlProgram",
+    "WebGlRenderingContext",
+    "WebGlShader",
+    "WebGlTexture",
+    "WebGlUniformLocation",
     "Window",
 ]
 

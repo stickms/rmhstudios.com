@@ -1,0 +1,53 @@
+/**
+ * The Rust controls (web-rs/crates/ui) hold copies of what React computes or lists: the button's class strings and the
+ * languages the first-run dialog offers. Each is held to its source here.
+ */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { buttonVariants } from '@/components/ui/button';
+import { LOCALE_LABELS, LOCALES } from '@/lib/i18n/config';
+import { cn } from '@/lib/utils';
+
+const UI = join(import.meta.dirname, '../../../web-rs/crates/ui/src');
+const read = (file: string) => readFileSync(join(UI, file), 'utf8');
+
+/** The text of a `concat!`'s string literals, in order. */
+const literals = (code: string) => [...code.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).join('');
+
+/** `ui/button.rs`: every constant, with `base!(border, gap)` expanded. */
+function rustButtons(): Map<string, string> {
+  const source = read('ui/button.rs');
+  const macro = /concat!\(([\s\S]*?)\n\s*\)\n\s*\};/.exec(source)![1];
+  const base = (border: string, gap: string) =>
+    literals(macro.replace('$gap', `"${gap}"`).replace('$border', `"${border}"`));
+  const constants = /pub const (\w+): &str = concat!\(\s*base!\("([^"]*)", "([^"]*)"\),([\s\S]*?)\n\);/g;
+  return new Map([...source.matchAll(constants)].map((m) => [m[1], base(m[2], m[3]) + literals(m[4])]));
+}
+
+describe('web-rs controls', () => {
+  it('draws each button with the classes React draws', () => {
+    const buttons = rustButtons();
+    expect(buttons.size).toBeGreaterThan(0);
+    for (const [name, classes] of buttons) {
+      // `GHOST_ICON_SM` is the ghost variant at the icon-sm size; a name with one part has the other's default.
+      const [first, ...rest] = name.toLowerCase().split('_');
+      const variant = first as 'default' | 'primary' | 'danger' | 'ghost';
+      const size = (rest.join('-') || 'default') as 'default' | 'sm' | 'icon-sm';
+      expect(classes, name).toBe(cn(buttonVariants({ variant, size })));
+    }
+  });
+
+  it('styles a toast as sonner does', () => {
+    expect(read('islands/toast.css')).toBe(
+      readFileSync(createRequire(import.meta.url).resolve('sonner/dist/styles.css'), 'utf8'),
+    );
+  });
+
+  it('offers the languages the site has', () => {
+    const list = /const LOCALES[^=]*= \[([\s\S]*?)\];/.exec(read('browser/overlays/language.rs'))![1];
+    const offered = [...list.matchAll(/\("([^"]+)", "([^"]+)"\)/g)].map((m) => [m[1], m[2]]);
+    expect(offered).toEqual(LOCALES.map((locale) => [locale, LOCALE_LABELS[locale]]));
+  });
+});

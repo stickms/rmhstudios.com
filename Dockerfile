@@ -608,14 +608,17 @@ COPY --from=rust-planner /src/recipe.json recipe.json
 RUN cargo chef cook --release --locked --recipe-path recipe.json
 
 # What the browser runs (web-rs/crates/client), built for WebAssembly by scripts/web-rs/client.mjs. The version of
-# wasm-bindgen-cli is the crate's in web-rs/Cargo.lock (scripts/web-rs/__tests__/web-rs.test.ts).
+# wasm-bindgen-cli is the crate's in web-rs/Cargo.lock (scripts/web-rs/__tests__/web-rs.test.ts), and
+# wasm_split_cli_support cuts out what is fetched later (web-rs/crates/ui/src/browser/lazy.rs).
 FROM rust-chef AS rust-client-deps
 RUN apk add --no-cache binaryen nodejs \
     && rustup target add wasm32-unknown-unknown \
     && cargo install wasm-bindgen-cli --locked --version =0.2.131
+RUN cargo install wasm_split_cli_support --locked --version =0.2.5 --features build-binary
 WORKDIR /src/web-rs
 COPY --from=rust-planner /src/recipe.json recipe.json
-RUN cargo chef cook --profile browser --target wasm32-unknown-unknown -p site-client --locked --recipe-path recipe.json
+# The flags are client.mjs's, so that what is cooked here is used there.
+RUN RUSTFLAGS=-Clink-args=--emit-relocs cargo chef cook --profile browser --target wasm32-unknown-unknown -p site-client --locked --recipe-path recipe.json
 
 FROM rust-client-deps AS rust-client
 WORKDIR /src
