@@ -9,7 +9,8 @@
  */
 
 import { relativeLuminance } from '@/lib/appearance/contrast';
-import type { TextFontId } from '@/lib/appearance/fonts';
+import { FONT_ASSETS } from '@/lib/appearance/font-assets.gen';
+import { fontEntry, type TextFontId } from '@/lib/appearance/fonts';
 import type { Line, PaperColors } from './reader-look';
 
 export interface BookLook extends PaperColors {
@@ -68,10 +69,6 @@ function loadFace(id: TextFontId): Promise<{ css: string; family: string }> {
   let face = faces.get(id);
   if (!face) {
     face = (async () => {
-      const [{ FONT_ASSETS }, { fontEntry }] = await Promise.all([
-        import('@/lib/appearance/font-assets.gen'),
-        import('@/lib/appearance/fonts'),
-      ]);
       const entry = fontEntry(id)!;
       const sheet = new URL(FONT_ASSETS[id].sheet, location.href).href;
       // The dev server answers a plain fetch of a stylesheet with a script.

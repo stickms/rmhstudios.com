@@ -80,7 +80,7 @@
   border-radius: 2px var(--site-radius-sm) var(--site-radius-sm) 2px;
   background:
     linear-gradient(to right, rgb(0 0 0 / 0.16), transparent 14%),
-    rgb(246 244 240);
+    var(--book-paper, rgb(246 244 240));
   box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.45);
   transform: translateZ(-8px);
 }
@@ -106,7 +106,7 @@
   border-radius: 0 var(--site-radius-sm) var(--site-radius-sm) 0;
   background:
     linear-gradient(to right, rgb(0 0 0 / 0.14), transparent 22%),
-    rgb(250 249 246);
+    var(--book-paper, rgb(250 249 246));
   transform-origin: left center;
   transform: translateZ(calc(-1px * var(--i)));
 }

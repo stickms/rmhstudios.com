@@ -328,6 +328,8 @@ export function flyBookClose(book: ClosingBook, go: () => unknown): boolean {
   layer.className = 'lib-flight lib-flight--closing';
   layer.setAttribute('aria-hidden', 'true');
   layer.style.setProperty('--book-hue', String(book.hue));
+  // The leaves are the colour of the pages just read: white ones would flash at someone reading in the dark.
+  if (book.ink) layer.style.setProperty('--book-paper', book.ink.colors.page);
   // The shelf board's fore-edge corner (bound-books.css: 3px on a volume about 150px wide), grown to the page.
   layer.style.setProperty('--book-r', `${(SHELF_BOOK_R * w) / SHELF_BOOK_W}px`);
   // A right-to-left shelf turns its books the other way (bound-books.css `--side`), so the book lands in that pose.
