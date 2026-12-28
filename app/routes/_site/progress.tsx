@@ -22,10 +22,10 @@ import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { PageTabs } from '@/components/feed/PageTabs';
-import { ProgressColumn } from '@/components/feed/ProgressColumn';
 import { AchievementsColumn } from '@/components/feed/AchievementsColumn';
-import { RecapColumn } from '@/components/feed/RecapColumn';
-import { WrappedColumn } from '@/components/feed/WrappedColumn';
+import { ProgressPanel } from '@/components/journey/ProgressPanel';
+import { WeekPanel } from '@/components/journey/WeekPanel';
+import { YearPanel } from '@/components/journey/YearPanel';
 import { StreaksPanel } from '@/components/today/StreaksPanel';
 import { TodayPanel } from '@/components/today/TodayPanel';
 import { useSession } from '@/components/Providers';
@@ -225,7 +225,7 @@ function ProgressPage() {
     const userId = session.user.id;
     return (
       <div className={arrival}>
-        {tab === 'progress' && <ProgressColumn hideHeader />}
+        {tab === 'progress' && <ProgressPanel />}
         {tab === 'streaks' && <StreaksPanel />}
         {tab === 'achievements' && (
           <AchievementsColumn
@@ -236,10 +236,10 @@ function ProgressPage() {
           />
         )}
         {tab === 'week' && (
-          <RecapColumn initialData={recap} />
+          <WeekPanel initialData={recap} />
         )}
         {tab === 'year' && (
-          <WrappedColumn initialData={wrapped} />
+          <YearPanel initialData={wrapped} />
         )}
       </div>
     );

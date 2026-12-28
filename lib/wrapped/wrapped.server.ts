@@ -28,6 +28,8 @@ import { levelInfo } from '@/lib/xp/levels';
 import { getStreak } from '@/lib/streak.server';
 import { readWrappedNarrative } from '@/lib/wrapped/narrative.server';
 import { listCuratedBuilds } from '@/lib/builds/curated';
+import { DAY_MS, sortMarks, type Marks } from '@/lib/wrapped/marks';
+import { markRows } from '@/lib/wrapped/marks.server';
 import { summarizePlay, type PlaySummary } from '@/lib/wrapped/play';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -67,6 +69,8 @@ export interface YearlyWrapped extends WrappedStats {
    * from "the narrative job produced something bland" without a database query.
    */
   blurbSource: 'ai' | 'template';
+  /** How much happened on each day, by day of the year from 0. */
+  marks: Marks;
 }
 
 /**
@@ -171,7 +175,7 @@ async function collectPlay(userId: string, year: number): Promise<PlaySummary | 
 export async function generateYearlyWrapped(userId: string, year: number): Promise<YearlyWrapped> {
   const range = { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
 
-  const [stats, topPost, play] = await Promise.all([
+  const [stats, topPost, play, rows] = await Promise.all([
     collectWrappedStats(userId, year),
     prisma.rMHark.findFirst({
       where: { userId, deletedAt: null, createdAt: range },
@@ -179,6 +183,7 @@ export async function generateYearlyWrapped(userId: string, year: number): Promi
       select: { id: true, content: true, likeCount: true },
     }),
     collectPlay(userId, year),
+    markRows(userId, range.gte, range.lt, range.gte, DAY_MS / 1000),
   ]);
 
   // A cache read, deliberately: see the module docblock. `readWrappedNarrative`
@@ -192,6 +197,7 @@ export async function generateYearlyWrapped(userId: string, year: number): Promi
     play,
     blurb: narrative ?? templatedBlurb(year, stats),
     blurbSource: narrative ? 'ai' : 'template',
+    marks: sortMarks(rows).marks,
   };
 }
 
