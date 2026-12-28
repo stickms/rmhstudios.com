@@ -23,6 +23,7 @@ pnpm test features/slice-it/engine        # one file or directory
 pnpm test:watch               # watch mode
 pnpm test:coverage            # V8 coverage → text + coverage/index.html + lcov
 pnpm test:epic                # epic content-build suite (needs Chromium)
+pnpm test:reader              # the book reader's pages, drawn against shown (needs Chromium)
 pnpm test:integration         # real flows against a running app + throwaway Postgres (see §8)
 make test                     # Go (Bazel) + the frontend vitest suite
 ```
@@ -317,6 +318,14 @@ CHROME_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome pnpm test:epic
 Playwright version, and `chromium.launch()` then fails hunting for a build that will never be there. It is the same
 variable `scripts/perf/canvas2d-probe.mjs` reads; both epic launch sites go through `scripts/epic/browser.ts`.
 
+#### The book reader (`vitest.reader.config.ts`)
+
+`pnpm test:reader`, gated by `reader-tests.yml` when the reader's EPUB code or `@likecoin/epub-ts` changes. It builds a
+small EPUB, opens it with `lib/library/epub-raster.ts` in Chromium and compares every page the reader draws with a
+screenshot of the same screen: no two pages alike, the text where the browser puts it, a cover inside an SVG drawn, from
+right to left and in vertical lines too. A page is a picture, so nothing else sees that it is the wrong one. It takes
+`CHROME_PATH` as the epic suite does.
+
 #### Game suites (`vitest.tf2.config.ts`, `vitest.balatro.config.ts`)
 
 Gameplay tests for the browser games run in their own suites, which the main config excludes glob for glob:
@@ -556,6 +565,7 @@ a cache keyed on the lockfile + runner OS/arch and only installs on a miss):
 | `deploy.yml` (`ci`, `integration`)                   | the same `ci-checks.yml` on the merged commit (skipped when the commit's images are promoted, below)                         | **block the deployment** (`deploy-gate`)                                                  |
 | `ci-after-promotion.yml` (`checks`)                  | the whole of `ci-checks.yml`'s checks after a promoted push, beside the release, in its own run that nothing cancels         | turns main red; does not hold, fail or roll back the release                              |
 | `epic-tests.yml`                                     | `playwright install chromium` → `pnpm test:epic`                                                                             | blocks; **path-filtered** to `scripts/epic/**`                                            |
+| `reader-tests.yml` | `pnpm test:reader`: the EPUB reader's pages in Chromium | blocks; **path-filtered** to the reader's EPUB code and `pnpm-lock.yaml` |
 | `web-ci.yml` (`go-test`)                             | `go-test.yml` on every pull request (seconds without a Go change); `go-credit` then posts `ci/go-verified-tree`              | non-blocking; a pass lets the merge skip Bazel on main                                    |
 | `toolbox-tests.yml`                                  | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                                            | blocks                                                                                    |
 | `product-tests.yml`                                  | `pnpm test:product` (vitest.product.config.ts), on any TypeScript change                                                     | blocks                                                                                    |

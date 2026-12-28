@@ -23,6 +23,7 @@
 
 import { openDB, type IDBPDatabase } from 'idb';
 import { api } from '@/lib/contract/client';
+import { percentOfLoc } from '@/lib/library/epub-pages';
 import { deleteReaderMarksApi, getReaderMarksApi, putReaderMarksApi } from '@/lib/library/reader-sync.contract';
 import { recordHistoryBeatApi } from '@/lib/history/history.contract';
 import { HISTORY_BEAT_INTERVAL_MS } from '@/lib/history/constants';
@@ -50,6 +51,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export type Bookmark = {
   id: string;
   page: number;
+  /** The exact place in an EPUB, whose `page` is not a screen (`epub-pages.ts`). */
+  loc?: string | undefined;
   label: string;
   createdAt: number;
   /** Last edit; absent on bookmarks saved before sync existed (then `createdAt`). */
@@ -60,6 +63,8 @@ export type Bookmark = {
 export type Note = {
   id: string;
   page: number;
+  /** As a bookmark's. */
+  loc?: string | undefined;
   text: string;
   color: string;
   createdAt: number;
@@ -72,8 +77,7 @@ export type BookState = {
   /** 1-based page last viewed. 0 = never opened (so we don't "resume" to page 0). */
   page: number;
   /**
-   * Optional fine-grained location string the reader interprets (EPUB uses
-   * "chapter:pageInChapter" for exact resume; PDFs leave it unset and use `page`).
+   * The exact place in an EPUB (`EpubPages.placeOf`); PDFs leave it unset and use `page`.
    */
   loc?: string;
   /** When the place above was last moved (ms); the merge keeps the newer place. */
@@ -241,8 +245,8 @@ export function useBookState(slug: string) {
     [commit],
   );
 
-  // EPUB position: a fine location string plus the chapter-level `page` for display,
-  // bookmarks and the scrubber. Both persist together (debounced).
+  // EPUB position: the exact place plus the number every version of the reader understands.
+  // Both persist together (debounced).
   const setLoc = useCallback(
     (loc: string, page: number) => {
       if (ref.current.loc === loc && ref.current.page === page) return;
@@ -286,6 +290,16 @@ export function useBookState(slug: string) {
     [commit],
   );
 
+  const addBookmark = useCallback(
+    (page: number, label: string, loc?: string) => {
+      const now = Date.now();
+      const bookmark: Bookmark = { id: genId(), page, ...(loc ? { loc } : {}), label, createdAt: now, updatedAt: now };
+      const bookmarks = [...ref.current.bookmarks, bookmark].sort((a, b) => a.page - b.page);
+      commit({ ...ref.current, bookmarks });
+    },
+    [commit],
+  );
+
   const removeBookmark = useCallback(
     (id: string) => {
       const gone = ref.current.bookmarks.find((b) => b.id === id);
@@ -299,13 +313,14 @@ export function useBookState(slug: string) {
   );
 
   const addNote = useCallback(
-    (page: number, text: string, color = '#ffd479') => {
+    (page: number, text: string, color = '#ffd479', loc?: string) => {
       const body = text.trim();
       if (!body) return;
       const now = Date.now();
       const note: Note = {
         id: genId(),
         page,
+        ...(loc ? { loc } : {}),
         text: body,
         color,
         createdAt: now,
@@ -372,6 +387,7 @@ export function useBookState(slug: string) {
     setPage,
     setLoc,
     toggleBookmark,
+    addBookmark,
     removeBookmark,
     addNote,
     updateNote,
@@ -436,7 +452,7 @@ export function useSyncedBookState(slug: string, opts: { signedIn: boolean; page
   const { getState, adopt } = marks;
   const [off, setOffState] = useState<boolean | null>(null);
   const [settled, setSettled] = useState(false);
-  const [continuedFrom, setContinuedFrom] = useState<number | null>(null);
+  const [continuedFrom, setContinuedFrom] = useState<{ page: number; loc?: string | undefined } | null>(null);
   const enabled = opts.signedIn && off === false;
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
@@ -530,7 +546,8 @@ export function useSyncedBookState(slug: string, opts: { signedIn: boolean; page
     const beat = (hiding: boolean) => {
       const pages = pagesRef.current;
       if (!alive || pages <= 0 || slug.length > 64) return;
-      const percent = percentRead(getState().page, pages);
+      const st = getState();
+      const percent = percentOfLoc(st.loc) ?? percentRead(st.page, pages);
       if (percent === beatPercent) return;
       beatPercent = percent;
       void api(recordHistoryBeatApi, {
@@ -577,7 +594,7 @@ export function useSyncedBookState(slug: string, opts: { signedIn: boolean; page
             next = { ...next, page: pick.page, placeAt: pick.updatedAt };
             if (pick.loc !== undefined) next.loc = pick.loc;
             else delete next.loc;
-            if (pick.continued) setContinuedFrom(pick.page);
+            if (pick.continued) setContinuedFrom({ page: pick.page, loc: pick.loc });
           }
           s.acked = new Map(res.marks.map((r) => [r.id, fingerprint(r)]));
           s.placeAckAt = res.place?.updatedAt ?? 0;

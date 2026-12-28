@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# The book reader's pages in a real browser: `pnpm test:reader`
+# (vitest.reader.config.ts, docs/testing.md). It runs only when the code that
+# lays a book out or draws it may have changed: the reader's EPUB files, and
+# the lockfile for epub-ts itself.
+# ─────────────────────────────────────────────────────────────────────────────
+name: reader-tests
+
+on:
+  pull_request:
+    paths: &reader
+      - 'lib/library/epub-*.ts'
+      - 'testing/reader-e2e/**'
+      - 'vitest.reader.config.ts'
+      - 'scripts/epic/browser.ts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/reader-tests.yml'
+  push:
+    branches: [main]
+    paths: *reader
+
+concurrency:
+  group: reader-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-deps
+
+      - name: Use the runner's Chrome
+        uses: ./.github/actions/use-system-chrome
+
+      - name: Reader suite
+        run: pnpm test:reader

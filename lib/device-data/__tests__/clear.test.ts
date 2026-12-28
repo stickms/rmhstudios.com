@@ -84,7 +84,10 @@ describe('clearing one store', () => {
     const held = await openConnection(env.indexedDB, 'rmh-library-reader');
     const result = await clearStoreById('library-reader', env);
     expect(result.blocked).toBe(1);
-    expect(result.rows).toEqual([{ storeId: 'library-reader', name: 'rmh-library-reader', status: 'blocked' }]);
+    expect(result.rows).toEqual([
+      { storeId: 'library-reader', name: 'rmh-library-reader', status: 'blocked' },
+      { storeId: 'library-reader', name: 'rmh-library-layout', status: 'cleared' },
+    ]);
     held.close();
     // Once the other tab lets go, the browser finishes the queued delete.
     await new Promise((r) => setTimeout(r, 20));

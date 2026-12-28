@@ -45,6 +45,8 @@ export interface MarkRecord {
   id: string;
   kind: MarkKind;
   page: number;
+  /** The exact place, where a page number is not one (an EPUB's screens, `epub-pages.ts`). */
+  location: string | null;
   /** A bookmark's caption, or a note's colour token. */
   label: string | null;
   /** A note's text. */
@@ -64,6 +66,7 @@ export interface PlaceRecord {
 export interface SyncBookmark {
   id: string;
   page: number;
+  loc?: string | undefined;
   label: string;
   createdAt: number;
   updatedAt?: number | undefined;
@@ -72,6 +75,7 @@ export interface SyncBookmark {
 export interface SyncNote {
   id: string;
   page: number;
+  loc?: string | undefined;
   text: string;
   color: string;
   createdAt: number;
@@ -108,6 +112,7 @@ export function bookmarkRecord(b: SyncBookmark): MarkRecord {
     id: b.id,
     kind: 'bookmark',
     page: b.page,
+    location: b.loc ?? null,
     label: b.label,
     body: null,
     createdAt: b.createdAt,
@@ -121,6 +126,7 @@ export function noteRecord(n: SyncNote): MarkRecord {
     id: n.id,
     kind: 'note',
     page: n.page,
+    location: n.loc ?? null,
     label: n.color,
     body: n.text,
     createdAt: n.createdAt,
@@ -149,6 +155,7 @@ export function applyRecords<S extends SyncableState>(s: S, merged: MarkRecord[]
     .map((r) => ({
       id: r.id,
       page: r.page,
+      ...(r.location ? { loc: r.location } : {}),
       label: r.label ?? '',
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
@@ -158,6 +165,7 @@ export function applyRecords<S extends SyncableState>(s: S, merged: MarkRecord[]
     .map((r) => ({
       id: r.id,
       page: r.page,
+      ...(r.location ? { loc: r.location } : {}),
       text: r.body ?? '',
       color: r.label ?? DEFAULT_NOTE_COLOR,
       createdAt: r.createdAt,
@@ -188,7 +196,7 @@ export function tombstoneOf(r: MarkRecord, now: number): MarkRecord {
 
 /** A stable string for "did this record change since it was last sent". */
 export function fingerprint(r: MarkRecord): string {
-  return [r.kind, r.page, r.label ?? '', r.body ?? '', r.updatedAt, r.deletedAt ?? ''].join('\u0001');
+  return [r.kind, r.page, r.location ?? '', r.label ?? '', r.body ?? '', r.updatedAt, r.deletedAt ?? ''].join('\u0001');
 }
 
 /* -------------------------------------------------------------------------- */
@@ -196,7 +204,7 @@ export function fingerprint(r: MarkRecord): string {
 /* -------------------------------------------------------------------------- */
 
 function contentKey(r: MarkRecord): string {
-  return `${r.kind}\u0001${r.page}\u0001${r.label ?? ''}\u0001${r.body ?? ''}`;
+  return `${r.kind}\u0001${r.page}\u0001${r.location ?? ''}\u0001${r.label ?? ''}\u0001${r.body ?? ''}`;
 }
 
 /**
@@ -276,7 +284,8 @@ export function adoptCanonical(local: MarkRecord[], canonical: MarkRecord[], sen
   const out: MarkRecord[] = [];
   for (const l of local) {
     const c = canon.get(l.id);
-    out.push(c && sentAs.get(l.id) === fingerprint(l) ? c : l);
+    // A server from before marks had a location answers without one: keep the device's.
+    out.push(c && sentAs.get(l.id) === fingerprint(l) ? { ...c, location: c.location ?? l.location } : l);
     canon.delete(l.id);
   }
   return out;

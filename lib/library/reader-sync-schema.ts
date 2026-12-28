@@ -31,6 +31,8 @@ export const markInput = z
     id: z.string().regex(CLIENT_ID_RE),
     kind: z.enum(MARK_KINDS),
     page,
+    // Absent from a page still open on the site's older code.
+    location: z.string().max(MAX_LOCATION).nullable().optional(),
     label: z.string().max(MAX_LABEL).nullable(),
     body: z.string().max(MAX_NOTE).nullable(),
     createdAt: epochMs,

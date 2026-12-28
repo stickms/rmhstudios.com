@@ -62,6 +62,9 @@ export const EXCLUDE = [
   // needs 60s timeouts, so it is its own suite: `pnpm test:epic`
   // (vitest.epic.config.ts), gated by .github/workflows/epic-tests.yml.
   'scripts/epic/**',
+  // The book reader's pages, compared in Chromium: `pnpm test:reader` (vitest.reader.config.ts),
+  // gated by .github/workflows/reader-tests.yml.
+  'testing/reader-e2e/**',
   // The integration suite drives a RUNNING app and a real Postgres, so it
   // is its own suite: `pnpm test:integration` (vitest.integration.config.ts),
   // gated by candidate-image.yml and ci-checks.yml's `integration` job; its

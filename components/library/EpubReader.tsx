@@ -2,11 +2,14 @@
  * EpubReader — reads an EPUB inside the same 3D page-curl book as PDFs.
  *
  * EPUBs are reflowable, so they can't be dropped into the fixed-page 3D book
- * directly. Instead the EpubRasterStore (epub-ts + modern-screenshot) paginates the book
+ * directly. Instead the EpubRasterStore (epub-ts) lays the book out in screens
  * and rasterises each page to a GPU texture, which we hand to <BookCanvas> — the
  * exact same drag-follow curl renderer the PDF reader uses. The reader therefore
  * shares the PDF toolbar, navigation, scrubber and personalization (resume,
  * bookmarks, notes), and adds a light/sepia/dark page theme.
+ *
+ * Every page number in this file is a screen of this device. What is saved is the place behind it (`EpubPages`), so the
+ * two are converted here, on the way in and out of `marks`, and nowhere else.
  *
  * Client-only; mounted by the library reader route when a book's format is "epub".
  */
@@ -28,6 +31,7 @@ import {
 } from 'lucide-react';
 import type { LibraryBook } from '@/lib/library/library';
 import { EpubRasterStore, THEME_COLORS, type EpubTheme, type EpubToc } from '@/lib/library/epub-raster';
+import type { EpubPages } from '@/lib/library/epub-pages';
 import { useSyncedBookState } from '@/lib/library/reader-store';
 import { useSession } from '@/components/Providers';
 import { ContinuedNotice } from './ContinuedNotice';
@@ -65,7 +69,8 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // The book (or the error) replaces "Opening book…".
   const arrival = useArrival(status !== 'loading');
-  const [numPages, setNumPages] = useState(0);
+  const [pages, setPages] = useState<EpubPages | null>(null);
+  const numPages = pages?.numPages ?? 0;
   const [aspect, setAspect] = useState(0.64);
   const [single, setSingle] = useState(true);
   const [pageLabel, setPageLabel] = useState('');
@@ -110,29 +115,31 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
 
   // Load + paginate the EPUB, then stand up the raster store.
   useEffect(() => {
-    let cancelled = false;
+    const leaving = new AbortController();
     setStatus('loading');
     (async () => {
       try {
-        const res = await fetch(book.url);
+        const res = await fetch(book.url, { signal: leaving.signal });
         if (!res.ok) throw new Error(`fetch ${res.status}`);
         const buf = await res.arrayBuffer();
         const init = await EpubRasterStore.open(buf, {
+          slug: book.slug,
+          signal: leaving.signal,
           theme: loadTheme(),
           onChange: force,
         });
-        if (cancelled) {
+        if (leaving.signal.aborted) {
           init.store.destroy();
           return;
         }
         storeRef.current = init.store;
         setAspect(init.aspect);
-        setNumPages(init.numPages);
+        setPages(init.pages);
         // Prefer the book's pre-computed TOC; else the EPUB's own nav mapped to pages.
         const toc: Chapter[] = book.toc.length
           ? book.toc.map((tc) => ({
               title: tc.title,
-              page: tc.page,
+              page: init.pages.screenOf(tc.page),
               depth: tc.depth ?? 0,
             }))
           : init.toc.map((e: EpubToc) => ({
@@ -143,36 +150,92 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
         setChapters(toc);
         setStatus('ready');
       } catch (err) {
+        if (leaving.signal.aborted) return;
         console.error('Failed to load EPUB', err);
-        if (!cancelled) setStatus('error');
+        setStatus('error');
       }
     })();
     return () => {
-      cancelled = true;
+      leaving.abort();
       storeRef.current?.destroy();
       storeRef.current = null;
     };
-  }, [book.url, book.toc]);
+  }, [book.slug, book.url, book.toc]);
 
-  // Resume once both the book and saved state are ready.
+  // Save the first page on show, unless the saved place is on show already: a place from another device, or from
+  // before pages were screens, then keeps its own number.
+  const savePlace = useCallback(
+    (first: number, last: number) => {
+      if (!pages) return;
+      const saved = marks.getState();
+      const at = saved.page > 0 ? pages.screenOf(saved.page, saved.loc) : 0;
+      const same = at >= first && at <= last;
+      if (same && saved.loc) return;
+      const place = pages.placeOf(same ? at : first);
+      marks.setLoc(place.loc, same ? saved.page : place.page);
+    },
+    [marks, pages],
+  );
+
+  // Resume once both the book and saved state are ready. Nothing is saved before that: the book opens on its first
+  // page, and saving that would replace the place about to be read.
+  const resuming = useRef(false);
   const resumed = useRef(false);
+  const shownRef = useRef({ first: 1, last: 1 });
   useEffect(() => {
-    if (resumed.current || status !== 'ready' || !marks.ready) return;
-    resumed.current = true;
-    // A link that names a page (a read-along's part) wins over the saved place.
-    const p = startPage ?? marks.state.page;
-    if ((startPage !== undefined ? p >= 1 : p > 1) && p <= numPages) requestAnimationFrame(() => goToPage(p));
-  }, [status, marks.ready, marks.state.page, numPages, goToPage, startPage]);
+    if (resuming.current || status !== 'ready' || !marks.ready || !pages) return;
+    resuming.current = true;
+    const { page, loc } = marks.state;
+    // A link that names a page (a read-along's part) wins over the saved place. A read-along splits an EPUB by
+    // `book.pages`, its sections.
+    const p =
+      startPage === undefined
+        ? page > 0
+          ? pages.screenOf(page, loc)
+          : 1
+        : book.pages === storeRef.current?.chapterCount
+          ? pages.screenOfSection(startPage - 1)
+          : pages.screenOf(startPage);
+    requestAnimationFrame(() => {
+      resumed.current = true;
+      const { first, last } = shownRef.current;
+      if (p >= first && p <= last) savePlace(first, last);
+      else goToPage(p);
+    });
+  }, [status, marks.ready, marks.state, pages, goToPage, startPage, book.pages, savePlace]);
 
   const onPageChange = useCallback(
-    ({ label, page }: { label: string; page: number; k: number }) => {
+    ({ label, page, right }: { label: string; page: number; right: number }) => {
       setPageLabel(label);
       setCurPage(page);
       curPageRef.current = page;
       storeRef.current?.setFocus(page);
-      marks.setPage(page);
+      shownRef.current = { first: page, last: Math.max(page, right) };
+      if (resumed.current) savePlace(page, shownRef.current.last);
     },
-    [marks],
+    [savePlace],
+  );
+
+  // The bookmarks and notes as this device shows them: on their screens. A caption that is only a page number
+  // ("Page 40") follows.
+  const shown = useMemo(() => {
+    const { bookmarks, notes } = marks.state;
+    if (!pages) return { bookmarks: [], notes: [] };
+    const numbered = (page: number) => t('page-n', { page, defaultValue: 'Page {{page}}' });
+    return {
+      bookmarks: bookmarks.map((b) => {
+        const page = pages.screenOf(b.page, b.loc);
+        return { ...b, page, label: b.label === numbered(b.page) ? numbered(page) : b.label };
+      }),
+      notes: notes.map((n) => ({ ...n, page: pages.screenOf(n.page, n.loc) })),
+    };
+  }, [marks.state, pages, t]);
+  const addNote = useCallback(
+    (page: number, text: string) => {
+      const place = pages?.placeOf(page);
+      if (place) marks.addNote(place.page, text, undefined, place.loc);
+    },
+    [marks, pages],
   );
 
   const changeTheme = useCallback((next: EpubTheme) => {
@@ -228,17 +291,21 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
     [goToPage],
   );
 
-  const bookmarked = marks.state.bookmarks.some((b) => b.page === curPage);
+  const bookmarked = shown.bookmarks.some((b) => b.page === curPage);
   const toggleBookmark = useCallback(() => {
+    const here = shown.bookmarks.filter((b) => b.page === curPage);
+    if (here.length > 0) return here.forEach((b) => marks.removeBookmark(b.id));
+    const place = pages?.placeOf(curPage);
+    if (!place) return;
     const ch = [...chapters].reverse().find((c) => c.page <= curPage);
     const label = ch
       ? ch.title
       : t('page-n', {
-          page: curPage,
+          page: place.page,
           defaultValue: 'Page {{page}}',
         });
-    marks.toggleBookmark(curPage, label);
-  }, [chapters, curPage, marks, t]);
+    marks.addBookmark(place.page, label, place.loc);
+  }, [chapters, curPage, marks, pages, shown, t]);
 
   useEffect(() => {
     const onFullscreen = () => setFullscreen(document.fullscreenElement === readerRef.current);
@@ -351,12 +418,12 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
           )}
           {status === 'ready' && (
             <MarksMenu
-              bookmarks={marks.state.bookmarks}
-              notes={marks.state.notes}
+              bookmarks={shown.bookmarks}
+              notes={shown.notes}
               curPage={curPage}
               onJump={goToPage}
               onRemoveBookmark={marks.removeBookmark}
-              onAddNote={marks.addNote}
+              onAddNote={addNote}
               onRemoveNote={marks.removeNote}
             />
           )}
@@ -411,7 +478,9 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
           </a>
         </div>
       </header>
-      <ContinuedNotice page={marks.continuedFrom} />
+      <ContinuedNotice
+        page={pages && marks.continuedFrom ? pages.screenOf(marks.continuedFrom.page, marks.continuedFrom.loc) : null}
+      />
 
       <div className="lib-reader__stage">
         {status === 'loading' && <ReaderStagePlaceholder book={book} />}
@@ -447,7 +516,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
               <ScrubBar
                 numPages={numPages}
                 curPage={curPage}
-                bookmarks={marks.state.bookmarks}
+                bookmarks={shown.bookmarks}
                 onScrub={goToPage}
                 zoom={zoom}
                 onZoom={setReaderZoom}

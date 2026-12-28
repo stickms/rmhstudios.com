@@ -94,9 +94,10 @@ function collectedBy(config: string): string[] {
 
 describe('test discovery', () => {
   const onDisk = walk(ROOT).sort();
-  // Nine subprocesses, once for the file — each `vitest list` costs ~400ms.
+  // Ten subprocesses, once for the file — each `vitest list` costs ~400ms.
   const main = collectedBy('vitest.config.ts');
   const epic = collectedBy('vitest.epic.config.ts');
+  const reader = collectedBy('vitest.reader.config.ts');
   const integration = collectedBy('vitest.integration.config.ts');
   const casinoRestart = collectedBy('vitest.casino-restart.config.ts');
   const tf2 = collectedBy('vitest.tf2.config.ts');
@@ -107,6 +108,7 @@ describe('test discovery', () => {
   const collected = new Set([
     ...main,
     ...epic,
+    ...reader,
     ...integration,
     ...casinoRestart,
     ...tf2,
@@ -154,6 +156,11 @@ describe('test discovery', () => {
     expect(epic.length).toBeGreaterThan(0);
     expect(epic.every((file) => file.startsWith('scripts/epic/'))).toBe(true);
     expect(main.some((file) => file.startsWith('scripts/epic/'))).toBe(false);
+  });
+
+  it('runs the book reader from its own config, since it needs a browser too', () => {
+    expect(reader).toEqual(['testing/reader-e2e/epub-pages.test.ts']);
+    expect(main.some((file) => file.startsWith('testing/reader-e2e/'))).toBe(false);
   });
 
   it('runs the casino restart test from its own config, outside the app-driven integration suite', () => {

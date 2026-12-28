@@ -2,11 +2,13 @@
  * RMH Studios — Library, EPUB → 3D-book raster engine (client-only).
  *
  * Renders an EPUB into the SAME 3D page-curl book as PDFs. epub-ts (a maintained epub.js) is
- * the engine: it opens the archive, paginates by character "locations" (a stable page model
- * independent of font size), exposes the table of contents, and lays each page out
- * in a hidden, fixed-size rendition. We snapshot that rendition to a canvas with
- * modern-screenshot, turn it into a GPU texture, and hand it to BookCanvas exactly
+ * the engine: it opens the archive, exposes the table of contents, and lays each page out
+ * in a hidden, fixed-size rendition. We draw that rendition to a canvas
+ * (./epub-snapshot), turn it into a GPU texture, and hand it to BookCanvas exactly
  * like a rasterised PDF page.
+ *
+ * A page here is a SCREEN of that rendition, so no two pages show the same text. What is
+ * saved and synced is not the screen number but the place (`EpubPages`, ./epub-pages).
  *
  * Because a single epub-ts rendition is shared, page rasterisation is serialised
  * (one navigation + snapshot at a time), nearest-the-current-page first, with the
@@ -19,10 +21,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import * as THREE from 'three';
+import { layoutKey, readLayout, writeLayout } from './epub-layout-cache';
+import { measureEpub, type NavEntry } from './epub-layout';
+import { EpubPages } from './epub-pages';
+import { SectionSnapshot } from './epub-snapshot';
 
 export type EpubToc = { title: string; page: number; depth: number };
 export type EpubInit = {
   store: EpubRasterStore;
+  /** Between a page of this book on this device and what is saved for it. */
+  pages: EpubPages;
   numPages: number;
   aspect: number;
   title: string;
@@ -58,13 +66,26 @@ function configureTexture(tex: THREE.Texture): void {
 }
 
 /**
- * Readers' places, bookmarks and notes are page numbers, so the numbering must not move: a section with no text (a
- * cover picture) has never had a page here, and epub-ts would give it one.
+ * Readers' places, bookmarks and notes are saved as the number of one of these, so the numbering must not move: a
+ * section with no text (a cover picture) has never had one here, and epub-ts would give it one.
  */
 export function keepPageNumbers(locations: { parse: (contents: Element, cfiBase: string, chars?: number) => string[] }) {
   const parse = locations.parse.bind(locations);
   locations.parse = (contents, ...rest) =>
     contents.ownerDocument.querySelector('body')?.textContent?.trim() ? parse(contents, ...rest) : [];
+}
+
+/** The book's own contents, flattened (capped, as the menu is a plain list). */
+function navEntries(book: any): NavEntry[] {
+  const flat: NavEntry[] = [];
+  const walk = (items: any[], depth: number) => {
+    for (const it of items) {
+      if (it.label?.trim() && it.href) flat.push({ title: it.label.trim(), href: it.href, depth });
+      if (it.subitems?.length) walk(it.subitems, depth + 1);
+    }
+  };
+  walk(book.navigation?.toc ?? [], 0);
+  return flat.slice(0, 80);
 }
 
 type Rec = { texture: THREE.Texture; bitmap: ImageBitmap };
@@ -73,7 +94,7 @@ export class EpubRasterStore {
   private book: any;
   private rendition: any;
   private host: HTMLDivElement;
-  private domToCanvas: (el: HTMLElement, opts: any) => Promise<HTMLCanvasElement>;
+  private snapshot = new SectionSnapshot();
   readonly numPages: number;
   readonly aspect = PAGE_ASPECT;
 
@@ -90,24 +111,24 @@ export class EpubRasterStore {
   private notifyScheduled = false;
   private onChange: () => void = () => {};
 
-  private constructor(book: any, rendition: any, host: HTMLDivElement, snap: any, numPages: number) {
+  private constructor(
+    book: any,
+    rendition: any,
+    host: HTMLDivElement,
+    readonly pages: EpubPages,
+  ) {
     this.book = book;
     this.rendition = rendition;
     this.host = host;
-    this.domToCanvas = snap;
-    this.numPages = numPages;
+    this.numPages = pages.numPages;
   }
 
   /** Open an EPUB and prepare it for rasterised 3D rendering. */
-  static async open(data: ArrayBuffer, opts: { theme?: EpubTheme; onChange?: () => void } = {}): Promise<EpubInit> {
-    const ePub = (await import('@likecoin/epub-ts')).default as any;
-    // modern-screenshot replaced html2canvas here (unmaintained since 2022). It
-    // clones an iframe via `iframe.contentDocument.documentElement`, which is
-    // what makes it usable at all for this: epub-ts renders each page into a
-    // same-origin iframe, and a snapshotter that only serialised the <iframe>
-    // element would capture an empty box.
-    const snap = (await import('modern-screenshot')).domToCanvas as any;
-
+  static async open(
+    data: ArrayBuffer,
+    opts: { slug: string; theme?: EpubTheme; onChange?: () => void; signal?: AbortSignal },
+  ): Promise<EpubInit> {
+    const lib = (await import('@likecoin/epub-ts')) as any;
     const host = document.createElement('div');
     Object.assign(host.style, {
       position: 'fixed',
@@ -122,7 +143,8 @@ export class EpubRasterStore {
     } as CSSStyleDeclaration);
     document.body.appendChild(host);
 
-    const book = ePub(data);
+    const key = layoutKey(data.byteLength, PAGE_W, PAGE_H);
+    const book = lib.default(data);
     await book.ready;
     const rendition = book.renderTo(host, {
       width: PAGE_W,
@@ -132,52 +154,44 @@ export class EpubRasterStore {
       allowScriptedContent: false,
     });
     await rendition.display();
-    // Character-based locations give a stable page count + random access by page.
-    keepPageNumbers(book.locations);
-    await book.locations.generate(LOCATION_CHARS);
-    const numPages = Math.max(1, book.locations.length());
+    const nav = navEntries(book);
+    let layout = await readLayout(opts.slug, key);
+    if (!layout) {
+      try {
+        keepPageNumbers(book.locations);
+        await book.locations.generate(LOCATION_CHARS);
+        layout = await measureEpub({
+          book,
+          rendition,
+          lib,
+          host,
+          width: PAGE_W,
+          height: PAGE_H,
+          nav,
+          signal: opts.signal,
+        });
+      } catch (err) {
+        rendition.destroy();
+        book.destroy();
+        host.remove();
+        throw err;
+      }
+      void writeLayout(opts.slug, key, layout);
+    }
+    const pages = new EpubPages(layout);
 
-    const store = new EpubRasterStore(book, rendition, host, snap, numPages);
+    const store = new EpubRasterStore(book, rendition, host, pages);
     store.onChange = opts.onChange ?? (() => {});
     store.applyTheme(opts.theme ?? 'dark');
 
-    const title = (book.packaging?.metadata?.title as string) || '';
-    const toc = await store.buildToc();
-
-    return { store, numPages, aspect: PAGE_ASPECT, title, toc };
-  }
-
-  /** Map the EPUB navigation to 1-based page numbers (best-effort, capped). */
-  private async buildToc(): Promise<EpubToc[]> {
-    const nav = this.book.navigation?.toc as any[] | undefined;
-    if (!nav?.length) return [];
-    const flat: { title: string; href: string; depth: number }[] = [];
-    const walk = (items: any[], depth: number) => {
-      for (const it of items) {
-        if (it.label?.trim() && it.href) flat.push({ title: it.label.trim(), href: it.href, depth });
-        if (it.subitems?.length) walk(it.subitems, depth + 1);
-      }
+    return {
+      store,
+      pages,
+      numPages: pages.numPages,
+      aspect: PAGE_ASPECT,
+      title: (book.packaging?.metadata?.title as string) || '',
+      toc: nav.map(({ title, depth }, i) => ({ title, page: pages.screenOfContents(i), depth })),
     };
-    walk(nav, 0);
-
-    const out: EpubToc[] = [];
-    for (const entry of flat.slice(0, 80)) {
-      try {
-        // Resolve href → page via locations: get the section's start CFI, then the
-        // location index that contains it.
-        const section = this.book.spine.get(entry.href);
-        let page = 1;
-        if (section) {
-          const startCfi = `epubcfi(${section.cfiBase}!/4/2)`;
-          const loc = this.book.locations.locationFromCfi(startCfi);
-          if (typeof loc === 'number' && loc >= 0) page = loc + 1;
-        }
-        out.push({ title: entry.title, page, depth: entry.depth });
-      } catch {
-        out.push({ title: entry.title, page: 1, depth: entry.depth });
-      }
-    }
-    return out;
   }
 
   // ─── plain text, for the reader's highlight / note text view ────────────────
@@ -189,25 +203,12 @@ export class EpubRasterStore {
 
   /** 0-based spine index of the chapter containing a 1-based page. */
   chapterIndexForPage(page: number): number {
-    try {
-      const cfi = this.book.locations.cfiFromLocation(page - 1);
-      const section = cfi ? this.book.spine.get(cfi) : null;
-      return typeof section?.index === 'number' ? section.index : 0;
-    } catch {
-      return 0;
-    }
+    return this.pages.sectionOf(page).index;
   }
 
   /** 1-based page on which a chapter (0-based spine index) starts. */
   pageForChapter(index: number): number {
-    try {
-      const section = this.book.spine.get(index);
-      if (!section) return 1;
-      const loc = this.book.locations.locationFromCfi(`epubcfi(${section.cfiBase}!/4/2)`);
-      return typeof loc === 'number' && loc >= 0 ? loc + 1 : 1;
-    } catch {
-      return 1;
-    }
+    return this.pages.screenOfSection(index);
   }
 
   /** Plain text of one chapter: block elements as paragraphs, blank-line separated. */
@@ -326,21 +327,28 @@ export class EpubRasterStore {
     }
   }
 
+  /** Move the section on screen to one of its screens, counted from 0 in the reading direction. */
+  private showScreen(at: number): void {
+    const { manager } = this.rendition;
+    const { container, settings, layout } = manager;
+    if (settings.axis === 'vertical') return manager.scrollTo(0, at * layout.height, true);
+    if (settings.direction !== 'rtl') return manager.scrollTo(at * layout.delta, 0, true);
+    // Browsers count a right-to-left box's scroll down from zero; the library knows the older way round too.
+    const fromStart = settings.rtlScrollType === 'default';
+    manager.scrollTo(fromStart ? container.scrollWidth - (at + 1) * layout.delta : -at * layout.delta, 0, true);
+  }
+
   private async rasterize(n: number): Promise<void> {
-    const cfi = this.book.locations.cfiFromLocation(n - 1);
-    if (cfi) await this.rendition.display(cfi);
-    else await this.rendition.display();
+    const { index, at } = this.pages.sectionOf(n);
+    await this.rendition.display(index);
     if (this.destroyed) return;
+    this.showScreen(at);
     // Let the iframe lay out + fonts settle before snapshotting.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     if (this.destroyed) return;
 
-    // `windowWidth`/`windowHeight` and `useCORS` were html2canvas-isms with no
-    // counterpart here: the host div is already fixed at PAGE_W × PAGE_H, and
-    // modern-screenshot fetches and inlines remote assets itself (cross-origin
-    // cover art included) rather than relying on a tainted-canvas opt-out.
-    const canvas = await this.domToCanvas(this.host, {
-      backgroundColor: THEME_COLORS[this.theme].bg,
+    const canvas = await this.snapshot.draw(this.rendition.manager.container, {
+      background: THEME_COLORS[this.theme].bg,
       width: PAGE_W,
       height: PAGE_H,
       scale: SNAP_SCALE,

@@ -85,6 +85,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:epic": "vitest run --config vitest.epic.config.ts",
+    "test:reader": "vitest run --config vitest.reader.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:tf2": "vitest run --config vitest.tf2.config.ts",
     "test:balatro": "vitest run --config vitest.balatro.config.ts",
