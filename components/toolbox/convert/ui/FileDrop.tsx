@@ -1,13 +1,15 @@
-import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
+import { useId, useRef, useState, type DragEvent } from 'react';
 import { Plus, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { PasteFilesButton } from '../../PasteFilesButton';
+import { useFilePaste, usePasteButton } from '../../use-file-paste';
 
 /**
- * Where files come in: a file field (keyboard and screen reader), the whole area as a drop target, and pasting a file
- * anywhere on the page. The area is a dashed rule, not a box; dragging over it draws the focus ring's outline, so the
+ * Where files come in: a file field (keyboard and screen reader), the whole area as a drop target, pasting a file
+ * anywhere on the page, and on a phone or tablet a Paste button. The area is a dashed rule, not a box; dragging over it draws the focus ring's outline, so the
  * state is a line and not a colour alone.
  */
 export function FileDrop({
@@ -43,20 +45,9 @@ export function FileDrop({
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onPaste = (event: ClipboardEvent) => {
-      // Leave pastes into a text field alone.
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('input:not([type="file"]), textarea, [contenteditable="true"]')) return;
-      const files = Array.from(event.clipboardData?.files ?? []);
-      if (files.length) {
-        event.preventDefault();
-        onFiles(multiple ? files : files.slice(0, 1));
-      }
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [onFiles, multiple]);
+  const takePasted = (files: File[]) => onFiles(multiple ? files : files.slice(0, 1));
+  useFilePaste(takePasted);
+  const pasting = usePasteButton(takePasted, accept);
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
@@ -118,11 +109,14 @@ export function FileDrop({
           <Plus aria-hidden />
           {addLabel ?? buttonLabel}
         </Button>
-        <span className="t-meta">
-          {over
-            ? t('fc-drop-release', { defaultValue: 'Drop to add' })
-            : t('fc-drop-compact', { defaultValue: 'or drop or paste them here' })}
-        </span>
+        <PasteFilesButton pasting={pasting} />
+        {(over || !pasting.shown) && (
+          <span className="t-meta">
+            {over
+              ? t('fc-drop-release', { defaultValue: 'Drop to add' })
+              : t('fc-drop-compact', { defaultValue: 'or drop or paste them here' })}
+          </span>
+        )}
         {field}
         {status}
       </div>
@@ -140,14 +134,19 @@ export function FileDrop({
       <Upload className="size-7 text-site-text-muted" aria-hidden />
       <p className="t-body font-semibold">{label}</p>
       <p className="t-meta max-w-md">{hint}</p>
-      <Button variant="primary" onClick={choose}>
-        {buttonLabel}
-      </Button>
-      <p className="t-meta">
-        {over
-          ? t('fc-drop-release', { defaultValue: 'Drop to add' })
-          : t('fc-drop-paste', { defaultValue: 'You can also drop files here or paste them.' })}
-      </p>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Button variant="primary" onClick={choose}>
+          {buttonLabel}
+        </Button>
+        <PasteFilesButton pasting={pasting} />
+      </div>
+      {(over || !pasting.shown) && (
+        <p className="t-meta">
+          {over
+            ? t('fc-drop-release', { defaultValue: 'Drop to add' })
+            : t('fc-drop-paste', { defaultValue: 'You can also drop files here or paste them.' })}
+        </p>
+      )}
       {field}
       {status}
     </div>

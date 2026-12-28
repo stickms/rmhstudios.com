@@ -1,0 +1,14 @@
+# Image to text: credits
+
+What the picture-to-text tool (`/tools/ocr`) runs on, with its licence (docs/design-sources.md, SR4). One row per source.
+Each file is downloaded when a picture first needs it.
+
+| What | Source | Author | Licence | Taken | Changes |
+| ---- | ------ | ------ | ------- | ----- | ------- |
+| Finding the lines, and reading the European languages and simplified Chinese (`@img-text-selection/model-ppocrv6-tiny` 1.1.0) and Japanese (`model-ppocrv6-small` 1.1.0): the PP-OCRv6 networks, 1.8, 4.5 and 21 MB | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | PaddlePaddle, Baidu; the packages by vergil-lai | Apache-2.0 | 2026-12-28 | None: byte for byte PaddlePaddle's own `PP-OCRv6_*_onnx_infer` downloads. The packages are development dependencies, since the build copies the files the site serves |
+| Reading Korean (`@deepailab/ocr-recognizer-ko` 3.10.0): the PP-OCRv5 Korean network, 13 MB | [RapidOCR](https://github.com/RapidAI/RapidOCR), converted from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | PaddlePaddle, Baidu; the conversion by RapidAI | Apache-2.0 | 2026-12-28 | None: byte for byte RapidOCR's own 3.10.0 file |
+| Reading Russian and Hindi (`models/cyrillic.onnx`, `models/devanagari.onnx`): the PP-OCRv5 East Slavic and Devanagari networks, 8 MB each. In the repository because no package has them | [eslav_PP-OCRv5_mobile_rec_onnx](https://huggingface.co/PaddlePaddle/eslav_PP-OCRv5_mobile_rec_onnx) and [devanagari_PP-OCRv5_mobile_rec_onnx](https://huggingface.co/PaddlePaddle/devanagari_PP-OCRv5_mobile_rec_onnx) | PaddlePaddle, Baidu | Apache-2.0 | 2026-12-28 | Renamed. SHA-256 `b3018ef2…f1bd` and `cb789212…c986` |
+| The characters those three know (`models/*.json`) | The `character_dict` in each model's `inference.yml`, same source | PaddlePaddle, Baidu | Apache-2.0 | 2026-12-28 | Written as JSON |
+| Reading Arabic (`tesseract.js-core` 7.0.0): the Tesseract 5 engine compiled to WebAssembly, 2.8 MB | [tesseract.js-core](https://github.com/naptha/tesseract.js-core), built from [Tesseract](https://github.com/tesseract-ocr/tesseract) | Jerome Wu, Balearica and contributors; Tesseract by Ray Smith, Google and contributors | Apache-2.0 | 2026-12-28 | None: its compiled module as published, driven by `lib/toolbox/ocr-tesseract.ts` in place of the `tesseract.js` wrapper |
+| Its models (`@tesseract.js-data/ara` and `eng` 1.0.0, the `4.0.0_best_int` files), 1.6 and 2.9 MB | [tessdata](https://github.com/naptha/tessdata), packed from [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) | Google and the Tesseract contributors; the packages by Balearica | Apache-2.0 (the models), MIT (the packages) | 2026-12-28 | None |
+| The test pages (`ocr-page.png` and `ocr-arabic.png` in `lib/toolbox/__tests__/fixtures/`) | The project's own work | RMH Studios (written by Claude for the owner) | The project's own licence | 2026-12-28 | None: new |

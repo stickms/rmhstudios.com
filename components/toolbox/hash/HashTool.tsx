@@ -6,7 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { FileDrop } from '@/components/toolbox/convert/ui/FileDrop';
 import { ToolFrame, ToolSection } from '@/components/toolbox/ToolFrame';
+import { useFilePaste } from '@/components/toolbox/use-file-paste';
 import {
   HASH_ALGORITHMS,
   WEAK_ALGORITHMS,
@@ -21,7 +23,6 @@ type Source = 'text' | 'file';
 export function HashTool() {
   const { t, i18n } = useTranslation('toolbox');
   const textId = useId();
-  const fileId = useId();
   const expectId = useId();
   const [source, setSource] = useState<Source>('text');
   const [text, setText] = useState('');
@@ -52,6 +53,12 @@ export function HashTool() {
     };
   }, [source, text, file]);
 
+  // On the File tab the drop area takes the paste.
+  useFilePaste((files) => {
+    setSource('file');
+    setFile(files[0]!);
+  }, source === 'text');
+
   const match = digests && expected.trim() ? matchDigest(expected, digests) : null;
   const expectedValid = expected.trim() === '' || normaliseHash(expected) !== null;
 
@@ -73,8 +80,15 @@ export function HashTool() {
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <Label htmlFor={fileId}>{t('hash-file', { defaultValue: 'File' })}</Label>
-          <Input id={fileId} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="pt-2" />
+          <FileDrop
+            multiple={false}
+            label={t('hash-drop-label', { defaultValue: 'Choose a file to hash' })}
+            hint={t('hash-drop-hint', { defaultValue: 'Any kind of file. It stays on this device.' })}
+            buttonLabel={t('fx-choose', { defaultValue: 'Choose a file' })}
+            addLabel={t('fx-replace', { defaultValue: 'Choose another file' })}
+            compact={file !== null}
+            onFiles={(files) => setFile(files[0] ?? null)}
+          />
           {file && (
             <p className="t-meta">
               {t('hash-file-size', {

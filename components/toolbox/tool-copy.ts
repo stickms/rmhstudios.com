@@ -52,6 +52,7 @@ import {
   Receipt,
   Regex,
   Ruler,
+  ScanText,
   Search,
   ShieldCheck,
   Shuffle,
@@ -117,6 +118,15 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: 'Cut a picture, GIF or video down to the part you want, in any shape. Nothing is uploaded.',
         }),
         icon: Crop,
+      };
+    case 'ocr':
+      return {
+        name: t('tool-ocr-name', { ns: 'toolbox', defaultValue: 'Image to text' }),
+        description: t('tool-ocr-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Copy the text out of a photo, scan or screenshot, in 12 languages. Nothing is uploaded.',
+        }),
+        icon: ScanText,
       };
     case 'metadata':
       return {

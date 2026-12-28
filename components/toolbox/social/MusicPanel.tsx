@@ -10,10 +10,13 @@ import { TARGETS, type TargetId } from '@/lib/toolbox/convert/formats';
 import { hasSound } from '@/lib/toolbox/social/file-type';
 import { ClipEditor } from '../convert/ui/ClipEditor';
 import type { Soundtrack } from '../convert/run-job';
+import { acceptsFile } from '@/lib/toolbox/clipboard-files';
+import { useFilePaste } from '../use-file-paste';
 import { fetchMedia, type PickedItem, type SoundChoice } from './media-files';
 import { PLATFORM_NAME } from './PostView';
 
 const OWN_FILE = 'file';
+const SOUND_FILES = 'audio/*,video/*';
 /** What a new sound is cut to: the length these apps play over a picture. */
 const DEFAULT_SECONDS = 15;
 
@@ -75,6 +78,12 @@ export function MusicPanel({
     setTrim({ start: null, end: seconds == null || seconds > DEFAULT_SECONDS ? DEFAULT_SECONDS : null });
     setState('idle');
   };
+
+  // A phone has no Paste button here: browsers hand a page pictures and text from the clipboard, never a sound.
+  useFilePaste((files) => {
+    const next = files.find((f) => acceptsFile(f, SOUND_FILES));
+    if (next) void take(next);
+  }, source === OWN_FILE);
 
   const url = picked?.url;
   const stem = picked?.stem;
@@ -139,7 +148,7 @@ export function MusicPanel({
           <Input
             ref={input}
             type="file"
-            accept="audio/*,video/*"
+            accept={SOUND_FILES}
             tabIndex={-1}
             aria-hidden
             className="sr-only"
