@@ -27,9 +27,8 @@ import {
   TabStave,
   Tuplet,
   Voice,
-  VexFlow,
   type Note,
-} from 'vexflow';
+} from 'vexflow/bravura';
 import { keyOfFifths } from '@/lib/rmhmusic/score/melody';
 import {
   deriveTab,
@@ -100,14 +99,20 @@ function tupletGroups(events: readonly ScoreEvent[], notes: readonly Note[]): No
   return groups;
 }
 
-let fontsReady: Promise<void> | null = null;
+/** The faces this build of VexFlow carries, as a CSS `font` each. */
+const SCORE_FONTS = ['30px Bravura', '16px Academico', 'bold 16px Academico'];
+
+let fontsReady: Promise<unknown> | null = null;
 /**
  * Resolves once VexFlow's music fonts are loaded. Drawing before that makes VexFlow measure glyphs with fallback
  * metrics and keep them: stems land a note's width away from their heads, flags at the wrong end, and a redraw
  * does not recover. `ScoreRenderer` waits for this before its first draw.
+ *
+ * `vexflow/bravura` registers its own copies as it loads, so this only waits for them. `VexFlow.loadFonts` would
+ * download the same files again from a CDN.
  */
-export function scoreFontsReady(): Promise<void> {
-  fontsReady ??= VexFlow.loadFonts('Bravura', 'Academico').then(() => VexFlow.setFonts('Bravura', 'Academico'));
+export function scoreFontsReady(): Promise<unknown> {
+  fontsReady ??= Promise.all(SCORE_FONTS.map((font) => document.fonts.load(font)));
   return fontsReady;
 }
 
