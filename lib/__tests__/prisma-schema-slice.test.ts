@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolve } from 'node:path';
+import { forbidInTypes, omittedFields, parseOmitted } from '../../scripts/prisma/generate-client.mjs';
 import { modelsReachedBy, parseSchema, readSchema, sliceSchema } from '../../scripts/prisma/schema-slice.mjs';
 
 const SOURCE = `
@@ -85,5 +86,35 @@ describe('sliceSchema', () => {
     for (const model of real.models.values())
       for (const field of model.relations)
         expect(real.models.get(field.type)?.relations.some((back) => back.type === model.name), `${model.name}.${field.name}`).toBe(true);
+  });
+});
+
+describe('the relations left out of the client', () => {
+  it('takes both sides of a listed relation, matching a named one by its name', () => {
+    expect([...omittedFields(schema, parseOmitted('# why\nPost.author # note\n\nSession.user\n'))].sort()).toEqual([
+      'Post.author',
+      'Session.user',
+      'User.posts',
+      'User.sessions',
+    ]);
+  });
+
+  it('fails on a line that names no relation, so the list cannot go stale', () => {
+    expect(() => omittedFields(schema, ['Post.writer'])).toThrow(/Post\.writer is not a relation/);
+  });
+
+  it('makes a left-out relation a type error in every query type of its own model only', () => {
+    const types = [
+      '  export type PostInclude<ExtArgs = X> = {',
+      '    likes?: boolean',
+      '  }',
+      '  export type PostSelect<ExtArgs = X> = $Extensions.GetSelect<{',
+      '  export type PostWhereInput = {',
+      '  export type PostOrderByWithAggregationInput = {',
+      '  export type LikeInclude<ExtArgs = X> = {',
+    ].join('\n');
+    const forbidden = forbidInTypes(types, new Set(['Post.author']));
+    expect(forbidden.match(/author\?: never/g)).toHaveLength(3);
+    expect(forbidden.split('LikeInclude')[1]).not.toContain('author');
   });
 });

@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
@@ -25,6 +24,7 @@ const prismaMock = vi.hoisted(() => {
 vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
 
 import { anonymizeAccount } from '@/lib/account/deletion.server';
+import { schemaModels } from '@/lib/db/query-shape';
 
 /** Prisma model name to the client delegate name (`GameStat` to `gameStat`). */
 const delegate = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
@@ -56,11 +56,11 @@ const LEADERBOARD_ERASED_MODELS = [
  */
 const NOT_A_BOARD = new Set(['AltairMatchPlayer']);
 
-const models = Prisma.dmmf.datamodel.models;
+// The schema source, not `Prisma.dmmf`: the client leaves out the relations of `User` that no query uses.
+const models = [...schemaModels().values()].map((m) => ({ name: m.name, fields: [...m.fields.values()] }));
 
 /**
- * Models that name a member in a `userId` field with a relation to `User`. (The runtime schema the
- * client carries has no relation details, so this reads the field names and kinds.)
+ * Models that name a member in a `userId` field with a relation to `User`.
  */
 function userIdModels() {
   return models.filter(

@@ -76,13 +76,15 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store,sharin
 FROM deps AS prisma-generate
 
 COPY prisma/schema ./prisma/schema
+COPY prisma/client-omitted-relations.txt ./prisma/client-omitted-relations.txt
 COPY prisma.config.ts ./
+COPY scripts/prisma ./scripts/prisma
 
 # Records every file `prisma generate` writes under node_modules, for the
 # prisma-client stage below: that is how the runner gets them without taking
 # node_modules from this stage.
 RUN touch /tmp/prisma-generate.marker \
-    && pnpm exec prisma generate \
+    && node scripts/prisma/generate-client.mjs \
     && (cd /app && find node_modules -type f -newer /tmp/prisma-generate.marker) > /prisma-generated.list \
     && rm /tmp/prisma-generate.marker
 
@@ -192,7 +194,6 @@ COPY data/medschools/sdn-aliases.json data/medschools/sdn-forums.json data/medsc
 # streak-saver, the bot-worker, the vibe thumbnail worker and the Discord bot live in the jobs
 # bundle (D3).
 COPY scripts/build-servers.mjs ./scripts/build-servers.mjs
-COPY scripts/prisma/schema-slice.mjs ./scripts/prisma/schema-slice.mjs
 RUN node scripts/build-servers.mjs
 
 RUN test -f dist-server/server/socket-server/index.cjs && \
