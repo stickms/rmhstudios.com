@@ -62,12 +62,6 @@ function SiteHistoryPage() {
             defaultValue: 'Latest changes',
           })}
         </h2>
-        <p className="t-body mt-1 mb-4 text-site-text-muted">
-          {t('changes.body', {
-            defaultValue:
-              'The release notes for the small changes: new features, fixes and improvements, newest first.',
-          })}
-        </p>
         <ChangelogList limit={5} />
       </section>
       <SiteHistoryTimeline />

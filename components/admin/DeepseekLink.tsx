@@ -10,9 +10,6 @@ export function DeepseekLink() {
       title={t('link-title', {
         defaultValue: 'DeepSeek Balance',
       })}
-      description={t('link-description', {
-        defaultValue: 'Current API credit, hourly balance history, spend rate and how long the balance will last.',
-      })}
     />
   );
 }

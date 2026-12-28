@@ -165,12 +165,6 @@ export function ProfileEditModal({ open, onClose, onSaved, initial }: ProfileEdi
                   image={form.avatarPreview}
                   banner={form.bannerPreview}
                 />
-                <p className="text-xs leading-relaxed text-site-text-muted">
-                  {t('live-preview-hint', {
-                    defaultValue:
-                      'Your theme, badges, and frame remain applied when these changes are saved.',
-                  })}
-                </p>
               </div>
             </aside>
           </div>

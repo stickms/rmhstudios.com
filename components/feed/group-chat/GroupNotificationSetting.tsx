@@ -65,13 +65,7 @@ export function GroupNotificationSetting({ groupId }: { groupId: string }) {
       ? t('notifications-mentions-desc', {
           defaultValue: 'When someone writes your @handle, you are told. Other messages stay quiet.',
         })
-      : mode === 'none'
-        ? t('notifications-none-desc', {
-            defaultValue: 'You are not told about anything in this group.',
-          })
-        : t('notifications-all-desc', {
-            defaultValue: 'You are told about every message in this group.',
-          });
+      : null;
   return (
     <section>
       <label htmlFor={selectId} className="t-label block pb-1">
@@ -87,7 +81,7 @@ export function GroupNotificationSetting({ groupId }: { groupId: string }) {
         <option value="mentions">{t('notifications-mentions', { defaultValue: 'Mentions only' })}</option>
         <option value="none">{t('notifications-none', { defaultValue: 'Muted' })}</option>
       </Select>
-      <p className="t-meta pt-1">{description}</p>
+      {description ? <p className="t-meta pt-1">{description}</p> : null}
     </section>
   );
 }

@@ -10,9 +10,6 @@ export function AdminCanvasLink() {
       title={t('admin-link-title', {
         defaultValue: 'Canvas and context notes',
       })}
-      description={t('admin-link-desc', {
-        defaultValue: 'Run community pixel canvas events and hide context notes.',
-      })}
     />
   );
 }

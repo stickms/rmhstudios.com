@@ -168,12 +168,7 @@ export function SocialListModal({ open, onClose, userId, type, canManage, ownerN
 
  {users.length === 0 && !loading && !isPrivate && (
  <div className={cn('flex flex-col items-center justify-center py-12 px-5 text-center', arrival)}>
- <p className="text-site-text font-medium mb-1">{t('no-list-yet', { defaultValue:'No {{title}} yet', title: title.toLowerCase() })}</p>
- <p className="text-sm text-site-text-muted">
- {type ==='followers'
- ? t('no-followers-description', { defaultValue:'Nobody is following this user yet.'})
- : t('no-following-description', { defaultValue:"This user isn't following anyone yet."})}
- </p>
+ <p className="text-site-text font-medium">{t('no-list-yet', { defaultValue:'No {{title}} yet', title: title.toLowerCase() })}</p>
  </div>
  )}
 

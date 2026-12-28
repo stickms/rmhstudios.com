@@ -13,9 +13,6 @@
       "quota-summary",
       "resolved-paid"
     ],
-    "exclamation": [
-      "no-blog-posts-hint"
-    ],
     "mid-colon": [
       "announcements-sitewide-description",
       "census-note-verdict-snapshots",
@@ -1037,7 +1034,6 @@
       "pairing-failed-generic",
       "pairing-full",
       "pairing-rate-limited",
-      "plan-starter-tagline",
       "trash-reason-not-found",
       "whatsnew-translations-copy",
       "whatsnew-voice-calls-copy"
@@ -1615,7 +1611,6 @@
       "ladder.prepFallback",
       "no-tips-yet",
       "no-upcoming-events",
-      "plan-starter-tagline",
       "play-limits-exclude-confirm-body",
       "presence-detail-hint",
       "quotes-hero-description",

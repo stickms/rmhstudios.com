@@ -10,9 +10,6 @@ export function AdminChallengeLink() {
       title={t('admin-link-title', {
         defaultValue: 'Studio sample flip',
       })}
-      description={t('admin-link-desc', {
-        defaultValue: 'Post a weekly sample and run the voting.',
-      })}
     />
   );
 }

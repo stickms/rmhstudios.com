@@ -46,7 +46,6 @@
   "run-label": "Your best run",
   "run-option": "{{title}}: {{wpm}} WPM",
   "run-summary": "Your best on this passage: {{wpm}} WPM",
-  "section-body": "Send your best run on a passage to a friend and see who types faster.",
   "section-title": "Challenges",
   "see-challenges": "Your challenges",
   "send": "Send challenge",

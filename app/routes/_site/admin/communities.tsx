@@ -26,10 +26,6 @@ function AdminCommunitiesPage() {
   return (
     <PageLayout
       title={t('page-title', { defaultValue: 'Communities' })}
-      description={t('page-description', {
-        defaultValue:
-          'Open reports, quiet moderators and fast growth for every community. Take one out of discovery with a reason its moderators read.',
-      })}
       backTo="/admin"
     >
       <AdminBody>

@@ -5,8 +5,8 @@ import { useTranslation } from'react-i18next';
 
 /**
  * Styled, theme-aware, mobile-friendly 404 page used as the root (and site
- * layout) `notFoundComponent`. Orbit: a mono kicker, the numerals set solid in
- * ink (no gradient), and one accent action, "Go home", beside a plate for
+ * layout) `notFoundComponent`. Orbit: the numerals set solid in ink (no
+ * gradient), and one accent action, "Go home", beside a plate for
  * Explore. Only `site-*` tokens, so it adapts when it renders inside the app
  * shell. Buttons stack on small screens and sit in a row from `sm` up.
  */
@@ -17,9 +17,6 @@ export function NotFound() {
  <div className="error-page flex min-h-dvh w-full flex-col items-center justify-center bg-site-bg px-6 py-16 text-center">
  <div className="flex w-full max-w-2xl flex-col items-center gap-8 py-8 sm:py-12">
  <div className="space-y-3">
- <p className="font-(family-name:--site-font-mono) text-xs tracking-[0.08em] text-site-text-muted uppercase">
- {t('notFound.kicker', { defaultValue: 'Error 404' })}
- </p>
  <p
  aria-hidden="true"
  className="text-8xl font-semibold leading-none tracking-[-0.06em] text-site-text sm:text-9xl"

@@ -17,8 +17,6 @@
   "prefer-the-cli": "Prefer the CLI?",
   "sign-in": "Sign In",
   "sign-in-required": "Sign In Required",
-  "sign-in-to-manage": "You need to sign in to manage your builds.",
-  "sign-in-to-submit": "You need to sign in to submit a build.",
   "submit-a-build": "Submit a Build",
   "view": "View",
   "view-count_one": "{{count}} view",

@@ -121,9 +121,6 @@ export function ProfileColumn({
     return (
       <div className={cn('flex flex-col items-start gap-2 py-8', arrival)}>
         <h1 className="t-title">{t('user-not-found', { defaultValue: 'User not found' })}</h1>
-        <p className="t-body text-site-text-muted">
-          {t('user-not-found-desc', { defaultValue: "This user doesn't exist." })}
-        </p>
         <Button asChild className="mt-2">
           <Link to="/">{t('go-home', { defaultValue: 'Go Home' })}</Link>
         </Button>

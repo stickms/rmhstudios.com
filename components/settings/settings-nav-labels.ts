@@ -48,7 +48,6 @@ export function settingsNavText(t: TFunction): Record<string, SettingsNavText> {
     },
     content: {
       label: t('settings-nav-content', { ns: 'feed', defaultValue: 'Content preferences' }),
-      hint: t('settings-nav-content-hint', { ns: 'feed', defaultValue: 'What the feed shows you, and why' }),
     },
     trash: {
       label: t('settings-nav-trash', { ns: 'feed', defaultValue: 'Trash' }),
@@ -106,10 +105,6 @@ export function settingsNavText(t: TFunction): Record<string, SettingsNavText> {
     // s10-08 profile-preview
     preview: {
       label: t('settings-nav-preview', { ns: 'profile-preview', defaultValue: 'Preview your profile' }),
-      hint: t('settings-nav-preview-hint', {
-        ns: 'profile-preview',
-        defaultValue: 'Your profile as someone signed out, or not following you, sees it',
-      }),
     },
 
     privacy: {
@@ -121,11 +116,9 @@ export function settingsNavText(t: TFunction): Record<string, SettingsNavText> {
     },
     wallet: {
       label: t('settings-nav-wallet', { ns: 'feed', defaultValue: 'Wallet' }),
-      hint: t('settings-nav-wallet-hint', { ns: 'feed', defaultValue: 'Coins, transactions and memberships' }),
     },
     progress: {
       label: t('settings-nav-progress', { ns: 'feed', defaultValue: 'Progress' }),
-      hint: t('settings-nav-progress-hint', { ns: 'feed', defaultValue: 'XP, streaks, quests and achievements' }),
     },
   };
 }

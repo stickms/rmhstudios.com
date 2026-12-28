@@ -36,7 +36,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   { file: 'components/feed/EditHistory.tsx', kind: 'block' },
   { file: 'components/feed/QuotesDialog.tsx', kind: 'block' },
   { file: 'components/feed/ProfileHoverCard.tsx', kind: 'block' },
-  { file: 'components/feed/RecapColumn.tsx', kind: 'block' },
+  { file: 'components/journey/TopPost.tsx', kind: 'inline' },
   { file: 'components/feed/LinkPreview.tsx', kind: 'block' },
   { file: 'components/feed/DeckMarketplaceColumn.tsx', kind: 'block' },
   { file: 'components/feed/DeckStudyColumn.tsx', kind: 'block' },
@@ -328,7 +328,8 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
  * under that folder. Entries come out as renderers join the list; they do not go in to silence the test.
  */
 export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
-  'components/today/DayList.tsx': 'puzzle names and the quest catalogue (lib/quests), which are ours',
+  'components/today/DayList.tsx': 'puzzle names, which are ours',
+  'components/today/QuestList.tsx': 'the quest catalogue (lib/quests), which is ours',
   // Text reaches the screen through a listed renderer.
   'components/feed/RMHarkCard.tsx': 'post body is rendered by RMHarkContent (listed)',
   'components/feed/post-detail/PostArticle.tsx': 'post body is rendered by RMHarkContent (listed)',
@@ -365,7 +366,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/ui/empty-state.tsx': 'description is site copy passed in by the caller',
   'components/ui/choice-group.tsx': 'description is a translated hint passed in by the caller',
   'components/ui/menu.tsx': '`body` is a layout fragment of menu items',
-  'components/feed/ProgressColumn.tsx': 'quest descriptions are written by the site',
+  'components/journey/StampSheet.tsx': 'achievement descriptions are written by the site',
   'components/feed/AchievementsColumn.tsx': 'achievement descriptions are written by the site',
   'components/feed/StorefrontColumn.tsx': 'product descriptions are written by the site',
   'components/feed/WelcomeModal.tsx': 'welcome copy is written by the site',

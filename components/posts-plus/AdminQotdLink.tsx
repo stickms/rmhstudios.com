@@ -10,9 +10,6 @@ export function AdminQotdLink() {
       title={t('admin-link-title', {
         defaultValue: 'Question of the day',
       })}
-      description={t('admin-link-desc', {
-        defaultValue: 'Queue the daily prompts shown at the top of the home feed.',
-      })}
     />
   );
 }

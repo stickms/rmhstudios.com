@@ -19,7 +19,11 @@ describe('colour-vision labels', () => {
       expect(text[mode], mode).toEqual({ label: COLOR_VISION_LABELS[mode], hint: COLOR_VISION_HINTS[mode] });
     }
     expect(Object.keys(englishByKey(calls)).sort()).toEqual(
-      COLOR_VISION_MODES.flatMap((m) => [`color-vision-${m}`, `color-vision-${m}-hint`]).sort(),
+      COLOR_VISION_MODES.flatMap((m) => [
+        `color-vision-${m}`,
+        // A mode whose label says it all (Standard) has no hint.
+        ...(COLOR_VISION_HINTS[m] ? [`color-vision-${m}-hint`] : []),
+      ]).sort(),
     );
     expect(new Set(calls.map((c) => c.ns))).toEqual(new Set(['settings-appearance']));
   });

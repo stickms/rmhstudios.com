@@ -69,7 +69,7 @@ function ToggleRow({
   onChange,
 }: {
   label: string;
-  description: string;
+  description?: string;
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
@@ -80,7 +80,7 @@ function ToggleRow({
         <span id={id} className="settings-row__name block">
           {label}
         </span>
-        <span className="settings-row__hint block">{description}</span>
+        {description ? <span className="settings-row__hint block">{description}</span> : null}
       </span>
       <Switch checked={checked} onCheckedChange={onChange} aria-labelledby={id} />
     </div>
@@ -368,9 +368,6 @@ export function AccessPrefsPanel() {
           <ToggleRow
             label={t('activity-label', {
               defaultValue: 'Show my study timer in notifications',
-            })}
-            description={t('activity-desc', {
-              defaultValue: 'A single notification for a running RMHStudy timer, updated when the phase changes.',
             })}
             checked={p.activity}
             onChange={(v) => void onActivity(v)}

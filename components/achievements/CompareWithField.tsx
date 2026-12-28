@@ -49,7 +49,7 @@ export function CompareWithField() {
 
   return (
     <form
-      className="pt-6"
+      className="pt-2"
       role="search"
       onSubmit={(e) => {
         e.preventDefault();

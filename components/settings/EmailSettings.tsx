@@ -32,7 +32,8 @@ function label(t: TFunction, cat: EmailCategory): string {
   }
 }
 
-function hint(t: TFunction, cat: EmailCategory): string {
+/** Only what the label does not say; product news and the weekly digest say it themselves. */
+function hint(t: TFunction, cat: EmailCategory): string | null {
   switch (cat) {
     case 'security':
       return t('email-security-desc', {
@@ -42,14 +43,8 @@ function hint(t: TFunction, cat: EmailCategory): string {
       return t('email-announcements-desc', {
         defaultValue: 'Important news about RMH Studios, a few times a year.',
       });
-    case 'product':
-      return t('email-product-desc', {
-        defaultValue: 'New games, apps and features.',
-      });
-    case 'digest':
-      return t('email-digest-desc', {
-        defaultValue: 'A weekly summary of activity you missed.',
-      });
+    default:
+      return null;
   }
 }
 
@@ -112,14 +107,16 @@ export function EmailSettings() {
                 <span id={`email-pref-${cat}`} className="block t-body text-site-text">
                   {label(t, cat)}
                 </span>
-                <span id={`email-pref-${cat}-desc`} className="settings-row__hint block">
-                  {hint(t, cat)}
-                </span>
+                {hint(t, cat) ? (
+                  <span id={`email-pref-${cat}-desc`} className="settings-row__hint block">
+                    {hint(t, cat)}
+                  </span>
+                ) : null}
               </span>
               <Switch
                 checked={prefs[cat]}
                 aria-labelledby={`email-pref-${cat}`}
-                aria-describedby={`email-pref-${cat}-desc`}
+                aria-describedby={hint(t, cat) ? `email-pref-${cat}-desc` : undefined}
                 onCheckedChange={(v) => toggle(cat, v)}
               />
             </div>

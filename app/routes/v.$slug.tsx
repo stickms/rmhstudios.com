@@ -1087,9 +1087,6 @@ function VibeNotFound() {
       <p className="vibe-rise text-3xl font-bold tracking-tight">
         {t('not-found-title', { defaultValue: 'Vibe not found' })}
       </p>
-      <p className="vibe-rise-2 vibe-hint">
-        {t('not-found-hint', { defaultValue: "This page doesn't exist (or never did)." })}
-      </p>
       <Link to="/create" className="vibe-rise-3 vibe-toolbar__cta">
         {t('make-your-own', { defaultValue: 'Make your own' })}
       </Link>

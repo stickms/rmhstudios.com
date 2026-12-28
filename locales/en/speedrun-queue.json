@@ -4,7 +4,6 @@
   "already-decided": "Already decided.",
   "already-decided-by": "Already decided by {{name}}.",
   "cancel": "Cancel",
-  "card-description": "Runs waiting for a human verdict, with the replay one click away. Verify, reject or reopen.",
   "card-title": "Speedrun review",
   "decided-by": "by {{name}}",
   "decided-by-unknown": "by an admin",
