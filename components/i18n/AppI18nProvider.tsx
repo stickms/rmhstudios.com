@@ -24,7 +24,11 @@ export function AppI18nProvider({
   children: ReactNode;
 }) {
   const instance = useMemo(
-    () => (typeof window === "undefined" ? getServerI18n(locale) : ensureClientLocale(locale, resources)),
+    () => 
+      // `import.meta.env.SSR` first, so the browser's bundle drops the server half.
+      import.meta.env.SSR && typeof window === "undefined"
+        ? getServerI18n(locale, resources)
+        : ensureClientLocale(locale, resources),
     [locale, resources],
   );
   return <I18nextProvider i18n={instance}>{children}</I18nextProvider>;

@@ -13,6 +13,7 @@ import { GameHero, GamePlayBar, PlayLabel } from './GameHero';
 import { StoreFrame } from './StoreFrame';
 import { StoreNav } from './StoreNav';
 import { AboutTitle, PlayBox, StoreTitleTop } from './StoreTitleTop';
+import { gameDescription } from './game-descriptions';
 
 /** A title's catalog entry, the way the hub's loader finds it: games first (unlisted ones too), then visible apps. */
 export function catalogTitle(id: string | undefined) {
@@ -184,7 +185,7 @@ export function PendingGamePage({ gameId }: { gameId: string }) {
             <h2 id="stm-about-h" className="stm-card-head">
               {t('steam-about', { defaultValue: 'About' })}
             </h2>
-            <p className="stm-about">{entry.description}</p>
+            <p className="stm-about">{gameDescription(t, entry.id) ?? entry.description}</p>
             <ul className="stm-tags" aria-label={t('steam-tags', { defaultValue: 'Tags' })}>
               {entry.tags.map((tag) => (
                 <li key={tag}>{tag}</li>

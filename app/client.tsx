@@ -26,6 +26,7 @@ import { reportClientError } from '@/lib/client-errors';
 import { installStaleBuildRecovery } from '@/lib/stale-build';
 import { installServerFnRetry } from '@/lib/server-fn-retry';
 import { installAnimationIterationGuard } from '@/lib/animation-iteration-guard';
+import { prepareLocaleDocument } from '@/components/i18n/document-locale';
 
 // Before hydration, so a chunk deleted by a deploy that fails to load during the
 // first render already reloads instead of throwing (see lib/stale-build.ts).
@@ -45,24 +46,27 @@ installAnimationIterationGuard();
 // zod itself stays out of this bundle.
 Object.assign(globalThis, { __zod_globalConfig: { jitless: true } });
 
-startTransition(() => {
-  hydrateRoot(
-    document,
-    <StrictMode>
-      <StartClient />
-    </StrictMode>,
-    {
-      onRecoverableError(error, errorInfo) {
-        const message = error instanceof Error ? error.message : String(error);
-        const componentStack = errorInfo.componentStack ?? undefined;
-        // #418/#423/#425 are mismatches — the flash. Anything else that reaches
-        // here (#419: a server render that threw inside a Suspense boundary, so
-        // the client renders it from the fallback) is a bug worth a report but
-        // shows the reader loading, not a restyle, so it gets its own label.
-        const kind = /#4(?:18|23|25)\b|hydrat/i.test(message) ? 'hydration' : 'recoverable';
-        reportClientError(error, { source: kind, componentStack });
-        console.error(`[${kind}]`, message, componentStack ?? '');
+// At once, except at an address that names a language (`/es/games`), whose half of the app loads first.
+prepareLocaleDocument(() =>
+  startTransition(() => {
+    hydrateRoot(
+      document,
+      <StrictMode>
+        <StartClient />
+      </StrictMode>,
+      {
+        onRecoverableError(error, errorInfo) {
+          const message = error instanceof Error ? error.message : String(error);
+          const componentStack = errorInfo.componentStack ?? undefined;
+          // #418/#423/#425 are mismatches — the flash. Anything else that reaches
+          // here (#419: a server render that threw inside a Suspense boundary, so
+          // the client renders it from the fallback) is a bug worth a report but
+          // shows the reader loading, not a restyle, so it gets its own label.
+          const kind = /#4(?:18|23|25)\b|hydrat/i.test(message) ? 'hydration' : 'recoverable';
+          reportClientError(error, { source: kind, componentStack });
+          console.error(`[${kind}]`, message, componentStack ?? '');
+        },
       },
-    },
-  );
-});
+    );
+  }),
+);

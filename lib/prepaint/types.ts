@@ -7,6 +7,8 @@
  * parsed into {@link PrepaintConfig}.
  */
 
+import type { UrlLocale } from '../i18n/url-locale';
+
 /** One `APP_ROUTE_THEME_BG` entry (stores/themeStore.ts documents the fields). */
 export interface AppRouteGround {
   key: string;
@@ -54,6 +56,9 @@ export interface PrepaintCtx {
   html: HTMLElement;
   win: Window;
   nav: Navigator;
+  /** The page's path, without the language an address like `/es/games` names. */
   path: string;
+  /** That language, or null. */
+  urlLocale: UrlLocale | null;
   cfg: PrepaintConfig;
 }

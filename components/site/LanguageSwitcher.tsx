@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Globe, Check, ChevronDown } from 'lucide-react';
 import { LOCALES, LOCALE_LABELS, type Locale } from '@/lib/i18n/config';
@@ -24,7 +25,7 @@ const VIEWPORT_PAD = 8;
 export function LanguageSwitcher() {
   const { t } = useTranslation('nav');
   const locale = useLocaleStore((s) => s.locale);
-  const setLocale = useLocaleStore((s) => s.setLocale);
+  const documentLocale = useRouter().options.context.localeDocument?.locale ?? null;
 
   const [open, setOpen] = useState(false);
   // Holds the menu mounted through its close so the reabsorb is visible; the
@@ -112,7 +113,7 @@ export function LanguageSwitcher() {
   }, [open, rect]);
 
   const choose = (l: Locale) => {
-    setLocale(l);
+    void import('@/components/i18n/locale-document').then((m) => m.switchLocale(l, documentLocale));
     setOpen(false);
     triggerRef.current?.focus();
   };

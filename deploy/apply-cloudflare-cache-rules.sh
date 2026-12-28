@@ -63,6 +63,11 @@
 # handed the cached English copy on a HIT until choosing a language sets
 # `rmh-lang`, which bypasses the cache thereafter.
 #
+# LANGUAGE IN THE ADDRESS: `/es`, `/es/games` and the rest are pages whose language is in the URL
+# (docs/translations.md), so the key already separates them. They are listed one by one from
+# `CACHEABLE_LOCALIZED_PATHS`, never as a `starts_with "/es/"`: every other prefixed address is a redirect. The origin
+# shares one only when it was rendered in the language its address names.
+#
 # NON-HTML RULES must match on an anchored `starts_with(http.request.uri.path,
 # "…/")` prefix only. `http.request.full_uri` and `http.request.uri` include the
 # query string, and `contains` matches anywhere, so `/api/messages?x=/assets/`
@@ -160,7 +165,7 @@ read -r -d '' BODY <<'JSON' || true
     },
     {
       "description": "Cache anonymous default-locale public HTML",
-      "expression": "(http.request.method eq \"GET\" and (http.request.uri.path in {\"/\" \"/games\" \"/apps\" \"/news\" \"/library\" \"/rmh-research/reports/optimization\" \"/security\" \"/privacy\" \"/terms\" \"/cookies\" \"/copyright\"} or starts_with(http.request.uri.path, \"/blog/\") or starts_with(http.request.uri.path, \"/news/\")) and not (http.cookie contains \"session_token\") and not (http.cookie contains \"rmh-lang=\") and not (http.cookie contains \"rmh-data-saver=on\") and not any(http.request.headers[\"save-data\"][*] eq \"on\")) and not (http.cookie contains \"rmh-fonts=\") and not (http.cookie contains \"rmh-css=\")",
+      "expression": "(http.request.method eq \"GET\" and (http.request.uri.path in {\"/\" \"/games\" \"/apps\" \"/news\" \"/library\" \"/rmh-research/reports/optimization\" \"/security\" \"/privacy\" \"/terms\" \"/cookies\" \"/copyright\" \"/es\" \"/es/games\" \"/es/library\" \"/es/privacy\" \"/es/terms\" \"/es/cookies\" \"/es/copyright\" \"/fr\" \"/fr/games\" \"/fr/library\" \"/fr/privacy\" \"/fr/terms\" \"/fr/cookies\" \"/fr/copyright\" \"/pt\" \"/pt/games\" \"/pt/library\" \"/pt/privacy\" \"/pt/terms\" \"/pt/cookies\" \"/pt/copyright\"} or starts_with(http.request.uri.path, \"/blog/\") or starts_with(http.request.uri.path, \"/news/\")) and not (http.cookie contains \"session_token\") and not (http.cookie contains \"rmh-lang=\") and not (http.cookie contains \"rmh-data-saver=on\") and not any(http.request.headers[\"save-data\"][*] eq \"on\")) and not (http.cookie contains \"rmh-fonts=\") and not (http.cookie contains \"rmh-css=\")",
       "action": "set_cache_settings",
       "action_parameters": {
         "cache": true,

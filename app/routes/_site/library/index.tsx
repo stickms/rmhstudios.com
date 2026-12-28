@@ -147,7 +147,7 @@ export const Route = createFileRoute('/_site/library/')({
     meta: buildMeta({
       title: 'Library | RMH Studios',
       description:
-        'Browse and read the RMH Studios library — a shelf of documents, theses, and plans.',
+        'Browse and read the RMH Studios library: a shelf of documents, theses, and plans.',
       path: '/library',
     }),
     links: [buildCanonical('/library')],

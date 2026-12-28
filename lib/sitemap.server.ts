@@ -38,6 +38,7 @@ import {
   chunkPath,
   SITEMAP_CHUNK_SIZE,
   STATIC_ROUTES,
+  withLocalizedUrls,
   type SitemapEntry,
   type SitemapSectionName,
 } from '@/lib/sitemap';
@@ -174,13 +175,31 @@ function indexablePostWhere() {
 
 // ────────────────────────────── sections ──────────────────────────────
 
+/** Every static and catalog page, with an entry per language for the pages that have a URL in each. */
+function pageEntries(): SitemapEntry[] {
+  return withLocalizedUrls([
+    ...STATIC_ROUTES,
+    ...catalogRoutes(),
+    ...researchSitemapRoutes(),
+    ...pmcSitemapRoutes(),
+    ...carsSitemapRoutes(),
+    ...datacenterSitemapRoutes(),
+    ...capitalSitemapRoutes(),
+    ...ladderSitemapRoutes(),
+    ...electionsSitemapRoutes(),
+    ...deeplinkSitemapRoutes(),
+    ...fashionSitemapRoutes(),
+    ...rebarSitemapRoutes(),
+    ...aiSitemapRoutes(),
+  ]);
+}
+
 export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   /** Static routes plus everything derived from the game/app catalogs. */
   pages: {
     cap: 10_000,
-    count: () => Promise.resolve(STATIC_ROUTES.length + catalogRoutes().length + researchSitemapRoutes().length + pmcSitemapRoutes().length + carsSitemapRoutes().length + datacenterSitemapRoutes().length + capitalSitemapRoutes().length + ladderSitemapRoutes().length + electionsSitemapRoutes().length + deeplinkSitemapRoutes().length + fashionSitemapRoutes().length + rebarSitemapRoutes().length + aiSitemapRoutes().length),
-    page: (skip, take) =>
-      Promise.resolve([...STATIC_ROUTES, ...catalogRoutes(), ...researchSitemapRoutes(), ...pmcSitemapRoutes(), ...carsSitemapRoutes(), ...datacenterSitemapRoutes(), ...capitalSitemapRoutes(), ...ladderSitemapRoutes(), ...electionsSitemapRoutes(), ...deeplinkSitemapRoutes(), ...fashionSitemapRoutes(), ...rebarSitemapRoutes(), ...aiSitemapRoutes()].slice(skip, skip + take)),
+    count: () => Promise.resolve(pageEntries().length),
+    page: (skip, take) => Promise.resolve(pageEntries().slice(skip, skip + take)),
   },
 
   /** Long-form: blog, news, library documents and albums, game guides, public communities' wiki pages. */

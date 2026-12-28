@@ -19,6 +19,7 @@
  */
 
 import { prefersLessData } from '@/lib/network-quality';
+import { stripUrlLocale } from '@/lib/i18n/url-locale';
 
 export type StyleTier = 'site' | 'app';
 
@@ -143,7 +144,7 @@ export function installStyleTierPreload(router: TierRouter, appSheetHref: string
       const href = (e.target as Element | null)?.closest?.('a[href]')?.getAttribute('href');
       // Same-origin paths only; `//host` is protocol-relative.
       if (!href || href[0] !== '/' || href[1] === '/') return;
-      warm(href.split(/[?#]/)[0]);
+      warm(stripUrlLocale(href.split(/[?#]/)[0]));
     };
     for (const type of intents) {
       document.addEventListener(type, onIntent, {

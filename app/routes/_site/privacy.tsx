@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { useTranslation } from 'react-i18next';
 import { LegalSummaryBox } from '@/components/access/LegalSummaryBox';
@@ -70,9 +70,9 @@ function PrivacyPage() {
             {t('privacy-s2-cookies-label', { defaultValue: 'Cookies and similar technologies' })}
           </strong>
           {' — see our '}
-          <a href="/cookies">
+          <Link to="/cookies">
             {t('privacy-s2-cookie-policy-link', { defaultValue: 'Cookie Policy' })}
-          </a>
+          </Link>
           {t('privacy-s2-cookies-suffix', { defaultValue: ' for details.' })}
         </li>
       </ul>
