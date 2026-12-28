@@ -8,7 +8,7 @@
 # The base images are pinned by tag and digest, and cargo-chef to one exact release (it runs beside the rmx-server
 # source in the build): a re-pushed tag or a new 0.1.x never changes the build without a commit. Dependabot's docker
 # entry proposes digest bumps as reviewed pull requests; bump cargo-chef here by hand (lib/__tests__/dockerfile-base-pins.test.ts).
-FROM rust:1.100.1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS chef
+FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS chef
 RUN cargo install cargo-chef --locked --version =0.1.79
 WORKDIR /src
 
