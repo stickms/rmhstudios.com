@@ -108,6 +108,9 @@ fn words() -> String {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
+    if answers.0.is_empty() {
+        return super::messages::for_a_visitor(address);
+    }
     let found: Page = answers.found(1)?;
     let t = use_t("message-requests");
     let title = t.s("page-title", "Message requests");

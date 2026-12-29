@@ -17,6 +17,8 @@ export interface Scene {
   join: number;
   time: number;
   turn: number;
+  /** How far the moon has rolled with the page, radians. */
+  roll: number;
   night: boolean;
   /** 1 where the start is on the left, -1 where it is on the right. */
   side: 1 | -1;
@@ -49,6 +51,7 @@ export class Painter {
       'Join',
       'Time',
       'Turn',
+      'Roll',
       'Night',
       'Side',
       'Ink',
@@ -128,6 +131,7 @@ export class Painter {
     gl.uniform1f(at.Join!, scene.join);
     gl.uniform1f(at.Time!, scene.time);
     gl.uniform1f(at.Turn!, scene.turn);
+    gl.uniform1f(at.Roll!, scene.roll);
     gl.uniform1f(at.Night!, scene.night ? 1 : 0);
     gl.uniform1f(at.Side!, scene.side);
     gl.uniform3fv(at.Ink!, scene.ink as [number, number, number]);

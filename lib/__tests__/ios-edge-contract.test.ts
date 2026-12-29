@@ -78,7 +78,7 @@ describe('iOS edge contract: invariants', () => {
   });
 
   // Steel phase 3 (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 9 L1, 8.1 G1): the top bar, the capsule and
-  // the old hub orb are gone. The phone shell has NO fixed header at all (the page title scrolls) and the planet's chain is
+  // the old hub orb are gone. The phone shell has NO fixed header at all (the page title scrolls) and the planet's moon is
   // the only fixed layer, floated 14px off the bottom edge. These pin that, so none of them quietly comes back.
   const shell = read('components/shell/site-shell.css');
   const globe = read('components/shell/globe-nav.css');
@@ -94,19 +94,17 @@ describe('iOS edge contract: invariants', () => {
     expect(shell).toMatch(/\.site-sidebar__inner \{[^}]*position:\s*sticky;[^}]*inset-block-start:\s*16px/);
   });
 
-  it('the planet\'s chain floats 14px above the bottom plus the inset, and follows Safari\'s toolbar in CSS', () => {
+  it('the planet\'s moon floats 14px above the bottom plus the inset, and follows Safari\'s toolbar in CSS', () => {
     expect(globe).toMatch(
       /--globe-bottom:\s*calc\(14px \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--vv-follow, 0px\)\)/,
     );
-    for (const layer of ['dock', 'tabs']) {
-      expect(globe).toMatch(new RegExp(`\\n\\.globe-nav__${layer} \\{[^}]*inset-block-end:\\s*calc\\(var\\(--globe-bottom\\) \\+ \\d+px\\)`));
-    }
+    expect(globe).toMatch(/\n\.globe-nav__dock \{[^}]*inset-block-end:\s*calc\(var\(--globe-bottom\) \+ \d+px\)/);
     // The canvas is the whole window while the planet is out; on iOS it too stays off both edges.
     expect(globe).toMatch(/html\.ios-webkit \[data-planet-out\] \.globe-nav__water \{\s*inset-block-start: 16px;\s*block-size: calc\(100dvh - 32px\);/);
     expect(cssFindings(globe, hiddenOnIos(globe))).toEqual([]);
   });
 
-  it('there is no page fade under the chain: a layer at the bottom edge shows as a band, and is what Safari tints its strip from', () => {
+  it('there is no page fade under the moon: a layer at the bottom edge shows as a band, and is what Safari tints its strip from', () => {
     expect(globe).not.toContain('globe-nav__fade');
     expect(read('components/shell/GlobeNav.tsx')).not.toContain('globe-nav__fade');
   });
