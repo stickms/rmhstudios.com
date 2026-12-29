@@ -206,6 +206,29 @@ const siteSheet = asset('site-tier', 'css');
 const cssVersion = cssVersionOf(`<link rel="stylesheet" href="${siteSheet}">`)!;
 const cssCookie = { value: `${CSS_COOKIE}=${cssVersion}`, script: cookieScript(cssVersion) };
 
+/** The idle takeover's address (features/mjify/idle/widget.ts), or null on a build without its islands. */
+function idleWidget(): string | null {
+  const manifest = resolve('dist-islands/.vite/widgets-manifest.json');
+  if (!existsSync(manifest)) return null;
+  const built = JSON.parse(readFileSync(manifest, 'utf8')) as Record<
+    string,
+    { file: string; imports?: string[]; isEntry?: boolean }
+  >;
+  const entry = built['features/mjify/idle/widget.ts'];
+  if (!entry) return null;
+  // A chunk that imports another widget would start it on every page.
+  const reached = new Set<string>();
+  const visit = (key: string) => {
+    if (reached.has(key)) return;
+    reached.add(key);
+    built[key]?.imports?.forEach(visit);
+  };
+  entry.imports?.forEach(visit);
+  const other = [...reached].find((key) => built[key]?.isEntry);
+  if (other) throw new Error(`the idle widget would start ${other} too`);
+  return `/islands/${entry.file}`;
+}
+
 const hash = (script: string) => createHash('sha256').update(script).digest('base64');
 
 const bridge = {
@@ -236,6 +259,7 @@ const bridge = {
   },
   // The cookie notice says more where the build serves ads (`ADSENSE_CLIENT_ID` in lib/ads/adsense.ts).
   ads: Boolean(process.env.VITE_ADSENSE_CLIENT_ID?.trim()),
+  idle: idleWidget(),
   // Voice calls on a member's page (lib/shared/realtime/client.ts); none on a build without a hub.
   hub: process.env.VITE_SOCKET_URL ? { url: process.env.VITE_SOCKET_URL, protocol: PROTOCOL_VERSION } : null,
   catalogs: catalogs(),

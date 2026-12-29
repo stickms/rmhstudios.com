@@ -56,6 +56,9 @@ A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `
 What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`, at
 `/api/rs/<name>`, which `browser::api::part` asks for as HTML. Rows are then written once, not once for each side.
 
+The idle takeover (`features/mjify/idle/`) is the one piece of TypeScript such a page loads: a widget of the island build,
+named to the server by `scripts/web-rs/bridge.ts`, 4 KB until a visitor has been still long enough.
+
 A page drawn by Rust carries `server-timing: rust`.
 
 ## What runs in the browser
