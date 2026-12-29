@@ -11,7 +11,16 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
@@ -53,10 +62,23 @@ const work = mkdtempSync(join(tmpdir(), 'web-rs-client-'));
 try {
   const built = join(BUILT, TARGET, 'browser/site_client.wasm');
   // Code that several parts share goes in the main file when it is small: a file of its own for each combination of
-  // parts was 700 files. A request counts as much as 8 KB, and a page is taken to open a given part one time in twenty.
-  // The more parts there are, the more the main file takes in: at 16 KB a request, 45 parts put 13 KB more in it.
-  const cost = ['--cost-model', 'binary', '--request-cost', '8192', '--load-probability', '0.05'];
-  run('wasm-split-cli', [...cost, '--out-name', 'site', built, work]);
+  // parts was 700 files. What the splitter makes of a cost jumps: the same parts gave 174 KB at one and 187 KB at the
+  // next. So each of these is tried, and the smallest main file is kept, a file more counting as 1 KB.
+  const tried = [
+    [16384, 0.03],
+    [12288, 0.05],
+    [8192, 0.03],
+    [4096, 0.05],
+  ].map(([request, chance]) => {
+    const folder = join(work, `cut-${request}`);
+    const cost = ['--cost-model', 'binary', '--request-cost', `${request}`, '--load-probability', `${chance}`];
+    run('wasm-split-cli', [...cost, '--out-name', 'site', built, folder]);
+    const size = statSync(join(folder, 'site.wasm')).size + 1024 * readdirSync(folder).length;
+    return { folder, size };
+  });
+  const best = tried.reduce((one, other) => (other.size < one.size ? other : one));
+  for (const file of readdirSync(best.folder)) renameSync(join(best.folder, file), join(work, file));
+  for (const { folder } of tried) rmSync(folder, { recursive: true });
   const cut = readdirSync(work).filter((file) => file.endsWith('.wasm') && file !== 'site.wasm');
   const main = join(work, 'site.wasm');
   // The parts share the main file's table of functions, which wasm-bindgen drops unless told.
