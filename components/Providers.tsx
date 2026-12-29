@@ -295,7 +295,10 @@ export function Providers({
   // Daylight card. The pre-paint script makes the same call from the same flag
   // (`notFoundThemeScript` in `__root.tsx`), so the two agree from frame 0.
   const globalNotFound = useRouterState({ select: (s) => s.matches[0]?._notFound === true });
-  const isAppRoute = isAppThemeRoute(pathname) && !globalNotFound;
+  // Of the page that is shown, not the address: during a client navigation the address is already the next page's, and
+  // its ground went under the last one (what is left of those: lib/worlds.ts).
+  const shownPath = useRouterState({ select: (s) => s.matches.at(-1)?.pathname ?? s.location.pathname });
+  const isAppRoute = isAppThemeRoute(shownPath) && !globalNotFound;
 
   // `html.app-route` resolves the site surfaces to their opaque twins, withholds
   // `scrollbar-gutter: stable` and gates the aurora off — all three visible from
@@ -484,7 +487,7 @@ export function Providers({
     // resolution, because until this consulted it too the script pre-painted a
     // light page's real ground and this effect flipped it to APP_THEME_BG a
     // moment later. Anything without an entry keeps that near-black default.
-    const ground = isAppRoute ? appRouteGround(pathname) : null;
+    const ground = isAppRoute ? appRouteGround(shownPath) : null;
     const bg = userThemeOn
       ? (activeUserTheme as AppliedUserTheme).bg
       : isAppRoute
@@ -497,10 +500,10 @@ export function Providers({
     // pages that own their light/dark, which have to repaint on a toggle without
     // waiting for this effect — it does not re-run on every pathname change.
     paintDocumentGround(bg, ground ? ground.dark : null);
-    // `pathname` is read but deliberately not a dependency: crossing INTO or OUT
+    // `shownPath` is read but deliberately not a dependency: crossing INTO or OUT
     // OF the app tier is the only navigation that can change the ground, and
     // `isAppRoute` already flips on exactly that — so the effect re-runs, in the
-    // same render, with the current pathname. Listing `pathname` instead would
+    // same render, with the current pathname. Listing it instead would
     // re-run this whole block (twelve localStorage reads, a class sweep, the
     // theme-color tag) on every route change in the app, for a value that could
     // not have changed. Two app-tier routes with different grounds linking
