@@ -67,12 +67,13 @@ const UNFINISHED = new Set(
 const NOTES_SEEN = /WHATS_NEW_SEEN: &str = "([^"]+)"/.exec(
   readFileSync(new URL('../../web-rs/crates/ui/src/browser/mod.rs', import.meta.url), 'utf8'),
 )[1];
-const paths = args.page ? [args.page] : all;
+/** A tab that is a page of its own to look at. */
+const TABS = ['/messages?tab=notifications'];
+const paths = args.page ? [args.page] : [...all, ...TABS];
 /** A page that needs a query to be one. */
 const QUERY = {
   '/out': '?url=https%3A%2F%2Fexample.com%2F',
   '/explore': '?q=type',
-  '/messages': '?tab=notifications',
 };
 /** Where a page with a part that varies is linked from, when that is not the page above it. */
 const PARENT = {

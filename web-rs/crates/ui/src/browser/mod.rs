@@ -32,6 +32,7 @@ pub mod lazy;
 mod library;
 mod margin;
 pub mod menu;
+mod messages;
 pub mod motion;
 mod notices;
 mod out;
@@ -219,6 +220,9 @@ fn parts() {
     }
     if has(".tape-page") {
         fetch(lazy::notices());
+    }
+    if has(".mail-page .mail-desk") {
+        fetch(lazy::messages());
     }
     if has("[data-post-page]") {
         fetch(lazy::post_page());

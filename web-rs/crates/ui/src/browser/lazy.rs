@@ -52,6 +52,13 @@ pub fn notices() -> Loaded<()> {
     Ok(())
 }
 
+/// The sorting cabinet of /messages.
+#[wasm_split(messages, fallible)]
+pub fn messages() -> Loaded<()> {
+    super::messages::attach();
+    Ok(())
+}
+
 /// The vending machine of /store.
 #[wasm_split(store, fallible)]
 pub fn store() -> Loaded<()> {

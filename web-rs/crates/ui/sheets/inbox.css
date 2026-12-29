@@ -114,3 +114,111 @@ html:not([data-jelly-motion=still]) .tape-roll .tape-day:first-child{animation:t
   .tape-roll,.tape-head,.notice-tear{border:1px solid CanvasText}
   .notice[data-new] .notice-tear{border-width:4px}
 }
+
+/* /messages: a sorting cabinet in the page's colour, one pigeonhole a conversation; a sealed letter is one not read.
+   References (SR1; ideas only, SR2), each opened on Awwwards:
+   - The Fold (https://thefold.news): a paper that arrives folded, its new matter on the top half. Taken: what is new
+     arrives as a folded letter, its seam at the head of its hole. Not taken: the press and the type.
+   - FORMAT (https://format.obys.agency): a page built of hard rectangles on one flat ground, a mark at size. Taken: the
+     cabinet is nothing but walls and holes. Not taken: the letterforms and the physics.
+   - OREO and BTS love letters (https://us.oreobts.com): a message treated as a thing that is sent. Taken: each
+     conversation is a letter with its own stamp. Not taken: the 3D street.
+   Cost: gradients drawn once; a letter moves once as it arrives. */
+.mail-page{--mail-wall:var(--tape-ink)}
+.mail-desk{display:block;margin:1rem var(--site-page-gutter) 0}
+.mail-counter{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem .75rem;align-items:center;padding:.75rem;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--site-surface)}
+.mail-post{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:4.25rem;aspect-ratio:1;margin:0;border:3px solid var(--mail-wall);border-radius:50%;corner-shape:round;box-shadow:inset 0 0 0 4px var(--site-surface),inset 0 0 0 5px var(--mail-wall);background:var(--mail-wall);color:var(--tape-on-ink);line-height:1;transform:rotate(-8deg)}
+.mail-post__count{font-family:var(--site-font-display);font-weight:700;font-size:1.75rem;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.mail-post__word{margin-top:.1rem;font-size:13px;font-weight:600}
+.mail-post[data-none]{background:var(--site-surface);color:var(--site-text)}
+.mail-search{grid-column:2/-1;width:100%;min-width:0;border:1px solid var(--site-border)}
+.mail-chips{grid-column:1/-1;display:flex;gap:.25rem;overflow-x:auto;min-width:0;padding:3px;margin:-3px}
+.mail-chip{flex:none;display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:14rem;padding:0 .875rem;border:1px solid var(--site-border);border-radius:99px;corner-shape:round;font-size:.875rem}
+.mail-chip bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-chip[aria-pressed=true]{border-color:var(--mail-wall);background:var(--mail-wall);color:var(--tape-on-ink);font-weight:700}
+.mail-chip[aria-pressed=true]::before{content:"\2713";margin-inline-end:.35rem}
+.mail-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}
+.mail-acts [data-act=new]{margin-inline-end:auto}
+.mail-acts>*{min-height:44px;min-width:44px}
+.mail-acts .mail-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mail-acts [data-act=new] .mail-word{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+
+.mail-away{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.5rem;padding:.5rem .75rem;border-radius:var(--site-radius);background:var(--site-surface)}
+.mail-away:empty{display:none}
+.mail-away__said{display:flex;flex:1 1 0;align-items:center;gap:.5rem;min-width:8rem}
+.mail-away [data-slot=button]{min-width:44px;min-height:44px}
+.mail-away .mail-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* The cabinet: its own colour is the walls. */
+.mail-rows{list-style:none;margin:0;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,25rem),1fr));gap:8px;border-radius:var(--site-radius-lg,var(--site-radius));background:var(--mail-wall)}
+.mail-body,.mail-found{margin-top:.75rem;min-width:0}
+.mail-body[aria-busy]{opacity:.55}
+.mail-hole{min-width:0;display:flex;border-radius:var(--site-radius-sm,6px);overflow:hidden;background:var(--site-surface);box-shadow:inset 0 6px 0 color-mix(in oklab,var(--site-surface) 78%,var(--site-text))}
+.mail-letter{display:flex;flex:1;align-items:center;gap:.875rem;width:100%;min-width:0;min-height:6rem;padding:1rem .875rem .75rem;color:var(--site-text);text-align:start}
+.mail-letter:hover{background:color-mix(in oklab,var(--site-surface) 92%,var(--site-text))}
+.mail-letter:focus-visible,.mail-person:focus-visible{outline:3px solid var(--site-accent);outline-offset:-5px}
+.mail-face{flex:none;width:3.5rem;height:3.5rem;border-radius:50%;corner-shape:round;object-fit:cover}
+span.mail-face{display:grid;place-items:center;background:color-mix(in oklab,var(--site-surface) 84%,var(--site-text));color:var(--site-text)}
+.mail-text{display:flex;flex:1;flex-direction:column;gap:.15rem;min-width:0}
+.mail-top{display:flex;align-items:baseline;gap:.4rem;min-width:0}
+.mail-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.125rem;font-weight:600}
+.mail-handle{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--site-text-muted)}
+.mail-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--site-text-muted)}
+.mail-tail{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .625rem;font-size:13px;color:var(--site-text-muted)}
+.mail-mark{display:inline-flex}
+.mail-stamp{flex:none;display:grid;place-items:center;min-width:2.75rem;height:3rem;padding:0 .35rem;background:var(--tape-on-ink);color:var(--tape-ink);font-family:var(--site-font-display);font-weight:700;font-size:1.25rem;outline:3px dotted var(--tape-on-ink);outline-offset:1px;transform:rotate(4deg)}
+/* Not read: the letter is still sealed, in the page's ink, its flap's seam across the head. */
+.mail-hole[data-unread]:not([data-unread="0"]){background:var(--mail-wall);box-shadow:inset 0 0 0 2px var(--tape-on-ink)}
+.mail-hole[data-unread]:not([data-unread="0"]) .mail-letter{--site-text:var(--tape-on-ink);--site-text-muted:var(--tape-on-ink);--site-surface:var(--tape-ink);--site-accent:var(--tape-on-ink);background:linear-gradient(to bottom right,transparent calc(50% - 1px),color-mix(in oklab,var(--tape-on-ink) 55%,transparent) 50%,transparent calc(50% + 1px)) left top/50% 14px no-repeat,linear-gradient(to bottom left,transparent calc(50% - 1px),color-mix(in oklab,var(--tape-on-ink) 55%,transparent) 50%,transparent calc(50% + 1px)) right top/50% 14px no-repeat}
+.mail-hole[data-unread]:not([data-unread="0"]) .mail-letter:hover{text-decoration:underline;text-underline-offset:.2em}
+.mail-hole[data-unread]:not([data-unread="0"]) .mail-preview{font-weight:600}
+.mail-note{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:1rem;padding:2.5rem 1rem;border-radius:var(--site-radius-sm,6px);background:var(--site-surface);text-align:center}
+.mail-note p,p.mail-note{margin:0;max-width:45ch}
+.mail-found .mail-note{margin:0}
+.mail-note--out{margin:1rem var(--site-page-gutter);min-height:18rem;justify-content:center}
+.mail-end{display:flex;justify-content:center;padding:1rem 0;font-size:13px;color:var(--site-text-muted)}
+.mail-end p{margin:0;padding:.25rem .75rem;border-radius:99px;corner-shape:round;background:var(--site-surface)}
+.mail-waits{margin:1rem var(--site-page-gutter) 0}
+
+/* The dialogs. */
+.mail-people ul,.mail-folders{list-style:none;margin:0;padding:0;max-height:45vh;overflow-y:auto}
+.mail-people>p{margin:0;padding:2rem 0;text-align:center;color:var(--site-text-muted);font-size:.875rem}
+.mail-person{display:flex;align-items:center;gap:.75rem;width:100%;min-height:56px;text-align:start}
+.mail-person .mail-face{width:2.5rem;height:2.5rem}
+.mail-form{display:flex;flex-direction:column;gap:.75rem}
+.mail-form label{display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.mail-form__days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.75rem}
+.mail-form .mail-check{flex-direction:row;align-items:center;gap:.75rem;min-height:44px}
+.mail-check input{width:1.5rem;height:1.5rem;accent-color:var(--site-accent)}
+.mail-form__row{display:flex;gap:.5rem;align-items:center}
+.mail-form__end{justify-content:flex-end}
+.mail-error{margin:0;color:var(--site-danger)}
+.mail-error:empty{display:none}
+.mail-count{margin:0;flex:none;font-size:13px;color:var(--site-text-muted)}
+.mail-folder{display:flex;align-items:center;gap:.5rem;padding:.25rem 0}
+.mail-folder [hidden]{display:none}
+.mail-folder .mail-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@container (min-width:760px){
+  .mail-counter{grid-template-columns:auto minmax(12rem,1fr) auto;padding:1rem 1.5rem;column-gap:1.5rem}
+  .mail-post{width:8.5rem;grid-row:span 2}
+  .mail-post__word{margin-top:.25rem}
+  .mail-search{grid-column:2;align-self:end}
+  .mail-chips{grid-column:2;align-self:start;flex-wrap:wrap}
+  .mail-away .mail-word{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+  .mail-post__count{font-size:4rem}
+  .mail-acts [data-act=new]{margin:0}
+  .mail-acts{grid-column:3;grid-row:1/span 2;flex-direction:column;align-items:stretch}
+  .mail-acts .mail-word{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+  .mail-rows{padding:12px;gap:12px}
+}
+@keyframes mail-slot{from{transform:translateY(-100%)}}
+html:not([data-jelly-motion=still]) .mail-hole[data-arrived] .mail-letter{animation:mail-slot 450ms var(--ease-overshoot,ease-out)}
+@media (forced-colors:active){
+  .mail-rows,.mail-counter,.mail-post{border:1px solid CanvasText}
+  .mail-hole{border:1px solid CanvasText}
+  .mail-hole[data-unread]:not([data-unread="0"]){border-width:4px}
+  .mail-chip[aria-pressed=true]{border-width:3px}
+}
+/* On a phone the frame holds the margin; the sign above is set to none with the other tab. */
+@media (max-width:479px){.mail-desk{margin-inline:0}}

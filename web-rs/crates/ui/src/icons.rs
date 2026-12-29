@@ -27,6 +27,7 @@ pub enum Icon {
     Car,
     ChartColumn,
     Check,
+    CheckCheck,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
@@ -52,6 +53,7 @@ pub enum Icon {
     Flag,
     Flame,
     FlaskConical,
+    FolderCog,
     Gamepad2,
     Gem,
     Gif,
@@ -96,6 +98,7 @@ pub enum Icon {
     Mic,
     MicOff,
     Minus,
+    Moon,
     MoreHorizontal,
     Newspaper,
     Package,
@@ -138,6 +141,7 @@ pub enum Icon {
     SlidersHorizontal,
     Smile,
     Sparkles,
+    SquarePen,
     Star,
     Sticker,
     StickyNote,
@@ -266,6 +270,10 @@ impl Icon {
                 r#"lucide lucide-check"#,
                 r#"<path d="M20 6 9 17l-5-5"></path>"#,
             ),
+            Icon::CheckCheck => (
+                r#"lucide lucide-check-check"#,
+                r#"<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path>"#,
+            ),
             Icon::ChevronDown => (
                 r#"lucide lucide-chevron-down"#,
                 r#"<path d="m6 9 6 6 6-6"></path>"#,
@@ -365,6 +373,10 @@ impl Icon {
             Icon::FlaskConical => (
                 r#"lucide lucide-flask-conical"#,
                 r#"<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"></path><path d="M6.453 15h11.094"></path><path d="M8.5 2h7"></path>"#,
+            ),
+            Icon::FolderCog => (
+                r#"lucide lucide-folder-cog lucide-folder-cog-2"#,
+                r#"<path d="M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.98a2 2 0 0 1 1.69.9l.66 1.2A2 2 0 0 0 12 6h8a2 2 0 0 1 2 2v3.3"></path><path d="m14.305 19.53.923-.382"></path><path d="m15.228 16.852-.923-.383"></path><path d="m16.852 15.228-.383-.923"></path><path d="m16.852 20.772-.383.924"></path><path d="m19.148 15.228.383-.923"></path><path d="m19.53 21.696-.382-.924"></path><path d="m20.772 16.852.924-.383"></path><path d="m20.772 19.148.924.383"></path><circle cx="18" cy="18" r="3"></circle>"#,
             ),
             Icon::Gamepad2 => (
                 r#"lucide lucide-gamepad-2"#,
@@ -542,6 +554,10 @@ impl Icon {
                 r#"lucide lucide-minus"#,
                 r#"<path d="M5 12h14"></path>"#,
             ),
+            Icon::Moon => (
+                r#"lucide lucide-moon"#,
+                r#"<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path>"#,
+            ),
             Icon::MoreHorizontal => (
                 r#"lucide lucide-ellipsis lucide-more-horizontal"#,
                 r#"<circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle>"#,
@@ -709,6 +725,10 @@ impl Icon {
             Icon::Sparkles => (
                 r#"lucide lucide-sparkles lucide-stars"#,
                 r#"<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle>"#,
+            ),
+            Icon::SquarePen => (
+                r#"lucide lucide-square-pen lucide-pen-box lucide-edit lucide-pen-square"#,
+                r#"<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"></path>"#,
             ),
             Icon::Star => (
                 r#"lucide lucide-star"#,
