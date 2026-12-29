@@ -53,6 +53,7 @@ mod profile_dialogs;
 mod reading;
 mod referral;
 mod report;
+mod requests_desk;
 mod rum;
 mod scrollbars;
 mod scrolled;
@@ -231,6 +232,9 @@ fn parts() {
     }
     if has(".tape-page") {
         fetch(lazy::notices());
+    }
+    if has(".mail-requests") {
+        fetch(lazy::requests_desk());
     }
     if has(".talk .talk-pane") {
         fetch(lazy::talk());

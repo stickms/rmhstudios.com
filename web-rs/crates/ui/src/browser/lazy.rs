@@ -53,6 +53,12 @@ pub fn notices() -> Loaded<()> {
 }
 
 /// The sorting cabinet of /messages.
+#[wasm_split(requests_desk, fallible)]
+pub fn requests_desk() -> Loaded<()> {
+    super::requests_desk::attach();
+    Ok(())
+}
+
 #[wasm_split(talk, fallible)]
 pub fn talk() -> Loaded<()> {
     super::talk::attach();

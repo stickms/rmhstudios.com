@@ -35,6 +35,7 @@ mod predictions;
 mod privacy;
 mod profile;
 mod quotes;
+mod requests;
 mod sections;
 mod security;
 mod settings;
@@ -47,6 +48,7 @@ mod store_member;
 mod store_seller;
 mod tag;
 mod talk;
+mod talk_rich;
 mod terms;
 pub mod tools;
 
@@ -462,6 +464,18 @@ pub static PAGES: &[Page] = &[
         data: Some("inbox"),
         draw: inbox::page,
         early: true,
+        ..PAGE
+    },
+    Page {
+        path: "/messages/requests",
+        route: "/_site/messages/requests",
+        title: "Message requests",
+        description: "First messages from people who cannot message you directly.",
+        sheet: Some(include_str!("../../sheets/inbox.css")),
+        script: true,
+        parts: &["requests_desk"],
+        asks: Some(requests::asks),
+        draw: requests::page,
         ..PAGE
     },
     Page {

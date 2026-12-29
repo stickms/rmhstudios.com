@@ -202,7 +202,7 @@ pub(super) fn now() -> Moment {
 }
 
 /// `formatTime` of the list: now, minutes, hours, days, then the date.
-fn when(at: &str, now: Moment) -> String {
+pub(super) fn when(at: &str, now: Moment) -> String {
     let t = use_t("feed");
     let Some(then) = Moment::read(at) else { return String::new() };
     let minutes = (now.ms() - then.ms()).max(0) / 60_000;

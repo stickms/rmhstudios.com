@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsValue;
 use web_sys::{Element, HtmlInputElement};
 
-use super::{Held, compose, find, refresh, row_of, set_attr, side, target, text_of};
+use super::{Held, compose, find, refresh, rich, row_of, set_attr, side, target, text_of};
 use crate::address::segment;
 use crate::browser::compose::popover::{Menu, Popover};
 use crate::browser::dom::{self, esc, on};
@@ -82,10 +82,10 @@ fn open(
 
 pub fn react(talk: &Held, id: String, emoji: String) {
     let path = talk.path("/react");
-    let talk = talk.clone();
+    let (talk, next) = (talk.clone(), rich::after(talk, &id));
     spawn_local(async move {
         let _ = api::send::<Value>("POST", &path, &json!({ "messageId": id, "emoji": emoji })).await;
-        refresh(talk).await;
+        rich::changed(talk, id, next).await;
     });
 }
 
@@ -126,6 +126,11 @@ pub fn message(talk: &Held, anchor: &Element, row: &Element) {
         html += &item("reply", Icon::Reply, &talk.word("reply"));
         html += &item("copy", Icon::Copy, &talk.word("copy"));
     }
+    let pinned = row.has_attribute("data-pinned");
+    if !gone {
+        let (icon, word) = if pinned { (Icon::PinOff, "unpin-message") } else { (Icon::Pin, "pin-message") };
+        html += &item("pin-message", icon, &talk.word(word));
+    }
     if !mine && !gone {
         html += &item("report", Icon::Flag, &talk.word("report"));
     }
@@ -158,7 +163,8 @@ pub fn message(talk: &Held, anchor: &Element, row: &Element) {
                 let _ = lazy::report("dm", id).await;
             });
         }
-        "hide" => hide(&held, id.clone(), true),
+        "hide" => hide(&held, id.clone(), true, None),
+        "pin-message" => rich::pin(&held, id.clone(), !pinned),
         "unsend" => unsend(&held, id.clone()),
         _ => {}
     });
@@ -180,8 +186,9 @@ fn any_emoji(talk: &Held, anchor: &Element, id: String) {
     );
 }
 
-fn hide(talk: &Held, id: String, hidden: bool) {
+fn hide(talk: &Held, id: String, hidden: bool, next: Option<String>) {
     let path = talk.path("/hide");
+    let next = next.or_else(|| rich::after(talk, &id));
     if hidden && let Some(row) = row_of(talk, &id) {
         row.remove();
     }
@@ -189,13 +196,13 @@ fn hide(talk: &Held, id: String, hidden: bool) {
     spawn_local(async move {
         let body = json!({ "messageId": id, "hidden": hidden });
         let done = api::send::<Value>("POST", &path, &body).await.is_ok();
-        refresh(talk.clone()).await;
+        rich::changed(talk.clone(), id.clone(), next.clone()).await;
         if !done {
             toast::error(talk.word("hide-failed"));
         } else if hidden {
             let (held, undo) = (talk.clone(), talk.word("undo"));
             toast::Toast::new(toast::Kind::Success, talk.word("hidden"))
-                .action(undo, move || hide(&held, id.clone(), false))
+                .action(undo, move || hide(&held, id.clone(), false, next.clone()))
                 .show();
         }
     });
@@ -211,13 +218,13 @@ async fn agreed(title: String, about: String, label: String) -> bool {
 }
 
 fn unsend(talk: &Held, id: String) {
-    let talk = talk.clone();
+    let (talk, next) = (talk.clone(), rich::after(talk, &id));
     spawn_local(async move {
         if !agreed(talk.word("unsend-title"), talk.word("unsend-about"), talk.word("unsend-do")).await {
             return;
         }
         match api::send::<Value>("POST", &talk.path("/unsend"), &json!({ "messageId": id })).await {
-            Ok(_) => refresh(talk).await,
+            Ok(_) => rich::changed(talk, id, next).await,
             Err(error) => {
                 toast::error(error.message.unwrap_or_else(|| talk.word("unsend-failed")));
             }

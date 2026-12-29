@@ -14,6 +14,16 @@ vi.mock('@/lib/db.server', () => ({
       findMany: async ({ take }: { take: number }) => h.rows.slice(0, take),
     },
     directMessageHide: { findMany: async () => h.hidden.map((messageId) => ({ messageId })) },
+    user: {
+      findUnique: async ({ where }: { where: { id: string } }) => ({
+        id: where.id,
+        name: 'Account Name',
+        image: null,
+        username: 'ada',
+        isBot: false,
+        profile: { displayName: 'Shown Name', customImage: null },
+      }),
+    },
   },
 }));
 vi.mock('@/lib/chat/chat.server', () => ({
@@ -27,7 +37,7 @@ vi.mock('@/lib/chat-plus/polls.server', () => ({ loadDmPolls: async () => new Ma
 vi.mock('@/lib/messages/requests.server', () => ({ requestGate: async () => ({ outcome: 'allowed' }) }));
 vi.mock('@/lib/message-events', () => ({ notifyUser: vi.fn() }));
 
-import { loadThreadPage } from '@/lib/messages/mutations.server';
+import { loadThreadPage, threadPeer } from '@/lib/messages/mutations.server';
 
 /** Newest first, as the query orders them: m3, m2, m1. */
 const row = (n: number) => ({
@@ -63,5 +73,17 @@ describe('a page of a direct thread', () => {
     const got = await page();
     expect(got?.messages.map((m) => m.id)).toEqual(['m3']);
     expect(got?.nextCursor).toBe('m2');
+  });
+});
+
+describe('the other side of a thread', () => {
+  it('is named as the list names them', async () => {
+    expect(await threadPeer('dm1', 'me')).toEqual({
+      id: 'other',
+      name: 'Shown Name',
+      image: null,
+      username: 'ada',
+      isBot: false,
+    });
   });
 });
