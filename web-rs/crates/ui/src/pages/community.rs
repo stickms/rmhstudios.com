@@ -445,7 +445,7 @@ fn view(c: Community, rules: Vec<Rule>, pages: usize, tab: &'static str, panel: 
     });
     let ruled = (!rules.is_empty()).then(|| {
         let r = use_t("community-rules");
-        let count = rules.len().to_string();
+        let count = rules.len();
         let rows = rules
             .into_iter()
             .map(|rule| {
@@ -459,7 +459,7 @@ fn view(c: Community, rules: Vec<Rule>, pages: usize, tab: &'static str, panel: 
             .collect_view();
         view! {
             <details class="cp-rules">
-                <summary>{r.with("rules-link", "Rules ({{count}})", &[("count", &count)]).into_owned()}</summary>
+                <summary>{r.count("rules-link", "Rules ({{count}})", "Rules ({{count}})", count).into_owned()}</summary>
                 <ol aria-label=r.s("rules-label", "Community rules")>{rows}</ol>
             </details>
         }

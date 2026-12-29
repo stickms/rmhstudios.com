@@ -7,15 +7,18 @@ and calls around it. The same account plays
 D&D character builder. One coin wallet works across all of them. The site runs in 9 languages, Arabic right-to-left
 included, in Day and Night.
 
-![The home feed in Day on a desktop, with the section index on the left ending in the liquid globe](docs/images/readme/home-day.webp)
+![The home feed in Day on a desktop, with the site's places riding as drops on a planet of dark water at the left edge](docs/images/readme/home-day.webp)
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/readme/home-night.webp" alt="The home feed in Night on a desktop, with trending tags and people to follow in the margin"></td>
-    <td width="50%"><img src="docs/images/readme/globe-open.webp" alt="The globe navigator opened over the page, with a pin for each section: Feed, Explore, Create, Library and Games and Apps"></td>
+    <td width="50%"><img src="docs/images/readme/home-night.webp" alt="The home feed in Night on a desktop, on a rust-coloured ground with trending tags and people to follow in the margin"></td>
+    <td width="50%"><img src="docs/images/readme/globe-open.webp" alt="The globe opened over the Games page, every place of the site in a ring of drops around it"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/images/readme/home-phone.webp" width="560" alt="The home feed on a phone in Day and Night, with the globe floating in its dish at the bottom of the screen"></td>
+    <td colspan="2" align="center"><img src="docs/images/readme/home-phone.webp" width="560" alt="Three phones: the home feed in Day over its chain of drops, the globe open, and the library in Night"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/readme/pages.webp" alt="Six pages, each on a ground of its own: Games, Services, Library, Store, Communities and Ventures"></td>
   </tr>
 </table>
 
