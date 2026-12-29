@@ -144,6 +144,7 @@ What each set became, and why it moved from the plan. The composition and its re
 | Explore's results       | `explore.css`                      | As planned: each result is a star on the chart, surer hits nearer the middle, under the number of its row                                                                                                                                                                                       |
 | A tag                   | `explore.css`                      | A luggage tag as wide as the page in the tag's own hue, with what was tied to it in a grid under it                                                                                                                                                                                             |
 | Messages                | `inbox.css`                        | A sorting cabinet in the page's colour, one pigeonhole a conversation: an unread one is a sealed letter with a stamped count, and a new one slides into its hole. A postmark counts what is new. A conversation itself is still React's, so list and conversation do not yet stand side by side |
+| Create and analytics    | `create.css`                       | As planned: a slate. The clapperboard's face is where Page, Widget, a build or a persona is chosen (the sticks clap) and the prompt written; the made pages are the call sheet under it, numbered. /analytics puts its figures on the same board, the engagement rate largest                   |
 
 ## Order
 
