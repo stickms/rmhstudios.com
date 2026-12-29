@@ -21,6 +21,7 @@ mod out;
 mod page;
 mod post;
 mod privacy;
+mod profile;
 mod quotes;
 mod sections;
 mod security;
@@ -136,6 +137,17 @@ pub static PAGES: &[Page] = &[
         parts: &["posts"],
         data: Some("post-badges"),
         draw: tag::page,
+        ..PAGE
+    },
+    Page {
+        path: "/u/:userid",
+        route: "/_site/u/$userid/",
+        asks: Some(profile::asks),
+        script: true,
+        parts: &["posts", "profile"],
+        data: Some("post-badges"),
+        sheet: Some(include_str!("../../sheets/profile.css")),
+        draw: profile::page,
         ..PAGE
     },
     Page {
@@ -350,6 +362,15 @@ pub static PARTS: &[Page] = &[
         draw: post::related,
         ..PAGE
     },
+    Page {
+        path: "/api/rs/profile-rows",
+        asks: Some(profile::rows_asks),
+        data: Some("post-badges"),
+        draw: profile::more,
+        ..PAGE
+    },
+    Page { path: "/api/rs/profile-back", asks: Some(profile::back_asks), draw: profile::back_part, ..PAGE },
+    Page { path: "/api/rs/profile-kudos", asks: Some(profile::kudos_asks), draw: profile::kudos, ..PAGE },
     Page { path: "/api/rs/post-author", asks: Some(post::author_asks), draw: post::author, ..PAGE },
 ];
 

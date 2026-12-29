@@ -586,7 +586,7 @@ fn translate(post: Post) {
     });
 }
 
-fn heading(title: &str, under: Option<&str>, cut: &str) -> String {
+pub fn heading(title: &str, under: Option<&str>, cut: &str) -> String {
     let under = under.map(|under| {
         [r#"<p data-dialog-description class="text-sm text-site-text-muted"#, cut, "\">", &esc(under), "</p>"].concat()
     });

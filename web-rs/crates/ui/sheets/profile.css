@@ -1,0 +1,189 @@
+/* A profile (docs/design/sets.md): a backstage pass hanging on its strap. The front is who, in the person's own colour
+   with the name as large as it fits; the back is what they did, torn along a perforation from the front.
+   Compositions weighed: the whole pass, then the posts (this one); the pass standing beside the posts (the name had
+   320px, so it could not be loud); a pass that only flips (what they did was one press away on a wide screen).
+   On a phone the back is behind "Turn over", so the posts stay in the first screen.
+   References (SR1), looked at in their Awwwards pictures, ideas only:
+   - R/GA, https://rga.com: one saturated colour edge to edge, the type on it enormous and plain.
+   - Cyd Stumpel, https://cydstumpel.nl: a person's name as the largest thing on their own page, the facts small under it.
+   - Basement Studio, https://basement.studio: a hard seam between the loud face and the quiet record under it.
+   Nothing of theirs is here. The petals are the site's mark; the activity is the globe's dots. */
+.pass-page { --pass-on: white; width: 100%; min-width: 0; padding: 0 0 var(--pass-dock, 110px); }
+.pass-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 12px; }
+.pass-top button { min-width: 44px; min-height: 44px; }
+.pass-top .page-heading__back svg { width: 16px; height: 16px; }
+[dir='rtl'] .pass-top .page-heading__back svg { transform: scaleX(-1); }
+
+.pass { position: relative; perspective: 1600px; margin-top: 14px; transform-origin: 50% -40px; animation: pass-hang 0.66s var(--ease-orbit) backwards; }
+@keyframes pass-hang { from { transform: rotate(-2.6deg) translateY(-10px); } 55% { transform: rotate(0.8deg); } }
+/* The strap: two bands of the person's colour coming down to the slot. */
+.pass-strap { position: absolute; inset-inline: 0; margin-inline: auto; width: 120px; top: -62px; height: 80px; z-index: 2; pointer-events: none; }
+.pass-strap::before, .pass-strap::after { content: ''; position: absolute; top: 0; width: 18px; height: 78px; background: var(--pass-fill); border: 1px solid color-mix(in srgb, white 30%, transparent); }
+.pass-strap::before { left: 30px; transform: rotate(-20deg); }
+.pass-strap::after { right: 30px; transform: rotate(20deg); }
+
+.pass-front, .pass-strap { --pass-fill: var(--site-accent); }
+@supports (color: oklch(from red l c h)) { .pass-front, .pass-strap { --pass-fill: oklch(from var(--pass-own) 0.49 min(c, 0.19) h); } }
+.pass-front {
+  --site-text: var(--pass-on); --site-text-muted: color-mix(in srgb, white 92%, transparent);
+  --site-text-dim: var(--site-text-muted); --site-border: color-mix(in srgb, white 45%, transparent);
+  position: relative; overflow: hidden; padding: 34px 18px 18px; color: var(--pass-on); background: var(--pass-fill);
+  border-radius: calc(var(--site-radius) * 1.6) calc(var(--site-radius) * 1.6) 0 0;
+}
+html[data-style='graphite'] .pass-front, html[data-style='graphite'] .pass-strap { filter: saturate(0.92) brightness(0.86); }
+.pass-front :focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.pass-slot { position: absolute; top: 12px; inset-inline: 0; margin-inline: auto; width: 84px; height: 12px; border-radius: 99px; background: var(--site-bg); box-shadow: 0 1px 0 color-mix(in srgb, white 40%, transparent); z-index: 3; }
+.pass-front__banner { display: block; width: calc(100% + 36px); max-width: none; margin: -34px -18px 16px; height: 116px; object-fit: cover; }
+.pass-mark { width: 260px; height: 260px; position: absolute; inset-inline-end: -60px; top: -40px; opacity: 0.11; pointer-events: none; }
+.pass-front__banner ~ .pass-mark { top: 90px; }
+
+.pass-id { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.pass-who { flex: 1 1 100%; min-width: 0; order: 2; }
+.pass-face { position: relative; flex: none; width: 104px; height: 104px; border-radius: 50%; padding: 5px; background: white; }
+.pass-face > img, .pass-face > [role='img'] { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, black 55%, var(--pass-own)); color: white; font-size: 2.25rem; font-weight: 650; }
+.pass-face__presence { position: absolute; inset-inline-end: 4px; bottom: 6px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid white; background: var(--site-success); }
+.pass-face__presence[data-state='away'] { background: white; border-color: var(--site-warning); border-width: 5px; }
+.pass-name { font-family: var(--site-font-display); font-weight: 620; font-size: clamp(2.25rem, 1rem + 6vw, 3.5rem); line-height: 0.98; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.pass-name[data-size='xl'] { font-size: clamp(3.75rem, 0.5rem + 15vw, 8.5rem); }
+.pass-name[data-size='l'] { font-size: clamp(2.75rem, 0.5rem + 10vw, 6rem); }
+[dir='rtl'] .pass-name { letter-spacing: 0; line-height: 1.2; }
+.pass-handle { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 6px; font-size: 1.0625rem; }
+.pass-marks { display: inline-flex; align-items: center; gap: 6px; }
+.pass-tick svg { width: 20px; height: 20px; }
+.pass-song { position: relative; flex: none; width: 64px; height: 64px; margin-inline-start: auto; border-radius: 50%; border: 3px solid white; overflow: hidden; }
+.pass-song img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.7); }
+.pass-song svg { position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; color: white; }
+.pass-song[aria-pressed='true'] img { animation: pass-spin 3s linear infinite; filter: none; }
+.pass-song[aria-pressed='true'] svg { display: none; }
+@keyframes pass-spin { to { transform: rotate(1turn); } }
+.pass-embed { width: 100%; border: 0; margin-top: 12px; }
+
+.pass-bio { position: relative; margin-top: 12px; max-width: 40rem; font-size: 1.0625rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.pass-addbio { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; }
+.pass-extras, .pass-facts, .pass-links { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 10px; font-size: 0.875rem; }
+.pass-fact { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.pass-fact svg { width: 16px; height: 16px; flex: none; }
+.pass-front a:not([data-slot]):not([class*='inline-flex']) { text-decoration: underline; text-underline-offset: 0.15em; }
+.pass-status { display: inline-flex; gap: 8px; padding: 4px 12px; border-radius: 99px; background: color-mix(in srgb, black 28%, transparent); }
+.pass-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 99px; }
+.pass-chip svg { width: 16px; height: 16px; }
+.pass-stats { position: relative; display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.pass-count { display: inline-flex; align-items: baseline; gap: 6px; min-height: 44px; padding-top: 8px; }
+.pass-count b { font-family: var(--site-font-display); font-size: 1.75rem; font-weight: 620; line-height: 1; }
+button.pass-count span { text-decoration: underline; text-underline-offset: 0.25em; text-decoration-color: color-mix(in srgb, white 55%, transparent); }
+.pass-acts { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+/* The kit's buttons on the person's colour: solid white for the act, outlined for the rest. */
+.pass-acts :is(a, button)[data-slot], .pass-acts > button:not(.pass-turn), .pass-acts > a { min-height: 44px; background: color-mix(in srgb, black 24%, transparent); color: white; border: 1px solid color-mix(in srgb, white 55%, transparent); box-shadow: none; }
+.pass-acts > [data-variant='primary'], .pass-acts > [data-follow][aria-pressed='false'] { background: white; color: black; border-color: white; }
+.pass-acts > a[href*='/login'] { background: white; color: black; }
+.pass-turn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-inline-start: auto; font-size: 0.875rem; }
+.pass-turn svg { width: 16px; height: 16px; }
+.pass-error { margin-top: 10px; padding: 8px 12px; border-radius: var(--site-radius); background: var(--site-bg); color: var(--site-danger); }
+
+.pass-back {
+  position: relative; display: grid; gap: 14px 24px; padding: 20px 18px; background: var(--site-surface);
+  border: 1px solid var(--site-border); border-top: 2px dashed var(--site-border);
+  border-radius: 0 0 calc(var(--site-radius) * 1.6) calc(var(--site-radius) * 1.6);
+}
+/* The two bites where the stub is torn off. */
+.pass-back::before, .pass-back::after { content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--site-bg); }
+.pass-back::before { left: -11px; } .pass-back::after { right: -11px; }
+.pass-back h2 { font-size: 0.875rem; font-weight: 600; }
+.pass-back h2 a { font-weight: 400; text-decoration: underline; margin-inline-start: 8px; }
+.pass-activity { min-height: 0; min-width: 0; }
+.pass-dots { display: block; width: 100%; max-width: 420px; height: auto; margin: 8px 0; fill: var(--pass-own); direction: ltr; }
+.pass-dots [data-l='0'] { fill: var(--site-border); }
+.pass-kept { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pass-medals { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; font-size: 0.875rem; }
+.pass-medals > span:last-child { text-decoration: underline; }
+.pass-medal { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--site-border); background: var(--site-bg); font-size: 1.25rem; }
+.pass-medal[data-tier='bronze'] { border-color: color-mix(in srgb, var(--site-warning) 55%, var(--site-danger)); }
+.pass-medal[data-tier='silver'] { border-style: double; border-width: 5px; border-color: var(--site-text-muted); }
+.pass-medal[data-tier='gold'] { border-color: var(--site-warning); }
+.pass-medal[data-tier='platinum'] { border-color: var(--site-accent); }
+.pass-block { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 0.875rem; }
+.pass-goal { width: 100%; height: 6px; border-radius: 99px; background: var(--site-border); overflow: hidden; }
+.pass-goal > div { height: 100%; background: var(--site-text); }
+.pass-shop { width: 100%; }
+.pass-shop a { display: flex; justify-content: space-between; gap: 12px; min-height: 44px; align-items: center; border-bottom: 1px solid var(--site-border); }
+.pass-shop b { display: inline-flex; align-items: center; gap: 4px; }
+.pass-shop svg { width: 14px; height: 14px; }
+[data-shop]:empty, .pass-activity:empty { display: none; }
+
+@media (max-width: 1023px) {
+  .pass-back { display: none; }
+  .pass[data-turned] .pass-front { display: none; }
+  .pass[data-turned] .pass-back { display: grid; border-top: 1px solid var(--site-border); border-radius: calc(var(--site-radius) * 1.6); animation: pass-turn 0.42s var(--ease-orbit) backwards; }
+  .pass[data-turned] .pass-back::before, .pass[data-turned] .pass-back::after { content: none; }
+  .pass:not([data-turned]) .pass-front { border-radius: calc(var(--site-radius) * 1.6); }
+}
+@keyframes pass-turn { from { transform: rotateY(-80deg); } }
+[data-turn-back] { display: none; }
+@media (min-width: 1024px) {
+  .site-shell__frame:has(.pass-page) .site-main { grid-column: 2 / 4; }
+  .pass-turn { display: none; }
+  .pass-front { padding: 40px 36px 20px; }
+  .pass-front__banner { width: calc(100% + 72px); margin: -40px -36px 20px; height: 140px; }
+  .pass-id { flex-wrap: nowrap; gap: 28px; }
+  .pass-who { flex-basis: 0; order: 0; }
+  .pass-face { width: 168px; height: 168px; }
+  .pass-face > [role='img'] { font-size: 3.5rem; }
+  .pass-name[data-size='xl'] { font-size: 7rem; }
+  .pass-name[data-size='l'] { font-size: 5rem; }
+  .pass-back { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); padding: 14px 36px; }
+  .pass-dots { max-height: 70px; width: auto; margin: 4px 0; }
+}
+
+.pass-tabs { display: flex; gap: 4px; overflow-x: auto; margin-top: 10px; padding: 0 8px; border-bottom: 1px solid var(--site-border); scroll-margin-top: 8px; scrollbar-width: none; }
+.pass-tab { display: flex; flex: none; align-items: center; justify-content: center; min-height: 48px; min-width: 44px; padding: 0 14px; color: var(--site-text-muted); font-weight: 600; border-bottom: 3px solid transparent; }
+.pass-tab[aria-current] { color: var(--site-text); border-bottom-color: var(--site-text); }
+.pass-body { max-width: 40rem; margin-inline: auto; }
+.pass-period { padding: 18px 16px 4px; font-family: var(--site-font-display); font-weight: 620; font-size: 1.5rem; letter-spacing: -0.01em; }
+.pass-elsewhere { display: flex; min-height: 56px; align-items: center; justify-content: center; margin: 8px 12px; border: 1px dashed var(--site-border); border-radius: var(--site-radius); text-decoration: underline; }
+.pass-end { padding: 24px; text-align: center; color: var(--site-text-muted); font-size: 0.875rem; }
+.pass-more { min-height: 2px; }
+.pass-none { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 20px; text-align: center; font-weight: 600; }
+.pass-none .pass-mark { position: static; width: 64px; height: 64px; opacity: 1; color: var(--pass-own); }
+.pass-none a { text-decoration: underline; }
+.pass-panel { min-height: 160px; padding: 16px; }
+.pass-album { padding: 16px; }
+.pass-album__count b { font-family: var(--site-font-display); font-weight: 620; font-size: 4rem; line-height: 1; }
+.pass-album ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 10px; margin-top: 16px; }
+.pass-album li { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 0.8125rem; }
+.pass-album .pass-medal { width: 64px; height: 64px; font-size: 1.75rem; }
+.pass-album li[data-locked] { color: var(--site-text-muted); }
+.pass-album li[data-locked] .pass-medal { border-style: dashed; filter: grayscale(1); opacity: 0.6; }
+.pass-shelf { padding: 12px 0; }
+.pass-shelf h3 { font-weight: 600; }
+.pass-shelf h3 .t-meta { margin-inline-start: 8px; font-weight: 400; }
+.pass-shelf a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; }
+.pass-give { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+.pass-give textarea, .pass-field { width: 100%; min-height: 44px; margin-top: 4px; padding: 10px 12px; background: var(--site-surface); color: var(--site-text); border: 1px solid var(--site-border); border-radius: var(--site-radius); font: inherit; font-weight: 400; }
+.pass-kudos li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--site-border); }
+.pass-kudos li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pass-kudos a { font-weight: 600; }
+.pass-kudos img, .pass-people img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+
+.pass-row { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; text-align: start; font-size: 0.875rem; color: var(--site-text); }
+.pass-row[hidden] { display: none; }
+.pass-row:is(:hover, :focus-visible) { background: var(--site-surface-hover); }
+.pass-row[data-act='block'], .pass-row[data-act='report'] { color: var(--site-danger); }
+.pass-row[aria-pressed='true']::after { content: '✓'; margin-inline-start: auto; font-weight: 700; }
+.pass-panelmenu { max-height: min(70vh, 560px); overflow-y: auto; }
+.pass-panelmenu hr { margin: 4px 0; border-color: var(--site-border); }
+.pass-people { max-height: 50vh; overflow-y: auto; }
+.pass-people li { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.pass-people li a { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; font-weight: 600; }
+.pass-manage { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; }
+.pass-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.pass-choices button { min-height: 44px; min-width: 56px; padding: 0 14px; border: 1px solid var(--site-border); border-radius: 99px; }
+.pass-choices button[aria-pressed='true'] { border: 2px solid var(--site-text); font-weight: 700; }
+.pass-statusline { display: grid; grid-template-columns: 64px 1fr; gap: 8px; }
+.pass-card { width: 100%; height: auto; border-radius: var(--site-radius); }
+
+.pass-gone { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 64px 20px; text-align: center; }
+.pass-gone .pass-mark { position: static; width: 96px; height: 96px; opacity: 1; color: var(--site-accent); }
+.pass-gone__title { font-family: var(--site-font-display); font-weight: 620; font-size: clamp(2.5rem, 1rem + 8vw, 5rem); line-height: 1; }
+
+html[data-jelly-motion='still'] :is(.pass, .pass-back, .pass-song img) { animation: none !important; }
+@media (forced-colors: active) { .pass-front, .pass-back { border: 2px solid CanvasText; } .pass-slot, .pass-strap { display: none; } .pass-dots { fill: CanvasText; } }

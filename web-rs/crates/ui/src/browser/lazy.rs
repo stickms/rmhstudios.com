@@ -53,6 +53,24 @@ pub fn posts() -> Loaded<()> {
     Ok(())
 }
 
+/// A profile: its acts, its menu and dialogs, what arrives after it.
+#[wasm_split(profile, fallible)]
+pub fn profile() -> Loaded<()> {
+    super::profile::attach();
+    Ok(())
+}
+
+#[wasm_split(calls, fallible)]
+pub fn call(person: super::call::Person) -> Loaded<Answer<()>> {
+    Ok(Box::pin(super::call::start(person, None)))
+}
+
+#[wasm_split(calls, fallible)]
+pub fn group_call(user: String) -> Loaded<()> {
+    super::call::group_with(user);
+    Ok(())
+}
+
 /// One post's page: its replies, the reply fields, what is fetched after it.
 #[wasm_split(post_page, fallible)]
 pub fn post_page() -> Loaded<()> {
