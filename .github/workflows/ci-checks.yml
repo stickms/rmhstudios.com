@@ -301,6 +301,10 @@ jobs:
             /web-rs/
             # A test holds the theme's version to React's (crates/ui/src/calc/upkeep.rs).
             /lib/themes/tokens.ts
+            # The site's stylesheets the pages compile in; the Dockerfile's rust stages copy the same.
+            /components/explore/explore-index.css
+            /components/explore/explore-modal.css
+            /components/explore/nebula/nebula.css
       # The dependencies' build only: the workspace's own crates change with every pull request.
       - name: Restore the Rust build
         id: cargo
