@@ -1,7 +1,8 @@
 # Rust in the browser
 
-Four parts of the site are Rust. The exchange's matching engine (`exchange/`) is a service of its own. The other three
-are compiled to WebAssembly and run in a web worker:
+The site's own pages are moving to Rust: that is [the Rust web server](web-rs.md), and not this document. Four older
+parts are Rust too. The exchange's matching engine (`exchange/`) is a service of its own. The other three are compiled
+to WebAssembly and run in a web worker:
 
 | Core    | Source                               | Runs                                                                  | Rebuild           |
 | ------- | ------------------------------------ | --------------------------------------------------------------------- | ----------------- |

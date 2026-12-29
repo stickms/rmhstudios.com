@@ -29,8 +29,9 @@ things other sites do not. Two things hold across all of it:
    and asset libraries, and its rules SR1 to SR7.
 
 The site's main pages (everything in the shared shell) also follow one direction: each is its own production on the same
-lot, with its own material, lettering and mechanic. [`docs/design/sets.md`](docs/design/sets.md) says what stays the
-same on all of them and which page is what.
+lot, with its own colour, scale and mechanic, "as bold as possible while still remaining utility (usability-first) and
+aesthetically pleasing and uniquely RMH" (owner, 2026-12-29). [`docs/design/sets.md`](docs/design/sets.md) says how that
+is checked, what stays the same on all of them and which page is what.
 
 Sections 2 to 4 describe the shared kit: the tokens, the type scale, the shell and the controls. The kit is how a theme,
 a language and a screen reader reach every page. It is not a look, and a design may add to it.

@@ -73,9 +73,10 @@ desktop. Treat it as supplementary; anything load-bearing belongs in `children`.
 `<NoMargin />`: the margin's track stays, empty, so the column does not move or widen.
 
 Every page has the same column at a given window width (one frame, `components/shell/site-shell.css` header): 640px from
-1280px, centred on the window between a stem and an end track of the same width. There is no `wide` option: a page with
-grids or tables fits them to the column (auto-fill grids, a labelled scrolling region such as `AdminScroll` for a wide
-table) rather than asking for a wider one.
+1280px, centred on the window between a stem and an end track of the same width. A main page redrawn as a set
+([sets](design/sets.md)) may spread over the end track, 912px at 1280, with reading text still at 640; its own sheet
+does it. For every other page there is no `wide` option: a page with grids or tables fits them to the column (auto-fill
+grids, a labelled scrolling region such as `AdminScroll` for a wide table) rather than asking for a wider one.
 
 Props: `title`, `children`, `rightSidebar?`, `headerRight?`, `backTo?`, `backLabel?`, `breadcrumbs?`, `wrapTitle?`.
 

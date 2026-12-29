@@ -20,7 +20,11 @@ loopback only. If `rmh-web` dies it is started again, like a worker.
 3. Anything else goes to Node, unchanged: other pages, signed-in visitors, the API, other assets.
 
 So a page that has moved exists twice until signed-in visitors are served by Rust too. Change both. The parity test
-below fails when they differ.
+below fails when they differ. A page with a sheet of its own is the exception: it is drawn new in Rust, and React keeps
+the old one for members until they are switched over.
+
+A page that is not ready is in `PAGES` with `unfinished()` in its answer: `WEB_RS_UNFINISHED=1` shows it, and everywhere
+else React answers.
 
 A Rust page has no nonce. Its inline scripts are the same for everybody, and the security header names them by hash
 (`hashes` in `lib/csp/policy.server.ts`). One document therefore answers every request for a page in a language: it is
@@ -49,8 +53,8 @@ A page that loads the script gets its styles inline on a first visit, as React's
 A page with a design of its own ([sets](design/sets.md)) has its stylesheet in `crates/ui/sheets/`, named by
 `Page::sheet`. It is sent inside the document, so it is never late and never older than the page.
 
-What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`,
-at `/api/rs/<name>`, which `browser::api::part` asks for as HTML. Rows are then written once, not once for each side.
+What a page fetches of itself later (the next rows of a feed, another tab) is drawn by Rust too: an entry of `PARTS`, at
+`/api/rs/<name>`, which `browser::api::part` asks for as HTML. Rows are then written once, not once for each side.
 
 A page drawn by Rust carries `server-timing: rust`.
 
@@ -121,7 +125,11 @@ in production: set it in the environment file and deploy again.
 ## Tests
 
 - `testing/integration/web-rs-parity.test.ts` fetches every page in every language from Rust and from React and compares
-  head, body and headers. It runs against the candidate image on every pull request.
+  head, body and headers. It runs against the candidate image on every pull request. A page with a sheet of its own is
+  left out: it is not meant to look like React's.
+- `testing/e2e/rust-pages.mjs` opens every page of `PAGES` in Chromium and Firefox, in Night and Day, at desktop and
+  phone width: no errors, nothing wider than the window, and the page's script answers ([testing](testing.md)). Run it
+  before a pull request that changes `web-rs/`.
 - `scripts/web-rs/__tests__/web-rs.test.ts` holds the words, icons, addresses and compiler version to the site's own.
 - `server/__tests__/web-cluster.test.ts` covers starting, replacing and stopping it.
 - The `web-rs` job in `ci-checks.yml` runs format, clippy and the crates' own tests.
@@ -134,7 +142,7 @@ in production: set it in the environment file and deploy again.
 | -------------------------------- | -------------- | ---------------------------------- |
 | `/privacy`, one visitor          | 5.1 ms         | 0.07 ms                            |
 | `/privacy`, 16 connections       | 406 a second   | 14,123 a second                    |
-| `/games` (drawn by Node), one    | 10.6 ms        | 10.5 ms through Rust               |
+| `/games` (then drawn by Node)    | 10.6 ms        | 10.5 ms through Rust               |
 | `/api/health`, one               | 0.8 ms         | 1.1 ms through Rust                |
 | Memory after the integration run | 1.0 and 1.6 GB | 48 MB, beside the two Node workers |
 

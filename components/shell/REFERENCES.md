@@ -10,14 +10,14 @@ SR1). Ideas and measurements only: no code, assets or screenshots from any of th
   live local clock in the chrome.
 - [iyO](https://iyo.audio/): takes the floating search capsule in the margin and the soft-lit hero object, lifted off
   the page by a long, low shadow (`--site-depth-lift`).
-- [Quiet Cubes](https://quietcubes.com/): the laptop-on-plinth staging on Home (a procedural model, not theirs) is
-  taken from its product shots: a block plinth in the page's own tone, a baked contact shadow, and a lid that opens as
-  the section scrolls.
-- [Sidewave](https://sidewave.it/): took the section index rail idea, the current place marked by a
-  short bar on the inline-start edge, which Orbit uses for the stem's current place and the settings index.
+- [Quiet Cubes](https://quietcubes.com/): the laptop-on-plinth staging Home had until 2026-12-29 (a procedural model,
+  not theirs) was taken from its product shots. Home has no hero now; its references are in
+  `components/home/home-orbit.css`.
+- [Sidewave](https://sidewave.it/): took the section index rail idea, the current place marked by a short bar on the
+  inline-start edge, which Orbit uses for the stem's current place and the settings index.
 
-Measurements taken: 44px pills and fields, a 14px field curve, 20px cards, a 28px pool, a 3px tab bar, durations of
-160, 240, 420 and 620ms on one ease-out (`cubic-bezier(0.2, 0.8, 0.2, 1)`) and one spring.
+Measurements taken: 44px pills and fields, a 14px field curve, 20px cards, a 28px pool, a 3px tab bar, durations of 160,
+240, 420 and 620ms on one ease-out (`cubic-bezier(0.2, 0.8, 0.2, 1)`) and one spring.
 
 ## The Orbit interface (2026-12-14)
 
@@ -26,9 +26,9 @@ use first, "speeding up animations … if users are moving quickly, like apple-d
 up tab bar". Found through the Awwwards MCP (sites tagged for page transitions, unusual navigation and scroll motion).
 Ideas only:
 
-- FORMAT (Obys, Awwwards): took the idea that moving between pages is the site's signature, carried by the page
-  itself rather than a loading veil. Not taken: its timings, its curtain, its type. Orbit's version turns the column
-  round the planet (`lib/orbit-transition.ts`, orbit-signature.css section 6), in 340ms times the tempo.
+- FORMAT (Obys, Awwwards): took the idea that moving between pages is the site's signature, carried by the page itself
+  rather than a loading veil. Not taken: its timings, its curtain, its type. Orbit's version turns the column round the
+  planet (`lib/orbit-transition.ts`, orbit-signature.css section 6), in 340ms times the tempo.
 - Mosby's Files (Awwwards): took the navigation as an object you handle rather than a list you read. Orbit already had
   the globe; the dock gestures (pull up to open, swipe across to step between places, `lib/globe/dock-gesture.ts`) make
   it handled.
@@ -38,8 +38,8 @@ Ideas only:
 - iOS (not a site): the home indicator's projected release (a flick commits on where it would come to rest, not where
   the finger lifted) and the Photos fast-scroll grip that comes up only during a fast scroll.
 
-Measurements taken: a decision after 10px of travel with a 1.2 axis margin, a 0.998 deceleration rate for the
-projected release, a third of the travel (or 0.6 px/ms) to commit a pull, 72px or 0.5 px/ms to commit a swipe.
+Measurements taken: a decision after 10px of travel with a 1.2 axis margin, a 0.998 deceleration rate for the projected
+release, a third of the travel (or 0.6 px/ms) to commit a pull, 72px or 0.5 px/ms to commit a swipe.
 
 ## The margin and the account's menu (2026-12-27)
 

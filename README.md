@@ -1,7 +1,8 @@
 # RMH Studios
 
-[rmhstudios.com](https://rmhstudios.com) is a social site with games and apps built in. The home page is a feed of short
-posts, called RMHarks, with profiles, threads, communities, direct messages and calls around it. The same account plays
+[rmhstudios.com](https://rmhstudios.com) is a social site with games and apps built in. The home page opens with
+what is new and unrolls into a feed of short posts, called RMHarks, with profiles, threads, communities, direct messages
+and calls around it. The same account plays
 23 browser games and uses about 15 apps, from a watch-together room and a typing racer to a browser music studio and a
 D&D character builder. One coin wallet works across all of them. The site runs in 9 languages, Arabic right-to-left
 included, in Day and Night.
@@ -33,9 +34,10 @@ included, in Day and Night.
 - **Developer API.** A scoped, versioned public API under `/api/v1`, with an OpenAPI spec, an explorer at
   [`/developer/explorer`](https://rmhstudios.com/developer/explorer) and a TypeScript SDK.
 
-The site's look is called **Meniscus**: soft poured surfaces and continuous curves, taking their material from the liquid
-chrome globe the site uses to navigate. Click the globe and it opens into a sphere with a pin for every section. Games and
-full-screen apps keep their own looks.
+Every main page is a production of its own inside one frame: the sections on one side, and a globe that opens into a
+sphere with a pin for each of them. Games is a marquee over a wall of posters; the store, news, library and the rest are
+being redrawn the same way, one at a time ([the plan](docs/design/sets.md)). Games and full-screen apps keep their own
+looks.
 
 ## For developers
 
@@ -66,6 +68,8 @@ pnpm dev               # http://localhost:7005
 | Build or change a game or app                   | [features/CLAUDE.md](features/CLAUDE.md)                                                                 |
 | Work with stored data and shared logic          | [lib/CLAUDE.md](lib/CLAUDE.md)                                                                           |
 | Work on realtime hubs, workers or Go services   | [server/CLAUDE.md](server/CLAUDE.md), [go-services/CLAUDE.md](go-services/CLAUDE.md)                     |
+| Work on a page drawn by Rust                    | [docs/web-rs.md](docs/web-rs.md)                                                                         |
+| Redesign a main page                            | [docs/design/sets.md](docs/design/sets.md)                                                               |
 | Change the UI                                   | [design.md](design.md), then [docs/design-language.md](docs/design-language.md) and [docs/page-consistency.md](docs/page-consistency.md) |
 | Use design references and assets                | [docs/design-sources.md](docs/design-sources.md) (rules and the shelf of licensed sources)               |
 | Run the right tests                             | [docs/testing.md](docs/testing.md)                                                                       |
@@ -75,9 +79,10 @@ pnpm dev               # http://localhost:7005
 
 ### How it is built
 
-TanStack Start and React render the site on a Node (Nitro) server, with Drizzle on PostgreSQL. Node also runs the
-Socket.IO hubs and the pg-boss workers. Go runs the status dashboard and the asset streamer, and Rust runs the
-RMexcHange matching engine. Production is Docker Compose on a VPS behind Apache and Cloudflare. A push to `main` builds
+A Rust web server (Leptos and axum) stands in front and draws the pages that have moved to it; TanStack Start and React
+draw the rest on a Node (Nitro) server, which also answers the API, with Drizzle on PostgreSQL. The site is moving to
+Rust one section at a time ([docs/web-rs.md](docs/web-rs.md)). Node also runs the Socket.IO hubs and the pg-boss workers.
+Go runs the status dashboard and the asset streamer, and Rust runs the RMexcHange matching engine. Production is Docker Compose on a VPS behind Apache and Cloudflare. A push to `main` builds
 the images and deploys with a blue/green swap of the web container. Details are in
 [docs/architecture.md](docs/architecture.md).
 
@@ -87,6 +92,7 @@ features/<id>/ Self-contained games and apps
 components/    Shared React components
 lib/           Shared logic and domains (*.server.ts is server-only)
 server/        Node hubs and workers
+web-rs/        Rust web server and the pages it draws (Leptos)
 go-services/   Go status and assets services
 exchange/      Rust exchange engine
 drizzle/       Database migrations (the schema is lib/db/schema)

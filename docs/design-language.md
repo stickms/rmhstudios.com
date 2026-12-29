@@ -132,10 +132,11 @@ discrete item, a hollow dot per section heading, dotless items for prose and for
 `components/shell/SiteShell.tsx` mounts every `_site` page: from 1024px a stem of the sections ending in the bulb that
 holds the docked globe, the page column centred on the window, and an end track as wide as the stem, which from 1280px
 holds the margin (`NoMargin` leaves it empty; the column does not move). Every page has the same column box at a given
-width (section 11, "One frame"); on a phone a 56px bar (`ShellBar`) above the page and the docked globe in its dish
-(section 11, Meniscus). Top-level routes (games, login, legal) are full-screen and outside it. `PageLayout` supplies the
-title block, the optional back link and breadcrumbs, and the content column; `PageFrame` supplies the column for a page
-whose content already names itself.
+width (section 11, "One frame"), except a main page redrawn as a set, which may take the margin's track
+([sets](design/sets.md)); on a phone a 56px bar (`ShellBar`) above the page and the docked globe in its dish (section
+11, Meniscus). Top-level routes (games, login, legal) are full-screen and outside it. `PageLayout` supplies the title
+block, the optional back link and breadcrumbs, and the content column; `PageFrame` supplies the column for a page whose
+content already names itself.
 
 ## 7. Motion
 
@@ -254,6 +255,17 @@ their record are in `public/textures/wash/`.
 Not rules: a description of the current look, so an edit to a shipped page can follow it. Each was the owner's request
 and each has its own document.
 
+- **Sets (owner, 2026-12-29; [`design/sets.md`](design/sets.md)).** The main pages are being redrawn one at a time, each
+  as a production of its own: "as bold as possible while still remaining utility (usability-first) and aesthetically
+  pleasing and uniquely RMH". The frame, the reader's own text face, the shared controls and the headings' face stay;
+  the ground, the scale and the layout are the page's. A page not yet redrawn looks as described below.
+- **Home (owner, 2026-12-29; `components/home/home-orbit.css`, `web-rs/crates/ui/src/pages/home.rs`).** "RMH Studios
+  Presents" alone at the top, in the site's heading face at 620; then the updates; then the feed. The title is written
+  in ink and its rule becomes a rod that the page unrolls from, once, on transform, opacity and clip-path. Under Still
+  all of it is in place. The hero, the laptop and the stations are gone.
+- **The site and each game or app are worlds of their own** (`lib/worlds.ts`). A move between two is a page load, so no
+  frame shows one's page on the other's ground ([`fouc.md`](fouc.md)).
+
 - **Orbit (owner direction 2026-12-14, chosen by three design judges over three other prototypes;
   `components/shell/REFERENCES.md`).** Orbit keeps Meniscus's frame (below) and redraws what sits in it as instruments
   on a warm page. Containers are plates: the surface, a 1px hairline and a soft resting depth (`--lq-plate`,
@@ -273,9 +285,9 @@ and each has its own document.
   the window and its edges are the same on every page. 1024 to 1279: `208 / column / 208` with 24px gutters and 16px
   from the window's edges, the column 520 to 640 (should a window leave under 520, the end track gives way first); from
   1280: `232 / 640 / 232` with 40px gutters, centred, the margin in the end track; from 1600 the gutters are 56px. A
-  `NoMargin` page keeps the same frame with the end track empty; there is no wider column. The margin's box reaches 16px
-  past its track and pads it back, so rows' hover pools (10px) and focus rings (14px) stand whole inside its clip; a
-  page's rail flows in it rather than scrolling in a box of its own. Wherever the margin is not displayed, the stem's
+  `NoMargin` page keeps the same frame with the end track empty; only a set may spread over it. The margin's box reaches
+  16px past its track and pads it back, so rows' hover pools (10px) and focus rings (14px) stand whole inside its clip;
+  a page's rail flows in it rather than scrolling in a box of its own. Wherever the margin is not displayed, the stem's
   brand row carries search and the account beside the mark (the studio's name gives them its room), so they cost the
   places no height. The stem is a sticky sheet 16px inside the window that pours from 1% of the ink at its top to the
   full pool at its foot, where it closes in a bulb whose radius is half the stem's width; the globe (124px, 96px below
@@ -309,8 +321,7 @@ and each has its own document.
   enough for 30px, as a mask in the ground's colour on an ink disc. The primary button is a flat ink droplet; the others
   are quiet pills (`--lq-pool-2`); a press scales to 0.97 and springs back (none under Still or reduced motion). Fields
   are pool pills, a rule tab strip is a capsule with the active tab as a droplet, and a floating overlay is a pearl
-  sheet with no shadow. A page head is a 32px 600 title with the description in the muted ink; Home's is "Home" at 26px,
-  with the For you / Following capsule beside it (under it on a phone) for a signed-in reader only. A profile's head, a
+  sheet with no shadow. A page head is a 32px 600 title with the description in the muted ink. A profile's head, a
   community's header and a profile's activity are pools. The control restyles are scoped to `.site-shell`, so the
   venture and service pages with their own schemes keep theirs.
 
@@ -332,11 +343,11 @@ and each has its own document.
   the scroll-driven floor and the section gates behind the feed; the world was the three.js sheet `~` once opened. The
   feed's rows lost their panels with it. `~` opens Explore's modal ([`explore-modal.md`](./explore-modal.md)).
 - **The Meniscus feed (owner, 2026-12-08; `components/feed/feed.css`, `FeedRow`, `FeedRelease`, `CaughtUpDivider`).**
-  Home's head is the title with one muted live line under it, "Since your visit at 9:12 AM · 14 new posts", drawn only
-  after hydration, only on the unfiltered For you tab and only when the reader has a previous visit with new posts
-  since; there is no greeting. The visit is when the reader last left (`leftAt` in `lib/feed/caught-up.ts`, a v2 marker
-  that reads the v1 key once), and the "seen through" boundary only moves forward. The tab capsule's droplet slides on
-  the press spring (still under Still or reduced motion). The composer is a pearl sheet that shows every option at rest
+  The feed's head on Home is one muted live line, "Since your visit at 9:12 AM · 14 new posts", drawn only after
+  hydration, only on the unfiltered For you tab and only when the reader has a previous visit with new posts since;
+  there is no greeting. The visit is when the reader last left (`leftAt` in `lib/feed/caught-up.ts`, a v2 marker that
+  reads the v1 key once), and the "seen through" boundary only moves forward. The tab capsule's droplet slides on the
+  press spring (still under Still or reduced motion). The composer is a pearl sheet that shows every option at rest
   (owner, 2026-12-09): the avatar, the prompt "What are you making today?", the picture, GIF, poll, AI and three dots
   tools and a quiet Post pill. Focus and text change no layout; Post turns ink once there is text, so a viewport carries
   at most one ink pill: the lead release's ink "Play now" turns quiet while the composer holds text. On a phone the
