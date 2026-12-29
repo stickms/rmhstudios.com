@@ -4,6 +4,7 @@
 
 mod compose;
 mod menus;
+mod rich;
 mod voice;
 
 use std::cell::{Cell, RefCell};
@@ -48,6 +49,7 @@ struct State {
     other_typing: Option<TimeoutHandle>,
     temp: u32,
     recording: Option<voice::Recording>,
+    expiry: Option<TimeoutHandle>,
 }
 
 pub(super) struct Talk {
@@ -221,6 +223,13 @@ fn scrolled(talk: &Held) {
 
 /// Times in the reader's own clock, and a day's name where the day turns.
 fn dress(talk: &Held) {
+    for time in all::<Element>(&talk.root, ".talk-pins time[data-date]") {
+        let at = js_sys::Date::new(&time.get_attribute("data-date").unwrap_or_default().into());
+        let said = at.to_locale_date_string(super::page_locale().code, &JsValue::UNDEFINED);
+        time.set_text_content(said.as_string().as_deref());
+    }
+    rich::expire(talk);
+    rich::tenor(talk);
     let Some(list) = talk.within(".talk-rows") else { return };
     for old in all::<Element>(&list, ".talk-day") {
         old.remove();
@@ -278,9 +287,9 @@ async fn asked(talk: &Held, rest: &str) -> Option<Element> {
         return None;
     }
     let holder = parsed(&html)?;
-    // Something this page cannot draw has arrived: React's page has it.
-    if find::<Element>(&holder, "[data-full]").is_some() {
-        let _ = window().location().assign(&["/messages/", &segment(&talk.id()), "?full=1"].concat());
+    // The conversation is no longer there for this reader: the page says so.
+    if find::<Element>(&holder, "[data-missing]").is_some() {
+        let _ = window().location().reload();
         return None;
     }
     Some(holder)
@@ -343,6 +352,7 @@ pub(super) async fn refresh(talk: Held) {
     {
         empty.remove();
     }
+    rich::extras(&talk, &holder);
     dress(&talk);
     if was_stuck {
         bottom(&talk);
@@ -392,13 +402,20 @@ async fn side(talk: Held) {
 fn heard(talk: &Held, event: &Event) {
     let data = event.dyn_ref::<CustomEvent>().and_then(|e| e.detail().as_string()).unwrap_or_default();
     let data: serde_json::Value = serde_json::from_str(&data).unwrap_or_default();
-    let about = ["conversationId", "chatId"].iter().find_map(|k| data[*k].as_str());
+    let parts = [&data, &data["mutation"], &data["update"]];
+    let about = parts.iter().find_map(|d| d["conversationId"].as_str().or_else(|| d["chatId"].as_str()));
+    let changed = parts.iter().find_map(|d| d["messageId"].as_str());
     if !visible() {
         talk.state.borrow_mut().stale = true;
         return;
     }
     if about.is_none_or(|id| id == talk.id()) {
         spawn_local(refresh(talk.clone()));
+        if let Some(id) = changed
+            && let Some(next) = rich::after(talk, id)
+        {
+            spawn_local(rich::changed(talk.clone(), id.to_owned(), Some(next)));
+        }
     }
     spawn_local(side(talk.clone()));
 }
@@ -552,6 +569,13 @@ fn clicked(talk: &Held, event: &Event) {
     let row = button.closest("li[data-id], li[data-temp]").ok().flatten();
     match act.as_str() {
         "older" => older(talk),
+        "jump" => rich::jump(talk, button.get_attribute("data-to").unwrap_or_default()),
+        "unpin" => rich::pin(talk, button.get_attribute("data-to").unwrap_or_default(), false),
+        "vote" | "tick" => {
+            if let Some(row) = row {
+                rich::choose(talk, &button, &row, act == "vote");
+            }
+        }
         "down" => bottom(talk),
         "call" => call(talk),
         "menu" => menus::conversation(talk, &button),

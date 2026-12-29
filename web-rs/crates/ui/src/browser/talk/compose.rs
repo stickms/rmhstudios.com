@@ -8,7 +8,7 @@ use web_sys::{
     ClipboardEvent, DragEvent, Element, Event, FileList, FormData, HtmlInputElement, HtmlTextAreaElement, KeyboardEvent,
 };
 
-use super::{Held, bottom, find, refresh, row_of, set_attr, target, text_of, writing};
+use super::{Held, bottom, find, refresh, rich, row_of, set_attr, target, text_of, writing};
 use crate::browser::dom::{all, esc, set_style};
 use crate::browser::{api, document, storage, window};
 use crate::icons::{Icon, markup};
@@ -461,12 +461,12 @@ fn save(talk: &Held, id: String, text: String) {
         return stop_editing(talk);
     }
     let path = talk.path("/edit");
-    let talk = talk.clone();
+    let (talk, next) = (talk.clone(), rich::after(talk, &id));
     spawn_local(async move {
         match api::send::<Value>("POST", &path, &json!({ "messageId": id, "content": text })).await {
             Ok(_) => {
                 stop_editing(&talk);
-                refresh(talk).await;
+                rich::changed(talk, id, next).await;
             }
             Err(failure) => {
                 toast::error(failure.message.unwrap_or_else(|| talk.word("edit-failed")));
