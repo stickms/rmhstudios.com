@@ -6,6 +6,7 @@ import {
   dedupeTodo,
   localeSource,
   parseModelJson,
+  isModelTalking,
   planCatalogTranslations,
   pluralCategories,
   settleCatalog,
@@ -187,6 +188,29 @@ describe('merge translation spending', () => {
       a: 'Bonjour',
       b: 'Au revoir',
     });
+  });
+
+  it('neither saves nor keeps what the model said instead of translating', () => {
+    const refusal = 'أنا آسف، لا يمكنني معالجة هذا الطلب.';
+    for (const [english, text] of [
+      ['Discard', refusal],
+      ['Discard', '抱歉，我无法处理这个请求。'],
+      ['Illegal content', '抱歉，我无法处理涉及非法内容的请求。请提出其他合规的问题。'],
+      ['T', 'مرحبًا! كيف يمكنني مساعدتك اليوم؟'],
+      ['Auto-generate CLAUDE.md', '# CLAUDE.md\n\n## 概述'],
+    ] as const)
+      expect(isModelTalking(english, text), text).toBe(true);
+    for (const [english, text] of [
+      ['Discard', 'تجاهل'],
+      ['OK', 'Compris, on continue'],
+      ['Sorry, I can’t find that page', 'Lo siento, no puedo encontrar esa página'],
+    ] as const)
+      expect(isModelTalking(english, text), text).toBe(false);
+
+    expect(validateTranslationBatch({ a: 'Hello', b: 'Discard' }, { a: 'مرحبا', b: refusal })).toEqual({ a: 'مرحبا' });
+    const source = { a: 'Hello', b: 'Discard' };
+    const plan = planCatalogTranslations({ source, target: { a: 'مرحبا', b: refusal }, sources: source });
+    expect([plan.todo, plan.target]).toEqual([['b'], { a: 'مرحبا' }]);
   });
 });
 
