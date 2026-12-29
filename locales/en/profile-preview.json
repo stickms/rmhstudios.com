@@ -54,6 +54,7 @@
   "sections-title": "Sections",
   "settings": "Settings",
   "settings-nav-preview": "Preview your profile",
+  "settings-nav-preview-hint": "Your profile as someone who does not follow you sees it",
   "signed-out": "Sign in to preview your profile.",
   "visible": "Visible"
 }
