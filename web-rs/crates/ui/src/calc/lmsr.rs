@@ -1,7 +1,7 @@
 //! The market maker's arithmetic (`lib/predictions/lmsr.ts`, `quote.ts`): the server prices a trade with the same
 //! formulas, so the words under a button say what it will do.
 
-use crate::calc::html::esc;
+use crate::calc::html::{apart, isolated};
 use crate::i18n::use_t;
 
 /// A market's public state.
@@ -103,10 +103,10 @@ pub fn quote(state: State, side_yes: bool, amount: i64) -> String {
         "quote",
         "{{side}}: {{shares}} shares, average {{price}} each; YES would move to {{percent}}%",
         &[
-            ("side", &side),
-            ("shares", &tenths(bought.shares)),
-            ("price", &cents(amount as f64 / bought.shares)),
-            ("percent", &bought.percent),
+            ("side", &apart(side)),
+            ("shares", &apart(tenths(bought.shares))),
+            ("price", &apart(cents(amount as f64 / bought.shares))),
+            ("percent", &apart(bought.percent)),
         ],
     );
     let stake = t
@@ -116,9 +116,10 @@ pub fn quote(state: State, side_yes: bool, amount: i64) -> String {
             "Costs {{count}} coins. Pays about {{coins}} if {{side}} wins",
             amount as usize,
         )
-        .replace("{{coins}}", &(bought.shares.round() as i64).to_string())
-        .replace("{{side}}", side);
-    ["<strong>", &esc(&stake), "</strong> <span>", &esc(&quoted), "</span>"].concat()
+        .replace("{{coins}}", &apart(bought.shares.round() as i64))
+        .replace("{{side}}", &apart(side));
+    [r#"<strong dir="auto">"#, &isolated(&stake), r#"</strong> <span dir="auto">"#, &isolated(&quoted), "</span>"]
+        .concat()
 }
 
 #[cfg(test)]
