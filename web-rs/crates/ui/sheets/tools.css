@@ -12,7 +12,7 @@
    Motion: the tools drop into their cutouts once, transform and opacity. Nothing runs at rest.
    Contrast: ink L 0.96 and quiet ink L 0.84 on foam of L 0.19 to 0.34, in every theme. */
 .tbx-root {
-  --hue: var(--set-hue, var(--ground));
+  --hue: var(--set-hue);
   --foam: oklch(from var(--hue) .25 min(calc(c*1.2),.045) h);
   --well: oklch(from var(--hue) .19 min(calc(c*1.2),.035) h);
   --chip: oklch(from var(--hue) .34 min(calc(c*1.2),.06) h);

@@ -11,7 +11,7 @@
    Colour: the ground's own, which is the theme's: no hue is written here.
    Contrast: ink on the slab is L 0.96 and quiet ink L 0.84 over foam of L 0.25, in every theme. */
 .tl-root {
-  --hue: var(--set-hue, var(--ground));
+  --hue: var(--set-hue);
   --foam: oklch(from var(--hue) .25 min(calc(c*1.2),.045) h);
   --lit: oklch(from var(--hue) .83 min(calc(c*1.2),.15) h);
   display: flex;
