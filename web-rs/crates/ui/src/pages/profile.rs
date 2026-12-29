@@ -199,7 +199,8 @@ fn now() -> Moment {
 }
 
 pub fn page(address: &Address, answers: &Answers) -> Option<Drawn> {
-    if address.query("edit").is_some() {
+    // The profile editor and the showcase's are React's.
+    if address.query("edit").is_some() || address.query("showcase").is_some() {
         return None;
     }
     let tab = Tab::of(address)?;
@@ -632,6 +633,10 @@ fn acts(profile: &Profile, reader: Option<&str>, address: &str) -> AnyView {
             <button type="button" data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::Default) data-status-edit>
                 {use_t("c-status").s("set-status", "Set a status")}
             </button>
+            // A first showcase. Its editor is React's, and a profile drawn here has none yet.
+            <a data-slot="button" data-variant="ghost" class=Variant::Ghost.class(Size::Default) href=localized(&[address, "?showcase=1"].concat())>
+                {use_t("c-profile-modules").s("showcase-start", "Start your showcase")}
+            </a>
         }
         .into_any();
     }

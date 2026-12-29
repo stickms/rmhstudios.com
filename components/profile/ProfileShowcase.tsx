@@ -72,6 +72,14 @@ function defaultModule(kind: ModuleKind): ProfileModule {
   } as ProfileModule;
 }
 
+/** The address without its `?showcase=1`, or null where it does not ask for the editor. */
+export function withoutShowcaseAsk(href: string): string | null {
+  const url = new URL(href);
+  if (url.searchParams.get('showcase') !== '1') return null;
+  url.searchParams.delete('showcase');
+  return url.href;
+}
+
 /**
  * ProfileShowcase (§12) — renders the owner-configured module blocks (shared G3
  * WidgetFrame) and, for the owner, an inline editor (G1 sheet + G2 sortable).
@@ -91,6 +99,14 @@ export function ProfileShowcase({
   const [modules, setModules] = useState(initial);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // `?showcase=1` opens the editor, once; read after mount so the server's markup and the first render agree.
+  useEffect(() => {
+    const rest = isOwner ? withoutShowcaseAsk(window.location.href) : null;
+    if (rest === null) return;
+    setOpen(true);
+    window.history.replaceState(window.history.state, '', rest);
+  }, [isOwner]);
 
   // Rows carry a stable id so the sortable primitive and the selection (B9) key
   // off the same thing.
