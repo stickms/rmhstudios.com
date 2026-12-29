@@ -82,6 +82,10 @@ when React goes.
   next page's first frame is the one this page would have drawn next. Where the planet was ready within 50 ms on the
   last page, the first paint waits for it (`blocking="render"`, `lib/prepaint/planet.ts`). Elsewhere the first paint
   shows the still planet with the ember where it was, and the canvas goes on from there.
+- **The page comes first.** Unless the last page's planet was that quick, the canvas starts after this page has been
+  shown, and the graphics card's program is compiled beside the page and not in its way. The still planet stands there
+  meanwhile and the water waits with it. Drawn in software, the glass's first frame would otherwise have doubled the
+  time to the first paint (300 ms to 600 ms, measured in Chromium without a graphics card).
 - **It never trails the page.** Safari's toolbar and Android's address bar move the bottom of the window during a
   scroll. The stylesheet alone moves the moon's box and the canvas with it, and the water inside is carried along by
   exactly as much, never by its springs: a spring there drew the globe behind its own button. A page that is held up

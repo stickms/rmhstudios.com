@@ -24,6 +24,7 @@ import { VelocityTracker, classifyDockGesture, pullOpens, swipeStep, type DockGe
 import { globeKeyAction } from './keys';
 import { Painter, type Ink } from './painter';
 import { STEPS, THREADS } from './shader';
+import { QUICK_MS } from '@/lib/prepaint/planet';
 import { fitSidebar, markEdges } from './stem';
 import {
   Beat,
@@ -125,11 +126,13 @@ export function mountPlanet(root: HTMLElement): () => void {
   canvas.className = 'globe-nav__water';
   canvas.setAttribute('aria-hidden', 'true');
   body.after(canvas);
-  const began = performance.now();
-  const painter = Painter.on(canvas);
+  let began = 0;
+  /** Null until the graphics card has its program, and for good where there is none: the stylesheet's planet stays. */
+  let painter: Painter | null = null;
+  /** Until then the water stands as the last page left it, so nothing is missed. A press does not wait. */
+  let waiting = true;
   /** How long the planet took from nothing to its first frame on the canvas, ms: the next page's cue (`keep`). */
   let cost: number | undefined;
-  frame.toggleAttribute('data-planet-wet', painter !== null);
   root.setAttribute('data-live', '');
 
   const wide = window.matchMedia('(min-width: 1024px)');
@@ -494,7 +497,7 @@ export function mountPlanet(root: HTMLElement): () => void {
 
   function wake(): void {
     quiet = 0;
-    if (next || stop.signal.aborted) return;
+    if (next || stop.signal.aborted || (waiting && !open && !press)) return;
     next = requestAnimationFrame(tick);
   }
 
@@ -957,6 +960,24 @@ export function mountPlanet(root: HTMLElement): () => void {
   watch();
   read();
   measure();
+  // The page is shown first and the canvas drawn after it: on a machine that draws without a graphics card the first frame
+  // takes longer than the whole page. Where the last page's planet was quick, this one's is in the first paint.
+  const start = () => {
+    if (stop.signal.aborted) return;
+    began = performance.now();
+    Painter.on(canvas, (ready) => {
+      if (stop.signal.aborted) return ready?.release();
+      painter = ready;
+      waiting = false;
+      frame.toggleAttribute('data-planet-wet', ready !== null);
+      // What the still planet was moved by is the canvas's to draw now.
+      if (ready) body.removeAttribute('style');
+      wake();
+    });
+  };
+  const quick = (readJson<Kept | null>(KEPT, null, { storage: 'session' })?.cost ?? Infinity) <= QUICK_MS;
+  if (quick || performance.getEntriesByType('paint').length > 0) start();
+  else requestAnimationFrame(() => setTimeout(start));
 
   return () => {
     stop.abort();
